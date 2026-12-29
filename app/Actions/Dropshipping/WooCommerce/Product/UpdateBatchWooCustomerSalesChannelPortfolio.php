@@ -9,11 +9,15 @@
 namespace App\Actions\Dropshipping\WooCommerce\Product;
 
 use App\Actions\Dropshipping\CustomerSalesChannel\UpdateCustomerSalesChannel;
+use App\Actions\Dropshipping\Portfolio\Logs\StorePlatformPortfolioLog;
+use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\WooCommerceUser;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 class UpdateBatchWooCustomerSalesChannelPortfolio
 {
@@ -33,7 +37,19 @@ class UpdateBatchWooCustomerSalesChannelPortfolio
         'woocommerce_rest_invalid_product_id',
     ];
 
-    public function handle(WooCommerceUser $wooCommerceUser, array $productData, ?int $variationParentId = null): void
+    /**
+     * Read by PlatformResponseFormatter, which tells the customer what to do in their store.
+     */
+    public const string IN_BIN_CODE = 'product_in_bin';
+
+    public const string STOCK_MANAGEMENT_OFF_CODE = 'stock_management_off';
+
+    private const int MAX_STORED_PAGE_LENGTH = 2000;
+
+    /**
+     * @param  list<int>  $portfolioIds  the portfolios this batch was built from: two portfolios of a channel can hold the same store product
+     */
+    public function handle(WooCommerceUser $wooCommerceUser, array $productData, ?int $variationParentId = null, array $portfolioIds = []): void
     {
         $customerSalesChannel = $wooCommerceUser->customerSalesChannel;
 
@@ -58,10 +74,13 @@ class UpdateBatchWooCustomerSalesChannelPortfolio
         $responseItems = Arr::get($response, 'update');
 
         if (!is_array($responseItems)) {
-            $this->handleFailedBatch($customerSalesChannel, $response);
+            $storeAnswer = $this->handleFailedBatch($customerSalesChannel, $response);
+            $this->logPushes($customerSalesChannel, array_fill_keys(array_keys($requestedQuantities), self::failedPush(filled($storeAnswer) ? $storeAnswer : 'Your store did not give a usable answer')), $portfolioIds);
 
             return;
         }
+
+        $pushLogs = array_fill_keys(array_keys($requestedQuantities), self::failedPush('Your store did not answer for this product'));
 
         $processedQuantities = [];
         $erroredPlatformProductIds = [];
@@ -76,17 +95,25 @@ class UpdateBatchWooCustomerSalesChannelPortfolio
             }
 
             if (Arr::has($responseItem, 'error')) {
+                $pushLogs[(int) $platformProductId] = self::failedPush(json_encode(Arr::get($responseItem, 'error')));
                 $erroredPlatformProductIds[] = (int) $platformProductId;
                 if (in_array(Arr::get($responseItem, 'error.code'), self::RECHECK_ERROR_CODES)) {
                     $missingPlatformProductIds[] = (string) $platformProductId;
                 }
             } elseif (Arr::get($responseItem, 'status') === 'trash') {
+                $pushLogs[(int) $platformProductId] = self::failedPush(json_encode(['message' => 'This product is in the bin of your store', 'code' => self::IN_BIN_CODE]));
                 $erroredPlatformProductIds[] = (int) $platformProductId;
                 $missingPlatformProductIds[] = (string) $platformProductId;
             } elseif (Arr::get($responseItem, 'manage_stock') === false) {
+                $pushLogs[(int) $platformProductId] = self::failedPush(json_encode(['message' => 'Stock management is switched off for this product in your store', 'code' => self::STOCK_MANAGEMENT_OFF_CODE]));
                 $storeIgnoresStock = true;
             } else {
                 $processedQuantities[(int) $platformProductId] = (int) (Arr::get($responseItem, 'stock_quantity') ?? $requestedQuantities[(int) $platformProductId]);
+                $pushLogs[(int) $platformProductId] = [
+                    'status'           => PlatformPortfolioLogsStatusEnum::OK,
+                    'response'         => null,
+                    'last_stock_value' => $processedQuantities[(int) $platformProductId],
+                ];
             }
         }
 
@@ -138,6 +165,8 @@ class UpdateBatchWooCustomerSalesChannelPortfolio
                 'ban_stock_update_util' => null
             ]);
         }
+
+        $this->logPushes($customerSalesChannel, $pushLogs, $portfolioIds);
     }
 
     public static function recordStockManagement(CustomerSalesChannel $customerSalesChannel, bool $isOff): void
@@ -153,7 +182,45 @@ class UpdateBatchWooCustomerSalesChannelPortfolio
         ]);
     }
 
-    public function handleFailedBatch(CustomerSalesChannel $customerSalesChannel, ?array $response): void
+    /**
+     * @return array{status: PlatformPortfolioLogsStatusEnum, response: string, last_stock_value: null}
+     */
+    private static function failedPush(string $storeAnswer): array
+    {
+        return [
+            'status'           => PlatformPortfolioLogsStatusEnum::FAIL,
+            'response'         => str_replace("\0", '', mb_scrub($storeAnswer, 'UTF-8')),
+            'last_stock_value' => null,
+        ];
+    }
+
+    /**
+     * The stock is already sent and stamped by now, so a log that cannot be written must not fail the job.
+     *
+     * @param  array<int, array{status: PlatformPortfolioLogsStatusEnum, response: string|null, last_stock_value: int|null}>  $pushLogs  platform product id => what its log stores
+     * @param  list<int>  $portfolioIds
+     */
+    private function logPushes(CustomerSalesChannel $customerSalesChannel, array $pushLogs, array $portfolioIds): void
+    {
+        try {
+            StorePlatformPortfolioLog::make()->handleMany(
+                Portfolio::query()
+                    ->where('customer_sales_channel_id', $customerSalesChannel->id)
+                    ->whereIn('platform_product_id', array_map('strval', array_keys($pushLogs)))
+                    ->when($portfolioIds, fn ($query) => $query->whereIn('id', $portfolioIds))
+                    ->get(['id', 'group_id', 'organisation_id', 'shop_id', 'customer_id', 'customer_sales_channel_id', 'platform_id', 'platform_product_id'])
+                    ->map(fn (Portfolio $portfolio) => [$portfolio->setRelation('customerSalesChannel', $customerSalesChannel), $pushLogs[(int) $portfolio->platform_product_id]])
+                    ->all()
+            );
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    /**
+     * @return string|null what the store answered, when it answered anything
+     */
+    public function handleFailedBatch(CustomerSalesChannel $customerSalesChannel, ?array $response): ?string
     {
         $rawMessage = Arr::get($response, '0', Arr::get($response, 'message'));
 
@@ -179,5 +246,11 @@ class UpdateBatchWooCustomerSalesChannelPortfolio
                 'ban_stock_update_util' => now()->addSeconds(10)
             ]);
         }
+
+        if (!is_string($rawMessage)) {
+            return null;
+        }
+
+        return json_validate($rawMessage) ? $rawMessage : Str::limit($rawMessage, self::MAX_STORED_PAGE_LENGTH, '');
     }
 }

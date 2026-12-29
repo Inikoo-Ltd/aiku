@@ -276,7 +276,7 @@ watch(currentView, (newVal) => {
           <FontAwesomeIcon :icon="faEye" fixed-width class="cursor-pointer hover:text-[var(--app-accent)]"
             v-tooltip="ctrans('Open preview in new tab')" @click="openFullScreenPreview" />
           <FontAwesomeIcon :icon="!fullScreen ? faExpandWide : faCompressWide" fixed-width
-            class="cursor-pointer hover:text-[var(--app-accent)]" v-tooltip="'Full screen'" @click="fullScreen = !fullScreen" />
+            class="cursor-pointer hover:text-[var(--app-accent)]" v-tooltip="ctrans('Full screen')" @click="fullScreen = !fullScreen" />
           <FontAwesomeIcon :icon="faLink" fixed-width
             :class="['cursor-pointer', isHighlightingLinks ? 'text-[var(--app-accent)]' : 'hover:text-[var(--app-accent)]']"
             v-tooltip="`${isHighlightingLinks ? ctrans('Hide link highlights') : ctrans('Highlight links')} (${formatShortcutKey('L')})`"

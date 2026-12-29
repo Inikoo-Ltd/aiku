@@ -14,7 +14,7 @@ import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { faTrashAlt, faExclamationTriangle } from "@fal"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { useTruncate } from "@/Composables/useTruncate"
 import Tag from "@/Components/Tag.vue"
 
@@ -214,7 +214,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 	confirm.require({
 		target: event.currentTarget,
 		appendTo: "body",
-		message: "Are you sure you want to delete this record?",
+		message: ctrans("Are you sure you want to delete this record?"),
 		icon: "pi pi-exclamation-triangle",
 		rejectProps: {
 			label: "No",
@@ -222,7 +222,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 			outlined: true,
 		},
 		acceptProps: {
-			label: "Yes",
+			label: ctrans("Yes"),
 			severity: "danger",
 		},
 		accept: () => {
@@ -388,7 +388,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 						type="text"
 						v-model="newExternalEmailInputs[index]"
 						@input="hasChanges = true"
-						placeholder="Enter External Email"
+						:placeholder="ctrans('Enter External Email')"
 						class="w-full border border-gray-300 rounded p-2" />
 				</div>
 				<!-- Delete icon beside the external email input -->
@@ -403,7 +403,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 			<div class="mt-4 flex items-center space-x-4 mb-12">
 				<!-- Disable Add User if either input exists -->
 				<Button
-					label="Add User"
+					:label="ctrans('Add User')"
 					type="secondary"
 					size="s"
 					@click="addUser"
@@ -411,7 +411,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 					iconRight="far fa-plus" />
 				<!-- Disable Add External Email if either input exists -->
 				<Button
-					label="Add External Email"
+					:label="ctrans('Add External Email')"
 					type="secondary"
 					size="s"
 					@click="addExternalEmail"

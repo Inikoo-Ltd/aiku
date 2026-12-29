@@ -9,7 +9,7 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import RadioButton from "primevue/radiobutton"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"

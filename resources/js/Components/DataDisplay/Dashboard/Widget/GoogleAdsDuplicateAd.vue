@@ -156,7 +156,7 @@ const submit = () =>
                             :maxlength="HEADLINE_MAX"
                             :aria-label="ctrans('Headline') + ' ' + (i + 1)"
                             class="w-full rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            :class="duplicateHeadlines.has(i) ? 'border-[#d03b3b]' : 'border-gray-300'" />
+                            :class="duplicateHeadlines.has(i) ? 'border-[#d03b3b] night:border-red-400' : 'border-gray-300'" />
                         <span class="w-10 shrink-0 text-right text-xs tabular-nums text-gray-500">
                             {{ line.length }}/{{ HEADLINE_MAX }}
                         </span>
@@ -186,7 +186,7 @@ const submit = () =>
                             :maxlength="DESCRIPTION_MAX"
                             :aria-label="ctrans('Description') + ' ' + (i + 1)"
                             class="w-full rounded-md text-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            :class="duplicateDescriptions.has(i) ? 'border-[#d03b3b]' : 'border-gray-300'"></textarea>
+                            :class="duplicateDescriptions.has(i) ? 'border-[#d03b3b] night:border-red-400' : 'border-gray-300'"></textarea>
                         <span class="w-12 shrink-0 pt-2 text-right text-xs tabular-nums text-gray-500">
                             {{ line.length }}/{{ DESCRIPTION_MAX }}
                         </span>
@@ -194,10 +194,10 @@ const submit = () =>
                 </div>
             </div>
 
-            <p v-if="missing.length" class="mt-3 text-xs text-[#a15c00]">
+            <p v-if="missing.length" class="mt-3 text-xs text-[#a15c00] night:text-amber-700">
                 {{ ctrans("Still needed") }}: {{ missing.join(", ") }}.
             </p>
-            <p v-for="(message, field) in form.errors" :key="field" class="mt-1 text-xs text-[#d03b3b]">
+            <p v-for="(message, field) in form.errors" :key="field" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">
                 {{ message }}
             </p>
 

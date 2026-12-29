@@ -286,9 +286,11 @@ const verbaVariables = (theme: typeof useChatThemes[string]): Record<string, str
 
 const verbaVariableNames = Object.keys(verbaVariables(useChatThemes.light))
 
-export const applyChatTheme = (key?: string) => {
+export const rightBarThemeKey = (key: string) => useChatThemes[key]?.rail ?? key
+
+export const applyChatTheme = (key?: string, rightBarKey?: string) => {
     const theme = useChatThemes[key ?? ''] ?? useChatThemes.classic
-    const railTheme = theme.rail ? useChatThemes[theme.rail] : theme
+    const railTheme = useChatThemes[rightBarThemeKey(rightBarKey ?? key ?? 'classic')] ?? useChatThemes.dracula
     const root = document.documentElement
     root.style.setProperty('--chat-bg', railTheme.bg)
     root.style.setProperty('--chat-bg-alt', railTheme.bgAlt)
@@ -297,6 +299,7 @@ export const applyChatTheme = (key?: string) => {
     root.style.setProperty('--chat-label', readableOnRail(railTheme.label, railTheme))
     root.style.setProperty('--chat-text', railTheme.text)
     root.style.setProperty('--chat-accent', railTheme.accent)
+    root.style.setProperty('--right-bar-accent', railTheme.accent)
     root.style.setProperty('--chat-green', readableOnRail(railTheme.green, railTheme))
     root.style.setProperty('--chat-cyan', readableOnRail(railTheme.cyan, railTheme))
     root.style.setProperty('--chat-red', railTheme.red)

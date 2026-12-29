@@ -15,7 +15,7 @@ import PaymentMethodBadge from "@/Components/Accounting/PaymentMethodBadge.vue"
 import { faCheck, faSave } from "@far"
 import { faPlus, faMinus, faArrowRight } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 
 const screenType = inject('screenType', ref('desktop'))
 
@@ -124,7 +124,7 @@ const onSubmitPayment = () => {
                 isOpenModalInvoice.value = false;
                 notify({
                     title: ctrans("Success"),
-                    text: "Successfully add payment invoice",
+                    text: ctrans("Successfully add payment invoice"),
                     type: "success"
                 });
             },

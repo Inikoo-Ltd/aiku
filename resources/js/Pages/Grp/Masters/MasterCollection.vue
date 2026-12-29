@@ -141,7 +141,7 @@ const onSubmitAttach = async ({
             <section v-if="currentTab == 'products'">
                 <Button
                     type="secondary"
-                    label="Attach products"
+                    :label="ctrans('Attach products')"
                     icon="fal fa-plus"
                     @click="isModalOpen.products.value = true"
                     :tooltip="ctrans('Attach products to this collections')"

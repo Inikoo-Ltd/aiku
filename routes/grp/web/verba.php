@@ -55,6 +55,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
         Route::post('/slack-connect/ask-link', \App\Actions\Chat\Staff\Slack\Write\RequestSlackLink::class)->name('slack.connect.ask-link');
         Route::post('/slack-connect/event', \App\Actions\Chat\Staff\Slack\Write\RecordVerbaJoinEvent::class)->withoutMiddleware('throttle:10,1,slack-connect')->middleware('throttle:60,1')->name('slack.connect.event');
     });
+    Route::get('/notes/open', \App\Actions\Chat\Staff\Notes\ShowStaffNotesPage::class)->name('notes.open');
 });
 
 require __DIR__.'/verba_json.php';

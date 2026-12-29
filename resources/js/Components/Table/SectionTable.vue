@@ -123,7 +123,7 @@ const filteredData = computed(() => {
 				</div>
 			</template>
 			<template v-else>
-				<div class="text-center text-gray-500 py-4">No Product found.</div>
+				<div class="text-center text-gray-500 py-4">{{ ctrans("No Product found.") }}</div>
 			</template>
 		</div>
 	</div>

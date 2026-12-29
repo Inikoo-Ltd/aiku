@@ -31,7 +31,7 @@ use function Pest\Laravel\actingAs;
 uses()->group('ui');
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

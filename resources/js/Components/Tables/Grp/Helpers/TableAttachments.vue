@@ -376,8 +376,8 @@ const confirmDelete = (event, attachment: { id: number, media_id: number, captio
                             <div class="rounded p-4">
                                 <span>{{ message.message }}</span>
                                 <div class="flex items-center gap-2 mt-4">
-                                    <Button label="Cancel" :style="'tertiary'" full @click="rejectCallback" />
-                                    <Button label="Delete" :style="'red'" @click="acceptCallback" />
+                                    <Button :label="ctrans('Cancel')" :style="'tertiary'" full @click="rejectCallback" />
+                                    <Button :label="ctrans('Delete')" :style="'red'" @click="acceptCallback" />
                                 </div>
                             </div>
                         </template>

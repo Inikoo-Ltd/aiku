@@ -57,7 +57,7 @@ class GetVolGRCampaignOverview
                            ]
                        ],
                        'information' => [
-                           'label' => 'Total Offers'
+                           'label' => __('Total Offers')
                        ]
                    ]
                ],
@@ -88,7 +88,7 @@ class GetVolGRCampaignOverview
                            ]
                        ],
                        'information' => [
-                           'label' => 'In Process'
+                           'label' => __('In Process')
                        ]
                    ],
                    [
@@ -113,7 +113,7 @@ class GetVolGRCampaignOverview
                            ]
                        ],
                        'information' => [
-                           'label' => 'Active'
+                           'label' => __('Active')
                        ]
                    ]
                ],
@@ -144,7 +144,7 @@ class GetVolGRCampaignOverview
                            ]
                        ],
                        'information' => [
-                           'label' => 'Finished'
+                           'label' => __('Finished')
                        ]
                    ]
                ],
@@ -163,7 +163,7 @@ class GetVolGRCampaignOverview
                            'icon'    => 'fal fa-users',
                        ],
                        'information' => [
-                           'label' => 'Customer Usage'
+                           'label' => __('Customer Usage')
                        ]
                    ],
                    [
@@ -176,7 +176,7 @@ class GetVolGRCampaignOverview
                            'icon'    => 'fal fa-shopping-cart',
                        ],
                        'information' => [
-                           'label' => 'Order Usage'
+                           'label' => __('Order Usage')
                        ]
                    ]
                ],

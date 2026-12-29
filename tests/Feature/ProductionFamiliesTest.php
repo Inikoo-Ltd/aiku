@@ -61,7 +61,7 @@ use function Pest\Laravel\delete;
 require_once __DIR__.'/../Support/ProductionHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

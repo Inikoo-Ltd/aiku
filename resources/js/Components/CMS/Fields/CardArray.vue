@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 
@@ -43,7 +44,7 @@ const onChangeProperty = (index, data) => {
             </Disclosure>
         </div>
         <div v-else class="my-2">
-            <Button type="dashed" label="No Image Upload"  full ></Button>
+            <Button type="dashed" :label="ctrans('No Image Upload')"  full ></Button>
         </div>
     </div> 
 </template>

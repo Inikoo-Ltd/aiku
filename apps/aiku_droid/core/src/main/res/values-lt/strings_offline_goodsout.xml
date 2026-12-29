@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">Neprisijungta · kopija išsaugota %1$s</string>
+    <string name="goodsout_offline_copy_body">Jūsų darbas su šiuo važtaraščiu saugomas šiame telefone ir bus išsiųstas, kai vėl prisijungsite prie interneto.</string>
+    <string name="goodsout_offline_saved">Išsaugota šiame telefone. Sinchronizuosis, kai vėl prisijungsite prie interneto.</string>
+    <string name="goodsout_offline_waiting_to_sync">Laukia sinchronizavimo</string>
+    <string name="goodsout_offline_needs_you">Reikia jūsų veiksmo</string>
+    <string name="goodsout_offline_queued_group">Išsaugota šiame telefone</string>
+    <string name="goodsout_offline_queued_pick">Surinkta %1$s, vieta %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">Surinkta %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">Nesurinkta %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">Laukiama sandėlio %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">Perduota klientų aptarnavimui %1$s</string>
+    <string name="goodsout_offline_queued_pack">Supakuota %1$s</string>
+    <string name="goodsout_offline_flush_waiting">Jūsų darbas su šiuo važtaraščiu dar nesinchronizuotas. Bandykite dar kartą, kai bus sinchronizuotas.</string>
+    <string name="goodsout_offline_flush_needs_you">Kad tai būtų galima atlikti, pirmiausia reikia jūsų veiksmo dėl kai kurių šio važtaraščio darbų.</string>
+    <string name="goodsout_offline_scan_online_only">Reikia ryšio</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · laukia sinchronizavimo</string>
+    <string name="goodsout_offline_online_only_kicker">Reikia ryšio</string>
+    <string name="goodsout_offline_online_only_title">Tam reikia ryšio</string>
+    <string name="goodsout_offline_online_only_body">Darbo pradėjimą, baigimą ar perėmimą, pakavimą, užbaigimą, išsiuntimą ir surinkimo sesijas Aiku tikrina iš karto, todėl jie veikia tik prisijungus prie interneto.</string>
+    <string name="goodsout_offline_online_only_waiting">Šiame telefone sinchronizavimo laukiančių veiksmų: %1$d. Jie saugūs ir bus išsiųsti, kai tik vėl prisijungsite prie interneto.</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">Šiame telefone nėra jūsų veiksmų, laukiančių sinchronizavimo.</string>
+    <string name="goodsout_offline_online_only_back_online">Vėl esate prisijungę prie interneto. Grįžkite ir tęskite.</string>
+    <string name="goodsout_offline_online_only_view">Peržiūrėti laukiančius darbus</string>
+</resources>

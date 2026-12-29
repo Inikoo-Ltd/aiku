@@ -111,7 +111,7 @@ const sendMessageToParent = (type: string, value: any) => {
             </div>
 
             <div v-else class="flex-1 flex items-center justify-center text-gray-400">
-              No Product
+              {{ ctrans("No Product") }}
             </div>
           </div>
         </SwiperSlide>
@@ -124,13 +124,11 @@ const sendMessageToParent = (type: string, value: any) => {
   <!-- Empty -->
   <div v-else class="px-4 py-10 text-center text-gray-400 bg-gray-200">
     <p class="font-semibold text-gray-700">
-      Related Products Block Hidden
+      {{ ctrans("Related Products Block Hidden") }}
     </p>
 
     <p class="mt-2 text-sm text-gray-500">
-      Add at least
-      {{ modelValue?.recommendation_settings?.min_amt_shown || 5 }}
-      products to display this section.
+      {{ ctrans("Add at least :count products to display this section.", { count: modelValue?.recommendation_settings?.min_amt_shown || 5 }) }}
     </p>
   </div>
 </template>

@@ -145,7 +145,7 @@ const onPinnedAddress = (addressID: number) => {
       },
       onError: () => notify({
         title: ctrans("Failed"),
-        text: "Failed to pinned the address, try again.",
+        text: ctrans("Failed to pin the address, try again."),
         type: "error"
       })
     }
@@ -195,7 +195,7 @@ const onDeleteAddress = (addressID: number) => {
 
       <div class="flex gap-x-2 h-fit">
         <Button v-if="isCreateNewAddress || isEditAddress" type="cancel" @click="() => (selectedAddress = {country_id: null}, isCreateNewAddress = false, isEditAddress = false)"></Button>
-        <Button v-else label="New address" type="create" @click="() => (selectedAddress = {country_id: null}, isCreateNewAddress = true)"></Button>
+        <Button v-else :label="ctrans('New address')" type="create" @click="() => (selectedAddress = {country_id: null}, isCreateNewAddress = true)"></Button>
       </div>
     </div>
 
@@ -241,7 +241,7 @@ const onDeleteAddress = (addressID: number) => {
                   <Button
                     v-else
                     @click="() => onSelectAddress(selectedAddress)"
-                    :label="isSelectAddressLoading == selectedAddress?.id ? '' : 'Select'"
+                    :label="isSelectAddressLoading == selectedAddress?.id ? '' : ctrans('Select')"
                     size="xxs"
                     type="tertiary"
                     :loading="isSelectAddressLoading == selectedAddress?.id"
@@ -289,7 +289,7 @@ const onDeleteAddress = (addressID: number) => {
               >
                 <div class="flex gap-x-1 items-center relative">
                   <div class="font-semibold text-sm whitespace-nowrap">
-                    <FontAwesomeIcon icon="fal fa-house" v-tooltip="'Contact Address'" class="" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-house" v-tooltip="ctrans('Contact Address')" class="" fixed-width aria-hidden="true" />
                   </div>
 
                   <div class="relative">

@@ -2,7 +2,7 @@
 import { inject, computed, ref } from "vue";
 import { ctrans } from "@/Composables/useTrans"
 import { Tooltip } from 'floating-vue'
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import CustomerLifetimeValue from "./CustomerLifetimeValue.vue";
 import { faTimes, faEye } from "@fas";
 import { library } from "@fortawesome/fontawesome-svg-core"

@@ -10,10 +10,11 @@ import { router } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArchive, faCheck, faTimes } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faArchive, faCheck, faTimes)
 
@@ -47,7 +48,7 @@ const freeze = () => {
 	)
 }
 
-const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 </script>
 

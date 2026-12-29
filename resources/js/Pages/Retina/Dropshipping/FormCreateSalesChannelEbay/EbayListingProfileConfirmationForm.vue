@@ -51,6 +51,8 @@ import { ctrans } from "@/Composables/useTrans"
         {name: ctrans("60 Days"), value: 60}
     ]);
 
+    const returnDescriptionMaxLength = 250
+
     const isLoadingStep = ref(false)
     const isLoadingFirstHit = ref(false)
     const errors = ref({})
@@ -249,7 +251,8 @@ import { ctrans } from "@/Composables/useTrans"
 
                         <div class="flex flex-col gap-2 w-full md:w-96 p-4" v-if="form.return_accepted">
                             <label class="font-semibold">{{ ctrans("Detailed return policy explanation") }}</label>
-                            <Textarea v-model="form.return_description" rows="5" @update:model-value="errors.return_description = null " />
+                            <Textarea v-model="form.return_description" rows="5" :maxlength="returnDescriptionMaxLength" @update:model-value="errors.return_description = null " />
+                            <p class="text-xs italic text-gray-500">{{ ctrans("Characters") }}: {{ form.return_description?.length || 0 }} / {{ returnDescriptionMaxLength }}</p>
                             <p v-if="errors.return_description" class="text-sm text-red-600 mt-1">{{ errors.return_description?.[0] }}</p>
                         </div>
                     </div>

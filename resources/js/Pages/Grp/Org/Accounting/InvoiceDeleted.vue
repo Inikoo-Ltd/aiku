@@ -154,8 +154,8 @@ const isModalSendInvoice = ref(false)
             <!-- Field: Registration Number -->
             <Link as="a" v-if="box_stats?.customer.reference" :href="route(box_stats?.customer.route.name, box_stats?.customer.route.parameters)"
                 class="pl-1 flex items-center w-fit flex-none gap-x-2 cursor-pointer primaryLink">
-                <dt v-tooltip="'Company name'" class="flex-none">
-                    <span class="sr-only">Registration number</span>
+                <dt v-tooltip="ctrans('Company name')" class="flex-none">
+                    <span class="sr-only">{{ ctrans("Registration number") }}</span>
                     <FontAwesomeIcon icon='fal fa-id-card-alt' size="xs" class='text-gray-400' fixed-width
                         aria-hidden='true' />
                 </dt>
@@ -164,8 +164,8 @@ const isModalSendInvoice = ref(false)
 
             <!-- Field: Contact name -->
             <div v-if="box_stats?.customer.contact_name" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Contact name'" class="flex-none">
-                    <span class="sr-only">Contact name</span>
+                <dt v-tooltip="ctrans('Contact name')" class="flex-none">
+                    <span class="sr-only">{{ ctrans("Contact name") }}</span>
                     <FontAwesomeIcon icon='fal fa-user' size="xs" class='text-gray-400' fixed-width
                         aria-hidden='true' />
                 </dt>
@@ -174,8 +174,8 @@ const isModalSendInvoice = ref(false)
 
             <!-- Field: Company name -->
             <div v-if="box_stats?.customer.company_name" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Company name'" class="flex-none">
-                    <span class="sr-only">Company name</span>
+                <dt v-tooltip="ctrans('Company name')" class="flex-none">
+                    <span class="sr-only">{{ ctrans("Company name") }}</span>
                     <FontAwesomeIcon icon='fal fa-building' size="xs" class='text-gray-400' fixed-width
                         aria-hidden='true' />
                 </dt>
@@ -186,8 +186,8 @@ const isModalSendInvoice = ref(false)
 
             <!-- Field: Phone -->
             <div v-if="box_stats?.customer.phone" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Phone'" class="flex-none">
-                    <span class="sr-only">Phone</span>
+                <dt v-tooltip="ctrans('Phone')" class="flex-none">
+                    <span class="sr-only">{{ ctrans("Phone") }}</span>
                     <FontAwesomeIcon icon='fal fa-phone' size="xs" class='text-gray-400' fixed-width
                         aria-hidden='true' />
                 </dt>
@@ -196,8 +196,8 @@ const isModalSendInvoice = ref(false)
 
             <!-- Field: Address -->
             <div class="pl-1 flex items-start w-full gap-x-2">
-                <dt v-tooltip="'Phone'" class="flex-none">
-                    <span class="sr-only">Phone</span>
+                <dt v-tooltip="ctrans('Phone')" class="flex-none">
+                    <span class="sr-only">{{ ctrans("Phone") }}</span>
                     <FontAwesomeIcon icon='fal fa-map-marker-alt' size="xs" class='text-gray-400' fixed-width
                         aria-hidden='true' />
                 </dt>
@@ -208,7 +208,7 @@ const isModalSendInvoice = ref(false)
                     </div>
 
                     <div v-else class="text-gray-400 italic">
-                        No address
+                        {{ ctrans("No address") }}
                     </div>
                 </dd>
             </div>
@@ -217,7 +217,7 @@ const isModalSendInvoice = ref(false)
         <!-- Section: Detail -->
         <BoxStatPallet class="py-2 px-3">
             <div class="mt-1">
-                <div v-tooltip="'Recurring bill'"
+                <div v-tooltip="ctrans('Recurring bill')"
                     class="w-fit flex items-center flex-none gap-x-2">
                     <dt class="flex-none">
                         <FontAwesomeIcon icon='fal fa-receipt' fixed-width aria-hidden='true' class="text-gray-500" />
@@ -231,7 +231,7 @@ const isModalSendInvoice = ref(false)
                     </component>
                 </div>
 
-                <div v-tooltip="'Invoice created'"
+                <div v-tooltip="ctrans('Invoice created')"
                     class="flex items-center w-full flex-none gap-x-2">
                     <dt class="flex-none">
                         <FontAwesomeIcon icon='fal fa-calendar-alt' fixed-width aria-hidden='true' class="text-gray-500" />

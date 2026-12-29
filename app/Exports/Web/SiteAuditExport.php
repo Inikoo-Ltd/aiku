@@ -9,13 +9,14 @@ namespace App\Exports\Web;
 
 use App\Exports\Web\Sheets\SiteAuditPagesSheet;
 use App\Exports\Web\Sheets\SiteAuditTableSheet;
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 /**
  * The latest site audit of a website as a workbook: the audit in numbers, the issue types with the
  * pages each affects, and one row per page and issue.
  */
-class SiteAuditExport implements WithMultipleSheets
+class SiteAuditExport implements Export, WithMultipleSheets
 {
     /**
      * @param  array<int, array<int, mixed>>  $overview

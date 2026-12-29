@@ -163,7 +163,7 @@ const onClickDelete = () => {
 										type="button"
 										class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
 										@click="closeModal">
-										<span class="sr-only">Close</span>
+										<span class="sr-only">{{ ctrans("Close") }}</span>
 										<FontAwesomeIcon
 											:icon="icon || 'fal fa-times'"
 											fixed-width
@@ -192,11 +192,10 @@ const onClickDelete = () => {
 											<div class="text-sm text-gray-700 mb-6">
 												<ul class="list-disc list-inside space-y-2">
 													<li>
-														This will permanently delete the <strong>{{ data?.reference || invoice?.reference }}</strong>
+														{{ ctrans("This will permanently delete :reference", { reference: data?.reference || invoice?.reference }) }}
 													</li>
 													<li>
-														All these items (pallets and customer SKOs) <strong>stored in the warehouse</strong> will be
-														<strong>permanently deleted</strong>.
+														{{ ctrans("All these items (pallets and customer SKOs) stored in the warehouse will be permanently deleted.") }}
 													</li>
 												</ul>
 											</div>
@@ -205,7 +204,7 @@ const onClickDelete = () => {
 											<div class="mb-4">
 												<textarea
 													v-model="confirmationRead"
-													placeholder="Please provide the reason why you want to delete this item..."
+													:placeholder="ctrans('Please provide the reason why you want to delete this item...')"
 													class="w-full p-2 border border-gray-300 rounded"
 													rows="3"></textarea>
 											</div>
@@ -227,7 +226,7 @@ const onClickDelete = () => {
 												{{ ctrans("Confirm Delete") }}
 											</DialogTitle>
 											<p class="text-sm text-gray-700 mb-4">
-												Please type delivery reference <strong>{{ data?.reference || invoice?.reference }}</strong> to confirm deletion.
+												{{ ctrans("Type the reference :reference to confirm the deletion.", { reference: data?.reference || invoice?.reference }) }}
 											</p>
 											<!-- Input field for the expected delivery reference -->
 											<PureInput

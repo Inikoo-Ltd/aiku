@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { routeType } from '@/types/route';
 import { faImage, faEye, faEyeSlash, faExclamationTriangle } from '@far';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
@@ -26,17 +27,17 @@ const confirmHideAndShow = (event: MouseEvent, item: { id: number; name: string;
         target: event.currentTarget, 
         group: "confirm-hide",
         message: item.show
-            ? `Are you sure you want to hide "${item.name}" from view Families?`
-            : `Are you sure you want to show "${item.name}" in view Families?`,
-        header: 'Confirm Action',
+            ? ctrans('Are you sure you want to hide ":name" from view Families?', { name: item.name })
+            : ctrans('Are you sure you want to show ":name" in view Families?', { name: item.name }),
+        header: ctrans('Confirm Action'),
         icon: 'pi pi-exclamation-triangle',
         rejectProps: {
-            label: 'Cancel',
+            label: ctrans('Cancel'),
             severity: 'secondary',
             outlined: true,
         },
         acceptProps: {
-            label: item.show ? 'Yes, hide it' : 'Yes, show it',
+            label: item.show ? ctrans('Yes, hide it') : ctrans('Yes, show it'),
             severity: 'danger',
         },
         accept: () => SaveShowAndHide(item),
@@ -61,7 +62,7 @@ const SaveShowAndHide = (item) => {
             },
             onError: (errors) => {
                 notify({
-                    title: "Failed to Update",
+                    title: ctrans("Failed to update"),
                     text: errors,
                     type: "error"
                 })
@@ -97,7 +98,7 @@ const SaveShowAndHide = (item) => {
                         </div>
                     </div>
 
-                    <div v-if="!disabled" class="text-gray-500 hover:text-primary cursor-pointer transition" title="Toggle visibility"
+                    <div v-if="!disabled" class="text-gray-500 hover:text-primary cursor-pointer transition" :title="ctrans('Toggle visibility')"
                         v-tooltip="'visibility'" @click="(e) => disabled ? null : confirmHideAndShow(e, item)">
                         <FontAwesomeIcon :icon="item.show_in_website ? faEye : faEyeSlash" fixed-width />
                     </div>

@@ -27,6 +27,10 @@ class PayOrderAsync extends RetinaAction
             return;
         }
 
+        if (Arr::get($order->data, 'unanswered_card_charge_at') && PayOrderWithMitCard::make()->recoverUnansweredCharge($order)) {
+            return;
+        }
+
         SettleRetinaOrderWithBalance::run($order);
         $order->refresh();
 
@@ -38,6 +42,10 @@ class PayOrderAsync extends RetinaAction
             if ($card->state == 'success') {
                 $result = PayOrderWithMitCard::run($order, $card);
                 if (Arr::get($result, 'status') == 'ok') {
+                    break;
+                }
+                if (Arr::get($result, 'status') == PayOrderWithMitCard::STATUS_UNKNOWN) {
+                    $order->update(['data' => array_merge((array) $order->data, ['unanswered_card_charge_at' => now()->toIso8601String()])]);
                     break;
                 }
             }

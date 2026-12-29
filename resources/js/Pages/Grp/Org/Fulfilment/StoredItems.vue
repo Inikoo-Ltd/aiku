@@ -87,7 +87,7 @@ const onNoStructureUpload = () => {
 				@click="() => bulk_edit_upload ? isModalUploadSpreadsheet = true : onNoStructureUpload()"
 				type="tertiary"
 				:style="'edit'"
-				:label="'Bulk Edit SKO'"
+				:label="ctrans('Bulk Edit SKO')"
 			/>
 		</template>
 	</PageHeading>

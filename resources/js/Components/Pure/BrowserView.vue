@@ -157,7 +157,7 @@ const getViewportStyle = () => {
 				<slot name="page">
 					<div
 						class="w-full h-full bg-indigo-100 flex items-center justify-center text-gray-600">
-						<span class="text-sm">Page Preview</span>
+						<span class="text-sm">{{ ctrans("Page Preview") }}</span>
 					</div>
 				</slot>
 			</div>

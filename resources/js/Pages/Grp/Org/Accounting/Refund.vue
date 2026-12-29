@@ -277,8 +277,8 @@ const getInvoiceRoute = () => {
         <Link as="a" v-if="box_stats?.customer.reference"
           :href="box_stats?.customer?.route?.name ? route(box_stats?.customer.route.name, box_stats?.customer.route.parameters) : ''"
           class="pl-1 flex items-center w-fit flex-none gap-x-2 cursor-pointer primaryLink">
-        <dt v-tooltip="'Company name'" class="flex-none">
-          <span class="sr-only">Registration number</span>
+        <dt v-tooltip="ctrans('Company name')" class="flex-none">
+          <span class="sr-only">{{ ctrans("Registration number") }}</span>
           <FontAwesomeIcon icon="fal fa-id-card-alt" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
         </dt>
 
@@ -299,8 +299,8 @@ const getInvoiceRoute = () => {
 
       <!-- Field: Contact name -->
       <dl v-if="original_invoice?.contact_name" class="pl-1 flex items-center w-full flex-none gap-x-2">
-        <dt v-tooltip="'Contact name'" class="flex-none">
-          <span class="sr-only">Contact name</span>
+        <dt v-tooltip="ctrans('Contact name')" class="flex-none">
+          <span class="sr-only">{{ ctrans("Contact name") }}</span>
           <FontAwesomeIcon :icon="faAddressCard" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
         </dt>
         <dd class="text-base text-gray-500">{{ original_invoice?.contact_name }}</dd>
@@ -308,8 +308,8 @@ const getInvoiceRoute = () => {
 
       <!-- Field: Company name -->
       <dl v-if="box_stats?.customer.company_name" class="pl-1 flex items-center w-full flex-none gap-x-2">
-        <dt v-tooltip="'Company name'" class="flex-none">
-          <span class="sr-only">Company name</span>
+        <dt v-tooltip="ctrans('Company name')" class="flex-none">
+          <span class="sr-only">{{ ctrans("Company name") }}</span>
           <FontAwesomeIcon icon="fal fa-building" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
         </dt>
         <dd class="text-base text-gray-500">{{ box_stats?.customer.company_name }}</dd>
@@ -318,8 +318,8 @@ const getInvoiceRoute = () => {
 
       <!-- Field: Phone -->
       <dl v-if="box_stats?.customer.phone" class="pl-1 flex items-center w-full flex-none gap-x-2">
-        <dt v-tooltip="'Phone'" class="flex-none">
-          <span class="sr-only">Phone</span>
+        <dt v-tooltip="ctrans('Phone')" class="flex-none">
+          <span class="sr-only">{{ ctrans("Phone") }}</span>
           <FontAwesomeIcon icon="fal fa-phone" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
         </dt>
         <dd class="text-base text-gray-500">{{ box_stats?.customer.phone }}</dd>
@@ -327,7 +327,7 @@ const getInvoiceRoute = () => {
 
       <dl v-if="original_invoice?.tax_number" class="pl-1 flex items-center w-full flex-none gap-x-2">
         <dt v-tooltip="ctrans('Tax Number')" class="flex-none">
-          <span class="sr-only">Tax Number</span>
+          <span class="sr-only">{{ ctrans("Tax Number") }}</span>
           <FontAwesomeIcon icon="fal fa-receipt" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
         </dt>
         <dd class="text-base text-gray-500 flex items-center gap-x-2">
@@ -341,8 +341,8 @@ const getInvoiceRoute = () => {
       <EInvoiceStatus v-if="e_invoice" :e-invoice="e_invoice" />
 
       <dl class="pl-1 flex items-start w-full gap-x-2">
-        <dt v-tooltip="'Phone'" class="flex-none">
-          <span class="sr-only">Phone</span>
+        <dt v-tooltip="ctrans('Phone')" class="flex-none">
+          <span class="sr-only">{{ ctrans("Phone") }}</span>
           <FontAwesomeIcon icon="fal fa-map-marker-alt" size="xs" class="text-gray-400" fixed-width
             aria-hidden="true" />
         </dt>
@@ -353,7 +353,7 @@ const getInvoiceRoute = () => {
           </div>
 
           <div v-else class="text-gray-400 italic">
-            No address
+            {{ ctrans("No address") }}
           </div>
         </dd>
       </dl>

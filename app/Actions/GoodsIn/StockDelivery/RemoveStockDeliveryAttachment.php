@@ -8,6 +8,7 @@
 
 namespace App\Actions\GoodsIn\StockDelivery;
 
+use App\Actions\Helpers\Media\UI\DownloadAttachment;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithAttachmentEditAuthorisation;
 use App\Actions\Traits\Authorisations\WithStockDeliveryCostingEditAuthorisation;
@@ -47,7 +48,7 @@ class RemoveStockDeliveryAttachment extends OrgAction
 
         return $this->model instanceof StockDeliveryCost || self::isCostingInvoice($this->stockDelivery, $this->attachment)
             ? $this->canEditStockDeliveryCosting($request->user(), $this->stockDelivery, $this->organisation->id)
-            : $this->canChangeAttachments($request->user(), $this->stockDelivery);
+            : $this->canChangeAttachments($request->user(), $this->stockDelivery) && DownloadAttachment::make()->canDownload($this->attachment, $request->user());
     }
 
     public function rules(): array

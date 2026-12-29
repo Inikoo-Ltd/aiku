@@ -757,7 +757,7 @@ watch(() => newForm, () => {
                                             <div v-if="jobGroup.optionsClosed?.length" class="px-2 bg-gray-400/20 py-2 rounded">
                                                 <div class="flex items-center gap-x-1">
                                                     <FontAwesomeIcon icon='fal fa-info-circle' class='h-3' fixed-width aria-hidden='true' />
-                                                    These {{jobGroup.optionsType}} can't be selected due closed:
+                                                    {{ ctrans("These can't be selected because they are closed") }}:
                                                 </div>
                                                 <div v-for="option, idxOption in jobGroup.optionsClosed" class="inline opacity-70">
                                                     <template v-if="idxOption != 0">, </template>

@@ -8,14 +8,19 @@ import { defineConfig, loadEnv } from "vite";
 import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import i18n from "laravel-vue-i18n/vite";
-import { withSharedLangFiles, englishOverridesOnly, faPerIconImports, FA_COMMONJS_OPTIONS, langFilter, serverPlainStrings, startUpVendorChunks, mediapipeVisionWasm } from "./vite.app-plugins.mjs";
+import { withSharedLangFiles, englishOverridesOnly, faPerIconImports, BROWSER_TARGET, langFilter, serverPlainStrings, startUpChunks, mediapipeVisionWasm, rtlStylesheetTwins, nightStylesheetTwins } from "./vite.app-plugins.mjs";
 import { fileURLToPath, URL } from "node:url";
 import path from "node:path";
 import { createRequire } from "node:module";
+import tailwindcss from "tailwindcss";
+import tailwindcssNesting from "tailwindcss/nesting";
+import autoprefixer from "autoprefixer";
 
 /* A plain import would be inlined by the esbuild pass vite runs over this config, breaking
  * the helper's own require calls. */
 const grpModuleGraph = createRequire(path.join(process.cwd(), "vite.grp.config.mjs"))("./app-module-graph.cjs").grp;
+
+const ENTRIES = ["resources/js/app-grp.js", "resources/js/VerbaNotes/app-notes.ts"];
 
 export default ({ mode }) => {
   process.env = { ...process.env, ...loadEnv(mode, process.cwd()) };
@@ -34,7 +39,7 @@ export default ({ mode }) => {
         laravel({
                   hotFile       : "public/grp.hot",
                   buildDirectory: "grp",
-                  input         : "resources/js/app-grp.js",
+                  input         : ENTRIES,
                   ssr           : "resources/js/ssr-grp.js",
                   refresh       : true
                 }),
@@ -50,7 +55,9 @@ export default ({ mode }) => {
         langFilter(grpModuleGraph, serverPlainStrings()),
         englishOverridesOnly(),
         faPerIconImports(),
-        mediapipeVisionWasm()
+        mediapipeVisionWasm(),
+        rtlStylesheetTwins(),
+        nightStylesheetTwins()
       ],
       resolve: {
         alias: {
@@ -78,7 +85,8 @@ export default ({ mode }) => {
         sourcemap    : true,
         reportCompressedSize: false,
         devSourcemap : true,
-        commonjsOptions: FA_COMMONJS_OPTIONS,
+        target       : BROWSER_TARGET,
+        cssMinify    : "esbuild",
         rollupOptions: {
           output: {
             assetFileNames(assetInfo) {
@@ -90,11 +98,18 @@ export default ({ mode }) => {
             },
             /* sentry in vendor chunks is a circular chunk (@sentry-internal -> @sentry). primevue
              * builds clean there (main file -20 KB compressed) but has not been tried in a browser. */
-            manualChunks: startUpVendorChunks(["sentry", "node_modules/primevue/"])
+            codeSplitting: startUpChunks({ excluded: ["sentry", "node_modules/primevue/"], entries: ENTRIES })
           }
         }
       },
       css  : {
+        postcss: {
+          plugins: [
+            tailwindcssNesting,
+            tailwindcss({ config: "tailwind.grp.config.js" }),
+            autoprefixer
+          ]
+        },
         preprocessorOptions: {
           scss: {
             silenceDeprecations: ["legacy-js-api"]

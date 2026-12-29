@@ -40,6 +40,9 @@ class ArtefactsResource extends JsonResource
                 ? max($this->packed_in, (int) round($this->recommended_batch_size / $this->packed_in) * $this->packed_in)
                 : null,
             'shelf_life_days'        => $this->shelf_life_days,
+            'recipe_doubts'          => $this->recipe_doubts,
+            'open_job_orders'        => $this->open_job_orders,
+            'currency_code'          => $this->currency_code,
             'tags'    => $this->whenLoaded('tags', fn () => $this->tags->pluck('name')),
             'organisation_name' => $this->organisation_name,
             'organisation_slug' => $this->organisation_slug,

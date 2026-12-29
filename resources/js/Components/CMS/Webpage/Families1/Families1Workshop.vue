@@ -92,7 +92,7 @@ function activateBlock() {
       ...getStyles(layout?.app?.webpage_layout?.container?.properties, props.screenType),
       ...getStyles(props.modelValue.container?.properties, props.screenType)
     }" @click="activateBlock">
-      <h2 class="text-2xl font-bold mb-6">Browse By Product Lines:</h2>
+      <h2 class="text-2xl font-bold mb-6">{{ ctrans("Browse By Product Lines") }}:</h2>
 
       <div :class="['grid gap-8', responsiveGridClass]">
         <div>
@@ -118,7 +118,7 @@ function activateBlock() {
 
     <EmptyState v-else :data="{ title: 'Empty Families' }">
       <template v-if="visibleDrawer !== undefined" #button-empty-state>
-        <Button label="Select sub-department to preview family list" type="secondary" />
+        <Button :label="ctrans('Select sub-department to preview family list')" type="secondary" />
       </template>
     </EmptyState>
   </div>

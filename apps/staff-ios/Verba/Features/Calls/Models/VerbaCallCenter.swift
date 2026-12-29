@@ -935,11 +935,13 @@ final class VerbaCallCenter {
             startRingTimeout()
         }
         await switchMicrophone(of: room, isOn: !call.isMuted)
-        await room.apply(call.dataMode)
-        if call.dataMode == .audio {
+        guard roomKey == key, let dataMode = active?.dataMode else { return }
+        await room.apply(dataMode)
+        guard roomKey == key, let connected = active else { return }
+        if connected.dataMode == .audio {
             active?.isCameraOn = false
-        } else if call.isCameraOn {
-            await startCamera(call.dataMode)
+        } else if connected.isCameraOn {
+            await startCamera(connected.dataMode)
         }
         refreshTiles()
     }
@@ -1190,12 +1192,20 @@ final class VerbaCallCenter {
         pingTask?.cancel()
         let seconds = pingSeconds
         let api = api
+        let sampler = VerbaCallQualitySampler()
         pingTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(seconds))
+                let pingAt = ContinuousClock.now + .seconds(seconds)
+                try? await Task.sleep(until: pingAt - VerbaCallQualitySampler.wait)
+                guard !Task.isCancelled else { return }
+                var quality: VerbaCallQualitySample?
+                if let room = self?.room?.room {
+                    quality = await sampler.measure(room, until: pingAt)
+                }
+                try? await Task.sleep(until: pingAt)
                 guard !Task.isCancelled else { return }
                 do {
-                    let call = try await api.pingCall(ulid)
+                    let call = try await api.pingCall(ulid, quality: quality)
                     guard !Task.isCancelled else { return }
                     self?.apply(call)
                 } catch {

@@ -60,7 +60,7 @@ const currentSize = computed(() => sizeClasses[props.size] ?? sizeClasses.lg)
         :disabled
         class="pr-1 relative inline-flex shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-opacity-75"
     >
-        <span aria-hidden="true" :class="modelValue ? [currentSize.knob, 'bg-white'] : ['translate-x-0', 'bg-gray-50']"
+        <span aria-hidden="true" :class="modelValue ? [currentSize.knob, 'bg-white'] : ['translate-x-0', 'bg-gray-50 night:bg-gray-400']"
             class="flex items-center justify-center pointer-events-none h-full w-1/2 transform rounded-full shadow-lg ring-0 transition">
             <LoadingIcon v-if="loading" :class="currentSize.icon" />
             <FontAwesomeIcon v-else-if="modelValue" icon='far fa-check' :class="['text-green-600', currentSize.icon]" fixed-width aria-hidden='true' />

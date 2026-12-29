@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import Image from "@common/Components/Image.vue"
 import { ref, onMounted, onBeforeUnmount } from "vue"
 import Moveable from "vue3-moveable"
@@ -124,8 +125,8 @@ const onUpload = async (files: File[], clear: Function) => {
 		onChangeImage(response.data.data)
 	} catch (error) {
 		notify({
-			title: "Failed",
-			text: "Error while uploading data",
+			title: ctrans("Failed"),
+			text: ctrans("Error while uploading data"),
 			type: "error",
 		})
 	}

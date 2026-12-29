@@ -1,4 +1,4 @@
-import { reactive, ref } from "vue"
+import { computed, reactive, ref } from "vue"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import type { Message } from "../api/types"
 import { clearMessageKeys } from "./messageKeys"
@@ -13,7 +13,7 @@ export interface HeldVoice {
 const SAVED_DRAFTS = "drafts"
 const SAVE_AFTER_MS = 500
 
-const texts = new Map<string, string>()
+const texts = reactive(new Map<string, string>())
 let saveTimer: ReturnType<typeof setTimeout> | undefined
 let isSignedOut = false
 
@@ -23,6 +23,10 @@ export const heldFiles = new Map<string, File[]>()
 export const heldReplies = new Map<string, Message>()
 
 export const draftTextOf = (chatKey: string) => texts.get(chatKey) ?? ""
+
+const chatsWithDraft = computed(() => new Set([...texts.keys()].map((chatKey) => chatKey.split("-thread-")[0])))
+
+export const hasDraftIn = (chatKey: string) => chatsWithDraft.value.has(chatKey)
 
 export function keepDraftText(chatKey: string, text: string) {
     if (isSignedOut || !chatKey || text === draftTextOf(chatKey)) {
@@ -35,6 +39,13 @@ export function keepDraftText(chatKey: string, text: string) {
     }
     clearTimeout(saveTimer)
     saveTimer = setTimeout(() => void keepEncrypted(SAVED_DRAFTS, Object.fromEntries(texts)).catch(() => undefined), SAVE_AFTER_MS)
+}
+
+export function moveDraftText(from: string, to: string) {
+    if (draftTextOf(from) && !draftTextOf(to)) {
+        keepDraftText(to, draftTextOf(from))
+        keepDraftText(from, "")
+    }
 }
 
 export async function loadDrafts() {

@@ -9,10 +9,10 @@
 namespace App\Actions\HumanResources;
 
 use App\Exports\HumanResources\GroupedReportExport;
+use App\Helpers\RightToLeft;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 trait WithGroupedReport
@@ -60,7 +60,7 @@ trait WithGroupedReport
         $filename = str($data['title'])->slug().'.'.$format;
 
         if ($format === 'pdf') {
-            $pdf = PDF::loadView('hr.pdf.grouped-report', $data, [], [
+            $pdf = RightToLeft::loadPdfView('hr.pdf.grouped-report', $data, [
                 'title'         => $data['title'],
                 'format'        => 'A4-L',
                 'margin_left'   => 8,

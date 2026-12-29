@@ -147,6 +147,12 @@ class HandleInertiaGrpRequests extends Middleware
             $request->attributes->set(self::LAYOUT_SHARED_ATTRIBUTE, true);
         }
 
+        $aikuChatRead = null;
+        $aikuChat     = function () use ($user, &$aikuChatRead): ?object {
+            $aikuChatRead ??= ['chat' => GetUnreadAikuMessage::aikuChat($user)];
+
+            return $aikuChatRead['chat'];
+        };
 
         return array_merge(
             $firstLoadOnlyProps,
@@ -167,8 +173,8 @@ class HandleInertiaGrpRequests extends Middleware
                 'allow_vimeo_videos' => fn () => \App\Actions\Helpers\Video\VimeoVideos::areAllowed(),
                 'organisationSelector' => fn () => AgentOrganisationSelection::fromRequest($request)?->selector(),
                 'costing_reminder' => fn () => $user && !str_starts_with($routeName, 'grp.clocking_employees.') ? GetStockDeliveriesCostingReminder::run($user) : null,
-                'aiku_message' => fn () => $user && !str_starts_with($routeName, 'grp.chat.staff.') ? GetUnreadAikuMessage::run($user) : null,
-                'aiku_dock'    => fn () => $user ? GetUnreadAikuMessage::dock($user) : null,
+                'aiku_message' => fn () => $user && !str_starts_with($routeName, 'grp.chat.staff.') ? GetUnreadAikuMessage::run($user, $aikuChat) : null,
+                'aiku_dock'    => fn () => $user ? GetUnreadAikuMessage::dock($user, $aikuChat) : null,
                 'ziggy' => [
                     'location' => $request->url(),
                 ],

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head, router } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -8,6 +9,7 @@ import { faCreditCard, faFileDownload } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { capitalize } from "@/Composables/capitalize"
 import { ref } from "vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faCreditCard, faFileDownload)
 
@@ -60,21 +62,21 @@ const exportExcel = () => {
                     v-model="beforeDate"
                     dateFormat="yy-mm-dd"
                     :showIcon="true"
-                    placeholder="Select date"
+                    :placeholder="ctrans('Select date')"
                 />
             </div>
             <Button
                 @click="applyFilter"
                 :disabled="!beforeDate"
                 :style="'primary'"
-                label="Apply"
+                :label="ctrans('Apply')"
             />
             <Button
                 v-if="before_date"
                 @click="exportExcel"
                 :style="'secondary'"
                 icon="fal fa-file-download"
-                label="Export Excel"
+                :label="ctrans('Export Excel')"
             />
         </div>
 
@@ -85,7 +87,7 @@ const exportExcel = () => {
         <Table v-else :resource="data" class="mt-2">
             <template #cell(latest_transaction_date)="{ item }">
                 <span class="text-sm text-gray-700">
-                    {{ item.latest_transaction_date ? new Date(item.latest_transaction_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-' }}
+                    {{ item.latest_transaction_date ? new Date(item.latest_transaction_date).toLocaleDateString(dateLocale(), { day: '2-digit', month: 'short', year: 'numeric' }) : '-' }}
                 </span>
             </template>
 

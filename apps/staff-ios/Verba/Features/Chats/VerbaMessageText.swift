@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum VerbaMessageText {
     private static let marks = try? NSRegularExpression(pattern: #"`([^`\n]+)`|\[([^\[\]\n]+)\]\((https?://[^\s()<>"]+)\)|(?<![\w*])\*\*(?=\S)([^\n]*?\S)\*\*(?![\w*])|(?<![\w_])__(?=\S)([^\n]*?\S)__(?![\w_])|(?<![\w~])~~(?=\S)([^\n]*?\S)~~(?![\w~])|(?<![\w*])\*([^*\s](?:[^*\n]*[^*\s])?)\*(?![\w*])|(?<![\w_])_([^_\s](?:[^_\n]*[^_\s])?)_(?![\w_])|(?<![\w~])~([^~\s](?:[^~\n]*[^~\s])?)~(?![\w~])"#)
@@ -17,7 +18,38 @@ enum VerbaMessageText {
         var styled = marks ? withBlocks(text) : AttributedString(text)
         colourMentions(in: &styled)
         linkAddresses(in: &styled)
+        markCustomEmoji(in: &styled)
         return styled
+    }
+
+    static func markCustomEmoji(in styled: inout AttributedString) {
+        let plain = String(styled.characters)
+        for found in VerbaCustomEmoji.codes(in: plain) {
+            let start = plain.distance(from: plain.startIndex, to: found.range.lowerBound)
+            let lower = styled.characters.index(styled.startIndex, offsetBy: start)
+            let upper = styled.characters.index(lower, offsetBy: found.name.count + 2)
+            let piece = styled[lower..<upper]
+            guard piece.link == nil, !piece.runs.contains(where: { $0.inlinePresentationIntent?.contains(.code) == true }) else { continue }
+            styled[lower..<upper][VerbaCustomEmojiAttribute.self] = VerbaCustomEmojiMark(name: found.name, occurrence: start)
+        }
+    }
+
+    static func customEmojiNames(in styled: AttributedString) -> [String] {
+        styled.runs.compactMap { $0[VerbaCustomEmojiAttribute.self]?.name }
+    }
+
+    static func text(_ styled: AttributedString, glyph: (String) -> UIImage?) -> Text {
+        var result = Text(verbatim: "")
+        var pending = AttributedString()
+        for run in styled.runs {
+            if let mark = run[VerbaCustomEmojiAttribute.self], let image = glyph(mark.name) {
+                result = result + Text(pending) + Text(Image(uiImage: image)).accessibilityLabel(Text(verbatim: VerbaCustomEmoji.code(of: mark.name))).baselineOffset(-4)
+                pending = AttributedString()
+            } else {
+                pending += AttributedString(styled[run.range])
+            }
+        }
+        return result + Text(pending)
     }
 
     static func slackStyled(_ nodes: VerbaJSON) -> AttributedString {
@@ -145,6 +177,11 @@ enum VerbaMessageText {
         case "broadcast":
             return mention("@" + (node["range"]?.string ?? ""), dimmed: false)
         case "emoji":
+            if node["unicode"]?.string == nil, let name = node["name"]?.string, VerbaCustomEmoji.names.contains(name) {
+                var code = plain(VerbaCustomEmoji.code(of: name), intent: intent)
+                code[VerbaCustomEmojiAttribute.self] = VerbaCustomEmojiMark(name: name, occurrence: Int.random(in: 0..<Int.max))
+                return code
+            }
             return plain(node["unicode"]?.string ?? ":\(node["name"]?.string ?? ""):", intent: intent)
         case "quote":
             return barred(slackSequence(children, intent: intent))

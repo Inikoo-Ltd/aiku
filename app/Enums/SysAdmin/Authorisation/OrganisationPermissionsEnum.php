@@ -25,8 +25,7 @@ enum OrganisationPermissionsEnum: string
     case ACCOUNTING_EDIT = 'accounting.edit';
     case ACCOUNTING_VIEW = 'accounting.view';
 
-    case BANK_OUTGOING_ITEMISED = 'bank-outgoing-itemised';
-    case BANK_BALANCES_ASSISTANT = 'bank-balances-assistant';
+    case SENSITIVE_INFORMATION = 'sensitive-information';
 
     case HUMAN_RESOURCES      = 'human-resources';
     case HUMAN_RESOURCES_EDIT = 'human-resources.edit';

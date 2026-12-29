@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import DashboardWidgetBox from "@/Components/DataDisplay/Dashboard/Widget/DashboardWidgetBox.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"

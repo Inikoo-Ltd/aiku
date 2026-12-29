@@ -9,7 +9,7 @@ import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import i18n from "laravel-vue-i18n/vite";
 import { fileURLToPath, URL } from "node:url";
-import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles, mediapipeVisionWasm } from "./vite.app-plugins.mjs";
+import { langFilter, faPerIconImports, BROWSER_TARGET, startUpChunks, withSharedLangFiles, mediapipeVisionWasm, rtlStylesheetTwins, withoutDarkView } from "./vite.app-plugins.mjs";
 import path from "node:path";
 import { analyzer } from 'vite-bundle-analyzer'
 import tailwindcss from 'tailwindcss';
@@ -33,6 +33,7 @@ export default defineConfig(
       }
     },
     plugins: [
+      withoutDarkView(),
       laravel({
                 hotFile       : "public/retina.hot",
                 buildDirectory: "retina",
@@ -51,6 +52,7 @@ export default defineConfig(
       withSharedLangFiles(i18n()),
       langFilter(retinaModuleGraph),
       faPerIconImports(),
+      rtlStylesheetTwins(),
       mediapipeVisionWasm()
        //, analyzer()
     ],
@@ -79,17 +81,11 @@ export default defineConfig(
       sourcemap    : true,
       reportCompressedSize: false,
       devSourcemap : true,
-      commonjsOptions: FA_COMMONJS_OPTIONS,
+      target       : BROWSER_TARGET,
+      cssMinify    : "esbuild",
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes("node_modules") &&
-              !id.includes("sentry") && !id.includes("node_modules/primevue/")) {
-              return id.toString().
-                split("node_modules/")[1].split(
-                "/")[0].toString();
-            }
-          }
+          codeSplitting: startUpChunks({ excluded: ["sentry", "node_modules/primevue/"], pagePackages: true })
         }
       }
     },

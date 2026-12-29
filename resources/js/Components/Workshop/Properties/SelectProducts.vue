@@ -191,7 +191,7 @@ const listType = [
   <div class="space-y-6">
     <!-- Type Selection -->
     <div>
-        <label class="block text-sm text-gray-700">Select view type:</label>
+        <label class="block text-sm text-gray-700">{{ ctrans("Select view type") }}:</label>
 
         <Select
             v-model="localType"
@@ -199,7 +199,7 @@ const listType = [
             :optionDisabled="(e) => e.is_disabled"
             optionValue="value"
             optionLabel="label"
-            placeholder="Select recommendation type"
+            :placeholder="ctrans('Select recommendation type')"
             class="w-full"
         >
             <template #option="slotProps">
@@ -235,14 +235,14 @@ const listType = [
                 type="button"
                 class="absolute top-2 right-2 text-gray-400 hover:text-red-600"
                 @click="removeProduct(index)"
-                title="Remove product"
+                :title="ctrans('Remove product')"
               >
                 <FontAwesomeIcon :icon="faTimes" fixed-width />
               </button>
               <!-- Drag Handle -->
               <div class="cursor-move drag-handle text-gray-400 hover:text-gray-600 text-sm mb-2 flex items-center gap-1">
                 <FontAwesomeIcon :icon="faGripVertical" fixed-width />
-                <span>Drag to reorder</span>
+                <span>{{ ctrans("Drag to reorder") }}</span>
               </div>
               <!-- Product Selector -->
               <PureMultiselectInfiniteScroll
@@ -255,13 +255,13 @@ const listType = [
                     shop: (route().params as any).shop
                   }
                 }"
-                placeholder="Select product"
+                :placeholder="ctrans('Select product')"
                 valueProp="slug"
                 :required="true"
               >
                 <template #singlelabel="{ value }">
                   <div v-if="value">{{ value.code }} - {{ value.name }}</div>
-                  <div v-else class="text-gray-400 italic">Select product</div>
+                  <div v-else class="text-gray-400 italic">{{ ctrans("Select product") }}</div>
                 </template>
                 <template #option="{ option }">
                   <div>{{ option.code }} - {{ option.name }}</div>
@@ -273,7 +273,7 @@ const listType = [
         
         <!-- Add Product Button -->
         <div class="xpt-2">
-            <Button type="dashed" icon="fas fa-plus" label="Add Product" full @click="addEmptyProduct" />
+            <Button type="dashed" icon="fas fa-plus" :label="ctrans('Add Product')" full @click="addEmptyProduct" />
         </div>
     </template>
 
@@ -305,12 +305,12 @@ const listType = [
                 <div class="col-span-4">
                     <!-- Static Icon -->
                     <div class="text-gray-400 text-sm xmb-2 flex items-center gap-1">
-                        <span>Best seller product {{ index + 1 }} </span>
+                        <span>{{ ctrans("Best seller product") }} {{ index + 1 }} </span>
                     </div>
                     <!-- Read-only Product Info -->
                     <div class="text-gray-700">
                         <div class="font-semibold text-base">{{ product.name }}</div>
-                        <div class="text-xs text-gray-500">Code: {{ product.code }}</div>
+                        <div class="text-xs text-gray-500">{{ ctrans("Code") }}: {{ product.code }}</div>
                     </div>
                 </div>
             </div>
@@ -349,7 +349,7 @@ const listType = [
                     parameters: { shop: props.shop.id }
                 }"
                 xobject
-                placeholder="Select family"
+                :placeholder="ctrans('Select family')"
             />
         </div>
 
@@ -380,12 +380,12 @@ const listType = [
                     <div class="col-span-4">
                         <!-- Static Icon -->
                         <div class="text-gray-400 text-sm xmb-2 flex items-center gap-1">
-                            <span>Product {{ index + 1 }} from {{ normalizedModelValue.other_family?.name }} </span>
+                            <span>{{ ctrans("Product :number from :family", { number: index + 1, family: normalizedModelValue.other_family?.name }) }} </span>
                         </div>
                         <!-- Read-only Product Info -->
                         <div class="text-gray-700">
                             <div class="font-semibold">{{ product.name }}</div>
-                            <div class="text-xs text-gray-500">Code: {{ product.code }}</div>
+                            <div class="text-xs text-gray-500">{{ ctrans("Code") }}: {{ product.code }}</div>
                         </div>
                     </div>
                 </div>
@@ -429,12 +429,12 @@ const listType = [
                 <div class="col-span-4">
                     <!-- Static Icon -->
                     <div class="text-gray-400 text-xs mb-2 flex items-start gap-1">
-                        <span>Product {{ index + 1 }} from <span class="font-semibold">{{normalizedModelValue.current_family.name}}</span> </span>
+                        <span>{{ ctrans("Product :number from :family", { number: index + 1, family: normalizedModelValue.current_family.name }) }} </span>
                     </div>
                     <!-- Read-only Product Info -->
                     <div class="text-gray-700">
                         <div class="font-semibold text-sm">{{ product.name }}</div>
-                        <div class="text-xs text-gray-500">Code: {{ product.code }}</div>
+                        <div class="text-xs text-gray-500">{{ ctrans("Code") }}: {{ product.code }}</div>
                     </div>
                 </div>
             </div>

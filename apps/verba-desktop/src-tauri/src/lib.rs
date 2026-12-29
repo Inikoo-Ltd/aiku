@@ -1,8 +1,11 @@
+mod computer_sleep;
+mod crash_reporting;
 mod downloads;
 mod popups;
 mod secrets;
 #[cfg(target_os = "linux")]
 mod linux_media;
+mod notes;
 mod share_bar;
 mod store;
 #[cfg_attr(target_os = "linux", path = "share_capture_linux.rs")]
@@ -64,6 +67,7 @@ fn hide_main_window(window: &tauri::Window) {
 }
 
 const CLOSE_WINDOW_ID: &str = "close-window";
+const QUIT_ID: &str = "quit";
 
 fn build_mac_menu(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::default(app)?;
@@ -78,6 +82,9 @@ fn build_mac_menu(app: &AppHandle) -> tauri::Result<()> {
             if entry.text()?.replace('&', "") == "Close Window" {
                 submenu.remove(&entry)?;
                 submenu.insert(&MenuItem::with_id(app, CLOSE_WINDOW_ID, "Close Window", true, Some("CmdOrCtrl+W"))?, position)?;
+            } else if entry.text()?.starts_with("Quit") {
+                submenu.remove(&entry)?;
+                submenu.insert(&MenuItem::with_id(app, QUIT_ID, "Quit Verba", true, Some("CmdOrCtrl+Q"))?, position)?;
             }
         }
     }
@@ -86,7 +93,7 @@ fn build_mac_menu(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn close_focused_window(app: &AppHandle) {
-    let Some(window) = app.webview_windows().into_values().find(|window| window.is_focused().unwrap_or(false)) else {
+    let Some(window) = app.windows().into_values().find(|window| window.is_focused().unwrap_or(false)) else {
         return;
     };
     match window.label() {
@@ -101,7 +108,7 @@ fn close_focused_window(app: &AppHandle) {
 
 pub(crate) fn show_main_window(app: &AppHandle) {
     HIDE_PENDING.store(false, Ordering::SeqCst);
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+    if let Some(window) = app.get_window(MAIN_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
@@ -145,14 +152,18 @@ const TRAY_SECTIONS: [(&str, &str); 6] = [
 struct TrayItems {
     open: MenuItem<tauri::Wry>,
     pause: MenuItem<tauri::Wry>,
+    settings: MenuItem<tauri::Wry>,
+    updates: MenuItem<tauri::Wry>,
     quit: MenuItem<tauri::Wry>,
     sections: Vec<MenuItem<tauri::Wry>>,
 }
 
 #[tauri::command]
-fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: String, quit: String, sections: Option<Vec<String>>) {
+fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: String, settings: String, updates: String, quit: String, sections: Option<Vec<String>>) {
     let _ = items.open.set_text(open);
     let _ = items.pause.set_text(pause);
+    let _ = items.settings.set_text(settings);
+    let _ = items.updates.set_text(updates);
     let _ = items.quit.set_text(quit);
     for (item, label) in items.sections.iter().zip(sections.unwrap_or_default()) {
         let _ = item.set_text(label);
@@ -162,12 +173,21 @@ fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: Stri
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Verba", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause-popups", "Pause pop-ups for 1 hour", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Verba", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "go:settings", "Settings", true, None::<&str>)?;
+    let updates = MenuItem::with_id(app, "go:updates", "Check for updates", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT_ID, "Quit Verba", true, None::<&str>)?;
     let sections = TRAY_SECTIONS
         .iter()
         .map(|(id, label)| MenuItem::with_id(app, format!("go:{id}"), *label, true, None::<&str>))
         .collect::<tauri::Result<Vec<_>>>()?;
-    app.manage(TrayItems { open: open.clone(), pause: pause.clone(), quit: quit.clone(), sections: sections.clone() });
+    app.manage(TrayItems {
+        open: open.clone(),
+        pause: pause.clone(),
+        settings: settings.clone(),
+        updates: updates.clone(),
+        quit: quit.clone(),
+        sections: sections.clone(),
+    });
     let separator_after_open = PredefinedMenuItem::separator(app)?;
     let separator_after_sections = PredefinedMenuItem::separator(app)?;
     let mut entries: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = vec![&open, &separator_after_open];
@@ -179,6 +199,9 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             &entries[..],
             &[
             &pause,
+            &PredefinedMenuItem::separator(app)?,
+            &settings,
+            &updates,
             &PredefinedMenuItem::separator(app)?,
             &quit,
             ],
@@ -195,7 +218,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             "pause-popups" => {
                 let _ = app.emit("pause-popups", ());
             }
-            "quit" => app.exit(0),
+            QUIT_ID => notes::quit(app),
             other => {
                 if let Some(section) = other.strip_prefix("go:") {
                     show_main_window(app);
@@ -224,6 +247,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    crash_reporting::start();
     tauri::Builder::default()
         .on_permission_request(|_, kind| match kind {
             PermissionKind::Microphone | PermissionKind::Camera | PermissionKind::DisplayCapture => PermissionResponse::Allow,
@@ -249,6 +273,8 @@ pub fn run() {
             store::store_read,
             store::store_write,
             store::store_forget_chat,
+            store::store_chats,
+            store::store_opened,
             store::store_get_preference,
             store::store_set_preference,
             store::store_erase,
@@ -260,6 +286,8 @@ pub fn run() {
             unread::set_unread_count,
             was_started_hidden,
             report_problem,
+            crash_reporting::set_crash_report_user,
+            computer_sleep::computer_slept_ms,
             popups::show_popup,
             set_tray_labels,
             share_bar::hide_share_bar,
@@ -267,7 +295,25 @@ pub fn run() {
             share_capture::share_source_thumbnail,
             share_capture::start_share_capture,
             share_capture::stop_share_capture,
+            notes::open_notes,
+            notes::place_notes,
+            notes::leave_notes,
+            notes::close_notes,
+            notes::notes_done,
+            notes::notes_shortcut,
+            notes::notes_make_key,
+            notes::notes_unlock,
+            notes::notes_accept,
+            notes::notes_seal,
+            notes::notes_write_proof,
+            notes::notes_open,
+            notes::notes_change_passphrase,
+            notes::notes_reset,
+            notes::notes_lock,
+            notes::notes_is_unlocked,
+            notes::notes_copy,
         ])
+        .manage(notes::Notes::default())
         .on_window_event(|window, event| {
             if window.label() != MAIN_WINDOW {
                 return;
@@ -275,6 +321,7 @@ pub fn run() {
             match event {
                 WindowEvent::CloseRequested { api, .. } => {
                     api.prevent_close();
+                    notes::lock_soon(window.app_handle());
                     hide_main_window(window);
                 }
                 WindowEvent::Resized(_) => note_resize(),
@@ -288,6 +335,7 @@ pub fn run() {
         })
         .setup(|app| {
             build_tray(app.handle())?;
+            notes::watch_for_idle_and_sleep(app.handle().clone());
             if cfg!(target_os = "macos") {
                 build_mac_menu(app.handle())?;
             }

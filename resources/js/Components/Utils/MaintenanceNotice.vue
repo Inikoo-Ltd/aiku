@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTools, faCoffee } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 library.add(faTools, faCoffee)
 
 interface MaintenanceNotice {
@@ -33,7 +34,7 @@ const dismiss = () => {
 
 const startsAt = computed(() => notice.value ? new Date(notice.value.starts_at) : null)
 const backByLabel = computed(() => startsAt.value && notice.value ? new Date(startsAt.value.getTime() + notice.value.minutes * 60000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "")
-const startsAtLabel = computed(() => startsAt.value?.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) ?? "")
+const startsAtLabel = computed(() => startsAt.value?.toLocaleString(dateLocale(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) ?? "")
 
 watch(() => usePage().props.maintenance_notice as MaintenanceNotice | null, show, { immediate: true })
 

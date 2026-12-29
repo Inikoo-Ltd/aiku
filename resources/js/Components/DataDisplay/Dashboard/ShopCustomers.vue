@@ -7,6 +7,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowRight, faExclamationTriangle, faAlarmClock, faSeedling, faCrown, faPeopleArrows, faCommentExclamation } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faArrowRight, faExclamationTriangle, faAlarmClock, faSeedling, faCrown, faPeopleArrows, faCommentExclamation)
 
@@ -66,7 +67,7 @@ const sister = computed(() => props.data?.sister_shops)
 const sisterShare = computed(() => (sister.value?.buyers ? Math.round((sister.value.shared_buyers / sister.value.buyers) * 100) : 0))
 const count = (value: number) => locale.number(value)
 const share = (value: number) => (props.data?.base.ordered ? Math.round((value / props.data.base.ordered) * 100) : 0)
-const date = (value?: string | null) => (value ? new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "–")
+const date = (value?: string | null) => (value ? new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }) : "–")
 const customerHref = (slug: string) => route(props.data!.routes.customer.name, { ...props.data!.routes.customer.parameters, customer: slug })
 
 const change = (current: number, lastYear: number) => {

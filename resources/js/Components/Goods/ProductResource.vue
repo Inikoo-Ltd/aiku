@@ -221,15 +221,15 @@ const materials = computed(() =>
 
 
 const hazardDefinitions = ref([
-    { key: "acuteToxicity", name: "Acute Toxicity", icon: "toxic-icon.png" },
-    { key: "corrosive", name: "Corrosive", icon: "corrosive-icon.png" },
-    { key: "explosive", name: "Explosive", icon: "explosive.jpg" },
-    { key: "flammable", name: "Flammable", icon: "flammable.png" },
-    { key: "gasUnderPressure", name: "Gas under pressure", icon: "gas.png" },
-    { key: "environmentHazard", name: "Hazards to the environment", icon: "hazard-env.png" },
-    { key: "healthHazard", name: "Health hazard", icon: "health-hazard.png" },
-    { key: "oxidising", name: "Oxidising", icon: "oxidising.png" },
-    { key: "seriousHealthHazard", name: "Serious Health hazard", icon: "serious-health-hazard.png" }
+    { key: "acuteToxicity", name: ctrans("Acute Toxicity"), icon: "toxic-icon.png" },
+    { key: "corrosive", name: ctrans("Corrosive"), icon: "corrosive-icon.png" },
+    { key: "explosive", name: ctrans("Explosive"), icon: "explosive.jpg" },
+    { key: "flammable", name: ctrans("Flammable"), icon: "flammable.png" },
+    { key: "gasUnderPressure", name: ctrans("Gas under pressure"), icon: "gas.png" },
+    { key: "environmentHazard", name: ctrans("Hazards to the environment"), icon: "hazard-env.png" },
+    { key: "healthHazard", name: ctrans("Health hazard"), icon: "health-hazard.png" },
+    { key: "oxidising", name: ctrans("Oxidising"), icon: "oxidising.png" },
+    { key: "seriousHealthHazard", name: ctrans("Serious Health hazard"), icon: "serious-health-hazard.png" }
 ])
 
 const getHazardIconPath = (iconName: string) => `/hazardIcon/${iconName}`
@@ -400,7 +400,7 @@ const getIcon = (type?: string) => {
                             </dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt v-tooltip="'Harmonized Tariff Schedule of the United States Code'"
+                            <dt v-tooltip="ctrans('Harmonized Tariff Schedule of the United States Code')"
                                 class="text-gray-500">{{
                                 ctrans("HTS US") }}
                                 <img class="inline-block h-[14px] w-[20px] object-cover rounded-sm"
@@ -702,7 +702,7 @@ const getIcon = (type?: string) => {
             <AccordionPanel value="7">
                 <AccordionHeader>
                     <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold text-gray-700">Attachments (Private) ({{ props.attachments?.private?.filter(i => i.attachment)?.length ?? 0}})</span>
+                        <span class="text-sm font-semibold text-gray-700">{{ ctrans("Attachments (Private)") }} ({{ props.attachments?.private?.filter(i => i.attachment)?.length ?? 0}})</span>
                         <FontAwesomeIcon icon="fal fa-lock" class="text-red-500" fixed-width />
                     </div>
                 </AccordionHeader>
@@ -737,12 +737,12 @@ const getIcon = (type?: string) => {
                                     {{ item.attachment.name }}
                                 </a>
                                 </template>
-                                <span v-else class="text-xs italic text-gray-400">Not Uploaded</span>
+                                <span v-else class="text-xs italic text-gray-400">{{ ctrans("Not Uploaded") }}</span>
                             </div>
                             </li>
                         </ul>
 
-                        <p v-else class="text-xs text-gray-400 italic px-4 py-3">No private attachments available</p>
+                        <p v-else class="text-xs text-gray-400 italic px-4 py-3">{{ ctrans("No private attachments available") }}</p>
                     </div>
                 </AccordionContent>
             </AccordionPanel>
@@ -751,7 +751,7 @@ const getIcon = (type?: string) => {
             <AccordionPanel value="8">
                 <AccordionHeader>
                     <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold text-gray-700">Attachments (Public) ({{ props.attachments?.public?.filter(i => i.attachment)?.length ?? 0 }})</span>
+                        <span class="text-sm font-semibold text-gray-700">{{ ctrans("Attachments (Public)") }} ({{ props.attachments?.public?.filter(i => i.attachment)?.length ?? 0 }})</span>
                         <FontAwesomeIcon icon="fal fa-lock" class="text-blue-500" fixed-width />
                     </div>
                 </AccordionHeader>
@@ -786,12 +786,12 @@ const getIcon = (type?: string) => {
                                     {{ item.attachment.name }}
                                 </a>
                                 </template>
-                                <span v-else class="text-xs italic text-gray-400">Not Uploaded</span>
+                                <span v-else class="text-xs italic text-gray-400">{{ ctrans("Not Uploaded") }}</span>
                             </div>
                             </li>
                         </ul>
 
-                        <p v-else class="text-xs text-gray-400 italic px-4 py-3">No public attachments available</p>
+                        <p v-else class="text-xs text-gray-400 italic px-4 py-3">{{ ctrans("No public attachments available") }}</p>
                     </div>
                 </AccordionContent>
             </AccordionPanel>
@@ -817,14 +817,14 @@ const getIcon = (type?: string) => {
 
 :deep(.p-accordionheader) {
     padding: 10px 0;
-    background: #f8fafc;
+    background: theme('backgroundColor.slate.50');
     border-radius: 0.5rem;
     border: none;
-    background-color: #ffffff;
+    background-color: var(--tone-canvas, #ffffff);
 }
 
 :deep(.p-accordionheader:hover) {
-    background: #e2e8f0;
+    background: theme('backgroundColor.slate.200');
 }
 
 :deep(.p-accordioncontent-content) {

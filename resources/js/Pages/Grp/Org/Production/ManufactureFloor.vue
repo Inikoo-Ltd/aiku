@@ -17,7 +17,7 @@ import DevelopmentFeedback from '@/Components/Production/DevelopmentFeedback.vue
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import TappableArtefactImage from '@/Components/Production/TappableArtefactImage.vue'
@@ -26,6 +26,7 @@ import { packCount, pieceWord, progressLabel, unitWord } from '@/Composables/pac
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faFlask, faIndustry, faLink, faPrint, faTasks, faTimes, faUsers } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 library.add(faIndustry, faLink, faPrint, faTimes, faUsers)
 
 interface NonProductiveActivity {
@@ -267,7 +268,7 @@ function durationLabel(seconds: number) {
 }
 
 function pausedAtLabel(iso: string) {
-    return new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    return new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 const pausedTask = computed(() => props.open_session && !props.open_session.activity ? props.open_session.task : null)

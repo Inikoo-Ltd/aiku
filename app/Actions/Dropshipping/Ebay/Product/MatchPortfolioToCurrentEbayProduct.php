@@ -140,20 +140,21 @@ class MatchPortfolioToCurrentEbayProduct extends OrgAction
             ]);
         }
 
-        if ($errorMessage = Arr::get($publishedOffer, 'errors')) {
-            $displayError = $ebayUser->getDisplayErrors($errorMessage) ?? $errorMessage;
+        $refusal = Arr::get($publishedOffer, 'errors') ?: Arr::get($publishedOffer, 'error');
+
+        if ($refusal) {
+            $reason = $this->portfolioErrorMessage($refusal) ?? (is_string($refusal) ? $refusal : json_encode($refusal));
 
             UpdatePlatformPortfolioLog::run($logs, [
-                'status' => PlatformPortfolioLogsStatusEnum::FAIL,
-                'response' => $displayError
+                'status'          => PlatformPortfolioLogsStatusEnum::FAIL,
+                'response'        => $reason,
+                'platform_errors' => Arr::get($publishedOffer, 'errors')
             ]);
 
-            if (!$this->isTemporaryErrorOverRealRefusal($portfolio, $this->portfolioErrorMessage($displayError))) {
+            if (!$this->isTemporaryErrorOverRealRefusal($portfolio, $reason)) {
                 UpdatePortfolio::make()->action($portfolio, [
-                    'upload_warning' => $this->portfolioErrorMessage($displayError),
-                    'errors_response' => [
-                        'message' => __('Your product is not in the listing yet, please publish it first in your ebay shop. Or you can use option: create new product')
-                    ]
+                    'upload_warning'  => $reason,
+                    'errors_response' => ['message' => $reason]
                 ]);
             }
         }

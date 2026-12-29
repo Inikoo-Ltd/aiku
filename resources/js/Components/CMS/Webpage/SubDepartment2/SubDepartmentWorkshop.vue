@@ -6,7 +6,6 @@ import Image from "@common/Components/Image.vue";
 import { getStyles } from "@/Composables/styles";
 import { routeType } from "@/types/route";
 import FormEditProductCategory from "@/Components/DepartmentAndFamily/FormEditProductCategory.vue";
-import Dialog from "primevue/dialog";
 import { ctrans } from "@/Composables/useTrans"
 
 const props = defineProps<{

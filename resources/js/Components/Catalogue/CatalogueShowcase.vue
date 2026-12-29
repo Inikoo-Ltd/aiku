@@ -133,7 +133,7 @@ const statsOnlyAdditional = Object.fromEntries(
             <div v-if="data.top_selling.product.value" class="example-2 rounded-md xl:row-span-2">
                 <div
                     class="inner flex h-full flex-col gap-4 rounded-md px-6 py-6 sm:flex-row sm:items-center"
-                    :style="{ background: `color-mix(in srgb, ${layout?.app?.theme[0]} 10%, white)` }"
+                    :style="{ background: `color-mix(in srgb, ${layout?.app?.theme[0]} 10%, var(--tone-canvas, white))` }"
                 >
                     <div class="aspect-square w-32 flex-shrink-0 overflow-hidden rounded-md sm:w-40">
                         <Image :src="data.top_selling.product.value?.web_images?.main?.original" />
@@ -218,12 +218,12 @@ const statsOnlyAdditional = Object.fromEntries(
     transition: color 0.15s;
 
     &[href]:hover {
-        color: var(--theme-color-4);
+        color: var(--theme-color-4-ink, var(--theme-color-4));
         text-decoration: underline;
     }
 
     &[href]:focus-visible {
-        outline: 2px solid var(--theme-color-4);
+        outline: 2px solid var(--theme-color-4-ink, var(--theme-color-4));
         outline-offset: 2px;
     }
 }

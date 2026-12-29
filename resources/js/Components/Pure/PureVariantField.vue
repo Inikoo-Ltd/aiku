@@ -308,7 +308,7 @@ const toggleActive = (i: number) => {
 
   if (!v.active) {
     if (!isVariantValid(v)) {
-      alert("Variant name and at least one option are required")
+      alert(ctrans("Variant name and at least one option are required"))
       return
     }
   }
@@ -422,7 +422,7 @@ const noLeader = computed(() => {
           <div v-if="!v.active || lockStructure" class="p-2" :class="lockStructure ? '' : 'cursor-pointer'"
             @click="lockStructure ? null : toggleActive(vi)">
             <div class="text-sm font-medium">
-              {{ v.label || "Untitled Variant" }}
+              {{ v.label || ctrans('Untitled Variant') }}
             </div>
             <div class="text-xs text-gray-500">
               {{ v.options.filter(Boolean).join(", ") || ctrans("No options") }}

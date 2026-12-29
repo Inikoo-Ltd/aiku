@@ -9,9 +9,9 @@
 
 namespace App\Actions\Accounting\TopUp;
 
+use App\Helpers\RightToLeft;
 use App\Models\Accounting\TopUp;
 use Exception;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Sentry;
 
 trait WithSingleTopUpReceipt
@@ -41,13 +41,13 @@ trait WithSingleTopUpReceipt
 
 
             $filename = $config['title'].'-'.now()->format('Y-m-d');
-            $pdf      = PDF::loadView('invoices.templates.pdf.topup-receipt', [
+            $pdf      = RightToLeft::loadPdfView('invoices.templates.pdf.topup-receipt', [
                 'shop'                 => $customer->shop,
                 'topup'                => $topUp,
                 'payment'              => $topUp->payment,
                 'reference'            => $config['title'],
                 'customer' => $customer
-            ], [], $config);
+            ], $config);
 
             return response($pdf->output(), 200)
                 ->header('Content-Type', 'application/pdf')

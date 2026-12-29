@@ -11,7 +11,7 @@ enum LinearBarcodeModules {
         }
     }
 
-    private static func code128(_ value: String) -> [Bool]? {
+    static func code128(_ value: String) -> [Bool]? {
         guard let message = BarcodeEncoding.code128Message(value) else { return nil }
         let generator = CIFilter.code128BarcodeGenerator()
         generator.message = message

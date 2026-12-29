@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head } from '@inertiajs/vue3'
 import { ref } from 'vue'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
@@ -8,13 +9,18 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { faComments, faFileDownload } from '@fal'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { PageHeadingTypes } from '@/types/PageHeading'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from 'primevue/select'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from 'primevue/button'
 
 library.add(faComments, faFileDownload)
+
+interface ExportOption {
+    label: string
+    value: string | number | null
+}
 
 interface ShopOption {
     id: number
@@ -27,6 +33,12 @@ const props = defineProps<{
     title: string
     data: object
     exportRoute: { name: string; parameters: Record<string, string> } | null
+    exportOptions: {
+        shops: ExportOption[]
+        statuses: ExportOption[]
+        sentiments: ExportOption[]
+        formats: { value: 'csv' | 'jsonl'; label: string; description: string }[]
+    } | null
     shops: ShopOption[]
 }>()
 
@@ -41,25 +53,8 @@ const exportMinTurns = ref(2)
 const exportSystemPrompt = ref('You are a helpful customer service agent. Be professional, concise, and helpful.')
 
 const shopOptions = [
-    { label: 'All shops', value: null },
+    ...(props.exportOptions?.shops ?? []),
     ...props.shops.map(s => ({ label: `${s.name} (${s.code})`, value: s.id })),
-]
-
-const statusOptions = [
-    { label: 'Closed only (recommended)', value: 'closed' },
-    { label: 'All statuses', value: '' },
-]
-
-const sentimentOptions = [
-    { label: 'All sentiments', value: null },
-    { label: 'Positive only', value: 'positive' },
-    { label: 'Neutral only', value: 'neutral' },
-    { label: 'Negative only', value: 'negative' },
-]
-
-const formats: { value: 'csv' | 'jsonl'; label: string; desc: string }[] = [
-     { value: 'csv', label: 'CSV', desc: 'Spreadsheet' },
-     { value: 'jsonl', label: 'JSONL', desc: 'OpenAI / Fine-tuning' },
 ]
 
 function formatDate(date: Date | null): string {
@@ -99,7 +94,7 @@ function triggerExport(): void {
                 @click="showExportModal = true"
             >
                 <FontAwesomeIcon :icon="['fal', 'fa-file-download']" class="text-sm" fixed-width />
-                Export Data
+                {{ ctrans("Export Data") }}
             </button>
         </template>
     </PageHeading>
@@ -110,7 +105,7 @@ function triggerExport(): void {
     <Dialog
         v-model:visible="showExportModal"
         modal
-        header="Export Data"
+        :header="ctrans('Export Data')"
         :style="{ width: '32rem' }"
         :draggable="false"
     >
@@ -118,10 +113,10 @@ function triggerExport(): void {
 
             <!-- Format: card select -->
             <div class="space-y-1">
-                <label class="text-xs font-medium text-gray-700">Format</label>
+                <label class="text-xs font-medium text-gray-700">{{ ctrans("Format") }}</label>
                 <div class="flex gap-2">
                     <button
-                        v-for="fmt in formats"
+                        v-for="fmt in exportOptions?.formats"
                         :key="fmt.value"
                         class="flex-1 rounded-lg border px-3 py-2.5 text-left transition-colors"
                         :class="exportFormat === fmt.value
@@ -130,43 +125,43 @@ function triggerExport(): void {
                         @click="exportFormat = fmt.value"
                     >
                         <p class="text-xs font-semibold text-gray-800">{{ fmt.label }}</p>
-                        <p class="text-[11px] text-gray-500">{{ fmt.desc }}</p>
+                        <p class="text-[11px] text-gray-500">{{ fmt.description }}</p>
                     </button>
                 </div>
             </div>
 
             <!-- Shop -->
             <div class="space-y-1">
-                <label class="text-xs font-medium text-gray-700">Shop</label>
+                <label class="text-xs font-medium text-gray-700">{{ ctrans("Shop") }}</label>
                 <Select
                     v-model="exportShopId"
                     :options="shopOptions"
                     option-label="label"
                     option-value="value"
-                    placeholder="All shops"
+                    :placeholder="ctrans('All shops')"
                     filter
                     class="w-full"
                 />
-                <p class="text-[11px] text-gray-400">Export from a specific shop, or all shops in this organisation</p>
+                <p class="text-[11px] text-gray-400">{{ ctrans("Export from a specific shop, or all shops in this organisation") }}</p>
             </div>
 
             <!-- Status + Sentiment -->
             <div class="grid grid-cols-2 gap-3">
                 <div class="space-y-1">
-                    <label class="text-xs font-medium text-gray-700">Status</label>
+                    <label class="text-xs font-medium text-gray-700">{{ ctrans("Status") }}</label>
                     <Select
                         v-model="exportStatus"
-                        :options="statusOptions"
+                        :options="exportOptions?.statuses"
                         option-label="label"
                         option-value="value"
                         class="w-full"
                     />
                 </div>
                 <div class="space-y-1">
-                    <label class="text-xs font-medium text-gray-700">Sentiment</label>
+                    <label class="text-xs font-medium text-gray-700">{{ ctrans("Sentiment") }}</label>
                     <Select
                         v-model="exportSentiment"
-                        :options="sentimentOptions"
+                        :options="exportOptions?.sentiments"
                         option-label="label"
                         option-value="value"
                         class="w-full"
@@ -177,29 +172,29 @@ function triggerExport(): void {
             <!-- Date range -->
             <div class="grid grid-cols-2 gap-3">
                 <div class="space-y-1">
-                    <label class="text-xs font-medium text-gray-700">From date</label>
+                    <label class="text-xs font-medium text-gray-700">{{ ctrans("From date") }}</label>
                     <DatePicker v-model="exportFrom" date-format="yy-mm-dd" class="w-full" show-button-bar />
                 </div>
                 <div class="space-y-1">
-                    <label class="text-xs font-medium text-gray-700">To date</label>
+                    <label class="text-xs font-medium text-gray-700">{{ ctrans("To date") }}</label>
                     <DatePicker v-model="exportTo" date-format="yy-mm-dd" class="w-full" show-button-bar />
                 </div>
             </div>
 
             <!-- Min turns -->
             <div class="space-y-1">
-                <label class="text-xs font-medium text-gray-700">Minimum turns</label>
+                <label class="text-xs font-medium text-gray-700">{{ ctrans("Minimum turns") }}</label>
                 <InputNumber v-model="exportMinTurns" :min="1" :max="50" show-buttons class="w-full" />
-                <p class="text-[11px] text-gray-400">Skip conversations with fewer than this many messages</p>
+                <p class="text-[11px] text-gray-400">{{ ctrans("Skip conversations with fewer than this many messages") }}</p>
             </div>
 
         </div>
 
         <template #footer>
-            <Button label="Cancel" severity="secondary" text @click="showExportModal = false" />
+            <Button :label="ctrans('Cancel')" severity="secondary" text @click="showExportModal = false" />
             <Button @click="triggerExport">
                 <FontAwesomeIcon :icon="['fal', 'fa-file-download']" class="mr-1.5" fixed-width />
-                Download {{ exportFormat.toUpperCase() }}
+                {{ ctrans("Download") }} {{ exportFormat.toUpperCase() }}
             </Button>
         </template>
     </Dialog>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import AuraAvatar from "@/Components/Chat/Agent/AuraAvatar.vue"
 import { ref, type Ref, inject, onMounted, watch, computed, nextTick } from "vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -147,7 +148,7 @@ const loadTimeline = async () => {
 		timelineData.value = res.data
 		timelineLoaded.value = true
 	} catch (e: any) {
-		timelineError.value = e.response?.data?.message ?? e.message ?? 'Failed to load timeline'
+		timelineError.value = e.response?.data?.message ?? e.message ?? ctrans('Failed to load timeline')
 	} finally {
 		isLoadingTimeline.value = false
 	}
@@ -473,7 +474,7 @@ onMounted(async () => {
 				<div v-if="activeTab === 'history'" class="h-full">
 					<template v-if="!selectedHistory">
 						<div v-if="isLoadingHistory" class="text-sm px-4 py-2 text-center text-gray-500">
-							Loading...
+							{{ ctrans("Loading...") }}
 						</div>
 						<div v-else class="px-3 py-3 space-y-3">
 							<div v-for="s in userSessions" :key="s.ulid"
@@ -817,12 +818,12 @@ onMounted(async () => {
 
 <style scoped>
 .tab-active {
-	color: v-bind("layout?.app?.theme[4]") !important;
-	border-bottom: 2px solid v-bind("layout?.app?.theme[4]") !important;
+	color: v-bind("themeInk(layout?.app?.theme[4])") !important;
+	border-bottom: 2px solid v-bind("themeInk(layout?.app?.theme[4])") !important;
 	font-weight: 600;
 }
 
 .tab-inactive {
-	color: #6b7280;
+	color: var(--tone-ink-soft, #6b7280);
 }
 </style>

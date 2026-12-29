@@ -66,7 +66,7 @@ onMounted(() => {
 				<div class="px-5 py-4 border-b bg-gradient-to-b from-white to-gray-50">
 					<div class="flex items-center justify-between gap-3">
 						<div class="text-lg font-semibold text-gray-800">
-							Block Templates 
+							{{ ctrans("Block Templates") }} 
 						</div>
 
 						<!-- search -->
@@ -104,7 +104,7 @@ onMounted(() => {
 								<!-- badge -->
 								<div v-if="block.is_in_test"
 									class="absolute top-2 right-2 z-10 bg-amber-500 text-white text-[10px] px-2 py-[2px] rounded-md shadow">
-									Beta
+									{{ ctrans("Beta") }}
 								</div>
 
 								<!-- image preview -->

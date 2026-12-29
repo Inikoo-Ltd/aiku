@@ -10,6 +10,7 @@
 namespace App\Actions\SysAdmin\Group\Hydrators;
 
 use App\Actions\Traits\WithEnumStats;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Models\SysAdmin\Group;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -29,7 +30,7 @@ class GroupHydrateFamiliesWithNoDepartment implements ShouldBeUnique
     public function handle(Group $group): void
     {
         $stats = [
-            'number_families_no_department' => $group->getFamilies()->whereNull('department_id')->count(),
+            'number_families_no_department' => $group->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->whereNull('department_id')->count(),
         ];
 
         $group->catalogueStats()->update($stats);

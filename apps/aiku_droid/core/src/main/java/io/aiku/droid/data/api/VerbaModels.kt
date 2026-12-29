@@ -20,7 +20,6 @@ data class VerbaParticipant(
     val name: String = "",
     val handle: String? = null,
     val avatar: VerbaAvatar? = null,
-    @SerialName("last_seen_at") val lastSeenAt: Long? = null,
     @SerialName("last_read_at") val lastReadAt: String? = null,
     @SerialName("last_delivered_at") val lastDeliveredAt: String? = null,
 )
@@ -70,6 +69,7 @@ data class VerbaConversation(
     @SerialName("can_invite") val canInvite: Boolean = false,
     @SerialName("can_leave") val canLeave: Boolean? = null,
     @SerialName("is_alerts_feed") val isAlertsFeed: Boolean = false,
+    @SerialName("is_bot_direct") val isBotDirect: Boolean? = null,
     @SerialName("pinned_count") val pinnedCount: Int? = null,
     val team: VerbaTeam? = null,
     @SerialName("slack_attached") val isSlackAttached: Boolean = false,

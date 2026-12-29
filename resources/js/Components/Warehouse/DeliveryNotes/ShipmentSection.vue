@@ -1264,7 +1264,7 @@ const onClickButtonShipmentPlatform = () => {
 						</div>
 						<PureInput
 							v-model="copyDeliveryAddress.company_name"
-							placeholder="Enter company name" />
+							:placeholder="ctrans('Enter company name')" />
 					</div>
 
 					<!-- Field Address: Contact Name -->
@@ -1286,7 +1286,7 @@ const onClickButtonShipmentPlatform = () => {
 						</div>
 						<PureInput
 							v-model="copyDeliveryAddress.contact_name"
-							placeholder="Enter phone number" />
+							:placeholder="ctrans('Enter phone number')" />
 					</div>
 
 					<!-- Field Address: Phone -->
@@ -1308,7 +1308,7 @@ const onClickButtonShipmentPlatform = () => {
 						</div>
 						<PureInput
 							v-model="copyDeliveryAddress.phone"
-							placeholder="Enter phone number" />
+							:placeholder="ctrans('Enter phone number')" />
 					</div>
 
 					<!-- Field Address: Email -->
@@ -1330,7 +1330,7 @@ const onClickButtonShipmentPlatform = () => {
 						</div>
 						<PureInput
 							v-model="copyDeliveryAddress.email"
-							placeholder="Enter email address" />
+							:placeholder="ctrans('Enter email address')" />
 					</div>
 
 					<PureAddress v-model="copyDeliveryAddress.address" :options="addressOptions" />

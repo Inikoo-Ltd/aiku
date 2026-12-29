@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3"
 import { computed } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import DashboardWidgetBox from "@/Components/DataDisplay/Dashboard/Widget/DashboardWidgetBox.vue"
 import ChatAiCoverage from "@/Components/Chat/ChatAiCoverage.vue"
@@ -15,6 +15,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChartLine, faChartPie, faPaperPlane, faRobot, faFilter, faBolt, faClock, faHandsHelping, faMousePointer } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 import { capitalize } from "@/Composables/capitalize"
+import { dateLocale } from "@/Composables/dateLocale"
 
 interface DraftCounts {
     decided: number
@@ -99,7 +100,7 @@ const helpRows = computed(() => {
     ]
 })
 
-const dayLabel = (date: string) => new Date(date + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })
+const dayLabel = (date: string) => new Date(date + "T00:00:00").toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 
 const line = (label: string, key: "sent" | "drafts" | "noise" | "genuine", color: string) => ({
     label,

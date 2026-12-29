@@ -157,7 +157,7 @@ const isModalAddress = ref(false)
 					v-if="data?.customer?.created_at"
 					class="flex items-center w-full flex-none gap-x-4">
 					<dt v-tooltip="ctrans('Created at')" class="flex-none">
-						<span class="sr-only">Created at</span>
+						<span class="sr-only">{{ ctrans("Created at") }}</span>
 						<FontAwesomeIcon
 							icon="fal fa-calendar-alt"
 							class="text-gray-400"
@@ -173,7 +173,7 @@ const isModalAddress = ref(false)
 				<!-- Field: Email -->
 				<dl v-if="data?.customer?.email" class="flex items-center w-full flex-none gap-x-4">
 					<dt v-tooltip="ctrans('Email')" class="flex-none">
-						<span class="sr-only">Email</span>
+						<span class="sr-only">{{ ctrans("Email") }}</span>
 						<FontAwesomeIcon
 							icon="fal fa-envelope"
 							class="text-gray-400"
@@ -187,7 +187,7 @@ const isModalAddress = ref(false)
 				<!-- Field: Phone -->
 				<dl v-if="data?.customer?.phone" class="flex items-center w-full flex-none gap-x-4">
 					<dt v-tooltip="ctrans('Phone')" class="flex-none">
-						<span class="sr-only">Phone</span>
+						<span class="sr-only">{{ ctrans("Phone") }}</span>
 						<FontAwesomeIcon
 							icon="fal fa-phone"
 							class="text-gray-400"
@@ -202,7 +202,7 @@ const isModalAddress = ref(false)
 				<dl
 					v-if="data?.customer?.address"
 					class="relative flex items w-full flex-none gap-x-4">
-					<dt v-tooltip="'Address'" class="flex-none">
+					<dt v-tooltip="ctrans('Address')" class="flex-none">
 						<FontAwesomeIcon
 							icon="fal fa-map-marker-alt"
 							class="text-gray-400"
@@ -301,7 +301,7 @@ const isModalAddress = ref(false)
 					<template #default="{ isOpenModal, changeModel }">
 						<Button
 							@click.stop="changeModel"
-							label="Reset channel"
+							:label="ctrans('Reset channel')"
 							type="negative"
 							icon="fal fa-undo-alt">
 						</Button>
@@ -351,7 +351,7 @@ const isModalAddress = ref(false)
 					<template #default="{ isOpenModal, changeModel }">
 						<Button
 							@click.stop="changeModel"
-							label="Check Channel"
+							:label="ctrans('Check Channel')"
 							type="tertiary"
 							icon="fal fa-check">
 						</Button>
@@ -376,7 +376,7 @@ const isModalAddress = ref(false)
 					<template #default="{ isOpenModal, changeModel }">
 						<Button
 							@click.stop="changeModel"
-							label="Revive Channel"
+							:label="ctrans('Revive Channel')"
 							type="tertiary"
 							icon="fal fa-clock">
 						</Button>
@@ -397,7 +397,7 @@ const isModalAddress = ref(false)
 					xtitle="ctrans('Are you sure you want to delete brand') + ` ${option.name}?`"
 					isFullLoading>
 					<template #default="{ isOpenModal, changeModel }">
-						<Button @click.stop="changeModel" label="Delete" type="delete"> </Button>
+						<Button @click.stop="changeModel" :label="ctrans('Delete')" type="delete"> </Button>
 					</template>
 				</ModalConfirmationDelete>
 			</div>

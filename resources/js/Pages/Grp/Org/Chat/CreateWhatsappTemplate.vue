@@ -26,7 +26,8 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
 import WhatsappTemplatePreview from "@/Components/Chat/WhatsappTemplatePreview.vue"
-import { Textarea, Dialog, Message, Select } from "primevue"
+import { Textarea, Message, Select } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useCopyText } from "@/Composables/useCopyText"
 import { notify } from "@kyvg/vue3-notification"
@@ -556,7 +557,7 @@ const variableToken = (index: number) => `{{${index + 1}}}`
 
 // Accent colours come from the tenant theme (the layout exposes them as CSS variables),
 // so the page follows whatever palette the workspace uses instead of a hardcoded brand.
-const themeText = { color: "var(--theme-color-4)" }
+const themeText = { color: "var(--theme-color-4-ink, var(--theme-color-4))" }
 
 const themeActiveCard = {
     borderColor: "var(--theme-color-4)",

@@ -97,7 +97,7 @@ const allGood = (success: number, total: number) => total > 0 && success === tot
 const rateClass = (success: number, total: number) => {
     if (total === 0 || success === total) return 'text-gray-400'
     const rate = (total - success) / total
-    return rate <= 0.05 ? 'text-gray-500' : rate <= 0.15 ? 'text-amber-600' : 'text-[#d03b3b]'
+    return rate <= 0.05 ? 'text-gray-500' : rate <= 0.15 ? 'text-amber-600' : 'text-[#d03b3b] night:text-red-600'
 }
 
 const columnHelp = {

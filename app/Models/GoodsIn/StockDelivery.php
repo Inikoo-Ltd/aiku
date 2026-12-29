@@ -203,6 +203,19 @@ class StockDelivery extends Model implements HasMedia, Auditable
 
     protected $guarded = [];
 
+    /**
+     * Agents may update a delivery, and an action that answers with the bare record must not tell them what the buyer pays locally.
+     */
+    protected $hidden = [
+        'cost_extra',
+        'cost_shipping',
+        'cost_duties',
+        'cost_tax',
+        'cost_total',
+        'cost_data',
+        'data',
+    ];
+
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()
@@ -280,15 +293,6 @@ class StockDelivery extends Model implements HasMedia, Auditable
     public function purchaseOrders(): BelongsToMany
     {
         return $this->belongsToMany(PurchaseOrder::class);
-    }
-
-    /**
-     * Supplier and agent deliveries are booked in to locations from aiku; Aurora still creates,
-     * dispatches, receives and checks them. Production job orders are fully Aurora's.
-     */
-    public function placesInAiku(): bool
-    {
-        return $this->organisation->is_aiku_stock_control && $this->parent_type !== 'Production';
     }
 
     /**
@@ -408,28 +412,6 @@ class StockDelivery extends Model implements HasMedia, Auditable
     {
         return $this->is_costed
             && !in_array($this->state, [StockDeliveryStateEnum::CANCELLED, StockDeliveryStateEnum::NOT_RECEIVED], true);
-    }
-
-    /**
-     * Strips what Aurora knows about placement from a fetched delivery or item payload, so a
-     * re-fetch can never regress what aiku booked in. The state is dropped from checked onwards
-     * because aiku derives it from its own sowings.
-     *
-     * @param  array<string, mixed>  $modelData
-     * @return array<string, mixed>
-     */
-    public static function withoutAuroraPlacement(array $modelData): array
-    {
-        $state = $modelData['state'] ?? null;
-        if ($state instanceof \BackedEnum) {
-            $state = $state->value;
-        }
-        if (in_array($state, ['checked', 'placed'], true)) {
-            unset($modelData['state']);
-        }
-        unset($modelData['placed_at'], $modelData['unit_quantity_placed']);
-
-        return $modelData;
     }
 
     public function items(): HasMany

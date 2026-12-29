@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { get } from 'lodash-es'
 import { reactive, watch, ref, watchEffect } from 'vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -19,7 +20,7 @@ const props = defineProps<{
 
 const optionsRoles1 = ref(
 {
-    label: 'Group admin',
+    label: ctrans('Group admin'),
     name: 'group-admin',
     value: props.form[props.fieldName].includes("group-admin"),
     disabled: false
@@ -27,7 +28,7 @@ const optionsRoles1 = ref(
 
 const optionsRoles2 = ref(
     {
-        label: 'Portfolio',
+        label: ctrans('Portfolio'),
         name: 'portfolio',
         value: props.form[props.fieldName].includes("portfolio"),
         disabled: false
@@ -36,13 +37,13 @@ const optionsRoles2 = ref(
 
 const optionsRoles3 = reactive([
     {
-        label: 'Banners',
+        label: ctrans('Banners'),
         name: 'banners',
         value: props.form[props.fieldName].includes("group-admin"),
         disabled: false
     },
     {
-        label: 'Social',
+        label: ctrans('Social'),
         name: 'social',
         value: props.form[props.fieldName].includes("social"),
         disabled: false
@@ -60,7 +61,7 @@ const optionsRoles3 = reactive([
         disabled: false
     },
     {
-        label: 'Prospects',
+        label: ctrans('Prospects'),
         name: 'prospects',
         value: props.form[props.fieldName].includes("prospects"),
         disabled: false

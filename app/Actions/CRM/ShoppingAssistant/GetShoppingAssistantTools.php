@@ -439,7 +439,7 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'order_status',
-                'Where one of the customer\'s own orders is: placed, in the warehouse, being picked or packed, waiting for the courier, dispatched (with the carrier and tracking) or cancelled. Use it when they ask where their order is, why it has not been dispatched yet, whether it was sent, or for its tracking. Pass the order or invoice number they wrote as reference (ours or their own); without one you get their oldest order not dispatched yet, else their latest, so never ask for the number first. It also says when an order waits for payment, and an order still waiting to be picked a day after it was placed may be moved to premium dispatch free of charge: only when the result gives priority. You get the state in words; the system adds a line under your reply with the order number, its date and the tracking. Returns no products.',
+                'Where one of the customer\'s own orders is: placed, in the warehouse, being picked or packed, waiting for the courier, ready to collect when they collect it themselves, dispatched (with the carrier and tracking) or cancelled. Use it when they ask where their order is, why it has not been dispatched yet, whether it was sent, or for its tracking. Pass the order or invoice number they wrote as reference (ours or their own); without one you get their oldest order not dispatched yet, else their latest, so never ask for the number first. It also says when an order waits for payment, and an order still waiting to be picked a day after it was placed may be moved to premium dispatch free of charge: only when the result gives priority. You get the state in words; the system adds a line under your reply with the order number, its date and the tracking. Returns no products.',
                 [
                     'reference'  => ['type' => 'string', 'description' => 'The order, basket or invoice number the customer wrote, exactly as written, also when they call it a product. Leave it out when they gave none.'],
                     'with_items' => ['type' => 'boolean', 'description' => 'true when they ask what is in the order: whether a product is in it, was added to it or was sent, or how many of something they ordered. The system then lists the products of the order with their quantities under your reply.'],
@@ -1493,10 +1493,21 @@ class GetShoppingAssistantTools
             OrderStateEnum::HANDLING_BLOCKED                  => 'in our warehouse but on hold, waiting on something on our side: our team can say what',
             OrderStateEnum::PICKED                            => 'picked, waiting to be packed',
             OrderStateEnum::PACKING                           => 'being packed',
-            OrderStateEnum::PACKED, OrderStateEnum::FINALISED => 'packed and ready, waiting for the courier to collect it',
-            OrderStateEnum::DISPATCHED                        => 'dispatched',
+            OrderStateEnum::PACKED, OrderStateEnum::FINALISED => $order->collection_address_id
+                ? 'packed and ready for the customer to collect from our warehouse'
+                : 'packed and ready, waiting for the courier to collect it',
+            OrderStateEnum::DISPATCHED                        => match (true) {
+                !$order->collection_address_id           => 'dispatched',
+                self::collectionHasShipment($order)      => 'finished in our warehouse: set for collection, with a shipment recorded on it too',
+                default                                  => 'released for collection at our warehouse: ready for the customer to collect, unless they already have',
+            },
             OrderStateEnum::CANCELLED                         => 'cancelled',
         };
+    }
+
+    private static function collectionHasShipment(Order $order): bool
+    {
+        return $order->collection_address_id && $order->deliveryNotes()->whereHas('shipments')->exists();
     }
 
     /**
@@ -1730,6 +1741,11 @@ class GetShoppingAssistantTools
             'content'  => array_filter([
                 'found'        => true,
                 'state'        => $state,
+                'collection'   => match (true) {
+                    !$order->collection_address_id => null,
+                    $order->state === OrderStateEnum::DISPATCHED && self::collectionHasShipment($order) => 'This order is set for collection from our warehouse, but a shipment is recorded on it too. Say it is set for collection and that the shipment details we have are below; never say it is on its way, delivered or waiting to be collected, and offer our team to confirm: answer_kind offer_person, offer_reason order_question.',
+                    default                        => 'The customer collects this order from our warehouse themselves: never mention a courier, a delivery or tracking, nor that tracking is missing. Say it is ready to collect only when state says so. When the line under your reply says it goes out, that is when it should be ready to collect. When they cannot collect it, or something about the collection is wrong, offer our team: answer_kind offer_person, offer_reason order_question.',
+                },
                 'dispatch'     => $outlook['note'] ?? null,
                 'basket'       => $basketLines
                     ? 'Under your reply the system lists each product in this basket with the packs ordered × the units in each pack = the units they get. Answer questions about pack sizes or how many units they get by pointing to those lines, without writing the figures yourself.'
@@ -1762,11 +1778,11 @@ class GetShoppingAssistantTools
                 'closest_number' => $near ? 'No order has exactly the number they wrote; this is their only order whose number ends with it, so a few first characters were left out. Say you found it under its full number, which the line under your reply shows.' : null,
                 'has_tracking' => $tracking->isNotEmpty(),
                 'line_shows'   => match ($order->state) {
-                    OrderStateEnum::DISPATCHED => 'the order number, the date it was dispatched'.($tracking->isNotEmpty() ? ', the carrier with the tracking number and the tracking link' : ''),
+                    OrderStateEnum::DISPATCHED => 'the order number, the date it was '.($order->collection_address_id ? 'released for collection' : 'dispatched').($tracking->isNotEmpty() ? ', the carrier with the tracking number and the tracking link' : ''),
                     OrderStateEnum::CANCELLED  => 'the order number and the date it was cancelled',
                     default                    => 'the order number and the date it was placed',
                 },
-                'note'         => 'A line with what line_shows says is added under your reply by the system. Be warm and honest: tell the customer in two or three sentences where the order is, from state, and that the details are below; write no number, date or tracking yourself and never promise a delivery or dispatch date. When priority is given, say sorry for the wait and that, as a thank-you for their patience, we have just moved it to premium dispatch free of charge, so it goes to the front of the picking queue. When it is waiting for payment, say that is what holds it and tell them how to pay it only from payment; never give a cause of a failed payment that payment does not state. When it is dispatched without tracking, say there is no tracking number on it. When they need more than this (a late or lost parcel, a change, a cancellation, a refund, a payment problem, an invoice), or the order is on hold, also offer our team: answer_kind offer_person, offer_reason order_question; a plain wait in the queue needs no person unless busy says otherwise.',
+                'note'         => 'A line with what line_shows says is added under your reply by the system. Be warm and honest: tell the customer in two or three sentences where the order is, from state, and that the details are below; write no number, date or tracking yourself and never promise a delivery or dispatch date. When priority is given, say sorry for the wait and that, as a thank-you for their patience, we have just moved it to premium dispatch free of charge, so it goes to the front of the picking queue. When it is waiting for payment, say that is what holds it and tell them how to pay it only from payment; never give a cause of a failed payment that payment does not state. '.($order->collection_address_id ? '' : 'When it is dispatched without tracking, say there is no tracking number on it. ').'When they need more than this (a late or lost parcel, a change, a cancellation, a refund, a payment problem, an invoice), or the order is on hold, also offer our team: answer_kind offer_person, offer_reason order_question; a plain wait in the queue needs no person unless busy says otherwise.',
             ], fn ($value) => $value !== null),
             'products'   => [],
             'error'      => null,

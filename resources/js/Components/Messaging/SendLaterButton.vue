@@ -13,6 +13,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronDown, faClock } from "@fal"
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
 import { inAnHour, nextMondayAtNine, toPicker, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faChevronDown, faClock)
 
@@ -28,7 +29,7 @@ const items = () => {
     const hour = inAnHour(timezone.value)
     const tomorrow = tomorrowAtNine(timezone.value)
     const monday = nextMondayAtNine(timezone.value)
-    const mondayDate = toPicker(monday).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+    const mondayDate = toPicker(monday).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
     return [
         {
             label: ctrans("Send later"),

@@ -4,6 +4,7 @@ import { locale } from "../i18n"
 import { followAccountLanguage as useAccountLanguage } from "../i18n/account"
 import { checkBrowserSignIn as requestBrowserSignInCheck, loadProfile, signIn as requestSignIn, signOut as requestSignOut, startBrowserSignIn as requestBrowserSignIn, type BrowserSignInCheck, type SignInResult } from "../api/verba"
 import type { SignedInUser } from "../api/types"
+import { closeNotes } from "../desktop/notesView"
 import { forgetSecret, readSecret, storeSecret } from "./keychain"
 import { forgetRememberedSidebarTheme } from "../theme/themes"
 import { forgetCallBackground } from "../state/callBackground"
@@ -72,7 +73,10 @@ async function keepSignedIn(token: string, user: SignedInUser) {
 
 async function clearSession() {
     useBearerToken(null)
+    const isClosed = closeSession().catch(() => undefined)
+    await closeNotes()
     await forgetSecret("session-token")
+    await isClosed
     await emptyVault()
     await forgetCallsOfThisPerson()
     forgetRememberedSidebarTheme()
@@ -85,6 +89,12 @@ async function forgetCallsOfThisPerson() {
     await forgetCallBackground().catch(() => undefined)
 }
 
+let closeSession = async () => undefined as void
+
+export function whenClearingSession(task: () => Promise<void>) {
+    closeSession = task
+}
+
 const beforeSignOut: Array<() => Promise<void>> = []
 
 export function whenSigningOut(task: () => Promise<void>) {
@@ -95,6 +105,7 @@ export async function signOut() {
     for (const task of beforeSignOut) {
         await task().catch(() => undefined)
     }
+    await closeNotes()
     await requestSignOut().catch(() => undefined)
     await clearSession()
 }

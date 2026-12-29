@@ -7,7 +7,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import axios from "axios"
-import { Dialog, Textarea, Button } from "primevue"
+import { Textarea, Button } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

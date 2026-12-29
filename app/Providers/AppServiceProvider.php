@@ -11,6 +11,8 @@ namespace App\Providers;
 
 use App\Actions\Api\Group\Offline\MobileOfflineHandlerRegistry;
 use App\Services\GeocoderService;
+use App\Spreadsheets\ValueBinder;
+use App\Spreadsheets\Xlsx;
 use App\Models\SysAdmin\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -28,13 +30,18 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use App\Jobs\BoundedUniqueJobDecorator;
 use Lorisleiva\Actions\ActionManager;
+use Lorisleiva\Actions\Concerns\AsCommand;
 use Lorisleiva\Actions\DesignPatterns\CommandDesignPattern;
 use Lorisleiva\Actions\DesignPatterns\ControllerDesignPattern;
 use Lorisleiva\Actions\Facades\Actions;
+use Lorisleiva\Lody\ClassnameLazyCollection;
+use Lorisleiva\Lody\Lody;
 use Illuminate\Support\Facades\Event;
 use App\Events\BroadcastPurchaseOrderLastEdited;
 use OwenIt\Auditing\Events\Audited;
-use Laravel\Nightwatch\Records\QueuedJob;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Throwable;
 use Laravel\Nightwatch\Records\OutgoingRequest;
 
 /**
@@ -43,6 +50,9 @@ use Laravel\Nightwatch\Records\OutgoingRequest;
  */
 class AppServiceProvider extends ServiceProvider
 {
+    /** @var array<int, class-string>|null */
+    private static ?array $actionCommands = null;
+
     /**
      * Internal traffic between our servers is not recorded, except Typesense: litio reaches it at
      * 10.0.0.3:8108 while boro uses localhost, so without it litio's searches look like they never
@@ -114,8 +124,75 @@ class AppServiceProvider extends ServiceProvider
     }
 
 
+    /**
+     * Same as Actions::registerCommands(), but without loading app/Actions (over 9,000 files) on every start. A deploy
+     * writes the list of command actions once (action-commands:cache) and it is read from there. Without that list, as on
+     * a dev machine and in the tests, app/Actions is scanned once per process: the tests boot the application again for
+     * each test.
+     */
+    private function registerActionCommands(): void
+    {
+        self::$actionCommands ??= self::cachedActionCommands() ?? self::scanActionCommands();
+
+        foreach (self::$actionCommands as $action) {
+            Actions::registerCommandsForAction($action);
+        }
+    }
+
+    public static function actionCommandsCachePath(): string
+    {
+        return getenv('APP_ACTION_COMMANDS_CACHE') ?: app()->bootstrapPath('cache/action-commands.php');
+    }
+
+    /**
+     * @return array<int, class-string>
+     */
+    public static function scanActionCommands(): array
+    {
+        return self::commandActionsIn(Lody::classes('app/Actions'));
+    }
+
+    /**
+     * Null without a list, when the file cannot be read as one, and when it names a class that is not a command action
+     * (deleted or changed since the list was written): the caller then scans app/Actions, as it did before the list
+     * existed.
+     *
+     * @return array<int, class-string>|null
+     */
+    public static function cachedActionCommands(): ?array
+    {
+        $path = self::actionCommandsCachePath();
+        if (!is_file($path)) {
+            return null;
+        }
+
+        try {
+            $listed = require $path;
+
+            return is_array($listed) && $listed && self::commandActionsIn(ClassnameLazyCollection::make($listed)->classExists()) === $listed ? $listed : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<int, class-string>
+     */
+    private static function commandActionsIn(ClassnameLazyCollection $classes): array
+    {
+        return $classes
+            ->isNotAbstract()
+            ->hasTrait(AsCommand::class)
+            ->filter(fn (string $action): bool => property_exists($action, 'commandSignature') || method_exists($action, 'getCommandSignature'))
+            ->values()
+            ->all();
+    }
+
     public function boot(): void
     {
+        IOFactory::registerReader('Xlsx', Xlsx::class);
+        Cell::setValueBinder(new ValueBinder());
+
         ini_set('pcre.backtrack_limit', '10000000');
         ini_set('pcre.recursion_limit', '10000000');
 
@@ -154,21 +231,12 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(function (CommandStarting $event) {
             if (in_array($event->command, [
-                'fetch:orders',
-                'fetch:stock_movements',
-                'fetch:dispatched_emails',
-                'fetch:stock_locations',
-                'fetch:email_tracking_events',
                 'comms:archive_dispatched_emails',
                 'helpers:archive_audits',
                 'inertia:start-ssr --runtime bun'
             ])) {
                 Nightwatch::dontSample();
             }
-        });
-
-        Nightwatch::rejectQueuedJobs(function (QueuedJob $job) {
-            return $job->queue == 'aurora';
         });
 
         Nightwatch::rejectOutgoingRequests(fn (OutgoingRequest $request) => self::nightwatchSkipsOutgoingUrl($request->url));
@@ -197,7 +265,8 @@ class AppServiceProvider extends ServiceProvider
         ActionManager::useUniqueJobDecorator(BoundedUniqueJobDecorator::class);
 
         if ($this->app->runningInConsole()) {
-            Actions::registerCommands();
+            $this->registerActionCommands();
+            $this->optimizes(clear: 'action-commands:clear');
         }
 
         Vite::macro('flushPreloadedAssets', function () {
@@ -374,7 +443,6 @@ class AppServiceProvider extends ServiceProvider
                 'Holiday'                          => 'App\Models\HumanResources\Holiday',
 
                 // Inventory
-                'OrgStockAudit'                    => 'App\Models\Inventory\OrgStockAudit',
                 'PickedBay'                        => 'App\Models\Inventory\PickedBay',
                 'PackingBench'                     => 'App\Models\Dispatching\PackingBench',
                 'Warehouse'                        => 'App\Models\Inventory\Warehouse',

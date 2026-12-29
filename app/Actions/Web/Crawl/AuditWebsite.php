@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\Crawl;
 
+use App\Actions\Catalogue\ProductCategory\SaveShopFamilyPageScores;
 use App\Actions\Web\Webpage\WithWebpageIdsByPath;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
 use App\Enums\Web\Crawl\CrawlLinkKindEnum;
@@ -397,6 +398,10 @@ class AuditWebsite implements ShouldBeUnique
         if ($finishReason === 'completed' && $this->crawl->is_full_audit) {
             if ($this->crawl->website_id) {
                 AskWebmastersToFixSiteAuditIssue::closeFixed($this->crawl);
+
+                if ($shop = $this->crawl->website->shop) {
+                    SaveShopFamilyPageScores::dispatch($shop);
+                }
             }
 
             // External sites: AI page review is Paid only (INI-679)

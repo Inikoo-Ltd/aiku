@@ -107,43 +107,29 @@ trait CalculatesOrgStockHistories
     /**
      * A packing converted after the purchase recounts the same goods in a new unit, so the purchase's cost per
      * SKO scales the other way, as the FIFO layers do (applyPackingChangeToValuation): FGDB-05 in SK kept a
-     * last purchase price of 0.11 per single bottle while its SKO had become a box of 192 (HELP-5221). Each
-     * change is its UOM rows on different locations within a day, at the ratio of all new counts over all old.
+     * last purchase price of 0.11 per single bottle while its SKO had become a box of 192 (HELP-5221). The rows are
+     * grouped into changes from the first one on and the purchase takes what the scale moved since: a purchase that
+     * arrives half way through a recount is already priced in the new packing.
      */
     protected function packingCostScaleBetween(OrgStock $orgStock, Carbon $from, Carbon $to): float
     {
         $conversions = $this->packingConversionsAndRevaluations($orgStock)
             ->filter(fn (OrgStockMovement $movement) => $movement->reason == OrgStockMovementReasonEnum::UOM);
 
-        $scale  = 1.0;
-        $change = null;
-        $close  = function () use (&$change, &$scale) {
-            if ($change && $change['from'] > 0.000001 && $change['to'] > 0.000001) {
-                $scale *= $change['from'] / $change['to'];
-            }
-            $change = null;
-        };
-
+        $changes     = [];
+        $ratioAtFrom = 1.0;
         foreach ($conversions as $conversion) {
             $date = Carbon::parse($conversion->date);
-            if ($date->lte($from) || $date->gt($to)) {
-                continue;
+            if ($date->gt($to)) {
+                break;
             }
-            $locationKey = $conversion->location_id ?? 'none';
-            $previous    = abs((float)$conversion->audited_quantity - (float)$conversion->quantity);
-            $rowRatio    = $previous > 0.000001 ? abs((float)$conversion->audited_quantity) / $previous : null;
-            if ($change && (isset($change['locations'][$locationKey])
-                || ($date->gt($change['startedAt']->copy()->addDay()) && !$this->continuesPackingChange($rowRatio, $change['from'] > 0.000001 ? $change['to'] / $change['from'] : 1.0)))) {
-                $close();
+            $changes = $this->recordPackingCount($changes, $conversion->location_id ?? 'none', (float)$conversion->audited_quantity - (float)$conversion->quantity, (float)$conversion->audited_quantity, $date);
+            if ($date->lte($from)) {
+                $ratioAtFrom = $this->packingChangesRatio($changes);
             }
-            $change ??= ['startedAt' => $date, 'from' => 0.0, 'to' => 0.0, 'locations' => []];
-            $change['locations'][$locationKey] = true;
-            $change['from'] += abs((float)$conversion->audited_quantity - (float)$conversion->quantity);
-            $change['to']   += abs((float)$conversion->audited_quantity);
         }
-        $close();
 
-        return $scale;
+        return $ratioAtFrom / $this->packingChangesRatio($changes);
     }
 
     /**
@@ -224,7 +210,7 @@ trait CalculatesOrgStockHistories
      * pre-movement cost and post-movement running values should walk once with this and
      * apply the new movement to the returned state instead of walking twice.
      *
-     * @return array{onHand: float, wac: ?float, layers: array<int, array{0: float, 1: float}>, packingChange?: true, packingRatio?: float, packingFrom?: float, packingTo?: float, packingLocations?: array<int|string, true>, packingStartedAt?: string}|null
+     * @return array{onHand: float, wac: ?float, layers: array<int, array{0: float, 1: float}>, packingChange?: true, packingChanges?: array<int, array{startedAt: Carbon, counts: array<int|string, array{0: float, 1: float, 2: Carbon}>}>}|null
      */
     public function getValuationState(OrgStock $orgStock, Carbon $date): ?array
     {
@@ -381,59 +367,124 @@ trait CalculatesOrgStockHistories
      * movement per location, each carrying the conversion as audited over the location's old
      * count. The ratio is read from the rows, not from the running count, which can differ from
      * the shelf or pass below zero part way through (a negative Production location converted
-     * first, HELP-4868). One change is the rows on different locations within a day, even with
-     * picks between them: whole-SKO counts give each location a slightly different ratio, so the
-     * change is valued at its combined ratio (all new counts over all old counts) and never once
-     * per row. A location seen again, or a ratio on the other side of 1, starts the next change (a
-     * change reverted minutes later).
-     * A change that leaves nothing on hand drops its layers at the next movement.
+     * first, HELP-4868). Whole-SKO counts give each location a slightly different ratio, so a change is valued at
+     * its combined ratio (all new counts over all old counts) and never once per row; recordPackingCount says which
+     * rows are one change. A change that leaves nothing on hand drops its layers at the next movement.
      */
     protected function applyPackingChangeToValuation(array &$state, float $quantity, mixed $auditedQuantity, int|string $locationKey, Carbon $date): void
     {
         $state['onHand']        += $quantity;
         $state['packingChange'] = true;
 
-        $previousCount = $auditedQuantity === null ? 0.0 : (float)$auditedQuantity - $quantity;
-        $countRatio    = abs($previousCount) < 0.000001 || abs((float)$auditedQuantity) < 0.000001 ? null : (float)$auditedQuantity / $previousCount;
-
-        if (!isset($state['packingStartedAt'])
-            || isset($state['packingLocations'][$locationKey])
-            || ($date->gt(Carbon::parse($state['packingStartedAt'])->addDay()) && !$this->continuesPackingChange($countRatio, $state['packingRatio']))
-            || ($countRatio !== null && ($countRatio - 1) * ($state['packingRatio'] - 1) < 0)) {
-            $state['packingStartedAt'] = $date->toDateTimeString('microsecond');
-            $state['packingRatio']     = 1.0;
-            $state['packingFrom']      = 0.0;
-            $state['packingTo']        = 0.0;
-            $state['packingLocations'] = [];
-        }
-        $state['packingLocations'][$locationKey] = true;
-
-        if ($countRatio === null || $countRatio <= 0) {
+        if ($auditedQuantity === null) {
             return;
         }
 
-        $state['packingFrom'] += abs($previousCount);
-        $state['packingTo']   += abs((float)$auditedQuantity);
+        $changes                 = $state['packingChanges'] ?? [];
+        $state['packingChanges'] = $this->recordPackingCount($changes, $locationKey, (float)$auditedQuantity - $quantity, (float)$auditedQuantity, $date);
 
-        $batchRatio = $state['packingTo'] / $state['packingFrom'];
-        $rescale    = $batchRatio / $state['packingRatio'];
-
-        $state['packingRatio'] = $batchRatio;
-        $state['layers']       = array_map(fn ($layer) => [$layer[0] * $rescale, $layer[1] / $rescale], $state['layers']);
+        $rescale         = $this->packingChangesRatio($state['packingChanges']) / $this->packingChangesRatio($changes);
+        $state['layers'] = array_map(fn ($layer) => [$layer[0] * $rescale, $layer[1] / $rescale], $state['layers']);
         if ($state['wac'] !== null) {
             $state['wac'] /= $rescale;
         }
     }
 
     /**
-     * Warehouses recount a packing change one location at a time, sometimes days apart (TASK-9028: AWHBL-Bag-06
-     * in Aroma, 4Y8 recounted in boxes of 25 the day the packing changed, 6W12 and 7Y3 left for later). A later
-     * row on a location the change has not reached yet, at the change's own ratio, still belongs to it: starting
-     * a new change there would rescale the stock by the same ratio a second time (PRE-217).
+     * Groups the counts of a packing into changes, each holding what every location went from and to. A location
+     * counted again stays in its change at its first and last count: AWHBL-Bag-01 in Aroma had 4Y8 counted 480, 48,
+     * 40, 18 in four minutes, and that is one conversion of 480 into 18. Counts within a day are one change, unless
+     * a new location goes the other way or a counted one is converted back. Warehouses also finish a change days
+     * later (TASK-9023 to TASK-9028), so after every count the location moves to the earlier change its whole
+     * conversion matches, however many counts it took to get there: left as a change of its own it would rescale the
+     * stock by the same ratio a second time (PRE-217). A change that was undone or followed by another conversion
+     * since takes no more counts, and a location it reached more than a day ago only takes a corrected count from
+     * then on: a larger move there is a new packing (1 to 10, months later 10 to 12). A count to or from zero has no
+     * ratio and changes nothing.
+     *
+     * @param array<int, array{startedAt: Carbon, counts: array<int|string, array{0: float, 1: float, 2: Carbon}>}> $changes
+     *
+     * @return array<int, array{startedAt: Carbon, counts: array<int|string, array{0: float, 1: float, 2: Carbon}>}>
      */
-    protected function continuesPackingChange(?float $rowRatio, float $changeRatio): bool
+    protected function recordPackingCount(array $changes, int|string $locationKey, float $previousCount, float $count, Carbon $date): array
     {
-        return $rowRatio !== null && $rowRatio > 0 && abs($changeRatio - 1) > 0.000001 && abs($rowRatio / $changeRatio - 1) < 0.15;
+        if (abs($previousCount) < 0.000001 || abs($count) < 0.000001 || $count / $previousCount < 0) {
+            return $changes;
+        }
+
+        $countRatio = $count / $previousCount;
+        $last       = array_key_last($changes);
+        $lastRatio  = $last === null ? 1.0 : $this->packingChangesRatio([$changes[$last]]);
+        $goesBack   = ($countRatio - 1) * ($lastRatio - 1) < 0
+            && (!isset($changes[$last]['counts'][$locationKey]) || $this->outweighsPackingChange($countRatio, $lastRatio));
+        if ($last === null || $goesBack || $date->gt($changes[$last]['startedAt']->copy()->addDay())) {
+            $changes[] = ['startedAt' => $date, 'counts' => []];
+            $last      = array_key_last($changes);
+        }
+
+        [$from, $to, $countedAt] = $changes[$last]['counts'][$locationKey] ?? [abs($previousCount), abs($previousCount), $date];
+        $to                      *= $countRatio;
+
+        $changes[$last]['counts'][$locationKey] = [$from, $to, $countedAt];
+
+        for ($earlier = $last - 1; $earlier >= 0; $earlier--) {
+            $changeRatio = $this->packingChangesRatio([$changes[$earlier]]);
+            $ratioSince  = $this->packingChangesRatio(array_slice($changes, $earlier + 1, $last - $earlier - 1));
+            if ($this->outweighsPackingChange($ratioSince, $changeRatio)) {
+                continue;
+            }
+
+            [$earlierFrom, $earlierTo, $reachedAt] = $changes[$earlier]['counts'][$locationKey] ?? [$from, $from, $countedAt];
+            $earlierTo                             *= $to / $from;
+
+            $belongs = $date->gt($reachedAt->copy()->addDay())
+                ? abs(log($to / $from)) < 0.15
+                : $this->matchesPackingChange($earlierFrom, $earlierTo, $changeRatio)
+                    || array_all($changes[$earlier]['counts'], fn (array $count) => $this->matchesPackingChange($count[0], $count[1], $earlierTo / $earlierFrom));
+            if (!$belongs) {
+                continue;
+            }
+
+            $changes[$earlier]['counts'][$locationKey] = [$earlierFrom, $earlierTo, $reachedAt];
+            unset($changes[$last]['counts'][$locationKey]);
+            if (!$changes[$last]['counts']) {
+                array_pop($changes);
+            }
+            break;
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Whether a ratio is a conversion next to the change's own, and not only a corrected count.
+     */
+    protected function outweighsPackingChange(float $ratio, float $changeRatio): bool
+    {
+        return abs(log($ratio)) > abs(log($changeRatio)) / 2;
+    }
+
+    /**
+     * Boxes that are missing, or bags left out because they do not fill one, move a location's ratio away from the
+     * change's own: the difference allowed grows with the size of the conversion (15% for 1 to 2, about half the
+     * boxes for 1 to 25), and a shelf that holds about one new SKO or less may be one whole SKO out. Such a shelf
+     * says little about the conversion, so when it is counted first the change is also matched the other way round.
+     */
+    protected function matchesPackingChange(float $from, float $to, float $changeRatio): bool
+    {
+        return abs(log($to / $from / $changeRatio)) < max(0.15, 0.2 * abs(log($changeRatio)))
+            || ($changeRatio <= 0.5 && $from * $changeRatio < 1.5 && $to <= $from / 2 && abs($to - $from * $changeRatio) <= 1);
+    }
+
+    /**
+     * @param array<int, array{startedAt: Carbon, counts: array<int|string, array{0: float, 1: float, 2: Carbon}>}> $changes
+     */
+    protected function packingChangesRatio(array $changes): float
+    {
+        return array_product(array_map(
+            fn (array $change) => array_sum(array_column($change['counts'], 1)) / array_sum(array_column($change['counts'], 0)),
+            $changes
+        ));
     }
 
     /**

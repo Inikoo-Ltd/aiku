@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Εκτός σύνδεσης</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="one">Εκτός σύνδεσης · σε αναμονή: %d</item>
+        <item quantity="other">Εκτός σύνδεσης · σε αναμονή: %d</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="one">Συγχρονισμός %d</item>
+        <item quantity="other">Συγχρονισμός %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="one">%d σας χρειάζεται</item>
+        <item quantity="other">%d σας χρειάζονται</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="one">%d ενέργεια χρειάζεται την προσοχή σας</item>
+        <item quantity="other">%d ενέργειες χρειάζονται την προσοχή σας</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Ανοίξτε το Aiku για να δείτε τι πρέπει να γίνει.</string>
+    <string name="offline_sync_channel_name">Συγχρονισμός εκτός σύνδεσης</string>
+    <string name="offline_sync_channel_description">Εμφανίζεται όσο η εργασία που αποθηκεύτηκε στο τηλέφωνο στέλνεται στο Aiku.</string>
+    <string name="offline_sync_sending">Αποστολή εργασίας που αποθηκεύτηκε στο τηλέφωνο</string>
+    <string name="offline_sign_out_title">Εργασία σε αναμονή συγχρονισμού</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="one">%d ενέργειά σας είναι σε αναμονή. Θα σταλεί όταν συνδεθείτε ξανά σε αυτό το τηλέφωνο.</item>
+        <item quantity="other">%d ενέργειές σας είναι σε αναμονή. Θα σταλούν όταν συνδεθείτε ξανά σε αυτό το τηλέφωνο.</item>
+    </plurals>
+</resources>

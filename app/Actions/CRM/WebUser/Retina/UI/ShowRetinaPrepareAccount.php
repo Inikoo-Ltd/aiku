@@ -23,8 +23,8 @@ class ShowRetinaPrepareAccount
         return Inertia::render('Errors/ErrorInApp', [
             'error' => [
                 'code'        => 403,
-                'title'       => 'We still prepare your account',
-                'description' => 'please come back shortly.'
+                'title'       => __('We are still preparing your account'),
+                'description' => __('Please come back shortly.')
             ]
         ]);
     }

@@ -78,8 +78,8 @@ Stiskněte tlačítko <b>X</b> na řádku produktu (nápověda <b>Odebrat produk
 ## Když se něco pokazí
 
 - <b>V okně Přidat produkty nemohu najít produkt.</b> Zkontrolujte, zda hledáte na správné kartě: <b>Produkt</b> hledá názvy a kódy produktů, <b>Řada</b> a <b>Kategorie</b> hledají názvy skupin. Okno nezobrazuje produkty, které už jsou ve vašem seznamu, produkty, které nejsou na prodej, a ukončené produkty.
-- <b>Při nahrání mé tabulky se přeskočily řádky s "SKU not found in this shop".</b> Kód ve sloupci <b>sku</b> není jedním z našich kódů produktů na tomto webu. Zkopírujte kód přesně tak, jak je uveden u produktu.
-- <b>Při nahrání mé tabulky se přeskočily řádky s "Product is not for sale".</b> Tento produkt momentálně neprodáváme. Vynechte ho.
+- <b>Při nahrání mé tabulky se přeskočily řádky s "SKU nebylo v tomto obchodě nalezeno".</b> Kód ve sloupci <b>sku</b> není jedním z našich kódů produktů na tomto webu. Zkopírujte kód přesně tak, jak je uveden u produktu.
+- <b>Při nahrání mé tabulky se přeskočily řádky s "Produkt není na prodej".</b> Tento produkt momentálně neprodáváme. Vynechte ho.
 - <b>Produkt se zobrazuje jako ukončený nebo není na prodej.</b> Nelze ho objednat. Odeberte ho ze svého webu i z <b>Moje produkty</b>.
 - <b>Produkt není skladem.</b> Zůstává ve vašem seznamu. Pomocí <b>Není skladem</b> tyto produkty najdete a na svém webu je skryjte, dokud se nevrátí.
 - <b>Odkaz ke stažení obrázků už nefunguje.</b> Odkaz vyprší. Znovu stiskněte <b>Obrázky</b> a vytvořte nový.

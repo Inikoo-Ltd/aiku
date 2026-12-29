@@ -13,6 +13,7 @@ use App\Actions\SysAdmin\User\GetUserOrganisationScopeJobPositionsData;
 use App\Actions\Traits\WithWithheldJobPositions;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
+use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Http\Resources\Catalogue\ShopResource;
 use App\Http\Resources\HumanResources\JobPositionResource;
 use App\Http\Resources\Inventory\WarehouseResource;
@@ -21,6 +22,8 @@ use App\Http\Resources\SysAdmin\Organisation\OrganisationsResource;
 use App\Models\HumanResources\JobPosition;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 trait HasPermissionsForm
 {
@@ -76,12 +79,13 @@ trait HasPermissionsForm
 
     protected function getPermissionsFieldDefinition(User $user, array $permissionsData, ?User $editor = null): array
     {
-        $withholdingEditor = $editor?->authTo('sysadmin.edit') ? null : $editor;
+        $withholdingEditor = $editor;
 
         $field = [
             'full'                          => true,
             'noSaveButton'                  => true,
             'type'                          => 'permissions',
+            'notice'                        => $editor ? $this->permissionsNotice($user, $editor) : null,
             'review'                        => $permissionsData['reviewData'],
             'organisation_list'             => $permissionsData['organisationList'],
             'current_organisation'          => $user->getOrganisation(),
@@ -120,5 +124,38 @@ trait HasPermissionsForm
         ];
 
         return $field;
+    }
+
+    /**
+     * Everybody given the right to give access, so whoever opens the page sees who has that power.
+     *
+     * @return Collection<int, array{id: int, name: string, active: bool}>
+     */
+    protected function accessAdministrators(User $user): Collection
+    {
+        return DB::table('model_has_permissions')
+            ->join('permissions', 'permissions.id', '=', 'model_has_permissions.permission_id')
+            ->join('users', 'users.id', '=', 'model_has_permissions.model_id')
+            ->where('model_has_permissions.model_type', $user->getMorphClass())
+            ->where('permissions.name', GroupPermissionsEnum::ACCESS_ADMINISTRATOR->value)
+            ->where('users.group_id', $user->group_id)
+            ->whereNull('users.deleted_at')
+            ->orderByRaw('coalesce(users.contact_name, users.username)')
+            ->get(['users.id', 'users.username', 'users.contact_name', 'users.status'])
+            ->map(fn (object $holder) => ['id' => (int) $holder->id, 'name' => $holder->contact_name ?? $holder->username, 'active' => (bool) $holder->status]);
+    }
+
+    /**
+     * Why some positions cannot be changed here, said on the page instead of failing on save.
+     */
+    protected function permissionsNotice(User $user, User $editor): ?string
+    {
+        $names = $this->accessAdministrators($user)->where('active', true)->where('id', '!=', $editor->id)->pluck('name')->implode(', ');
+
+        return match (true) {
+            $editor->id === $user->id => __('Nobody changes their own access. Ask an access administrator: :names', ['names' => $names]),
+            !$editor->canGiveAccess() => __('Group positions and the ones for accounting, human resources and administration are given only by access administrators: :names', ['names' => $names]),
+            default                   => null,
+        };
     }
 }

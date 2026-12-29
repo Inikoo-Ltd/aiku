@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

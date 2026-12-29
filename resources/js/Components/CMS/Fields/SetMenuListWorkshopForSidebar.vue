@@ -183,7 +183,7 @@ const autoSave = async (event?) => {
             {{ ctrans("Top Custom Menu") }}
         </div>
         <div class="mb-3">
-            <Button :label="'Add Top Navigation'" type="create" :size="'xs'" @click="() => addNavigation('top')" />
+            <Button :label="ctrans('Add Top Navigation')" type="create" :size="'xs'" @click="() => addNavigation('top')" />
         </div>
         <draggable :list="data?.data?.fieldValue?.navigation" ghost-class="ghost" chosen-class="chosen"
             drag-class="dragging" group="navigation" itemKey="id"
@@ -194,7 +194,7 @@ const autoSave = async (event?) => {
                     class="group flex items-center bg-white border border-gray-200 rounded shadow-sm overflow-hidden transition-transform duration-200 cursor-pointer hover:ring-2 hover:ring-indigo-400">
                     <!-- Drag Handle -->
                     <div class="drag-handle cursor-move px-3 py-2 text-gray-500 hover:text-indigo-600"
-                        title="Drag to reorder" @click.stop>
+                        :title="ctrans('Drag to reorder')" @click.stop>
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16" />
@@ -216,7 +216,7 @@ const autoSave = async (event?) => {
                     <!-- Delete Button -->
                     <button @click.stop="() => deleteNavigation(element, 'top')"
                         class="px-3 py-2 text-red-500 hover:text-red-700 transition duration-150"
-                        title="Delete menu">
+                        :title="ctrans('Delete menu')">
                         <FontAwesomeIcon :icon="faTrash" fixed-width />
                     </button>
                 </div>
@@ -242,7 +242,7 @@ const autoSave = async (event?) => {
     <div class="mb-4">
         <div class="text-base font-medium mb-2">{{ ctrans("Bottom Custom Menu") }}</div>
         <div class="mb-3">
-            <Button :label="'Add Bottom Navigation'" type="create" :size="'xs'"
+            <Button :label="ctrans('Add Bottom Navigation')" type="create" :size="'xs'"
                 @click="() => addNavigation('bottom')" />
         </div>
         <draggable :list="data?.data?.fieldValue?.navigation_bottom" ghost-class="ghost" chosen-class="chosen"
@@ -254,7 +254,7 @@ const autoSave = async (event?) => {
                     class="group flex items-center bg-white border border-gray-200 rounded shadow-sm overflow-hidden transition-transform duration-200 cursor-pointer hover:ring-2 hover:ring-indigo-400">
                     <!-- Drag Handle -->
                     <div class="drag-handle cursor-move px-3 py-2 text-gray-500 hover:text-indigo-600"
-                        title="Drag to reorder" @click.stop>
+                        :title="ctrans('Drag to reorder')" @click.stop>
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16" />
@@ -275,7 +275,7 @@ const autoSave = async (event?) => {
                     <!-- Delete Button -->
                     <button @click.stop="() => deleteNavigation(element, 'bottom')"
                         class="px-3 py-2 text-red-500 hover:text-red-700 transition duration-150"
-                        title="Delete menu">
+                        :title="ctrans('Delete menu')">
                         <FontAwesomeIcon :icon="faTrash" fixed-width />
                     </button>
                 </div>

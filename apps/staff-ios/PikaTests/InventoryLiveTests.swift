@@ -481,7 +481,7 @@ struct InventoryLiveTests {
         let location = InventorySkoListFeed(service: InventoryService(scan: { _, code in
             MobileScanResult(code: code, type: "location", location: MobileScannedLocation(id: 3, code: "B-01"))
         }))
-        let unknown = InventorySkoListFeed(service: InventoryService(scan: { _, _ in throw APIError.http(404) }))
+        let unknown = InventorySkoListFeed(service: InventoryService(scan: { _, _ in throw APIError.http(statusCode: 404) }))
         let offline = InventorySkoListFeed(service: InventoryService(scan: { _, _ in throw APIError.offline }))
 
         #expect(await location.lookUpScan("B-01", warehouseID: 4) == .noMatch(code: "B-01"))

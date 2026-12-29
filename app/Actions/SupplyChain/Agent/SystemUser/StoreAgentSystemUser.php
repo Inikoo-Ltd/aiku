@@ -75,6 +75,12 @@ class StoreAgentSystemUser extends OrgAction
     public function asController(Agent $agent, ActionRequest $request): User
     {
         $this->initialisationFromGroup($agent->group, $request);
+        abort_if(
+            !$request->user()->canGiveAccess()
+                && JobPosition::where('organisation_id', $agent->organisation_id)->where('code', $this->validatedData['position'])->privileged()->exists(),
+            403,
+            __('Only access administrators can give this position')
+        );
 
         return $this->handle($agent, $this->validatedData);
     }

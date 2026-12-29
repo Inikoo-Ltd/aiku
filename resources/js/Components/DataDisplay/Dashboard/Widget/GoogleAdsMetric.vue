@@ -52,8 +52,8 @@ const label = computed(() => {
 
 const valueClass = computed(() => {
     if (props.value === null) return "text-gray-400"
-    if (props.kind === "roas") return props.value >= 1 ? "text-[#006300]" : "text-[#d03b3b]"
-    if (props.kind === "profit" && props.value < 0) return "text-[#d03b3b]"
+    if (props.kind === "roas") return props.value >= 1 ? "text-[#006300] night:text-green-700" : "text-[#d03b3b] night:text-red-600"
+    if (props.kind === "profit" && props.value < 0) return "text-[#d03b3b] night:text-red-600"
 
     return props.size === "lg" || props.strong ? "text-gray-900" : "text-gray-600"
 })
@@ -91,7 +91,7 @@ const changeClass = computed(() => {
 
     const improved = props.better === "up" ? change.value.direction > 0 : change.value.direction < 0
 
-    return improved ? "text-[#006300]" : "text-[#d03b3b]"
+    return improved ? "text-[#006300] night:text-green-700" : "text-[#d03b3b] night:text-red-600"
 })
 
 const previousLabel = computed(() => {

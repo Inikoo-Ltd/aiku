@@ -75,6 +75,10 @@ class ChatMessage extends Model implements HasMedia
     use HasImage;
     use InteractsWithMedia;
 
+    public const string AURA = 'aura';
+
+    public const string AURA_NAME = 'Aura';
+
     protected $table = 'chat_messages';
 
     protected $casts = [
@@ -129,6 +133,10 @@ class ChatMessage extends Model implements HasMedia
     {
         if (array_key_exists('sender_name', $this->attributes)) {
             return $this->attributes['sender_name'];
+        }
+
+        if ($this->isSignedByAura()) {
+            return self::AURA_NAME;
         }
 
         if ($this->sender_type === ChatSenderTypeEnum::AGENT && $this->sender_id) {
@@ -191,6 +199,12 @@ class ChatMessage extends Model implements HasMedia
     public function isFromAgent(): bool
     {
         return $this->sender_type === ChatSenderTypeEnum::AGENT;
+    }
+
+
+    public function isSignedByAura(): bool
+    {
+        return $this->sender_type === ChatSenderTypeEnum::AGENT && ($this->metadata['signed_by'] ?? null) === self::AURA;
     }
 
 

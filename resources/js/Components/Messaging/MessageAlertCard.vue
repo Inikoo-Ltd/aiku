@@ -55,7 +55,7 @@ const act = async (action: "acknowledge" | "resolve") => {
             <span class="font-medium">{{ stateText }}</span>
             <span v-if="current.occurrences > 1" class="text-gray-500">{{ ctrans("Seen :count times, last :time", { count: String(current.occurrences), time: timeOf(current.last_seen_at) }) }}</span>
         </div>
-        <div v-if="current.status === 'resolved' && noteHtml" class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800" v-html="noteHtml" />
+        <div v-if="current.status === 'resolved' && noteHtml" class="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800 authored" v-html="noteHtml" />
         <div v-if="current.status !== 'resolved'" class="mt-2 flex items-center gap-x-2">
             <Button v-if="current.status === 'open'" type="tertiary" size="xs" :label="ctrans('I\'m on it')" :disabled="isBusy" data-track="action:alert-acknowledge" @click.stop="act('acknowledge')">
                 <template #icon>

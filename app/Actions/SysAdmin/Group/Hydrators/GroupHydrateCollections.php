@@ -51,7 +51,7 @@ class GroupHydrateCollections implements ShouldBeUnique
                 enum: CollectionProductsStatusEnum::class,
                 models: Collection::class,
                 where: function ($q) use ($group) {
-                    $q->where('shop_id', $group->id);
+                    $q->where('group_id', $group->id);
                 }
             )
         );

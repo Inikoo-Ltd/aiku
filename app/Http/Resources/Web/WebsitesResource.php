@@ -53,10 +53,7 @@ class WebsitesResource extends JsonResource
             'shop_name'                 => $this->shop_name,
             'organisation_name'         => $this->organisation_name,
             'organisation_slug'         => $this->organisation_slug,
-            'routeUniqueVisitor'    => [
-                'name' => "grp.json.website.unique-visitors",
-                'parameters' => [$this->resource->slug]
-            ],
+            'unique_visitors'   => $this->whenHas('daily_visitors', fn (?string $dailyVisitors) => $this->uniqueVisitors($dailyVisitors)),
             'fulfilment_slug'   => $fulfilment_slug,
             'homepage_banners'  => $this->homepage_banners_automatic_since
                 ? __('Not changed for :days days, automatic since :date', [
@@ -65,6 +62,24 @@ class WebsitesResource extends JsonResource
                 ])
                 : null,
 
+        ];
+    }
+
+    /**
+     * @return array{days: array<int, string>, visitors: array<int, int>, total: int}|null
+     */
+    private function uniqueVisitors(?string $dailyVisitors): ?array
+    {
+        $days = collect(json_decode($dailyVisitors ?? '[]', true));
+
+        if ($days->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'days'     => $days->pluck('day')->all(),
+            'visitors' => $days->pluck('visitors')->all(),
+            'total'    => $days->sum('visitors'),
         ];
     }
 }

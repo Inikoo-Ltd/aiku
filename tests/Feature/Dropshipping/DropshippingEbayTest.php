@@ -27,6 +27,7 @@ use App\Actions\Dropshipping\Ebay\Orders\FetchEbayOrders;
 use App\Actions\Dropshipping\Ebay\Orders\FetchEbayOrdersOnCustomerActivity;
 use App\Actions\Dropshipping\Ebay\Orders\FetchEbayUserOrders;
 use App\Actions\Dropshipping\Ebay\Orders\FulfillOrderToEbay;
+use App\Actions\Dropshipping\Ebay\Product\MatchPortfolioToCurrentEbayProduct;
 use App\Actions\Dropshipping\Ebay\Product\MoveEbayOfferToChannelPostagePolicy;
 use App\Actions\Dropshipping\Ebay\Product\StoreBulkNewProductToCurrentEbay;
 use App\Actions\Dropshipping\Ebay\Product\StoreEbayProduct;
@@ -68,6 +69,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Dropshipping\EbayUser;
 use App\Models\Dropshipping\PlatformPortfolioLogs;
+use App\Helpers\PlatformResponseFormatter;
 use App\Http\Resources\Dropshipping\PlatformPortfolioLogsResource;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Helpers\Address;
@@ -146,6 +148,7 @@ beforeEach(function () {
     $this->warehouse = createWarehouse();
 
     $this->strayEbayRequests = [];
+    Http::preventStrayRequests();
 
     Config::set(
         'inertia.pages.paths',
@@ -1550,7 +1553,31 @@ test('a publish refused for a location eBay lists as enabled is not retried and 
         ->and($portfolio->upload_warning)->toContain('Location information not found');
 });
 
-test('a draft upload whose offer eBay refuses for a location missing on the account recreates it and stores the draft', function () {
+test('a location list eBay answers in a shape we do not know creates nothing and is logged with the answer', function () {
+    $ebayUser     = ebayChannel($this);
+    $portfolio    = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+    $answer       = ['limit' => 100, 'offset' => 0];
+    $publishCalls = 0;
+
+    fakeEbay($this, ['/publish' => publishRefusedOnceForLocation($publishCalls)] + ebayCatalogueRoutes() + [
+        '/sell/inventory/v1/location' => $answer,
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ]);
+    Log::spy();
+
+    $portfolio = StoreEbayProduct::run($ebayUser, $portfolio)->refresh();
+
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), '/sell/inventory/v1/location'));
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $message === 'eBay inventory locations not read, location not restored'
+        && $context['customer_sales_channel_id'] === $ebayUser->customer_sales_channel_id
+        && $context['location_key'] === 'aw-warehouse-gb'
+        && $context['response'] === $answer)->once();
+
+    expect($publishCalls)->toBe(1)
+        ->and($portfolio->upload_warning)->toContain('Location information not found');
+});
+
+test('a draft upload whose offer eBay refuses for a location missing on the account recreates it and stores the draft', function (array $noLocations) {
     $ebayUser = ebayChannel($this);
     $ebayUser->customerSalesChannel->update(['settings' => ['upload_as_draft' => true]]);
     $portfolio  = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
@@ -1560,7 +1587,7 @@ test('a draft upload whose offer eBay refuses for a location missing on the acco
     fakeEbay($this, ebayCatalogueRoutes() + [
         '/sell/inventory/v1/location' => fn (Request $request) => $request->method() === 'POST'
             ? Http::response(null, 204)
-            : Http::response(['locations' => [], 'total' => 0]),
+            : Http::response($noLocations),
         '/sell/inventory/v1/offer' => function (Request $request) use (&$offerPosts, $offers) {
             if ($request->method() === 'POST' && ++$offerPosts === 1) {
                 return Http::response(['errors' => [['errorId' => 25002, 'domain' => 'API_INVENTORY', 'category' => 'Request', 'message' => 'A user error has occurred. Location information not found. Please try again or contact customer service.']]], 400);
@@ -1577,7 +1604,10 @@ test('a draft upload whose offer eBay refuses for a location missing on the acco
         ->and($portfolio->platform_product_id)->toBe('offer-draft')
         ->and($portfolio->upload_warning)->toBeNull()
         ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK);
-});
+})->with([
+    'counted'                                        => [['locations' => [], 'total' => 0]],
+    'the empty list eBay answers an account with none' => [['locations' => []]],
+]);
 
 test('uploading with a token eBay no longer accepts shows the authorisation error and never publishes', function () {
     $ebayUser  = ebayChannel($this);
@@ -1658,7 +1688,8 @@ test('a price update eBay refuses is reported back and logged as failed', functi
     ]);
 
     expect(UpdateEbayOffer::run($portfolio->refresh()))->toContain('Price is too low')
-        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and(lastPortfolioLog($portfolio)->type)->toBe(PlatformPortfolioLogsTypeEnum::UPDATE_PRODUCT);
 });
 
 test('nothing is sent to eBay when the channel or the portfolio opted out of price updates', function () {
@@ -2081,6 +2112,163 @@ test('stock push to an ended listing marks the portfolio broken', function () {
         ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull();
 });
 
+function ebayListingStateRoute(string $body): Closure
+{
+    return fn () => Http::response('<?xml version="1.0" encoding="UTF-8"?><GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents">'.$body.'</GetItemResponse>', 200, ['Content-Type' => 'text/xml']);
+}
+
+function ebayRefusedStockPush(int $errorId, string $message): Closure
+{
+    return fn () => Http::response(['responses' => [
+        ['statusCode' => 400, 'sku' => 'sku-on-ebay'],
+        ['statusCode' => 400, 'sku' => 'sku-on-ebay', 'offerId' => 'offer-1', 'errors' => [['errorId' => $errorId, 'message' => $message]]],
+    ]], 207);
+}
+
+test('a zero eBay refuses counts as sent when the listing has nothing left to sell, and stays failed while it still sells', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $portfolio->update(['last_stock_value' => 3]);
+    $this->product->update(['available_quantity' => 0]);
+
+    $routes = [
+        '/bulk_update_price_quantity' => ebayRefusedStockPush(25004, 'The eBay listing associated with the inventory item, or the unpublished offer, has an invalid quantity. The quantity must be a valid number greater than 0.'),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(offerById: ['listing' => ['listingId' => '123456789012']]),
+    ];
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute('<Ack>Success</Ack><Item><Quantity>5</Quantity><SellingStatus><QuantitySold>2</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus></Item>')]);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    $portfolio->refresh();
+    expect($portfolio->last_stock_value)->toBe(3)
+        ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull()
+        ->and($portfolio->platform_status)->toBeTrue()
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute('<Ack>Success</Ack><Item><Quantity>2</Quantity><SellingStatus><QuantitySold>2</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus></Item>')]);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    $portfolio->refresh();
+    expect($portfolio->last_stock_value)->toBe(0)
+        ->and($portfolio->stock_last_updated_at->gte($portfolio->stock_last_fail_updated_at))->toBeTrue()
+        ->and($portfolio->platform_status)->toBeTrue()
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK);
+
+    $this->product->update(['available_quantity' => 3]);
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ]);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(3)
+        ->and($portfolio->refresh()->last_stock_value)->toBe(3);
+});
+
+test('a refused zero on a multi-variation listing reads what is left of the variation with the offer sku', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 0]);
+
+    $variations = fn (int $sold) => '<Ack>Success</Ack><Item><Quantity>9</Quantity><SellingStatus><QuantitySold>'.$sold.'</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus><Variations>'
+        .'<Variation><SKU>another-sku</SKU><Quantity>5</Quantity><SellingStatus><QuantitySold>0</QuantitySold></SellingStatus></Variation>'
+        .'<Variation><SKU>SKU-ON-EBAY</SKU><Quantity>4</Quantity><SellingStatus><QuantitySold>'.$sold.'</QuantitySold></SellingStatus></Variation>'
+        .'</Variations></Item>';
+
+    $routes = [
+        '/bulk_update_price_quantity' => ebayRefusedStockPush(25004, 'The quantity must be a valid number greater than 0.'),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(offerById: ['listing' => ['listingId' => '123456789012']]),
+    ];
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute($variations(1))]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute($variations(4))]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK)
+        ->and($portfolio->refresh()->last_stock_value)->toBe(0);
+});
+
+test('a listing eBay says is no longer in its database is marked broken only once eBay confirms it is gone', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 9]);
+
+    $routes = [
+        '/bulk_update_price_quantity' => ebayRefusedStockPush(25002, 'Ein Nutzerfehler ist aufgetreten. The item specified in your input is invalid, not activated, or no longer in our database.'),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ];
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute('<Ack>Failure</Ack><Errors><ShortMessage>This listing is hidden until you can fix the KYC non-compliance policy violation on the account.</ShortMessage><ErrorCode>21920397</ErrorCode></Errors><Item><Quantity>26</Quantity><SellingStatus><QuantitySold>1</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus></Item>')]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect($portfolio->refresh()->platform_status)->toBeTrue()
+        ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull();
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => fn () => Http::response('<html>Bad gateway</html>', 502)]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect($portfolio->refresh()->platform_status)->toBeTrue();
+
+    $gone = ebayListingStateRoute('<Ack>Failure</Ack><Errors><ShortMessage>Item can\'t be accessed.</ShortMessage><ErrorCode>17</ErrorCode></Errors>');
+
+    Cache::put(UpdateEbayPortfolio::LISTING_READS_CACHE_KEY.now()->toDateString(), UpdateEbayPortfolio::LISTING_READS_PER_DAY);
+    fakeEbay($this, $routes + ['/ws/api.dll' => $gone]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/ws/api.dll'));
+    expect($portfolio->refresh()->platform_status)->toBeTrue();
+
+    Cache::forget(UpdateEbayPortfolio::LISTING_READS_CACHE_KEY.now()->toDateString());
+    fakeEbay($this, $routes + ['/ws/api.dll' => $gone]);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    $portfolio->refresh();
+    expect($portfolio->platform_status)->toBeFalse()
+        ->and(Arr::get($portfolio->errors_response, '0.errorId'))->toBe(25002)
+        ->and(sentEbayRequest('POST', '/ws/api.dll')->body())->toContain('<ItemID>555000111</ItemID>')
+        ->and(\App\Actions\CRM\ShoppingAssistant\GetEbayListingProblems::refusalOf(null, $portfolio->errors_response)[0])->toBe('listing_ended');
+});
+
+test('an offer eBay no longer has is marked broken when its listing has ended', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 9]);
+
+    fakeEbay($this, [
+        '/sell/inventory/v1/offer/offer-1' => fn () => Http::response(['errors' => [['errorId' => 25713, 'message' => 'Diese Sonderaktion ist nicht verfügbar.']]], 404),
+        '/ws/api.dll'                      => ebayListingStateRoute('<Ack>Success</Ack><Item><Quantity>0</Quantity><SellingStatus><QuantitySold>0</QuantitySold><ListingStatus>Completed</ListingStatus></SellingStatus></Item>'),
+    ]);
+
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    $portfolio->refresh();
+    expect($portfolio->platform_status)->toBeFalse()
+        ->and(Arr::get($portfolio->errors_response, '0.errorId'))->toBe(25713)
+        ->and($ebayUser->customerSalesChannel->refresh()->ban_stock_update_util)->toBeNull();
+});
+
+test('a seller at the eBay selling limit, or with a listing hidden for a policy problem, is never marked broken and the listing is not asked', function (int $errorId, string $message) {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 9]);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ebayRefusedStockPush($errorId, $message),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/ws/api.dll'                 => ebayListingStateRoute('<Ack>Failure</Ack><Errors><ErrorCode>17</ErrorCode></Errors>'),
+    ]);
+
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/ws/api.dll'));
+    expect($portfolio->refresh()->platform_status)->toBeTrue()
+        ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull();
+})->with([
+    'selling limit' => [25002, 'A user error has occurred. This listing would cause you to exceed the amount you can list. You can list up to GBP 1.10 more in total sales this month.'],
+    'policy'        => [25097, 'This listing has been removed for violating policy.'],
+    'kyc'           => [25097, 'This listing has been removed for violating KYC non-compliance.'],
+    'refused quantity above zero' => [25004, 'The quantity must be a valid number greater than 0.'],
+]);
+
 test('stock push bans the channel for a moment when eBay answers with nothing usable', function () {
     $ebayUser  = ebayChannel($this);
     $portfolio = listedEbayPortfolio($this, $ebayUser);
@@ -2177,7 +2365,7 @@ test('the OAuth callback exchanges the code, stores the tokens and hands the use
         && str_starts_with($request->header('Authorization')[0], 'Basic '));
 });
 
-test('the OAuth callback creates the channel location on the eBay account just authorised when it is not there', function () {
+test('the OAuth callback creates the channel location on the eBay account just authorised when it is not there', function (array $noLocations) {
     $ebayUser = ebayChannel($this);
     $ebayUser->update(['step' => EbayUserStepEnum::MARKETPLACE, 'data' => ['ebay_user' => ['userId' => 'u-first', 'username' => 'first_seller']]]);
 
@@ -2186,7 +2374,7 @@ test('the OAuth callback creates the channel location on the eBay account just a
         '/commerce/identity/v1/user/' => ['userId' => 'u-second', 'username' => 'second_seller', 'accountType' => 'BUSINESS'],
         '/sell/inventory/v1/location' => fn (Request $request) => $request->method() === 'POST'
             ? Http::response(null, 204)
-            : Http::response(['locations' => [], 'total' => 0]),
+            : Http::response($noLocations),
     ]);
     CheckEbayChannel::mock()->shouldReceive('handle')->once()->andReturn($ebayUser->customerSalesChannel);
 
@@ -2195,7 +2383,10 @@ test('the OAuth callback creates the channel location on the eBay account just a
     expect(sentEbayRequest('POST', '/sell/inventory/v1/location/aw-warehouse-gb')->data()['location']['address']['country'])->toBe('GB')
         ->and($ebayUser->refresh()->location_key)->toBe('aw-warehouse-gb')
         ->and(Arr::get($ebayUser->data, 'ebay_user.userId'))->toBe('u-second');
-});
+})->with([
+    'counted'                                        => [['locations' => [], 'total' => 0]],
+    'the empty list eBay answers an account with none' => [['locations' => []]],
+]);
 
 test('the OAuth callback with no channel waiting for it just sends the customer to the success page', function () {
     $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
@@ -2697,6 +2888,57 @@ test('turning returns on by itself sends eBay a complete return policy', functio
         ->and(Arr::get($channel->refresh()->settings, 'return'))->toMatchArray(['accepted' => true, 'payer' => 'BUYER', 'within' => 30]);
 });
 
+test('turning returns off sends eBay no payer and no period', function (?string $linkedPolicyName, string $method, string $path) {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['return' => ['accepted' => true, 'payer' => 'SELLER', 'within' => 30, 'description' => 'Unused items only']]]);
+    $ebayUser->update(['settings' => [...$ebayUser->settings, 'return' => ['accepted' => true, 'payer' => 'SELLER', 'within' => 30]]]);
+
+    fakeEbay($this, ebayAccountRoutes([
+        '/sell/account/v1/return_policy/rp-1' => ['returnPolicyId' => 'rp-1', 'returnsAccepted' => false],
+        '/sell/account/v1/return_policy'      => fn (Request $request) => $request->method() === 'POST'
+            ? Http::response(['returnPolicyId' => 'rp-9', 'returnsAccepted' => false], 201)
+            : Http::response(['returnPolicies' => [['returnPolicyId' => 'rp-1', 'name' => $linkedPolicyName ?? $ebayUser->ownReturnPolicyName()]]]),
+    ]));
+
+    $channel = UpdateEbayCustomerSalesChannel::run($ebayUser->customerSalesChannel, ['return_accepted' => false]);
+
+    $body = sentEbayRequest($method, $path)->data();
+    expect($body['returnsAccepted'])->toBeFalse()
+        ->and($body)->not->toHaveKeys(['returnShippingCostPayer'])
+        ->and($body)->not->toHaveKeys(['returnPeriod'])
+        ->and($body['description'])->toBe('Unused items only')
+        ->and(Arr::get($channel->refresh()->settings, 'return'))->toMatchArray(['accepted' => false, 'payer' => 'SELLER', 'within' => 30]);
+})->with([
+    'updating our own policy' => [null, 'PUT', '/sell/account/v1/return_policy/rp-1'],
+    'creating our own policy' => ['Seller policy', 'POST', '/sell/account/v1/return_policy'],
+]);
+
+test('a stored return description over the eBay limit does not stop the return settings from being saved', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['return' => ['accepted' => true, 'payer' => 'SELLER', 'within' => 30, 'description' => str_repeat('a', 251)]]]);
+
+    fakeEbay($this, ebayAccountRoutes([
+        ...ownEbayPolicies($ebayUser),
+        '/sell/account/v1/return_policy/rp-1' => ['returnPolicyId' => 'rp-1', 'returnsAccepted' => false],
+    ]));
+
+    $channel = UpdateEbayCustomerSalesChannel::run($ebayUser->customerSalesChannel, ['return_accepted' => false]);
+
+    expect(sentEbayRequest('PUT', '/sell/account/v1/return_policy/rp-1')->data())->not->toHaveKey('description')
+        ->and(Arr::get($channel->refresh()->settings, 'return.accepted'))->toBeFalse()
+        ->and(Arr::get($channel->settings, 'return.description'))->toBe(str_repeat('a', 251));
+});
+
+test('a return description over the eBay limit is refused before anything is sent to eBay', function () {
+    $ebayUser = ebayChannel($this);
+    fakeEbay($this, ebayAccountRoutes());
+
+    $this->patch(route('grp.models.customer_sales_channel.settings.update', ['customerSalesChannel' => $ebayUser->customerSalesChannel->id]), ['return_description' => str_repeat('é', 251)])
+        ->assertSessionHasErrors('return_description');
+
+    Http::assertNothingSent();
+});
+
 test('a return policy eBay refuses is reported and the channel keeps its previous returns settings', function () {
     $ebayUser = ebayChannel($this);
     $ebayUser->customerSalesChannel->update(['settings' => ['return' => ['accepted' => false]]]);
@@ -2908,6 +3150,61 @@ test('an eBay order we cannot charge gets the on-hold notice and not an order co
     SendChannelOrderOnHoldEmail::assertPushed(1);
     SendChannelOrderOnHoldEmail::assertPushed(fn ($job, $arguments) => $arguments[0] === $order->id);
     SendNewOrderEmailToCustomer::assertNotPushed();
+});
+
+test('an eBay order whose card charge was never answered gets the on-hold notice an hour later, and not once it is paid', function () {
+    Queue::fake();
+    $ebayUser = ebayChannel($this);
+    listedEbayPortfolio($this, $ebayUser);
+    $ebayUser->customer->mitSavedCard()->create([
+        'group_id'                => $ebayUser->customer->group_id,
+        'organisation_id'         => $ebayUser->customer->organisation_id,
+        'shop_id'                 => $ebayUser->customer->shop_id,
+        'payment_account_shop_id' => 1,
+        'ulid'                    => (string) Str::ulid(),
+        'state'                   => 'success',
+        'token'                   => 'tok_unanswered',
+        'priority'                => 1,
+    ]);
+    App\Actions\Retina\Dropshipping\Orders\PayOrderWithMitCard::partialMock()->shouldReceive('handle')->once()->andReturn(['status' => 'unknown']);
+    $ebayOrder = ebayOrder();
+    fakeEbay($this, ['/sell/fulfillment/v1/order' => ['orders' => [$ebayOrder], 'total' => 1]]);
+
+    FetchEbayUserOrders::run($ebayUser);
+    $ebayUser->customer->mitSavedCard()->delete();
+
+    $order = Order::where('platform_order_id', $ebayOrder['orderId'])->firstOrFail();
+    expect($order->state)->toBe(OrderStateEnum::SUBMITTED);
+    SendChannelOrderOnHoldEmail::assertPushed(1);
+    SendChannelOrderOnHoldEmail::assertPushed(fn ($action, $arguments, $job) => $arguments[0] === $order->id && $job->delay?->isAfter(now()->addMinutes(59)));
+
+    SeedShopOutboxes::run($this->shop);
+    $order->update(['pay_status' => OrderPayStatusEnum::PAID]);
+    expect(SendChannelOrderOnHoldEmail::make()->handle($order->id))->toBeNull()
+        ->and($order->dispatchedEmails()->count())->toBe(0);
+});
+
+test('an eBay order paid by the webhook while it is being submitted still goes to the warehouse', function () {
+    Queue::fake();
+    $ebayUser = ebayChannel($this);
+    listedEbayPortfolio($this, $ebayUser);
+    $markPaid = fn (Order $order) => Order::whereKey($order->id)->update(['pay_status' => OrderPayStatusEnum::PAID]);
+    App\Actions\Retina\Dropshipping\Orders\PayOrderAsync::shouldRun()->once()->andReturnUsing(
+        fn (Order $order) => $order->update(['pay_status' => OrderPayStatusEnum::UNPAID, 'data' => array_merge((array) $order->data, ['unanswered_card_charge_at' => now()->toIso8601String()])])
+    );
+    App\Actions\Ordering\Order\UpdateState\SubmitOrder::partialMock()->shouldReceive('action')->once()->andReturnUsing(function (Order $order) use ($markPaid) {
+        $order->update(['state' => OrderStateEnum::SUBMITTED]);
+        $markPaid($order);
+
+        return $order;
+    });
+    App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::shouldRun()->once();
+    $ebayOrder = ebayOrder();
+    fakeEbay($this, ['/sell/fulfillment/v1/order' => ['orders' => [$ebayOrder], 'total' => 1]]);
+
+    FetchEbayUserOrders::run($ebayUser);
+
+    SendChannelOrderOnHoldEmail::assertNotPushed();
 });
 
 test('the on-hold notice goes out through the seeded channel_order_on_hold outbox in the shop language', function () {
@@ -3786,3 +4083,38 @@ test('an imported eBay order sends the stock of the sold listing again on a chan
     UpdateEbayPortfolio::assertNotPushed($queuedFor('stock at cap'));
     UpdateEbayPortfolio::assertNotPushed($queuedFor('order on hold'));
 });
+
+test('a match eBay refuses to publish shows eBay\'s reason with a plain explanation, not a hint to create the product again', function (int $errorId, string $ebayMessage, string $explanation) {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+
+    $unpublishedOffer = ['offerId' => 'offer-1', 'sku' => 'sku-on-ebay', 'status' => 'UNPUBLISHED', 'marketplaceId' => 'EBAY_GB', 'categoryId' => '31413'];
+
+    fakeEbay($this, [
+        '/publish'                 => fn () => Http::response(['errors' => [
+            ['errorId' => $errorId, 'domain' => 'API_INVENTORY', 'category' => 'REQUEST', 'message' => $ebayMessage],
+            ['errorId' => 25007, 'domain' => 'API_INVENTORY', 'category' => 'REQUEST', 'message' => 'A second reason eBay gave.'],
+        ]], 400),
+        '/sell/inventory/v1/offer' => ebayOfferRoutes([$unpublishedOffer], offerById: ['status' => 'UNPUBLISHED', 'listing' => []]),
+    ] + ebayCatalogueRoutes());
+
+    MatchPortfolioToCurrentEbayProduct::run($portfolio, ['platform_product_id' => 'sku-on-ebay']);
+
+    $portfolio = $portfolio->refresh();
+    $shown     = PlatformResponseFormatter::make()->format($portfolio->errors_response);
+    $log       = lastPortfolioLog($portfolio);
+
+    expect($portfolio->platform_status)->toBeFalse()
+        ->and($portfolio->upload_warning)->toContain($ebayMessage)
+        ->and($shown['message'])->toContain($ebayMessage)
+        ->and($shown['message'])->not->toContain('create new product')
+        ->and($shown['hint'])->toBe($explanation)
+        ->and($log->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and($log->response)->toContain($ebayMessage)
+        ->and($log->response)->toContain('A second reason eBay gave.')
+        ->and($log->response)->not->toStartWith('[')
+        ->and(Arr::get($log->platform_errors, '0.errorId'))->toBe($errorId);
+})->with([
+    'selling limit' => [25002, 'A user error has occurred. This listing would cause you to exceed the amount you can list. You can list up to GBP 6.92 more in total sales this month.', 'Your eBay selling limit for this month is reached: upload fewer or cheaper products, ask eBay to raise your limits, or wait for next month.'],
+    'no stock'      => [25004, 'The eBay listing associated with the inventory item, or the unpublished offer, has an invalid quantity. The quantity must be a valid number greater than 0.', 'eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.'],
+]);

@@ -14,6 +14,8 @@ use App\Actions\Catalogue\Shop\SalesTarget\GetShopMonthSalesTarget;
 use App\Actions\Catalogue\Shop\SalesTarget\GetShopYearSalesTarget;
 use App\Actions\Helpers\Dashboard\DashboardIntervalFilters;
 use App\Actions\OrgAction;
+use App\Actions\Production\Artefact\GetArtefactRecipeDoubts;
+use App\Actions\Production\Artefact\UI\IndexArtefacts;
 use App\Actions\Traits\Dashboards\Settings\WithDashboardCurrencyTypeSettings;
 use App\Actions\Traits\Dashboards\WithDashboardIntervalOption;
 use App\Actions\Traits\Dashboards\WithDashboardSettings;
@@ -138,9 +140,25 @@ class ShowOrganisationDashboard extends OrgAction
                 'cleanHandover' => fn () => $this->getCleanHandover($organisation, $request->user()),
                 'isAgentOrganisation' => $organisation->type === OrganisationTypeEnum::AGENT,
                 'agentPurchaseOrders' => $organisation->type === OrganisationTypeEnum::AGENT ? Inertia::defer(fn () => $this->getAgentPurchaseOrders($organisation)) : null,
+                'recipesToCheck' => $this->getRecipesToCheck($organisation, $request->user()),
                 'productDevelopmentsWaiting' => ProductDevelopmentWaitingOn::dashboardWidget($request->user()),
             ]
         );
+    }
+
+    /**
+     * INI-787: shown to management and to whoever can fix the recipes.
+     */
+    private function getRecipesToCheck(Organisation $organisation, User $user): ?DeferProp
+    {
+        $productions = Production::where('organisation_id', $organisation->id)->get()
+            ->filter(fn (Production $production) => $user->canViewSales() || IndexArtefacts::canSeeProductionArtefacts($user, $production));
+
+        return $productions->isEmpty() ? null : Inertia::defer(fn () => $productions
+            ->map(fn (Production $production) => GetArtefactRecipeDoubts::make()->forProduction($production, $user))
+            ->where('number', '>', 0)
+            ->values()
+            ->all());
     }
 
     private function getAgentPurchaseOrders(Organisation $organisation): ?array

@@ -158,7 +158,7 @@ const onSubmitToFamily = () => {
 
         <Button
             @click="() => onSubmitToFamily()"
-            label="Submit"
+            :label="ctrans('Submit')"
             :loading="isLoadingButton"
             full
         />

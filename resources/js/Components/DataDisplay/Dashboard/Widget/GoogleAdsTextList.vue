@@ -137,7 +137,7 @@ const pasteLines = (index: number, event: ClipboardEvent) => {
                             :aria-describedby="errorAt(index) ? `${id}-${index}-error` : undefined"
                             class="w-full rounded-md pr-14 text-sm"
                             :class="errorAt(index)
-                                ? 'border-[#d03b3b] focus:border-[#d03b3b] focus:ring-[#d03b3b]'
+                                ? 'border-[#d03b3b] night:border-red-400 focus:border-[#d03b3b] night:focus:border-red-400 focus:ring-[#d03b3b]'
                                 : 'border-gray-300 focus:border-indigo-500 focus:ring-indigo-500'"
                             @input="emit('edited')"
                             @keydown.enter.prevent="addAfter(index)"
@@ -145,7 +145,7 @@ const pasteLines = (index: number, event: ClipboardEvent) => {
                             @paste="pasteLines(index, $event)" />
                         <span
                             class="pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs tabular-nums"
-                            :class="overBy(value) > 0 ? 'text-[#d03b3b]' : 'text-gray-400'"
+                            :class="overBy(value) > 0 ? 'text-[#d03b3b] night:text-red-600' : 'text-gray-400'"
                             aria-hidden="true">
                             {{ value.trim().length }}/{{ maxLength }}
                         </span>
@@ -154,17 +154,17 @@ const pasteLines = (index: number, event: ClipboardEvent) => {
                     <button
                         type="button"
                         :aria-label="ctrans('Remove :item', { item: `${label} ${index + 1}` })"
-                        class="rounded p-1.5 text-gray-400 transition hover:text-[#d03b3b] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        class="rounded p-1.5 text-gray-400 transition hover:text-[#d03b3b] night:hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                         @click="remove(index)">
                         <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                     </button>
                 </div>
 
-                <p v-if="errorAt(index)" :id="`${id}-${index}-error`" class="mt-0.5 text-xs text-[#d03b3b]">{{ errorAt(index) }}</p>
+                <p v-if="errorAt(index)" :id="`${id}-${index}-error`" class="mt-0.5 text-xs text-[#d03b3b] night:text-red-600">{{ errorAt(index) }}</p>
             </li>
         </ul>
 
-        <p v-if="listError" class="mt-1 text-xs text-[#d03b3b]">{{ listError }}</p>
+        <p v-if="listError" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ listError }}</p>
 
         <button
             type="button"

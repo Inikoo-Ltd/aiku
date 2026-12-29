@@ -9,6 +9,7 @@
 /** @noinspection PhpUnhandledExceptionInspection */
 
 use App\Actions\Retina\Dropshipping\CustomerSalesChannel\FetchRetinaCustomerSalesChannelOrders;
+use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Comms\Email\RemindChannelOrdersOnHold;
 use App\Actions\Comms\Email\SendChannelOrderOnHoldEmail;
@@ -28,7 +29,10 @@ use App\Actions\Dropshipping\Tiktok\Product\CheckTiktokPortfolio;
 use App\Actions\CRM\WebUser\StoreWebUser;
 use App\Actions\Dropshipping\Tiktok\Product\CreateNewAllPortfoliosToTiktok;
 use App\Actions\Dropshipping\Tiktok\Product\MatchPortfolioToCurrentTiktokProduct;
+use App\Actions\Dropshipping\Tiktok\Product\StoreNewProductToCurrentTiktok;
 use App\Actions\Dropshipping\Tiktok\Product\StoreProductToTiktok;
+use App\Actions\Dropshipping\Tiktok\Product\UploadProductImageToTiktok;
+use App\Events\UploadProductToSalesChannelProgressEvent;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateInventoryTiktokProducts;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateTiktokInventory;
 use App\Actions\Dropshipping\Allegro\User\AuthenticateAllegroAccount;
@@ -45,6 +49,7 @@ use App\Actions\Dropshipping\Tiktok\Fulfilment\SyncTiktokFulfilmentOrderStatus;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\StoredItemMovement;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
@@ -54,15 +59,19 @@ use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Http\Resources\CRM\RetinaCustomerSalesChannelResource;
+use App\Jobs\BoundedUniqueJobDecorator;
+use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Dispatching\Shipment;
 use App\Models\Dispatching\Shipper;
+use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\PlatformPortfolioLogs;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\CRM\WebUser;
 use App\Models\Dropshipping\TiktokUser;
 use App\Models\Helpers\Address;
+use App\Models\Helpers\Media;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\Client\Request;
@@ -70,6 +79,9 @@ use Illuminate\Http\RedirectResponse;
 use App\Helpers\PlatformResponseFormatter;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -912,6 +924,141 @@ test('tiktok refusing the create for missing certifications shows the customer w
     expect($portfolio->platform_product_id)->toBeNull()
         ->and(PlatformResponseFormatter::make()->format(Arr::get($portfolio->errors_response, 'message'))['hint'])->toBe(StoreProductToTiktok::CERTIFICATIONS_REQUIRED_MESSAGE)
         ->and(tiktokLastLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+});
+
+test('a category that needs a manufacturer or a responsible person the shop has not registered is never sent to tiktok, and a lookup tiktok refuses is not read as none, INI-799', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
+
+    fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
+    $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'COMPLY-1', 'customer_price' => 5]);
+
+    $upload = function (array $manufacturers, array $responsiblePersons, array $create = []) use ($portfolio): Portfolio {
+        fakeTiktok([
+            '/categories/recommend' => tiktokOk(['leaf_category_id' => '600009', 'categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+            '/rules' => tiktokOk(['product_certifications' => [], 'manufacturer' => ['is_required' => true], 'responsible_person' => ['is_required' => true]]),
+            '/attributes' => tiktokOk(['attributes' => []]),
+            '/compliance/manufacturers/search' => $manufacturers,
+            '/compliance/responsible_persons/search' => $responsiblePersons,
+            '/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0]),
+            ...$create,
+        ]);
+
+        return StoreProductToTiktok::run($portfolio);
+    };
+    $createWasSent = fn (Request $request) => $request->method() === 'POST' && str_ends_with(parse_url($request->url(), PHP_URL_PATH), '/product/202309/products');
+
+    $portfolio = $upload(tiktokOk(['manufacturers' => []]), tiktokOk(['responsible_persons' => [['id' => 'RP1']]]));
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::MANUFACTURER_REQUIRED_MESSAGE)
+        ->and(tiktokLastLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+
+    $portfolio = $upload(tiktokOk(['manufacturers' => [['id' => 'MF1']]]), tiktokOk(['responsible_persons' => []]));
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::RESPONSIBLE_PERSON_REQUIRED_MESSAGE)
+        ->and(tiktokLastLog($portfolio)->platform_errors)->toBeNull()
+        ->and(PlatformResponseFormatter::make()->format(StoreProductToTiktok::MANUFACTURER_REQUIRED_MESSAGE)['hint'])->toContain('requires a manufacturer')
+        ->and(PlatformResponseFormatter::make()->format(StoreProductToTiktok::RESPONSIBLE_PERSON_REQUIRED_MESSAGE)['hint'])->toContain('requires a responsible person')
+        ->and(PlatformResponseFormatter::make()->format('Precondition Required. This operation requires category qualification for this restricted category. Apply through the Qualification Center in Seller Center and retry.')['hint'])->toContain('Qualification Center of TikTok Shop Seller Center')
+        ->and(PlatformResponseFormatter::make()->format('Value Out Of Range. The parameter `product_image_dimensions for image 3` must be within the allowed range (at least 300 x 300 pixels). Please adjust and retry.')['hint'])->toContain('too small for TikTok');
+
+    $portfolio = $upload(tiktokError(36009003, 'Internal error. Retry later.'), tiktokOk(['responsible_persons' => [['id' => 'RP1']]]));
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe('Internal error. Retry later.')
+        ->and(tiktokLastLog($portfolio)->response)->toBe('Internal error. Retry later.')
+        ->and(Arr::get(tiktokLastLog($portfolio)->platform_errors, 'code'))->toBe(36009003);
+
+    $portfolio = $upload(tiktokOk(['manufacturers' => [['id' => 'MF1']]]), tiktokError(36009003, ''));
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::NO_ANSWER_MESSAGE);
+
+    Http::assertNotSent($createWasSent);
+
+    $portfolio = $upload(
+        tiktokOk(['manufacturers' => [['id' => 'MF1']]]),
+        tiktokOk(['responsible_persons' => [['id' => 'RP1']]]),
+        ['/product/202309/products' => tiktokError(12052901, 'invalid params')]
+    );
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe('invalid params')
+        ->and(tiktokLastLog($portfolio)->platform_errors)->toHaveKeys(['code', 'request_id'])
+        ->and(Arr::get(tiktokLastLog($portfolio)->platform_errors, 'code'))->toBe(12052901);
+
+    Http::assertSent(fn (Request $request) => $createWasSent($request)
+        && $request->data()['manufacturer_ids'] === ['MF1']
+        && $request->data()['responsible_person_ids'] === ['RP1']);
+});
+
+test('a bulk upload stops sending once tiktok says the shop is at its probation listing limit, in the words tiktok uses now, INI-799', function () {
+    Event::fake([UploadProductToSalesChannelProgressEvent::class]);
+    $tiktokUser = tiktokChannel($this->customer);
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
+
+    fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
+    $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'PROBATION-1', 'customer_price' => 5]);
+
+    $refusal = 'Product(s) cannot be published. Reason: You are currently in a Shop probation period. Based on your probation tier, you are currently limited to 100 total product listings.';
+
+    fakeTiktok([
+        '/categories/recommend' => tiktokOk(['leaf_category_id' => '600009', 'categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/rules' => tiktokOk(['product_certifications' => []]),
+        '/attributes' => tiktokOk(['attributes' => []]),
+        '/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0]),
+        '/product/202309/products' => tiktokError(12052024, $refusal),
+    ]);
+
+    $bulkProgress = ['cache_key' => 'upload_progress_test_'.Str::random(8), 'total' => 2];
+    Cache::put($bulkProgress['cache_key'].'_success', 0);
+    Cache::put($bulkProgress['cache_key'].'_fail', 0);
+
+    StoreNewProductToCurrentTiktok::make()->asJob($portfolio, $bulkProgress);
+    $callsOfTheRefusedUpload = Http::recorded()->count();
+
+    expect(Arr::get($portfolio->fresh()->errors_response, 'message'))->toBe($refusal)
+        ->and($callsOfTheRefusedUpload)->toBeGreaterThan(0);
+
+    $portfolio->update(['errors_response' => null]);
+    StoreNewProductToCurrentTiktok::make()->asJob($portfolio, $bulkProgress);
+
+    expect(Http::recorded()->count())->toBe($callsOfTheRefusedUpload)
+        ->and(Arr::get($portfolio->fresh()->errors_response, 'message'))->toBe($refusal)
+        ->and((int) Cache::get($bulkProgress['cache_key'].'_fail'))->toBe(2);
+});
+
+test('an image under 300 pixels is enlarged and an animated one goes to tiktok as a still, the rest as before, INI-799', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    config(['img-proxy.base_url' => 'http://imgproxy.test', 'img-proxy.key' => str_repeat('ab', 16), 'img-proxy.salt' => str_repeat('cd', 16)]);
+
+    fakeTiktok([
+        'imgproxy.test' => ['image' => 'bytes'],
+        '/images/upload' => tiktokOk(['uri' => 'tos-image']),
+    ]);
+
+    $imageUrlFor = function (int $side, bool $isAnimated, string $extension) use ($tiktokUser): string {
+        $media = Media::create([
+            'group_id'              => $this->group->id,
+            'ulid'                  => (string) Str::ulid(),
+            'uuid'                  => (string) Str::uuid(),
+            'name'                  => 'picture',
+            'file_name'             => 'picture.'.$extension,
+            'mime_type'             => 'image/'.$extension,
+            'disk'                  => 'local',
+            'collection_name'       => 'image',
+            'size'                  => 4,
+            'width'                 => $side,
+            'height'                => $side,
+            'is_animated'           => $isAnimated,
+            'manipulations'         => [],
+            'custom_properties'     => [],
+            'generated_conversions' => [],
+            'responsive_images'     => [],
+        ]);
+
+        expect(Arr::get(UploadProductImageToTiktok::run($tiktokUser, $media), 'data.uri'))->toBe('tos-image');
+
+        return Http::recorded(fn (Request $request) => str_contains($request->url(), 'imgproxy.test'))->last()[0]->url();
+    };
+
+    expect($imageUrlFor(2000, false, 'jpeg'))->toContain('/rs::480:480::/')->not->toEndWith('.jpg')
+        ->and($imageUrlFor(270, false, 'jpeg'))->toContain('/rs::480:480:1:/')->not->toEndWith('.jpg')
+        ->and($imageUrlFor(450, true, 'gif'))->toContain('/rs::480:480::/')->toEndWith('.jpg');
 });
 
 test('a portfolio without a listing is matched by seller sku in the shape the retina table expects and can be adopted', function () {
@@ -1935,4 +2082,163 @@ test('a closed channel whose shop another live channel now has comes back withou
     expect($restored->trashed())->toBeFalse()
         ->and($restored->tiktok_shop_id)->toBeNull()
         ->and($restored->tiktok_shop_chiper)->toBeNull();
+});
+
+test('the TikTok stock sweep loads the products of a channel in one go and queues what loading them one by one did', function () {
+    $family   = $this->shop->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->first();
+    $products = collect([$this->product])->concat(collect(range(1, 6))->map(fn () => StoreProduct::make()->action($family, array_merge(Product::factory()->definition(), [
+        'trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]],
+        'price'       => 50,
+    ]))));
+
+    $sweep = function (array $cases, bool $force = false) use ($products) {
+        $tiktokUser = tiktokChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()));
+        $channel    = $tiktokUser->customerSalesChannel;
+
+        foreach ($cases as $index => $case) {
+            $portfolio = tiktokListedPortfolio($tiktokUser, $products[$index], "TT-SWEEP-$index");
+            Portfolio::whereKey($portfolio->id)->update([
+                'stock_last_updated_at'      => $case === 'never sent' ? null : now()->subHour(),
+                'stock_last_fail_updated_at' => $case === 'failed since' ? now()->subMinutes(30) : null,
+                'last_stock_value'           => $case === 'unchanged' ? 10 + $index : 1,
+            ]);
+            Product::withTrashed()->whereKey($products[$index]->id)->update([
+                'available_quantity'            => 10 + $index,
+                'available_quantity_elsewhere'  => 0,
+                'is_for_sale'                   => true,
+                'available_quantity_updated_at' => now()->subMinute(),
+                'deleted_at'                    => $case === 'deleted product' ? now() : null,
+            ]);
+        }
+
+        $loadedChannel = CustomerSalesChannel::find($channel->id);
+        $loadedChannel->load('user');
+        $expectedJobs = Portfolio::where('customer_sales_channel_id', $channel->id)
+            ->whereNotNull('platform_product_id')
+            ->where('item_type', 'Product')
+            ->where('platform_status', true)
+            ->get()
+            ->filter(fn (Portfolio $portfolio) => $portfolio->item instanceof Product
+                && ($force || $portfolio->platform_product_id !== 'TT-SWEEP-1'))
+            ->map(fn (Portfolio $portfolio) => serialize(UpdateTiktokInventory::makeJob($portfolio, $loadedChannel)))
+            ->values()
+            ->all();
+
+        Queue::fake();
+        fakeTiktok(tiktokShopFixtures($tiktokUser));
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        UpdateInventoryTiktokProducts::run($channel, $force);
+        $productQueries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "products"'))->count();
+        DB::disableQueryLog();
+
+        $jobs = Queue::pushed(BoundedUniqueJobDecorator::class, fn (BoundedUniqueJobDecorator $job) => $job->decorates(UpdateTiktokInventory::class))->map(function (BoundedUniqueJobDecorator $job) {
+            $queued = clone $job;
+            $queued->delay(null);
+            $queued->uniqueLockOwner = '';
+
+            return serialize($queued);
+        })->values()->all();
+
+        expect($jobs)->toBe($expectedJobs);
+
+        return ['jobs' => count($jobs), 'product queries' => $productQueries];
+    };
+
+    $cases = ['changed', 'unchanged', 'never sent', 'deleted product', 'failed since', 'never sent', 'changed'];
+
+    expect($sweep(['changed', 'unchanged']))->toBe(['jobs' => 1, 'product queries' => 1])
+        ->and($sweep($cases))->toBe(['jobs' => 6, 'product queries' => 1])
+        ->and($sweep($cases, true))->toBe(['jobs' => 7, 'product queries' => 1]);
+});
+
+test('an inactive TikTok seller pauses the channel for six hours after one refusal, and only a listing TikTok says is deleted leaves the sweep (INI-793)', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    $channel    = $tiktokUser->customerSalesChannel;
+    $portfolio  = tiktokListedPortfolio($tiktokUser, $this->product, 'TT-DEAD', 'SKU-DEAD');
+    $this->product->update(['available_quantity' => 20, 'available_quantity_updated_at' => now()->subDay()]);
+    $channel->update(['stock_update' => true]);
+
+    $notEditable = tiktokError(12052024, 'Operation Not Allowed. Cannot perform this operation on this product: the product must be in one of these statuses: DRAFT, PENDING, FAILED, ACTIVATE, SELLER_DEACTIVATED.');
+
+    fakeTiktok(['/inventory/update' => $notEditable, '/products/TT-DEAD' => tiktokError(36009003, 'Internal error')]);
+    UpdateTiktokInventory::run($portfolio, $channel);
+    expect($portfolio->refresh()->platform_status)->toBeTrue();
+
+    fakeTiktok(['/inventory/update' => $notEditable, '/products/TT-DEAD' => tiktokOk(['id' => 'TT-DEAD', 'status' => 'FREEZE'])]);
+    UpdateTiktokInventory::run($portfolio, $channel);
+    expect($portfolio->refresh()->platform_status)->toBeTrue()
+        ->and($channel->refresh()->ban_stock_update_util->lt(now()->addMinute()))->toBeTrue();
+
+    fakeTiktok(['/inventory/update' => $notEditable, '/products/TT-DEAD' => tiktokOk(['id' => 'TT-DEAD', 'status' => 'DELETED'])]);
+    UpdateTiktokInventory::run($portfolio, $channel);
+    expect($portfolio->refresh()->platform_status)->toBeFalse()
+        ->and($portfolio->exist_in_platform)->toBeTrue()
+        ->and($portfolio->errors_response)->toBe(['message' => UpdateTiktokInventory::DELETED_MESSAGE]);
+
+    $other = $portfolio;
+    $other->update(['platform_status' => true, 'errors_response' => null]);
+    $channel->update(['ban_stock_update_util' => null]);
+    fakeTiktok(['/inventory/update' => tiktokError(12019027, 'Precondition Required. This operation requires an active seller account (the current seller account is inactive). Please activate the seller account and retry.')]);
+    UpdateTiktokInventory::run($other, $channel->refresh());
+
+    expect($channel->refresh()->ban_stock_update_util->gt(now()->addHours(5)))->toBeTrue()
+        ->and($other->refresh()->platform_status)->toBeTrue()
+        ->and(tiktokLastLog($other)->response)->toContain('seller account is inactive');
+
+    $logs = PlatformPortfolioLogs::where('portfolio_id', $other->id)->count();
+    UpdateTiktokInventory::run($other, $channel->refresh());
+
+    expect(PlatformPortfolioLogs::where('portfolio_id', $other->id)->count())->toBe($logs);
+});
+
+test('a TikTok channel whose authorisation check fails is marked as not connected only after three days of failures while other channels answer, and keeps its state (INI-793)', function () {
+    Queue::fake();
+    $tiktokUser = tiktokChannel($this->customer);
+    $tiktokUser->update(['access_token' => 'dead-token']);
+    $channel = $tiktokUser->customerSalesChannel;
+    $channel->update(['stock_update' => true, 'platform_status' => true, 'state' => CustomerSalesChannelStateEnum::READY]);
+    tiktokListedPortfolio($tiktokUser, $this->product, 'TT-AUTH');
+
+    $otherUser = tiktokChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()));
+    $otherUser->customerSalesChannel->update(['stock_update' => true, 'platform_status' => true]);
+
+    $everyoneFails = false;
+    $probe         = function (Request $request) use (&$everyoneFails, $otherUser) {
+        return $everyoneFails || $request->header('x-tts-access-token')[0] === 'dead-token'
+            ? tiktokError(105002, 'Access token is invalid')
+            : tiktokShopFixtures($otherUser)['/authorization/'];
+    };
+    $failingForFourDays = function () use ($channel) {
+        $settings = $channel->refresh()->settings;
+        data_set($settings, 'stock_update.connection_failing', ['since' => now()->subDays(4)->toIso8601String(), 'last' => now()->subHours(2)->toIso8601String(), 'reason' => 'earlier']);
+        $channel->update(['settings' => $settings]);
+        \App\Models\Dropshipping\CustomerSalesChannel::query()->update(['ban_stock_update_util' => null]);
+    };
+
+    fakeTiktok(['/authorization/' => $probe]);
+    UpdateInventoryTiktokProducts::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeTrue()
+        ->and(Arr::get($channel->settings, 'stock_update.connection_failing.reason'))->toBe('Access token is invalid');
+
+    $failingForFourDays();
+    UpdateInventoryTiktokProducts::run($channel);
+    expect($channel->refresh()->platform_status)->toBeTrue();
+
+    $everyoneFails = true;
+    $failingForFourDays();
+    UpdateInventoryTiktokProducts::run();
+    expect($channel->refresh()->platform_status)->toBeTrue();
+
+    $everyoneFails = false;
+    $failingForFourDays();
+    UpdateInventoryTiktokProducts::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeFalse()
+        ->and($channel->state)->toBe(CustomerSalesChannelStateEnum::READY)
+        ->and(Arr::get($channel->settings, 'tiktok.not_ready_reason'))->toBe('Access token is invalid');
+    UpdateTiktokInventory::assertNotPushed(fn (UpdateTiktokInventory $job, array $arguments) => $arguments[0]->customer_sales_channel_id === $channel->id);
 });

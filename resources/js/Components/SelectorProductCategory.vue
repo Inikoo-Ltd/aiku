@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import TabView from 'primevue/tabview'
 import TabPanel from 'primevue/tabpanel'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -213,9 +213,9 @@ defineExpose({
         </div>
 
         <div class="flex gap-2">
-          <Button label="Cancel" type="secondary" @click="showDialog = false" />
+          <Button :label="ctrans('Cancel')" type="secondary" @click="showDialog = false" />
 
-          <Button label="Add Selected" type="create" :disabled="!selected.length" @click="applySelection" />
+          <Button :label="ctrans('Add Selected')" type="create" :disabled="!selected.length" @click="applySelection" />
         </div>
       </div>
     </template>

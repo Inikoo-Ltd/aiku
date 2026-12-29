@@ -40,8 +40,13 @@ class UpdateWebsite extends OrgAction
 
     public function handle(Website $website, array $modelData): Website
     {
-        $website = $this->processWebsiteLogo($modelData, $website);
-        $website = $this->processWebsiteFavicon($modelData, $website);
+        $previousLogo    = $website->logo;
+        $previousFavicon = $website->favicon;
+        $website         = $this->processWebsiteLogo($modelData, $website);
+        $website         = $this->processWebsiteFavicon($modelData, $website);
+        $website->load('logo', 'favicon');
+        $this->recordImageChange($website, 'logo', $previousLogo, $website->logo);
+        $this->recordImageChange($website, 'favicon', $previousFavicon, $website->favicon);
         data_forget($modelData, 'image');
         data_forget($modelData, 'favicon');
 

@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPlus } from "@fas"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -46,15 +47,15 @@ const onSubmit = () => {
 <template>
     <div>
         <label class="block text-sm font-medium text-gray-700">{{ ctrans("Type") }}</label>
-        <div class="flex flex-auto justify-evenly border rounded-md w-full dark:border-gray-600/60 dark:text-white mt-1">
+        <div class="flex flex-auto justify-evenly border rounded-md w-full mt-1">
             <button class="border-none px-2 py-1 rounded-md w-full"
                 :class="form.type == 'pallet' ? 'bg-color-theme text-white' : null">
                 <input type="radio" class="hidden" id="pallet" value="pallet" v-model="form.type" />
                 <label for="pallet"
                     class="cursor-pointer transition-colors duration-300 ease-in-out px-2 py-1 rounded-md flex justify-center"
-                    :style="{color: layout?.app?.theme[4]}"
+                    :style="{color: themeInk(layout?.app?.theme[4])}"
                 >
-                    Pallet
+                    {{ ctrans("Pallet") }}
                 </label>
             </button>
 
@@ -62,9 +63,9 @@ const onSubmit = () => {
                 :class="form.type == 'location' ? 'bg-color-theme text-white' : null">
                 <input type="radio" class="hidden" id="location" value="location" v-model="form.type" />
                 <label for="location" class="cursor-pointer transition-colors duration-300 ease-in-out px-2 py-1 rounded-md flex justify-center"
-                    :style="{color: layout?.app?.theme[4]}"
+                    :style="{color: themeInk(layout?.app?.theme[4])}"
                 >
-                    Location
+                    {{ ctrans("Location") }}
                 </label>
             </button>
         </div>
@@ -74,7 +75,7 @@ const onSubmit = () => {
         <label class="block text-sm font-medium text-gray-700">{{ ctrans("Move to Pallet:") }}</label>
         <div class="mt-1">
             <SelectQuery :urlRoute="route(palletRoute.index.name, palletRoute.index.parameters)" :value="form"
-                :placeholder="'Select Pallet'" :required="true" :trackBy="'reference'" :label="'reference'"
+                :placeholder="ctrans('Select Pallet')" :required="true" :trackBy="'reference'" :label="'reference'"
                 :valueProp="'id'" :closeOnSelect="true" :clearOnSearch="false" :fieldName="'pallet_id'" />
         </div>
         <p v-if="get(form, ['errors', 'pallet_id'])" class="mt-2 text-sm text-red-600">{{ form.errors.pallet_id }}</p>
@@ -85,7 +86,7 @@ const onSubmit = () => {
         <div class="mt-1">
             <SelectQuery
                 :urlRoute="route(locationRoute.index.name, { ...locationRoute.index.parameters, pallet: pallet.id })"
-                :value="form" :placeholder="'Select Locations'" :required="true" :trackBy="'code'" :label="'code'"
+                :value="form" :placeholder="ctrans('Select Locations')" :required="true" :trackBy="'code'" :label="'code'"
                 :valueProp="'id'" :closeOnSelect="true" :clearOnSearch="false" :fieldName="'location_id'" />
         </div>
         <p v-if="get(form, ['errors', 'location_id'])" class="mt-2 text-sm text-red-600">{{ form.errors.location_id }}

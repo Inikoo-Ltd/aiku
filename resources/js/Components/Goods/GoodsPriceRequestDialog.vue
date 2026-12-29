@@ -9,7 +9,7 @@
 import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from "primevue/checkbox"
 import Textarea from "primevue/textarea"

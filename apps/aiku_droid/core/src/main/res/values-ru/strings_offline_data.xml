@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Офлайн</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="one">Офлайн · ожидают: %d</item>
+        <item quantity="few">Офлайн · ожидают: %d</item>
+        <item quantity="many">Офлайн · ожидают: %d</item>
+        <item quantity="other">Офлайн · ожидают: %d</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="one">Синхронизация: %d</item>
+        <item quantity="few">Синхронизация: %d</item>
+        <item quantity="many">Синхронизация: %d</item>
+        <item quantity="other">Синхронизация: %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="one">%d требует внимания</item>
+        <item quantity="few">%d требуют внимания</item>
+        <item quantity="many">%d требуют внимания</item>
+        <item quantity="other">%d требуют внимания</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="one">%d действие требует вашего участия</item>
+        <item quantity="few">%d действия требуют вашего участия</item>
+        <item quantity="many">%d действий требуют вашего участия</item>
+        <item quantity="other">%d действий требуют вашего участия</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Откройте Aiku, чтобы узнать, что делать.</string>
+    <string name="offline_sync_channel_name">Офлайн-синхронизация</string>
+    <string name="offline_sync_channel_description">Показывается, пока сохраненная на телефоне работа отправляется в Aiku.</string>
+    <string name="offline_sync_sending">Отправка сохраненной на телефоне работы</string>
+    <string name="offline_sign_out_title">Работа ожидает синхронизации</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="one">Ожидает %d ваше действие; оно отправится, когда вы снова войдете на этом телефоне.</item>
+        <item quantity="few">Ожидают %d ваших действия; они отправятся, когда вы снова войдете на этом телефоне.</item>
+        <item quantity="many">Ожидают %d ваших действий; они отправятся, когда вы снова войдете на этом телефоне.</item>
+        <item quantity="other">Ожидают %d ваших действий; они отправятся, когда вы снова войдете на этом телефоне.</item>
+    </plurals>
+</resources>

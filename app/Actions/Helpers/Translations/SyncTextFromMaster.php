@@ -78,7 +78,7 @@ class SyncTextFromMaster
 
                 return null;
             }
-            if ($language->code !== 'en' && $translated === $text && mb_strlen($text) >= self::ECHO_MIN_LENGTH) {
+            if (self::cameBackInEnglish($text, $translated, $language)) {
                 $localCheck[$field] = true;
 
                 return null;
@@ -87,8 +87,14 @@ class SyncTextFromMaster
             return $translated;
         };
 
-        $modelData = [];
+        $modelData      = [];
+        $masterTexts    = [];
+        $restoredFields = CatalogueTextVersion::restoredFields($model);
         foreach (array_intersect($fields, self::TEXT_FIELDS) as $field) {
+            if (in_array($field, $restoredFields)) {
+                continue;
+            }
+
             $englishText = $fromEnglishTranslation ? $master->getTranslation($field.'_i8n', 'en', false) : self::englishText($master, $field);
 
             if ($model->{'is_'.$field.'_reviewed'} && $model->{$field} !== $englishText) {
@@ -106,7 +112,15 @@ class SyncTextFromMaster
             if ($translated !== null) {
                 $modelData[$field]                   = $translated;
                 $modelData['is_'.$field.'_reviewed'] = false;
+                $masterTexts[$field]                 = $englishText;
             }
+        }
+
+        /** Read again: somebody may have restored a text while the translations ran. */
+        foreach (array_intersect($fields, self::TEXT_FIELDS, CatalogueTextVersion::restoredFields($model)) as $field) {
+            unset($modelData[$field]);
+            $modelData['is_'.$field.'_reviewed'] = true;
+            $localCheck[$field]                  = true;
         }
 
         if ($model instanceof ProductCategory && in_array('category_comparison', $fields) && $master->category_comparison) {
@@ -114,6 +128,21 @@ class SyncTextFromMaster
             $translatedComparison = $translatedComparison === null ? null : json_decode($translatedComparison, true);
             if (is_array($translatedComparison)) {
                 $modelData['category_comparison'] = $translatedComparison;
+            }
+        }
+
+        if ($model instanceof ProductCategory && in_array('faq', $fields) && self::needsMasterFaq($model)) {
+            $faq           = json_encode($master->faq);
+            $translatedFaq = $translate('faq', $faq);
+            if ($translatedFaq === null) {
+                $plainBrief    = GetCatalogueTranslationBrief::run($language, $model, $model->shop, false);
+                $translatedFaq = Translate::run($faq, $english, $language, 'catalogue', throwOnFailure: true, brief: $plainBrief);
+            }
+            $decodedFaq = self::cameBackInEnglish($faq, $translatedFaq, $language) ? null : json_decode($translatedFaq, true);
+            if (self::hasQuestions($decodedFaq)) {
+                $modelData['faq'] = $decodedFaq;
+            } else {
+                $localCheck['faq'] = true;
             }
         }
 
@@ -135,12 +164,46 @@ class SyncTextFromMaster
 
         $this->saveValid($modelData, fn (array $data) => $model instanceof ProductCategory
             ? UpdateProductCategory::make()->action($model, $data)
-            : UpdateProduct::make()->action($model, $data));
+            : UpdateProduct::make()->action($model, $data), $masterTexts);
 
         if ($model->webpage) {
             $this->saveValid($webpageData, fn (array $data) => UpdateWebpage::make()->action($model->webpage, $data));
         }
 
+        self::flagLocalCheck($model, $fields, $localCheck);
+    }
+
+    /**
+     * The master has questions and the shop has none, or still the master's English ones. Saves of a
+     * FAQ are not audited, so any other FAQ of the shop may be a person's and is left alone.
+     */
+    public static function needsMasterFaq(ProductCategory $category): bool
+    {
+        $masterFaq = $category->masterProductCategory?->faq;
+
+        return self::hasQuestions($masterFaq)
+            && (!self::hasQuestions($category->faq) || ($category->faq == $masterFaq && $category->shop->language->code !== 'en'));
+    }
+
+    public static function hasQuestions(mixed $faq): bool
+    {
+        return collect($faq)->contains(fn (mixed $item) => is_array($item) && filled($item['question'] ?? null));
+    }
+
+    /**
+     * What a failed translation looks like: Translate hands the English source back.
+     */
+    public static function cameBackInEnglish(string $text, string $translated, Language $language): bool
+    {
+        return $language->code !== 'en' && $translated === $text && mb_strlen($text) >= self::ECHO_MIN_LENGTH;
+    }
+
+    /**
+     * @param array<int, string> $fields the fields just translated, whose earlier flag no longer counts
+     * @param array<string, bool> $localCheck the ones among them a person has to look at
+     */
+    public static function flagLocalCheck(Product|ProductCategory $model, array $fields, array $localCheck): void
+    {
         $data            = $model->fresh()->data ?? [];
         $needsLocalCheck = Arr::except($data['needs_local_check'] ?? [], $fields) + $localCheck;
         if ($needsLocalCheck !== ($data['needs_local_check'] ?? [])) {
@@ -164,14 +227,15 @@ class SyncTextFromMaster
      * on every try and losing the fields that were fine.
      *
      * @param array<string, mixed> $data
+     * @param array<string, string> $masterTexts
      */
-    private function saveValid(array $data, callable $save): void
+    private function saveValid(array $data, callable $save, array $masterTexts = []): void
     {
         if (!$data) {
             return;
         }
 
-        $save = fn (array $data) => RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_MASTER, fn () => $save($data));
+        $save = fn (array $data) => RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_MASTER, fn () => $save($data), $masterTexts);
 
         try {
             $save($data);

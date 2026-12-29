@@ -12,7 +12,7 @@ import axios from "axios"
 import { router } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
 import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Textarea from "primevue/textarea"
 import FileUpload from "primevue/fileupload"
@@ -65,7 +65,7 @@ const emit = defineEmits<{
 	sent: []
 }>()
 
-const statusStyles: Record<ComplianceDocumentStatus, { icon: object; class: string; label: string }> = {
+const statusStyles = computed<Record<ComplianceDocumentStatus, { icon: object; class: string; label: string }>>(() => ({
 	on_file: { icon: faCheckCircle, class: "text-green-600", label: ctrans("On file") },
 	not_sent: { icon: faMinus, class: "text-gray-300", label: ctrans("Not sent") },
 	waiting: { icon: faClock, class: "text-sky-600", label: ctrans("Waiting for our review") },
@@ -73,7 +73,7 @@ const statusStyles: Record<ComplianceDocumentStatus, { icon: object; class: stri
 	expired: { icon: faTimesCircle, class: "text-red-600", label: ctrans("Expired") },
 	more_information: { icon: faExclamationTriangle, class: "text-amber-500", label: ctrans("More information needed") },
 	not_accepted: { icon: faTimesCircle, class: "text-red-600", label: ctrans("Not accepted, send it again") },
-}
+}))
 
 const rows = computed(() => props.data?.data ?? props.products ?? [])
 const documentTypes = computed(() => rows.value[0]?.documents.map((document) => ({ scope: document.scope, label: document.label })) ?? [])

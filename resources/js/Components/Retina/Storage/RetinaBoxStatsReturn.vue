@@ -255,8 +255,8 @@ const onChangeEstimateDate = async (close: Function) => {
         onStart: () => isLoadingSetEstimatedDate.value = true,
         onError: () => {
           notify({
-            title: "Failed",
-            text: "Failed to update the Delivery date, try again.",
+            title: ctrans("Failed"),
+            text: ctrans("Failed to update the Delivery date, try again."),
             type: "error"
           });
         },
@@ -272,8 +272,8 @@ const onChangeEstimateDate = async (close: Function) => {
     );
   } catch (error) {
     notify({
-      title: "Failed",
-      text: "Failed to update the Delivery date, try again.",
+      title: ctrans("Failed"),
+      text: ctrans("Failed to update the Delivery date, try again."),
       type: "error"
     });
   }
@@ -302,8 +302,8 @@ const disableBeforeToday = (date: Date) => {
       <!-- Field: Reference -->
       <dl as="a" v-if="box_stats.fulfilment_customer.customer.reference"
            class="flex items-center w-fit flex-none gap-x-2">
-        <dt v-tooltip="'Company name'" class="flex-none">
-          <span class="sr-only">Reference</span>
+        <dt v-tooltip="ctrans('Company name')" class="flex-none">
+          <span class="sr-only">{{ ctrans("Reference") }}</span>
           <FontAwesomeIcon icon="fal fa-id-card-alt" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
         </dt>
         <dd class="text-gray-500">{{ box_stats.fulfilment_customer.customer.reference }}</dd>
@@ -311,8 +311,8 @@ const disableBeforeToday = (date: Date) => {
       <!-- Field: Contact name -->
       <dl v-if="box_stats.fulfilment_customer.customer.contact_name"
            class="flex items-center w-full flex-none gap-x-2">
-        <dt v-tooltip="'Contact name'" class="flex-none">
-          <span class="sr-only">Contact name</span>
+        <dt v-tooltip="ctrans('Contact name')" class="flex-none">
+          <span class="sr-only">{{ ctrans("Contact name") }}</span>
           <FontAwesomeIcon icon="fal fa-user" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
         </dt>
         <dd class="text-gray-500">{{ box_stats.fulfilment_customer.customer.contact_name }}</dd>
@@ -320,8 +320,8 @@ const disableBeforeToday = (date: Date) => {
       <!-- Field: Company name -->
       <dl v-if="box_stats.fulfilment_customer.customer.company_name"
            class="flex items-center w-full flex-none gap-x-2">
-        <dt v-tooltip="'Company name'" class="flex-none">
-          <span class="sr-only">Company name</span>
+        <dt v-tooltip="ctrans('Company name')" class="flex-none">
+          <span class="sr-only">{{ ctrans("Company name") }}</span>
           <FontAwesomeIcon icon="fal fa-building" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
         </dt>
         <dd class="text-gray-500">{{ box_stats.fulfilment_customer.customer.company_name }}</dd>
@@ -364,7 +364,7 @@ const disableBeforeToday = (date: Date) => {
         <!-- Top Row: Icon dan Switch -->
         <dl class="flex items-center gap-x-2">
           <dt v-tooltip="ctrans(`Pallet Return's address`)" class="flex-none">
-            <span class="sr-only">Delivery address</span>
+            <span class="sr-only">{{ ctrans("Delivery address") }}</span>
             <FontAwesomeIcon icon="fal fa-map-marker-alt" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
           </dt>
           <div class="flex items-center">
@@ -396,12 +396,12 @@ const disableBeforeToday = (date: Date) => {
               rows="5"
               class="w-full"
               cols="30"
-              placeholder="Type additional notes..."
+              :placeholder="ctrans('Type additional notes...')"
             />
           </div>
         </div>
         <div v-else class="w-full text-xs text-gray-500">
-          Send to:
+          {{ ctrans("Send to") }}:
           <div class="relative px-2.5 py-2 ring-1 ring-gray-300 rounded bg-gray-50">
             <span v-html="box_stats.fulfilment_customer?.address?.value?.formatted_address" />
             <div
@@ -492,7 +492,7 @@ const disableBeforeToday = (date: Date) => {
     <!-- Box: Order summary -->
     <BoxStatPallet class="sm:col-span-2 border-t sm:border-t-0 border-gray-300">
       <section aria-labelledby="summary-heading" class="rounded-lg px-4 py-4 sm:px-6 lg:mt-0">
-        <h2 id="summary-heading" class="text-lg font-medium">Order summary</h2>
+        <h2 id="summary-heading" class="text-lg font-medium">{{ ctrans("Order summary") }}</h2>
         <OrderSummary :order_summary="box_stats.order_summary" :currency_code="box_stats?.order_summary?.currency?.data?.code" />
       </section>
     </BoxStatPallet>

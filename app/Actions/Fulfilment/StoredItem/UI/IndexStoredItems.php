@@ -431,7 +431,7 @@ class IndexStoredItems extends OrgAction
             'channel'         => 'grp.personal.'.$this->organisation->id,
             'required_fields' => ['reference_do_not_modify', 'name', 'units_per_carton_0_not_in_cartons'],
             'template'        => [
-                'label' => 'Download template (.xlsx)',
+                'label' => __('Download template (.xlsx)'),
             ],
             'route'           => [
                 'upload'   => [

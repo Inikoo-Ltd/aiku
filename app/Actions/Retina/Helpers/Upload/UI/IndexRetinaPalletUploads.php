@@ -105,7 +105,7 @@ class IndexRetinaPalletUploads extends RetinaAction
                 'type'   => 'simple',
                 'simple' => [
                     'icon'  => 'fal fa-tachometer-alt-fast',
-                    'label' => 'Upload Records',
+                    'label' => __('Upload Records'),
                     'route' => [
                         'name' => 'grp.helpers.uploads.records.show',
 

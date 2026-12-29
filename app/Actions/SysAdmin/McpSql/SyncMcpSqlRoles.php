@@ -80,7 +80,7 @@ class SyncMcpSqlRoles
 
             $tables = $relations->filter(fn (string $table) => $this->matches($table, $patterns)
                 && !$this->matches($table, config('mcp_sql_tiers.never'))
-                && ($tier !== 'base' || !$this->matches($table, config('mcp_sql_tiers.not_base'))));
+                && !$this->matches($table, config("mcp_sql_tiers.not_$tier", [])));
 
             [$partial, $whole] = $tables->partition(fn (string $table) => isset($hidden[$table]));
 

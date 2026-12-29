@@ -13,7 +13,7 @@ import PureInput from "@/Components/Pure/PureInput.vue"
 import TaxPresetEditModal from "@/Components/Utils/TaxPresetEditModal.vue"
 import TaxSweepProgressModal from "@/Components/Utils/TaxSweepProgressModal.vue"
 import { notify } from "@kyvg/vue3-notification"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -597,7 +597,7 @@ const onSave = async (presetValue: string) => {
                         v-else
                         @click="openEditor(item, field)"
                         class="rich-preview min-h-[1.5rem] max-h-24 cursor-text overflow-y-auto text-sm text-gray-700">
-                        <div v-if="previewHtml(item, field)" v-html="previewHtml(item, field)" />
+                        <div class="authored" v-if="previewHtml(item, field)" v-html="previewHtml(item, field)" />
                         <span v-else class="text-gray-300">{{ ctrans('Click to write') }}</span>
                     </div>
                 </div>

@@ -8,6 +8,7 @@ const open = ref(false)
 const step = ref(1)
 const title = ref('')
 const description = ref('')
+export const bundleSalesChannelId = ref<string | null>(null)
 
 const STORAGE_KEY = 'iris_bundle_products'
 const MAX_BUNDLE_PRODUCTS = 10

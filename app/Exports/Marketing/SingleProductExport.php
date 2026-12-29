@@ -24,7 +24,7 @@ class SingleProductExport implements FromQuery, WithMapping, ShouldAutoSize, Wit
         $this->product = $product;
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|\Laravel\Scout\Builder|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
 
         return DB::table('products')

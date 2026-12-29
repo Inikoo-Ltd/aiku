@@ -10,6 +10,7 @@ namespace App\Exports\Pallets;
 
 use App\Models\Fulfilment\Pallet;
 use App\Models\Fulfilment\PalletDelivery;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -27,7 +28,7 @@ class PalletDeliveryPalletExport implements FromQuery, WithHeadings, ShouldAutoS
         $this->palletDelivery = $palletDelivery;
     }
 
-    public function query()
+    public function query(): Builder
     {
         return Pallet::query()
             ->where('pallet_delivery_id', $this->palletDelivery->id);

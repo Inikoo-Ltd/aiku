@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { isVideoFile } from "@/Composables/hostedVideo"
 import { faPlayCircle } from "@fas"
@@ -136,12 +137,12 @@ const enableLoop = computed(() => mediaItems.value.length > 1)
 
     <!-- Thumbnail Swiper -->
     <div class="relative w-full" :class="isThumbLocked ? '' : 'px-8'">
-      <button v-show="!isThumbLocked" type="button" aria-label="Previous thumbnails" :disabled="isThumbBeginning"
+      <button v-show="!isThumbLocked" type="button" :aria-label="ctrans('Previous thumbnails')" :disabled="isThumbBeginning"
         class="absolute left-0 top-1/2 -translate-y-1/2 z-20 text-xs opacity-60 hover:opacity-100 disabled:opacity-20 disabled:cursor-default"
         @click="slideThumbPrev">
         <FontAwesomeIcon fixed-width :icon="faChevronCircleLeft" />
       </button>
-      <button v-show="!isThumbLocked" type="button" aria-label="Next thumbnails" :disabled="isThumbEnd"
+      <button v-show="!isThumbLocked" type="button" :aria-label="ctrans('Next thumbnails')" :disabled="isThumbEnd"
         class="absolute right-0 top-1/2 -translate-y-1/2 z-20 text-xs opacity-60 hover:opacity-100 disabled:opacity-20 disabled:cursor-default"
         @click="slideThumbNext">
         <FontAwesomeIcon fixed-width :icon="faChevronCircleRight" />

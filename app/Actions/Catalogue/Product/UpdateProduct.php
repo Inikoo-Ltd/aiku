@@ -17,7 +17,6 @@ use App\Actions\Catalogue\HistoricAsset\StoreHistoricAsset;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateHeathAndSafetyFromTradeUnits;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateMarketingWeightFromTradeUnits;
-use App\Actions\Catalogue\Product\Traits\WithProductOrgStocks;
 use App\Actions\Catalogue\TextVersion\RecordCatalogueTextVersion;
 use App\Actions\Catalogue\WithWebsiteTranslationFields;
 use App\Actions\Catalogue\Shop\BreakShopPricesCache;
@@ -65,7 +64,6 @@ class UpdateProduct extends OrgAction
     use WithProductHydrators;
     use WithNoStrictRules;
     use WithComplianceEditing;
-    use WithProductOrgStocks;
     use HasDangerousGoodsFields;
     use HasProductInformation;
     use WithMasterAssetTradeUnits;
@@ -121,39 +119,12 @@ class UpdateProduct extends OrgAction
             ]);
         }
 
-        // todo: remove this after total aurora migration
-        if (!$this->strict) {
-            $orgStocks = null;
-
-            if (Arr::has($modelData, 'org_stocks')) {
-                $orgStocksRaw = Arr::pull($modelData, 'org_stocks', []);
-
-
-                $orgStocksRaw = array_column($orgStocksRaw, null, 'org_stock_id');
-
-                $orgStocksRaw = array_map(function ($item) {
-                    $filtered             = Arr::only($item, ['org_stock_id', 'quantity', 'notes']);
-                    $filtered['quantity'] = (float)$filtered['quantity']; // or (int) if you want integers
-
-                    return $filtered;
-                }, $orgStocksRaw);
-
-                $orgStocks = $orgStocksRaw;
-            }
-
-            if (Arr::has($modelData, 'well_formatted_org_stocks')) {
-                $orgStocks = Arr::pull($modelData, 'well_formatted_org_stocks', []);
-            }
-
-            if ($orgStocks !== null) {
-                $this->syncOrgStocksToBeDeleted($product, $orgStocks);
-            }
-        } elseif (!$product->is_bundle && !Arr::has($modelData, 'trade_units') && Arr::has($modelData, 'has_independent_units') && !Arr::get($modelData, 'has_independent_units') && $product->has_independent_units) {
+        if ($this->strict && !$product->is_bundle && !Arr::has($modelData, 'trade_units') && Arr::has($modelData, 'has_independent_units') && !Arr::get($modelData, 'has_independent_units') && $product->has_independent_units) {
             $unitsFromComposition = $this->getUnitsFromCurrentTradeUnits($product);
             if ($unitsFromComposition !== null) {
                 data_set($modelData, 'units', $unitsFromComposition);
             }
-        } elseif (Arr::has($modelData, 'trade_units')) {
+        } elseif ($this->strict && Arr::has($modelData, 'trade_units')) {
             $tradeUnits = Arr::pull($modelData, 'trade_units');
             $tradeUnitsBefore = $this->getTradeUnitQuantities($product);
             $product    = SyncProductTradeUnits::run($product, $tradeUnits);
@@ -594,9 +565,7 @@ class UpdateProduct extends OrgAction
         if (!$this->strict) {
             $rules['marketplace_second_id']     = ['sometimes', 'nullable', 'string'];
             $rules['code']                      = ['sometimes', 'string'];
-            $rules['org_stocks']                = ['sometimes', 'nullable', 'array'];
             $rules['gross_weight']              = ['sometimes', 'integer', 'gt:0'];
-            $rules['well_formatted_org_stocks'] = ['sometimes', 'present', 'array'];
             $rules['description']               = ['sometimes', 'nullable', 'max:15000'];
             $rules['price']                     = ['sometimes', 'nullable', 'numeric'];
 

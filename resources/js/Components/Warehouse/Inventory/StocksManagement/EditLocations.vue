@@ -10,7 +10,7 @@ import { router } from '@inertiajs/vue3'
 import { StockLocation, StockManagementRoutes } from '@/types/Inventory/StocksManagement'
 import { notify } from '@kyvg/vue3-notification'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
-import { Dialog } from 'primevue'
+import Dialog from '@/Components/Utils/Dialog.vue'
 library.add(faDotCircle, fasDotCircle, faUnlink, faExclamationTriangle, faUndo, faPlus, faSeedling, faTrash)
 
 const screenType = inject('screenType', ref('desktop'))

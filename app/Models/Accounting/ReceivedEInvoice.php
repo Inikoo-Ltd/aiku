@@ -8,11 +8,14 @@
 
 namespace App\Models\Accounting;
 
+use App\Enums\Accounting\BankPayee\BankPayeeCategoryEnum;
 use App\Enums\Accounting\ReceivedEInvoice\ReceivedEInvoiceMatchStateEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\SupplyChain\Supplier;
 use App\Models\SysAdmin\Organisation;
+use App\Models\SysAdmin\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +73,11 @@ class ReceivedEInvoice extends Model
 
     protected $hidden = ['xml', 'pdf'];
 
+    /**
+     * A vendor of one of these categories sends stock documents.
+     */
+    public const array STOCK_VENDOR_CATEGORIES = [BankPayeeCategoryEnum::SUPPLIERS, BankPayeeCategoryEnum::OWN_COMPANIES];
+
     protected $attributes = [
         'match_data'  => '{}',
         'match_state' => 'unmatched',
@@ -86,6 +94,35 @@ class ReceivedEInvoice extends Model
             'match_data'      => 'array',
             'matched_at'      => 'datetime',
         ];
+    }
+
+    /**
+     * Stock documents (matched to a supplier, purchase order or delivery, or from a vendor that is a stock supplier or
+     * one of our companies) and carriers' invoices read into shipment lines are read with accounting view. Every other
+     * one, a contractor's or a landlord's invoice among them, only by who was given the organisation's sensitive
+     * information: a document nobody filed yet is closed until somebody who may read it says what it is.
+     */
+    public function scopeReadableBy(Builder $query, User $user, Organisation $organisation): Builder
+    {
+        if ($user->canSeeSensitiveInformation($organisation)) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $query) => $query
+            ->whereNotNull('received_e_invoices.supplier_id')
+            ->orWhereNotNull('received_e_invoices.purchase_order_id')
+            ->orWhereNotNull('received_e_invoices.stock_delivery_id')
+            ->orWhereIn('received_e_invoices.bank_payee_id', fn ($query) => $query->select('id')->from('bank_payees')->whereIn('category', self::STOCK_VENDOR_CATEGORIES))
+            ->orWhereExists(fn ($query) => $query->selectRaw('1')->from('carrier_invoice_lines')
+                ->whereColumn('carrier_invoice_lines.organisation_id', 'received_e_invoices.organisation_id')
+                ->where(fn ($query) => $query
+                    ->whereColumn('carrier_invoice_lines.received_e_invoice_id', 'received_e_invoices.id')
+                    ->orWhereRaw('carrier_invoice_lines.invoice_number = trim(received_e_invoices.document_number)'))));
+    }
+
+    public function canBeReadBy(User $user): bool
+    {
+        return self::whereKey($this->id)->readableBy($user, $this->organisation)->exists();
     }
 
     public function hasXml(): bool

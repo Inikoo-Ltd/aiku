@@ -140,7 +140,7 @@ class StoreShopifyUser extends RetinaAction
             ->whereNotNull('customer_id')
             ->where('customer_id', '!=', $this->customer?->id)
             ->exists()) {
-            $validator->errors()->add('name', __('Shopify shop :shop already exists, please use other name', ['shop' => $this->get('name')]));
+            $validator->errors()->add('name', __('This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.'));
         }
 
         if (self::shopifyShopIsMissing($this->get('name'))) {

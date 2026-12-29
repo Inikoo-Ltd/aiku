@@ -38,7 +38,7 @@ const isFulfilment = computed(() => (props.shopType ?? layout?.retina?.type) ===
 
 const addressFieldData = {
     type: "address",
-    label: "Address",
+    label: ctrans("Address"),
     value: {
         address_line_1: null,
         address_line_2: null,
@@ -65,9 +65,9 @@ simplePolls.value.forEach((poll) => {
 })
 
 const interestsList = ref([
-    { label: 'Pallets Storage', value: 'pallets_storage' },
-    { label: 'Dropshipping', value: 'dropshipping' },
-    { label: 'Space (Parking)', value: 'rental_space' },
+    { label: ctrans("Pallets Storage"), value: 'pallets_storage' },
+    { label: ctrans("Dropshipping"), value: 'dropshipping' },
+    { label: ctrans("Space (Parking)"), value: 'rental_space' },
 ]);
 
 const toggleInterest = (interestValue: string) => {
@@ -296,7 +296,7 @@ watch(
                 :options="props.polls[idx].options"
                 optionLabel="label"
                 optionValue="id"
-                :placeholder="`Please Choose One`"
+                :placeholder="ctrans('Please choose one')"
                 class="w-full" />
             <Textarea
                 v-else
@@ -304,7 +304,7 @@ watch(
                 @update:model-value="(e) => form.clearErrors(`poll_replies.${idx}`)"
                 rows="5"
                 cols="30"
-                placeholder="Your answer…"
+                :placeholder="ctrans('Your answer…')"
                 class="w-full border rounded-md p-2" />
         </div>
         <p v-if="form.errors[`poll_replies.${idx}`]" class="mt-1 text-sm text-red-600">

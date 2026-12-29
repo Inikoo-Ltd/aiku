@@ -78,8 +78,8 @@ Nyomja meg a termék sorában az <b>X</b> gombot (az elemleírás: <b>Termék el
 ## Ha valami nem működik
 
 - <b>Nem találok egy terméket a Termékek hozzáadása ablakban.</b> Ellenőrizze, hogy a megfelelő lapon keres-e: a <b>Termék</b> termékneveket és kódokat keres, a <b>Termékcsalád</b> és a <b>Kategória</b> csoportneveket. Az ablak nem mutatja azokat a termékeket, amelyek már a listájában vannak, a nem eladó termékeket és a megszűnt termékeket.
-- <b>A táblázat feltöltése kihagyott sorokat "SKU not found in this shop" üzenettel.</b> A <b>sku</b> oszlopban lévő kód nem egyike a termékkódjainknak ezen a weboldalon. Másolja a kódot pontosan úgy, ahogyan a terméken látszik.
-- <b>A táblázat feltöltése kihagyott sorokat "Product is not for sale" üzenettel.</b> Ezt a terméket jelenleg nem értékesítjük. Hagyja ki.
+- <b>A táblázat feltöltése kihagyott sorokat "Az SKU nem található ebben a boltban" üzenettel.</b> A <b>sku</b> oszlopban lévő kód nem egyike a termékkódjainknak ezen a weboldalon. Másolja a kódot pontosan úgy, ahogyan a terméken látszik.
+- <b>A táblázat feltöltése kihagyott sorokat "A termék nem eladó" üzenettel.</b> Ezt a terméket jelenleg nem értékesítjük. Hagyja ki.
 - <b>Egy termék megszűntként vagy nem eladóként jelenik meg.</b> Nem rendelhető meg. Távolítsa el a saját weboldaláról és a <b>Termékeim</b> közül.
 - <b>Egy termék elfogyott.</b> A listájában marad. Az <b>Nincs raktáron</b> szűrővel megtalálhatja ezeket a termékeket, és elrejtheti őket a weboldalán, amíg vissza nem térnek.
 - <b>A képletöltési hivatkozás már nem működik.</b> A hivatkozás lejár. Nyomja meg újra a <b>Képek</b> gombot egy új készítéséhez.

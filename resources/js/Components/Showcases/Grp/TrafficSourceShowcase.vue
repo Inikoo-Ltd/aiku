@@ -111,7 +111,7 @@ const campaignsAreTruncated = computed(
                 </div>
                 <div>
                     <div class="text-xs text-gray-400">{{ ctrans('Revenue') }}</div>
-                    <div class="text-lg tabular-nums text-[#006300]">{{ money(data.stats.revenue) }}</div>
+                    <div class="text-lg tabular-nums text-[#006300] night:text-green-700">{{ money(data.stats.revenue) }}</div>
                 </div>
                 <div>
                     <div class="text-xs text-gray-400">{{ ctrans('Awaiting invoice') }}</div>
@@ -127,7 +127,7 @@ const campaignsAreTruncated = computed(
                 <div>
                     <div class="text-xs text-gray-400">{{ ctrans('ROAS') }}</div>
                     <div class="text-lg tabular-nums"
-                         :class="data.stats.roas === null ? 'text-gray-300' : data.stats.roas >= 1 ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                         :class="data.stats.roas === null ? 'text-gray-300' : data.stats.roas >= 1 ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                         {{ data.stats.roas !== null ? data.stats.roas.toFixed(2) + '×' : '—' }}
                     </div>
                 </div>
@@ -217,7 +217,7 @@ const campaignsAreTruncated = computed(
                         <td class="text-right px-2 tabular-nums">{{ share(campaign.customers) }}</td>
                         <td class="text-right px-2 tabular-nums">{{ share(campaign.purchases) }}</td>
                         <td class="text-right pl-2 tabular-nums"
-                            :class="campaign.roas === null ? 'text-gray-300' : campaign.roas >= 1 ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                            :class="campaign.roas === null ? 'text-gray-300' : campaign.roas >= 1 ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                             {{ campaign.roas !== null ? campaign.roas.toFixed(2) + '×' : '—' }}
                         </td>
                     </tr>

@@ -14,14 +14,12 @@ use App\Rules\StaffPassword;
 use PragmaRX\Google2FAQRCode\Google2FA;
 use App\Actions\Inventory\OrgStock\DiscontinueOrgStocks;
 use App\Actions\Catalogue\Shop\StoreShop;
-use App\Actions\Helpers\Address\HydrateAddress;
 use App\Actions\Helpers\Address\ParseCountryID;
 use App\Actions\Helpers\Avatars\GetDiceBearAvatar;
 use App\Actions\Helpers\Country\UI\GetAddressData;
 use App\Actions\Helpers\Country\UI\GetCountriesOptions;
 use App\Actions\Helpers\Currency\UI\GetCurrenciesOptions;
 use App\Actions\Helpers\Language\UI\GetLanguagesOptions;
-use App\Actions\Helpers\Media\HydrateMedia;
 use App\Actions\Helpers\TimeZone\UI\GetTimeZonesOptions;
 use App\Actions\HumanResources\Employee\StoreEmployee;
 use App\Actions\SysAdmin\User\GetUserOrganisationScopeJobPositionsData;
@@ -29,14 +27,12 @@ use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Actions\HumanResources\JobPosition\SyncEmployeeJobPositions;
 use App\Actions\UI\Grp\BreakUserUiProps;
 use App\Actions\UI\Grp\ShowGrpRoutesScript;
-use App\Actions\Maintenance\Appearance\ResetModelColours;
 use App\Actions\Maintenance\SysAdmin\RepairUsersAdminsAuth;
 use App\Actions\SysAdmin\Admin\StoreAdmin;
 use App\Actions\SysAdmin\CleanUserCaches;
 use App\Actions\SysAdmin\GetSectionRoute;
 use App\Actions\SysAdmin\Group\HydrateGroup;
 use App\Actions\SysAdmin\Group\StoreGroup;
-use App\Actions\SysAdmin\Group\UpdateGroup;
 use App\Actions\SysAdmin\Guest\DeleteGuest;
 use App\Actions\SysAdmin\Guest\HydrateGuest;
 use App\Actions\SysAdmin\Guest\StoreGuest;
@@ -193,11 +189,6 @@ test('create group by command', function () {
 
     return $group;
 });
-
-test('update group name', function (Group $group) {
-    $group = UpdateGroup::make()->action($group, ['name' => 'Test Group 2']);
-    expect($group->name)->toBe('Test Group 2');
-})->depends('create group');
 
 
 test('create a system admin', function () {
@@ -467,6 +458,32 @@ test('locale follows the users saved language, not a stale session value', funct
     expect(new \App\Http\Middleware\SetLocale()->getLocale())->toBe('es');
 
     $user->update(['language_id' => $english->id]);
+})->depends('SetUserAuthorisedModels command');
+
+test('the back office page is right to left only for a user whose language is written that way', function (User $user) {
+    $ownLanguageId = $user->language_id;
+    app()->instance('group', $user->group);
+    setPermissionsTeamId($user->group_id);
+
+    try {
+        $user->update(['language_id' => \App\Models\Helpers\Language::where('code', 'ar')->value('id')]);
+        $arabic = $this->actingAs($user->fresh())->withoutVite()->get(route('grp.profile.edit'))->assertOk()->getContent();
+    } finally {
+        $user->update(['language_id' => $ownLanguageId]);
+    }
+    $ownLanguage = $this->actingAs($user->fresh())->withoutVite()->get(route('grp.profile.edit'))->assertOk()->getContent();
+
+    expect($arabic)->toContain('lang="ar" dir="rtl"')
+        ->and($arabic)->toContain("replace(/\\.css$/, '.rtl.css')")
+        ->and($ownLanguage)->not->toContain('dir="rtl"')
+        ->and($ownLanguage)->not->toContain('.rtl.css')
+        ->and(getIsoLocale('ar'))->toBe('ar-u-nu-latn')
+        ->and(getIsoLocale('ur'))->toBe('ur-PK-u-nu-latn')
+        ->and(getIsoLocale('bn'))->toBe('bn-BD-u-nu-latn')
+        ->and(getIsoLocale('th'))->toBe('th-TH-u-ca-gregory')
+        ->and(getIsoLocale('zh-Hant'))->toBe('zh-TW')
+        ->and(getIsoLocale('zh-Hans'))->toBe('zh-CN')
+        ->and(getIsoLocale('de'))->toBe('de-DE');
 })->depends('SetUserAuthorisedModels command');
 
 test('user timezone falls back to the organisation they work for', function (User $user) {
@@ -1217,17 +1234,6 @@ test('seed stock images', function () {
     $this->artisan('group:seed-stock-images')->assertSuccessful();
 });
 
-test('hydrate media', function (Group $group) {
-    /** @var Media $media */
-    $media = $group->images()->first();
-    HydrateMedia::run($media);
-    $this->artisan('hydrate:medias')->assertSuccessful();
-
-    $media->refresh();
-    expect($media->usage)->toBe(1)
-        ->and($media->multiplicity)->toBe(2);
-})->depends('create group');
-
 test('can show media', function (Guest $guest) {
     $group = $guest->group;
     app()->instance('group', $guest->group);
@@ -1240,12 +1246,6 @@ test('can show media', function (Guest $guest) {
     $response->assertOk();
     $response->assertHeader('Content-Type', 'image/png');
 })->depends('create guest');
-
-test('hydrate address', function (Organisation $organisation) {
-    $address = $organisation->address;
-    HydrateAddress::run($address);
-    $this->artisan('hydrate:addresses')->assertSuccessful();
-})->depends('create organisation type shop');
 
 test('parse country', function () {
     $countryId = ParseCountryID::run('malaysia');
@@ -1792,13 +1792,6 @@ test('sysadmin hydrator', function () {
     $this->artisan('hydrate -s sys')->assertExitCode(0);
 });
 
-test('reset colours', function () {
-    ResetModelColours::run();
-    $this->artisan('reset:colours')->assertSuccessful();
-    $organisation = Organisation::orderBy('id')->first();
-    expect($organisation->colour)->toBeString();
-});
-
 
 // ---- Additional coverage: SysAdmin Enums ----
 
@@ -2088,9 +2081,10 @@ test('UI sysadmin user show/edit/create/actions', function (User $user) {
     get(route('grp.sysadmin.users.edit', [$user]))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->has('formData.blueprint.permissions.fields.permissions.options.'.$user->getOrganisation()->slug.'.productions'));
 
-    $user->update(['can_use_mcp' => true]);
+    $colleague = StoreGuest::make()->action($user->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $colleague->update(['can_use_mcp' => true]);
     actingAs(createAdminGuest($user->group)->getUser());
-    get(route('grp.sysadmin.users.edit', [$user]))->assertOk()
+    get(route('grp.sysadmin.users.edit', [$colleague]))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->missing('formData.blueprint.0.fields.can_use_mcp_sql.boxed')
             ->where('formData.blueprint.0.fields.can_use_mcp_discontinue.boxed', true)
@@ -2103,7 +2097,6 @@ test('UI sysadmin user show/edit/create/actions', function (User $user) {
             ->has('formData.blueprint.0.fields.can_use_mcp_place_orders.help.items', 4)
             ->has('formData.blueprint.0.fields.can_use_mcp.help.note')
             ->missing('formData.blueprint.0.fields.can_use_mcp.boxed'));
-    $user->update(['can_use_mcp' => false]);
     actingAs($user);
 
     get(route('grp.sysadmin.users.show.actions.index', [$user]))->assertOk();
@@ -2224,9 +2217,10 @@ test('organisation and group hydrators run', function (Organisation $organisatio
     expect($organisation->fresh())->toBeInstanceOf(Organisation::class);
 })->depends('create organisation type shop', 'create group');
 
-test('update user group pseudo job positions', function (User $user) {
+test('update user group pseudo job positions', function (User $editor) {
     $this->withoutExceptionHandling();
-    actingAs($user);
+    actingAs(createAdminGuest($editor->group)->getUser());
+    $user = StoreGuest::make()->action($editor->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
 
     $code            = JobPosition::where('group_id', $user->group_id)->where('scope', 'group')->where('code', '!=', 'group-admin')->value('code');
     $groupPseudoCount = fn () => \Illuminate\Support\Facades\DB::table('user_has_pseudo_job_positions as p')
@@ -2434,7 +2428,7 @@ test('the cached layout survives a deploy that leaves the menu alone', function 
     Cache::tags('grp-first-load-props:'.$user->id)->put($cacheKey, ['layout' => ['cached_before_deploy' => true]], 3600);
 
     AppDeployment::create(['commit_hash' => 'ini230ini230', 'semantic_version' => 'v9.230.0']);
-    Route::get('ini230-route-added-by-a-deploy', fn () => 'ok')->name('ini230.route_added_by_a_deploy');
+    Route::name('ini230.route_added_by_a_deploy')->get('ini230-route-added-by-a-deploy', fn () => 'ok');
     app('router')->getRoutes()->refreshNameLookups();
     Closure::bind(fn () => GetFirstLoadProps::$menuVersions = [], null, GetFirstLoadProps::class)();
 

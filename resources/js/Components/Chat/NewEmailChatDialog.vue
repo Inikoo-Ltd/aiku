@@ -2,7 +2,7 @@
 import { ref, computed, watch, toRef, nextTick } from "vue"
 import { useForm } from "@inertiajs/vue3"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Checkbox from "primevue/checkbox"
 import Select from "primevue/select"
 import Button from "@/Components/Elements/Buttons/Button.vue"

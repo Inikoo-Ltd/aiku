@@ -17,6 +17,7 @@ import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type Granularity = "month" | "quarter" | "year"
 
@@ -258,7 +259,7 @@ const builtAt = computed(() => {
     const built = new Date(props.built_at)
     const time = built.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 
-    return built.toDateString() === new Date().toDateString() ? time : `${built.toLocaleDateString([], { day: "numeric", month: "short" })} ${time}`
+    return built.toDateString() === new Date().toDateString() ? time : `${built.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} ${time}`
 })
 
 function formatPeriod(period: string): string {
@@ -270,7 +271,7 @@ function formatPeriod(period: string): string {
         const quarter = Math.floor(date.getMonth() / 3) + 1
         return `Q${quarter} ${String(date.getFullYear()).slice(2)}`
     }
-    return date.toLocaleDateString(undefined, { month: "short", year: "2-digit" })
+    return date.toLocaleDateString(dateLocale(), { month: "short", year: "2-digit" })
 }
 
 const salesChart = computed(() => ({

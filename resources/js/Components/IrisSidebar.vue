@@ -408,7 +408,7 @@ const fetchSidebarOnce = async () => {
 	<div class="mobile-menu editor-class">
 
 		<!-- Button: hamburger (showed on mobile) -->
-		<button @click="isOpenMenuMobile = true" class="" aria-label="Hamburger icon">
+		<button @click="isOpenMenuMobile = true" class="" :aria-label="ctrans('Hamburger icon')">
 			<slot name="icon">
 				<FontAwesomeIcon
 					:icon="props.header?.mobile?.menu?.icon || faBars"

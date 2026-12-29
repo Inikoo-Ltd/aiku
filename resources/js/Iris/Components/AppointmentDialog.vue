@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { inject, ref, watch } from 'vue'
 import axios from 'axios'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import { ctrans } from '@/Composables/useTrans'
 import AppointmentBooking from '@/Components/CMS/Webpage/Appointment/AppointmentBooking.vue'
 import type { AppointmentBookingPayload, AppointmentTypeOption } from '@/Components/CMS/Webpage/Appointment/AppointmentBooking.vue'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import { ctrans } from "@/Composables/useTrans"
 
@@ -34,7 +34,7 @@ function onSubmit() {
   >
     <form @submit.prevent="onSubmit" class="flex flex-col space-y-5">
       <div>
-        <div class="select-none text-sm text-gray-600 mb-2">Youtube Link</div>
+        <div class="select-none text-sm text-gray-600 mb-2">{{ ctrans("Youtube Link") }}</div>
         <PureInput
           type="url"
           id="input-add-youtube-url"

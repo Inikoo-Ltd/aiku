@@ -5,9 +5,9 @@ namespace App\Actions\HumanResources\Leave;
 use App\Actions\HumanResources\Leave\UI\DashboardLeave;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
+use App\Helpers\RightToLeft;
 use App\Models\SysAdmin\Organisation;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 class PdfLeaveDashboard extends OrgAction
@@ -34,11 +34,11 @@ class PdfLeaveDashboard extends OrgAction
     {
         $grid = DashboardLeave::make()->monthGrid($organisation, $filters);
 
-        $pdf = PDF::loadView('hr.pdf.leave-dashboard', [
+        $pdf = RightToLeft::loadPdfView('hr.pdf.leave-dashboard', [
             'grid' => $grid,
             'department' => $filters['department'] ?? null,
             'surnameFirst' => !in_array($filters['sort_by'] ?? 'last_name', ['first_name', 'name']),
-        ], [], [
+        ], [
             'title' => $grid['title'],
             'format' => 'A4-L',
             'margin_left' => 6,

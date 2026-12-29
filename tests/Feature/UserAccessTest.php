@@ -28,7 +28,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\patch;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -41,6 +41,22 @@ beforeEach(function () {
     $this->group = $this->organisation->group;
     app()->instance('group', $this->group);
     setPermissionsTeamId($this->group->id);
+});
+
+test('a new permission is looked up by its own name, without reading every permission again', function () {
+    $attributes = ['name' => 'lookup-check.'.uniqid(), 'scope_type' => 'Group', 'scope_id' => 1, 'guard_name' => 'web'];
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+    \Illuminate\Support\Facades\DB::enableQueryLog();
+    $permission = Permission::create($attributes);
+    $queries    = collect(\Illuminate\Support\Facades\DB::getQueryLog())->pluck('query');
+    \Illuminate\Support\Facades\DB::disableQueryLog();
+
+    expect($queries)->not->toBeEmpty()
+        ->and($queries->filter(fn (string $query) => str_contains($query, 'role_has_permissions')))->toBeEmpty()
+        ->and(Permission::findByName($attributes['name'])->id)->toBe($permission->id)
+        ->and(fn () => Permission::create($attributes))->toThrow(\Spatie\Permission\Exceptions\PermissionAlreadyExists::class)
+        ->and(Permission::where('name', $attributes['name'])->count())->toBe(1);
 });
 
 /*

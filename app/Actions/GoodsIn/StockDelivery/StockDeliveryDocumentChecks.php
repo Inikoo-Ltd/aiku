@@ -90,7 +90,20 @@ class StockDeliveryDocumentChecks
     }
 
     /**
-     * Every other delivery of the group in the last two years that the document names, costed or cancelled ones
+     * True when the text names one of the references, null when none of them gives anything to look for.
+     *
+     * @param  array<int, string|null>  $references
+     */
+    public static function mentionsAny(array $references, string $text): ?bool
+    {
+        $mentions = array_map(fn (?string $reference) => self::mentions((string) $reference, $text), $references);
+
+        return in_array(true, $mentions, true) ? true : (in_array(false, $mentions, true) ? false : null);
+    }
+
+    /**
+     * Every other delivery of the group in the last two years that the document names, by its reference or by its
+     * shipper's reference, costed or cancelled ones
      * and those of other organisations included: an invoice that names two deliveries is not all of one. A delivery
      * named the same way as this one counts, since the document cannot tell them apart.
      *
@@ -101,9 +114,12 @@ class StockDeliveryDocumentChecks
         return StockDelivery::where('group_id', $stockDelivery->group_id)
             ->where('id', '!=', $stockDelivery->id)
             ->where('created_at', '>=', now()->subYears(2))
+            ->toBase()
+            ->selectRaw("reference, data->>'shipper_reference' as shipper_reference")
+            ->get()
+            ->filter(fn (object $delivery) => self::mentionsAny([$delivery->reference, $delivery->shipper_reference], $text) === true)
             ->pluck('reference')
             ->unique()
-            ->filter(fn (string $reference) => self::mentions($reference, $text) === true)
             ->values()
             ->all();
     }

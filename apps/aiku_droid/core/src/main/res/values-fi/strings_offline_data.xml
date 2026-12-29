@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Ei verkossa</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="one">Ei verkossa · %d odottaa</item>
+        <item quantity="other">Ei verkossa · %d odottaa</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="one">Synkronoidaan %d</item>
+        <item quantity="other">Synkronoidaan %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="one">%d vaatii toimiasi</item>
+        <item quantity="other">%d vaatii toimiasi</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="one">%d toiminto vaatii toimiasi</item>
+        <item quantity="other">%d toimintoa vaatii toimiasi</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Avaa Aiku nähdäksesi, mitä tehdä.</string>
+    <string name="offline_sync_channel_name">Offline-synkronointi</string>
+    <string name="offline_sync_channel_description">Näytetään, kun puhelimeen tallennettua työtä lähetetään Aikuun.</string>
+    <string name="offline_sync_sending">Lähetetään puhelimeen tallennettua työtä</string>
+    <string name="offline_sign_out_title">Työtä odottaa synkronointia</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="one">%d toimintosi odottaa. Se lähetetään, kun kirjaudut taas sisään tällä puhelimella.</item>
+        <item quantity="other">%d toimintoasi odottaa. Ne lähetetään, kun kirjaudut taas sisään tällä puhelimella.</item>
+    </plurals>
+</resources>

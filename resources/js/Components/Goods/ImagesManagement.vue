@@ -10,7 +10,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import GalleryDialog from "@/Components/Utils/GalleryManagement/GalleryDialog.vue"
 import Image from "@common/Components/Image.vue"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import ProgressBar from "primevue/progressbar"
 import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
@@ -551,7 +551,7 @@ function onDeleteFilesInList(categoryBox: any) {
             <h3 class="mb-4 text-base font-semibold text-gray-700">
                 {{ ctrans("Media") }}
                 <FontAwesomeIcon v-if="data.bucket_images" :icon="faStarChristmas" class="text-yellow-400"
-                    v-tooltip="'Use images bucket'" fixed-width />
+                    v-tooltip="ctrans('Use images bucket')" fixed-width />
             </h3>
 
             <TransitionGroup name="fade-move" tag="ul"

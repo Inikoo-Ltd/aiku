@@ -17,7 +17,7 @@ import { faSeedling, faBroadcastTower, faPauseCircle, faSunset, faSkull, faCheck
 import { faPlay, faTriangle, faEquals, faMinus } from "@fas"
 import { faHatCowboy } from "@far"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import ConfirmPopup from "primevue/confirmpopup"
 import { useConfirm } from "primevue/useconfirm"
 import { notify } from "@kyvg/vue3-notification"
@@ -56,17 +56,17 @@ function openOfflineModal(event: MouseEvent, item: any) {
 
     confirm.require({
         target,
-        message: "Are you sure you want to inactive this collection (webpage will set offline)?",
+        message: ctrans("Are you sure you want to deactivate this collection? Its webpage will go offline."),
         icon: "pi pi-exclamation-triangle",
-        acceptLabel: "Yes",
-        rejectLabel: "Cancel",
+        acceptLabel: ctrans("Yes"),
+        rejectLabel: ctrans("Cancel"),
         rejectProps: {
             label: "No",
             severity: "secondary",
             outlined: true
         },
         acceptProps: {
-            label: "Yes",
+            label: ctrans("Yes"),
             severity: "danger"
         },
         accept: () => {
@@ -91,17 +91,17 @@ function openOnlineModal(event: MouseEvent, item: any) {
 
     confirm.require({
         target,
-        message: "Are you sure you want to online this collection (webpage will set online again)?",
+        message: ctrans("Are you sure you want to put this collection back online? Its webpage will go online again."),
         icon: "pi pi-exclamation-triangle",
-        acceptLabel: "Yes",
-        rejectLabel: "Cancel",
+        acceptLabel: ctrans("Yes"),
+        rejectLabel: ctrans("Cancel"),
         rejectProps: {
             label: "No",
             severity: "secondary",
             outlined: true
         },
         acceptProps: {
-            label: "Yes",
+            label: ctrans("Yes"),
             severity: "success"
         },
         accept: () => {
@@ -258,16 +258,16 @@ const SetOffline = () => {
             onSuccess: () => {
                 resetModalState()
                 notify({
-                    title: "Success",
-                    text: "Webpage rerouted successfully.",
+                    title: ctrans("Success"),
+                    text: ctrans("Webpage rerouted successfully."),
                     type: "success"
                 })
             },
             onError: (errors) => {
                 console.error("Save failed:", errors)
                 notify({
-                    title: "Failed to Save",
-                    text: "Please check your input and try again.",
+                    title: ctrans("Failed to save"),
+                    text: ctrans("Please check your input and try again."),
                     type: "error"
                 })
             }
@@ -297,15 +297,15 @@ const SetOnline = () => {
             onSuccess: () => {
                 resetModalState()
                 notify({
-                    title: "Success",
-                    text: "Webpage back to Online",
+                    title: ctrans("Success"),
+                    text: ctrans("The webpage is online again."),
                     type: "success"
                 })
             },
             onError: (errors) => {
                 console.error("Save failed:", errors)
                 notify({
-                    title: "Failed",
+                    title: ctrans("Failed"),
                     text: "failed to set online",
                     type: "error"
                 })
@@ -395,13 +395,13 @@ const getIntervalStateColor = (isPositive: boolean) => {
                         v-if="collection.products_status === 'discontinuing'"
                         :icon="faExclamationTriangle"
                         class="text-orange-500"
-                        v-tooltip="'Products are being discontinued'" fixed-width
+                        v-tooltip="ctrans('Products are being discontinued')" fixed-width
                     />
                     <FontAwesomeIcon
                         v-else-if="collection.products_status === 'discontinued'"
                         :icon="faExclamationTriangle"
                         class="text-red-600"
-                        v-tooltip="'Products are discontinued'" fixed-width
+                        v-tooltip="ctrans('Products are discontinued')" fixed-width
                     />
                 </template>
             </div>
@@ -549,7 +549,7 @@ const getIntervalStateColor = (isPositive: boolean) => {
                     collection: item.id
                 }" preserve-scroll @start="() => isLoadingDetach.push('detach' + item.id)"
                       @finish="() => loRemove(isLoadingDetach, (xx) => xx == 'detach' + item.id)">
-                    <Button icon="fal fa-times" type="negative" size="xs" v-tooltip="'Delete collection'"
+                    <Button icon="fal fa-times" type="negative" size="xs" v-tooltip="ctrans('Delete collection')"
                             :loading="isLoadingDetach.includes('detach' + item.id)" />
                 </Link>
             </div>
@@ -559,15 +559,15 @@ const getIntervalStateColor = (isPositive: boolean) => {
     <Dialog v-model:visible="showOfflineModal" modal header="Setup Webpage Rerouting" :style="{ width: '500px' }"
             @hide="resetModalState" :contentStyle="{ overflowY: 'visible'}">
         <div class="text-gray-700 text-sm mb-4">
-            You're about to reroute this webpage.<br />
-            Please confirm where it should redirect to.
+            {{ ctrans("You're about to reroute this webpage.") }}<br />
+            {{ ctrans("Please confirm where it should redirect to.") }}
         </div>
 
 
         <SelectQuery
             :urlRoute="route(routes?.indexWebpage?.name, routes?.indexWebpage?.parameters)"
             :value="reroute"
-            :placeholder="'Select url'"
+            :placeholder="ctrans('Select url')"
             :required="true"
             :trackBy="'href'"
             :label="'href'"
@@ -579,8 +579,8 @@ const getIntervalStateColor = (isPositive: boolean) => {
         />
 
         <div class="flex justify-end mt-4 mb-2 gap-2">
-            <Button type="secondary" label="Cancel" @click="resetModalState" />
-            <Button type="save" label="Save" @click="SetOffline" />
+            <Button type="secondary" :label="ctrans('Cancel')" @click="resetModalState" />
+            <Button type="save" :label="ctrans('Save')" @click="SetOffline" />
         </div>
     </Dialog>
 

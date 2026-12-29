@@ -113,7 +113,7 @@ const SaveOrder = async () => {
                 {{ ctrans('Product Recommendations Ordering') }}
             </div>
 
-            <Button v-if="props.data?.editable" label="Save" :disabled="!saveActive" @click="SaveOrder"   :loading="loadingOrder" type="save" />
+            <Button v-if="props.data?.editable" :label="ctrans('Save')" :disabled="!saveActive" @click="SaveOrder"   :loading="loadingOrder" type="save" />
         </div>
 
         <!-- MAIN CONTENT -->
@@ -155,7 +155,7 @@ const SaveOrder = async () => {
                             {{ ctrans('Start by adding your first product to this list.') }}
                         </div>
 
-                        <Button v-if="props.data?.editable" class="mt-5" label="Add Product" type="create"
+                        <Button v-if="props.data?.editable" class="mt-5" :label="ctrans('Add Product')" type="create"
                             @click="openAddProduct" />
                     </div>
                 </template>

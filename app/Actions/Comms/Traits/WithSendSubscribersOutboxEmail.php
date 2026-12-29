@@ -17,6 +17,7 @@ use App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail;
 use App\Actions\Comms\ExternalSubscriberEmailRecipient\StoreExternalSubscriberEmailRecipient;
 use App\Enums\Comms\Outbox\OutboxBuilderEnum;
 use App\Enums\Comms\Outbox\OutboxStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\Outbox;
 use App\Models\SysAdmin\User;
@@ -97,7 +98,7 @@ trait WithSendSubscribersOutboxEmail
                 $dispatchedEmail,
                 $outbox->emailOngoingRun->sender(),
                 $outbox->emailOngoingRun?->email?->subject,
-                $emailHtmlBody,
+                RightToLeft::markEmail((string) $outbox->shop?->language?->code, $emailHtmlBody),
                 $unsubscribeUrl,
                 $passwordToken,
                 $invoiceUrl,

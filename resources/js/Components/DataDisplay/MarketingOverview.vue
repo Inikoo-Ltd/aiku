@@ -382,7 +382,7 @@ const typeLabel: Record<string, string> = {
                 <div class="text-xs text-gray-500">{{ ctrans('Return on ad spend') }}</div>
                 <template v-if="overview.totals.roas !== null">
                     <div class="mt-1 text-5xl font-semibold tracking-tight"
-                        :class="roasIsGood ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                        :class="roasIsGood ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                         {{ overview.totals.roas.toFixed(2) }}<span class="text-3xl">×</span>
                     </div>
                     <div class="mt-1 text-xs text-gray-500">
@@ -404,7 +404,7 @@ const typeLabel: Record<string, string> = {
                         <path :d="sparkline.path" fill="none" stroke="#c3c2b7" stroke-width="2"
                             stroke-linecap="round" stroke-linejoin="round" />
                         <circle :cx="sparkline.endX" :cy="sparkline.endY" r="4" :fill="SPEND_COLOR"
-                            stroke="#ffffff" stroke-width="2" />
+                            stroke="#ffffff" stroke-width="2" class="night:stroke-[var(--tone-canvas)]" />
                     </svg>
                 </div>
                 <div v-if="sparkline" class="mt-0.5 text-xs text-gray-400">{{ ctrans('daily, recent') }}</div>
@@ -417,7 +417,7 @@ const typeLabel: Record<string, string> = {
                     {{ ctrans('of') }} {{ money(overview.baseline?.revenue ?? 0) }} {{ ctrans('taken in total') }}
                 </div>
                 <!-- Invoicing runs a day or two behind orders; this is what today's marketing already sold -->
-                <div v-if="overview.totals.pending > 0" class="mt-0.5 text-xs text-[#006300]">
+                <div v-if="overview.totals.pending > 0" class="mt-0.5 text-xs text-[#006300] night:text-green-700">
                     + {{ money(overview.totals.pending) }} {{ ctrans('placed, awaiting invoice') }}
                 </div>
             </div>
@@ -434,12 +434,12 @@ const typeLabel: Record<string, string> = {
                 <div class="mt-1 text-2xl font-medium text-gray-800 flex items-baseline gap-1.5">
                     <span>{{ fmtShare(overview.totals.registrations) }}</span>
                     <template v-if="(overview.totals.unsubscribed ?? 0) > 0">
-                        <span v-tooltip="unsubscribedHelp" class="text-[#d03b3b] cursor-help">
+                        <span v-tooltip="unsubscribedHelp" class="text-[#d03b3b] night:text-red-600 cursor-help">
                             − {{ locale.number(overview.totals.unsubscribed) }}
                         </span>
                         <span class="text-gray-300">=</span>
                         <span v-tooltip="netRegistrationsHelp" class="cursor-help"
-                              :class="overview.totals.registrations - overview.totals.unsubscribed < 0 ? 'text-[#d03b3b]' : 'text-gray-600'">
+                              :class="overview.totals.registrations - overview.totals.unsubscribed < 0 ? 'text-[#d03b3b] night:text-red-600' : 'text-gray-600'">
                             {{ netRegistrations(overview.totals.registrations, overview.totals.unsubscribed) }}
                         </span>
                     </template>
@@ -447,7 +447,7 @@ const typeLabel: Record<string, string> = {
                 </div>
                 <!-- Sign-ups nobody in marketing can claim: the trade that arrives regardless -->
                 <div v-if="(overview.baseline?.registrations ?? 0) > 0 && overview.totals.registrations === 0"
-                     class="mt-0.5 text-xs text-[#d03b3b]">
+                     class="mt-0.5 text-xs text-[#d03b3b] night:text-red-600">
                     {{ ctrans('none of this period\'s sign-ups came through marketing') }}
                 </div>
             </div>
@@ -482,7 +482,7 @@ const typeLabel: Record<string, string> = {
                             {{ fmtShare(channel.registrations) }} {{ ctrans('registrations') }}
                         </div>
                         <div v-if="channel.visits > 0" class="text-xs tabular-nums"
-                             :class="channel.orders > 0 ? 'text-[#006300]' : 'text-gray-400'">
+                             :class="channel.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-400'">
                             {{ locale.number(channel.visits) }} {{ ctrans('visits') }} ·
                             {{ fmtShare(channel.orders ?? 0) }} {{ ctrans('bought') }}
                         </div>
@@ -492,13 +492,13 @@ const typeLabel: Record<string, string> = {
                          read against each other and across channels without an axis. -->
                     <div class="space-y-1">
                         <div class="h-4 flex items-center">
-                            <div class="relative h-2 w-full rounded-r-[3px]" :style="{ background: BAR_TRACK_COLOR }">
+                            <div class="relative h-2 w-full rounded-r-[3px] night:!bg-gray-100" :style="{ background: BAR_TRACK_COLOR }">
                                 <div class="absolute inset-y-0 left-0 rounded-r-[3px]"
                                     :style="{ width: barWidth(channel.revenue), background: REVENUE_COLOR }" />
                             </div>
                         </div>
                         <div class="h-4 flex items-center">
-                            <div class="relative h-2 w-full rounded-r-[3px]" :style="{ background: BAR_TRACK_COLOR }">
+                            <div class="relative h-2 w-full rounded-r-[3px] night:!bg-gray-100" :style="{ background: BAR_TRACK_COLOR }">
                                 <div class="absolute inset-y-0 left-0 rounded-r-[3px]"
                                     :style="{ width: barWidth(channel.spend), background: SPEND_COLOR }" />
                             </div>
@@ -517,7 +517,7 @@ const typeLabel: Record<string, string> = {
                     </div>
 
                     <div class="text-right text-sm tabular-nums"
-                        :class="channel.roas === null ? 'text-gray-300' : channel.roas >= 1 ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                        :class="channel.roas === null ? 'text-gray-300' : channel.roas >= 1 ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                         {{ channel.roas !== null ? channel.roas.toFixed(2) + '×' : '—' }}
                     </div>
 
@@ -562,10 +562,10 @@ const typeLabel: Record<string, string> = {
                             <td class="text-right px-2 tabular-nums whitespace-nowrap">
                                 <span class="inline-grid grid-cols-[3.5rem_6.5rem_2.75rem]">
                                     <span>{{ group.visits > 0 ? locale.number(group.visits) : '' }}</span>
-                                    <span class="text-xs font-normal" :class="group.orders > 0 ? 'text-[#006300]' : 'text-gray-500'">
+                                    <span class="text-xs font-normal" :class="group.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">
                                         <template v-if="group.visits > 0">{{ count(group.orders, decimalColumns.orders) }} {{ ctrans('bought') }}</template>
                                     </span>
-                                    <span class="text-xs font-normal" :class="group.orders > 0 ? 'text-[#006300]' : 'text-gray-500'">
+                                    <span class="text-xs font-normal" :class="group.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">
                                         <template v-if="group.visits > 0">{{ conversionRate(group.orders, group.visits) }}</template>
                                     </span>
                                 </span>
@@ -589,7 +589,7 @@ const typeLabel: Record<string, string> = {
                                 </span>
                             </td>
                             <td class="text-right px-2 tabular-nums whitespace-nowrap"
-                                :class="group.registrations - group.unsubscribed < 0 ? 'text-[#d03b3b]' : ''">
+                                :class="group.registrations - group.unsubscribed < 0 ? 'text-[#d03b3b] night:text-red-600' : ''">
                                 <span class="inline-grid grid-cols-[3.5rem_2.75rem]">
                                     <span>{{ netRegistrations(group.registrations, group.unsubscribed, decimalColumns.registrations) }}</span>
                                     <span></span>
@@ -620,10 +620,10 @@ const typeLabel: Record<string, string> = {
                                     <span :class="channel.visits > 0 ? '' : 'text-gray-300'">
                                         {{ channel.visits > 0 ? locale.number(channel.visits) : '—' }}
                                     </span>
-                                    <span class="text-xs" :class="channel.orders > 0 ? 'text-[#006300]' : ''">
+                                    <span class="text-xs" :class="channel.orders > 0 ? 'text-[#006300] night:text-green-700' : ''">
                                         <template v-if="channel.visits > 0">{{ count(channel.orders, decimalColumns.orders) }} {{ ctrans('bought') }}</template>
                                     </span>
-                                    <span class="text-xs" :class="channel.orders > 0 ? 'text-[#006300]' : ''">
+                                    <span class="text-xs" :class="channel.orders > 0 ? 'text-[#006300] night:text-green-700' : ''">
                                         <template v-if="channel.visits > 0">{{ conversionRate(channel.orders, channel.visits) }}</template>
                                     </span>
                                 </span>
@@ -644,7 +644,7 @@ const typeLabel: Record<string, string> = {
                                               class="hover:text-gray-900 hover:underline">{{ count(channel.registrations, decimalColumns.registrations) }}</Link>
                                         <template v-else>{{ count(channel.registrations, decimalColumns.registrations) }}</template>
                                     </span>
-                                    <span class="text-[#d03b3b]">
+                                    <span class="text-[#d03b3b] night:text-red-600">
                                         <template v-if="channel.unsubscribed > 0">−{{ count(channel.unsubscribed, true) }}</template>
                                     </span>
                                 </span>
@@ -656,7 +656,7 @@ const typeLabel: Record<string, string> = {
                                 <template v-else>{{ count(channel.orders, decimalColumns.orders) }}</template>
                             </td>
                             <td class="text-right pl-2 tabular-nums"
-                                :class="channel.roas === null ? 'text-gray-300' : channel.roas >= 1 ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                                :class="channel.roas === null ? 'text-gray-300' : channel.roas >= 1 ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                                 {{ channel.roas !== null ? channel.roas.toFixed(2) + '×' : '—' }}
                             </td>
                         </tr>
@@ -667,7 +667,7 @@ const typeLabel: Record<string, string> = {
                             <td class="py-1.5 pr-2 text-xs" :class="group.channels.length === 1 ? 'pl-5' : 'pl-10'"><template v-if="assistant.host === '__rest__'">{{ ctransChoice(':count other|:count others', assistant.restCount) }}</template><template v-else>{{ assistant.host }}</template></td>
                             <td class="text-right px-2 tabular-nums whitespace-nowrap text-xs">
                                 <span class="inline-grid grid-cols-[3.5rem_6.5rem_2.75rem]">
-                                    <span :class="assistant.visits > 0 ? '' : 'text-gray-300'">{{ assistant.visits > 0 ? locale.number(assistant.visits) : '—' }}</span>                                    <span :class="assistant.visitors > 0 ? 'text-[#006300]' : 'text-gray-500'">{{ count(assistant.visitors, true) }} {{ ctrans('touched') }}</span>                                    <span></span>
+                                    <span :class="assistant.visits > 0 ? '' : 'text-gray-300'">{{ assistant.visits > 0 ? locale.number(assistant.visits) : '—' }}</span>                                    <span :class="assistant.visitors > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">{{ count(assistant.visitors, true) }} {{ ctrans('touched') }}</span>                                    <span></span>
                                 </span>
                             </td>
                             <td class="text-right px-2 tabular-nums text-gray-300">—</td>
@@ -685,10 +685,10 @@ const typeLabel: Record<string, string> = {
                             <td class="text-right px-2 tabular-nums whitespace-nowrap">
                                 <span class="inline-grid grid-cols-[3.5rem_6.5rem_2.75rem]">
                                     <span>{{ locale.number(channelTotals.visits) }}</span>
-                                    <span class="text-xs font-normal" :class="channelTotals.orders > 0 ? 'text-[#006300]' : 'text-gray-500'">
+                                    <span class="text-xs font-normal" :class="channelTotals.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">
                                         {{ count(channelTotals.orders, decimalColumns.orders) }} {{ ctrans('bought') }}
                                     </span>
-                                    <span class="text-xs font-normal" :class="channelTotals.orders > 0 ? 'text-[#006300]' : 'text-gray-500'">
+                                    <span class="text-xs font-normal" :class="channelTotals.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">
                                         {{ conversionRate(channelTotals.orders, channelTotals.visits) }}
                                     </span>
                                 </span>
@@ -712,7 +712,7 @@ const typeLabel: Record<string, string> = {
                                 </span>
                             </td>
                             <td class="text-right px-2 tabular-nums whitespace-nowrap"
-                                :class="channelTotals.registrations - channelTotals.unsubscribed < 0 ? 'text-[#d03b3b]' : ''">
+                                :class="channelTotals.registrations - channelTotals.unsubscribed < 0 ? 'text-[#d03b3b] night:text-red-600' : ''">
                                 <span class="inline-grid grid-cols-[3.5rem_2.75rem]">
                                     <span>{{ netRegistrations(channelTotals.registrations, channelTotals.unsubscribed, decimalColumns.registrations) }}</span>
                                     <span></span>
@@ -891,7 +891,7 @@ const typeLabel: Record<string, string> = {
                         <td class="text-right px-2 tabular-nums">{{ money(campaign.revenue) }}</td>
                         <td class="text-right px-2 tabular-nums">{{ count(campaign.registrations, decimalColumns.campaignRegistrations) }}</td>
                         <td class="text-right pl-2 tabular-nums"
-                            :class="campaign.roas === null ? 'text-gray-300' : campaign.roas >= 1 ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                            :class="campaign.roas === null ? 'text-gray-300' : campaign.roas >= 1 ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                             {{ campaign.roas !== null ? campaign.roas.toFixed(2) + '×' : '—' }}
                         </td>
                     </tr>
@@ -989,7 +989,7 @@ const typeLabel: Record<string, string> = {
                 <div>
                     <span class="text-xs text-gray-500">{{ ctrans('Revenue marketing touched') }}</span>
                     <div class="text-sm tabular-nums"
-                        :class="overview.email.totals.attributed_revenue >= overview.email.totals.estimated_cost ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                        :class="overview.email.totals.attributed_revenue >= overview.email.totals.estimated_cost ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                         {{ money(overview.email.totals.attributed_revenue) }}
                     </div>
                 </div>

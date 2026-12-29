@@ -26,6 +26,7 @@ import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { dateToIso } from "@/Composables/datePickerValue"
 import { PageHeadingTypes } from "@/types/PageHeading"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faBoxes, faDownload, faTasks, faFileCsv, faGlobeEurope, faArchive, faBoxOpen, faCalendarAlt)
 
@@ -97,7 +98,7 @@ const months = computed(() => {
 	for (let i = 6; i >= 1; i--) {
 		const first = new Date(today.getFullYear(), today.getMonth() - i, 1)
 		const last = new Date(first.getFullYear(), first.getMonth() + 1, 0)
-		options.push({ label: first.toLocaleDateString(undefined, { month: "short", year: "numeric" }), value: `${dateToIso(first)}|${dateToIso(last)}` })
+		options.push({ label: first.toLocaleDateString(dateLocale(), { month: "short", year: "numeric" }), value: `${dateToIso(first)}|${dateToIso(last)}` })
 	}
 	return options
 })

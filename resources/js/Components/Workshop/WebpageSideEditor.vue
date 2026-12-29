@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { ref, inject, onMounted, onUnmounted, computed, watch, nextTick, Ref } from 'vue'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -632,7 +633,7 @@ const showBlockVisibilityOptions = computed(
 								:icon="faPlus"
 								class="text-xs text-theme border-theme"
 								:size="'xs'"
-								label="Block" />
+								:label="ctrans('Blocks')" />
 							<select
 								id="block-visibility-filter"
 								:aria-label="ctrans('Show')"
@@ -640,7 +641,7 @@ const showBlockVisibilityOptions = computed(
 								class="flex-1 min-w-0 text-xs border border-slate-300 rounded px-1.5 py-0.5 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-400"
 								:value="filterBlock"
 								@change="(event: { target: { value: any } }) => filterBlock = event.target.value">
-								<option disabled value="">Filter</option>
+								<option disabled value="">{{ ctrans("Filter") }}</option>
 								<option
 									v-for="option in filterOptions"
 									:key="option.value"
@@ -1167,7 +1168,7 @@ const showBlockVisibilityOptions = computed(
 
 <style scoped>
 .text-theme {
-	color: v-bind('layout?.app?.theme[4]') !important;
+	color: v-bind('themeInk(layout?.app?.theme[4])') !important;
 }
 
 .bg-theme {
@@ -1175,7 +1176,7 @@ const showBlockVisibilityOptions = computed(
 }
 
 .border-theme {
-	border-color: v-bind('layout?.app?.theme[4]') !important;
+	border-color: v-bind('themeInk(layout?.app?.theme[4])') !important;
 }
 
 .ghost {

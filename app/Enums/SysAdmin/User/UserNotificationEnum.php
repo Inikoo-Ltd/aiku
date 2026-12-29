@@ -36,6 +36,7 @@ enum UserNotificationEnum: string
     case MONEY_REQUEST_CANCELLED = 'money_request_cancelled';
     case MONEY_REQUEST_PAYMENT_UNDONE = 'money_request_payment_undone';
     case SUPPLIER_PRODUCT_AVAILABILITY = 'supplier_product_availability';
+    case SUPPLIER_CANNOT_MAKE_ANSWERED = 'supplier_cannot_make_answered';
     case SUPPLIER_ARCHIVED = 'supplier_archived';
     case SUPPLIER_MATERIAL_PLANNING = 'supplier_material_planning';
     case SUPPLIER_PLANNING_OVERDUE = 'supplier_planning_overdue';
@@ -92,6 +93,7 @@ enum UserNotificationEnum: string
         self::MONEY_REQUEST_CANCELLED,
         self::MONEY_REQUEST_PAYMENT_UNDONE,
         self::SUPPLIER_PRODUCT_AVAILABILITY,
+        self::SUPPLIER_CANNOT_MAKE_ANSWERED,
         self::SUPPLIER_ARCHIVED,
         self::SUPPLIER_MATERIAL_PLANNING,
         self::SUPPLIER_PLANNING_OVERDUE,
@@ -130,6 +132,7 @@ enum UserNotificationEnum: string
             self::MONEY_REQUEST_CANCELLED       => __('An agent withdraws a money request I approve, pay or am copied on'),
             self::MONEY_REQUEST_PAYMENT_UNDONE  => __('The client undoes a payment set from its bank on a money request I asked for or am copied on'),
             self::SUPPLIER_PRODUCT_AVAILABILITY => __('An agent changes the availability of a product my organisation buys'),
+            self::SUPPLIER_CANNOT_MAKE_ANSWERED => __('Purchasing answers my report that a supplier can no longer make a product'),
             self::SUPPLIER_ARCHIVED             => __('A supplier my organisation buys from is archived or unarchived'),
             self::SUPPLIER_MATERIAL_PLANNING    => __('A supplier sends material planning notes or documents for a product my organisation buys'),
             self::SUPPLIER_PLANNING_OVERDUE     => __('A supplier material planning note is still not answered after the days set in the supplier page settings'),
@@ -237,6 +240,7 @@ enum UserNotificationEnum: string
             self::MONEY_REQUEST_CANCELLED       => 'fal fa-times-circle',
             self::MONEY_REQUEST_PAYMENT_UNDONE  => 'fal fa-undo',
             self::SUPPLIER_PRODUCT_AVAILABILITY => 'fal fa-box-check',
+            self::SUPPLIER_CANNOT_MAKE_ANSWERED => 'fal fa-comment-lines',
             self::SUPPLIER_ARCHIVED             => 'fal fa-archive',
             self::SUPPLIER_MATERIAL_PLANNING    => 'fal fa-tree',
             self::SUPPLIER_PLANNING_OVERDUE     => 'fal fa-hourglass-end',

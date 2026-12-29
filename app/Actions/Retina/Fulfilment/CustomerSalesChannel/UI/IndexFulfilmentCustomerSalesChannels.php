@@ -94,7 +94,7 @@ class IndexFulfilmentCustomerSalesChannels extends RetinaAction
                         [
                             'type'  => 'button',
                             'style' => 'create',
-                            'label' => 'Add Sales Channel',
+                            'label' => __('Add Sales Channel'),
                             'route' => [
                                 'name'       => 'retina.fulfilment.dropshipping.customer_sales_channels.create',
                             ]

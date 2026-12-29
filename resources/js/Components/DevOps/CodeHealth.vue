@@ -3,6 +3,7 @@ import { computed } from "vue"
 import { Line } from "vue-chartjs"
 import { Chart as ChartJS, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler } from "chart.js"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler)
 
@@ -36,8 +37,8 @@ const isFlatCoverage = (change: number) => Math.abs(change) < 0.05
 const isFlatSize = (change: number) => Math.abs(change) < 1024
 const signed = (value: number, text: string, isFlat: boolean) => isFlat ? "0" : `${value > 0 ? "+" : "−"}${text}`
 const formatPercentage = (coverage: number | null) => coverage === null ? "-" : `${coverage}%`
-const formatDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: "numeric", month: "short" })
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })
+const formatDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 
 const coverageClass = (coverage: number | null) => coverage === null ? "text-gray-400" : coverage >= 70 ? "text-green-700" : coverage >= 40 ? "text-amber-700" : "text-red-700"
 const coverageBarClass = (coverage: number | null) => coverage === null ? "bg-gray-200" : coverage >= 70 ? "bg-green-500" : coverage >= 40 ? "bg-amber-500" : "bg-red-500"

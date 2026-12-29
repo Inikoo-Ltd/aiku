@@ -10,7 +10,6 @@ namespace App\Mcp\Tools;
 
 use App\Actions\Accounting\BankBalance\UI\ShowCash;
 use App\Enums\Accounting\BankConnection\BankConnectionProviderEnum;
-use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
 use App\Models\Accounting\BankBalance;
 use App\Models\Helpers\Currency;
 use App\Models\SysAdmin\Organisation;
@@ -25,8 +24,8 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /**
- * What the banks hold is read through an assistant only by the people given bank-balances-assistant.{organisation}
- * one by one, on top of accounting view (User::canReadBankBalancesThroughAssistant). No SQL login reads bank_balances,
+ * What the banks hold is read through an assistant only by the people given sensitive-information.{organisation}
+ * one by one, on top of accounting view (User::canSeeSensitiveInformation). No SQL login reads bank_balances,
  * so this tool is offered to SQL users too.
  */
 #[Description('What the connected banks of an organisation hold (Wise, Fio banka, Tatra banka, PayPal): one row per bank account and currency with the amount, the money on hold, the amount converted to the organisation currency and when it was read, plus the total. Without from it gives the last reading of each bank on or before date (today by default), which is the balance to use for a cash flow row. With from it gives one row per day read between from and date, at most 92 days. Balances are saved once a day since each bank was connected to Aiku in November 2026; banks not connected yet are listed in not_connected and their money is not in the figures. Use it for: how much cash do we have, what did each bank hold on a given day, fill in the weekly cash flow. Only for the people a group administrator gave this to, organisation by organisation.')]
@@ -37,7 +36,7 @@ class BankBalancesTool extends Tool
 
     public function shouldRegister(Request $request): bool
     {
-        return (bool) $request->user()?->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT);
+        return (bool) $request->user()?->sensitiveInformationOrganisationIds();
     }
 
     public function handle(Request $request): Response
@@ -58,7 +57,7 @@ class BankBalancesTool extends Tool
 
         if (!$organisation) {
             return Response::error($readable->isEmpty()
-                ? 'Reading bank balances is not enabled for this user. Do not retry; a group administrator gives it organisation by organisation on the user\'s permissions page, and accounting access is needed too.'
+                ? 'Reading bank balances is not enabled for this user. Do not retry; a group administrator gives sensitive information organisation by organisation on the user\'s edit page, and accounting access is needed too.'
                 : "This user may not read the bank balances of '$identifier'. Use one of these codes exactly: ".$readable->pluck('code')->implode(', ').'.');
         }
 
@@ -125,10 +124,10 @@ class BankBalancesTool extends Tool
      */
     private function readableOrganisations(User $user): Collection
     {
-        return Organisation::whereIn('id', $user->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT))
+        return Organisation::whereIn('id', $user->sensitiveInformationOrganisationIds())
             ->orderBy('id')
             ->get()
-            ->filter(fn (Organisation $organisation) => $user->canReadBankBalancesThroughAssistant($organisation))
+            ->filter(fn (Organisation $organisation) => $user->canSeeSensitiveInformation($organisation))
             ->values();
     }
 

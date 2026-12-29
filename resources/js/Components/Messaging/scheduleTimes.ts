@@ -4,6 +4,8 @@
  * Copyright (c) 2026, Raul A Perusquia Flores
  */
 
+import { dateLocale } from "../../Composables/dateLocale.ts"
+
 const pad = (value: number) => String(value).padStart(2, "0")
 
 export const wallClock = (date: Date, timeZone?: string | null): string => {
@@ -30,4 +32,4 @@ export const fromPicker = (date: Date) => `${date.getFullYear()}-${pad(date.getM
 export const toPicker = (local: string) => new Date(local.replace(" ", "T"))
 
 export const wallClockLabel = (local: string) =>
-    toPicker(local).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    toPicker(local).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })

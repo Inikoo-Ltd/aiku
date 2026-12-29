@@ -28,7 +28,7 @@ require_once __DIR__.'/../Support/MobileFulfilmentOutboundHelpers.php';
 require_once __DIR__.'/../Support/InventoryHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

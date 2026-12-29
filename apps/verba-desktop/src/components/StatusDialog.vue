@@ -3,7 +3,7 @@ import { ref } from "vue"
 import { firstProblemOf } from "../api/verba"
 import { phrase, t } from "../i18n"
 import { faSmile, faTimes } from "../icons"
-import { saveMyPresence, verba } from "../state/verba"
+import { isStillAhead, myLiveStatus, saveMyPresence } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -27,28 +27,22 @@ const CLEAR_AFTER = [
     { key: "week", label: phrase("This week") },
 ]
 
-const current = verba.myPresence?.staff_status
+const current = myLiveStatus()
 const emoji = ref(current?.emoji ?? "")
 const text = ref(current?.text ?? "")
-const clearAfter = ref(restoredClearAfter())
+const clearAfter = ref(current?.until ? "keep" : savedDuration())
 const isPickerOpen = ref(false)
 const isPresetListOpen = ref(false)
 const pickerButton = ref<HTMLElement | null>(null)
 const isSaving = ref(false)
 const problem = ref<string | null>(null)
 
-function restoredClearAfter(): string {
-    const saved = current?.clear_after
-    if (saved && saved !== "pick" && CLEAR_AFTER.some((option) => option.key === saved)) {
-        return saved
-    }
-    return current?.until ? "keep" : "today"
+function savedDuration(): string {
+    return CLEAR_AFTER.find((option) => option.key === current?.clear_after)?.key ?? "today"
 }
 
-const openedWith = clearAfter.value
-
 function untilFor(key: string): string | null {
-    if (key === "keep" || (key === openedWith && current?.until)) return current?.until ?? null
+    if (key === "keep") return current?.until && isStillAhead(current.until) ? current.until : untilFor(savedDuration())
     if (key === "never") return null
     const date = new Date()
     if (key === "30") date.setMinutes(date.getMinutes() + 30)

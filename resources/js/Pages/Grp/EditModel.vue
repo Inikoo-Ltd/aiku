@@ -11,6 +11,8 @@ import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import InputText from "primevue/inputtext"
 import { ctrans } from "@/Composables/useTrans"
+import { isDark } from "@/Composables/isDark"
+import { themeInk } from "@/Composables/useNavigationTheme"
 import HighlightMatch from "@/Components/Utils/HighlightMatch.vue"
 import Action from "@/Components/Forms/Fields/Action.vue"
 import FieldForm from "@/Components/Forms/FieldForm.vue"
@@ -721,9 +723,9 @@ const goToFirstSearchResult = () => {
 							]" :style="[
 								key == currentTab
 									? {
-											'border-left': `4px solid ${layout.app?.theme[2]}`,
-											'background-color': `color-mix(in srgb, ${layout?.app?.theme[2]} 20%, white)`,
-											color: `color-mix(in srgb, ${layout?.app?.theme[3]} 50%, black)`,
+											'border-left': `4px solid ${themeInk(layout.app?.theme[2])}`,
+											'background-color': `color-mix(in srgb, ${layout?.app?.theme[2]} 20%, var(--tone-canvas, white))`,
+											color: isDark ? 'var(--tone-ink)' : `color-mix(in srgb, ${layout?.app?.theme[3]} 50%, black)`,
 									  }
 									: { 'border-left': `4px solid transparent` },
 							]">
@@ -872,9 +874,9 @@ const goToFirstSearchResult = () => {
                         :style="isMobileSectionCollapsed(key)
                             ? { 'border-left': '4px solid transparent' }
                             : {
-                                'border-left': `4px solid ${layout.app?.theme[2]}`,
-                                'background-color': `color-mix(in srgb, ${layout?.app?.theme[2]} 20%, white)`,
-                                color: `color-mix(in srgb, ${layout?.app?.theme[3]} 50%, black)`,
+                                'border-left': `4px solid ${themeInk(layout.app?.theme[2])}`,
+                                'background-color': `color-mix(in srgb, ${layout?.app?.theme[2]} 20%, var(--tone-canvas, white))`,
+                                color: isDark ? 'var(--tone-ink)' : `color-mix(in srgb, ${layout?.app?.theme[3]} 50%, black)`,
                             }">
                         <FontAwesomeIcon v-if="sectionData.icon" fixed-width aria-hidden="true" :icon="sectionData.icon"
                             class="flex-shrink-0 -ml-1 mr-2 h-4 w-4 text-gray-400" />

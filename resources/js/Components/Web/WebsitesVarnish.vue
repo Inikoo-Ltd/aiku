@@ -10,6 +10,7 @@ import { router, usePoll } from "@inertiajs/vue3"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import EdgeTrafficChart from "@/Components/Web/EdgeTrafficChart.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type Series = (number | null)[]
 
@@ -43,7 +44,7 @@ const hosts = computed(() => Object.entries(props.data.hosts).map(([slug, series
 
 const isShortRange = computed(() => ["1h", "6h", "24h"].includes(props.data.range))
 watch(isShortRange, (short) => (short ? poll.start() : poll.stop()), { immediate: true })
-const labels = computed(() => props.data.buckets.map((iso) => new Date(iso).toLocaleString(undefined, isShortRange.value
+const labels = computed(() => props.data.buckets.map((iso) => new Date(iso).toLocaleString(dateLocale(), isShortRange.value
     ? { hour: "numeric", minute: "2-digit" }
     : { day: "numeric", month: "short", hour: "numeric" })))
 

@@ -10,6 +10,7 @@ namespace App\Exports\Portfolio;
 
 use App\Models\Helpers\Upload;
 use App\Models\Helpers\UploadRecord;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
@@ -30,7 +31,7 @@ class ExportRecentPortfolioErrorExport implements FromQuery, WithHeadings, Shoul
         $this->upload = $upload;
     }
 
-    public function query()
+    public function query(): Builder
     {
         return UploadRecord::query()
             ->where('upload_id', $this->upload->id)

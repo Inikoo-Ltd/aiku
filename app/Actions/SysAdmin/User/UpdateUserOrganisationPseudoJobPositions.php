@@ -46,10 +46,11 @@ class UpdateUserOrganisationPseudoJobPositions extends OrgAction
                 'job_positions' => __(':name left :organisation, so job positions there give no access and cannot be changed', ['name' => $employee->contact_name, 'organisation' => $organisation->name]),
             ]);
         }
+        if (!$this->asAction) {
+            $this->refuseChangingOwnAccess(request()->user(), $user);
+            $jobPositions = $this->keepWithheldJobPositionsAsTheyWere($jobPositions, $organisation, request()->user(), $employee ?? $user);
+        }
         if ($employee) {
-            if (!$this->asAction && !request()->user()->authTo('sysadmin.edit')) {
-                $jobPositions = $this->keepWithheldJobPositionsAsTheyWere($jobPositions, $organisation, request()->user(), $employee);
-            }
             SyncEmployeeJobPositions::run($employee, $jobPositions);
         } else {
             SyncUserPseudoOrganisationJobPositions::run($user, $organisation, $jobPositions);

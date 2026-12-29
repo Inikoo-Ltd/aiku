@@ -15,6 +15,7 @@ use App\Actions\Helpers\Media\UI\IndexAttachments;
 use App\Actions\Inventory\Warehouse\UI\ShowWarehouse;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Inventory\WithFulfilmentWarehouseAuthorisation;
+use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Fulfilment\Pallet\PalletStateEnum;
 use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
 use App\Enums\UI\Fulfilment\PalletDeliveryTabsEnum;
@@ -126,6 +127,7 @@ class ShowWarehousePalletDelivery extends OrgAction
                 ],
 
                 'can_edit_transactions' => true,
+                'pallet_type_options'   => PalletTypeEnum::options(),
 
                 'interest' => [
                     'pallets_storage' => $palletDelivery->fulfilmentCustomer->pallets_storage,

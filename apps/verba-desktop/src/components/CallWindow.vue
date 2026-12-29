@@ -654,10 +654,14 @@ function sendChat() {
 
 function openPanel(next: "chat" | "people") {
     panel.value = panel.value === next ? null : next
-    if (next === "chat" && calls.active) {
-        calls.active.unreadChat = 0
-    }
 }
+
+const isChatInView = computed(() => panel.value === "chat" && !isMini.value && !active.value?.isMinimised)
+watch(() => isChatInView.value && active.value?.unreadChat, (hasSeenUnread) => {
+    if (hasSeenUnread && active.value) {
+        active.value.unreadChat = 0
+    }
+})
 
 function relativePoint(event: PointerEvent): [number, number] {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()

@@ -38,6 +38,8 @@ class UnlinkRetinaPortfolio extends RetinaAction
             'platform_product_id'           => null,
             'platform_sku'                  => null
         ]);
+
+        UpdateAndUploadRetinaPortfolioToCurrentChannel::recordPriceRefusal($portfolio, null);
     }
 
     public function authorize(ActionRequest $request): bool

@@ -190,7 +190,11 @@ class BlogPosts
      */
     private static function helpIndex(): array
     {
-        return Cache::remember('grp-help-index:'.self::version('docs'), now()->addDay(), fn () => self::everything('docs')
+        return Cache::remember('grp-help-index:'.self::version('docs'), now()->addDay(), fn () => collect(File::glob(self::directory('docs').'/*.md'))
+            ->map(fn (string $path) => self::frontMatter($path, File::get($path))[0])
+            ->reject(fn (array $doc) => $doc['date']->isFuture())
+            ->sortByDesc('date')
+            ->values()
             ->map(fn (array $doc) => Arr::only($doc, ['slug', 'base_slug', 'lang', 'title', 'help_routes']))
             ->all());
     }
@@ -240,7 +244,23 @@ class BlogPosts
 
     private static function parse(string $path): array
     {
-        $raw = File::get($path);
+        [$post, $body] = self::frontMatter($path, File::get($path));
+
+        return [
+            ...$post,
+            'body' => $body,
+            'reading_minutes' => self::readingMinutes($body),
+            'html' => Str::markdown($body),
+        ];
+    }
+
+    /**
+     * What the file says about itself, without turning its text into HTML, which is nearly all of the cost of parse().
+     *
+     * @return array{0: array<string, mixed>, 1: string}
+     */
+    private static function frontMatter(string $path, string $raw): array
+    {
         preg_match('/^---\n(.*?)\n---\n(.*)$/s', $raw, $matches);
         $meta = collect(explode("\n", $matches[1]))
             ->mapWithKeys(function (string $line) {
@@ -252,7 +272,7 @@ class BlogPosts
         $slug = basename($path, '.md');
         $lang = collect(array_keys(self::LANGUAGES))->first(fn (string $code) => str_ends_with($slug, '-'.$code)) ?? 'en';
 
-        return [
+        return [[
             'slug' => $slug,
             'lang' => $lang,
             'base_slug' => $lang === 'en' ? $slug : Str::beforeLast($slug, '-'.$lang),
@@ -268,9 +288,6 @@ class BlogPosts
             'audience' => $meta['audience'] ?? null,
             'series' => $meta['series'] ?? null,
             'series_order' => (int) ($meta['order'] ?? 0),
-            'body' => $matches[2],
-            'reading_minutes' => self::readingMinutes($matches[2]),
-            'html' => Str::markdown($matches[2]),
-        ];
+        ], $matches[2]];
     }
 }

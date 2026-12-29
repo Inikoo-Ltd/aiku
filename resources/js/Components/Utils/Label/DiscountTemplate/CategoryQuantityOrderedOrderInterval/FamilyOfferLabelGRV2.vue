@@ -39,7 +39,7 @@ const amnestyUntil = computed<string>(
     <section
         class="gr-label"
         :class="isActive ? 'gr-label--active' : 'gr-label--inactive'"
-        aria-label="Gold Reward Offer Label"
+        :aria-label="ctrans('Gold Reward Offer Label')"
     >
         <div class="gr-title">
             <span v-for="word in ctrans('Gold Reward').split(' ')" :key="word">{{ word }}</span>

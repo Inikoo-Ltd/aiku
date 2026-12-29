@@ -11,8 +11,13 @@ namespace App\Actions\Procurement\OrgSupplierProducts\UI;
 use App\Actions\SupplyChain\SupplierStockFamily\GetProductionCalendarAdvice;
 use App\Enums\SupplyChain\SupplierProduct\PackagingTermPayerEnum;
 use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierCannotMake;
+use App\Actions\SupplyChain\SupplierSubmission\StoreSupplierPortalSubmission;
+use App\Actions\SupplyChain\SupplierSubmission\UI\ShowSupplierSubmission;
 use App\Enums\SupplyChain\SupplierSubmission\SupplierCannotMakeReasonEnum;
 use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionTypeEnum;
+use App\Models\Helpers\Media;
+use App\Models\SupplyChain\SupplierSubmission;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductAvailabilityStatusEnum;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductUnavailableReasonEnum;
 use App\Models\Goods\TradeUnit;
@@ -152,16 +157,47 @@ class GetOrgSupplierProductAgentPanel
                 'reason_options'  => SupplierProductUnavailableReasonEnum::labels(),
             ],
             'cannot_make'   => [
-                'report'  => ($report = $supplierProduct->openCannotMakeReport) ? [
-                    'summary' => NotifyPurchasingOfSupplierCannotMake::summary($report),
-                    'state'   => SupplierSubmissionStateEnum::labels()[$report->state->value],
-                ] : null,
+                'report'  => ($report = $supplierProduct->openCannotMakeReport) ? $this->cannotMakeReport($report) : null,
+                'answered' => $report ? null : $this->answeredCannotMakeReport($supplierProduct),
+                'max_files' => StoreSupplierPortalSubmission::MAX_FILES,
+                'max_file_mb' => intdiv(StoreSupplierPortalSubmission::MAX_FILE_KB, 1024),
                 'reasons' => SupplierCannotMakeReasonEnum::labels(),
                 'route'   => $canEdit ? $this->route('grp.models.org.org_supplier_product.cannot_make', $orgSupplierProduct, $viewingOrganisation) : null,
                 'withdraw_route' => $canEdit && $report ? $this->route('grp.models.org.org_supplier_product.cannot_make.withdraw', $orgSupplierProduct, $viewingOrganisation) : null,
             ],
             'update_route'  => $canEdit ? $this->route('grp.models.org.org_supplier_product.agent_details.update', $orgSupplierProduct, $viewingOrganisation) : null,
         ];
+    }
+
+    /**
+     * The reply is shown on the agent's own reports only: the supplier reads the reply to its report on its page.
+     *
+     * @return array{summary: string, state: string, reply: string|null, files: array<int, string>}
+     */
+    private function cannotMakeReport(SupplierSubmission $report): array
+    {
+        $isOfAgent = $report->isCannotMakeReportOfAgent();
+
+        return [
+            'summary' => NotifyPurchasingOfSupplierCannotMake::summary($report),
+            'state'   => SupplierSubmissionStateEnum::cannotMakeLabels()[$report->state->value],
+            'reply'   => $isOfAgent ? $report->feedback : null,
+            'files'   => $isOfAgent ? $report->attachments->map(fn (Media $media) => ShowSupplierSubmission::fileName($media))->values()->all() : [],
+        ];
+    }
+
+    /**
+     * The agent's last report when procurement found it not right, kept until the agent reports the product again.
+     *
+     * @return array{summary: string, state: string, reply: string|null, files: array<int, string>}|null
+     */
+    private function answeredCannotMakeReport(SupplierProduct $supplierProduct): ?array
+    {
+        $last = SupplierSubmission::where('supplier_product_id', $supplierProduct->id)->where('type', SupplierSubmissionTypeEnum::CANNOT_MAKE)->latest('id')->first();
+
+        return $last?->isCannotMakeReportOfAgent() && $last->state === SupplierSubmissionStateEnum::NOT_PROCEEDING && !isset($last->data['withdrawn_at'])
+            ? $this->cannotMakeReport($last)
+            : null;
     }
 
     /**

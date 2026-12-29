@@ -149,7 +149,7 @@ const onSubmitAddItem = async (idProduct: number[]) => {
         onBefore: () => isLoadingSubmit.value = true,
         onError: (error) => {
             notify({
-                title: "Something went wrong.",
+                title: ctrans("Something went wrong."),
                 text: error.products || undefined,
                 type: "error"
             })

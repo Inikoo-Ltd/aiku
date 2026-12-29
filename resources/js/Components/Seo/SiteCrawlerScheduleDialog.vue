@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import ToggleSwitch from "primevue/toggleswitch"
@@ -76,7 +76,7 @@ watch(visible, (isVisible) => {
 
 const frequencyOptions = computed(() => Object.entries(props.settings.frequencies).map(([value, label]) => ({ value: value as "daily" | "weekly" | "monthly", label })))
 
-const weekdayOptions = [
+const weekdayOptions = computed(() => [
     { value: 0, label: ctrans("Sunday") },
     { value: 1, label: ctrans("Monday") },
     { value: 2, label: ctrans("Tuesday") },
@@ -84,7 +84,7 @@ const weekdayOptions = [
     { value: 4, label: ctrans("Thursday") },
     { value: 5, label: ctrans("Friday") },
     { value: 6, label: ctrans("Saturday") },
-]
+])
 
 const hourOptions = Array.from({ length: 24 }, (_, value) => ({ value, label: `${String(value).padStart(2, "0")}:00 UTC` }))
 

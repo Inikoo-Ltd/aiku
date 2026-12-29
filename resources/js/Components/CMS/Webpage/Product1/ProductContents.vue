@@ -70,13 +70,13 @@ const onAddContent = async (data: {
             data,
             { cancelToken: source.token }
         )
-        notify({ title: 'Success', text: 'Content added successfully.', type: 'success' })
+        notify({ title: ctrans('Success'), text: ctrans('Content added successfully.'), type: 'success' })
         localContents.value.push(response.data.data)
     } catch (error: any) {
         if (!axios.isCancel(error)) {
             notify({
-                title: 'Something went wrong',
-                text: error?.response?.data?.message ?? 'An error occurred while saving.',
+                title: ctrans('Something went wrong'),
+                text: error?.response?.data?.message ?? ctrans('An error occurred while saving.'),
                 type: 'error',
             })
         }
@@ -91,10 +91,10 @@ const onUpdateContent = (id: number, payload: any) => {
     router.patch(route('grp.models.model_has_content.update', { modelHasContent: id }), payload, {
         preserveScroll: true,
         onSuccess: () => {
-            notify({ title: 'Updated', text: 'Content updated successfully.', type: 'success' })
+            notify({ title: ctrans('Updated'), text: ctrans('Content updated successfully.'), type: 'success' })
         },
         onError: () => {
-            notify({ title: 'Error', text: 'Failed to update content.', type: 'error' })
+            notify({ title: ctrans('Error'), text: ctrans('Failed to update content.'), type: 'error' })
         },
     })
 }
@@ -130,14 +130,14 @@ const onDeleteContent = async (id: number) => {
 
     try {
         await axios.delete(route('grp.models.model_has_content.delete', { modelHasContent: id }))
-        notify({ title: 'Deleted', text: 'Content has been deleted.', type: 'success' })
+        notify({ title: ctrans('Deleted'), text: ctrans('Content has been deleted.'), type: 'success' })
 
         const index = localContents.value.findIndex((item) => item.id === id)
         if (index !== -1) localContents.value.splice(index, 1)
     } catch (error: any) {
         notify({
-            title: 'Error',
-            text: error?.response?.data?.message ?? 'Failed to delete content.',
+            title: ctrans('Error'),
+            text: error?.response?.data?.message ?? ctrans('Failed to delete content.'),
             type: 'error',
         })
     } finally {
@@ -147,8 +147,8 @@ const onDeleteContent = async (id: number) => {
 
 const confirmDelete = (id: number) => {
     confirm.require({
-        message: 'Are you sure you want to delete this content?',
-        header: 'Confirm Delete',
+        message: ctrans('Are you sure you want to delete this content?'),
+        header: ctrans('Confirm Delete'),
         icon: 'pi pi-exclamation-triangle',
         acceptClass: 'p-button-danger',
         accept: () => onDeleteContent(id),
@@ -182,11 +182,11 @@ const openDisclosureId = ref<number | null>(null)
 
         <!-- FAQ Section -->
         <div v-if="setting?.faqs" class="mb-6 relative">
-            <div class="text-sm text-gray-500 mb-1 font-semibold" :style="getStyles(styleData?.title)">Frequently Asked Questions (FAQs)</div>
+            <div class="text-sm text-gray-500 mb-1 font-semibold" :style="getStyles(styleData?.title)">{{ ctrans("Frequently Asked Questions (FAQs)") }}</div>
 
             <div v-if="faqContents.length === 0 && !loadingAdd && templateEdit == 'webpage'"
                 class="text-center text-gray-500 text-sm py-6 italic border border-dashed border-gray-300 rounded">
-                <div class="py-2" >No FAQs yet. Click the add button to include some questions.</div>
+                <div class="py-2" >{{ ctrans("No FAQs yet. Click the add button to include some questions.") }}</div>
             </div>
 
             <div v-else class="space-y-2">
@@ -200,7 +200,7 @@ const openDisclosureId = ref<number | null>(null)
                             <div class="flex items-center gap-4">
                                 <button @click.stop="confirmDelete(content.id)"
                                     class="text-red-500 hover:text-red-700 transition-opacity text-xs"
-                                    title="Delete Content">
+                                    :title="ctrans('Delete Content')">
                                     <FontAwesomeIcon :icon="faTrash" fixed-width />
                                 </button>
                                 <FontAwesomeIcon :icon="faChevronDown"
@@ -221,9 +221,9 @@ const openDisclosureId = ref<number | null>(null)
             <div v-if="templateEdit == 'webpage'" class="relative group/faq w-full">
                 <button @click="addFAQ"
                     class="absolute w-full top-0 right-0 opacity-0 group-hover/faq:opacity-100 transition-opacity duration-300 text-sm flex items-center justify-center gap-2 text-indigo-600 hover:text-indigo-800 border border-indigo-600 hover:border-indigo-800 rounded px-3 py-2 bg-white z-10"
-                    title="Add FAQ">
+                    :title="ctrans('Add FAQ')">
                     <FontAwesomeIcon :icon="faPlus" fixed-width />
-                    <span>Add FAQ</span>
+                    <span>{{ ctrans("Add FAQ") }}</span>
                 </button>
 
                 <div class="">

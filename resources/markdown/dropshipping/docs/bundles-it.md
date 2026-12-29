@@ -42,7 +42,7 @@ Se chiudi la finestra prima della fine, ti viene chiesto <b>Discard bundle?</b>.
 1. Accedi e naviga sul nostro sito.
 2. Su una scheda prodotto, premi il pulsante rotondo del bundle (<b>Create bundle</b>). Sulla pagina di un prodotto, premi <b>Add to bundle</b>. Si apre un pannello laterale <b>Create Your Bundle</b>.
 3. Scegli il <b>Sales Channel</b> per cui è destinato il bundle.
-4. Continua a navigare e aggiungi altri prodotti. Cambia le quantità o rimuovi un prodotto con il pulsante del cestino.
+4. Continua a navigare e aggiungi altri prodotti. Cambia le quantità o rimuovi un prodotto con il pulsante del cestino. Sul telefono il pannello occupa tutto lo schermo: premi <b>Add more</b> per tornare ai prodotti e il pulsante rotondo del bundle per riaprire il pannello.
 5. Inserisci il <b>Bundle Title</b>, premi <b>Next</b>, poi aggiungi la descrizione e le immagini come sopra.
 
 Il pulsante del bundle compare solo sui prodotti disponibili. Mentre un bundle è aperto, il sito ti impedisce di lasciare la pagina finché non lo completi o non lo scarti.

@@ -19,7 +19,7 @@ import { faSave as fadSave } from "@fad"
 import { faSave as falSave, faInfoCircle } from "@fal"
 import { notify } from "@kyvg/vue3-notification"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { routeType } from "@/types/route"
 
@@ -222,8 +222,8 @@ onUnmounted(() => {
 
         <template #footer>
             <div class="flex justify-end gap-2">
-                <Button label="Cancel" type="tertiary" @click="showValidationDialog = false" />
-                <Button label="Confirm" type="negative" @click="onSave" />
+                <Button :label="ctrans('Cancel')" type="tertiary" @click="showValidationDialog = false" />
+                <Button :label="ctrans('Confirm')" type="negative" @click="onSave" />
             </div>
         </template>
     </Dialog>

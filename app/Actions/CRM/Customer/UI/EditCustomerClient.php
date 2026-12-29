@@ -8,6 +8,7 @@
 
 namespace App\Actions\CRM\Customer\UI;
 
+use App\Actions\Dropshipping\WithDropshippingAuthorisation;
 use App\Actions\OrgAction;
 use App\Http\Resources\Helpers\AddressFormFieldsResource;
 use App\Models\Catalogue\Shop;
@@ -23,6 +24,8 @@ use Lorisleiva\Actions\ActionRequest;
 
 class EditCustomerClient extends OrgAction
 {
+    use WithDropshippingAuthorisation;
+
     private Customer|FulfilmentCustomer|CustomerSalesChannel $parent;
 
     public function handle(CustomerClient $customerClient, ActionRequest $request): Response
@@ -109,9 +112,7 @@ class EditCustomerClient extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        $shop = $request->route()->parameter('shop');
-
-        return $request->user()->authTo("crm.$shop->id.edit");
+        return $request->user()->authTo($this->getCustomerClientPermissions('edit'));
     }
 
     /** @noinspection PhpUnusedParameterInspection */
@@ -126,6 +127,8 @@ class EditCustomerClient extends OrgAction
     /** @noinspection PhpUnusedParameterInspection */
     public function inFulfilment(Organisation $organisation, Fulfilment $fulfilment, FulfilmentCustomer $fulfilmentCustomer, CustomerSalesChannel $customerSalesChannel, CustomerClient $customerClient, ActionRequest $request): Response
     {
+        abort_unless($fulfilmentCustomer->fulfilment_id === $fulfilment->id && $customerClient->customer_id === $fulfilmentCustomer->customer_id && $customerClient->customer_sales_channel_id === $customerSalesChannel->id, 404);
+
         $this->parent = $customerSalesChannel;
         $this->initialisationFromFulfilment($fulfilment, $request);
 

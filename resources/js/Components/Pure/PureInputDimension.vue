@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, watch } from "vue"
 import NumberInput from "@/Components/Pure/InputNumber.vue"
 import Dropdown from "primevue/dropdown"
@@ -95,18 +96,18 @@ watch(
 )
 
 const typeOptions = [
-  { label: "Rectangular (L×W×H)", value: "rectangular" },
-  { label: "Sheet (L×W)", value: "sheet" },
-  { label: "Cylinder (H×D)", value: "cylinder" },
-  { label: "Sphere (D)", value: "sphere" },
-  { label: "String (L)", value: "string" }
+  { label: ctrans("Rectangular (L×W×H)"), value: "rectangular" },
+  { label: ctrans("Sheet (L×W)"), value: "sheet" },
+  { label: ctrans("Cylinder (H×D)"), value: "cylinder" },
+  { label: ctrans("Sphere (D)"), value: "sphere" },
+  { label: ctrans("String (L)"), value: "string" }
 ]
 
 const unitOptions = [
-  { label: "Millimeter (mm)", value: "mm" },
-  { label: "Centimeter (cm)", value: "cm" },
-  { label: "Meter (m)", value: "m" },
-  { label: "Inch (inch)", value: "inch" }
+  { label: ctrans("Millimeter (mm)"), value: "mm" },
+  { label: ctrans("Centimeter (cm)"), value: "cm" },
+  { label: ctrans("Meter (m)"), value: "m" },
+  { label: ctrans("Inch (inch)"), value: "inch" }
 ]
 </script>
 
@@ -117,7 +118,7 @@ const unitOptions = [
       :options="typeOptions"
       optionLabel="label"
       optionValue="value"
-      placeholder="Select Type"
+      :placeholder="ctrans('Select Type')"
     />
 
     <div class="flex flex-wrap items-center gap-3">
@@ -160,7 +161,7 @@ const unitOptions = [
         :options="unitOptions"
         optionLabel="label"
         optionValue="value"
-        placeholder="Units"
+        :placeholder="ctrans('Units')"
       />
     </div>
   </div>

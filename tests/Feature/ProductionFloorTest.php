@@ -574,8 +574,8 @@ test('making more than the job asked for needs a manager badge or pin and grows 
 
     $employeeWithPin = function (string $positionCode, string $pin) {
         $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(10000, 99999);
-        $modelData['alias']           = 'Alias '.rand(10000, 99999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -634,8 +634,8 @@ test('closing a step at ten times its target rate needs a manager badge or pin',
     \Illuminate\Support\Facades\RateLimiter::clear('overproduction-manager-code:'.$user->id);
 
     $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(10000, 99999);
-    $modelData['alias']           = 'Alias '.rand(10000, 99999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -682,8 +682,8 @@ test('closing a step at ten times its target rate needs a manager badge or pin',
     expect($item->refresh()->quantity)->toBe(10)
         ->and($jobOrder->refresh()->data['overproductions'] ?? [])->toBe([]);
 
-    $modelData['worker_number'] = 'W'.rand(10000, 99999);
-    $modelData['alias']         = 'Alias '.rand(10000, 99999);
+    $modelData['worker_number'] = 'W'.uniqid();
+    $modelData['alias']         = 'Alias '.uniqid();
     $modelData['username']      = 'hourly'.rand(10000, 99999);
     $hourly                     = StoreEmployee::make()->action($this->organisation, $modelData);
     $hourly->update(['artisan_pay_type' => \App\Enums\Production\Artisan\ArtisanPayTypeEnum::HOURLY]);
@@ -757,8 +757,8 @@ test('a quantity only step records who made it and when with no hours and no rat
     $user = $this->guest->getUser();
 
     $modelData                  = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number'] = 'W'.rand(10000, 99999);
-    $modelData['alias']         = 'Alias '.rand(10000, 99999);
+    $modelData['worker_number'] = 'W'.uniqid();
+    $modelData['alias']         = 'Alias '.uniqid();
     $hourly                     = StoreEmployee::make()->action($this->organisation, $modelData);
     $hourly->update(['artisan_pay_type' => \App\Enums\Production\Artisan\ArtisanPayTypeEnum::HOURLY]);
 
@@ -1406,8 +1406,8 @@ test('closing with nothing made keeps the job when continued later and refuses t
 test('floor shows job orders addressed to the worker first and the dashboard lists artisans with nothing queued', function () {
     $employees = collect(range(1, 2))->map(function () {
         $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1465,8 +1465,8 @@ test('floor shows job orders addressed to the worker first and the dashboard lis
 test('a job order line is split between artisans who each work, and are paid for, their own part', function () {
     [$artisanA, $artisanB, $artisanC] = collect(range(1, 3))->map(function () {
         $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1689,8 +1689,8 @@ test('a step of a carried job cannot go past what the step before it made there,
     \Illuminate\Support\Facades\RateLimiter::clear('overproduction-manager-code:'.$user->id);
 
     $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(10000, 99999);
-    $modelData['alias']           = 'Alias '.rand(10000, 99999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1769,8 +1769,8 @@ test('a carried job takes the mix its order already made, and extra made on one 
 
     $employee = function (string $positionCode) {
         $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(10000, 99999);
-        $modelData['alias']           = 'Alias '.rand(10000, 99999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -2800,4 +2800,119 @@ test('HELP-5028 a started development step stays with who has it at its product 
         ['id' => $made->id, 'employee_id' => $aaa->id, 'quantity' => 300],
         ['id' => $madePart->id, 'employee_id' => $bbb->id, 'quantity' => 300],
     ]))->toThrow(ValidationException::class);
+});
+
+test('the floor reads the orders of all bottles to fill at once and shows the same as one by one', function () {
+    [, , $shop] = createShop();
+    createWarehouse();
+    [, $product] = createProduct($shop);
+    $customer    = createCustomer($shop);
+    $orgStock    = $product->orgStocks()->first();
+
+    $filling  = stepTestManufactureTask($this->production, 'FL'.uniqid(), 'Filling to order');
+    $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'FF'.uniqid(), 'name' => 'Fill 10ml']);
+    $artefact->manufactureTasks()->sync([$filling->id => ['position' => 1, 'units_per_artefact' => 1]]);
+
+    $fillLine = function (int $daysWaiting) use ($customer, $product, $orgStock) {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+            'reference'        => 'FLOOR-'.uniqid(),
+            'date'             => date('Y-m-d'),
+            'customer_id'      => $customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ]);
+        $transaction = \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->historicAsset, array_merge(\App\Models\Ordering\Transaction::factory()->definition(), ['quantity_ordered' => 3]));
+        $order->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED, 'submitted_at' => now()->subDays($daysWaiting)]);
+
+        return \App\Models\Procurement\PartnerShoppingListItem::create([
+            'group_id'        => $orgStock->group_id,
+            'organisation_id' => $orgStock->organisation_id,
+            'stock_id'        => $orgStock->stock_id,
+            'org_stock_id'    => $orgStock->id,
+            'quantity'        => 3,
+            'transaction_id'  => $transaction->id,
+        ]);
+    };
+    $jobFor = function (?array $fill) use ($artefact) {
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 3]);
+        if ($fill) {
+            $item->update(['data' => array_merge($item->data ?? [], ['fill' => $fill])]);
+        }
+        ConfirmJobOrder::make()->action($jobOrder);
+
+        return $item->refresh();
+    };
+    $fillOf = fn (mixed $lineId, string $order = 'KEPT-REF') => ['to_produce_id' => $lineId, 'oil' => 'OIL-1', 'oil_name' => 'Lavender', 'order' => $order];
+
+    $isOrderQuery = fn (string $sql) => (bool) preg_match('/from "(partner_shopping_list_items|transactions|orders|shops|customers)" where "/', $sql);
+    $floor        = function () use ($isOrderQuery) {
+        \Illuminate\Support\Facades\DB::flushQueryLog();
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $props = get(route('grp.org.productions.show.floor', [$this->organisation->slug, $this->production->slug]))->viewData('page')['props'];
+        $reads = collect(\Illuminate\Support\Facades\DB::getQueryLog())->pluck('query')->filter($isOrderQuery)->count();
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+
+        return [$props, $reads];
+    };
+    $cardOf = fn (array $props, JobOrderItem $item) => collect($props['tasks'])->firstWhere('id', $item->tasks()->first()->id);
+
+    $normal                  = $jobFor(null);
+    $floor();
+    [, $readsWithoutFills]   = $floor();
+    $firstLine               = $fillLine(4);
+    $first                   = $jobFor($fillOf($firstLine->id));
+    [, $readsWithOneFill]    = $floor();
+    $second                  = $jobFor($fillOf($fillLine(2)->id));
+    $sameLine                = $jobFor($fillOf($firstLine->id));
+    [, $readsWithThreeFills] = $floor();
+
+    $deletedLine = $fillLine(3);
+    $deletedLine->delete();
+    $deletedTransaction = $fillLine(3);
+    $deletedTransaction->transaction->delete();
+    $deletedOrder = $fillLine(3);
+    $deletedOrder->transaction->order->delete();
+    $withoutOrder = [
+        $jobFor($fillOf($deletedLine->id)),
+        $jobFor($fillOf($deletedTransaction->id)),
+        $jobFor($fillOf($deletedOrder->id)),
+        $jobFor($fillOf((int) \App\Models\Procurement\PartnerShoppingListItem::withTrashed()->max('id') + 1000)),
+        $jobFor($fillOf(null)),
+    ];
+
+    [$props, $reads] = $floor();
+    $labelOf         = function (JobOrderItem $item) {
+        $row = \Illuminate\Support\Facades\DB::table('partner_shopping_list_items')
+            ->join('transactions', 'transactions.id', '=', 'partner_shopping_list_items.transaction_id')
+            ->join('orders', 'orders.id', '=', 'transactions.order_id')
+            ->join('shops', 'shops.id', '=', 'orders.shop_id')
+            ->join('customers', 'customers.id', '=', 'orders.customer_id')
+            ->where('partner_shopping_list_items.id', $item->data['fill']['to_produce_id'])
+            ->first(['orders.reference', 'shops.name as shop', 'customers.name as customer']);
+
+        return "Fill 10ml – OIL-1 Lavender, $row->reference $row->shop · $row->customer";
+    };
+
+    expect($readsWithOneFill - $readsWithoutFills)->toBe(5)
+        ->and($readsWithThreeFills)->toBe($readsWithOneFill)
+        ->and($reads)->toBe($readsWithOneFill)
+        ->and($cardOf($props, $normal)['artefact_name'])->toBe('Fill 10ml')
+        ->and($cardOf($props, $normal)['order_waiting_days'])->toBeNull();
+    foreach ([[$first, 4], [$second, 2], [$sameLine, 4]] as [$item, $days]) {
+        expect($cardOf($props, $item)['artefact_name'])->toBe($labelOf($item))->toBe($item->displayName())
+            ->and($cardOf($props, $item)['order_waiting_days'])->toBe($days);
+    }
+    foreach ($withoutOrder as $item) {
+        expect($cardOf($props, $item)['artefact_name'])->toBe('Fill 10ml – OIL-1 Lavender, order KEPT-REF')->toBe($item->displayName())
+            ->and($cardOf($props, $item)['order_waiting_days'])->toBeNull();
+    }
+
+    foreach ([$first, $second, $withoutOrder[0]] as $item) {
+        CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $item->tasks()->first()), ['quantity_made' => 1]);
+    }
+    [$props] = $floor();
+    foreach ([$first, $second, $withoutOrder[0]] as $item) {
+        expect(collect($props['finished_today'])->firstWhere('job_order_reference', $item->jobOrder->reference)['artefact_name'])->toBe($item->displayName());
+    }
 });

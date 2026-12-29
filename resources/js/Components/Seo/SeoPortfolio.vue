@@ -13,7 +13,7 @@ import Column from "primevue/column"
 import DataTable from "primevue/datatable"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
@@ -84,22 +84,22 @@ const props = defineProps<{
     addSite?: AddSite | null
 }>()
 
-const ownershipOptions = [
+const ownershipOptions = computed(() => [
     { value: "all", label: ctrans("All sites") },
     { value: "internal", label: ctrans("Internal") },
     { value: "external", label: ctrans("External") },
-]
-const statusOptions = [
+])
+const statusOptions = computed(() => [
     { value: "all", label: ctrans("Any status") },
     { value: "active", label: ctrans("Active") },
     { value: "inactive", label: ctrans("Inactive") },
     { value: "research", label: ctrans("Research") },
-]
-const planOptions = [
+])
+const planOptions = computed(() => [
     { value: "all", label: ctrans("Any plan") },
     { value: "paid", label: ctrans("Paid") },
     { value: "free", label: ctrans("Free") },
-]
+])
 
 const search = ref("")
 const ownership = ref("all")

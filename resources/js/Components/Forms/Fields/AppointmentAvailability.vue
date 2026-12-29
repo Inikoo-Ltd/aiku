@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus, faTrashAlt, faCalendarPlus } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type HoursRange = { from: string, to: string }
 type AvailabilityDate = { date: string, hours: HoursRange[] }
@@ -101,7 +102,7 @@ const removeDate = (index: number) => {
     availability.value.dates.splice(index, 1)
 }
 
-const dateLabel = (isoDate: string): string => (isoToDate(isoDate) as Date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+const dateLabel = (isoDate: string): string => (isoToDate(isoDate) as Date).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const selectPt = { label: { class: "!py-1 !text-sm" } }

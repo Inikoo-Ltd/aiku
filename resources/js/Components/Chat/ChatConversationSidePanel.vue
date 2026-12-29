@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import AuraAvatar from "@/Components/Chat/Agent/AuraAvatar.vue"
 import { faAddressCard as farAddressCard, faComments as farComments, faTicket as farTicket, faChartBar as farChartBar, faStream as farStream, faHistory as farHistory } from "@far"
 import { ref, computed, inject, onMounted, watch } from 'vue'
@@ -80,6 +81,7 @@ interface CustomerStats {
 }
 
 import DiscontinueSuggestion from "@/Components/Procurement/DiscontinueSuggestion.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 const props = defineProps<{
     session: PanelSession
     initialTab?: SidePanelTab
@@ -181,6 +183,7 @@ const updatePriority = async (value: string) => {
 const layout: any = inject('layout', {})
 const baseUrl = layout?.appUrl ?? ''
 const themePrimary = computed<string>(() => layout?.app?.theme?.[0] ?? '#16a34a')
+const themePrimaryInk = computed<string>(() => themeInk(themePrimary.value))
 
 const activeTab = ref<SidePanelTab>(props.initialTab ?? 'profile')
 const isCopied = ref(false)
@@ -623,7 +626,7 @@ const loadTimeline = async () => {
         timelineData.value = res.data
         timelineLoaded.value = true
     } catch (e: any) {
-        timelineError.value = e.response?.data?.message ?? e.message ?? 'Failed to load timeline'
+        timelineError.value = e.response?.data?.message ?? e.message ?? ctrans('Failed to load timeline')
     } finally {
         isLoadingTimeline.value = false
     }
@@ -913,7 +916,7 @@ const answerSuggestion = async (confirmed: boolean) => {
 
 const formatStatDate = (date: string | null): string => {
     if (!date) return '-'
-    return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    return new Date(date).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 const formatCurrency = (amount: number | null | undefined, symbol: string): string => {
@@ -940,13 +943,13 @@ const copyChatId = async () => {
                     v-tooltip="activeTab === tab.key ? undefined : tab.label" :aria-label="tab.label"
                     class="flex flex-1 items-center justify-center gap-1 px-1 py-2.5 font-medium transition-colors whitespace-nowrap"
                     :class="activeTab === tab.key ? 'border-b-2' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'"
-                    :style="activeTab === tab.key ? { color: themePrimary, borderBottomColor: themePrimary } : {}"
+                    :style="activeTab === tab.key ? { color: themePrimaryInk, borderBottomColor: themePrimaryInk } : {}"
                     @click="activeTab = tab.key">
                     <FontAwesomeIcon :icon="tab.icon" class="text-[12px]" fixed-width aria-hidden="true" />
                     <span v-if="activeTab === tab.key">{{ tab.label }}</span>
                 </button>
             </template>
-            <button class="px-3 text-gray-400 hover:text-gray-600" @click="emit('close')" aria-label="Close">
+            <button class="px-3 text-gray-400 hover:text-gray-600" @click="emit('close')" :aria-label="ctrans('Close')">
                 <FontAwesomeIcon :icon="['fal', 'fa-times']" class="text-sm" fixed-width />
             </button>
         </div>
@@ -963,7 +966,7 @@ const copyChatId = async () => {
                             <a v-if="!session.is_guest && customerProfile.profile_url"
                                 :href="customerProfile.profile_url" target="_blank" rel="noopener"
                                 class="inline-flex items-center gap-1 hover:underline"
-                                :style="{ color: themePrimary }">
+                                :style="{ color: themePrimaryInk }">
                                 {{ session.contact_name || '-' }}
                                 <FontAwesomeIcon :icon="['fal', 'fa-external-link-alt']" class="text-[10px]" fixed-width />
                             </a>
@@ -984,13 +987,13 @@ const copyChatId = async () => {
                     <div v-if="!session.is_guest && customerProfile.email" class="grid grid-cols-3 gap-2 items-start">
                         <div class="text-gray-500 text-xs">{{ ctrans("Email") }}</div>
                         <div class="col-span-2 text-xs font-medium text-gray-800 break-all">
-                            <a :href="`mailto:${customerProfile.email}`" class="hover:underline" :style="{ color: themePrimary }">{{ customerProfile.email }}</a>
+                            <a :href="`mailto:${customerProfile.email}`" class="hover:underline" :style="{ color: themePrimaryInk }">{{ customerProfile.email }}</a>
                         </div>
                     </div>
                     <div v-if="session.is_guest && session.guest_email" class="grid grid-cols-3 gap-2 items-start">
                         <div class="text-gray-500 text-xs">{{ ctrans("Email") }}</div>
                         <div class="col-span-2 text-xs font-medium text-gray-800 break-all">
-                            <a :href="`mailto:${session.guest_email}`" class="hover:underline" :style="{ color: themePrimary }">{{ session.guest_email }}</a>
+                            <a :href="`mailto:${session.guest_email}`" class="hover:underline" :style="{ color: themePrimaryInk }">{{ session.guest_email }}</a>
                         </div>
                     </div>
                     <div v-if="customerProfile.company_name" class="grid grid-cols-3 gap-2 items-start">
@@ -1006,7 +1009,7 @@ const copyChatId = async () => {
                         <div class="col-span-2">
                             <button type="button" :disabled="!!whatsappCall || isWhatsappCallBusy"
                                 class="inline-flex items-center gap-1 text-[11px] font-medium rounded border px-1.5 py-0.5 transition-colors disabled:opacity-60 hover:bg-gray-50"
-                                :style="{ color: themePrimary, borderColor: themePrimary }"
+                                :style="{ color: themePrimaryInk, borderColor: themePrimaryInk }"
                                 @click="startWhatsappCall">
                                 <FontAwesomeIcon :icon="['fal', 'fa-phone']" class="text-[9px]" fixed-width />
                                 {{ ctrans("WhatsApp call") }}
@@ -1031,7 +1034,7 @@ const copyChatId = async () => {
                             <div class="flex items-center gap-2 pt-0.5">
                                 <button type="button" :disabled="isSyncing"
                                     class="font-medium rounded border px-1.5 py-0.5 bg-white hover:bg-gray-50 disabled:opacity-60"
-                                    :style="{ color: themePrimary, borderColor: themePrimary }"
+                                    :style="{ color: themePrimaryInk, borderColor: themePrimaryInk }"
                                     @click="answerSuggestion(true)">
                                     {{ ctrans("Confirm") }}
                                 </button>
@@ -1049,7 +1052,7 @@ const copyChatId = async () => {
                         <div class="col-span-2">
                             <button type="button" :disabled="isSyncing"
                                 class="inline-flex items-center gap-1 text-[11px] font-medium rounded border px-1.5 py-0.5 transition-colors disabled:opacity-60 hover:bg-gray-50"
-                                :style="{ color: themePrimary, borderColor: themePrimary }"
+                                :style="{ color: themePrimaryInk, borderColor: themePrimaryInk }"
                                 @click="syncGuest">
                                 <FontAwesomeIcon :icon="['fal', 'fa-link']" class="text-[9px]" fixed-width />
                                 {{ isSyncing ? ctrans('Finding…') : ctrans('Find account') }}
@@ -1058,7 +1061,7 @@ const copyChatId = async () => {
                             <div v-if="showCustomerPicker" class="mt-1.5 rounded border border-gray-200 p-1.5 space-y-1.5">
                                 <input type="text"
                                     class="w-full text-xs rounded border border-gray-200 px-1.5 py-1 focus:outline-none"
-                                    :style="{ borderColor: themePrimary }"
+                                    :style="{ borderColor: themePrimaryInk }"
                                     :placeholder="ctrans('Customer name, reference or email')"
                                     :value="customerQuery"
                                     @input="searchCustomerCandidates(($event.target as HTMLInputElement).value)" />
@@ -1098,14 +1101,14 @@ const copyChatId = async () => {
                         <p v-if="mergeError" class="text-[10px] text-red-600">{{ mergeError }}</p>
                     </div>
                     <div v-if="session.shop_name" class="grid grid-cols-3 gap-2 items-start">
-                        <div class="text-gray-500 text-xs">Shop</div>
+                        <div class="text-gray-500 text-xs">{{ ctrans("Shop") }}</div>
                         <div class="col-span-2 text-xs font-medium text-gray-800">{{ session.shop_name }}</div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 items-center">
-                        <div class="text-gray-500 text-xs">Chat ID</div>
+                        <div class="text-gray-500 text-xs">{{ ctrans("Chat ID") }}</div>
                         <div class="col-span-2 flex items-center gap-1">
                             <code class="text-[11px] font-mono text-gray-700 bg-gray-100 rounded px-1.5 py-0.5 truncate">{{ session.ulid }}</code>
-                            <button class="shrink-0 text-gray-400 hover:text-gray-600" @click="copyChatId" aria-label="Copy chat ID">
+                            <button class="shrink-0 text-gray-400 hover:text-gray-600" @click="copyChatId" :aria-label="ctrans('Copy chat ID')">
                                 <FontAwesomeIcon :icon="isCopied ? ['fal', 'fa-check'] : ['fal', 'fa-copy']" class="text-xs" fixed-width />
                             </button>
                         </div>
@@ -1193,21 +1196,21 @@ const copyChatId = async () => {
                     <div v-for="order in customerProfile.last_orders" v-else :key="order.reference"
                         class="flex items-center gap-2 text-xs">
                         <a v-if="order.url" :href="order.url" target="_blank" rel="noopener"
-                            class="font-medium hover:underline" :style="{ color: themePrimary }">{{ order.reference }}</a>
+                            class="font-medium hover:underline" :style="{ color: themePrimaryInk }">{{ order.reference }}</a>
                         <span v-else class="font-medium text-gray-800">{{ order.reference }}</span>
                         <span class="text-gray-500">{{ order.state }}</span>
                         <button v-if="order.add_items" type="button" class="font-medium hover:underline"
-                            :style="{ color: themePrimary }" @click="orderTakingItems = order">
+                            :style="{ color: themePrimaryInk }" @click="orderTakingItems = order">
                             + {{ ctrans("Add items") }}
                         </button>
                         <button v-else-if="order.follow_up" type="button" class="font-medium hover:underline disabled:opacity-50"
-                            :style="{ color: themePrimary }" :disabled="orderBeingFollowedUp === order.reference"
+                            :style="{ color: themePrimaryInk }" :disabled="orderBeingFollowedUp === order.reference"
                             v-tooltip="ctrans('Already picked: the extra items go on a new order the warehouse sends in the same parcel')"
                             @click="createFollowUpOrder(order)">
                             + {{ ctrans("Follow-up order") }}
                         </button>
                         <button v-if="order.payment_link" type="button" class="font-medium hover:underline disabled:opacity-50"
-                            :style="{ color: themePrimary }" :disabled="orderGettingPaymentLink === order.reference"
+                            :style="{ color: themePrimaryInk }" :disabled="orderGettingPaymentLink === order.reference"
                             v-tooltip="ctrans('Create a card payment link for what this order still owes and copy it')"
                             @click="createPaymentLink(order)">
                             {{ ctrans("Payment link") }}
@@ -1233,7 +1236,7 @@ const copyChatId = async () => {
                         {{ ctrans("Marketing emails in the last 30 days") }}: {{ customerProfile.subscriptions.marketing_emails_last_30_days.length }}<template v-if="customerProfile.subscriptions.marketing_emails_last_30_days.length">, {{ ctrans("last on") }} {{ formatStatDate(customerProfile.subscriptions.marketing_emails_last_30_days[0].sent_at) }}</template>
                     </p>
                     <button v-if="subscribedChannels.length && customerProfile.subscriptions.unsubscribe" type="button"
-                        class="font-medium hover:underline disabled:opacity-50" :style="{ color: themePrimary }"
+                        class="font-medium hover:underline disabled:opacity-50" :style="{ color: themePrimaryInk }"
                         :disabled="isUnsubscribing" @click="unsubscribeFromMarketing">
                         {{ isUnsubscribing ? ctrans("Unsubscribing…") : ctrans("Unsubscribe from everything") }}
                     </button>
@@ -1303,9 +1306,9 @@ const copyChatId = async () => {
                 </div>
 
                 <div class="px-4 py-3 space-y-2.5">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Session</p>
+                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{{ ctrans("Session") }}</p>
                     <div class="grid grid-cols-3 gap-2 items-center">
-                        <div class="text-gray-500 text-xs">Status</div>
+                        <div class="text-gray-500 text-xs">{{ ctrans("Status") }}</div>
                         <div class="col-span-2">
                             <span class="text-xs font-medium capitalize rounded-full px-2 py-0.5"
                                 :class="statusColors[session.status] ?? 'bg-gray-100 text-gray-600'">
@@ -1314,7 +1317,7 @@ const copyChatId = async () => {
                         </div>
                     </div>
                     <div class="grid grid-cols-3 gap-2 items-center">
-                        <div class="text-gray-500 text-xs">Priority</div>
+                        <div class="text-gray-500 text-xs">{{ ctrans("Priority") }}</div>
                         <div class="col-span-2 relative">
                             <div v-if="isPriorityOpen" class="fixed inset-0 z-20" @click="isPriorityOpen = false"></div>
                             <button type="button"
@@ -1360,14 +1363,14 @@ const copyChatId = async () => {
                         </div>
                     </div>
                     <div v-if="session.started" class="grid grid-cols-3 gap-2 items-center">
-                        <div class="text-gray-500 text-xs">Started</div>
+                        <div class="text-gray-500 text-xs">{{ ctrans("Started") }}</div>
                         <div class="col-span-2 text-xs font-medium text-gray-800">{{ session.started }}</div>
                     </div>
                 </div>
 
                 <div v-if="!session.is_guest" class="px-4 py-3">
-                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Tags</p>
-                    <div v-if="isLoadingProfile" class="text-xs text-gray-400">Loading...</div>
+                    <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">{{ ctrans("Tags") }}</p>
+                    <div v-if="isLoadingProfile" class="text-xs text-gray-400">{{ ctrans("Loading...") }}</div>
                     <div v-else-if="customerProfile.tags.length" class="flex flex-wrap gap-1.5">
                         <span v-for="tag in customerProfile.tags" :key="tag.id"
                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border font-medium bg-indigo-50 text-indigo-700 border-indigo-200">
@@ -1375,7 +1378,7 @@ const copyChatId = async () => {
                             {{ tag.name }}
                         </span>
                     </div>
-                    <div v-else class="text-xs text-gray-400 italic">No tags</div>
+                    <div v-else class="text-xs text-gray-400 italic">{{ ctrans("No tags") }}</div>
                 </div>
 
                 <div v-if="session.ai_summary?.summary" class="px-4 py-3">
@@ -1394,7 +1397,7 @@ const copyChatId = async () => {
                     </p>
                     <p class="text-xs text-gray-700 leading-relaxed">{{ session.ai_summary.summary }}</p>
                     <template v-if="session.ai_summary.key_points?.length">
-                        <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-3 mb-1.5">Key Points</p>
+                        <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-3 mb-1.5">{{ ctrans("Key Points") }}</p>
                         <ul class="space-y-1">
                             <li v-for="(point, i) in session.ai_summary.key_points" :key="i"
                                 class="flex items-start gap-1.5 text-xs text-gray-600">
@@ -1408,31 +1411,31 @@ const copyChatId = async () => {
 
             <!-- Statistics -->
             <div v-if="activeTab === 'statistics'" class="p-4">
-                <div v-if="isLoadingProfile" class="flex items-center justify-center py-10 text-gray-400 text-xs">Loading...</div>
+                <div v-if="isLoadingProfile" class="flex items-center justify-center py-10 text-gray-400 text-xs">{{ ctrans("Loading...") }}</div>
                 <div v-else-if="!customerProfile.stats" class="flex flex-col items-center justify-center py-10 text-gray-400">
                     <FontAwesomeIcon :icon="['fal', 'fa-chart-line']" class="text-2xl mb-2 opacity-30" fixed-width />
-                    <p class="text-xs">No statistics available</p>
+                    <p class="text-xs">{{ ctrans("No statistics available") }}</p>
                 </div>
                 <div v-else class="space-y-2.5">
-                    <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Sales Attributes</div>
+                    <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">{{ ctrans("Sales Attributes") }}</div>
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-500">Last Invoice</span>
+                        <span class="text-xs text-gray-500">{{ ctrans("Last Invoice") }}</span>
                         <span class="text-xs font-medium text-gray-800">{{ formatStatDate(customerProfile.stats.last_invoiced_at) }}</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-500">First Order</span>
+                        <span class="text-xs text-gray-500">{{ ctrans("First Order") }}</span>
                         <span class="text-xs font-medium text-gray-800">{{ formatStatDate(customerProfile.stats.first_order_date) }}</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-500">Total Orders</span>
+                        <span class="text-xs text-gray-500">{{ ctrans("Total Orders") }}</span>
                         <span class="text-xs font-semibold text-gray-800">{{ customerProfile.stats.number_orders.toLocaleString() }}</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-500">Total Spend</span>
+                        <span class="text-xs text-gray-500">{{ ctrans("Total Spend") }}</span>
                         <span class="text-xs font-semibold text-gray-800">{{ formatCurrency(customerProfile.stats.sales_all, customerProfile.stats.currency_symbol) }}</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-xs text-gray-500">Avg Order Value</span>
+                        <span class="text-xs text-gray-500">{{ ctrans("Avg Order Value") }}</span>
                         <span class="text-xs font-medium text-gray-800">{{ formatCurrency(customerProfile.stats.average_order_value, customerProfile.stats.currency_symbol) }}</span>
                     </div>
                 </div>
@@ -1458,7 +1461,7 @@ const copyChatId = async () => {
                 </div>
                 <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center py-10 text-gray-400">
                     <FontAwesomeIcon :icon="['fal', 'fa-life-ring']" class="text-2xl mb-2 opacity-30" fixed-width />
-                    <p class="text-xs">No tickets yet</p>
+                    <p class="text-xs">{{ ctrans("No tickets yet") }}</p>
                 </div>
                 <ul v-else class="space-y-2">
                     <li v-for="ticket in tickets" :key="ticket.id">

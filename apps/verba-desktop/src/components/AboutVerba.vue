@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { getVersion } from "@tauri-apps/api/app"
-import { computed, onMounted, ref } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { canCheckForUpdates, checkForUpdatesNow, installUpdate, updates, type UpdateCheck } from "../desktop/updates"
 import { localeTag, t } from "../i18n"
 import { faArrowRight, faCheckCircle, faExclamationCircle, faRedo } from "../icons"
 import { dayOf } from "../state/messageText"
+import { ui } from "../state/ui"
 import { openWhatsNew, whatsNewEntries } from "../state/whatsNew"
 import Icon from "./Icon.vue"
 import VerbaLogo from "./VerbaLogo.vue"
@@ -42,6 +43,9 @@ const statusText = computed(() => {
 const statusIcon = computed(() => (updates.available || result.value === "current" ? faCheckCircle : result.value === "failed" ? faExclamationCircle : null))
 
 async function check() {
+    if (isChecking.value) {
+        return
+    }
     isChecking.value = true
     result.value = null
     try {
@@ -50,6 +54,13 @@ async function check() {
         isChecking.value = false
     }
 }
+
+watch(() => ui.isUpdateCheckWanted, (isWanted) => {
+    if (isWanted) {
+        ui.isUpdateCheckWanted = false
+        void check()
+    }
+}, { immediate: true })
 
 onMounted(async () => {
     version.value = await getVersion().catch(() => "")

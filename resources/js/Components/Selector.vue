@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
@@ -166,12 +166,12 @@ defineExpose({ open })
 
         <div class="flex gap-2">
           <Button 
-            label="Cancel" 
+            :label="ctrans('Cancel')" 
             type="secondary" 
             @click="showDialog = false" 
           />
           <Button 
-            label="Add Selected" 
+            :label="ctrans('Add Selected')" 
             type="create"
             :disabled="!selected.length"
             @click="applySelection"

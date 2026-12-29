@@ -31,7 +31,7 @@ class GroupHydrateFamilies implements ShouldBeUnique
     public function handle(Group $group): void
     {
         $stats = [
-            'number_families' => $group->getFamilies()->count(),
+            'number_families' => $group->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->count(),
         ];
 
         $stats = array_merge(

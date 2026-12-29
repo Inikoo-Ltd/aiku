@@ -15,7 +15,7 @@ import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faBalanceScale, faClipboardCheck, faRulerTriangle, faFileInvoiceDollar, faBoxCheck, faCheck } from '@fal'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'

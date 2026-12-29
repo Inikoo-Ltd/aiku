@@ -178,6 +178,9 @@ class UpdateWebpage extends OrgAction
             }
         }
 
+        $isPublishedOnReopening = in_array(Arr::get($modelData, 'state'), [WebpageStateEnum::LIVE, WebpageStateEnum::LIVE->value], true)
+            && PublishBlankWebpage::run($webpage);
+
         $webpage = $this->update($webpage, $modelData, ['data', 'settings']);
 
         $changes = Arr::except($webpage->getChanges(), ['updated_at', 'last_fetched_at']);
@@ -194,7 +197,7 @@ class UpdateWebpage extends OrgAction
             UpdateWebpageCanonicalUrl::dispatch($webpage, false);
         }
 
-        if (Arr::has($changes, 'state')) {
+        if ($isPublishedOnReopening || Arr::has($changes, 'state')) {
             $this->dispatchWebpageHydrators($webpage);
         }
 

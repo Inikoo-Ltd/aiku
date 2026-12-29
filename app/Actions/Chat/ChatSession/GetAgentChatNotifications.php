@@ -47,17 +47,8 @@ class GetAgentChatNotifications
     {
         $this->channel = $channel;
 
-        $shopIds = collect($this->shopIdsWorkedBy($agent->user_id))
-            ->when($shownShopIds !== [], fn ($ids) => $ids->intersect($shownShopIds)->values());
-
-        // Not limited to the shops this agent works: the point of the unclaimed queue is that
-        // somebody who does not work the shop is the one who ends up noticing.
-        $unclaimed = $this->onChannel($this->unclaimedChatSessions())
-            ->when($shownShopIds !== [], fn ($query) => $query->whereIn('shop_id', $shownShopIds))
-            ->count()
-            + ($this->countsWhatsapp() ? $this->unclaimedMetaChatSessions()
-                ->when($shownShopIds !== [], fn ($query) => $query->whereIn('shop_id', $shownShopIds))
-                ->count() : 0);
+        $shopIds   = $this->workedShopIds($agent, $shownShopIds);
+        $unclaimed = $this->unclaimedCount($shownShopIds);
 
         $mailboxShopIds = $this->mailboxShopIds($agent, $shownShopIds, $shopIds);
         $carriers       = $mailboxShopIds->isEmpty() ? 0 : $this->carrierCount($mailboxShopIds);
@@ -75,6 +66,47 @@ class GetAgentChatNotifications
             'colleagues'  => $colleagues,
             'promised'    => $this->promisedCount($shopIds),
         ];
+    }
+
+    /**
+     * @param  array<int, int>  $shownShopIds
+     * @return array{unclaimed: int, spam: int}
+     */
+    public function unclaimedAndSpam(ChatAgent $agent, array $shownShopIds): array
+    {
+        $shopIds     = $this->workedShopIds($agent, $shownShopIds);
+        $spamShopIds = $shopIds->isEmpty() ? $this->mailboxShopIds($agent, $shownShopIds, $shopIds) : $shopIds;
+
+        return [
+            'unclaimed' => $this->unclaimedCount($shownShopIds),
+            'spam'      => $spamShopIds->isEmpty() ? 0 : $this->spamCount($spamShopIds),
+        ];
+    }
+
+    /**
+     * @param  array<int, int>  $shownShopIds
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    private function workedShopIds(ChatAgent $agent, array $shownShopIds)
+    {
+        return collect($this->shopIdsWorkedBy($agent->user_id))
+            ->when($shownShopIds !== [], fn ($ids) => $ids->intersect($shownShopIds)->values());
+    }
+
+    /**
+     * Not limited to the shops this agent works: the point of the unclaimed queue is that
+     * somebody who does not work the shop is the one who ends up noticing.
+     *
+     * @param  array<int, int>  $shownShopIds
+     */
+    private function unclaimedCount(array $shownShopIds): int
+    {
+        return $this->onChannel($this->unclaimedChatSessions())
+            ->when($shownShopIds !== [], fn ($query) => $query->whereIn('shop_id', $shownShopIds))
+            ->count()
+            + ($this->countsWhatsapp() ? $this->unclaimedMetaChatSessions()
+                ->when($shownShopIds !== [], fn ($query) => $query->whereIn('shop_id', $shownShopIds))
+                ->count() : 0);
     }
 
     /**
@@ -262,8 +294,7 @@ class GetAgentChatNotifications
 
         $allShopIds = $this->shopIdsFrom($request, 'all_shop_ids');
         if ($allShopIds !== []) {
-            $allShops          = self::make()->handle($user->chatAgent, $allShopIds);
-            $data['all_shops'] = ['unclaimed' => $allShops['unclaimed'], 'spam' => $allShops['spam']];
+            $data['all_shops'] = self::make()->unclaimedAndSpam($user->chatAgent, $allShopIds);
         }
 
         return response()->json([

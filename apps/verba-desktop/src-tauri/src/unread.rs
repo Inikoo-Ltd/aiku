@@ -1,4 +1,4 @@
-use tauri::{AppHandle, WebviewWindow};
+use tauri::{AppHandle, Window};
 
 use crate::TRAY_ID;
 
@@ -126,7 +126,7 @@ mod badge {
 }
 
 #[tauri::command]
-pub fn set_unread_count(app: AppHandle, window: WebviewWindow, count: u32) -> Result<(), String> {
+pub fn set_unread_count(app: AppHandle, window: Window, count: u32) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     window
         .set_overlay_icon(if count > 0 { Some(badge::image(count)) } else { None })

@@ -9,11 +9,11 @@
 namespace App\Actions\Production\JobOrder;
 
 use App\Actions\OrgAction;
+use App\Helpers\RightToLeft;
 use App\Models\Production\JobOrder;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 /** HELP-4638: one page per order a filling job fills, so the bottles wait with their order until it goes to the warehouse */
@@ -36,11 +36,11 @@ class PdfFillPackingSlips extends OrgAction
         $slips = FillToOrder::make()->slips($jobOrder);
         abort_if($slips->isEmpty(), 404);
 
-        $pdf = PDF::loadView('production.fill-packing-slips', [
+        $pdf = RightToLeft::loadPdfView('production.fill-packing-slips', [
             'jobOrder'  => $jobOrder,
             'slips'     => $slips,
             'printedAt' => now($jobOrder->organisation->timezone?->name ?? config('app.timezone'))->format('j M Y H:i'),
-        ], [], ['format' => 'A5']);
+        ], ['format' => 'A5']);
 
         return response($pdf->output(), 200)
             ->header('Content-Type', 'application/pdf')

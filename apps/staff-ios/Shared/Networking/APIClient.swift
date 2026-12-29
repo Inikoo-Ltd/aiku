@@ -16,6 +16,7 @@ struct Endpoint: Sendable {
     var body: Data?
     var contentType: String?
     var timeout: TimeInterval?
+    var headers: [String: String] = [:]
 
     static let ping = Endpoint(path: "ping")
     static let profile = Endpoint(path: "profile")
@@ -52,18 +53,42 @@ protocol HTTPTransport: Sendable {
 
 extension URLSession: HTTPTransport {}
 
+extension URLSession {
+    static let withoutURLCache: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration)
+    }()
+}
+
+extension URLCache {
+    private static let clearedStartsKey = "io.aiku.url-cache-cleared-starts"
+    static let startsThatClearSavedAPIResponses = 3
+
+    /// iOS clears the file in the background, so an app killed right after the update clears it again on its next starts.
+    func removeSavedAPIResponsesAfterUpdate(defaults: UserDefaults = .standard) {
+        let starts = defaults.integer(forKey: Self.clearedStartsKey)
+        guard starts < Self.startsThatClearSavedAPIResponses else { return }
+        removeAllCachedResponses()
+        defaults.set(starts + 1, forKey: Self.clearedStartsKey)
+    }
+}
+
 final class APIClient: Sendable {
-    static let shared = APIClient(
-        configuration: .current,
-        tokenProvider: { KeychainTokenStore.shared.load() },
-        languageProvider: { LanguageStore.savedLanguageID() },
-        clientIdentity: .current,
-        responseObserver: OfflineNetworkObserver.shared,
-        supportReferences: .shared
-    )
+    static let shared: APIClient = {
+        URLCache.shared.removeSavedAPIResponsesAfterUpdate()
+        return APIClient(
+            configuration: .current,
+            tokenProvider: { KeychainTokenStore.shared.load() },
+            languageProvider: { LanguageStore.savedLanguageID() },
+            clientIdentity: .current,
+            responseObserver: OfflineNetworkObserver.shared,
+            supportReferences: .shared
+        )
+    }()
 
     private let configuration: AppConfiguration
-    private let transport: HTTPTransport
+    let transport: HTTPTransport
     private let tokenProvider: @Sendable () -> String?
     private let languageProvider: @Sendable () -> String?
     private let clientIdentity: APIClientIdentity?
@@ -72,7 +97,7 @@ final class APIClient: Sendable {
 
     init(
         configuration: AppConfiguration,
-        transport: HTTPTransport = URLSession.shared,
+        transport: HTTPTransport = URLSession.withoutURLCache,
         tokenProvider: @escaping @Sendable () -> String? = { nil },
         languageProvider: @escaping @Sendable () -> String? = { nil },
         clientIdentity: APIClientIdentity? = nil,
@@ -115,14 +140,24 @@ final class APIClient: Sendable {
             request.setValue(APIClientIdentity.platform, forHTTPHeaderField: APIClientIdentity.platformHeader)
             request.setValue(clientIdentity.appVersion, forHTTPHeaderField: APIClientIdentity.appVersionHeader)
         }
+        if let app = AikuStaffApp.current {
+            request.setValue(app.rawValue, forHTTPHeaderField: APIClientIdentity.appHeader)
+        }
+        for (field, value) in endpoint.headers {
+            request.setValue(value, forHTTPHeaderField: field)
+        }
         if let body = endpoint.body {
             request.httpBody = body
             request.setValue(endpoint.contentType ?? "application/json", forHTTPHeaderField: "Content-Type")
         }
-        if let token = tokenProvider() {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let authorization = authorization() {
+            request.setValue(authorization, forHTTPHeaderField: "Authorization")
         }
         return request
+    }
+
+    private func authorization() -> String? {
+        tokenProvider().map { "Bearer \($0)" }
     }
 
     func send(_ endpoint: Endpoint) async throws -> Data {
@@ -142,6 +177,9 @@ final class APIClient: Sendable {
         }
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.invalidResponse
+        }
+        if httpResponse.statusCode == 401, request.value(forHTTPHeaderField: "Authorization") != authorization() {
+            throw CancellationError()
         }
         responseObserver?.observe(request: request, response: httpResponse, data: data)
         supportReferences?.observe(statusCode: httpResponse.statusCode, data: data)
@@ -197,6 +235,7 @@ struct APIClientIdentity: Sendable {
     static let deviceHeader = "X-Aiku-Device"
     static let platformHeader = "X-Aiku-Platform"
     static let appVersionHeader = "X-Aiku-App-Version"
+    static let appHeader = "X-Aiku-App"
     static let platform = "ios"
 
     static let current: APIClientIdentity = {

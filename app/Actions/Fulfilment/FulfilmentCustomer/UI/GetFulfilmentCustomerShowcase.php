@@ -55,7 +55,7 @@ class GetFulfilmentCustomerShowcase
                         'recurringBill'      => $fulfilmentCustomer->currentRecurringBill->slug,
                     ]
                 ],
-                'label'         => 'Recurring Bills',
+                'label'         => __('Recurring Bills'),
                 'start_date'    => $fulfilmentCustomer->currentRecurringBill->start_date ?? '',
                 'end_date'      => $fulfilmentCustomer->currentRecurringBill->end_date ?? '',
                 'total'         => $fulfilmentCustomer->currentRecurringBill->total_amount ?? '',

@@ -30,7 +30,7 @@ import ConfirmPopup from 'primevue/confirmpopup'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from 'primevue/checkbox'
 import Select from 'primevue/select'
-import { Dialog } from 'primevue'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { ctrans, ctransChoice } from '@/Composables/useTrans'
 import { useFormatTime } from '@/Composables/useFormatTime'

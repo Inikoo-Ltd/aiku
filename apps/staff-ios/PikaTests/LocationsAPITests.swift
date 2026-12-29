@@ -1112,7 +1112,8 @@ struct LocationsAPITests {
             MobileMovedOrgStock(orgStockId: 6, quantity: 4, removeAfterMove: true),
         ])
         let request = client().makeRequest(for: .mobileLocationMoveSome(id: 7, targetID: 9, orgStocks: moved))
-        let body = try #require(try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: Any])
+        let data = try #require(request.httpBody)
+        let body = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let items = try #require(body["org_stocks"] as? [[String: Any]])
         #expect(items.map { $0["remove_after_move"] as? Bool } == [false, true])
     }

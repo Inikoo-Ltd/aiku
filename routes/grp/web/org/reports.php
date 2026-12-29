@@ -11,6 +11,7 @@ use App\Actions\Accounting\CreditTransaction\UI\IndexCustomerCredit;
 use App\Actions\Accounting\Reports\BillingRegionTaxCategory\UI\IndexBillingRegionTaxCategoryInvoices;
 use App\Actions\Accounting\Reports\BillingRegionTaxCategory\UI\IndexBillingRegionTaxCategoryReport;
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatAeat;
+use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatArrivalsAeat;
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatExcel;
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatImportExcel;
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatXml;
@@ -21,6 +22,7 @@ use App\Actions\Accounting\Reports\MontanaInvoices\ExportMontanaInvoices;
 use App\Actions\Accounting\Reports\MontanaInvoices\UI\IndexMontanaInvoicesReport;
 use App\Actions\Accounting\Reports\SageInvoices\ExportSageInvoices;
 use App\Actions\Accounting\Reports\SageInvoices\UI\IndexSageInvoicesReport;
+use App\Actions\CRM\WonBackCustomer\UI\IndexWonBackCustomersReport;
 use App\Actions\Dispatching\Reports\IndexPackerPerformanceReport;
 use App\Actions\Dispatching\Reports\IndexPickerPerformanceReport;
 use App\Actions\Dispatching\Reports\IndexShipmentDeliveryTypeReport;
@@ -51,6 +53,7 @@ Route::get('/intrastat/exports/export-aeat', ExportIntrastatAeat::class)->name('
 Route::get('/intrastat/exports/export-excel', ExportIntrastatExcel::class)->name('intrastat.exports.export-excel');
 
 Route::get('/intrastat/imports', IndexIntrastatImportReport::class)->name('intrastat.imports');
+Route::get('/intrastat/imports/export-aeat', ExportIntrastatArrivalsAeat::class)->name('intrastat.imports.export-aeat');
 Route::get('/intrastat/imports/export-excel', ExportIntrastatImportExcel::class)->name('intrastat.imports.export-excel');
 
 Route::get('/billing-region-tax-code', IndexBillingRegionTaxCategoryReport::class)->name('billing-region-tax-code');
@@ -74,6 +77,8 @@ Route::get('/uk-manufacturing-survey/export', ExportUkManufacturingSurvey::class
 
 Route::get('/customer-credit', IndexCustomerCredit::class)->name('customer-credit');
 Route::get('/customer-credit/export', ExportCustomerCredit::class)->name('customer-credit.export');
+
+Route::get('/customers-won-back', IndexWonBackCustomersReport::class)->name('customers-won-back');
 
 Route::get('/cogs', IndexCostOfGoodsSoldReport::class)->name('cogs');
 Route::get('/cogs/export', ExportCostOfGoodsSold::class)->name('cogs.export');

@@ -30,7 +30,7 @@ class OrganisationHydratePurges implements ShouldBeUnique
     public function handle(Organisation $organisation): void
     {
         $stats = [
-            'number_purges' => $organisation->orders()->count()
+            'number_purges' => $organisation->purges()->count()
         ];
 
         $stats = array_merge(

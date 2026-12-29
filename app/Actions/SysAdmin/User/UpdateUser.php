@@ -118,7 +118,7 @@ class UpdateUser extends OrgAction
             return true;
         }
 
-        if ($this->changesAiAssistantAccess($request->all()) && !$this->canChangeAiAssistantAccess($request->user())) {
+        if ($this->changesAiAssistantAccess($request->all()) && (!$this->canChangeAiAssistantAccess($request->user()) || $request->user()->id === $this->user->id)) {
             return false;
         }
 

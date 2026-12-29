@@ -7,9 +7,10 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
-import { Dialog, InputText, Textarea, Checkbox } from "primevue"
+import { InputText, Textarea, Checkbox } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { capitalize } from "@/Composables/capitalize"
@@ -22,6 +23,7 @@ import TicketQuickLook from "@/Components/Tickets/TicketQuickLook.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faFlagCheckered, faChevronLeft, faChevronRight, faChevronDown, faPencil, faTimes, faCheck, faPlusCircle, faCheckCircle, faRocket, faProjectDiagram } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 library.add(faFlagCheckered, faChevronLeft, faChevronRight, faChevronDown, faPencil, faTimes, faCheck, faPlusCircle, faCheckCircle, faRocket, faProjectDiagram)
 
 type Person = { id: number; name: string; avatar: Record<string, string> | null }
@@ -75,7 +77,7 @@ const props = defineProps<{
 }>()
 
 const parseDay = (value: string) => new Date(value.slice(0, 10) + "T00:00:00")
-const shortDate = (value: string) => parseDay(value).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+const shortDate = (value: string) => parseDay(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 const todayIso = dateToIso(new Date()) as string
 
 const isLate = computed(() => !props.milestone.done_at && !!props.milestone.due_date && props.milestone.due_date < todayIso)

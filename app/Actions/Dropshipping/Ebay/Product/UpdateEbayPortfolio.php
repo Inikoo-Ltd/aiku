@@ -20,6 +20,8 @@ use App\Models\Dropshipping\Portfolio;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
@@ -32,6 +34,17 @@ class UpdateEbayPortfolio implements ShouldBeUnique
 
     /** eBay refuses a price change while the listing has no stock: the quantity then goes alone */
     private const int INVALID_QUANTITY_ERROR_ID = 25004;
+
+    private const int OFFER_NOT_AVAILABLE_ERROR_ID = 25713;
+
+    /**
+     * Asking eBay about a refused listing uses the same daily Trading API allowance, shared by every channel, as
+     * the price read that keeps a seller's own price on a stock push (CUS-1845). Past this many in a day the
+     * refused push is left as failed and asked about on its next daily retry.
+     */
+    public const int LISTING_READS_PER_DAY = 2000;
+
+    public const string LISTING_READS_CACHE_KEY = 'ebay_listing_reads_after_refused_stock_push:';
 
     public string $commandSignature = 'inventory-ebay:update {portfolioID} {--force : Send the quantity even when the eBay offer already reports it}';
 
@@ -102,7 +115,7 @@ class UpdateEbayPortfolio implements ShouldBeUnique
                     'stock_last_fail_updated_at' => now()
                 ]);
 
-                $this->markBrokenIfListingEnded($portfolio, $errors);
+                $this->markBrokenIfListingEnded($portfolio, $errors) || $this->markBrokenIfListingGone($ebayUser, $portfolio, $errors, $portfolio->platform_product_variant_id);
 
                 if (!Arr::has($offer, 'errors')) {
                     $customerSalesChannel->update([
@@ -151,7 +164,14 @@ class UpdateEbayPortfolio implements ShouldBeUnique
             if (in_array($statusCode, [200, 204])) {
                 $this->markUpdated($portfolio, $customerSalesChannel, $platformPortfolioLog, $availableQuantity);
             } else {
-                $errors = self::bulkUpdateErrors($response);
+                $errors    = self::bulkUpdateErrors($response);
+                $listingId = Arr::get($offer, 'listing.listingId') ?: $portfolio->platform_product_variant_id;
+
+                if ($availableQuantity === 0 && $this->isRefusedZeroOnListingWithNothingLeft($ebayUser, $errors, $listingId, Arr::get($offer, 'sku'))) {
+                    $this->markUpdated($portfolio, $customerSalesChannel, $platformPortfolioLog, $availableQuantity);
+
+                    return;
+                }
 
                 UpdatePlatformPortfolioLog::run($platformPortfolioLog, [
                     'status'   => PlatformPortfolioLogsStatusEnum::FAIL,
@@ -162,7 +182,7 @@ class UpdateEbayPortfolio implements ShouldBeUnique
                     'stock_last_fail_updated_at' => now()
                 ]);
 
-                $this->markBrokenIfListingEnded($portfolio, $errors);
+                $this->markBrokenIfListingEnded($portfolio, $errors) || $this->markBrokenIfListingGone($ebayUser, $portfolio, $errors, $listingId, Arr::get($offer, 'sku'));
             }
         } catch (Throwable $e) {
             UpdatePlatformPortfolioLog::run($platformPortfolioLog, [
@@ -179,12 +199,14 @@ class UpdateEbayPortfolio implements ShouldBeUnique
     }
 
     /**
-     * getOffer's quantity is wrong on sold-out and ended listings, so a zero and the first push after a refused one
-     * are always written (PRE-184): the sweep never re-sends a listing once it is marked synced at that quantity.
+     * getOffer's quantity is wrong on sold-out and ended listings, so a zero, the first push up from a zero and the
+     * first push after a refused one are always written (PRE-184): the sweep never re-sends a listing once it is
+     * marked synced at that quantity. A zero eBay refused on a listing with nothing left is recorded as sent while
+     * the offer keeps its old quantity, which is why coming back up from zero never trusts the offer.
      */
     public static function mustWriteWithoutComparing(Portfolio $portfolio, int $availableQuantity): bool
     {
-        if ($availableQuantity === 0) {
+        if ($availableQuantity === 0 || $portfolio->last_stock_value === 0) {
             return true;
         }
 
@@ -199,14 +221,74 @@ class UpdateEbayPortfolio implements ShouldBeUnique
             return false;
         }
 
+        $this->markBroken($portfolio, $errors);
+
+        return true;
+    }
+
+    /**
+     * These refusals read as a listing that is gone, but a portfolio marked broken leaves the stock sweep for good,
+     * so the listing itself is asked first: only one eBay has ended or no longer gives is marked.
+     */
+    public function markBrokenIfListingGone(EbayUser $ebayUser, Portfolio $portfolio, mixed $errors, ?string $listingId, ?string $sku = null): bool
+    {
+        if (!self::isListingGoneError($errors) || !Arr::get($this->listingState($ebayUser, $listingId, $sku), 'gone')) {
+            return false;
+        }
+
+        $this->markBroken($portfolio, $errors);
+
+        return true;
+    }
+
+    /**
+     * A seller without eBay's out-of-stock option gets every quantity of 0 refused, also when the listing already
+     * has nothing left to sell: that push did what it was for.
+     */
+    private function isRefusedZeroOnListingWithNothingLeft(EbayUser $ebayUser, mixed $errors, ?string $listingId, ?string $sku): bool
+    {
+        if ((int) Arr::get($errors, '0.errorId') !== self::INVALID_QUANTITY_ERROR_ID) {
+            return false;
+        }
+
+        $state = $this->listingState($ebayUser, $listingId, $sku);
+
+        return $state !== null && ($state['gone'] || ($state['left'] !== null && $state['left'] <= 0));
+    }
+
+    /**
+     * @return array{gone: bool, left: int|null}|null
+     */
+    private function listingState(EbayUser $ebayUser, ?string $listingId, ?string $sku): ?array
+    {
+        if (blank($listingId)) {
+            return null;
+        }
+
+        $readsTodayKey = self::LISTING_READS_CACHE_KEY.now()->toDateString();
+        Cache::add($readsTodayKey, 0, now()->addDay());
+
+        if (Cache::increment($readsTodayKey) > self::LISTING_READS_PER_DAY) {
+            return null;
+        }
+
+        try {
+            return $ebayUser->getListingState($listingId, $sku);
+        } catch (Throwable $e) {
+            Log::warning('eBay listing '.$listingId.' not read after a refused stock push: '.$e->getMessage());
+
+            return null;
+        }
+    }
+
+    private function markBroken(Portfolio $portfolio, mixed $errors): void
+    {
         $portfolio->update([
             'platform_status'  => false,
             'errors_response'  => is_array($errors) ? $errors : [$errors],
         ]);
 
         CustomerSalesChannelsHydratePortfolios::dispatch($portfolio->customerSalesChannel);
-
-        return true;
     }
 
     /**
@@ -245,6 +327,31 @@ class UpdateEbayPortfolio implements ShouldBeUnique
             }
 
             if (str_contains(strtolower((string) Arr::get($error, 'message')), 'ended item')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function isListingGoneError(mixed $errors): bool
+    {
+        if (!is_array($errors)) {
+            return false;
+        }
+
+        foreach ($errors as $error) {
+            if (!is_array($error)) {
+                continue;
+            }
+
+            $errorId = (int) Arr::get($error, 'errorId');
+
+            if ($errorId === self::OFFER_NOT_AVAILABLE_ERROR_ID) {
+                return true;
+            }
+
+            if ($errorId === 25002 && str_contains(strtolower((string) Arr::get($error, 'message')), 'no longer in our database')) {
                 return true;
             }
         }

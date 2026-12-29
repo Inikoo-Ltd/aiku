@@ -218,7 +218,7 @@ struct VerbaChatListView: View {
     }
 
     private func row(_ chat: VerbaChat) -> some View {
-        let isUnread = (chat.unread > 0 || chat.hasMention) && !chat.isMuted
+        let isUnread = (chat.unread > 0 || chat.hasMention) && !chat.isMuted && !chat.hasFaintNew
         return HStack(spacing: 10) {
             leading(chat)
                 .frame(width: 22)
@@ -226,7 +226,16 @@ struct VerbaChatListView: View {
                 .font(.system(size: 15, weight: isUnread ? .bold : .regular))
                 .foregroundStyle(chat.isMuted ? VerbaColor.sidebarFaint : (isUnread ? VerbaColor.sidebarStrong : VerbaColor.sidebarText))
                 .lineLimit(1)
+            if case .direct(let personID) = chat.kind {
+                VerbaStatusEmoji(person: store.person(personID), size: 12)
+            }
             Spacer(minLength: 8)
+            if store.hasDraft(in: chat) {
+                Image(systemName: "pencil")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.sidebarFaint)
+                    .accessibilityLabel(Text(L10n.text("Draft")))
+            }
             if chat.isMuted {
                 Image(systemName: "bell.slash")
                     .font(.system(size: 13))
@@ -235,6 +244,11 @@ struct VerbaChatListView: View {
                 VerbaCountBadge(count: chat.badgeCount, isMention: true)
             } else if chat.badgeCount > 0 {
                 VerbaCountBadge(count: chat.badgeCount)
+            } else if chat.hasFaintNew {
+                Circle()
+                    .fill(VerbaColor.sidebarStrong.opacity(0.85))
+                    .frame(width: 7, height: 7)
+                    .accessibilityLabel(Text(L10n.text("Unread")))
             }
         }
         .padding(.horizontal, 8)
@@ -478,7 +492,7 @@ extension VerbaListGroup {
         case .work: "Chats about work"
         case .verbs: "Verbs"
         case .groups: "Group chats"
-        case .general: "General"
+        case .general: "Public channels"
         case .privateDesks: "Private channels"
         case .archived: "Archived"
         }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { useForm } from '@inertiajs/vue3';
 import { onMounted, ref} from 'vue';
 import { library } from "@fortawesome/fontawesome-svg-core";
@@ -71,7 +72,7 @@ const onCancel = (e) => {
     <div class="">
         <div v-for="item in blueprint" :key="item.title">
             <div class="mb-3 text-2xl font-medium text-gray-500"><span>{{ item.title }}</span></div>
-            <hr class="my-5 h-0.5 border-t-0 bg-neutral-100 dark:bg-white/10" />
+            <hr class="my-5 h-0.5 border-t-0 bg-neutral-100" />
             <div class="mb-5 flex flex-wrap">
                 <div v-for="(fieldData, fieldName) in item.fields" :key="fieldName"
                     :class="`lg:w-${get(fieldData, 'column', 'full')}  sm:w-full md:w-full px-2`">
@@ -80,7 +81,7 @@ const onCancel = (e) => {
             </div>
             <div class="flex justify-end">
                 <Button @click="onCancel" label="cancel" type="tertiary" class="mr-1" />
-                <Button @click="onSubmit" label="Save" type="save" :loading="loading"
+                <Button @click="onSubmit" :label="ctrans('Save')" type="save" :loading="loading"
                     class="bg-indigo-700 hover:bg-slate-600 border border-slate-500 text-teal-50 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2" />
             </div>
         </div>

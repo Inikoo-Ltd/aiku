@@ -137,7 +137,7 @@ const error = computed(() => get(props.form, ["errors", props.fieldName]))
 						>
 						<template #editor-content="{ editor }">
 							<div
-								class="editor-wrapper rounded-lg border-2 border-gray-300 p-3 shadow-sm focus-within:border-[var(--theme-color-0)]">
+								class="editor-wrapper rounded-lg border-2 border-gray-300 p-3 shadow-sm focus-within:border-[var(--theme-color-0)] tone-light night:bg-white night:text-gray-900">
 								<EditorContent :editor="editor" class="editor-content focus:outline-none" />
 							</div>
 						</template>

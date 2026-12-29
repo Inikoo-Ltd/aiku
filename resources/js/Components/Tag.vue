@@ -56,7 +56,7 @@ const compTheme = () => {
         ]"
         :style="[
             stringToColor ? [  // if stringToColor true
-                `background-color: color-mix(in srgb, ${useStringToHex(label)} 30%, white)`,
+                `background-color: color-mix(in srgb, ${useStringToHex(label)} 30%, var(--tone-canvas, white))`,
                 `border: 1px solid color-mix(in srgb, ${useStringToHex(label)} 80%, black)`,
                 `color: color-mix(in srgb, ${useStringToHex(label)} 70%, black)`
             ] : ''

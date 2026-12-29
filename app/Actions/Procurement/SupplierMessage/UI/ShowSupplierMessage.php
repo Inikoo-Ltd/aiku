@@ -178,7 +178,7 @@ class ShowSupplierMessage extends OrgAction
                 ] : null,
                 'attach'      => $canEdit ? [
                     'targets' => $targets,
-                    'scopes'  => PurchaseOrderAttachmentScopeEnum::options(),
+                    'scopes'  => PurchaseOrderAttachmentScopeEnum::options($this->organisation->type === OrganisationTypeEnum::AGENT),
                 ] : null,
                 'reply'       => $isWhatsapp ? ($canEdit && SendSupplierWhatsappMessage::isConnected($this->organisation) ? [
                     'channel'     => 'whatsapp',

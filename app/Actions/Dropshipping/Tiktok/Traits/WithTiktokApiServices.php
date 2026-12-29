@@ -108,7 +108,12 @@ trait WithTiktokApiServices
             };
 
             if (Arr::get($response->json(), 'message') !== "Success") {
-                throw new \Exception(Arr::get($response->json(), 'message'));
+                return [
+                    'error'      => true,
+                    'data'       => (string) Arr::get($response->json(), 'message'),
+                    'code'       => Arr::get($response->json(), 'code'),
+                    'request_id' => Arr::get($response->json(), 'request_id'),
+                ];
             }
 
             return $response->json();

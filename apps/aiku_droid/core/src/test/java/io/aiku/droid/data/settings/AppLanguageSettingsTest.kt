@@ -35,7 +35,7 @@ class AppLanguageSettingsTest {
 
     @Test
     fun `without a choice an unsupported phone language falls back to English`() {
-        phoneLanguages = listOf("th-TH")
+        phoneLanguages = listOf("ar-AE")
 
         assertEquals(AppLanguage.English, AppLanguageSettings(deviceStore()).current.value)
     }

@@ -23,6 +23,7 @@ use App\Http\Resources\CRM\Livechat\MetaChatSessionListResource;
 use App\Models\Chat\ChatAgent;
 use App\Models\Chat\MetaChatMessage;
 use App\Models\Chat\MetaChatSession;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -115,6 +116,25 @@ class GetMetaChatSessions
     }
 
     public function handle(array $filters = [])
+    {
+        // The page is the caller's, not the request's: merged lists ask every source for page one,
+        // and Eloquent otherwise reads ?page= from the request and skips rows.
+        return $this->query($filters)->paginate($filters['limit'] ?? 20, ['*'], 'page', $filters['page'] ?? null);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function total(array $filters = []): int
+    {
+        return $this->query($filters)->toBase()->getCountForPagination();
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<MetaChatSession>
+     */
+    private function query(array $filters): Builder
     {
         $query = MetaChatSession::with([
             'messages' => function ($q) {
@@ -340,9 +360,7 @@ class GetMetaChatSessions
             });
         }
 
-        // The page is the caller's, not the request's: merged lists ask every source for page one,
-        // and Eloquent otherwise reads ?page= from the request and skips rows.
-        return $query->paginate($filters['limit'] ?? 20, ['*'], 'page', $filters['page'] ?? null);
+        return $query;
     }
 
     public function jsonResponse($sessions): JsonResponse

@@ -59,13 +59,23 @@ class PlatformResponseFormatter
     private const HINTS = [
         'woocommerce_product_image_upload_error'  => 'Your store could not save the product images, its uploads folder is not writable. Ask your hosting to fix the permissions of the WordPress uploads folder, then upload this product again.',
         'woocommerce_rest_product_not_created'    => 'A product with this SKU already exists in your store. Match this item with the existing product instead of creating a new one.',
+        'product_invalid_global_unique_id'        => 'Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.',
+        'upload_stopped'                          => 'This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.',
         'product_invalid_sku'                     => 'A product with this SKU already exists in your store. Match this item with the existing product instead of creating a new one.',
         'woocommerce_rest_cannot_create'          => 'The account connected to your store is not allowed to create products. Reconnect the channel using an account with write permissions.',
         'woocommerce_rest_cannot_update'          => 'The account connected to your store is not allowed to edit products. Reconnect the channel using an account with write permissions.',
         'woocommerce_rest_cannot_view'            => 'The account connected to your store is not allowed to read products. Reconnect the channel using an account with read permissions.',
         'woocommerce_rest_authentication_error'   => 'Your store rejected the credentials. Reconnect the channel to generate new ones.',
         'woocommerce_rest_invalid_product_id'     => 'This product no longer exists in your store, upload it again or match it with an existing product.',
+        'stock_management_off'                    => 'Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.',
+        'product_in_bin'                          => 'This product is in the bin of your store. Restore it there, or match this item with another product of your store.',
     ];
+
+    /**
+     * A 401 or 403 under a code we do not know is the store's own gate, such as a security plugin or
+     * a rule its owner wrote: one store answered 5,000 creates with a code of its own making.
+     */
+    private const NOT_AUTHORISED_HINT = 'Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.';
 
     /**
      * TikTok answers with prose written for API developers and never sends an error code, so the
@@ -86,6 +96,7 @@ class PlatformResponseFormatter
         'package weight is invalid'          => 'TikTok rejected the shipping weight of this product. Check the weight in AW is a sensible figure, then upload again.',
         'package weight: please input'       => 'TikTok rejected the shipping weight of this product. Check the weight in AW is a sensible figure, then upload again.',
         'category is restricted'             => 'TikTok restricts this product category. Apply for it in the Qualification Center of TikTok Shop Seller Center, then upload again.',
+        'restricted category'                => 'TikTok restricts this product category. Apply for it in the Qualification Center of TikTok Shop Seller Center, then upload again.',
         'no matching categories'             => 'TikTok could not work out a category from the product name. Give this product a fuller, more descriptive name in AW, then upload again.',
         'product attribute is missing'       => 'TikTok wants an extra attribute for this category, named at the end of the message. Add it to the product in TikTok Shop Seller Center, then upload again.',
         'must include every certification'   => StoreProductToTiktok::CERTIFICATIONS_REQUIRED_MESSAGE,
@@ -96,10 +107,13 @@ class PlatformResponseFormatter
         'incorrect decimal placement'        => 'TikTok rejected the number of decimals on the price. Check the price of this product in AW, then upload again.',
         'field is required as you'           => 'TikTok wants a follow-up answer to one of the category attributes, both named in the message. Fill it in for this product in TikTok Shop Seller Center, then upload again.',
         'seller is inactived'                => 'TikTok has this shop marked as inactive, so it will not accept products. Check the shop status in TikTok Shop Seller Center.',
+        'would cause you to exceed'          => 'Your eBay selling limit for this month is reached: upload fewer or cheaper products, ask eBay to raise your limits, or wait for next month.',
+        'has an invalid quantity'            => 'eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.',
         'create a seller account'            => 'eBay will not list anything until your seller account is finished. Sign in to eBay and complete the remaining registration details, usually billing and identity, then upload again.',
         'nothing to publish'                 => 'Publishing only works once the product exists on the channel. Upload the product first and fix whatever error the upload reports.',
         'mainimages is a required field'     => 'This product has no image. Add at least one image in AW, then upload again.',
         'must be at least 300:300'           => 'One of the product images is too small for TikTok. Replace it in AW with an image of at least 300 by 300 pixels, then upload again.',
+        'at least 300 x 300'                 => 'One of the product images is too small for TikTok. Replace it in AW with an image of at least 300 by 300 pixels, then upload again.',
         'manufacturer is required'           => 'TikTok requires a manufacturer for this category. Add one in TikTok Shop Seller Center under compliance, then upload again.',
         'responsible person is required'     => 'TikTok requires a responsible person for this category. Add one in TikTok Shop Seller Center under compliance, then upload again.',
         'incorrect price'                    => 'The price of this product falls outside the range TikTok allows for your shop. Adjust the price in AW, then upload again.',
@@ -413,6 +427,10 @@ class PlatformResponseFormatter
                     return __($hint);
                 }
             }
+        }
+
+        if ($code && $detail && preg_match('/"data":\s*\{\s*"status":\s*40[13]\b/', $detail)) {
+            return __(self::NOT_AUTHORISED_HINT);
         }
 
         if (!$message && $detail) {

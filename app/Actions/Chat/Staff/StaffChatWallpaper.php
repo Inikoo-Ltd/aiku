@@ -180,7 +180,7 @@ class StaffChatWallpaper
                 ->filter(fn (array $definition, string $key) => self::isOffered($key))
                 ->map(fn (array $definition, string $key) => [
                     'key'         => $key,
-                    'label'       => $definition['label'],
+                    'label'       => __($definition['label']),
                     'is_seasonal' => self::isSeasonal($key),
                     'is_new'      => self::isSeasonal($key) && !in_array(self::seasonKey($key), $stored['seen'], true),
                     'users'       => $usage[$key] ?? 0,

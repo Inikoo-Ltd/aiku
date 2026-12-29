@@ -8,7 +8,7 @@
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"

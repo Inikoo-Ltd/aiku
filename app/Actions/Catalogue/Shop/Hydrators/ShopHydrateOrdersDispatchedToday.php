@@ -33,13 +33,21 @@ class ShopHydrateOrdersDispatchedToday implements ShouldBeUnique
         if (!$shop) {
             return;
         }
+
+        $today = Carbon::today();
+
+        $ordersDispatchedToday = $shop->orders()
+            ->where('dispatched_at', '>=', $today)
+            ->where('dispatched_at', '<', $today->copy()->addDay())
+            ->selectRaw('count(*) as total, sum(net_amount) as amount, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
-
-            'number_orders_dispatched_today'              => $shop->orders()->whereDate('dispatched_at', Carbon::Today())->count(),
-            'orders_dispatched_today_amount'              => $shop->orders()->whereDate('dispatched_at', Carbon::Today())->sum('net_amount'),
-            'orders_dispatched_today_amount_org_currency' => $shop->orders()->whereDate('dispatched_at', Carbon::Today())->sum('org_net_amount'),
-            'orders_dispatched_today_amount_grp_currency' => $shop->orders()->whereDate('dispatched_at', Carbon::Today())->sum('grp_net_amount'),
-
+            'number_orders_dispatched_today'              => $ordersDispatchedToday->total,
+            'orders_dispatched_today_amount'              => $ordersDispatchedToday->amount ?: 0,
+            'orders_dispatched_today_amount_org_currency' => $ordersDispatchedToday->org_amount ?: 0,
+            'orders_dispatched_today_amount_grp_currency' => $ordersDispatchedToday->grp_amount ?: 0,
         ];
 
         $shop->orderHandlingStats()->update($stats);

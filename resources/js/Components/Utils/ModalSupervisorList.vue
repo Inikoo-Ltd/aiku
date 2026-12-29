@@ -146,7 +146,7 @@ const onConfirm = () => {
 										type="button"
 										class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
 										@click="closeModal">
-										<span class="sr-only">Close</span>
+										<span class="sr-only">{{ ctrans("Close") }}</span>
 										<FontAwesomeIcon
 											:icon="icon || 'fal fa-times'"
 											fixed-width
@@ -166,18 +166,16 @@ const onConfirm = () => {
 													icon="fal fa-exclamation-triangle" fixed-width />
 											</div>
 											<p class="text-sm text-yellow-800 font-medium">
-												You do not have the necessary permissions to perform
-												this action. Kindly contact your supervisor for
-												authorization.
+												{{ ctrans("You do not have the necessary permissions to perform this action. Kindly contact your supervisor for authorization.") }}
 											</p>
 										</div>
 										<template v-if="isLoadingSupervisors">
-											<p>Loading supervisors...</p>
+											<p>{{ ctrans("Loading supervisors...") }}</p>
 										</template>
 										<template v-else>
 											<template v-if="supervisors.length > 0">
 												<p>
-													Please contact one of the following supervisors:
+													{{ ctrans("Please contact one of the following supervisors") }}:
 												</p>
 
 												<!-- Scrollable wrapper -->
@@ -218,7 +216,7 @@ const onConfirm = () => {
 											</template>
 											<template v-else>
 												<p class="text-sm text-red-700 text-center">
-													No supervisors available
+													{{ ctrans("No supervisors available") }}
 												</p>
 											</template>
 										</template>

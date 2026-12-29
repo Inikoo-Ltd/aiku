@@ -36,6 +36,7 @@ class WebsiteHydrateNumberHitsLast24Hours implements ShouldBeUnique
             'number_hits_last_24_hours' => DB::connection('aiku_no_sticky')
                 ->table('website_page_views')
                 ->where('website_id', $website->id)
+                ->where('view_date', '>=', now()->subDays(2)->toDateString())
                 ->where('created_at', '>=', now()->subDay())
                 ->count()
         ]);

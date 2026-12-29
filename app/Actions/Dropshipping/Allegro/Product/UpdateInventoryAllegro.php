@@ -24,6 +24,21 @@ class UpdateInventoryAllegro extends RetinaAction
 {
     use AsAction;
 
+    public static function quantityToSend(Product $product, CustomerSalesChannel $customerSalesChannel): int|float
+    {
+        $availableQuantity = $product->available_quantity ?? 0;
+
+        if (!$product->isSellableThroughSalesChannels()) {
+            $availableQuantity = 0;
+        }
+
+        if ($customerSalesChannel->max_quantity_advertise > 0) {
+            $availableQuantity = min($availableQuantity, $customerSalesChannel->max_quantity_advertise);
+        }
+
+        return $availableQuantity;
+    }
+
     public function handle(Portfolio $portfolio): void
     {
         /** @var CustomerSalesChannel $customerSalesChannel */
@@ -37,15 +52,7 @@ class UpdateInventoryAllegro extends RetinaAction
 
         $platformPortfolioLog = StorePlatformPortfolioLog::run($portfolio, []);
 
-        $availableQuantity = $product->available_quantity ?? 0;
-
-        if (!$product->isSellableThroughSalesChannels()) {
-            $availableQuantity = 0;
-        }
-
-        if ($customerSalesChannel->max_quantity_advertise > 0) {
-            $availableQuantity = min($availableQuantity, $customerSalesChannel->max_quantity_advertise);
-        }
+        $availableQuantity = self::quantityToSend($product, $customerSalesChannel);
 
         try {
             $offer = $allegroUser->updateOffer($portfolio->platform_product_id, [
@@ -91,6 +98,8 @@ class UpdateInventoryAllegro extends RetinaAction
             $portfolio->update([
                 'stock_last_fail_updated_at' => now()
             ]);
+
+            CheckAllegroPortfolio::run($portfolio);
         }
     }
 

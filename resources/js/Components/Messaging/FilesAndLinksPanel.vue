@@ -201,12 +201,12 @@ const open = (item: SharedItem) => {
                             :href="item.link!.url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="block truncate text-sm font-semibold text-[#1d1c1d] hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
+                            class="block truncate text-sm font-semibold text-[#1d1c1d] night:text-gray-900 hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
                             v-tooltip="item.link!.url">{{ titleOf(item) }}</a>
                         <button
                             v-else-if="item.media"
                             type="button"
-                            class="block max-w-full truncate text-left text-sm font-semibold text-[#1d1c1d] hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
+                            class="block max-w-full truncate text-left text-sm font-semibold text-[#1d1c1d] night:text-gray-900 hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
                             @click="open(item)">{{ titleOf(item) }}</button>
                         <a
                             v-else-if="fileHref(item)"
@@ -214,10 +214,10 @@ const open = (item: SharedItem) => {
                             :download="opensInTab(item) ? undefined : titleOf(item)"
                             :target="opensInTab(item) ? '_blank' : undefined"
                             :rel="opensInTab(item) ? 'noopener noreferrer' : undefined"
-                            class="block truncate text-sm font-semibold text-[#1d1c1d] hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
+                            class="block truncate text-sm font-semibold text-[#1d1c1d] night:text-gray-900 hover:text-[color:var(--vx-head-accent,var(--app-accent-strong))] hover:underline"
                             @click="isPreviewed(item) && ($event.preventDefault(), open(item))">{{ titleOf(item) }}</a>
                         <span v-else class="block truncate text-sm font-semibold text-gray-500" v-tooltip="item.file?.note ?? ctrans('Not available')">{{ titleOf(item) }}</span>
-                        <span class="block truncate text-xs text-[#616061]" v-tooltip="fullDate(item)">
+                        <span class="block truncate text-xs text-[#616061] night:text-gray-500" v-tooltip="fullDate(item)">
                             <template v-if="item.kind === 'link' && hostOf(item.link!.url) !== titleOf(item)">{{ hostOf(item.link!.url) }} · </template>{{ sharedLine(item) }}
                         </span>
                     </div>

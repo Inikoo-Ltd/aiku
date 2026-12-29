@@ -28,6 +28,9 @@ class CheckFamilyWebpage extends OrgAction
 
         $this->initialisationFromShop($family->shop, $request);
 
-        return $this->handle($family->webpage, $request->user()->id);
+        $check = $this->handle($family->webpage, $request->user()->id);
+        SaveFamilyPageScore::run($family);
+
+        return $check;
     }
 }

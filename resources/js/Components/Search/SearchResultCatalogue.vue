@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import Skeleton from 'primevue/skeleton'
 import Image from '../../Common/Components/Image.vue'
 import { Link } from '@inertiajs/vue3'
@@ -63,7 +64,7 @@ const collectionHref = (collection: { id: number }) => route('grp.majordomo.redi
         <!-- Column 1: Categories & Collections -->
         <div class="col-span-2 border-r flex flex-col min-h-0">
             <div class="px-4 pt-4 pb-2 border-b">
-                <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Categories & Collections</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">{{ ctrans("Categories & Collections") }}</p>
             </div>
             <div class="flex-1 overflow-y-auto p-3 space-y-1">
                 <template v-if="isLoading">
@@ -77,7 +78,7 @@ const collectionHref = (collection: { id: number }) => route('grp.majordomo.redi
                 </template>
                 <template v-else>
                     <template v-if="results?.product_categories?.length">
-                        <p class="text-[10px] uppercase tracking-widest text-gray-400 px-2 pt-1 pb-0.5">Departments & Families</p>
+                        <p class="text-[10px] uppercase tracking-widest text-gray-400 px-2 pt-1 pb-0.5">{{ ctrans("Departments & Families") }}</p>
                         <div
                             v-for="category in results.product_categories"
                             :key="category.id"
@@ -115,7 +116,7 @@ const collectionHref = (collection: { id: number }) => route('grp.majordomo.redi
 
                     <!-- Section: Collections -->
                     <template v-if="results?.collections?.length">
-                        <p class="text-[10px] uppercase tracking-widest text-gray-400 px-2 pt-3 pb-0.5">Collections</p>
+                        <p class="text-[10px] uppercase tracking-widest text-gray-400 px-2 pt-3 pb-0.5">{{ ctrans("Collections") }}</p>
                         <div
                             v-for="collection in results.collections"
                             :key="collection.id"
@@ -155,7 +156,7 @@ const collectionHref = (collection: { id: number }) => route('grp.majordomo.redi
                         v-if="!results?.product_categories?.length && !results?.collections?.length"
                         class="flex h-32 items-center justify-center text-gray-400 text-sm"
                     >
-                        No categories found
+                        {{ ctrans("No categories found") }}
                     </div>
                 </template>
             </div>
@@ -164,7 +165,7 @@ const collectionHref = (collection: { id: number }) => route('grp.majordomo.redi
         <!-- Column 2: Products (max 9) -->
         <div class="col-span-3 flex flex-col min-h-0">
             <div class="px-4 pt-4 pb-2 border-b">
-                <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Products</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">{{ ctrans("Products") }}</p>
             </div>
             <div class="flex-1 overflow-y-auto p-3">
 

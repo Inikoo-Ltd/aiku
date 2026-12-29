@@ -339,7 +339,7 @@ class ShowIrisWebpage
 
     private function withShortImageUrls(array $webpageData, Website $website): array
     {
-        return ShortenWebsiteImageUrls::run($this->withoutWebpImages($webpageData), $website, $this->getEnvironmentUrl($website->storefront?->getCanonicalUrl() ?? $website->getUrl()));
+        return ShortenWebsiteImageUrls::run($this->withoutWebpImages($webpageData), $website, $this->getEnvironmentUrl($website->storefront()->first(['id', 'shop_id', 'canonical_url'])?->getCanonicalUrl() ?? $website->getUrl()));
     }
 
     public function getEnvironmentUrl($url)
@@ -530,16 +530,27 @@ class ShowIrisWebpage
 
     public function getPathWebpage(Webpage $webpage, string $parentPath): ?Webpage
     {
-        $parentPathWebpageId = $this->getWebpageID($webpage->website, $parentPath);
-        if ($parentPathWebpageId == $webpage->id) {
-            return null;
-        }
-        $parentWebpage = Webpage::find($parentPathWebpageId);
-        if ($parentWebpage) {
-            return $parentWebpage;
+        $parentWebpage = $this->getWebpageAtPath($webpage->website, $parentPath);
+
+        return $parentWebpage?->id === $webpage->id ? null : $parentWebpage;
+    }
+
+    private function getWebpageAtPath(Website $website, string $path): ?Webpage
+    {
+        $webpage = Webpage::where('website_id', $website->id)
+            ->where('url', strtolower($path))
+            ->first();
+
+        if ($webpage?->state === WebpageStateEnum::LIVE) {
+            return $webpage;
         }
 
-        return null;
+        $redirectedToWebpageId = DB::table('redirects')
+            ->where('from_path', $path)
+            ->where('website_id', $website->id)
+            ->first(['to_webpage_id'])?->to_webpage_id;
+
+        return $redirectedToWebpageId ? Webpage::find($redirectedToWebpageId) : null;
     }
 
     public function getIrisBreadcrumbs(Webpage $webpage, array $parentPaths): array
@@ -624,6 +635,7 @@ class ShowIrisWebpage
         }
 
         $siblings = Product::query()
+            ->select(['products.id', 'products.name', 'products.name_i8n'])
             ->where('products.family_id', $product->family_id)
             ->where(function ($query) {
                 $query->whereNull('products.variant_id')
@@ -638,7 +650,8 @@ class ShowIrisWebpage
                     ->where('website_id', $webpage->website_id);
             })
             ->with(['webpage' => function ($query) use ($webpage) {
-                $query->where('state', WebpageStateEnum::LIVE)
+                $query->select(['id', 'model_id', 'model_type', 'state', 'canonical_url'])
+                    ->where('state', WebpageStateEnum::LIVE)
                     ->where('website_id', $webpage->website_id);
             }])
             ->orderBy('index_under_family')

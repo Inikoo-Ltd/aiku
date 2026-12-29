@@ -126,7 +126,7 @@ const getValueColumn4Transleted = (value: string) => {
             <div v-if="modelValue?.whatsapp?.number"
                 class="relative group flex-1 flex gap-x-1.5 justify-center md:justify-start items-center">
                 <a :href="`https://wa.me/${modelValue?.whatsapp?.number.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(modelValue?.whatsapp?.message || '')}`"
-                    class="flex gap-x-2 items-center">
+                    dir="ltr" class="flex gap-x-2 items-center">
                     <!--                  This icon cause an error-->
                     <FontAwesomeIcon class="text-[#00EE52]" icon="fab fa-whatsapp" style="font-size: 22px" fixed-width />
                     WA: <span style="font-size: 17px">{{ modelValue?.whatsapp?.number }}</span>
@@ -134,7 +134,7 @@ const getValueColumn4Transleted = (value: string) => {
             </div>
 
             <div class="group relative flex-1 flex flex-col items-center md:items-end justify-center">
-                <a v-for="phone of modelValue?.phone?.numbers" :href="`tel:${phone}`" style="font-size: 17px">
+                <a v-for="phone of modelValue?.phone?.numbers" :href="`tel:${phone}`" dir="ltr" style="font-size: 17px">
                     {{ phone }}
                 </a>
 
@@ -365,7 +365,7 @@ const getValueColumn4Transleted = (value: string) => {
                 <div v-if="currentState != 'success'" class="relative flex flex-col items-start">
                     <form @submit.prevent="() => onSubmitSubscribe()"
                         class="w-full max-w-md md:w-fit mt-6 sm:flex items-center sm:max-w-md lg:mt-0 ">
-                        <label for="email-address" class="sr-only">Email address</label>
+                        <label for="email-address" class="sr-only">{{ ctrans("Email address") }}</label>
                         <input v-model="inputEmail" @input="currentState = ''" type="email" name="email-address"
                             id="email-address" autocomplete="email" required
                             class="w-full min-w-0 rounded-md bg-white/5 px-3 py-1 text-base text-white outline outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 md:w-56 md:text-sm/6"

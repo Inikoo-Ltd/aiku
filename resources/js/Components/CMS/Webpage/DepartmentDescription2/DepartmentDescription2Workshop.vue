@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, inject } from "vue"
 import { faCube, faLink, faInfoCircle } from "@fal"
@@ -15,7 +16,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { getStyles } from "@/Composables/styles"
 import LinkIris from "@/Iris/Components/LinkIris.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Image from "@/Common/Components/Image.vue"
 import EditorV2 from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"
 import axios from "axios"
@@ -316,7 +317,7 @@ const responsiveClasses = computed(() => ({
 												: {}
 											">
 										<EditorV2 v-model="modelValue.department.description_extra"
-											placeholder="Extra Description" :key="modelValue.department.id"
+											:placeholder="ctrans('Extra Description')" :key="modelValue.department.id"
 											@update:model-value="(e) => saveDescription('description_extra', e)"
 											:uploadImageRoute="{
 												name: webpageData?.images_upload_route?.name,

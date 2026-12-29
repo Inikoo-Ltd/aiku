@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { Link } from "@inertiajs/vue3";
 import Table from "@/Components/Table/Table.vue";
 import {
@@ -91,7 +92,7 @@ const useTemplate = async (id: number) => {
         </template>
         <template #cell(actions)="{ item }">
             <div class="flex items-center justify-between gap-2">
-                <Button :type="'create'" label="Clone Me" :size="'xxs'" @click="useTemplate(item.id)" />
+                <Button :type="'create'" :label="ctrans('Clone Me')" :size="'xxs'" @click="useTemplate(item.id)" />
             </div>
         </template>
         <template #cell(created_at)="{ item }">

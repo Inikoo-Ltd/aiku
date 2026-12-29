@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 
 
@@ -32,7 +33,7 @@ defineProps<{
             <slot>
                 <dl v-if="icon || label" class="flex gap-x-3">
                     <dt v-if="icon" class="flex-none">
-                        <span class="sr-only">Contact name</span>
+                        <span class="sr-only">{{ ctrans("Contact name") }}</span>
                         <FontAwesomeIcon :icon='icon' class='text-gray-400' fixed-width aria-hidden='true' />
                     </dt>
                     <dd v-if="label" class="text-gray-500">{{ label }}</dd>

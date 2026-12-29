@@ -12,8 +12,8 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faSirenOn } from "@fal"
-import Dialog from "primevue/dialog"
+import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faChevronRight, faSirenOn, faStickyNote } from "@fal"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import LeaveChatDialog from "@/Components/Messaging/LeaveChatDialog.vue"
 import InputText from "primevue/inputtext"
 import { faChevronLeft } from "@far"
@@ -63,7 +63,7 @@ import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory,
 import { faBellSlash, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faSignOut, faStar } from "@fal"
 import type { Image as ImageProxy } from "@/types/Image"
 
-library.add(faSlack, faSignOut, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash)
+library.add(faSlack, faSignOut, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash, faStickyNote)
 
 interface SlackChannelListItem {
     is_notes?: boolean
@@ -650,6 +650,13 @@ const jumpTargets = computed<DeskJumpTarget[]>(() => [
         unread: unreadOfConversation(conversation),
         ulid: conversation.ulid,
     })),
+    ...knownDirectChannels.value.filter((channel) => channel.is_closed && !channel.other_user_id && channel.last_message_at).map((channel) => ({
+        key: "slack-" + channel.id,
+        kind: "conversation" as const,
+        label: channel.name ?? "",
+        archived: true,
+        channelId: channel.id,
+    })),
 ])
 
 const onJump = (target: DeskJumpTarget) => {
@@ -834,7 +841,7 @@ const publicChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id),
     canStar: true,
     nav: { channelId: channel.id },
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.value.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived || channel.is_muted, hasMutedBell: channel.is_muted },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.value.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived || channel.is_muted, hasMutedBell: channel.is_muted, isFaint: !isStarred("slack-" + channel.id) && mentionsOf(channel.id) === 0 },
 })
 const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     key: "slack-" + channel.id,
@@ -847,7 +854,7 @@ const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
 })
 const homeDesks = computed(() =>
     [...activeSlackChannels.value.map((channel) => ({ channel, routeName: "grp.chat.staff.slack.show", icon: "fal fa-hashtag" })), ...privateChannels.value.filter((channel) => !channel.is_archived).map((channel) => ({ channel, routeName: "grp.chat.staff.groups.slack.show", icon: "fal fa-lock" }))]
-        .map(({ channel, routeName, icon }) => ({ key: "slack-" + channel.id, label: channelLabel(channel), workspace: channel.workspace ?? null, href: route(routeName, channel.id), visit: slackVisitFor(channel.id), icon, unread: unreadOf(channel.id), mentions: mentionsOf(channel.id) }))
+        .map(({ channel, routeName, icon }) => ({ key: "slack-" + channel.id, label: channelLabel(channel), workspace: channel.workspace ?? null, href: route(routeName, channel.id), visit: slackVisitFor(channel.id), icon, unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), isFaint: icon === "fal fa-hashtag" && !isStarred("slack-" + channel.id) && mentionsOf(channel.id) === 0 }))
         .sort((a, b) => Number(b.mentions > 0) - Number(a.mentions > 0) || Number(b.unread > 0) - Number(a.unread > 0) || a.label.localeCompare(b.label)),
 )
 const directChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
@@ -867,7 +874,7 @@ const conversationRow = (conversation: StaffConversation): CategoryRow => ({
     isActive: selectedUlid.value === conversation.ulid,
     canStar: true,
     nav: { ulid: conversation.ulid },
-    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" && !conversation.image ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid },
+    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" && !conversation.image ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid, isMuted: !!conversation.is_muted, hasMutedBell: !!conversation.is_muted },
     select: () => selectConversation(conversation.ulid),
 })
 const opsRow = (conversation: StaffConversation): CategoryRow => ({
@@ -877,7 +884,7 @@ const opsRow = (conversation: StaffConversation): CategoryRow => ({
     isActive: selectedUlid.value === conversation.ulid,
     canStar: false,
     nav: { ulid: conversation.ulid },
-    bind: { label: conversationTitle(conversation), icon: OPS_ICONS[conversation.context_type ?? ""] ?? "fal fa-comments", unread: conversation.unread_count, mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid },
+    bind: { label: conversationTitle(conversation), icon: OPS_ICONS[conversation.context_type ?? ""] ?? "fal fa-comments", unread: conversation.unread_count, mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid, isMuted: !!conversation.is_muted, hasMutedBell: !!conversation.is_muted },
     select: () => selectConversation(conversation.ulid),
 })
 const categoryCandidateRows = computed<CategoryRow[]>(() => {
@@ -1221,9 +1228,9 @@ onUnmounted(() => {
                         </button>
                     </label>
 
-                    <div v-if="!sidebarFilter" class="flex flex-col max-md:hidden">
-                        <DeskSidebarRow v-for="page in verbaPages" :key="page.key" :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star show-count @select="goToVerbaPage(page.route)" />
-                        <div v-if="newCallSummary" class="relative mx-2 mt-1.5 rounded-lg border border-[var(--desk-border)] bg-[var(--desk-chip)] p-2.5 pr-8 text-[13px] text-[var(--desk-strong)] shadow-sm" role="status" aria-live="polite">
+                    <div v-if="!sidebarFilter" class="flex flex-col">
+                        <DeskSidebarRow v-for="page in verbaPages" class="max-md:hidden" :key="page.key" :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star show-count @select="goToVerbaPage(page.route)" />
+                        <div v-if="newCallSummary" class="relative mx-2 mt-1.5 max-md:hidden rounded-lg border border-[var(--desk-border)] bg-[var(--desk-chip)] p-2.5 pr-8 text-[13px] text-[var(--desk-strong)] shadow-sm" role="status" aria-live="polite">
                             <span class="absolute -top-1.5 left-6 h-3 w-3 rotate-45 border-l border-t border-[var(--desk-border)] bg-[var(--desk-chip)]" aria-hidden="true" />
                             <p class="flex items-center gap-x-1.5 font-semibold">
                                 <FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />
@@ -1237,6 +1244,10 @@ onUnmounted(() => {
                                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                             </button>
                         </div>
+                        <a :href="route('grp.chat.staff.notes.open')" class="mx-2 my-[4px] flex h-[28px] items-center gap-x-2 rounded-md pl-4 hover:bg-[var(--desk-hover)]">
+                            <FontAwesomeIcon icon="fal fa-sticky-note" class="text-[13px]" fixed-width aria-hidden="true" />
+                            <span class="truncate">{{ ctrans("My notes") }}</span>
+                        </a>
                     </div>
 
                     <SegmentedToggle v-if="isChannelsTab" v-model="deskKind" :options="deskKindOptions" soft class="desk-kind-toggle mx-2" :aria-label="ctrans('Show channels')" />
@@ -1304,6 +1315,7 @@ onUnmounted(() => {
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             no-star
                             @select="selectConversation(conversation.ulid)" />
                     </section>
@@ -1364,6 +1376,8 @@ onUnmounted(() => {
                             :unread="unreadOfConversation(conversation)"
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             is-starred
                             has-menu
                             :drag-key="'dm-' + conversation.ulid"
@@ -1462,6 +1476,8 @@ onUnmounted(() => {
                             :unread="unreadOfConversation(conversation)"
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             :is-starred="false"
                             has-menu
                             :drag-key="'dm-' + conversation.ulid"
@@ -1512,7 +1528,7 @@ onUnmounted(() => {
                         <div class="flex h-7 items-center pr-2" v-on="uncategorizeDrop">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('general')" @click="toggleSection('general')">
                                 <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('general') && '-rotate-90'" fixed-width aria-hidden="true" />
-                                <span>{{ ctrans("General") }}</span>
+                                <span>{{ ctrans("Public channels") }}</span>
                             </button>
                         </div>
                         <DeskSidebarRow
@@ -1525,6 +1541,7 @@ onUnmounted(() => {
                             icon="fal fa-hashtag"
                             :unread="unreadOf(channel.id)"
                             :mentions="mentionsOf(channel.id)"
+                            :is-faint="mentionsOf(channel.id) === 0"
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             :is-muted="channel.is_muted"
@@ -1571,6 +1588,8 @@ onUnmounted(() => {
                             :unread="conversation.unread_count"
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             no-star
                             has-menu
                             :drag-key="'dm-' + conversation.ulid"
@@ -1591,7 +1610,7 @@ onUnmounted(() => {
                     <span class="min-w-0 flex-1 truncate text-left">
                         {{ myReachLabel }}<template v-if="myStatus?.emoji || myStatus?.text"><span class="opacity-60"> · </span>{{ [myStatus?.emoji, myStatus?.text].filter(Boolean).join(" ") }}</template>
                     </span>
-                    <FontAwesomeIcon v-if="isQuietAt(statusNow)" icon="fal fa-moon" class="shrink-0 opacity-70" fixed-width v-tooltip="ctrans('Do not disturb is on')" :aria-label="ctrans('Do not disturb is on')" />
+                    <FontAwesomeIcon v-if="isQuietAt(statusNow)" icon="fal fa-bell-slash" class="shrink-0 opacity-70" fixed-width v-tooltip="ctrans('Do not disturb is on')" :aria-label="ctrans('Do not disturb is on')" />
                     <FontAwesomeIcon icon="fal fa-chevron-right" class="shrink-0 text-xs opacity-70" fixed-width aria-hidden="true" />
                 </button>
                 <button
@@ -1615,6 +1634,9 @@ onUnmounted(() => {
                         <FontAwesomeIcon icon="fal fa-filter" fixed-width aria-hidden="true" />
                     </button>
                     <DeskSidebarRow v-for="page in verbaPages" :key="'compact-' + page.key" compact icon-only :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star @select="goToVerbaPage(page.route)" />
+                    <a :href="route('grp.chat.staff.notes.open')" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[15px] hover:bg-[var(--desk-hover)]" :aria-label="ctrans('My notes')" v-tooltip.right="ctrans('My notes')">
+                        <FontAwesomeIcon icon="fal fa-sticky-note" fixed-width aria-hidden="true" />
+                    </a>
                 </div>
                 <div class="flex min-h-0 w-full flex-1 flex-col gap-y-2 overflow-y-auto py-2 [scrollbar-gutter:stable_both-edges]">
                     <template v-if="compactStarredChannels.length || compactStarredConversations.length">
@@ -1645,6 +1667,8 @@ onUnmounted(() => {
                             :unread="unreadOfConversation(conversation)"
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             @select="selectConversation(conversation.ulid)" />
                         <div class="mx-3 h-px shrink-0 bg-[var(--desk-border)]" />
                     </template>
@@ -1657,6 +1681,8 @@ onUnmounted(() => {
                         :unread="conversation.is_muted ? 0 : conversation.unread_count"
                         :mentions="store.badgeWithSlackOf(conversation)"
                         :is-active="selectedUlid === conversation.ulid"
+                        :is-muted="conversation.is_muted"
+                        :has-muted-bell="conversation.is_muted"
                         @select="selectConversation(conversation.ulid)" />
                     <DeskSidebarRow
                         v-for="channel in compactChannels"
@@ -1668,6 +1694,7 @@ onUnmounted(() => {
                         icon="fal fa-hashtag"
                         :unread="unreadOf(channel.id)"
                         :mentions="mentionsOf(channel.id)"
+                        :is-faint="mentionsOf(channel.id) === 0"
                         :is-active="isSelectedChannel(channel.id)"
                         :is-muted="channel.is_archived || channel.is_muted"
                             :has-muted-bell="channel.is_muted" />
@@ -1711,6 +1738,8 @@ onUnmounted(() => {
                         :unread="conversation.unread_count"
                         :mentions="store.badgeWithSlackOf(conversation)"
                         :is-active="selectedUlid === conversation.ulid"
+                        :is-muted="conversation.is_muted"
+                        :has-muted-bell="conversation.is_muted"
                         @select="selectConversation(conversation.ulid)" />
                     <DeskSidebarRow
                         v-for="conversation in compactConversations"
@@ -1725,6 +1754,8 @@ onUnmounted(() => {
                         :mentions="store.badgeWithSlackOf(conversation)"
                         :last-at="lastActivityOf(conversation) ? new Date(lastActivityOf(conversation)).toISOString() : null"
                         :is-active="selectedUlid === conversation.ulid"
+                        :is-muted="conversation.is_muted"
+                        :has-muted-bell="conversation.is_muted"
                         @select="selectConversation(conversation.ulid)" />
                 </div>
                 <button type="button" class="flex h-9 w-full shrink-0 items-center justify-center border-t border-[var(--desk-border)] hover:bg-[var(--desk-hover)]" :aria-label="ctrans('Keyboard shortcuts')" v-tooltip.right="ctrans('Keyboard shortcuts')" @click="isShortcutsOpen = true">

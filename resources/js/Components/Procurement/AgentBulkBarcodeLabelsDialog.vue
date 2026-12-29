@@ -9,7 +9,7 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { debounce } from "lodash-es"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

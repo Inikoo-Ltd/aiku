@@ -120,7 +120,7 @@ class IndexServiceInPalletDelivery extends OrgAction
                 ->withEmptyState(
                     [
                         'icons' => ['fal fa-concierge-bell'],
-                        'title' => 'No service selected',
+                        'title' => __('No service selected'),
                         'count' => $palletDelivery->stats->number_services,
                     ]
                 );

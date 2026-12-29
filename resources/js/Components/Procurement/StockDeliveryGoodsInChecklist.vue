@@ -6,7 +6,7 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { notify } from '@kyvg/vue3-notification'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from 'primevue/select'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from 'primevue/textarea'

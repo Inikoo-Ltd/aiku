@@ -8,6 +8,12 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Models\Helpers\Media;
+use Illuminate\Support\Facades\Process;
+use Mpdf\Mpdf;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Smalot\PdfParser\Parser;
 use App\Actions\Accounting\Invoice\PayInvoice;
 use App\Actions\Accounting\Invoice\RefundClaimToBalance;
 use App\Actions\Accounting\Invoice\StoreRefund;
@@ -3742,6 +3748,147 @@ test('an order email whose PO is only on cancelled returns waits in the inbox wi
         ->and($message->refresh()->metadata['order_email_on_cancelled_returns']['pallet_return'])->toBe($palletReturn->reference)
         ->and(fn () => ImportOrderEmailOverCancelledReturns::run($message, $user))->toThrow(ValidationException::class)
         ->and(fn () => ImportOrderEmailOverCancelledReturns::run($resent, $user))->toThrow(ValidationException::class, 'not cancelled');
+})->depends('set pallet delivery as booked in');
+
+test('a batch email becomes one confirmed delivery per order with its own pages, its list cancels what nobody has picked, and anything unclear goes to a person', function (PalletDelivery $palletDelivery) {
+    if (!Process::run(['which', 'gs'])->successful()) {
+        $this->markTestSkipped('Ghostscript is not installed');
+    }
+
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $shop               = $fulfilmentCustomer->fulfilment->shop;
+    $data               = $fulfilmentCustomer->data ?? [];
+    $settings           = $shop->settings ?? [];
+    $settings['gmail']  = ['email' => 'info@fulfilment.test', 'refresh_token' => Crypt::encryptString('rt'), 'history_id' => '1'];
+    $shop->update(['settings' => $settings]);
+
+    $pallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+    SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => [
+        StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'Slippers blue 5373'])->id => ['quantity' => 20],
+        StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => '5373169'])->id           => ['quantity' => 20],
+    ]]);
+
+    $pdf = function (array $pages): string {
+        $mpdf = new Mpdf(['tempDir' => sys_get_temp_dir()]);
+        foreach ($pages as $lines) {
+            $mpdf->AddPage();
+            foreach ($lines as $line) {
+                $mpdf->WriteHTML("<div>$line</div>");
+            }
+        }
+
+        return $mpdf->Output('', 'S');
+    };
+    $slippers = ['Papuče', '5373/MOD2 / Modrá, 38-39', '2 ks'];
+    $patches  = ['Náplasti', '5373169', '1ks'];
+    $page     = fn (string $title, string $order, array $lines) => [
+        "$title č. 1", 'ODBERATEĽ', "Ada Testerová $order", 'Skúšobná 1', '90845 Gbely', 'Slovensko', 'DÁTUM VYSTAVENIA', '21.12.2026',
+        'ČÍSLO OBJEDNÁVKY', $order, 'POLOŽKA MNOŽSTVO MJ', ...$lines, 'Doprava zdarma', 'DOPRAVA_ZDARMA', 'Kuriér', 'GLS – test', '1ks', 'Podpis a pečiatka:',
+    ];
+    $files = fn (array $orders, array $labelled) => [
+        ['notes.pdf', $pdf(array_map(fn (string $order) => $page('DODACÍ LIST', $order, $orders[$order]), array_map(strval(...), array_keys($orders))))],
+        ['invoices.pdf', $pdf(array_map(fn (string $order) => $page('FAKTÚRA', $order, $orders[$order]), array_map(strval(...), array_keys($orders))))],
+        ['labels.pdf', $pdf(array_map(fn (string $order) => ['+421222000000', 'príjemca:', 'Ada +421911000000', "Objednávka $order"], $labelled))],
+    ];
+
+    $encode = fn (string $text) => rtrim(strtr(base64_encode($text), '+/', '-_'), '=');
+    $email  = fn (string $id, string $from, string $subject, string $body, array $files, string $signature = 'pass') => Http::response([
+        'id'       => $id,
+        'threadId' => "t$id",
+        'labelIds' => [$id === 'ob1' ? 'SPAM' : 'INBOX'],
+        'payload'  => [
+            'mimeType' => 'multipart/mixed',
+            'headers'  => [
+                ['name' => 'From', 'value' => $from],
+                ['name' => 'Subject', 'value' => $subject],
+                ['name' => 'Authentication-Results', 'value' => "mx.google.com; dkim=$signature header.i=@batches.test header.s=mail header.b=Ab+1; spf=pass smtp.mailfrom=$from"],
+            ],
+            'parts'    => [
+                ['mimeType' => 'text/plain', 'body' => ['data' => $encode($body)]],
+                ...array_map(fn (array $file) => ['mimeType' => 'application/octet-stream', 'filename' => $file[0], 'body' => ['size' => strlen($file[1]), 'data' => $encode($file[1])]], $files),
+            ],
+        ],
+    ]);
+    $batch = fn (string $id, int $announced, array $files, string $signature = 'pass') => $email($id, 'admin@batches.test', "Objednávka BATCH-$id pre sklad", "Dopravca: GLS – test\n\nZakaznik: Dávka $announced objednávok", $files, $signature);
+
+    $spreadsheet = new Spreadsheet();
+    $spreadsheet->getActiveSheet()->fromArray([['', 'Objednávky na storno'], ['', 'Počet objednávok', '=COUNTA(B4:B7)'], ['', 'Číslo objednávky'], ['', '9053730001'], ['', '9053730002'], ['', '9053730003'], ['', '9053730009']]);
+    $spreadsheetPath = tempnam(sys_get_temp_dir(), 'storno');
+    (new Xlsx($spreadsheet))->save($spreadsheetPath);
+
+    $good = $files(['9053730001' => [...$slippers, ...$patches], '9053730002' => $patches], ['9053730002', '9053730001', '9053730002']);
+    Http::fake([
+        'oauth2.googleapis.com/token'                           => Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob1*'  => $batch('ob1', 2, $good),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob2*'  => $batch('ob2', 3, $files(['9053730002' => $patches, '9053730003' => ['Nové', 'NEW-5373', '1ks'], '9053730004' => ['Papuče', '5373/MOD2 2ks', ...$patches]], ['9053730002', '9053730003', '9053730004'])),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob3*'  => $batch('ob3', 2, $files(['9053730005' => $patches], ['9053730005'])),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob4*'  => $batch('ob4', 1, $files(['9053730005' => $patches], ['9053730006'])),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob5*'  => $batch('ob5', 1, $files(['9053730005' => $patches], ['9053730005']), 'fail'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob6*'  => $email('ob6', 'petra@batches.test', 'Storno', 'Prosím storno', [['storno.xlsx', file_get_contents($spreadsheetPath)]]),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob8*'  => $email('ob8', 'petra@batches.test', 'Storno', 'Prosím storno', [['storno.xlsx', file_get_contents($spreadsheetPath)]], 'fail'),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob9*'  => $batch('ob9', 1, $files(['9053730009' => $patches], ['9053730009'])),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/ob7*'  => $batch('ob7', 2, $good),
+        'gmail.googleapis.com/gmail/v1/users/me/labels'         => Http::response(['labels' => [['id' => 'LOE', 'name' => 'aiku/email-orders'], ['id' => 'LUN', 'name' => 'aiku/unmatched'], ['id' => 'LIM', 'name' => 'aiku/imported']]]),
+        'gmail.googleapis.com/*'                                => Http::response([]),
+    ]);
+    $returns = fn () => $fulfilmentCustomer->palletReturns()->where('data->order_email->order', 'like', '905373%')->get()->keyBy(fn (PalletReturn $palletReturn) => $palletReturn->data['order_email']['order']);
+    $note    = fn (string $id) => ProcessInboundEmail::run($shop, $id)?->chatSession->chatEvents()->where('event_type', ChatEventTypeEnum::INTERNAL_NOTE)->latest('id')->first()?->payload['text'];
+
+    $fulfilmentCustomer->update(['data' => array_merge($data, ['order_email' => ['senders' => ['admin@batches.test']]])]);
+    expect($note('ob7'))->toBeNull()
+        ->and($returns())->toBeEmpty();
+
+    $fulfilmentCustomer->update(['data' => array_merge($data, [
+        'order_batch' => ['senders' => ['admin@batches.test'], 'cancel_senders' => ['petra@batches.test']],
+        'pick_notice' => ['aliases' => ['5373/MOD2' => 'Slippers blue 5373']],
+    ])]);
+
+    expect(ProcessInboundEmail::run($shop, 'ob1'))->toBeNull()
+        ->and(ChatMessage::where('metadata->gmail_message_id', 'ob1')->exists())->toBeFalse()
+        ->and($returns())->toHaveCount(2);
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'messages/ob1/modify') && in_array('LOE', $request['addLabelIds'] ?? [], true));
+
+    $first = $returns()['9053730001'];
+    $texts = fn (PalletReturn $palletReturn) => $palletReturn->attachments->mapWithKeys(fn (Media $media) => [$media->pivot->scope => (new Parser())->parseContent(Storage::disk($media->disk)->get($media->getPathRelativeToRoot()))]);
+    expect($returns()->every(fn (PalletReturn $palletReturn) => $palletReturn->state === PalletReturnStateEnum::CONFIRMED && $palletReturn->customer_courier === PalletReturnCourierEnum::GLS && !$palletReturn->is_collection))->toBeTrue()
+        ->and($first->items->mapWithKeys(fn (PalletReturnItem $item) => [$item->storedItem->reference => (float) $item->quantity_ordered])->sortKeys()->all())->toBe(['5373169' => 1.0, 'Slippers blue 5373' => 2.0])
+        ->and($first->deliveryAddress->only(['address_line_1', 'locality', 'postal_code', 'country_code']))->toBe(['address_line_1' => 'Skúšobná 1', 'locality' => 'Gbely', 'postal_code' => '908 45', 'country_code' => 'SK'])
+        ->and($first->data['destination'])->toMatchArray(['contact_name' => 'Ada Testerová 9053730001', 'phone' => '+421911000000']);
+    foreach ($returns() as $order => $palletReturn) {
+        $other = $order == '9053730001' ? '9053730002' : '9053730001';
+        expect($texts($palletReturn)->keys()->sort()->values()->all())->toBe(['Delivery note', 'Invoice', 'Shipping label'])
+            ->and($texts($palletReturn)->every(fn ($document) => str_contains($document->getText(), (string) $order) && !str_contains($document->getText(), $other)))->toBeTrue()
+            ->and($texts($palletReturn)['Shipping label']->getPages())->toHaveCount($order == '9053730002' ? 2 : 1);
+    }
+
+    Cache::forget(ProcessInboundEmail::claimKey('ob1'));
+    expect(ProcessInboundEmail::run($shop, 'ob1'))->toBeNull()
+        ->and($returns())->toHaveCount(2);
+
+    $settings['gmail']['blocked_senders'] = ['admin@batches.test', 'petra@batches.test'];
+    $shop->update(['settings' => $settings]);
+
+    expect($note('ob2'))->toContain('0 of 3 orders')->toContain("9053730002: already on {$returns()['9053730002']->reference} (confirmed)")->toContain('NEW-5373')->toContain('9053730004: its address or its lines could not be read')
+        ->and($returns()['9053730003']->state)->toBe(PalletReturnStateEnum::IN_PROCESS)
+        ->and($note('ob3'))->toContain('announces 2 orders and there are 1')
+        ->and($note('ob4'))->toContain('could not be matched to one order')
+        ->and($note('ob5'))->toContain('could not confirm who sent it')
+        ->and($returns()->keys()->map(strval(...))->sort()->values()->all())->toBe(['9053730001', '9053730002', '9053730003']);
+
+    StoreFulfilmentPickingSession::make()->handle($this->warehouse, ['pallet_returns' => [$returns()['9053730002']->id], 'user_id' => $this->adminGuest->getUser()->id]);
+    $returns()['9053730003']->update(['state' => PalletReturnStateEnum::PICKING]);
+    expect($note('ob8'))->toContain('was not read')
+        ->and($returns()['9053730001']->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($note('ob6'))->toContain('1 of the 4 orders')->toContain('9053730002: '.$returns()['9053730002']->reference.' is in a picking session')->toContain('9053730003: '.$returns()['9053730003']->reference.' is already picking')->toContain('9053730009: not among')
+        ->and($returns()['9053730001']->state)->toBe(PalletReturnStateEnum::CANCEL)
+        ->and($returns()['9053730002']->state)->toBe(PalletReturnStateEnum::CONFIRMED)
+        ->and($note('ob9'))->toContain('9053730009: the customer had already cancelled it')
+        ->and($returns()->has('9053730009'))->toBeFalse();
+
+    unlink($spreadsheetPath);
 })->depends('set pallet delivery as booked in');
 
 test('a free text order email is read by AI into one return per email with its labels, and anything unclear stays in the inbox', function (PalletDelivery $palletDelivery) {

@@ -52,7 +52,7 @@ use function Pest\Laravel\patch;
 require_once __DIR__.'/../Support/ProductionHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -127,8 +127,8 @@ test('a trial run a product development asks for waits off the floor, unassigned
     $experiment = ($this->experiment)('ASKED');
     $worker     = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,

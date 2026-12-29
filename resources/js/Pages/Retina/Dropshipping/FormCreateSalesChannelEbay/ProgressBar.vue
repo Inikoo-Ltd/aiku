@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+    import { ctrans } from "@/Composables/useTrans"
     import { inject } from "vue";
     import { faCheckCircle } from "@fal";
     import { library } from "@fortawesome/fontawesome-svg-core";
@@ -16,7 +17,7 @@
 </script>
 
 <template>
-    <nav aria-label="Progress">
+    <nav :aria-label="ctrans('Progress')">
         <ol role="list" class="flex items-center">
             <li v-for="(step, stepIdx) in steps" :key="step.name" :class="[stepIdx !== steps.length - 1 ? 'w-full pr-8 sm:pr-20' : '', 'relative']">
                 <template v-if="step.status === 'complete'">

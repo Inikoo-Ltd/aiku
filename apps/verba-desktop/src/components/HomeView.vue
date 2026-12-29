@@ -3,10 +3,11 @@ import { computed, onMounted, ref } from "vue"
 import type { Avatar, HomeFeed, HomePerson, HomeStory } from "../api/types"
 import { firstProblemOf, loadHome } from "../api/verba"
 import { localeTag, phrase, t } from "../i18n"
-import { faArrowRight, faBox, faBullhorn, faCake, faChartLine, faChevronDown, faCommentDots, faGift, faNewspaper, faPenToSquare, faPhone, faSearch, faUsers, faVideo, faWarehouse } from "../icons"
+import { faArrowRight, faBox, faBullhorn, faCake, faChartLine, faChevronDown, faCommentDots, faGift, faNewspaper, faPencil, faPenToSquare, faPhone, faSearch, faUsers, faVideo, faWarehouse } from "../icons"
 import { session } from "../session/session"
 import { startCallIn } from "../state/calls"
 import { openVerbaLink } from "../state/links"
+import { peopleWithDraft } from "../state/sidebar"
 import { presenceClass, startChatWith, openTarget, verba, personName } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -244,6 +245,7 @@ onMounted(async () => {
                                 <button type="button" class="person-main" :title="t('Message :name', { name: personName(person.id, person.name) })" @click="messagePerson(person.id)">
                                     <span class="avatar"><PersonAvatar :name="personName(person.id, person.name)" :url="person.avatar?.original" :colour-id="person.id" :size="32" /><span class="presence" :class="presenceClass(person.id)" /></span>
                                     <span class="name">{{ personName(person.id, person.name) }}</span>
+                                    <span v-if="peopleWithDraft.has(person.id)" class="draft-pencil" role="img" :title="t('Draft')" :aria-label="t('Draft')"><Icon :icon="faPencil" /></span>
                                 </button>
                                 <button type="button" class="tool" :title="t('Message :name', { name: personName(person.id, person.name) })" :aria-label="t('Message :name', { name: personName(person.id, person.name) })" @click="messagePerson(person.id)"><Icon :icon="faCommentDots" /></button>
                                 <button v-if="canCall" type="button" class="tool" :title="t('Call :name', { name: personName(person.id, person.name) })" :aria-label="t('Call :name', { name: personName(person.id, person.name) })" @click="callPerson(person.id, 'voice')"><Icon :icon="faPhone" /></button>
@@ -259,6 +261,7 @@ onMounted(async () => {
                                         <button type="button" class="person-main" @click="openTarget({ kind: 'verba', ulid: person.conversation_ulid })">
                                             <span class="avatar"><PersonAvatar :name="personName(person.user_id, person.name)" :url="avatarUrl(person.avatar)" :colour-id="person.user_id" :size="32" /><span class="presence" :class="presenceClass(person.user_id)" /></span>
                                             <span class="name">{{ personName(person.user_id, person.name) }}</span>
+                                            <span v-if="peopleWithDraft.has(person.user_id)" class="draft-pencil" role="img" :title="t('Draft')" :aria-label="t('Draft')"><Icon :icon="faPencil" /></span>
                                         </button>
                                         <button v-if="canCall" type="button" class="tool" :title="t('Call :name', { name: personName(person.user_id, person.name) })" :aria-label="t('Call :name', { name: personName(person.user_id, person.name) })" @click="callKnown(person, 'voice')"><Icon :icon="faPhone" /></button>
                                         <button v-if="canCall" type="button" class="tool" :title="t('Video call :name', { name: personName(person.user_id, person.name) })" :aria-label="t('Video call :name', { name: personName(person.user_id, person.name) })" @click="callKnown(person, 'video')"><Icon :icon="faVideo" /></button>
@@ -935,6 +938,17 @@ h2 {
 
 .picker-row:hover {
     background: var(--surface-hover);
+}
+
+.draft-pencil {
+    flex: none;
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    font-size: 11px;
+    color: var(--chat-muted);
 }
 
 .picker-row .name {

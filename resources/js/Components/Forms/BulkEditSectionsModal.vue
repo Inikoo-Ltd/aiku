@@ -77,7 +77,7 @@
 import { computed, inject, ref, shallowRef } from "vue"
 import { InertiaForm, useForm } from "@inertiajs/vue3"
 import { cloneDeep, isEqual, pick } from "lodash-es"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -88,6 +88,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@common/Components/Image.vue"
 import { getComponent } from "@/Composables/Listing/FieldFormList"
 import { ctrans } from "@/Composables/useTrans"
+import { isDark } from "@/Composables/isDark"
 import { routeType } from "@/types/route"
 
 library.add(faStamp, faBiohazard, faWeight, faInfoCircle)
@@ -301,8 +302,8 @@ const submitField = (fieldName: string) => {
                     :style="sectionKey === currentSectionKey
                         ? {
                             'border-left': `4px solid ${layout?.app?.theme[2]}`,
-                            'background-color': `color-mix(in srgb, ${layout?.app?.theme[2]} 20%, white)`,
-                            color: `color-mix(in srgb, ${layout?.app?.theme[3]} 50%, black)`,
+                            'background-color': `color-mix(in srgb, ${layout?.app?.theme[2]} 20%, var(--tone-canvas, white))`,
+                            color: isDark ? 'var(--tone-ink)' : `color-mix(in srgb, ${layout?.app?.theme[3]} 50%, black)`,
                         }
                         : { 'border-left': '4px solid transparent' }"
                     @click="currentSectionKey = sectionKey"

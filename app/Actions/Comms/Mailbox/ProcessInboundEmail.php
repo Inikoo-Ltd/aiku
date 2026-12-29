@@ -12,8 +12,11 @@ use App\Actions\Chat\ChatSession\ClassifyChatSessionNoise;
 use App\Actions\Chat\ChatSession\StoreChatSession;
 use App\Actions\Dropshipping\Zentrada\ImportZentradaOrderFromEmail;
 use App\Actions\Dropshipping\Zentrada\SaveZentradaNoticeFromEmail;
+use App\Actions\Chat\ChatSession\StoreChatEvent;
+use App\Actions\Fulfilment\PalletReturn\CancelPalletReturnsFromOrderBatch;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromOrderEmail;
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromOrderBatch;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnsFromPickNotice;
 use App\Actions\Chat\ChatSession\SuggestChatSessionCustomer;
 use App\Actions\Chat\ChatSession\SendChatMessage;
@@ -170,7 +173,12 @@ class ProcessInboundEmail
             return null;
         }
 
-        $isRescuedFromSpam = in_array('SPAM', Arr::get($raw, 'labelIds', []), true);
+        // Gmail's opinion does not count against a signed order: in its spam a whole batch would go unseen.
+        $orderBatchCustomer  = ImportPalletReturnsFromOrderBatch::fulfilmentCustomerForSender($shop, $from['address']);
+        $orderCancelCustomer = ImportPalletReturnsFromOrderBatch::fulfilmentCustomerForSender($shop, $from['address'], 'cancel_senders');
+        $isSignedOrderSender = ($orderBatchCustomer || $orderCancelCustomer) && ImportPalletReturnsFromOrderBatch::isSignedBySender($raw);
+
+        $isRescuedFromSpam = ! $isSignedOrderSender && in_array('SPAM', Arr::get($raw, 'labelIds', []), true);
         $spamRescueKind    = null;
         $isPossibleScam    = false;
 
@@ -207,7 +215,19 @@ class ProcessInboundEmail
             return null;
         }
 
-        $orderEmailCustomer = $rawHtml ? ImportPalletReturnFromOrderEmail::fulfilmentCustomerForSender($shop, $from['address']) : null;
+        $orderBatchNote = $orderBatchCustomer ? ImportPalletReturnsFromOrderBatch::run($client, $orderBatchCustomer, $raw, (string) $body) : null;
+        if ($orderBatchNote === '') {
+            $client->fileAway($gmailMessageId, 'aiku/email-orders', Arr::get($raw, 'labelIds', []));
+
+            return null;
+        }
+
+        $orderBatchNote ??= $orderCancelCustomer ? CancelPalletReturnsFromOrderBatch::run($client, $orderCancelCustomer, $raw) : null;
+
+        // An email with a note for a person is never filed away below, whoever sent it.
+        $needsPerson = $orderBatchNote !== null;
+
+        $orderEmailCustomer = $rawHtml && ! $needsPerson ? ImportPalletReturnFromOrderEmail::fulfilmentCustomerForSender($shop, $from['address']) : null;
         if ($orderEmailCustomer && ImportPalletReturnFromOrderEmail::run($orderEmailCustomer, $subject, $rawHtml, $gmailMessageId) !== null) {
             $client->fileAway($gmailMessageId, 'aiku/email-orders', Arr::get($raw, 'labelIds', []));
 
@@ -217,8 +237,8 @@ class ProcessInboundEmail
         $orderOnCancelledReturns = $orderEmailCustomer ? ImportPalletReturnFromOrderEmail::onCancelledReturns($orderEmailCustomer, $subject, $rawHtml) : null;
 
         // Held for the Fulfilment order emails routine, which reads it; a held email it leaves comes back here.
-        $held            = AiOrderEmail::where('gmail_message_id', $gmailMessageId)->first();
-        $aiOrderCustomer = $held ? null : ImportPalletReturnFromAiOrderEmail::fulfilmentCustomerForSender($shop, $from['address']);
+        $held            = $needsPerson ? null : AiOrderEmail::where('gmail_message_id', $gmailMessageId)->first();
+        $aiOrderCustomer = $held || $needsPerson ? null : ImportPalletReturnFromAiOrderEmail::fulfilmentCustomerForSender($shop, $from['address']);
         if ($held?->state === AiOrderEmail::STATE_WAITING
             || ($aiOrderCustomer && ! $isRescuedFromSpam && ImportPalletReturnFromAiOrderEmail::isAuthenticated($raw)
                 && ImportPalletReturnFromAiOrderEmail::hold($shop, $aiOrderCustomer, $raw, (string) $body))) {
@@ -255,15 +275,15 @@ class ProcessInboundEmail
         // reply would reopen the conversation and turn our answers towards the colleague. When the
         // conversation is with that colleague, as a new email to the accounts team is, they are
         // the one writing back.
-        if (($this->isOneOfOurs($from['address']) && ! $isColleague)
+        if (! $needsPerson && (($this->isOneOfOurs($from['address']) && ! $isColleague)
             || ($isColleague && self::isColleagueCircular($raw, $mailboxAddress, $subject))
-            || ($isColleague && $this->isAnsweringSomeoneElsesThread($shop, $threadId, $from['address']))) {
+            || ($isColleague && $this->isAnsweringSomeoneElsesThread($shop, $threadId, $from['address'])))) {
             $client->fileAway($gmailMessageId, 'aiku/filtered', Arr::get($raw, 'labelIds', []));
 
             return null;
         }
 
-        $senderLabel = $this->labelForSender($shop, $from['address']);
+        $senderLabel = $needsPerson ? null : $this->labelForSender($shop, $from['address']);
         if ($senderLabel) {
             $client->fileAway($gmailMessageId, $senderLabel, Arr::get($raw, 'labelIds', []), markRead: false);
 
@@ -271,7 +291,7 @@ class ProcessInboundEmail
         }
 
         $blocked = Arr::get($shop->settings, 'gmail.blocked_senders', []);
-        if ($from['address'] && in_array(strtolower($from['address']), array_map('strtolower', $blocked), true)) {
+        if (! $needsPerson && $from['address'] && in_array(strtolower($from['address']), array_map('strtolower', $blocked), true)) {
             $client->fileAway($gmailMessageId, 'aiku/spam', Arr::get($raw, 'labelIds', []));
 
             return null;
@@ -280,7 +300,7 @@ class ProcessInboundEmail
         // Order, shipping and payout notices from the marketplaces are work for whoever runs those
         // portals, not a conversation. They wait unread under their own label in Gmail. Buyers'
         // messages come from another address and still reach the inbox.
-        if (self::isMarketplaceNotice($from['address'])) {
+        if (! $needsPerson && self::isMarketplaceNotice($from['address'])) {
             $client->fileAway($gmailMessageId, 'Marketplaces', Arr::get($raw, 'labelIds', []), markRead: false);
 
             return null;
@@ -289,7 +309,7 @@ class ProcessInboundEmail
         $webUser = $this->matchWebUser($shop, $from['address']);
 
         // Couriers send their case and damage notices from noreply addresses too.
-        if (! $webUser && self::isAutomatedMail($from['address'], $subject) && ! self::isCarrierAddress($from['address'], $shop->group)) {
+        if (! $needsPerson && ! $webUser && self::isAutomatedMail($from['address'], $subject) && ! self::isCarrierAddress($from['address'], $shop->group)) {
             $client->fileAway($gmailMessageId, 'aiku/filtered', Arr::get($raw, 'labelIds', []));
 
             return null;
@@ -306,7 +326,7 @@ class ProcessInboundEmail
         // nobody to reply to, so it is filtered rather than opened as new work. A courier's case
         // system marks every mail it sends as automatic, damage and return notices included, so
         // courier mail still reaches the Couriers folder.
-        if (! $existing && $isAutoReply && ($webUser || ! self::isCarrierAddress($from['address'], $shop->group))) {
+        if (! $existing && $isAutoReply && ! $needsPerson && ($webUser || ! self::isCarrierAddress($from['address'], $shop->group))) {
             $client->fileAway($gmailMessageId, 'aiku/filtered', Arr::get($raw, 'labelIds', []));
 
             return null;
@@ -386,11 +406,15 @@ class ProcessInboundEmail
             @unlink($attachment->getPathname());
         }
 
+        if ($needsPerson) {
+            StoreChatEvent::make()->internalNote($session, $orderBatchNote);
+        }
+
         if (! $webUser) {
             SuggestChatSessionCustomer::dispatch($session);
         }
 
-        if (! $existing && ! $webUser) {
+        if (! $existing && ! $webUser && ! $needsPerson) {
             ClassifyChatSessionNoise::dispatch($session);
         }
 

@@ -1,4 +1,5 @@
 import { t } from "../i18n"
+import { closeNotes } from "./notesView"
 import { invoke } from "@tauri-apps/api/core"
 import { resourceDir } from "@tauri-apps/api/path"
 import { relaunch } from "@tauri-apps/plugin-process"
@@ -119,13 +120,15 @@ export async function installUpdate() {
     updates.total = 0
     try {
         localStorage.setItem(SHOW_AFTER_UPDATE_KEY, "1")
-        await pending.downloadAndInstall((event) => {
+        await pending.download((event) => {
             if (event.event === "Started") {
                 updates.total = event.data.contentLength ?? 0
             } else if (event.event === "Progress") {
                 updates.downloaded += event.data.chunkLength
             }
         }, { timeout: DOWNLOAD_TIMEOUT_MS })
+        await closeNotes()
+        await pending.install()
         await relaunch()
     } catch (error) {
         localStorage.removeItem(SHOW_AFTER_UPDATE_KEY)

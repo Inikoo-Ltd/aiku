@@ -3,7 +3,7 @@ import { computed, ref } from "vue"
 import Image from "@common/Components/Image.vue"
 import { getStyles } from "@/Composables/styles"
 import { ctrans } from "@/Composables/useTrans"
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faImage } from "@far"
 import axios from "axios"
@@ -167,8 +167,8 @@ const saveDescription = debounce(async (key: string, value: string) => {
   } catch (error: any) {
     console.error('Save failed:', error)
     notify({
-      title: 'Failed to Save',
-      text: error?.response?.data?.message || 'Please check your input and try again.',
+      title: ctrans('Failed to save'),
+      text: error?.response?.data?.message || ctrans('Please check your input and try again.'),
       type: 'error',
     })
   }

@@ -16,6 +16,7 @@ library.add(faLanguage, faSpinnerThird)
 import FooterTab from "@/Components/Footer/FooterTab.vue"
 import { loadLanguageAsync } from "laravel-vue-i18n"
 import { ctrans } from "@/Composables/useTrans"
+import { isRightToLeft } from "@/Composables/isRightToLeft"
 import { useForm } from "@inertiajs/vue3"
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/vue"
 import type { Language } from "@/types/Locale"
@@ -39,10 +40,14 @@ const onSelectLanguage = (language: Language) => {
     form.language_id = language.id
     form.patch(route(routeUpdate), {
         preserveScroll: true,
-        onSuccess: () => (
-            locale.language = language,
-                loadLanguageAsync(language.code)
-        )
+        onSuccess: () => {
+            if (isRightToLeft(language.code) !== (document.documentElement.dir === "rtl")) {
+                window.location.reload()
+                return
+            }
+            locale.language = language
+            loadLanguageAsync(language.code)
+        }
     })
 
 

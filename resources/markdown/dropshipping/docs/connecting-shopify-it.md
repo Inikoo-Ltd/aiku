@@ -89,7 +89,7 @@ Se la pagina non si carica nemmeno fuori dagli orari delle partite, scrivici nel
 
 **"Shopify shop ... not found".** Nessun negozio Shopify ha quel nome. Controlla l'ortografia. Il nome è spesso un codice di lettere e numeri, non il nome del tuo negozio.
 
-**"Shopify shop ... already exists, please use other name".** Questo negozio è già collegato a un account dropshipping. Controlla il tuo elenco <b>Sales Channels</b>. Se è collegato a un altro dei tuoi account, eliminalo lì prima.
+**"Questo negozio Shopify è già collegato a un altro account."** Il negozio è collegato a un altro account dropshipping, per questo non compare qui nel tuo elenco <b>Sales Channels</b>. Se quell'account è tuo, accedi e usa il negozio lì. Se preferisci usare il negozio in questo account, premi prima <b>Delete channel</b> nell'altro account, poi collega di nuovo il negozio qui. Se l'altro account non è tuo, contattaci.
 
 **"Shop name cannot contain spaces".** Il nome myshopify.com non ha mai spazi. Copialo da Shopify invece di digitare il nome del tuo negozio.
 

@@ -36,7 +36,6 @@ use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Actions\Production\ManufactureTask\UpdateManufactureTask;
 use App\Actions\Production\Production\StoreProduction;
-use App\Actions\Production\Production\UpdateProduction;
 use App\Actions\Production\RawMaterial\StoreRawMaterial;
 use App\Actions\Production\RawMaterial\UpdateRawMaterial;
 use App\Actions\SysAdmin\GetSectionRoute;
@@ -194,11 +193,6 @@ test('production cannot be created with same code case is sensitive', function (
         ]
     );
 })->depends('create production')->throws(ValidationException::class);
-
-test('update production', function ($production) {
-    $production = UpdateProduction::make()->action($production, ['name' => 'Pika Ltd']);
-    expect($production->name)->toBe('Pika Ltd');
-})->depends('create production');
 
 test('create production by command', function () {
     $this->artisan('production:create', [
@@ -746,8 +740,8 @@ test('production job positions carry the factory roles all the way to the user',
         ->toEqualCanonicalizing(['productions_operations.'.$this->production->id.'.view', 'productions_operations.'.$this->production->id.'.prepare']);
 
     $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(1000, 9999);
-    $modelData['alias']           = 'Alias '.rand(1000, 9999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -788,8 +782,8 @@ test('an operative only sees the factory jobs and materials check pages and noth
     $operativePosition = JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'prod-c')->first();
 
     $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(1000, 9999);
-    $modelData['alias']           = 'Alias '.rand(1000, 9999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;

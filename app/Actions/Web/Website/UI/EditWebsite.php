@@ -488,7 +488,7 @@ class EditWebsite extends OrgAction
                     'marketing_opt_in_label' => [
                         'type'  => 'input',
                         'label' => __('Marketing opt-in label'),
-                        'placeholder'   => 'Opt in to our newsletter for updates and offers.',
+                        'placeholder'   => __('Opt in to our newsletter for updates and offers.'),
                         'value' => Arr::get($website->shop->settings, 'registration.marketing_opt_in_label', ''),
                     ],
                     'marketing_opt_in_default' => [
@@ -499,7 +499,7 @@ class EditWebsite extends OrgAction
                     'whatsapp_newsletter_label' => [
                         'type'  => 'input',
                         'label' => __('WhatsApp newsletter opt-in label'),
-                        'placeholder'   => 'Opt in to receive our newsletter and offers via WhatsApp.',
+                        'placeholder'   => __('Opt in to receive our newsletter and offers via WhatsApp.'),
                         'value' => Arr::get($website->shop->settings, 'registration.whatsapp_newsletter_label', ''),
                     ],
                     'whatsapp_newsletter_default' => [

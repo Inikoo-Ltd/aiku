@@ -26,7 +26,7 @@ const host = typeof window !== 'undefined' ? window.location.hostname : ''
         <FontAwesomeIcon icon='fas fa-exclamation-triangle' class='text-xs' fixed-width aria-hidden='true' />
         <slot>
             <span class="text-sm">
-                Warning: You are currently in the staging environment.  Data can be delayed and overwritten at any time.
+                {{ ctrans("Warning: You are currently in the staging environment. Data can be delayed and overwritten at any time.") }}
             </span>
         </slot>
         <FontAwesomeIcon icon='fas fa-exclamation-triangle' class='text-xs' fixed-width aria-hidden='true' />

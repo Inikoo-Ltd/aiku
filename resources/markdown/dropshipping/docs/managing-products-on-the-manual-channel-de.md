@@ -78,8 +78,8 @@ Drücken Sie die Schaltfläche <b>X</b> in der Zeile des Produkts (Tooltip <b>Re
 ## Wenn etwas schiefgeht
 
 - <b>I cannot find a product in the Add products window.</b> Prüfen Sie, ob Sie im richtigen Tab suchen: <b>Product</b> sucht nach Produktnamen und -codes, <b>Family</b> und <b>Department</b> suchen nach Gruppennamen. Das Fenster zeigt keine Produkte, die bereits in Ihrer Liste sind, nicht zum Verkauf stehen oder eingestellt sind.
-- <b>My spreadsheet upload skipped rows with "SKU not found in this shop".</b> Der Code in der Spalte <b>sku</b> ist auf dieser Website keiner unserer Produktcodes. Kopieren Sie den Code genau so, wie er am Produkt angezeigt wird.
-- <b>My spreadsheet upload skipped rows with "Product is not for sale".</b> Wir verkaufen dieses Produkt derzeit nicht. Lassen Sie es aus.
+- <b>My spreadsheet upload skipped rows with "SKU in diesem Shop nicht gefunden".</b> Der Code in der Spalte <b>sku</b> ist auf dieser Website keiner unserer Produktcodes. Kopieren Sie den Code genau so, wie er am Produkt angezeigt wird.
+- <b>My spreadsheet upload skipped rows with "Das Produkt steht nicht zum Verkauf".</b> Wir verkaufen dieses Produkt derzeit nicht. Lassen Sie es aus.
 - <b>A product shows as discontinued or not for sale.</b> Sie können es nicht bestellen. Entfernen Sie es von Ihrer eigenen Website und aus <b>My Products</b>.
 - <b>A product is out of stock.</b> Es bleibt in Ihrer Liste. Nutzen Sie <b>Out of stock</b>, um diese Produkte zu finden und sie bis zur Wiederverfügbarkeit auf Ihrer Website zu verbergen.
 - <b>The image download link does not work any more.</b> Der Link ist abgelaufen. Drücken Sie erneut <b>Images</b>, um einen neuen zu erstellen.

@@ -17,6 +17,7 @@ import {
 } from "chart.js"
 import { Line } from "vue-chartjs"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 
@@ -37,7 +38,7 @@ const hasData = computed(() => series.value.some((day) => day.clicks > 0 || day.
 
 const chartData = computed(() => ({
 	labels: series.value.map((day) =>
-		new Date(day.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+		new Date(day.date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 	),
 	datasets: [
 		{

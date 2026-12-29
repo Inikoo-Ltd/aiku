@@ -120,14 +120,14 @@ function replaceBeforeCaret(length: number, text: string) {
     current.chain().focus().deleteRange({ from: Math.max(0, from - length), to: from }).insertContent(text).run()
 }
 
-function replaceBeforeCaretWithMention(length: number, id: string, label: string) {
+function replaceBeforeCaretWithMention(length: number, id: string, label: string, char: "@" | "#" = "@") {
     const current = editor.value
     if (!current) {
         return
     }
     const from = current.state.selection.from
     current.chain().focus().deleteRange({ from: Math.max(0, from - length), to: from }).insertContent([
-        { type: "mention", attrs: { id, label, mentionSuggestionChar: "@" } },
+        { type: "mention", attrs: { id, label, mentionSuggestionChar: char } },
         { type: "text", text: " " },
     ]).run()
 }
@@ -171,7 +171,12 @@ function linkRange(from: number, to: number, label: string, href: string) {
 const isInStructure = () => !!editor.value && (editor.value.isActive("codeBlock") || editor.value.isActive("listItem"))
 const isActive = (format: BoxFormat) => !!editor.value?.isActive(format)
 
-defineExpose({ focus: () => editor.value?.commands.focus(), selection, linkRange, textBeforeCaret, replaceBeforeCaret, replaceBeforeCaretWithMention, insertText, toggle, isInStructure, isActive })
+function focus() {
+    editor.value?.view.focus()
+    editor.value?.commands.focus()
+}
+
+defineExpose({ focus, selection, linkRange, textBeforeCaret, replaceBeforeCaret, replaceBeforeCaretWithMention, insertText, toggle, isInStructure, isActive })
 </script>
 
 <template>

@@ -64,6 +64,7 @@ final class VerbaStore {
     private var slackIDByUserID: [Int: String]?
     var callsEnabled = true
     private(set) var opsJoin: VerbaOpsJoin?
+    private(set) var directJoin: VerbaDirectJoin?
     var wallpaperPatterns: [VerbaAPIWallpaperPattern] = []
     private var isWallpaperSeasonSeen = false
     var wallpaperColours: [VerbaAPIWallpaperColour] = []
@@ -98,6 +99,7 @@ final class VerbaStore {
     var deskCanWrite: [String: Bool] = [:]
     private var slackWrites: [String: VerbaAPISlackWrite] = [:]
     private var slackMentionables: [String: [VerbaMentionable]] = [:]
+    private var slackChannelMentionables: [String: [VerbaMentionable]] = [:]
     private(set) var settingsProblem: VerbaWriteProblem?
     private(set) var chatCategories: [VerbaChatCategory] = []
     private(set) var categoriesProblem: VerbaWriteProblem?
@@ -130,6 +132,7 @@ final class VerbaStore {
     private(set) var slackLiveChannels: [String] = []
     private var latestSlackTS: [String: String] = [:]
     private var slackDirectChannelIDs: [Int: Int] = [:]
+    private(set) var draftPlaceKeys: Set<String> = []
     private var unreadByHand: Set<String> = []
     private(set) var openChatID: String?
     private(set) var openThreadChatID: String?
@@ -281,6 +284,9 @@ final class VerbaStore {
 
     private func apply(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?, slackDirectUnread: [Int: VerbaAPISlackDirectUnread]?, deskMuteChangesBefore: Int) {
         let identity = VerbaRemoteIdentity(myUserID: settings.userId, languageID: settings.languageId)
+        if self.identity?.myUserID != identity.myUserID {
+            draftPlaceKeys = Self.savedDraftPlaceKeys(of: identity.myUserID)
+        }
         self.identity = identity
         starredKeys = settings.starred ?? []
         let isDeskMuteAnswerFresh = deskMuteChangesBefore == deskMuteChanges && waitingDeskMuteSaves == 0
@@ -300,6 +306,7 @@ final class VerbaStore {
         slackLiveChannels = ([desks?.slackLiveChannel].compactMap { $0 } + (desks?.slackLiveTeamChannels ?? [])).map { "private-\($0)" }
         callsEnabled = settings.callsEnabled ?? true
         opsJoin = VerbaOpsJoin(settings.join)
+        directJoin = VerbaDirectJoin(settings.join)
         wallpaperPatterns = settings.wallpaper?.patterns ?? wallpaperPatterns
         isWallpaperSeasonSeen = false
         wallpaperColours = settings.wallpaper?.colours ?? wallpaperColours
@@ -567,6 +574,10 @@ final class VerbaStore {
             guard let label = person.label, !label.isEmpty else { return nil }
             return VerbaMentionable(id: person.id, label: label)
         }
+        slackChannelMentionables[chatID] = (write?.channels ?? []).compactMap { channel in
+            guard let label = channel.label, !label.isEmpty, !channel.id.isEmpty else { return nil }
+            return VerbaMentionable(id: VerbaSlackMentions.channelPrefix + channel.id, label: label)
+        }
     }
 
     private func verbaRows(_ answer: [VerbaAPIMessage], identity: VerbaRemoteIdentity, participants: [VerbaAPIParticipant]) -> [VerbaDatedMessage] {
@@ -633,6 +644,13 @@ final class VerbaStore {
 
     func keepUnsentWork(_ work: VerbaUnsentWork, in place: VerbaWritingPlace) {
         keptWork[place] = work.isEmpty ? nil : work
+        if work.hasText != draftPlaceKeys.contains(place.key) {
+            if work.hasText {
+                draftPlaceKeys.insert(place.key)
+            } else {
+                draftPlaceKeys.remove(place.key)
+            }
+        }
         guard let key = draftKey(place) else { return }
         let defaults = UserDefaults.standard
         if work.hasText {
@@ -645,6 +663,31 @@ final class VerbaStore {
         } else {
             defaults.removeObject(forKey: Self.mentionsKey(key))
         }
+    }
+
+    func hasDraft(in chat: VerbaChat) -> Bool {
+        let key = VerbaWritingPlace.chat(chat.id).key
+        return draftPlaceKeys.contains { $0 == key || $0.hasPrefix(key + ".thread.") }
+    }
+
+    var peopleWithDraft: Set<Int> {
+        Set(chats.filter { !$0.isNotes && hasDraft(in: $0) }.compactMap { $0.directPersonID ?? ($0.kind == .slackDirect ? $0.otherPersonID : nil) })
+    }
+
+    func takeSlackDirectDraft(into chatID: String) {
+        guard let personID = chat(chatID)?.directPersonID, let channelID = slackDirectChannelIDs[personID] else { return }
+        let slackPlace = VerbaWritingPlace.chat("slack-\(channelID)")
+        let left = unsentWork(in: slackPlace)
+        guard left.hasText, !unsentWork(in: .chat(chatID)).hasText else { return }
+        keepUnsentWork(VerbaUnsentWork(text: left.text, mentions: left.mentions), in: .chat(chatID))
+        keepUnsentWork(VerbaUnsentWork(), in: slackPlace)
+    }
+
+    private static func savedDraftPlaceKeys(of userID: Int) -> Set<String> {
+        let prefix = "\(draftPrefix)\(userID)."
+        return Set(UserDefaults.standard.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix(prefix) && !$0.hasSuffix(".mentions") }
+            .map { String($0.dropFirst(prefix.count)) })
     }
 
     private func draftKey(_ place: VerbaWritingPlace) -> String? {
@@ -664,6 +707,7 @@ final class VerbaStore {
             defaults.removeObject(forKey: key)
         }
         keptWork = [:]
+        draftPlaceKeys = []
         outgoingByID = [:]
         scheduleAttempt = nil
         everyoneQuestion = nil
@@ -674,6 +718,7 @@ final class VerbaStore {
         directSlack = [:]
         slackWrites = [:]
         slackMentionables = [:]
+        slackChannelMentionables = [:]
         scheduled = []
         accountTimeZone = nil
         identity = nil
@@ -720,6 +765,10 @@ final class VerbaStore {
 
     func mentionables(in chatID: String, parentID: Int? = nil) -> [VerbaMentionable]? {
         goesToSlack(chatID, parentID: parentID) ? slackMentionables[chatID] ?? [] : nil
+    }
+
+    func channelMentionables(in chatID: String, parentID: Int? = nil) -> [VerbaMentionable] {
+        goesToSlack(chatID, parentID: parentID) ? slackChannelMentionables[chatID] ?? [] : []
     }
 
     func textLimit(in chatID: String, parentID: Int? = nil) -> VerbaTextLimit {
@@ -1487,6 +1536,10 @@ final class VerbaStore {
         return opsJoin
     }
 
+    func directClosedUntilJoined(_ chat: VerbaChat?) -> VerbaDirectJoin? {
+        chat?.isColleagueDirect == true ? directJoin : nil
+    }
+
     func section(of chat: VerbaChat) -> VerbaSection {
         switch chat.kind {
         case .ops: .ops
@@ -1668,6 +1721,10 @@ final class VerbaStore {
 
     var callsBadge: Int {
         callsEnabled ? missedCalls + callSummariesUnread : 0
+    }
+
+    var desksWithNew: Int {
+        chats.filter { section(of: $0) == .desks && $0.hasNewToFollow }.count
     }
 
     func unreadCount(in section: VerbaSection) -> Int {
@@ -2081,7 +2138,7 @@ final class VerbaStore {
     func joinOpenChannel(ulid: String) async -> String? {
         do {
             _ = try await api.joinOpenChannel(ulid: ulid)
-            await refresh()
+            await refreshAfterChange()
             deskDirectory.removeAll { $0.ulid == ulid }
             return nil
         } catch {
@@ -2106,7 +2163,7 @@ final class VerbaStore {
         guard let ulid = chat(chatID)?.ulid, let identity, !personIDs.isEmpty else { return (nil, nil) }
         do {
             let answer = try await api.addMembers(ulid: ulid, userIDs: personIDs.map(identity.remote))
-            await refresh()
+            await refreshAfterChange()
             return (nil, answer.notInvited)
         } catch {
             return (error.localizedDescription, nil)
@@ -2117,7 +2174,7 @@ final class VerbaStore {
         guard let ulid = chat(chatID)?.ulid else { return nil }
         do {
             try await api.setAccess(ulid: ulid, isOpen: isOpen)
-            await refresh()
+            await refreshAfterChange()
             return nil
         } catch {
             return error.localizedDescription
@@ -2152,7 +2209,7 @@ final class VerbaStore {
         guard let ulid = chat(chatID)?.ulid, let identity else { return nil }
         do {
             try await change(api, ulid, identity)
-            await refresh()
+            await refreshAfterChange()
             return nil
         } catch {
             return error.localizedDescription
@@ -2231,7 +2288,7 @@ final class VerbaStore {
             return error.localizedDescription
         }
         update(chatID) { $0.canAttachSlack = false }
-        await refresh()
+        await refreshAfterChange()
         return nil
     }
 
@@ -2263,11 +2320,11 @@ final class VerbaStore {
                 let identity = identity
                 let typed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
                 let conversation = try await api.createPrivateDesk(name: typed, purpose: trimmedTopic.isEmpty ? nil : String(trimmedTopic.prefix(500)), userIDs: personIDs.map { identity?.remote($0) ?? $0 })
-                await refresh()
+                await refreshAfterChange()
                 return VerbaDeskCreation(chatID: chatID(forULID: conversation.ulid), problem: nil, warning: nil)
             }
             let created = try await api.createPublicDesk(name: title, description: trimmedTopic.isEmpty ? nil : trimmedTopic)
-            await refresh()
+            await refreshAfterChange()
             return VerbaDeskCreation(chatID: "slack-\(created.id)", problem: nil, warning: created.warning)
         } catch {
             return VerbaDeskCreation(chatID: nil, problem: error.localizedDescription, warning: nil)
@@ -2290,7 +2347,7 @@ final class VerbaStore {
             default: break
             }
         }
-        await refresh()
+        await refreshAfterChange()
         return nil
     }
 
@@ -2588,6 +2645,9 @@ final class VerbaStore {
                 if error.isMovedToSlack, parentID == nil {
                     await reloadRoute(of: chatID)
                 }
+                if error.isForbidden {
+                    await refreshAfterChange()
+                }
             }
         }
     }
@@ -2817,6 +2877,9 @@ final class VerbaStore {
                 notifiesEveryone: outgoing.notifiesEveryone
             )
         } catch {
+            if error.isForbidden {
+                Task { await refreshAfterChange() }
+            }
             return error.asksEveryone ? .asksEveryone : .refused(error.shownReason(orElse: refusal))
         }
         scheduleAttempt = nil
@@ -2979,7 +3042,7 @@ final class VerbaStore {
         if let target = slackTarget(messageID, in: chatID) {
             let existing = before.first { $0.emoji == emoji }
             let adds = existing?.isMine != true
-            runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName, emoji: emoji, add: adds) }, revert: { [weak self] in
+            runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName ?? VerbaCustomEmoji.pictureName(of: emoji), emoji: emoji, add: adds) }, revert: { [weak self] in
                 guard let at = self?.messages[chatID]?.firstIndex(where: { $0.id == messageID }) else { return }
                 self?.messages[chatID]?[at].reactions = before
             })
@@ -3000,7 +3063,7 @@ final class VerbaStore {
         guard let target = slackTarget(replyID, in: chatID) else { return }
         let existing = before.first { $0.emoji == emoji }
         let adds = existing?.isMine != true
-        runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName, emoji: emoji, add: adds) }, revert: { [weak self] in
+        runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName ?? VerbaCustomEmoji.pictureName(of: emoji), emoji: emoji, add: adds) }, revert: { [weak self] in
             guard let at = self?.threadReplies[parentID]?.firstIndex(where: { $0.id == replyID }) else { return }
             self?.threadReplies[parentID]?[at].reactions = before
         })
@@ -3102,13 +3165,14 @@ final class VerbaStore {
         }
     }
 
-    func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter, pickedUntil: Date? = nil) async -> String? {
+    func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter, pickedUntil: Date? = nil, isDurationPicked: Bool = true) async -> String? {
         do {
             let presence: VerbaAPIPresence?
             if emoji == nil && text == nil {
                 presence = try await api.clearStatus()
             } else {
-                presence = try await api.updateStatus(emoji: emoji, text: text, until: clearAfter == .pick ? pickedUntil : clearAfter.until(), clearAfter: clearAfter.serverKey)
+                let until = clearAfter.statusUntil(isDurationPicked: isDurationPicked, currentUntil: myStatusUntil, pickedUntil: pickedUntil)
+                presence = try await api.updateStatus(emoji: emoji, text: text, until: until, clearAfter: clearAfter.serverKey)
             }
             applyMyStatus(presence?.staffStatus)
             return nil
@@ -3118,11 +3182,13 @@ final class VerbaStore {
     }
 
     func setDoNotDisturb(_ choice: VerbaDoNotDisturb) async -> String? {
+        let previous = VerbaSettings.shared.doNotDisturb
         do {
             VerbaSettings.shared.doNotDisturb = choice
             applyPresence(try await api.updateFocus(minutes: choice.focusMinutes))
             return nil
         } catch {
+            VerbaSettings.shared.doNotDisturb = previous
             return error.localizedDescription
         }
     }

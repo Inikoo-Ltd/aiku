@@ -11,6 +11,8 @@ use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\Dropshipping\Allegro\Order\ValidateIncomingAllegroOrder;
+use App\Actions\Dropshipping\Allegro\Product\UpdateInventoryAllegro;
+use App\Actions\Dropshipping\Allegro\Product\UpdateInventoryInAllegroPortfolio;
 use App\Actions\Dropshipping\Allegro\User\StoreAllegroUser;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
@@ -22,9 +24,13 @@ use App\Models\CRM\Customer;
 use App\Models\Dropshipping\AllegroUser;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Ordering\Order;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Lorisleiva\Actions\Decorators\JobDecorator;
 
 beforeAll(function () {
     loadDB();
@@ -152,4 +158,193 @@ test('an Allegro external id naming a portfolio of another channel is not ours (
 
     expect(Order::where('platform_order_id', $allegro['id'])->exists())->toBeFalse()
         ->and($allegroUser->debugWebhooks()->count())->toBe(0);
+});
+
+test('the Allegro stock sweep loads the products of a channel in one go, and sends and queues what loading them one by one did', function () {
+    config(['services.allegro.base_url' => 'https://allegro.test']);
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(['*/me' => Http::response(['id' => '4711']), '*' => Http::response([])]);
+    $family   = $this->shop->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->first();
+    $products = collect([$this->product, $this->otherProduct])->concat(collect(range(1, 6))->map(fn () => StoreProduct::make()->action($family, array_merge(Product::factory()->definition(), [
+        'trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]],
+        'price'       => 50,
+    ]))));
+
+    $sweep = function (array $cases) use ($products) {
+        $allegroUser = allegroChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()));
+        $channel     = $allegroUser->customerSalesChannel;
+
+        foreach ($cases as $index => $case) {
+            $portfolio = listedAllegroPortfolio($allegroUser, $products[$index], "offer-$index");
+            Portfolio::whereKey($portfolio->id)->update([
+                'exist_in_platform'     => true,
+                'data'                  => $case === 'ended for empty stock' ? json_encode(['allegro_publication' => ['status' => 'ENDED', 'ended_by' => 'EMPTY_STOCK']]) : '{}',
+                'stock_last_updated_at' => $case === 'never sent' ? null : now()->subHour(),
+            ]);
+            Product::withTrashed()->whereKey($products[$index]->id)->update([
+                'available_quantity'            => 10 + $index,
+                'is_for_sale'                   => true,
+                'available_quantity_updated_at' => in_array($case, ['unchanged', 'ended for empty stock']) ? now()->subDay() : now()->subMinute(),
+                'deleted_at'                    => $case === 'deleted product' ? now() : null,
+            ]);
+        }
+
+        $due = Portfolio::where('customer_sales_channel_id', $channel->id)
+            ->whereNotNull('platform_product_id')
+            ->where('item_type', 'Product')
+            ->where('exist_in_platform', true)
+            ->get()
+            ->filter(fn (Portfolio $portfolio) => !$portfolio->stock_last_updated_at
+                || ($portfolio->item->available_quantity > 0 && Arr::get($portfolio->data, 'allegro_publication.ended_by') === 'EMPTY_STOCK')
+                || !$portfolio->item->available_quantity_updated_at
+                || $portfolio->item->available_quantity_updated_at->gt($portfolio->stock_last_updated_at))
+            ->values();
+        $expectedJobs  = $due->slice(1)->map(fn (Portfolio $portfolio) => serialize(UpdateInventoryAllegro::makeJob($portfolio)))->values()->all();
+        $expectedFirst = ['/sale/product-offers/'.$due->first()->platform_product_id, 99];
+
+        $firstProductId = $due->first()->item_id;
+        $changed        = false;
+        DB::listen(function (QueryExecuted $query) use (&$changed, $firstProductId) {
+            if (!$changed && str_contains($query->sql, 'from "products"')) {
+                $changed = true;
+                Product::withTrashed()->whereKey($firstProductId)->update(['available_quantity' => 99]);
+            }
+        });
+
+        Queue::fake();
+        $requestsBefore = count(Http::recorded());
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        UpdateInventoryInAllegroPortfolio::run($channel);
+        $productQueries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "products"'))->count();
+        DB::disableQueryLog();
+
+        $jobs = Queue::pushed(JobDecorator::class, fn (JobDecorator $job) => $job->decorates(UpdateInventoryAllegro::class))->map(function (JobDecorator $job) {
+            $queued = clone $job;
+            $queued->delay(null);
+
+            return serialize($queued);
+        })->values()->all();
+        $push = collect(Http::recorded())->slice($requestsBefore)->map(fn (array $pair) => $pair[0])->filter(fn ($request) => $request->method() === 'PATCH')->sole();
+
+        expect($jobs)->toBe($expectedJobs)
+            ->and([parse_url($push->url(), PHP_URL_PATH), $push['stock']['available']])->toBe($expectedFirst);
+
+        return ['jobs' => count($jobs), 'product queries' => $productQueries];
+    };
+
+    $small = $sweep(['changed', 'changed']);
+    $large = $sweep(['changed', 'unchanged', 'never sent', 'deleted product', 'never sent', 'ended for empty stock', 'changed', 'changed']);
+
+    expect($small['jobs'])->toBe(1)
+        ->and($large['jobs'])->toBe(6)
+        ->and($small['product queries'])->toBe(2)
+        ->and($large['product queries'])->toBe(2);
+});
+
+test('a refused Allegro stock push waits a day, and an offer Allegro answers as missing leaves the sweep (INI-793)', function () {
+    config(['services.allegro.base_url' => 'https://allegro.test']);
+    $offer = [['errors' => [['userMessage' => 'Allegro is busy']]], 503];
+
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(function (\Illuminate\Http\Client\Request $request) use (&$offer) {
+        return $request->method() === 'PATCH'
+            ? Http::response(['errors' => [['userMessage' => 'Offer 19178950168 does not exist.']]], 404)
+            : Http::response(...$offer);
+    });
+
+    $allegroUser = allegroChannel($this->customer);
+    $portfolio   = listedAllegroPortfolio($allegroUser, $this->product, '19178950168');
+    Portfolio::whereKey($portfolio->id)->update(['exist_in_platform' => true]);
+    Product::whereKey($this->product->id)->update(['available_quantity' => 10, 'is_for_sale' => true, 'available_quantity_updated_at' => now()->subDays(2)]);
+
+    $isDue = fn () => UpdateInventoryInAllegroPortfolio::make()->checkIfApplicable($portfolio->fresh());
+
+    UpdateInventoryAllegro::run($portfolio->fresh());
+
+    expect($portfolio->fresh()->exist_in_platform)->toBeTrue()
+        ->and($portfolio->fresh()->stock_last_fail_updated_at)->not->toBeNull()
+        ->and($isDue())->toBeFalse();
+
+    Portfolio::whereKey($portfolio->id)->update(['stock_last_fail_updated_at' => now()->subHours(25)]);
+    expect($isDue())->toBeTrue();
+
+    Portfolio::whereKey($portfolio->id)->update(['stock_last_fail_updated_at' => now()->subHour()]);
+    Product::whereKey($this->product->id)->update(['available_quantity_updated_at' => now()->subMinute()]);
+    expect($isDue())->toBeTrue();
+
+    $offer = [[], 404];
+    UpdateInventoryAllegro::run($portfolio->fresh());
+
+    expect($portfolio->fresh()->exist_in_platform)->toBeFalse()
+        ->and($portfolio->fresh()->platform_status)->toBeFalse()
+        ->and(Arr::get($portfolio->fresh()->errors_response, 'message'))->toContain('Allegro no longer has offer 19178950168');
+});
+
+test('an Allegro channel that cannot be reached is skipped, marked after three days of failures while other channels answer, and its check no longer passes on an error (INI-793)', function () {
+    config(['services.allegro.base_url' => 'https://allegro.test']);
+    Queue::fake();
+    $everyoneFails = false;
+    $busy          = false;
+
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake([
+        '*/me' => function ($request) use (&$everyoneFails, &$busy) {
+            if ($busy) {
+                return Http::response(['errors' => [['userMessage' => 'Allegro is busy']]], 503);
+            }
+
+            return $everyoneFails || $request->header('Authorization')[0] === 'Bearer dead-token'
+                ? Http::response(['error_description' => 'Invalid access token'], 401)
+                : Http::response(['id' => '4711']);
+        },
+        '*'    => Http::response([]),
+    ]);
+
+    $allegroUser = allegroChannel($this->customer);
+    $allegroUser->update(['access_token' => 'dead-token']);
+    $channel = $allegroUser->customerSalesChannel;
+    $channel->update(['platform_status' => true, 'stock_update' => true]);
+    allegroChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()))->customerSalesChannel->update(['platform_status' => true, 'stock_update' => true]);
+    $portfolio = listedAllegroPortfolio($allegroUser, $this->product, '19178950168');
+    Portfolio::whereKey($portfolio->id)->update(['exist_in_platform' => true]);
+
+    $failingForFourDays = function () use ($channel) {
+        $settings = $channel->refresh()->settings;
+        data_set($settings, 'stock_update.connection_failing', ['since' => now()->subDays(4)->toIso8601String(), 'last' => now()->subHours(2)->toIso8601String(), 'reason' => 'earlier']);
+        $channel->update(['settings' => $settings]);
+        \App\Models\Dropshipping\CustomerSalesChannel::query()->update(['ban_stock_update_util' => null]);
+    };
+
+    UpdateInventoryInAllegroPortfolio::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeTrue()
+        ->and(Arr::get($channel->settings, 'stock_update.connection_failing.reason'))->toBe('Invalid access token')
+        ->and(\App\Models\Dropshipping\PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->count())->toBe(0);
+
+    $everyoneFails = true;
+    $failingForFourDays();
+    UpdateInventoryInAllegroPortfolio::run();
+    expect($channel->refresh()->platform_status)->toBeTrue();
+
+    $everyoneFails = false;
+    $failingForFourDays();
+    UpdateInventoryInAllegroPortfolio::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeFalse()
+        ->and($channel->state)->toBe(\App\Enums\Dropshipping\CustomerSalesChannelStateEnum::NOT_READY)
+        ->and(Arr::get($channel->settings, 'allegro.not_ready_reason'))->toBe('Invalid access token');
+
+    $channel->update(['platform_status' => true, 'state' => \App\Enums\Dropshipping\CustomerSalesChannelStateEnum::AUTHENTICATED]);
+    \App\Actions\Dropshipping\Allegro\User\CheckAllegroChannel::run($allegroUser);
+
+    expect($channel->refresh()->platform_status)->toBeFalse();
+
+    $channel->update(['platform_status' => true, 'state' => \App\Enums\Dropshipping\CustomerSalesChannelStateEnum::AUTHENTICATED]);
+    $busy = true;
+    \App\Actions\Dropshipping\Allegro\User\CheckAllegroChannel::run($allegroUser);
+
+    expect($channel->refresh()->platform_status)->toBeTrue();
 });

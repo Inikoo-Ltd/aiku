@@ -78,8 +78,8 @@ Pulsa el botón <b>X</b> en la fila del producto (texto emergente <b>Eliminar pr
 ## Cuando algo va mal
 
 - <b>No encuentro un producto en la ventana Add products.</b> Comprueba que buscas en la pestaña correcta: <b>Producto</b> busca nombres y códigos de producto, <b>Familia</b> y <b>Departamento</b> buscan nombres de grupo. La ventana no muestra los productos que ya están en tu lista, los que no están en venta y los productos interrumpidos.
-- <b>Mi subida de hoja de cálculo omitió filas con "SKU not found in this shop".</b> El código de la columna <b>sku</b> no es uno de nuestros códigos de producto en esta web. Copia el código exactamente como aparece en el producto.
-- <b>Mi subida de hoja de cálculo omitió filas con "Product is not for sale".</b> No vendemos ese producto en este momento. Déjalo fuera.
+- <b>Mi subida de hoja de cálculo omitió filas con "No se ha encontrado el SKU en esta tienda".</b> El código de la columna <b>sku</b> no es uno de nuestros códigos de producto en esta web. Copia el código exactamente como aparece en el producto.
+- <b>Mi subida de hoja de cálculo omitió filas con "El producto no está a la venta".</b> No vendemos ese producto en este momento. Déjalo fuera.
 - <b>Un producto aparece como interrumpido o no en venta.</b> No puedes pedirlo. Elimínalo de tu propia web y de <b>Mis productos</b>.
 - <b>Un producto está agotado.</b> Se queda en tu lista. Usa <b>Agotado</b> para encontrar estos productos y ocultarlos en tu web hasta que vuelvan.
 - <b>El enlace de descarga de imágenes ya no funciona.</b> El enlace caduca. Pulsa <b>Imágenes</b> de nuevo para crear uno nuevo.

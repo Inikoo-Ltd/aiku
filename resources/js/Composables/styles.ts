@@ -1,4 +1,47 @@
-import { computed } from 'vue'
+import { computed, hasInjectionContext, inject, type App } from 'vue'
+import { isRightToLeft } from '@/Composables/isRightToLeft'
+
+const MIRRORS_BLOCK_STYLES = Symbol('mirrorsBlockStyles')
+
+let browserPageMirrorsBlockStyles = false
+
+/**
+ * The margins, paddings, borders and corners saved with a page block are written for a left-to-right page. A web shop
+ * or customer area page in a right-to-left language swaps their sides; the page editor and every other page never do.
+ */
+export const mirrorBlockStylesFor = (app: App, locale: unknown) => {
+    const mirrors = typeof locale === 'string' && isRightToLeft(locale)
+
+    app.provide(MIRRORS_BLOCK_STYLES, mirrors)
+    if (typeof window !== 'undefined') {
+        browserPageMirrorsBlockStyles = mirrors
+    }
+}
+
+const mirrorsBlockStyles = (): boolean => hasInjectionContext() ? inject(MIRRORS_BLOCK_STYLES, false) : browserPageMirrorsBlockStyles
+
+const MIRRORED_SIDES = [
+    ['paddingLeft', 'paddingRight'],
+    ['marginLeft', 'marginRight'],
+    ['borderLeft', 'borderRight'],
+    ['borderTopLeftRadius', 'borderTopRightRadius'],
+    ['borderBottomLeftRadius', 'borderBottomRightRadius'],
+]
+
+const mirrorSides = (styles: Record<string, string | null>) => {
+    for (const [left, right] of MIRRORED_SIDES) {
+        [styles[left], styles[right]] = [styles[right], styles[left]]
+    }
+
+    const positionX = parseFloat(styles.backgroundPositionX ?? '')
+    if (!Number.isNaN(positionX)) {
+        styles.backgroundPositionX = `${100 - positionX}%`
+    }
+
+    if (styles.justifyContent === 'left' || styles.justifyContent === 'right') {
+        styles.justifyContent = styles.justifyContent === 'left' ? 'right' : 'left'
+    }
+}
 
 export const getBoxShadowFromParts = (shadowObj: any, color: string) => {
     if (!shadowObj || typeof shadowObj !== 'object') return null;
@@ -54,11 +97,12 @@ export const resolveResponsiveValue = (
   return getValue(base);
 };
 
-  export const getStyles = (
+  const buildStyles = (
 		properties: any,
-		screen: string | "mobile" | "tablet" | "desktop" = "desktop",
-		useImportant = true,
-		useValidation = true
+		screen: string | "mobile" | "tablet" | "desktop",
+		useImportant: boolean,
+		useValidation: boolean,
+		mirrored: boolean
   ) => {
 		if (!properties || typeof properties !== "object") return null
 
@@ -307,6 +351,10 @@ export const resolveResponsiveValue = (
 			boxShadow: getBoxShadowFromParts(properties?.shadow, properties?.shadowColor),
 		}
 
+		if (mirrored) {
+			mirrorSides(styles)
+		}
+
 		const data = Object.fromEntries(
 			Object.entries(styles)
 				.filter(([_, val]) => val !== null && val !== undefined && val !== "undefined")
@@ -324,9 +372,26 @@ export const resolveResponsiveValue = (
 		return data
   }
 
+  export const getStyles = (
+		properties: any,
+		screen: string | "mobile" | "tablet" | "desktop" = "desktop",
+		useImportant = true,
+		useValidation = true
+  ) => buildStyles(properties, screen, useImportant, useValidation, mirrorsBlockStyles())
+
+  /**
+   * As saved, never mirrored: for values a component writes into its own stylesheet, which the build already mirrors.
+   */
+  export const getStoredStyles = (
+		properties: any,
+		screen: string | "mobile" | "tablet" | "desktop" = "desktop",
+		useImportant = true,
+		useValidation = true
+  ) => buildStyles(properties, screen, useImportant, useValidation, false)
+
 
 export const useDynamicCssVars = (prefix: string, properties: any, screen: 'mobile' | 'tablet' | 'desktop' = 'desktop') => {
-    const styles = getStyles(properties, screen)
+    const styles = getStoredStyles(properties, screen)
     if (!styles) return {}
 
     const vars: Record<string, string> = {}

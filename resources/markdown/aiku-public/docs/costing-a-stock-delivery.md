@@ -1,7 +1,7 @@
 ---
 title: Costing a stock delivery
 summary: Enter what a delivery really cost - the agent or supplier invoice and the bills paid locally for freight, customs and transport - so the stock is valued at its landed cost.
-date: 2026-11-18
+date: 2026-12-23
 tags: procurement, stock deliveries, costing, landed cost, service invoices, customs
 category: procurement
 help_routes: grp.org.procurement.stock_deliveries, grp.org.procurement.service_invoices, grp.org.procurement.dashboard
@@ -92,14 +92,16 @@ Nothing is costed until you press that button. The bill is read twice, by two di
 
 - the two readings do not agree on an amount, the reference, the date or the currency,
 - an amount, the reference or the currency that was read is not printed in the document,
-- the document does not mention the delivery, or mentions another delivery too, even one that is already costed or belongs to another organisation,
+- the document mentions another delivery, even one that is already costed or belongs to another organisation,
 - the lines do not add up to the total of the bill,
 - the bill has no reference, date or currency,
 - a bill with the same reference is already entered, or one of the same amount is already on the delivery,
 - the bill is larger than the value of the goods,
 - the delivery is costed, cancelled or a partner delivery.
 
-A refused bill shows **Enter it by hand**: add it with **Add**, as in the section above. A scan or a photo has no text for aiku to check, so it asks you to tick that you have checked every amount yourself.
+A refused bill shows **Enter it by hand**: add it with **Add**, as in the section above. aiku knows the bill is of this delivery when the document prints the delivery's reference or its **Shipper reference**, the number the forwarder gave the shipment. Enter that number on the delivery before you read the bill, or press **Read again** after you enter it. When the document prints neither, aiku shows the references it does print and asks you to type a short confirmation that it is the correct bill. A very short number, such as AW07, is not enough to recognise a delivery by. When a delivery has nothing longer, aiku asks you to tick that you have checked the bill yourself.
+
+A scan or a photo has no text for aiku to check, so it asks you to tick that you have checked every amount yourself.
 
 VAT on the bill is left out of the cost, and is written in the notes of the service invoice.
 

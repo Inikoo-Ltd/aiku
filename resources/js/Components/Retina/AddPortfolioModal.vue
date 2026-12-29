@@ -132,7 +132,7 @@ onUnmounted(() => {
 		v-if="channelCount > 0"
 		style="indigo"
 		icon="plus"
-		label="Add Portfolio"
+		:label="ctrans('Add Portfolio')"
 		@click="isModalOpen = true" />
 
 	<TransitionRoot appear :show="isModalOpen" as="template">
@@ -152,7 +152,7 @@ onUnmounted(() => {
 					enter-from="opacity-0 scale-95"
 					enter-to="opacity-100 scale-100">
 					<DialogPanel class="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-						<DialogTitle class="text-lg font-semibold"> Select Channel </DialogTitle>
+						<DialogTitle class="text-lg font-semibold"> {{ ctrans("Select Channel") }} </DialogTitle>
 
 						<div
 							v-if="isRunning"
@@ -163,8 +163,8 @@ onUnmounted(() => {
 							</div>
 
 							<p class="mt-1 text-xs text-gray-500 text-center">
-								Processing portfolio…<br />
-								Please don’t close this window
+								{{ ctrans("Adding the products…") }}<br />
+								{{ ctrans("Please do not close this window") }}
 							</p>
 
 							<div class="mt-3 w-full h-2 bg-gray-200 rounded overflow-hidden">
@@ -182,9 +182,9 @@ onUnmounted(() => {
 									v-model="selectAll"
 									:disabled="isRunning || channelCount === usedCount" />
 								<div>
-									<div class="font-medium">All Channels</div>
+									<div class="font-medium">{{ ctrans("All channels") }}</div>
 									<div class="text-xs text-gray-500">
-										{{ channelCount }} channels
+										{{ ctrans(":count channels", { count: channelCount }) }}
 									</div>
 								</div>
 							</label>
@@ -214,7 +214,7 @@ onUnmounted(() => {
 											<span
 												v-if="c.is_used"
 												class="shrink-0 text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-600">
-												Already In
+												{{ ctrans("Already added") }}
 											</span>
 										</div>
 
@@ -229,13 +229,13 @@ onUnmounted(() => {
 						<div class="mt-6 flex justify-end gap-2">
 							<Button
 								type="transparent"
-								label="Cancel"
+								:label="ctrans('Cancel')"
 								:disabled="isRunning"
 								@click="isModalOpen = false" />
 
 							<Button
 								type="primary"
-								label="Submit"
+								:label="ctrans('Submit')"
 								:loading="isRunning"
 								:disabled="isRunning || !selectedChannels.length"
 								@click="onSubmit" />

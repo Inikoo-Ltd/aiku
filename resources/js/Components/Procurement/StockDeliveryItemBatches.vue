@@ -8,7 +8,7 @@
 import { computed, nextTick, ref } from "vue"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
 import InputNumber from "@/Components/Pure/InputNumber.vue"

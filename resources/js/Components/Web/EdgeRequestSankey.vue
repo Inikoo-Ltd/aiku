@@ -99,7 +99,7 @@ const hovered = ref<string | null>(null)
 const outcomes = {
     hit: { icon: "fal fa-check", note: "fill-green-700", color: "text-green-600" },
     blocked: { icon: "fal fa-ban", note: "fill-red-700", color: "text-red-600" },
-    rendered: { icon: "fal fa-server", note: "fill-[#6250d6]", color: "text-[#6250d6]" },
+    rendered: { icon: "fal fa-server", note: "fill-[#6250d6]", color: "text-[#6250d6] night:text-violet-600" },
     unknown: { icon: "fal fa-question-circle", note: "fill-gray-400", color: "text-gray-400" },
 }
 const parts = ref<SVGTextElement[]>([])
@@ -172,6 +172,7 @@ const isActive = (band: { key: string; source: string; target: string }) => hove
                         :x="node.x"
                         :y="node.y - 7"
                         :class="[node.final ? 'fill-gray-900' : 'fill-gray-700', node.href ? 'hover:underline' : '']"
+                        class="night:stroke-[var(--tone-canvas)]"
                         stroke="white"
                         stroke-width="3"
                         paint-order="stroke"
@@ -181,7 +182,7 @@ const isActive = (band: { key: string; source: string; target: string }) => hove
                         <tspan dx="6" class="tabular-nums">{{ locale.number(node.value) }}</tspan>
                         <tspan v-if="share(node.value)" dx="4" class="tabular-nums fill-gray-500">{{ share(node.value) }}</tspan>
                     </text>
-                    <g v-else :class="node.href ? 'hover:underline' : ''" stroke="white" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
+                    <g v-else :class="node.href ? 'hover:underline' : ''" class="night:stroke-[var(--tone-canvas)]" stroke="white" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
                         <text ref="parts" :data-part="`${node.id}:label`" :x="cells(node).label" :y="node.y + node.h / 2" dominant-baseline="middle" class="font-medium" :class="node.final ? 'fill-gray-900' : 'fill-gray-700'">{{ node.label }}</text>
                         <text ref="parts" :data-part="`${node.id}:value`" :x="cells(node).value" :y="node.y + node.h / 2" dominant-baseline="middle" text-anchor="end" class="tabular-nums" :class="node.final ? 'fill-gray-900' : 'fill-gray-700'">{{ locale.number(node.value) }}</text>
                         <text ref="parts" :data-part="`${node.id}:share`" :x="cells(node).share" :y="node.y + node.h / 2" dominant-baseline="middle" text-anchor="end" class="tabular-nums" :class="node.final ? 'fill-gray-900' : 'fill-gray-500'">{{ share(node.value) }}</text>

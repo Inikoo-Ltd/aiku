@@ -21,7 +21,7 @@ class SupplierProductsExport implements FromQuery, WithMapping, ShouldAutoSize, 
 {
     use Exportable;
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|\App\Models\SupplyChain\SupplierProduct|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return \App\Models\SupplyChain\SupplierProduct::query();
     }

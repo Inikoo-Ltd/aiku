@@ -72,7 +72,7 @@ If you already sell our products in Shopify, give each Shopify product (or varia
 
 If you sell several of our products as the variants of one Shopify product, for example one product with a variant per colour, give each variant the SKU of its product. There is nothing to turn on: matching links each product to the variant with its SKU, and we never change the price, SKU or barcode of your variants. Each of those variants must be stocked only at the <b>aiku-</b> location. Remove every other location from it in Shopify, even one showing 0, or the match is refused, because Shopify could send its orders there and they would never reach us.
 
-A Shopify product with a single variant is not linked this way: matching replaces its variant with ours. See [What happens to your product descriptions](/docs/product-descriptions-after-connecting).
+A Shopify product with a single variant is not linked this way: matching replaces its variant with ours. If that variant has options of your own, such as Size, we keep the options and their values. See [What happens to your product descriptions](/docs/product-descriptions-after-connecting).
 
 ## Find products in the list
 
@@ -108,6 +108,8 @@ To see what happened with each upload, open the <b>Logs</b> tab in <b>My Product
 **"No variant on Shopify matches this sku".** The product is linked, but we cannot find its SKU in Shopify any more. The SKU was changed, or the product or variant was deleted in Shopify. Put the SKU back, or link the product again with <b>Connect with other product</b>.
 
 **"None of the variants of this Shopify product has the SKU ..."**. You matched with a Shopify product that has options, such as colours, and none of its variants carries our SKU. Give the variant the SKU of our product and match again, or match with a product without options.
+
+**"Shopify did not accept our variant because this product has options ...".** Shopify did not let us replace the variant of a product with options of its own, such as Size. In Shopify, remove the options of the product and match again. If the product has several variants, give the right one the SKU of our product instead.
 
 **"This Shopify variant is also stocked at your location ...".** The variant is also stocked at one of your own locations, so Shopify could send its orders there and we would never receive them. Remove that location from the variant in Shopify, even if it shows 0, and match again.
 

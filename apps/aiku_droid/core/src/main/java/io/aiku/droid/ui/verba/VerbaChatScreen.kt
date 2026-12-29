@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.aiku.droid.R
@@ -127,6 +128,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val other = conversation?.takeIf { it.isDirect }?.participants?.firstOrNull { it.id != myId }
     val isAlertsFeed = conversation?.isAlertsFeed == true
     val isOpsClosed = VerbaJoinRules.isOpsClosed(conversation?.contextType, hub.settings?.join)
+    val isDirectClosed = VerbaJoinRules.isDirectClosed(conversation, hub.settings?.join)
     var actionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var slackActionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var isConnectingSlack by remember { mutableStateOf(false) }
@@ -169,6 +171,13 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val controller = LocalVerbaHub.current
     LaunchedEffect(state.slack?.channelId) { state.slack?.channelId?.let(controller::onSlackShown) }
     LiveReconnectEffect { chat.catchUp() }
+    LifecycleStartEffect(chat, controller) {
+        if (controller.state.value.settings?.join?.isPending == true) {
+            controller.refresh()
+        }
+        onStopOrDispose { }
+    }
+    LaunchedEffect(chat, controller) { chat.writeRefusals.collect { controller.refresh() } }
     LaunchedEffect(live, myId, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             live.events(LiveChannelNames.personal(myId))
@@ -199,7 +208,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             VerbaChatFocus.needsOlder(focusMessageId, oldestLoadedId = rows.lastOrNull { !VerbaDirectSlackRules.isSlackHalf(it.id) }?.id, hasOlder = state.hasOlder) -> chat.loadOlder()
         }
     }
-    val isNearTop by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= rows.size - 3 } == true } }
+    val isNearTop by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= state.messages.size - 3 } == true } }
     LaunchedEffect(isNearTop) {
         if (isNearTop) {
             chat.loadOlder()
@@ -333,11 +342,15 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             )
         }
         val polishButton = hub.settings?.polishButton
-        if (!isAlertsFeed) {
+        if (!isAlertsFeed && !isDirectClosed) {
             VerbaDirectSlackNoteLine(note = VerbaDirectSlackRules.note(state.slack))
         }
         when {
             isOpsClosed -> Unit
+            isDirectClosed -> Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
+                VerbaDraftNotes(draft = draft, box = chat.box, onRetry = chat::retry)
+                VerbaDirectClosedNotice(join = hub.settings?.join)
+            }
             isAlertsFeed && draft.replyTo == null -> VerbaAlertsNote()
             else -> VerbaComposer(
                 state = state,

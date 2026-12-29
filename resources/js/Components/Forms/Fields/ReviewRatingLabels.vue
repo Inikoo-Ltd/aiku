@@ -13,9 +13,9 @@ const props = defineProps<{
 }>()
 
 const contexts = [
-    { key: 'product', label: 'Product Reviews' },
-    { key: 'order', label: 'Order Reviews' },
-    { key: 'family', label: 'Family Reviews' },
+    { key: 'product', label: ctrans('Product Reviews') },
+    { key: 'order', label: ctrans('Order Reviews') },
+    { key: 'family', label: ctrans('Family Reviews') },
     // { key: 'shop', label: 'Shop Reviews' },
 ]
 

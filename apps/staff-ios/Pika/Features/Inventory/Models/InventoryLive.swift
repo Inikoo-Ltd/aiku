@@ -77,10 +77,7 @@ enum InventoryLive {
 
     static func date(_ iso: String?) -> Date? {
         guard let iso, !iso.isEmpty else { return nil }
-        let formatter = ISO8601DateFormatter()
-        if let date = formatter.date(from: iso) { return date }
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.date(from: iso)
+        return ServerInstant.date(iso)
     }
 
     static func dayText(_ iso: String?, timeZone: TimeZone = .current) -> String? {

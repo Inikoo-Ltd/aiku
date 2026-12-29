@@ -8,12 +8,16 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Chat\Staff\Activity\GetVerbaActivity;
 use App\Actions\Chat\Staff\Slack\StoreSlackMessage;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Events\BroadcastPersonalNotification;
 use App\Models\Chat\SlackChannel;
+use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
 use App\Notifications\SlackMentionNotification;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 
@@ -246,7 +250,7 @@ test('mentions in a muted V·Desk or a muted Verba chat leave the Activity numbe
     $unread = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json('unread');
     expect($unread())->toBe(2);
 
-    \Pest\Laravel\actingAs($this->bob)->patchJson(route('grp.models.profile.update'), ['desk_muted' => [$this->general->id]])->assertSuccessful();
+    \Pest\Laravel\actingAs($this->bob->fresh())->patchJson(route('grp.models.profile.update'), ['desk_muted' => [$this->general->id]])->assertSuccessful();
     expect($unread())->toBe(1)
         ->and(array_column($items(), 'is_unread'))->toBe([false, true]);
 
@@ -254,7 +258,7 @@ test('mentions in a muted V·Desk or a muted Verba chat leave the Activity numbe
     expect($unread())->toBe(0)
         ->and(array_column($items(), 'is_unread'))->toBe([false, false]);
 
-    \Pest\Laravel\actingAs($this->bob)->patchJson(route('grp.models.profile.update'), ['desk_muted' => []])->assertSuccessful();
+    \Pest\Laravel\actingAs($this->bob->fresh())->patchJson(route('grp.models.profile.update'), ['desk_muted' => []])->assertSuccessful();
     $chat->participants()->updateExistingPivot($this->bob->id, ['muted_at' => null]);
     expect($unread())->toBe(2)
         ->and(array_column($items(), 'is_unread'))->toBe([true, true]);
@@ -300,4 +304,132 @@ test('Verba activity covers Verba chats up to when the person left, and counts w
 
     $chat->participants()->updateExistingPivot($this->bob->id, ['left_at' => now()->subMinutes(90)->format(\App\Models\Chat\StaffConversation::PRECISE_DATE_FORMAT)]);
     expect(array_column($items(), 'key'))->toBe(["mention-verba-{$mention->id}"]);
+});
+
+test('Verba activity finds Slack mentions and thread answers with the split look-ups exactly as the single look-up did, for every kind of person', function () {
+    $channel  = fn (string $key, array $attributes = []) => SlackChannel::create(array_merge(['group_id' => $this->group->id, 'slack_id' => "C$key{$this->s}", 'name' => strtolower($key)."-{$this->s}", 'is_member' => true], $attributes));
+    $muted    = $channel('MUTED');
+    $archived = $channel('ARCHIVED', ['is_archived' => true]);
+    $hidden   = $channel('HIDDEN');
+    $moved    = $channel('MOVED');
+    $stranger = User::factory()->create(['group_id' => $this->group->id]);
+    $toBob    = "<@UBOB{$this->s}>";
+    $sent     = 0;
+    $say      = function (SlackChannel $in, string $text, string $by = 'ANN', ?SlackMessage $under = null) use (&$sent) {
+        return ($this->event)($in, ($this->ts)(++$sent), $text, ['user' => "U$by{$this->s}"] + ($under ? ['thread_ts' => $under->ts] : []));
+    };
+    $fromAiku = fn (SlackChannel $in, User $writer) => tap($say($in, 'Written in aiku', 'CAT'))->update(['user_id' => $writer->id, 'slack_user_id' => null]);
+
+    $fill = function (SlackChannel $in) use ($say, $fromAiku, $toBob, $stranger) {
+        $roots = [
+            'own'             => $say($in, 'Bob asks', 'BOB'),
+            'joined'          => $say($in, 'Ann asks'),
+            'named'           => $say($in, "Ann asks $toBob"),
+            'named_later'     => $say($in, 'Ann asks nobody'),
+            'apart'           => $say($in, 'Ann and Cat only'),
+            'from_aiku'       => $fromAiku($in, $this->bob),
+            'stranger'        => $fromAiku($in, $stranger),
+            'answer_deleted'  => $say($in, 'Bob asks again', 'BOB'),
+            'root_deleted'    => $say($in, 'Bob asks and takes it back', 'BOB'),
+        ];
+        $say($in, 'An answer', 'ANN', $roots['own']);
+        $say($in, 'Another answer', 'CAT', $roots['own']);
+        $say($in, 'Bob answers', 'BOB', $roots['joined']);
+        $say($in, 'Ann again', 'ANN', $roots['joined']);
+        $say($in, 'Cat answers', 'CAT', $roots['named']);
+        $say($in, "Cat calls $toBob", 'CAT', $roots['named_later']);
+        $say($in, 'Ann closes', 'ANN', $roots['named_later']);
+        $say($in, 'Cat answers', 'CAT', $roots['apart']);
+        $say($in, 'Ann answers', 'ANN', $roots['apart']);
+        $say($in, 'An answer', 'ANN', $roots['from_aiku']);
+        $say($in, 'An answer', 'ANN', $roots['stranger']);
+        $say($in, 'An answer taken back', 'ANN', $roots['answer_deleted'])->delete();
+        $say($in, 'An answer', 'ANN', $roots['root_deleted']);
+        $roots['root_deleted']->delete();
+
+        return $roots;
+    };
+    $general = $fill($this->general);
+    SlackMessage::whereKey(collect($general)->only(['own', 'named', 'from_aiku'])->pluck('id'))->update(['thread_ts' => null]);
+    foreach ([$hidden, $muted, $archived, $moved] as $in) {
+        $fill($in);
+    }
+    $hidden->update(['is_ignored' => true]);
+    $moved->update(['detached_at' => now()]);
+
+    $single = function (User $user, bool $unreadOnly = false): array {
+        $ids     = SlackChannel::linkedSlackIds($user);
+        $pattern = $ids === [] ? null : '<@('.implode('|', $ids).')[|>]';
+        $after   = $unreadOnly ? GetVerbaActivity::seenAt($user) : null;
+        $left    = $unreadOnly ? StaffUnreadNumber::mutedDeskIds($user) : [];
+        $others  = fn (array $channelIds) => DB::table('slack_messages')
+            ->whereIn('slack_channel_id', array_diff($channelIds, $left))
+            ->whereNull('deleted_at')
+            ->where(fn ($query) => $query->whereNull('subtype')->orWhereIn('subtype', ['thread_broadcast', 'file_share', 'me_message']))
+            ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', '<>', $user->id))
+            ->when($ids, fn ($query) => $query->where(fn ($query) => $query->whereNull('slack_user_id')->orWhereNotIn('slack_user_id', $ids)))
+            ->where('sent_at', $after ? '>' : '>=', $after ?? now()->subDays(GetVerbaActivity::DAYS));
+        $public  = SlackChannel::visibleTo($user)->pluck('id')->all();
+
+        return [
+            'mentions' => $pattern === null ? [] : $others([...$public, ...SlackChannel::privateVisibleTo($user)->pluck('id')->all()])
+                ->where('text', '~', $pattern)->pluck('id')->map(fn ($id) => (int) $id)->sort()->values()->all(),
+            'threads'  => $others($public)->whereNotNull('thread_ts')->whereColumn('thread_ts', '<>', 'ts')
+                ->when($pattern, fn ($query) => $query->whereRaw("coalesce(text, '') !~ ?", [$pattern]))
+                ->whereExists(fn ($mine) => $mine->from('slack_messages as mine')
+                    ->whereColumn('mine.slack_channel_id', 'slack_messages.slack_channel_id')
+                    ->where(fn ($thread) => $thread->whereColumn('mine.thread_ts', 'slack_messages.thread_ts')->orWhereColumn('mine.ts', 'slack_messages.thread_ts'))
+                    ->whereNull('mine.deleted_at')
+                    ->where(fn ($who) => $who->where('mine.user_id', $user->id)
+                        ->when($ids, fn ($query) => $query->orWhereIn('mine.slack_user_id', $ids))
+                        ->when($pattern, fn ($query) => $query->orWhere('mine.text', '~', $pattern))))
+                ->groupBy('slack_channel_id', 'thread_ts')->selectRaw("slack_channel_id || '-' || thread_ts as thread, count(*) as replies")
+                ->pluck('replies', 'thread')->map(fn ($replies) => (int) $replies)->sortKeys()->all(),
+        ];
+    };
+    $split = function (User $user): array {
+        $slack = fn (string $kind) => collect(GetVerbaActivity::make()->handle($user, $kind)['items'])->filter(fn (array $item) => str_contains($item['key'], '-slack-'));
+
+        return [
+            'mentions' => $slack('mentions')->map(fn (array $item) => (int) Str::after($item['key'], 'mention-slack-'))->sort()->values()->all(),
+            'threads'  => $slack('threads')->mapWithKeys(fn (array $item) => [Str::after($item['key'], 'thread-slack-') => $item['replies']])->sortKeys()->all(),
+        ];
+    };
+    $thread = fn (string $root) => "{$this->general->id}-{$general[$root]->ts}";
+
+    $ofBob = $single($this->bob->fresh());
+    expect($ofBob['threads'])->toHaveKeys([$thread('own'), $thread('joined'), $thread('named'), $thread('named_later'), $thread('from_aiku')])
+        ->not->toHaveKeys([$thread('apart'), $thread('stranger'), $thread('answer_deleted'), $thread('root_deleted')])
+        ->and($ofBob['threads'][$thread('own')])->toBe(2)
+        ->and($ofBob['threads'][$thread('named_later')])->toBe(1)
+        ->and($ofBob['mentions'])->toContain($general['named']->id)
+        ->and(count($ofBob['mentions']))->toBe(count($ofBob['threads']) / 5 * 2)
+        ->and($single($this->cat->fresh())['threads'])->toHaveKey($thread('apart'));
+
+    $seenAnHourAgo = fn (User $user) => $user->update(['settings' => array_merge($user->settings ?? [], [GetVerbaActivity::SEEN_SETTING => now()->subHour()->toIso8601String()])]);
+    $compare       = function () use ($single, $split, $stranger) {
+        foreach ([$this->bob, $this->cat, $stranger] as $person) {
+            $person = $person->fresh();
+            $unread = $single($person, true);
+            expect($split($person))->toBe($single($person))
+                ->and(GetVerbaActivity::make()->unreadCount($person))->toBe(GetVerbaActivity::seenAt($person) ? count($unread['mentions']) + count($unread['threads']) : 0);
+        }
+    };
+
+    $compare();
+    expect(GetVerbaActivity::make()->unreadCount($this->bob->fresh()))->toBe(0);
+
+    collect([$this->bob, $this->cat, $stranger])->each($seenAnHourAgo);
+    $compare();
+    $unreadOfBob = GetVerbaActivity::make()->unreadCount($this->bob->fresh());
+    expect($unreadOfBob)->toBe(count($ofBob['mentions']) + count($ofBob['threads']));
+
+    $this->bob->fresh()->update(['settings' => array_merge($this->bob->fresh()->settings, ['desk_muted' => [$muted->id]])]);
+    $compare();
+    expect(GetVerbaActivity::make()->unreadCount($this->bob->fresh()))->toBe($unreadOfBob - 7);
+
+    $this->travel(5)->seconds();
+    \Pest\Laravel\actingAs($this->bob->fresh())->postJson(route('grp.chat.staff.activity.seen'))->assertNoContent();
+    $compare();
+    expect(GetVerbaActivity::make()->unreadCount($this->bob->fresh()))->toBe(0);
 });

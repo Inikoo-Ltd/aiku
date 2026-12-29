@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, watch } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
@@ -37,7 +38,7 @@ watch(showClosed, (newValue) => {
 	<PageHeading :data="pageHead">
 		<template #otherBefore>
 			<div class="flex items-center gap-x-2 text-sm text-gray-500">
-				<span>Show Closed Channels</span>
+				<span>{{ ctrans("Show Closed Channels") }}</span>
 			   	<Toggle v-model="showClosed" />
 			</div>
 		</template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import FileUpload from "primevue/fileupload"
 import SelectButton from "primevue/selectbutton"
 import Textarea from "primevue/textarea"
@@ -158,10 +158,10 @@ const remove = () => {
 	gap: 0.375rem;
 }
 .feedback-issues :deep(.p-togglebutton) {
-	border: 1px solid rgb(209 213 219);
+	border: 1px solid var(--tone-line-strong, rgb(209 213 219));
 	border-radius: 9999px !important;
-	background: #fff;
-	color: rgb(75 85 99);
+	background: var(--tone-canvas, #fff);
+	color: theme('textColor.gray.600');
 	font-size: 0.8125rem;
 	padding: 0;
 }

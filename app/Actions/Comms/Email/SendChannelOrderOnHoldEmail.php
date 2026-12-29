@@ -11,12 +11,15 @@ use App\Actions\Comms\Traits\WithOrderingCustomerNotification;
 use App\Actions\Comms\Traits\WithSendBulkEmails;
 use App\Actions\Ordering\Order\WithOrderForbiddenCountryCheck;
 use App\Actions\OrgAction;
+use App\Actions\Retina\Dropshipping\Orders\PayOrderWithMitCard;
 use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Ordering\Order\OrderPayStatusEnum;
 use App\Enums\Comms\DispatchedEmail\DispatchedEmailStateEnum;
 use App\Enums\Comms\Outbox\OutboxBuilderEnum;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
@@ -52,7 +55,11 @@ class SendChannelOrderOnHoldEmail extends OrgAction
     public function handle(int $orderID, int $reminder = self::NOTICE): ?DispatchedEmail
     {
         $order = Order::find($orderID);
-        if (!$order || $order->shop->type !== ShopTypeEnum::DROPSHIPPING) {
+        if (!$order || $order->shop->type !== ShopTypeEnum::DROPSHIPPING || $order->pay_status === OrderPayStatusEnum::PAID) {
+            return null;
+        }
+
+        if ($reminder === self::NOTICE && Arr::get($order->data, 'unanswered_card_charge_at') && PayOrderWithMitCard::make()->recoverUnansweredCharge($order)) {
             return null;
         }
 
@@ -92,7 +99,7 @@ class SendChannelOrderOnHoldEmail extends OrgAction
             $dispatchedEmail,
             $outbox->emailOngoingRun->sender(),
             $subject,
-            $emailHtmlBody,
+            RightToLeft::markEmail($order->shop->language->code, $emailHtmlBody),
             '',
             additionalData: [
                 'customer_name' => $order->customer->name,

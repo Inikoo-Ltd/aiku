@@ -690,9 +690,58 @@ test('show pallet return (pallet tab)', function () {
                     ->where('title', $this->palletReturn->reference)
                     ->etc()
             )
-            ->where('upload_pallet.upload_spreadsheet.required_fields', $this->palletReturn->type === \App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum::STORED_ITEM ? ['reference', 'quantity'] : ['reference'])
+            ->where('pageHead.actions.0.type', 'button')
+            ->where('pageHead.actions.0.key', 'upload')
+            ->where('upload_pallet.upload_spreadsheet.required_fields', ['reference'])
             ->has('tabs');
     });
+});
+
+test('a return with SKOs opens on its SKO page with the upload button and its window', function () {
+    $this->palletReturn->update(['type' => \App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum::STORED_ITEM]);
+    actingAs($this->webUser, 'retina');
+
+    $storedItemsRoute = route('retina.fulfilment.storage.pallet_returns.with-stored-items.show', [$this->palletReturn->slug]);
+    $this->get(route('retina.fulfilment.storage.pallet_returns.show', [$this->palletReturn->slug]))->assertRedirect($storedItemsRoute);
+    $response = $this->get($storedItemsRoute);
+
+    $this->palletReturn->update(['type' => \App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum::PALLET]);
+
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Storage/RetinaPalletReturn')
+        ->where('pageHead.actions.0.type', 'button')
+        ->where('pageHead.afterTitle.label', "(Customer's SKOs)")
+        ->where('pageHead.actions.0.key', 'upload')
+        ->where('upload_pallet.upload_spreadsheet.required_fields', ['reference', 'quantity'])
+        ->where('upload_pallet.upload_spreadsheet.route.upload.name', 'retina.models.pallet-return.pallet-return-item.upload'));
+});
+
+test('a file is refused once the return was submitted, also when it was submitted while the file waited', function () {
+    actingAs($this->webUser, 'retina');
+    \Illuminate\Support\Facades\Storage::fake('local');
+
+    $state = $this->palletReturn->state;
+    $file  = \Illuminate\Http\UploadedFile::fake()->createWithContent('pallets.csv', "reference\nany-pallet\n");
+    $upload = \App\Actions\Helpers\Upload\StoreUpload::make()->fromFile($this->palletReturn->organisation, $file, [
+        'model'       => 'PalletReturnItem',
+        'parent_type' => 'PalletReturn',
+        'parent_id'   => $this->palletReturn->id,
+        'customer_id' => $this->palletReturn->fulfilmentCustomer->customer_id,
+    ]);
+    $upload->update(['web_user_id' => $this->webUser->id]);
+    $import = new \App\Imports\Fulfilment\PalletReturnItemImport($this->palletReturn, $upload);
+    $record = $upload->records()->create(['values' => ['reference' => 'any-pallet'], 'row_number' => 2]);
+
+    \App\Models\Fulfilment\PalletReturn::whereKey($this->palletReturn->id)->update(['state' => \App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum::SUBMITTED]);
+
+    $response = $this->postJson(route('retina.models.pallet-return.pallet-return-item.upload', [$this->palletReturn->id]), ['file' => $file]);
+    $import->storeModel(collect(['reference' => 'any-pallet']), $record);
+
+    \App\Models\Fulfilment\PalletReturn::whereKey($this->palletReturn->id)->update(['state' => $state]);
+
+    $message = 'This order was already submitted and can no longer be changed here.';
+    $response->assertStatus(422)->assertJsonPath('message', $message);
+    expect($record->refresh()->errors)->toBe([$message]);
 });
 
 test('show pallet return (stored item tab)', function () {
@@ -1453,4 +1502,48 @@ test('one send items button picks the dispatch the customer can use', function (
         ->and($summary(GetRetinaDispatchActions::run($customerWith(0, 0), true)))->toBe([
             ['Send items', 'retina.models.pallet-return-stored-items.store', true],
         ]);
+});
+
+test('a fulfilment customer downloads the PDF list of the stored items, and the single stored item label still prints', function () {
+    actingAs($this->webUser, 'retina');
+
+    $fulfilmentCustomer = $this->customer->fulfilmentCustomer;
+    $storedItem         = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'pdf-list-item'])->refresh();
+    $this->pallet->storedItems()->syncWithoutDetaching([$storedItem->id => ['quantity' => 7]]);
+
+    $listData = null;
+    \Illuminate\Support\Facades\View::composer('pickings.templates.pdf.stored-items', function ($view) use (&$listData) {
+        $listData = $view->getData();
+    });
+
+    $response = $this->get(route('retina.fulfilment.itemised_storage.stored-items.pdf.export', ['fulfilmentCustomer' => $fulfilmentCustomer->id, 'type' => 'pdf']));
+
+    $response->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($response->getContent())->toStartWith('%PDF')
+        ->and($listData['stored_items']->pluck('id')->sort()->values()->all())
+        ->toBe(StoredItem::where('fulfilment_customer_id', $fulfilmentCustomer->id)->orderBy('id')->pluck('id')->all())
+        ->and(preg_replace('/\s+/', ' ', view('pickings.templates.pdf.stored-items', $listData)->render()))
+        ->toStartWith('<!DOCTYPE html>')
+        ->toContain('pdf-list-item')
+        ->toContain($this->pallet->reference.' | 7.00 Qty')
+        ->toContain($storedItem->state->labelGenerated());
+
+    $label = \App\Actions\Fulfilment\StoredItem\PdfStoredItem::make()->handle($storedItem);
+
+    expect($label->getStatusCode())->toBe(200)
+        ->and($label->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($label->getContent())->toStartWith('%PDF');
+});
+
+test('the storage dashboard is not found for a customer without a fulfilment customer', function () {
+    $customer = StoreCustomer::make()->action($this->fulfilment->shop, Customer::factory()->definition());
+    $webUser  = StoreWebUser::make()->action($customer, [
+        'username' => 'no-fulfilment-customer',
+        'password' => 'test',
+    ]);
+    $customer->fulfilmentCustomer->delete();
+
+    actingAs($webUser->fresh(), 'retina');
+
+    $this->get(route('retina.fulfilment.storage.dashboard'))->assertNotFound();
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { computed } from "vue"
 
 const props = defineProps<{
@@ -37,7 +38,7 @@ const value = computed({
 <template>
   <div class="flex flex-col space-y-2 p-2 w-full">
     <p class="text-gray-600">
-      Duration: <span class="font-bold">{{ value }}</span> seconds
+      {{ ctrans("Duration") }}: <span class="font-bold">{{ ctrans(":count seconds", { count: value }) }}</span>
     </p>
 
     <input

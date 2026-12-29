@@ -35,7 +35,7 @@ use Lorisleiva\Actions\Decorators\JobDecorator;
 use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

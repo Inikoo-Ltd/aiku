@@ -1,4 +1,4 @@
-export const blueprint = (data?: {}, id: number) => {
+export const blueprint = (data: {} | undefined, id: number) => {
 	const banner = data?.layout?.web_blocks?.find((item) => item.id == id) ?? null
 	const banner_data = banner?.web_block?.layout?.data?.fieldValue ?? null
 

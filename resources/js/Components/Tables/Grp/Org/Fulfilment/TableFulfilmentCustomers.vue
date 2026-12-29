@@ -111,7 +111,7 @@ function approveCustomer(customer: any) {
         <template #cell(action)="{ proxyItem: customer }">
             <div class="flex gap-4">
                 <ButtonWithLink
-                    label="Approve"
+                    :label="ctrans('Approve')"
                     icon="fal fa-check"
                     :bindToLink="{
                     preserveScroll: true,
@@ -123,7 +123,7 @@ function approveCustomer(customer: any) {
                     @click="() => approveCustomer(customer)"
                 />
                 <ButtonWithLink
-                    label="Reject"
+                    :label="ctrans('Reject')"
                     icon="fal fa-times"
                     :bindToLink="{
                     preserveScroll: true,

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Luar talian</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="other">Luar talian · %d menunggu</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="other">Menyegerakkan %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="other">%d memerlukan anda</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="other">%d tindakan memerlukan anda</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Buka Aiku untuk melihat perkara yang perlu dibuat.</string>
+    <string name="offline_sync_channel_name">Penyegerakan luar talian</string>
+    <string name="offline_sync_channel_description">Dipaparkan semasa kerja yang disimpan pada telefon dihantar ke Aiku.</string>
+    <string name="offline_sync_sending">Menghantar kerja yang disimpan pada telefon</string>
+    <string name="offline_sign_out_title">Kerja menunggu disegerakkan</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="other">%d tindakan daripada anda sedang menunggu; ia akan dihantar apabila anda log masuk semula pada telefon ini.</item>
+    </plurals>
+</resources>

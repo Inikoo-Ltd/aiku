@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\Shopify;
 
+use App\Actions\Dropshipping\PlatformOutboundGuard;
 use App\Actions\Dropshipping\Shopify\FulfilmentService\GetFulfilmentServiceName;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
@@ -44,7 +45,7 @@ class CheckShopifyChannel
 
         [$status, $storeData] = $this->getShopifyShopData($customerSalesChannel);
 
-        if ($status === null) {
+        if ($status === null && !$this->storeRefusesOurToken($customerSalesChannel->user)) {
             // try latter
             return $customerSalesChannel;
         }
@@ -163,7 +164,7 @@ class CheckShopifyChannel
         }
     }
 
-    private function openChannelsHoldingAToken(): Builder
+    public function openChannelsHoldingAToken(): Builder
     {
         $shopifyPlatform = Platform::where('type', PlatformTypeEnum::SHOPIFY)->firstOrFail();
 
@@ -203,7 +204,7 @@ class CheckShopifyChannel
 
     /**
      * True when the store hands our app its fulfilment orders, false when Shopify says the app owns no
-     * fulfilment service there, null when the store could not be asked (throttled, 5xx, no client).
+     * fulfilment service there or has the store under review, null when the store could not be asked (throttled, 5xx, no client).
      */
     public function ownsFulfilmentService(?ShopifyUser $shopifyUser): ?bool
     {
@@ -221,7 +222,7 @@ class CheckShopifyChannel
             return true;
         }
 
-        return $this->fulfilmentServiceIsLost($response) ? false : null;
+        return $this->fulfilmentServiceIsLost($response) || $this->storeIsUnderReview($response) ? false : null;
     }
 
     /**
@@ -411,6 +412,9 @@ class CheckShopifyChannel
 
             $body = $response['body']->toArray();
 
+            if ($this->storeIsUnderReview((string) json_encode($body['errors'] ?? []))) {
+                return ['fail', []];
+            }
 
             if ($shopifyShopData = Arr::get($body, 'data.shop')) {
                 // Extract company_name from billingAddress and add it at the same level as url
@@ -428,6 +432,23 @@ class CheckShopifyChannel
             Sentry::captureException($e);
 
             return null;
+        }
+    }
+
+    /**
+     * The access token is renewed before any call, so a store that refuses the renewal leaves us without a
+     * client and never gets to answer the check itself.
+     */
+    private function storeRefusesOurToken(ShopifyUser $shopifyUser): bool
+    {
+        if (PlatformOutboundGuard::blocks('Shopify')) {
+            return false;
+        }
+
+        try {
+            return !RefreshShopifyOfflineTokens::run($shopifyUser);
+        } catch (\Throwable) {
+            return false;
         }
     }
 

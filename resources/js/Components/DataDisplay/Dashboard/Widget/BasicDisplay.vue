@@ -3,9 +3,9 @@ import CountUp from "vue-countup-v3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faExclamation, faInfo, faPlay } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { inject, ref } from "vue"
+import { computed, inject } from "vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import ProgressDashboardCard from "../../ProgressDashboardCard.vue"
 import { Link } from "@inertiajs/vue3"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
@@ -155,7 +155,9 @@ function NumberDashboard(shop: any) {
 	return route(shop?.name, shop?.parameters)
 }
 
-const setChartOptions = () => ({
+const hasAxes = computed(() => ["line", "bar"].includes(props.visual?.type))
+
+const chartOptions = computed(() => ({
 	responsive: true,
 	maintainAspectRatio: false,
 	plugins: {
@@ -169,25 +171,27 @@ const setChartOptions = () => ({
 			},
 		},
 	},
-	scales: {
-		x: {
-			ticks: {
-				color: "#666",
+	...(hasAxes.value && {
+		scales: {
+			x: {
+				ticks: {
+					color: "#666",
+				},
+				grid: {
+					display: false,
+				},
 			},
-			grid: {
-				display: false,
+			y: {
+				ticks: {
+					color: "#666",
+				},
+				grid: {
+					color: "#ddd",
+				},
 			},
 		},
-		y: {
-			ticks: {
-				color: "#666",
-			},
-			grid: {
-				color: "#ddd",
-			},
-		},
-	},
-})
+	}),
+}))
 
 </script>
 
@@ -333,14 +337,13 @@ const setChartOptions = () => ({
 				<div class="w-full h-full">
 					<Chart
 						:type="visual.type"
-						:labels="visual.label"
 						:data="visual.value"
 						:height="300"
-						:options="setChartOptions" />
+						:options="chartOptions" />
 				</div>
 			</div>
 		</div>
-		<div v-if="widget?.type === 'number_amount'" class="max-w-sm mx-auto font-mono text-[#7C7C7C]">
+		<div v-if="widget?.type === 'number_amount'" class="max-w-sm mx-auto font-mono text-[#7C7C7C] night:text-gray-500">
 			<!-- Card Title -->
 			<div class="text-center text-gray-500 font-medium mb-2">{{widget.label}}</div>
 			<div class="grid grid-cols-2 gap-4"

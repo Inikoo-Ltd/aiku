@@ -1,5 +1,269 @@
 [
     {
+        "version": "0.2.44",
+        "date": "2026-12-28",
+        "title": "Verba in 13 more languages, and a theme that follows your computer",
+        "image": null,
+        "sections": [
+            {
+                "heading": "More languages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Thirteen new ones.",
+                        "text": "Bengali, Danish, Estonian, Finnish, Greek, Korean, Lithuanian, Malay, Norwegian, Russian, Thai, Traditional Chinese and Vietnamese. Choose yours in Settings."
+                    }
+                ]
+            },
+            {
+                "heading": "Light or dark, like your computer",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "Same as my device.",
+                        "text": "Verba can now change between light and dark together with your computer. If you never chose a theme, it does this from now on. You can choose Light or Dark in Settings at any time."
+                    }
+                ]
+            },
+            {
+                "heading": "Fixed",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "No false alarms after sleep.",
+                        "text": "Verba no longer reports a connection problem to the Aiku team only because your computer was asleep."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.43",
+        "date": "2026-12-25",
+        "title": "V·Desks you follow, and My notes",
+        "image": null,
+        "sections": [
+            {
+                "heading": "A calmer V·Desks icon",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Follow with a star.",
+                        "text": "Private V·Desks, V·Teams and the ones you star are followed. A public V·Desk is followed only when you star it."
+                    },
+                    {
+                        "lead": "No more red dot that never goes away.",
+                        "text": "The V·Desks icon shows in grey how many V·Desks you follow have new messages. Red is only for mentions. A muted V·Desk never counts."
+                    },
+                    {
+                        "lead": "Quiet public V·Desks.",
+                        "text": "A public V·Desk you do not follow shows a small dot after its name when it has new messages, and is no longer bold."
+                    }
+                ]
+            },
+            {
+                "heading": "My notes",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Notes for yourself.",
+                        "text": "Private notes and checklists, opened from the left rail. A locked Hidden folder keeps the ones nobody else should see."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.42",
+        "date": "2026-12-24",
+        "title": "Verba tells us when something breaks",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Problems get fixed sooner",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Problems report themselves.",
+                        "text": "When Verba crashes, gets no answer or loses its connection for a while, it sends a short report to the Aiku team. You do not need to do anything."
+                    }
+                ]
+            },
+            {
+                "heading": "Your messages stay private",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Only technical details.",
+                        "text": "A report says what went wrong, your Verba version, your type of computer and your user number. It is made to leave out what you write, names and files."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.41",
+        "date": "2026-12-24",
+        "title": "Chats and V·Desks open at once",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Speed",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "No more waiting for V·Desks.",
+                        "text": "A V·Desk you opened before shows its messages at once, also after you restart Verba. New messages follow a moment later."
+                    },
+                    {
+                        "lead": "Recent chats are ready.",
+                        "text": "Verba prepares your 20 most recent chats and V·Desks when it starts, so they open without loading."
+                    }
+                ]
+            },
+            {
+                "heading": "Your messages stay private",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Encrypted on your computer.",
+                        "text": "Saved messages cannot be read outside Verba, and signing out deletes them. On a shared computer, always sign out."
+                    },
+                    {
+                        "lead": "Gone when you leave.",
+                        "text": "When you leave a chat or lose access to it, its saved messages are deleted from your computer."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.40",
+        "date": "2026-12-24",
+        "title": "A cleaner left rail",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Left rail",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Icons only.",
+                        "text": "The labels under the icons are gone, so the rail is narrower and calmer."
+                    },
+                    {
+                        "lead": "Names when you need them.",
+                        "text": "Rest the mouse on an icon for a moment to see the name of its section."
+                    },
+                    {
+                        "lead": "Counts in one place.",
+                        "text": "Unread numbers and red dots sit on the same corner of every icon."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.39",
+        "date": "2026-12-24",
+        "title": "See your drafts, and drop files to send them",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Writing",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Drafts are marked.",
+                        "text": "A pencil shows which chats have a message you have not sent yet, in the list and on Home."
+                    },
+                    {
+                        "lead": "Send files on drop.",
+                        "text": "With \"Send pictures and files on drop\" on, files you drop in a chat kept in Verba are sent at once. In chats that go to Slack they wait in the message box."
+                    },
+                    {
+                        "lead": "Name a V·Desk with #.",
+                        "text": "Type # in a V·Desk connected to Slack to choose from the list of V·Desks."
+                    }
+                ]
+            },
+            {
+                "heading": "V·Desks",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Replies open where they are.",
+                        "text": "A reply in a V·Desk thread opens in its thread from Activity and search, and the thread keeps its place when new messages arrive."
+                    },
+                    {
+                        "lead": "Bookmarks open.",
+                        "text": "V·Desk bookmarks open in your browser."
+                    }
+                ]
+            },
+            {
+                "heading": "Status and look",
+                "tone": "pink",
+                "items": [
+                    {
+                        "lead": "Your status ends when it should.",
+                        "text": "A new status counts from now, and an ended one goes away by itself."
+                    },
+                    {
+                        "lead": "Turn the wallpaper off.",
+                        "text": "Choose None or White as your chat wallpaper in Settings."
+                    }
+                ]
+            },
+            {
+                "heading": "Meetings and the tray",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "No false unread number.",
+                        "text": "Messages in a meeting no longer count as unread while its chat is open."
+                    },
+                    {
+                        "lead": "More in the tray menu.",
+                        "text": "Settings and Check for updates are in the tray menu."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.38",
+        "date": "2026-12-24",
+        "title": "Know why a message cannot be sent",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Direct messages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "A clear next step.",
+                        "text": "If you must connect your account before you can write to colleagues, the chat now says so and has a button that takes you there, instead of an error."
+                    },
+                    {
+                        "lead": "Ready when you come back.",
+                        "text": "Once you have connected, return to Verba and the message box is there again, with what you had typed."
+                    }
+                ]
+            },
+            {
+                "heading": "Unread counts",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Muted chats no longer count.",
+                        "text": "Activity leaves out the chats and V·Desks you muted, and the number changes as soon as you mute or unmute one."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.37",
         "date": "2026-12-23",
         "title": "Leave a chat, and one menu for every chat",

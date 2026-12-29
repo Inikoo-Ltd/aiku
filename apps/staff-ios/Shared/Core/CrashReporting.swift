@@ -22,7 +22,15 @@ enum CrashReporting {
             options.sendDefaultPii = false
             options.attachScreenshot = false
             options.attachViewHierarchy = false
+            options.beforeSend = { event in
+                event.request?.headers = withoutSecrets(event.request?.headers)
+                return event
+            }
         }
+    }
+
+    static func withoutSecrets(_ headers: [String: String]?) -> [String: String]? {
+        headers?.filter { $0.key.caseInsensitiveCompare("X-Notes-Proof") != .orderedSame }
     }
 
     static func identify(userID: Int?) {

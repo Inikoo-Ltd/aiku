@@ -22,6 +22,7 @@ import NumberWithButtonSave from "../NumberWithButtonSave.vue"
 import LoadingIcon from "./LoadingIcon.vue"
 import ProductUnitLabel from "./Product/ProductUnitLabel.vue"
 import PurchaseOrderItemStockInfo from "@/Components/Procurement/PurchaseOrderItemStockInfo.vue"
+import SupplierCannotMakeNote from "@/Components/Procurement/SupplierCannotMakeNote.vue"
 import PurchaseOrderSuggestButton from "@/Components/Procurement/PurchaseOrderSuggestButton.vue"
 import { getOrderingLevels, unitsPerOrderingLevel, suggestionAtOrderingLevel, type OrderingLevel } from "@/Composables/useOrderingLevel"
 
@@ -540,6 +541,7 @@ watch(() => model.value, async (newValue) => {
 												<span v-tooltip="orgStock.name">{{ orgStock.code }} ({{ ctrans("SKOs") }})</span>
 												<span v-if="orgStock.units_per_sku"> ({{ ctrans("packed in") }} {{ orgStock.units_per_sku }}s)</span>
 											</div>
+											<SupplierCannotMakeNote v-if="slotProps.data.cannot_make" :report="slotProps.data.cannot_make" />
 											<PurchaseOrderItemStockInfo
 												v-if="typeModel === 'purchase_order'"
 												:item="slotProps.data"
@@ -595,8 +597,7 @@ watch(() => model.value, async (newValue) => {
 
 								<template #footer>
 									<div class="text-center">
-										Showing
-										{{ products ? products.length : 0 }} {{ typeModel === 'service' ? 'services' : 'products' }}.
+										{{ typeModel === 'service' ? ctrans("Services") : ctrans("Products") }}: {{ products ? products.length : 0 }}
 									</div>
 								</template>
 							</DataTable>
@@ -611,7 +612,7 @@ watch(() => model.value, async (newValue) => {
 <style scoped>
 :deep(.p-datatable-tbody > tr.row-unavailable),
 :deep(.p-datatable-tbody > tr.row-unavailable > td) {
-	background-color: #fee2e2 !important;
+	background-color: theme('backgroundColor.red.100') !important;
 }
 
 .p-datatable .p-datatable-loading-overlay {
@@ -637,7 +638,7 @@ watch(() => model.value, async (newValue) => {
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
-	background-color: #f5f5f5;
+	background-color: theme('backgroundColor.neutral.100');
 	border-radius: 4px;
 }
 

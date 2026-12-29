@@ -3,7 +3,7 @@ import qs from "qs"
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { useMediaQuery } from "@vueuse/core"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Table from "@/Components/Table/Table.vue"
 import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -62,7 +62,7 @@ const props = defineProps<{
 const isPhone = useMediaQuery("(max-width: 767px)")
 const selected = ref<ProductRow | null>(null)
 const editing = computed(() => (selected.value?.price_change?.editable ? selected.value.price_change : null))
-const cannotMakeLabel = ctrans("Can't make it any more")
+const cannotMakeLabel = computed(() => ctrans("Can't make it any more"))
 const reporting = ref<ProductRow | null>(null)
 const withdrawingId = ref<number | null>(null)
 const withdrawCannotMake = (row: ProductRow) => {

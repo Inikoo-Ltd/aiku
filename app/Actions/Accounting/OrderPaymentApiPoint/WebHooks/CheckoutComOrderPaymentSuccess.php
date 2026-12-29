@@ -205,11 +205,15 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
     }
 
     /**
-     * The card session was priced with the customer's balance taken off, but the balance is not held:
-     * another order can spend it before the card is captured, and the paid order is left short (PRE-176).
-     * Staff settle it rather than the customer being chased for an order paid as instructed.
+     * A card form charges the price it was opened with. The paid order is left short when that price
+     * no longer stands at capture, for one of two reasons the alert tells apart, because who settles
+     * differs. The balance taken off the card amount is not held, so another order can spend it first
+     * (PRE-176): staff settle it, the customer paid as instructed. Or the amount to pay went up after
+     * the form was opened, on a page that missed the reload (AR27712 changed its address from Ireland
+     * to Northern Ireland, which added VAT): the customer owes the difference. A form whose price was
+     * not kept (a staff payment link) gets neither claim.
      */
-    private function alertOrderLeftShort(Order $order, array $paymentData): void
+    private function alertOrderLeftShort(Order $order, array $paymentData, OrderPaymentApiPoint $orderPaymentApiPoint, float $amountDueBeforePayment): void
     {
         try {
             $shortfall = GetOrderAmountToPayNow::run($order);
@@ -217,8 +221,19 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
                 return;
             }
 
-            $message = 'Order '.$order->reference.' ('.$order->id.') was paid '.$paymentData['amount'].' '.$order->currency->code.' by card ('.$paymentData['reference']
-            .') as checkout asked, but is still short '.$shortfall.' '.$order->currency->code.': the balance checkout counted on was spent elsewhere before the capture. Settle it for the customer.';
+            $currencyCode = $order->currency->code;
+            $pricedTotal  = Arr::get($orderPaymentApiPoint->data, 'priced.total');
+            $pricedCard   = Arr::get($orderPaymentApiPoint->data, 'priced.card');
+
+            $cause = match (true) {
+                $pricedTotal !== null && round($amountDueBeforePayment - $pricedTotal, 2) > 0 => 'the amount to pay went up from '.number_format($pricedTotal, 2, '.', '').' to '.number_format($amountDueBeforePayment, 2, '.', '').' '.$currencyCode
+                    .' after the card form was opened (address, tax or basket change). The customer owes the difference.',
+                $pricedTotal !== null && round($pricedTotal - $pricedCard, 2) > 0 => 'the balance checkout counted on was spent elsewhere before the capture. Settle it for the customer.',
+                default => 'either the amount to pay went up after the card form was opened, or the balance checkout counted on was spent elsewhere. Check which before settling it.',
+            };
+
+            $message = 'Order '.$order->reference.' ('.$order->id.') was paid '.$paymentData['amount'].' '.$currencyCode.' by card ('.$paymentData['reference']
+            .') as checkout asked, but is still short '.$shortfall.' '.$currencyCode.': '.$cause;
 
             Sentry::captureMessage($message);
             SendDeveloperAlert::dispatch('🪙 **Card paid order left short** 🪙', $message)->afterCommit();
@@ -251,7 +266,9 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
 
         $storedPaymentId = null;
 
-        $order = DB::transaction(function () use ($orderPaymentApiPoint, $paymentAccountShop, $paymentData, &$paymentStored, &$storedPaymentId) {
+        $amountDueBeforePayment = 0.0;
+
+        $order = DB::transaction(function () use ($orderPaymentApiPoint, $paymentAccountShop, $paymentData, &$paymentStored, &$storedPaymentId, &$amountDueBeforePayment) {
             /** @var OrderPaymentApiPoint $orderPaymentApiPoint locked to stop the client callback, the redirect and the webhook processing the same payment twice */
             $orderPaymentApiPoint = OrderPaymentApiPoint::lockForUpdate()->find($orderPaymentApiPoint->id);
 
@@ -269,6 +286,8 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
             $storedPaymentId = $payment->id;
 
             $order = $orderPaymentApiPoint->order;
+
+            $amountDueBeforePayment = GetOrderAmountToPayNow::run($order);
 
             AttachPaymentToOrder::make()->action($order, $payment, [
                 'amount' => $payment->amount
@@ -301,7 +320,7 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
         }
 
         if ($paymentStored && $order->state == OrderStateEnum::CREATING) {
-            $this->alertOrderLeftShort($order, $paymentData);
+            $this->alertOrderLeftShort($order, $paymentData, $orderPaymentApiPoint, $amountDueBeforePayment);
         }
 
         /** Submit runs AFTER the payment transaction commits: a submit failure must never roll

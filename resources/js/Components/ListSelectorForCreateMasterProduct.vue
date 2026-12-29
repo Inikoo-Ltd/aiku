@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inject, ref, reactive, computed, onMounted, onUnmounted } from 'vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from './Elements/Buttons/Button.vue'
 import axios from 'axios'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
@@ -477,7 +477,7 @@ defineExpose({
             <div v-else>
                 <div class="border rounded-md bg-gray-50 p-6 text-center text-gray-500">
                     <p class="font-medium">{{ no_data_label }}</p>
-                    <p class="text-sm text-gray-400 mb-4">Please add an item to see content here.</p>
+                    <p class="text-sm text-gray-400 mb-4">{{ ctrans("Please add an item to see content here.") }}</p>
                     <div><Button @click="openDialog" :label="'select'" size="xs" type="dashed" :icon="faPlus"></Button>
                     </div>
                 </div>
@@ -653,8 +653,8 @@ defineExpose({
                 </div>
             </div>
             <template #footer>
-                <Button type="secondary" :disabled="isSavingPackedIn" @click="packedInDialogItem = null" label="Cancel" />
-                <Button type="save" :loading="isSavingPackedIn" @click="savePackedIn" label="Save" />
+                <Button type="secondary" :disabled="isSavingPackedIn" @click="packedInDialogItem = null" :label="ctrans('Cancel')" />
+                <Button type="save" :loading="isSavingPackedIn" @click="savePackedIn" :label="ctrans('Save')" />
             </template>
         </Dialog>
     </div>

@@ -8,7 +8,7 @@
 import { applyMyPresence } from "@/Composables/useFocusMode"
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
-import { presenceLabel, quietUntilOf, reachOf, rememberStaffPresence } from "@/Composables/useStaffPresence"
+import { reachOf, rememberStaffPresence } from "@/Composables/useStaffPresence"
 import { computed, defineAsyncComponent, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
 import StaffConversationPreview from "@/Components/Messaging/StaffConversationPreview.vue"
 import { useMediaQuery } from "@vueuse/core"
@@ -18,7 +18,7 @@ import { compactCount } from "@/Composables/useCompactCount"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faSirenOn, faCarBuilding, faBell, faBellSlash } from "@fal"
-import { faStar as faStarSolid, faEye as faEyeSolid, faMoon as faMoonSolid } from "@fas"
+import { faStar as faStarSolid, faEye as faEyeSolid } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { router, usePage } from "@inertiajs/vue3"
 import Image from "@/Common/Components/Image.vue"
@@ -36,6 +36,7 @@ import AikuDock from "@/Components/Messaging/AikuDock.vue"
 import VOpsIcon from "@/Components/Messaging/VOpsIcon.vue"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import FooterLogout from "@/Components/Footer/FooterLogout.vue"
+import SeasonalCorner from "@/Components/Seasonal/SeasonalCorner.vue"
 import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
 import SidebarRecentCalls from "@/Layouts/Grp/SidebarRecentCalls.vue"
 import WhatsappCallAlert from "@/Layouts/Grp/WhatsappCallAlert.vue"
@@ -43,7 +44,7 @@ import { useTruncate } from "@/Composables/useTruncate"
 import { mentionsMe, useSlackLive, useSlackLiveMany, isInSlackStream, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackDesk } from "@/Stores/staff-messaging"
 
-library.add(faBell, faBellSlash, faSirenOn, faCarBuilding, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
+library.add(faBell, faBellSlash, faSirenOn, faCarBuilding, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn)
 
 const openFullMessaging = () => router.visit(route("grp.chat.staff.index"))
 
@@ -295,7 +296,6 @@ onUnmounted(() => {
     document.removeEventListener("click", recordRailClick, true)
     document.removeEventListener("rail-click", recordRailClickEvent)
 })
-const isFocusing = (c: StaffCoworker) => !!quietUntilOf(c.id)
 
 const getCurrentPage = (coworkerId: number) => useLiveUsers().liveUsers[coworkerId]?.current_page
 
@@ -490,7 +490,7 @@ const railGroups = computed(() => [
                         { key: 'ask', icon: 'fal fa-shopping-cart', label: ctrans('V·Ops'), count: unreadIn(opsChats.value), badge: 'bg-[var(--chat-red)] text-white', show: opsChats.value.length > 0 },
                         { key: 'alerts', icon: 'fal fa-siren-on', label: ctrans('Alerts'), count: alertsFeed.value ? unreadIn([alertsFeed.value]) : 0, badge: 'bg-[var(--chat-red)] text-white', show: !!alertsFeed.value && !outsideVerba.value },
                         { key: 'dms', icon: 'fal fa-comment', label: ctrans('Verbs'), count: unreadIn(directChats.value), badge: 'bg-[var(--chat-red)] text-white', show: !outsideVerba.value },
-                        { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: store.slackDesks.filter((desk) => desk.mentions > 0).length, dot: deskUnread.value > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba.value },
+                        { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: store.slackDesks.filter((desk) => desk.mentions > 0).length, dot: store.desksWithNew > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba.value },
 ].filter((group) => group.show))
 const hasMentionIn = (conversations: any[]) => conversations.some((conversation) => conversation.has_mention && store.unreadOf(conversation) > 0)
 const READ_DM_SHOWN_MS = 4 * 60 * 60 * 1000
@@ -524,7 +524,6 @@ const openHiddenDesks = () => {
     else router.visit(route('grp.chat.staff.slack.index'))
 }
 const moreDesks = computed(() => sortedDesks.value.length - shownDesks.value.length)
-const deskUnread = computed(() => store.slackDesks.reduce((sum, desk) => sum + desk.unread, 0))
 const deskMentions = computed(() => store.slackDesks.reduce((sum, desk) => sum + desk.mentions, 0))
 const hasPrivateDesks = computed(() => store.slackDesks.some((desk) => desk.is_private))
 const deskHref = (desk: SlackDesk) => route(desk.is_private ? "grp.chat.staff.groups.slack.show" : "grp.chat.staff.slack.show", desk.id)
@@ -612,7 +611,7 @@ onUnmounted(() => {
             v-if="isMobile"
             @click="handleToggle"
             class="absolute z-10 left-0 top-2/4 -translate-y-1/2 -translate-x-2/3 w-7 aspect-square border border-[var(--chat-muted)] rounded-full bg-[var(--chat-line)] flex justify-center items-center cursor-pointer"
-            :title="layout.messagingSidebar.show ? 'Collapse the bar' : 'Expand the bar'">
+            :title="layout.messagingSidebar.show ? ctrans('Collapse the bar') : ctrans('Expand the bar')">
             <FontAwesomeIcon
                 icon="far fa-chevron-left"
                 class="h-3 leading-none transition-all duration-300 ease-in-out text-[var(--chat-text)]"
@@ -658,7 +657,7 @@ onUnmounted(() => {
                     <span v-for="group in railGroups" :key="'micro-group-' + group.key" class="relative" :title="group.label">
                         <VOpsIcon v-if="group.key === 'ask'" class="h-2.5 w-2.5 text-[var(--chat-muted)]" />
                         <FontAwesomeIcon v-else :icon="group.icon" class="h-2.5 w-2.5 text-[var(--chat-muted)]" aria-hidden="true" />
-                        <span v-if="group.count" class="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
+                        <span v-if="group.count || group.dot" class="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full" :class="group.count ? 'bg-[var(--chat-red)]' : 'bg-[var(--chat-muted)]'" aria-hidden="true" />
                     </span>
                 </template>
                 <template v-else>
@@ -756,7 +755,7 @@ onUnmounted(() => {
                     @click="openGroup(group.key as 'channels' | 'dms' | 'ask' | 'alerts')">
                     <VOpsIcon v-if="group.key === 'ask'" />
                     <FontAwesomeIcon v-else :icon="group.icon" fixed-width aria-hidden="true" />
-                    <span v-if="group.count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
+                    <span v-if="group.count || group.dot" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-[var(--chat-bg)]" :class="group.count ? 'bg-[var(--chat-red)]' : 'bg-[var(--chat-muted)]'" aria-hidden="true" />
                 </button>
                 <QuickCallButton variant="rail" />
                 <AikuDock />
@@ -795,8 +794,7 @@ onUnmounted(() => {
                             <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                             <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                         </div>
-                        <FontAwesomeIcon v-if="isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-500" fixed-width :title="presenceLabel(coworker.id)" />
-                        <StaffPresenceDot v-else class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="coworker.id" />
+                        <StaffPresenceDot class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="coworker.id" />
                     </div>
                     <div class="flex-1 flex flex-col min-w-0">
                         <span class="text-xs text-[var(--chat-text)] flex items-center gap-x-1">
@@ -934,7 +932,8 @@ onUnmounted(() => {
                         class="group flex h-6 w-full items-center gap-x-2 px-3 hover:bg-[var(--chat-line)]"
                         @click.prevent="openDesk(desk)">
                         <FontAwesomeIcon icon="fal fa-hashtag" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
-                        <span class="min-w-0 truncate text-xs" :class="[desk.is_muted ? 'text-[var(--chat-muted)]' : 'text-[var(--chat-text)]', desk.unread > 0 && !desk.is_muted && 'font-semibold']">{{ desk.name }}</span>
+                        <span class="min-w-0 truncate text-xs" :class="[desk.is_muted ? 'text-[var(--chat-muted)]' : 'text-[var(--chat-text)]', desk.unread > 0 && !desk.is_muted && (desk.is_private || desk.is_starred || desk.mentions > 0) && 'font-semibold']">{{ desk.name }}</span>
+                        <span v-if="desk.unread > 0 && !desk.is_muted && !desk.is_private && !desk.is_starred && !desk.mentions" class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--chat-text)] opacity-70" role="img" :aria-label="ctrans('Unread')" />
                         <FontAwesomeIcon v-if="desk.is_private" icon="fal fa-lock" class="shrink-0 text-[8px] text-[var(--chat-muted)]" v-tooltip="ctrans('Private')" fixed-width :aria-label="ctrans('Private')" />
                         <FontAwesomeIcon v-if="desk.is_starred" icon="fas fa-star" class="shrink-0 text-[9px] text-[var(--chat-yellow)]" v-tooltip="ctrans('Starred')" fixed-width aria-hidden="true" />
                         <FontAwesomeIcon v-if="desk.is_muted" icon="fal fa-bell-slash" class="shrink-0 text-[9px] text-[var(--chat-muted)]" v-tooltip="ctrans('Muted')" fixed-width :aria-label="ctrans('Muted')" />
@@ -990,8 +989,7 @@ onUnmounted(() => {
                         <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                         <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                     </div>
-                    <FontAwesomeIcon v-if="isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-500" fixed-width :title="presenceLabel(coworker.id)" />
-                        <StaffPresenceDot v-else class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="coworker.id" />
+                        <StaffPresenceDot class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="coworker.id" />
                 </div>
                 <div class="flex-1 flex flex-col min-w-0">
                     <span class="text-xs text-[var(--chat-text)] flex items-center gap-x-1">
@@ -1028,6 +1026,7 @@ onUnmounted(() => {
 
         </template>
 
+        <SeasonalCorner :wide="layout.messagingSidebar.show" :micro="isMicro" />
         <div class="shrink-0 border-t border-[var(--chat-line)]">
             <ChangeBubble name="logout-moved-to-right-bar" released="2026-12-02" :text="ctrans('Log out has moved here, from the black bar at the bottom')">
                 <FooterLogout />

@@ -101,7 +101,7 @@ const saveBudget = () => {
                     :disabled="isPausing || status === null"
                     full
                     @click="toggleStatus" />
-                <p v-if="statusError" class="mt-1 text-xs text-[#d03b3b]">{{ statusError }}</p>
+                <p v-if="statusError" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ statusError }}</p>
             </div>
 
             <div>
@@ -127,10 +127,10 @@ const saveBudget = () => {
                         @click="saveBudget" />
                 </div>
 
-                <p v-if="budgetIsShared" id="gads-budget-shared" class="mt-1 text-xs text-[#a15c00]">
+                <p v-if="budgetIsShared" id="gads-budget-shared" class="mt-1 text-xs text-[#a15c00] night:text-amber-700">
                     {{ ctrans("Shared with other campaigns, so it has to be changed in Google Ads.") }}
                 </p>
-                <p v-else-if="budgetError" class="mt-1 text-xs text-[#d03b3b]">{{ budgetError }}</p>
+                <p v-else-if="budgetError" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ budgetError }}</p>
             </div>
         </div>
     </div>

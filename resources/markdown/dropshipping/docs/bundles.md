@@ -42,7 +42,7 @@ If you close the window before the end, it asks <b>Discard bundle?</b>. Closing 
 1. Log in and browse our website.
 2. On a product card, press the round bundle button (<b>Create bundle</b>). On a product page, press <b>Add to bundle</b>. A <b>Create Your Bundle</b> panel opens on the side.
 3. Choose the <b>Sales Channel</b> the bundle is for.
-4. Keep browsing and add more products. Change quantities or remove a product with the bin button.
+4. Keep browsing and add more products. Change quantities or remove a product with the bin button. On a phone the panel fills the screen: press <b>Add more</b> to go back to the products, and the round bundle button to open the panel again.
 5. Enter the <b>Bundle Title</b>, press <b>Next</b>, then add the description and images as above.
 
 The bundle button only shows on products that are in stock. While a bundle is open, the website stops you leaving the page until you finish or discard it.

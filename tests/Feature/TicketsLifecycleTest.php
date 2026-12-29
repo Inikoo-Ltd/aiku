@@ -40,7 +40,7 @@ use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 /* Laravel writes datetimes as naive UTC strings, so a Postgres session on any other zone

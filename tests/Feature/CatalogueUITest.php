@@ -3718,6 +3718,11 @@ test('platform and country top listed and top sold tabs count portfolios and inv
     $countryUrl = route('grp.org.shops.show.crm.countries.show', [$this->organisation->slug, $this->shop->slug, 'AQ', 'tab' => 'top_products']);
     expect(get($countryUrl)->assertOk()->viewData('page')['props']['top_products']['data'])->toHaveCount(1)
         ->and($rowFor($countryUrl, 'top_products', $this->product->asset_id))->toMatchArray(['code' => $this->product->code, 'total_sold' => 6, 'total_amount' => 20]);
+
+    $countryBreadcrumb = collect(get($countryUrl)->viewData('page')['props']['breadcrumbs'])->last()['modelWithIndex'];
+    expect(\Illuminate\Support\Facades\Route::has($countryBreadcrumb['index']['route']['name']))->toBeTrue()
+        ->and($countryBreadcrumb['index']['route']['parameters']['tab'])->toBe('countries')
+        ->and(\Illuminate\Support\Facades\Route::has($countryBreadcrumb['model']['route']['name']))->toBeTrue();
 });
 
 test('reviews need website or CRM view to open and website or CRM edit to manage', function () {
@@ -4204,4 +4209,57 @@ test('invoices clear the dashboard caches at most once a minute, and a dashboard
 
     \App\Actions\Helpers\Dashboard\InvalidateDashboardCaches::run($invoice);
     \App\Actions\Helpers\Dashboard\FlushDashboardCache::assertPushed(6);
+});
+
+test('the family comparison shows the average weight of the products on sale in the family', function () {
+    $website = createWebsite($this->shop);
+    $family  = $this->family->refresh();
+    $webpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family);
+    $webpage->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+    $family->updateQuietly(['state' => \App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum::ACTIVE, 'show_in_website' => true]);
+
+    $productWebpage = $this->product->refresh()->webpage ?? StoreProductWebpage::make()->action($this->product);
+    $productWebpage->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+    $this->product->updateQuietly(['state' => ProductStateEnum::ACTIVE, 'marketing_weight' => 125]);
+
+    $comparedWeight = function () use ($website, $family) {
+        $rows = $this->getJson(route('grp.json.website.category.comparison_detail', [
+            'website'          => $website->getRouteKey(),
+            'productCategory'  => $family->getRouteKey(),
+            'product_category' => [$family->id],
+        ]))->assertOk()->json('data');
+
+        return data_get(collect($rows)->firstWhere('id', $family->id), 'category_comparison.items.dimensions.value.average_weight');
+    };
+
+    $expectedWeight = Product::where('family_id', $family->id)
+        ->whereNotIn('state', [ProductStateEnum::DISCONTINUED, ProductStateEnum::IN_PROCESS])
+        ->whereHas('webpage', fn ($query) => $query->where('state', WebpageStateEnum::LIVE))
+        ->pluck('marketing_weight')->filter(fn ($weight) => $weight !== null)->avg();
+
+    expect($expectedWeight)->toBeGreaterThan(0)
+        ->and((float) $comparedWeight())->toBe(round((float) $expectedWeight, 2));
+
+    Product::where('family_id', $family->id)->toBase()->update(['marketing_weight' => null]);
+
+    expect((float) $comparedWeight())->toBe(0.0);
+});
+
+test('the customers who favourited a product are found by name', function () {
+    foreach (['Wandering Harbour', 'Quiet Meadow'] as $name) {
+        $customer = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition());
+        $customer->updateQuietly(['name' => $name]);
+        \App\Actions\CRM\Favourite\StoreFavourite::make()->action($customer, $this->product, []);
+    }
+
+    $namesFound = fn (string $search) => collect(get(route('grp.org.shops.show.catalogue.products.all_products.show', [
+        $this->organisation->slug,
+        $this->shop->slug,
+        $this->product->slug,
+        'tab'               => ProductTabsEnum::FAVOURITES->value,
+        'favourites_filter' => ['global' => $search],
+    ]))->assertOk()->viewData('page')['props']['favourites']['data'])->pluck('name')->all();
+
+    expect($namesFound('Harbour'))->toBe(['Wandering Harbour'])
+        ->and($namesFound('Nobodyatall'))->toBe([]);
 });

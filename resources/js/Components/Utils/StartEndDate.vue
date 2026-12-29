@@ -47,8 +47,8 @@ const onChangeEstimateDate = async (newDate: Date, close: Function) => {
         onStart: () => isLoadingSetEstimatedDate.value = true,
         onError: (error) => {
             notify({
-                title: "Failed",
-                text: error?.end_date || "Failed to update the end date, try again.",
+                title: ctrans("Failed"),
+                text: error?.end_date || ctrans("Failed to update the end date, try again."),
                 type: "error",
             })
         },

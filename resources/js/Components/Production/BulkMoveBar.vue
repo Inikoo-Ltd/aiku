@@ -77,6 +77,6 @@ defineExpose({ reset: () => (target.value = null) })
 
 <style scoped>
 .create-link:hover {
-    color: var(--theme-color-4);
+    color: var(--theme-color-4-ink, var(--theme-color-4));
 }
 </style>

@@ -11,7 +11,6 @@ namespace App\Mcp\Tools;
 use App\Actions\Accounting\BankBalance\UI\ShowCash;
 use App\Enums\Accounting\BankConnection\BankConnectionProviderEnum;
 use App\Enums\Accounting\BankTransaction\BankTransactionStatusEnum;
-use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
 use App\Models\Helpers\Currency;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -27,9 +26,8 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 /**
- * Single bank lines with who was paid, for the people who may read them one by one on the Bank outgoing screen
- * (bank-outgoing-itemised) and who were given bank data through their assistant (bank-balances-assistant), both
- * personally for that organisation: the lines add up to what the bank holds, and payments out include wages.
+ * Single bank lines with who was paid, for the people given sensitive-information.{organisation} one by one, who
+ * also read them on the Bank outgoing screen: the lines add up to what the bank holds, and payments out include wages.
  */
 #[Description('The lines of the connected bank accounts of an organisation (Wise, Fio banka, Tatra banka, PayPal), money in and out, with who paid or was paid and the reference. Payments out show the name and reference only, as on the Bank outgoing screen. Filter by dates, direction, currency, bank account, the category a payment out was filed under on the Bank outgoing screen, and search words. Always gives the totals of every line matching the filters (per currency, per year in the organisation currency, and per other side), then the newest lines up to limit. coverage says from which day each bank account has lines in Aiku: a period before that is not in the figures. Use it for: how much did we pay a supplier or agent (e.g. AW India) per year, find a payment by name, reference or amount, what came in from a marketplace. Only for the people a group administrator gave both itemised bank payments and bank data through the assistant, organisation by organisation.')]
 #[IsReadOnly]
@@ -80,7 +78,7 @@ class BankTransactionsTool extends Tool
 
         if (!$organisation) {
             return Response::error($readable->isEmpty()
-                ? 'Reading bank lines is not enabled for this user. Do not retry; a group administrator gives it organisation by organisation on the user\'s permissions page (itemised bank payments and bank data through the assistant, both), and accounting access is needed too.'
+                ? 'Reading bank lines is not enabled for this user. Do not retry; a group administrator gives it organisation by organisation on the user\'s edit page (sensitive information), and accounting access is needed too.'
                 : "This user may not read the bank lines of '$identifier'. Use one of these codes exactly: ".$readable->pluck('code')->implode(', ').'.');
         }
 
@@ -229,10 +227,7 @@ class BankTransactionsTool extends Tool
      */
     private function grantedOrganisationIds(User $user): array
     {
-        return array_values(array_intersect(
-            $user->itemisedBankOutgoingOrganisationIds(),
-            $user->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT)
-        ));
+        return $user->sensitiveInformationOrganisationIds();
     }
 
     /**
@@ -243,7 +238,7 @@ class BankTransactionsTool extends Tool
         return Organisation::whereIn('id', $this->grantedOrganisationIds($user))
             ->orderBy('id')
             ->get()
-            ->filter(fn (Organisation $organisation) => $user->canSeeItemisedBankOutgoing($organisation) && $user->canReadBankBalancesThroughAssistant($organisation))
+            ->filter(fn (Organisation $organisation) => $user->canSeeSensitiveInformation($organisation))
             ->values();
     }
 

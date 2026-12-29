@@ -118,7 +118,7 @@ watch(typeId, () => {
     }
 
     .appointment-slot-field :deep(.appointment-times) {
-        border-left: 1px solid #e5e7eb;
+        border-left: 1px solid var(--tone-line, #e5e7eb);
         padding-left: 2rem;
     }
 }

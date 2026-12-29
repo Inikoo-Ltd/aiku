@@ -12,10 +12,12 @@ use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Actions\Fulfilment\Pallet\ImportPalletReturnItem;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithImportModel;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Http\Resources\Helpers\UploadsResource;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Helpers\Upload;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 class ImportRetinaPalletReturnItem extends RetinaAction
@@ -43,6 +45,10 @@ class ImportRetinaPalletReturnItem extends RetinaAction
     public function asController(PalletReturn $palletReturn, ActionRequest $request): Upload
     {
         $request->validate();
+        if ($palletReturn->state !== PalletReturnStateEnum::IN_PROCESS) {
+            throw ValidationException::withMessages(['file' => __('This order was already submitted and can no longer be changed here.')]);
+        }
+
         $file = $request->file('file');
         Storage::disk('local')->put($this->tmpPath, $file);
 

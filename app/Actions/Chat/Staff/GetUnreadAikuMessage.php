@@ -12,6 +12,7 @@ use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -26,11 +27,12 @@ class GetUnreadAikuMessage
     use AsObject;
 
     /**
+     * @param  (Closure(): ?object)|null  $aikuChat
      * @return array{id: int, body: string, sent_at: string|null, read_route: array{name: string, parameters: array<int, string>}, verba_url: string}|null
      */
-    public function handle(User $user): ?array
+    public function handle(User $user, ?Closure $aikuChat = null): ?array
     {
-        $chat = self::aikuChat($user);
+        $chat = $aikuChat ? $aikuChat() : self::aikuChat($user);
         if (!$chat?->oldest_unread_id || GetStaffDirectRoute::hasOptedIn($user)) {
             return null;
         }
@@ -53,11 +55,12 @@ class GetUnreadAikuMessage
      * The Aiku dock (aa): how many Aiku messages this person has not read and their own chat with Aiku, or null while
      * Aiku never wrote to them.
      *
+     * @param  (Closure(): ?object)|null  $aikuChat
      * @return array{count: int, ulid: string}|null
      */
-    public static function dock(User $user): ?array
+    public static function dock(User $user, ?Closure $aikuChat = null): ?array
     {
-        $chat = self::aikuChat($user);
+        $chat = $aikuChat ? $aikuChat() : self::aikuChat($user);
 
         return $chat ? ['count' => (int) $chat->unread_count, 'ulid' => $chat->ulid] : null;
     }
@@ -67,7 +70,7 @@ class GetUnreadAikuMessage
      * there, so the modal and the dock never search other chats. Found from the person's own participant rows (two
      * whereHas went through every chat Aiku is in). Every grp page asks it, so the opt-in check waits for an unread one.
      */
-    private static function aikuChat(User $user): ?object
+    public static function aikuChat(User $user): ?object
     {
         $unread = fn () => StaffMessage::query()
             ->whereColumn('staff_messages.staff_conversation_id', 'staff_conversations.id')

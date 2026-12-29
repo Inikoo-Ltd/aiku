@@ -4,7 +4,7 @@
   -->
 
 <script setup lang="ts">
-import { reactive, ref, watch } from "vue"
+import { computed, reactive, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Textarea from "primevue/textarea"
@@ -34,8 +34,8 @@ const props = defineProps<{
     query: SeoResearchQuery
 }>()
 
-const fieldLabels = contentSuggestionFieldLabels()
-const reasonLabels = contentSuggestionReasonLabels()
+const fieldLabels = computed(contentSuggestionFieldLabels)
+const reasonLabels = computed(contentSuggestionReasonLabels)
 
 const drafts = reactive<Record<number, string>>({})
 

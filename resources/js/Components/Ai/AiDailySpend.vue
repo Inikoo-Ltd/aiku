@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { usd } from "@/Composables/formatUsd"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps<{
     daily: { day: string, cost: number, calls: number }[]
@@ -30,7 +31,7 @@ const series = computed(() => {
 
         return {
             key,
-            label: date.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+            label: date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }),
             cost: record?.cost ?? 0,
             calls: record?.calls ?? 0,
         }

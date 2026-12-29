@@ -41,10 +41,11 @@ export const upToPercent = (percent: number) => (percent < 0.1 ? "â‰¤ 0.1%" : "â
 import { computed, ref } from "vue"
 import { Link } from "@inertiajs/vue3"
 import Select from "primevue/select"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { usd } from "@/Composables/formatUsd"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps<{
     data: ClaudeRunStatsData
@@ -77,7 +78,7 @@ const nameLabel = (name: string) => {
         return props.data.jobs[name]
     }
     if (groupBy.value === "day") {
-        return new Date(`${name}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
+        return new Date(`${name}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short" })
     }
     return name || ctrans("Unknown")
 }
@@ -101,7 +102,7 @@ const dailyChart = computed(() => {
     const names = [...new Set(filtered.value.map((row) => row[seriesBy.value]))].sort()
     const pointRadius = chartDays.value.length > 40 ? 0 : 2
     return {
-        labels: chartDays.value.map((day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })),
+        labels: chartDays.value.map((day) => new Date(`${day}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })),
         datasets: names.map((name, index) => {
             const color = SERIES_COLORS[index % SERIES_COLORS.length]
             return {

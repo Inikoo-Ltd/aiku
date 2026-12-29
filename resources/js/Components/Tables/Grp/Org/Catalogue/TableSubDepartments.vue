@@ -227,7 +227,7 @@ const statusIcon = (filled: boolean) => (filled ? faCheckCircle : faTimesCircle)
         </template>
 
         <template #cell(sold)="{ item }">
-            <div class="inline" v-tooltip="'Number if outers sold'">{{ item.sold }}</div>
+            <div class="inline" v-tooltip="ctrans('Number of outers sold')">{{ item.sold }}</div>
         </template>
 
         <template #cell(sales_grp_currency_external)="{ item: SubDepartment }">

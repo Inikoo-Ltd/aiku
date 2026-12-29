@@ -295,6 +295,175 @@ test('a changed secret is recorded without its value, and not at all when no mem
     expect($shop->audits()->where('id', '>', $audit->id)->get()->filter(fn ($row) => array_key_exists($key, $row->new_values)))->toBeEmpty();
 })->depends('create shop');
 
+test('sales channels and addresses of a shop are recorded with who, old and new, and not when nothing changed', function (Shop $shop) {
+    $this->travel(60)->minutes();
+    $userId  = $this->adminGuest->getUser()->id;
+    $channel = App\Models\Ordering\SalesChannel::where('group_id', $shop->group_id)->firstOrFail();
+    $shop->salesChannels()->detach($channel->id);
+    $before = $shop->salesChannels()->pluck('name')->sort()->values()->all();
+    $after  = collect([...$before, $channel->name])->sort()->values()->all();
+
+    $save = function (array $modelData) use ($shop) {
+        $this->travel(5)->seconds();
+        $lastId = (int) $shop->audits()->max('id');
+        UpdateShop::make()->action($shop->fresh(), $modelData);
+
+        return $shop->audits()->where('id', '>', $lastId)->get();
+    };
+
+    $audits = $save(["sales_channel_$channel->id" => true]);
+    expect($audits)->toHaveCount(1)
+        ->and($audits[0]->user_id)->toBe($userId)
+        ->and($audits[0]->old_values)->toBe(['sales_channels' => $before])
+        ->and($audits[0]->new_values)->toBe(['sales_channels' => $after])
+        ->and($save(["sales_channel_$channel->id" => true]))->toBeEmpty()
+        ->and($save(["sales_channel_$channel->id" => false])[0]->new_values)->toBe(['sales_channels' => $before]);
+
+    [$uk, $spain] = [Country::where('code', 'GB')->first(), Country::where('code', 'ES')->first()];
+    $address      = ['address_line_1' => '1 Old Road', 'address_line_2' => null, 'locality' => 'Sheffield', 'postal_code' => 'S1 1AA', 'administrative_area' => null, 'country_id' => $uk->id];
+
+    foreach (['address', 'collection_address'] as $field) {
+        $save([$field => $address]);
+        $audits = $save([$field => [...$address, 'address_line_1' => '2 New Road', 'country_id' => $spain->id]]);
+        expect($audits)->toHaveCount(1)
+            ->and($audits[0]->user_id)->toBe($userId)
+            ->and($audits[0]->old_values)->toEqual(["$field.address_line_1" => '1 Old Road', "$field.country" => $uk->name])
+            ->and($audits[0]->new_values)->toEqual(["$field.address_line_1" => '2 New Road', "$field.country" => $spain->name])
+            ->and($save([$field => [...$address, 'address_line_1' => '2 New Road', 'address_line_2' => '', 'country_id' => $spain->id]]))->toBeEmpty();
+    }
+})->depends('create shop');
+
+test('the first collection address of a shop is recorded and the rest of the same save is kept', function (Shop $shop) {
+    $this->travel(120)->minutes();
+    $shop = $shop->fresh();
+    $shop->updateQuietly(['collection_address_id' => null]);
+    UpdateShop::make()->action($shop->fresh(), [
+        'collection_address' => ['address_line_1' => '3 Dock', 'locality' => 'Sheffield', 'postal_code' => 'S1 1AA', 'country_id' => Country::where('code', 'GB')->first()->id],
+        'short_name'         => 'Kept',
+    ]);
+
+    expect($shop->fresh()->short_name)->toBe('Kept')
+        ->and($shop->audits()->latest('id')->first()->user_id)->toBe($this->adminGuest->getUser()->id)
+        ->and($shop->audits()->latest('id')->first()->old_values)->toHaveKey('collection_address.address_line_1', null)
+        ->and($shop->audits()->latest('id')->first()->new_values)->toHaveKey('collection_address.address_line_1', '3 Dock');
+})->depends('create shop');
+
+test('address, working hours, banned countries and logo of an organisation are recorded, and not when nothing changed', function () {
+    Illuminate\Support\Facades\Storage::fake('public');
+    $this->travel(180)->minutes();
+    $organisation = $this->organisation;
+    $save         = function (array $modelData) use ($organisation) {
+        $this->travel(5)->seconds();
+        $lastId = (int) $organisation->audits()->max('id');
+        App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($organisation->fresh(), $modelData);
+
+        return $organisation->audits()->where('id', '>', $lastId)->get();
+    };
+
+    if (!$organisation->workSchedules()->exists()) {
+        $organisation->workSchedules()->create(['name' => 'Default', 'type' => 'default', 'is_active' => true]);
+    }
+
+    $address = ['address_line_1' => '1 Old Road', 'locality' => 'Sheffield', 'postal_code' => 'S1 1AA', 'country_id' => Country::where('code', 'GB')->first()->id];
+    $hours   = fn (string $end) => ['working_hours' => ['data' => [1 => ['s' => '08:00', 'e' => $end, 'b' => [['s' => '12:00', 'e' => '12:30', 'n' => 'Lunch']]]]]];
+    $banned  = fn (bool $billing) => ['banned_countries' => ['banned_list' => ['FR' => ['billing' => $billing, 'delivery' => true, 'postcode' => null]]]];
+
+    foreach ([
+        'address.address_line_1'      => [['address' => $address], ['address' => [...$address, 'address_line_1' => '2 New Road']], '1 Old Road', '2 New Road'],
+        'working_hours.Monday'        => [$hours('16:00'), $hours('17:00'), '08:00 - 16:00, Lunch 12:00 - 12:30 (unpaid)', '08:00 - 17:00, Lunch 12:00 - 12:30 (unpaid)'],
+        'banned_countries.FR.billing' => [$banned(false), $banned(true), false, true],
+    ] as $key => [$first, $second, $old, $new]) {
+        $save($first);
+        $audits = $save($second);
+        expect($audits)->toHaveCount(1)
+            ->and($audits[0]->user_id)->toBe($this->adminGuest->getUser()->id)
+            ->and($audits[0]->old_values)->toBe([$key => $old])
+            ->and($audits[0]->new_values)->toBe([$key => $new])
+            ->and($save($second))->toBeEmpty();
+    }
+
+    $logo = Illuminate\Http\UploadedFile::fake()->image('new-logo.jpg', 21, 21);
+    $previousLogo = $organisation->fresh()->image;
+    $audit        = $save(['logo' => $logo])[0];
+    expect($audit->old_values)->toBe(['logo' => $previousLogo ? "$previousLogo->name (#$previousLogo->id)" : null])
+        ->and($audit->new_values['logo'])->toStartWith('new-logo.jpg (#')
+        ->and($save(['logo' => $logo]))->toBeEmpty();
+});
+
+test('preferred shipping rules and a changed email key are recorded once on the organisation, the key without its value', function () {
+    $this->travel(210)->minutes();
+    $organisation = $this->organisation;
+    $save         = function (array $modelData) use ($organisation) {
+        $this->travel(5)->seconds();
+        $lastId = (int) App\Models\Helpers\Audit::max('id');
+        App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($organisation->fresh(), $modelData);
+
+        return App\Models\Helpers\Audit::where('id', '>', $lastId)->whereIn('auditable_type', ['Organisation', 'PreferredShipping'])->get();
+    };
+
+    $shipper = App\Actions\Dispatching\Shipper\StoreShipper::make()->action($organisation, ['code' => 'ini782', 'name' => 'Test carrier', 'trade_as' => 'ini782']);
+    $kept    = $organisation->preferredShippings()->get()->map(fn ($rule) => $rule->only(['id', 'shipper_id', 'shop_id', 'country_id', 'postcode', 'important', 'priority_only', 'trade_scope', 'min_weight', 'max_weight', 'volumetric_divisor']))->all();
+    $rule    = ['shipper_id' => $shipper->id, 'country_id' => Country::where('code', 'FR')->first()->id, 'important' => false, 'trade_scope' => 'b2b'];
+
+    $added = $save(['preferred_shipping' => [...$kept, $rule]]);
+    $id    = $organisation->preferredShippings()->where('shipper_id', $shipper->id)->value('id');
+    expect($added)->toHaveCount(1)
+        ->and($added[0]->auditable_type)->toBe('Organisation')
+        ->and($added[0]->user_id)->toBe($this->adminGuest->getUser()->id)
+        ->and($added[0]->new_values)->toHaveKey("preferred_shipping.rule_$id.shipper", 'Test carrier');
+
+    $changed = $save(['preferred_shipping' => [...$kept, ['id' => $id, ...$rule, 'trade_scope' => 'b2c']]]);
+    expect($changed)->toHaveCount(1)
+        ->and($changed[0]->old_values)->toBe(["preferred_shipping.rule_$id.trade_scope" => 'b2b'])
+        ->and($changed[0]->new_values)->toBe(["preferred_shipping.rule_$id.trade_scope" => 'b2c'])
+        ->and($save(['preferred_shipping' => [...$kept, ['id' => $id, ...$rule, 'trade_scope' => 'b2c']]]))->toBeEmpty()
+        ->and($save(['preferred_shipping' => $kept])[0]->old_values)->toHaveKey("preferred_shipping.rule_$id.shipper", 'Test carrier');
+
+    $key = $save(['access_key' => 'plain-key-value']);
+    expect($key)->toHaveCount(1)
+        ->and($key[0]->new_values)->toHaveKey('settings.email.provider.failover.access_key')
+        ->and($key->toJson())->not->toContain('plain-key-value');
+});
+
+test('an address changed through UpdateAddress alone leaves no history', function (Shop $shop) {
+    $lastId = (int) App\Models\Helpers\Audit::max('id');
+    App\Actions\Helpers\Address\UpdateAddress::run($shop->fresh()->address, ['address_line_1' => 'Changed elsewhere']);
+
+    expect(App\Models\Helpers\Audit::where('id', '>', $lastId)->count())->toBe(0);
+})->depends('create shop');
+
+test('the images of a shop, group and website and the sender email of a shop are recorded once', function (Shop $shop) {
+    Illuminate\Support\Facades\Storage::fake('public');
+    App\Actions\Helpers\AwsEmail\GetEmailSesVerificationState::shouldRun()->andReturn(App\Enums\Comms\SenderEmail\SenderEmailStateEnum::PENDING);
+    $this->travel(240)->minutes();
+
+    $image   = fn (string $name, int $size) => Illuminate\Http\UploadedFile::fake()->image($name, $size, $size);
+    $website = createWebsite($shop->fresh());
+
+    foreach ([
+        [$shop, 'image', $image('shop.jpg', 31), fn (array $data) => UpdateShop::make()->action($shop->fresh(), $data)],
+        [$shop->group, 'logo', $image('group.jpg', 32), fn (array $data) => App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($shop->group->fresh(), $data)],
+        [$website, 'image', $image('website.jpg', 33), fn (array $data) => App\Actions\Web\Website\UpdateWebsite::make()->action($website->fresh(), $data)],
+        [$website, 'favicon', $image('favicon.jpg', 34), fn (array $data) => App\Actions\Web\Website\UpdateWebsite::make()->action($website->fresh(), $data)],
+        [$shop, 'sender_email', 'sender@example.com', fn (array $data) => App\Actions\Helpers\AwsEmail\SendIdentityEmailVerification::make()->handle($shop->fresh(), $data)],
+    ] as [$model, $field, $value, $save]) {
+        $this->travel(5)->seconds();
+        $key      = $model instanceof Website && $field === 'image' ? 'logo' : $field;
+        $previous = $field === 'sender_email' ? $shop->fresh()->senderEmail?->email_address : $model->fresh()->{$model instanceof Website ? $key : 'image'};
+        $previous = $previous instanceof App\Models\Helpers\Media ? "$previous->name (#$previous->id)" : $previous;
+        $lastId   = (int) $model->audits()->max('id');
+        $save([$field => $value]);
+        $this->travel(5)->seconds();
+        $save([$field => $value]);
+
+        $audits = $model->audits()->where('id', '>', $lastId)->get();
+        expect($audits)->toHaveCount(1)
+            ->and($audits[0]->user_id)->toBe($this->adminGuest->getUser()->id)
+            ->and($audits[0]->old_values)->toBe([$key => $previous])
+            ->and($audits[0]->new_values[$key])->toStartWith(is_string($value) ? $value : $value->getClientOriginalName().' (#');
+    }
+})->depends('create shop');
+
 test('seed shop permissions from command', function () {
     $this->artisan('shop:seed-permissions')->assertExitCode(0);
 })->depends('create shop by command');
@@ -1801,37 +1970,6 @@ test('audit archiver moves the whole trail of records older than the age cutoff'
         ->and(DB::connection('archive')->table('audits')->where('auditable_type', 'Order')->where('auditable_id', $order->id)->count())->toBe($liveAudits);
 });
 
-test('noise audit purge deletes flag only audits and keeps real history', function () {
-    $insert = function (string $auditableType, int $auditableId, array $newValues) {
-        DB::table('audits')->insert([
-            'auditable_type' => $auditableType,
-            'auditable_id'   => $auditableId,
-            'event'          => 'updated',
-            'tags'           => '[]',
-            'old_values'     => json_encode([]),
-            'new_values'     => json_encode($newValues),
-            'source_id'      => 'noise-test-'.$auditableType.'-'.$auditableId,
-            'created_at'     => now(),
-            'updated_at'     => now(),
-        ]);
-    };
-
-    $insert('Portfolio', 989001, ['platform_status' => false, 'exist_in_platform' => false]);
-    $insert('Portfolio', 989002, ['status' => false]);
-    $insert('Portfolio', 989003, ['platform_status' => false, 'status' => false]);
-    $insert('EbayUser', 989004, ['settings.credentials.ebay_access_token' => '*********']);
-    $insert('CustomerSalesChannel', 989005, ['number_portfolios' => 3, 'number_portfolio_broken' => 1]);
-    $insert('CustomerSalesChannel', 989006, ['state' => 'card_saved']);
-
-    expect(\App\Actions\Helpers\History\PurgeNoiseAudits::make()->handle(dryRun: true))->toBe(3);
-
-    $deleted = \App\Actions\Helpers\History\PurgeNoiseAudits::make()->handle();
-
-    expect($deleted)->toBe(3)
-        ->and(DB::table('audits')->whereIn('auditable_id', [989001, 989004, 989005])->exists())->toBeFalse()
-        ->and(DB::table('audits')->whereIn('auditable_id', [989002, 989003, 989006])->count())->toBe(3);
-});
-
 test('retina new arrivals hide exclusive products from other customers and families off the website', function () {
     list($organisation, $user, $shop) = createShop();
 
@@ -2531,6 +2669,62 @@ test('faire discontinue is skipped when faire returns far fewer live products th
         ->and($products->every(fn ($product) => $product->refresh()->state !== \App\Enums\Catalogue\Product\ProductStateEnum::DISCONTINUED))->toBeTrue();
 });
 
+test('a faire listing priced only in another currency is converted, and keeps its price while only the exchange rate drifts', function () {
+    $faireShop = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), [
+        'type'   => ShopTypeEnum::EXTERNAL->value,
+        'engine' => \App\Enums\Catalogue\Shop\ShopEngineEnum::FAIRE->value,
+    ]));
+    $product = StoreProduct::make()->action($faireShop, array_merge(Product::factory()->definition(), ['price' => 10, 'marketplace_id' => 'variant_dollar']));
+
+    $foreign = $faireShop->currency->code === 'USD' ? 'GBP' : 'USD';
+    $rateKey = "current-currency-exchange:$foreign-{$faireShop->currency->code}";
+    $sync    = function (float $rate, int $wholesale, int $units = 96) use ($faireShop, $product, $foreign, $rateKey) {
+        \Illuminate\Support\Facades\Cache::put($rateKey, $rate);
+        \App\Actions\Catalogue\Shop\External\Faire\GetFaireProducts::make()->upsertFaireProduct($faireShop, ['id' => 'product_1', 'name' => 'Bottle', 'description' => 'Glass', 'lifecycle_state' => 'PUBLISHED', 'unit_multiplier' => $units, 'variants' => [
+            ['id' => 'variant_dollar', 'sku' => $product->code, 'name' => 'default', 'lifecycle_state' => 'PUBLISHED', 'prices' => [['retail_price' => ['currency' => $foreign, 'amount_minor' => 52], 'wholesale_price' => ['currency' => $foreign, 'amount_minor' => $wholesale]]]],
+        ]]);
+
+        return (float) $product->refresh()->price;
+    };
+
+    try {
+        expect($sync(0.86, 26))->toBe(21.47)
+            ->and((float) $product->rrp)->toBe(0.45)
+            ->and((float) $product->units)->toBe(96.0)
+            ->and($sync(0.87, 26))->toBe(21.47)
+            ->and($sync(1, 26))->toBe(24.96)
+            ->and($sync(1, 27))->toBe(25.92)
+            ->and($sync(1, 27, 100))->toBe(27.0);
+    } finally {
+        \Illuminate\Support\Facades\Cache::forget($rateKey);
+    }
+});
+
+test('the faire sync sends the stock again only when faire shows more than aiku, so it never raises it', function () {
+    $faireShop = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), [
+        'type'   => ShopTypeEnum::EXTERNAL->value,
+        'engine' => \App\Enums\Catalogue\Shop\ShopEngineEnum::FAIRE->value,
+    ]));
+    $product = StoreProduct::make()->action($faireShop, array_merge(Product::factory()->definition(), ['price' => 10, 'marketplace_id' => 'variant_stock']));
+    $product->updateQuietly(['state' => \App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE, 'available_quantity' => 8, 'units' => 2]);
+
+    $assertPushes = function (int $times, ?int $stockOnFaire, int $units) use ($faireShop, $product) {
+        \Illuminate\Support\Facades\Queue::fake();
+        \App\Actions\Catalogue\Shop\External\Faire\GetFaireProducts::make()->upsertFaireProduct($faireShop, ['id' => 'product_1', 'name' => 'Pouch', 'description' => 'Bag', 'lifecycle_state' => 'PUBLISHED', 'unit_multiplier' => $units, 'variants' => [
+            ['id' => 'variant_stock', 'sku' => $product->code, 'name' => 'default', 'lifecycle_state' => 'PUBLISHED', 'available_quantity' => $stockOnFaire, 'prices' => [['retail_price' => ['currency' => $faireShop->currency->code, 'amount_minor' => 300], 'wholesale_price' => ['currency' => $faireShop->currency->code, 'amount_minor' => 100]]]],
+        ]]);
+
+        \App\Actions\Catalogue\Shop\External\Faire\UpdateFaireProductInventoryQuantity::assertPushed($times);
+    };
+
+    $assertPushes(1, 17, 2);
+    $assertPushes(0, 16, 2);
+    $assertPushes(0, 10, 2);
+    $assertPushes(0, null, 2);
+    $assertPushes(0, 16, 4);
+    $assertPushes(1, 16, 1);
+});
+
 test('a packing slip faire refuses is retried, and the last refusal is reported without failing the job', function () {
     $faireShop = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), [
         'type'   => ShopTypeEnum::EXTERNAL->value,
@@ -2925,9 +3119,6 @@ test('a digital agency organisation runs a CRM only shop that no selling organis
             ])
         );
 
-    $digitalAgency->catalogueStats()->delete();
-    $this->artisan('maintenance:add_missing_stats_to_digital_agency_organisation')->assertSuccessful();
-    $this->artisan('maintenance:add_missing_stats_to_digital_agency_organisation')->assertSuccessful();
     $digitalAgency->refresh();
 
     expect($digitalAgency->catalogueStats)->not->toBeNull()
@@ -3104,4 +3295,231 @@ test('a closed product page goes to its family only while the family has somethi
     DB::table('products')->where('id', $sibling->id)->update(['is_for_sale' => true, 'price' => 10]);
 
     expect($resolve()?->id)->toBe($familyPage->id);
+});
+
+test('the group and organisation category hydrators count in the database what the loaded categories add up to', function () {
+    $shop = Shop::orderBy('id')->first() ?? StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['type' => ShopTypeEnum::B2B->value]));
+    $store = fn (Shop|ProductCategory $parent, ProductCategoryTypeEnum $type): ProductCategory => StoreProductCategory::make()->action(
+        $parent,
+        array_merge(ProductCategory::factory()->definition(), ['type' => $type->value])
+    );
+
+    $department = $store($shop, ProductCategoryTypeEnum::DEPARTMENT);
+    $store($department, ProductCategoryTypeEnum::SUB_DEPARTMENT);
+    $store($department, ProductCategoryTypeEnum::FAMILY);
+    $orphan = $store($department, ProductCategoryTypeEnum::FAMILY);
+    DB::table('product_categories')->where('id', $orphan->id)->update(['department_id' => null]);
+
+    foreach ([ProductCategoryTypeEnum::DEPARTMENT, ProductCategoryTypeEnum::SUB_DEPARTMENT, ProductCategoryTypeEnum::FAMILY, ProductCategoryTypeEnum::FAMILY] as $index => $type) {
+        $deleted = $store($type === ProductCategoryTypeEnum::DEPARTMENT ? $shop : $department, $type);
+        DB::table('product_categories')->where('id', $deleted->id)->update(['deleted_at' => now()] + ($index === 3 ? ['department_id' => null] : []));
+    }
+
+    foreach (['Group' => $shop->group, 'Organisation' => $shop->organisation] as $scope => $model) {
+        $expected = [
+            'number_families'               => $model->getFamilies()->count(),
+            'number_families_no_department' => $model->getFamilies()->whereNull('department_id')->count(),
+            'number_sub_departments'        => $model->subDepartments()->count(),
+            'number_departments'            => $model->departments()->count(),
+        ];
+        expect(min($expected))->toBeGreaterThan(0)
+            ->and($model->productCategories()->onlyTrashed()->count())->toBeGreaterThanOrEqual(4);
+
+        $model->catalogueStats()->update(array_fill_keys(array_keys($expected), 9999));
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        foreach (['Families', 'FamiliesWithNoDepartment', 'SubDepartments', 'Departments'] as $hydrator) {
+            "App\\Actions\\SysAdmin\\$scope\\Hydrators\\{$scope}Hydrate$hydrator"::run($model);
+        }
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        expect($model->catalogueStats()->first()->only(array_keys($expected)))->toBe($expected)
+            ->and($queries->filter(fn (string $query) => str_starts_with($query, 'select * from "product_categories"')))->toBeEmpty();
+    }
+});
+
+test('the time series of a collection adds up the invoice lines of its live products only', function () {
+    $shop       = Shop::orderBy('id')->first() ?? StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['type' => ShopTypeEnum::B2B->value]));
+    $newProduct = fn (): Product => StoreProduct::make()->action($shop, array_merge(Product::factory()->definition(), ['trade_units' => [['id' => $this->tradeUnit1->id, 'quantity' => 1]], 'price' => 10]));
+    $collection = StoreCollection::make()->action($shop, ['code' => 'TSCOLL', 'name' => 'Time series collection']);
+    $date       = now()->subYears(6)->startOfYear()->addMonths(5);
+    $invoice    = StoreInvoice::make()->action(createCustomer($shop), Invoice::factory()->definition());
+
+    $sell = function (Product $product, float $amount) use ($invoice, $date): void {
+        $line = StoreInvoiceTransaction::make()->action($invoice, $product->historicAsset, [
+            'date'            => $date,
+            'tax_category_id' => $invoice->tax_category_id,
+            'quantity'        => 1,
+            'gross_amount'    => $amount,
+            'net_amount'      => $amount,
+        ]);
+        DB::table('invoice_transactions')->where('id', $line->id)->update(['in_process' => false, 'is_partner' => false]);
+    };
+
+    [$first, $second, $deleted, $outside] = [$newProduct(), $newProduct(), $newProduct(), $newProduct()];
+    foreach ([$first, $second, $deleted] as $product) {
+        AttachModelToCollection::make()->action($collection, $product);
+    }
+    $sell($first, 10);
+    $sell($second, 5);
+    $sell($deleted, 100);
+    $sell($outside, 1000);
+    DB::table('products')->where('id', $deleted->id)->update(['deleted_at' => now()]);
+
+    $assetIds = $collection->fresh()->products->pluck('asset_id')->unique()->toArray();
+    expect($assetIds)->toEqualCanonicalizing([$first->asset_id, $second->asset_id]);
+    $expected = (float) DB::table('invoice_transactions')->whereIn('asset_id', $assetIds)->whereNull('deleted_at')->sum('net_amount');
+
+    \App\Actions\Catalogue\CollectionTimeSeries\ProcessCollectionTimeSeriesRecords::run(
+        $collection->id,
+        \App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum::YEARLY,
+        $date->toDateString(),
+        $date->toDateString()
+    );
+
+    $record = DB::table('collection_time_series_records')
+        ->whereIn('collection_time_series_id', $collection->timeSeries()->where('frequency', 'yearly')->pluck('id'))
+        ->sole();
+
+    expect($expected)->toBe(15.0)
+        ->and((float) $record->sales_external)->toBe($expected)
+        ->and($record->invoices)->toBe(1);
+});
+
+test('a trade unit counts its current customer exclusive products', function () {
+    $shop  = createShop()[2];
+    $owner = \App\Actions\CRM\Customer\StoreCustomer::make()->action($shop, \App\Models\CRM\Customer::factory()->definition());
+
+    [, $seedProduct] = createProduct($shop);
+    $tradeUnit       = $seedProduct->tradeUnits->first();
+
+    foreach (['active', 'discontinuing', 'discontinued'] as $state) {
+        $product = StoreProduct::make()->action($seedProduct->family, array_merge(
+            Product::factory()->definition(),
+            [
+                'trade_units'               => [['id' => $tradeUnit->id, 'quantity' => 1]],
+                'price'                     => 1,
+                'exclusive_for_customer_id' => $owner->id,
+            ]
+        ));
+        DB::table('products')->where('id', $product->id)->update(['state' => $state]);
+    }
+
+    \App\Actions\Goods\TradeUnit\Hydrators\TradeUnitsHydrateCustomerExclusiveProducts::run($tradeUnit);
+
+    $exclusiveProducts = fn (array $states) => DB::table('model_has_trade_units')
+        ->join('products', 'products.id', '=', 'model_has_trade_units.model_id')
+        ->where('model_has_trade_units.model_type', 'Product')
+        ->where('model_has_trade_units.trade_unit_id', $tradeUnit->id)
+        ->where('products.is_main', true)
+        ->whereNotNull('products.exclusive_for_customer_id')
+        ->whereIn('products.state', $states)
+        ->count();
+
+    $stats = $tradeUnit->stats()->firstOrFail();
+
+    expect($stats->number_customer_exclusive_current_products)->toBe($exclusiveProducts(['active', 'discontinuing']))
+        ->and($stats->number_customer_exclusive_current_products)->toBeGreaterThanOrEqual(2)
+        ->and($stats->number_customer_exclusive_products_state_discontinued)->toBe($exclusiveProducts(['discontinued']));
+});
+
+test('a group counts only its own current api tokens', function () {
+    $newToken = fn (string $ownerType, int $ownerId, $expiresAt) => DB::table('personal_access_tokens')->insert([
+        'tokenable_type' => $ownerType,
+        'tokenable_id'   => $ownerId,
+        'name'           => 'group-token-count',
+        'token'          => hash('sha256', uniqid('', true)),
+        'expires_at'     => $expiresAt,
+        'created_at'     => now(),
+        'updated_at'     => now(),
+    ]);
+    $newToken('Group', $this->group->id, null);
+    $newToken('Group', $this->group->id, now()->addDay());
+    $newToken('Group', $this->group->id, now()->subDay());
+    $newToken('User', $this->adminGuest->getUser()->id, null);
+
+    \App\Actions\SysAdmin\Group\Hydrators\GroupHydrateApiTokens::run($this->group);
+
+    $tokensOfGroup = fn () => DB::table('personal_access_tokens')->where('tokenable_type', 'Group')->where('tokenable_id', $this->group->id);
+    $current       = $tokensOfGroup()->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count();
+
+    expect($this->group->sysadminStats()->first()->number_current_api_tokens)->toBe($current)
+        ->and($current)->toBeGreaterThanOrEqual(2)
+        ->and(DB::table('personal_access_tokens')->whereNull('expires_at')->count())->toBeGreaterThan($tokensOfGroup()->whereNull('expires_at')->count());
+});
+
+test('a group counts the collections of all its shops by the state of their products', function () {
+    createShop();
+    $shop = Shop::where('group_id', $this->group->id)->where('id', '!=', $this->group->id)->first()
+        ?? \App\Actions\Catalogue\Shop\StoreShop::make()->action($this->organisation, Shop::factory()->definition());
+
+    StoreCollection::make()->action($shop, ['code' => 'GRPCOLL', 'name' => 'Group collection count']);
+
+    \App\Actions\SysAdmin\Group\Hydrators\GroupHydrateCollections::run($this->group);
+
+    $collectionsWithNormalProducts = fn () => DB::table('collections')->whereNull('deleted_at')->where('products_status', 'normal');
+    $ofTheGroup                    = $collectionsWithNormalProducts()->where('group_id', $this->group->id)->count();
+
+    expect($this->group->catalogueStats()->first()->number_collections_products_status_normal)->toBe($ofTheGroup)
+        ->and($ofTheGroup)->toBeGreaterThan($collectionsWithNormalProducts()->where('shop_id', $this->group->id)->count());
+});
+
+test('a department counts its collections by the state of their products', function () {
+    $shop = createShop()[2];
+    createProduct($shop);
+    $department = $shop->productCategories()->where('type', ProductCategoryTypeEnum::DEPARTMENT)->firstOrFail();
+    $collection = StoreCollection::make()->action($shop, ['code' => 'DEPCOLL', 'name' => 'Department collection count']);
+    $department->collections()->syncWithoutDetaching([$collection->id]);
+
+    \App\Actions\Catalogue\ProductCategory\Hydrators\ProductCategoryHydrateCollections::run($department);
+
+    $collectionsOfDepartment = fn (string $productsStatus) => DB::table('model_has_collections')
+        ->join('collections', 'collections.id', '=', 'model_has_collections.collection_id')
+        ->where('model_has_collections.model_type', 'ProductCategory')
+        ->where('model_has_collections.model_id', $department->id)
+        ->whereNull('collections.deleted_at')
+        ->where('collections.products_status', $productsStatus)
+        ->count();
+
+    $stats = $department->stats()->first();
+
+    expect($stats->number_collections_products_status_normal)->toBe($collectionsOfDepartment('normal'))
+        ->and($stats->number_collections_products_status_normal)->toBeGreaterThanOrEqual(1)
+        ->and($stats->number_collections_products_status_discontinuing)->toBe($collectionsOfDepartment('discontinuing'));
+});
+
+test('a product can lose its family and move to another one', function () {
+    $shop             = createShop()[2];
+    $product          = createProduct($shop)[1]->refresh();
+    $originalFamilyId = $product->family_id;
+    $department       = $shop->productCategories()->where('type', ProductCategoryTypeEnum::DEPARTMENT)->firstOrFail();
+
+    $createFamily = fn (string $code) => StoreProductCategory::make()->action($department, array_merge(ProductCategory::factory()->definition(), [
+        'type' => ProductCategoryTypeEnum::FAMILY->value,
+        'code' => $code,
+    ]));
+    $firstFamily  = $createFamily('LOSEFAM1');
+    $secondFamily = $createFamily('LOSEFAM2');
+
+    \Illuminate\Support\Facades\Queue::fake();
+
+    $setFamily = fn (array $modelData) => \App\Actions\Catalogue\Product\UpdateProductFamily::run($product->refresh(), $modelData)->refresh();
+
+    foreach ([['family_id' => null], []] as $withoutFamily) {
+        expect($setFamily(['family_id' => $firstFamily->id])->family_id)->toBe($firstFamily->id);
+
+        $withNoFamily = $setFamily($withoutFamily);
+        expect($withNoFamily->family_id)->toBeNull()
+            ->and($withNoFamily->department_id)->toBeNull()
+            ->and($withNoFamily->sub_department_id)->toBeNull();
+    }
+
+    $setFamily(['family_id' => $firstFamily->id]);
+    $moved = $setFamily(['family_id' => $secondFamily->id]);
+    expect($moved->family_id)->toBe($secondFamily->id)
+        ->and($moved->department_id)->toBe($department->id);
+
+    $setFamily(['family_id' => $originalFamilyId]);
 });

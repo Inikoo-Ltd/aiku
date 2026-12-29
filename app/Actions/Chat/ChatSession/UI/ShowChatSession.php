@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\ChatSession\UI;
 
+use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithCRMAuthorisation;
 use App\Http\Resources\CRM\Livechat\ChatMessageResource;
@@ -63,8 +64,23 @@ class ShowChatSession extends OrgAction
                 ],
                 'chatSession' => (new ChatSessionResource($chatSession))->resolve(),
                 'messages'    => ChatMessageResource::collection($chatSession->messages)->resolve(),
+                'senderLabels' => self::senderLabels(),
+                'statusLabels' => ChatSessionStatusEnum::labels(),
             ]
         );
+    }
+
+    /**
+     * @return array{agent: string, system: string, customer: string, unknown: string}
+     */
+    public static function senderLabels(): array
+    {
+        return [
+            'agent'    => __('Agent'),
+            'system'   => __('System'),
+            'customer' => __('Customer'),
+            'unknown'  => __('Unknown'),
+        ];
     }
 
     public function getBreadcrumbs(array $routeParameters): array

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import TableRow from "@/Components/Tables/Grp/Org/Web/TableRow.vue"
 
 // Define the TreeNode interface.
@@ -23,7 +24,7 @@ const props = defineProps<{
 				<tr>
 					<th
 						class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
-						Name
+						{{ ctrans("Name") }}
 					</th>
 				</tr>
 			</thead>

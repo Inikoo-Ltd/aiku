@@ -51,7 +51,7 @@ use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -60,6 +60,9 @@ beforeEach(function () {
     $this->user       = $this->adminGuest->getUser();
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     actingAs($this->user);
+    if (!str_contains($this->name(), 'a_buyer_creates_a_development_with_4_new_SKUs_and_members')) {
+        rollBackDatabaseAfter($this);
+    }
 });
 
 function testAgent(object $test): \App\Models\SupplyChain\Agent
@@ -2263,8 +2266,8 @@ test('an in-house SKU is formulated in named stages, each with its own trial run
     $organisation = $production->organisation;
     $artisan      = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $organisation->id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
@@ -3784,8 +3787,8 @@ test('the To produce board lists the trial runs a development asks for, counts t
     [$first, $second]                  = $productDevelopment->items()->orderBy('position')->get()->all();
     $artisan                           = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $production->organisation_id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
@@ -4073,8 +4076,8 @@ test('an artisan finds the trial runs they finished in Trial runs: pink and open
     $item                              = $productDevelopment->items()->firstOrFail();
     $artisan                           = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $production->organisation_id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
@@ -4091,8 +4094,8 @@ test('an artisan finds the trial runs they finished in Trial runs: pink and open
 
     $picker  = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $production->organisation_id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
@@ -4509,6 +4512,55 @@ test('HELP-5382 a costing is approved only once every line is confirmed, then it
         ->and(costingOf($productDevelopment)['blockers'])->toBe(['Recipe changed after its trial run was approved: all SKUs']);
 });
 
+test('HELP-5382 the wholesale price and the RRP are estimated while any cost behind them is, and confirmed once every line is', function () {
+    [$productDevelopment, , $storeRawMaterial, $boxUnit] = costedDevelopment($this);
+    $item   = $productDevelopment->items()->firstOrFail();
+    $box    = $productDevelopment->designSections()->firstOrFail();
+    $sku    = ['wholesale' => 2.5, 'rrp' => 6.25];
+    $update = fn (array $data) => patch(route('grp.models.product_development.costing.update', ['productDevelopment' => $productDevelopment->id]), ['item_ids' => [$item->id], ...$data])->assertSessionHasNoErrors();
+    $prices = function () use ($productDevelopment) {
+        $sku = costingOf($productDevelopment)['skus'][0];
+
+        return ['wholesale' => $sku['wholesale'], 'rrp' => $sku['rrp']['amount'], 'status' => $sku['total']['status']];
+    };
+
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($this->group->fresh(), ['rrp_multiplier' => 2.5]);
+    $update(['margin' => 60]);
+    $update(['labour' => ['amount' => 0.2, 'is_estimate' => true]]);
+    expect($prices())->toBe(['wholesale' => 2.25, 'rrp' => 5.63, 'status' => 'estimated']);
+
+    $update(['estimate' => ['key' => 'section:'.$box->id, 'unit_cost' => 0.1]]);
+    expect($prices())->toBe([...$sku, 'status' => 'estimated']);
+
+    $boxMaterial = $storeRawMaterial('BXM'.Str::upper(Str::random(5)), 'unit', 0.1, $boxUnit->id);
+    $sample  = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentSample::make()->action($item->fresh(), $this->user, []);
+    \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
+    \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->action($sample->fresh(), $this->user, ['operation' => 'approve']);
+    $productDevelopment->components()->update(['status' => 'approved']);
+    uploadArtwork($box, $this->user, $item->id)->update(['status' => 'approved', 'packaging_sample_status' => 'approved', 'trade_unit_id' => $boxUnit->id]);
+    expect($prices())->toBe([...$sku, 'status' => 'estimated']);
+
+    $update(['labour' => ['amount' => 0.2]]);
+    expect($prices())->toBe([...$sku, 'status' => 'confirmed']);
+
+    $update(['rrp' => ['amount' => 6.95, 'note' => 'Same as the diffuser']]);
+    expect($prices())->toBe(['wholesale' => 2.5, 'rrp' => 6.95, 'status' => 'confirmed']);
+
+    $productDevelopment->components()->update(['status' => 'pending']);
+    expect($prices())->toBe(['wholesale' => 2.5, 'rrp' => 6.95, 'status' => 'estimated']);
+    $productDevelopment->components()->update(['status' => 'approved']);
+    expect($prices()['status'])->toBe('confirmed');
+
+    $boxLine = fn () => collect(costingOf($productDevelopment)['skus'][0]['lines'])->firstWhere('key', 'section:'.$box->id)['status'];
+    $boxMaterial->updateQuietly(['unit_cost' => 0]);
+    expect($boxLine())->toBe('temporary')
+        ->and($prices()['status'])->toBe('estimated');
+
+    $update(['estimate' => ['key' => 'section:'.$box->id, 'unit_cost' => null]]);
+    expect($boxLine())->toBe('missing')
+        ->and($prices())->toBe(['wholesale' => 2.25, 'rrp' => 6.95, 'status' => 'estimated']);
+});
+
 test('HELP-5382 the size of an in-house SKU is set where its formulation is, and its ingredients can follow it while pieces stay whole', function () {
     [$productDevelopment, $materials, $storeRawMaterial] = costedDevelopment($this);
     $item     = $productDevelopment->items()->with(['artefact', 'tradeUnit'])->firstOrFail();
@@ -4651,6 +4703,58 @@ test('HELP-5355 release to production starts once every component is in, gives p
         ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::PLAN_PRODUCTION)->status->isOpen())->toBeFalse();
 });
 
+test('HELP-5355 production is warned the number of days set in the group settings before the all components in date, 7 when nothing is saved, and a change is in the changelog', function () {
+    $sync     = \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentComponentArrival::class;
+    $settings = \App\Actions\SysAdmin\Group\UpdateGroupSettings::make();
+    $group    = $this->group->fresh();
+    $group->updateQuietly(['settings' => \Illuminate\Support\Arr::except($group->settings, 'product_development.components_warning_days')]);
+
+    [$productDevelopment] = inHouseDevelopment($this, 1);
+    $maker                = newGuestUser($this);
+    $productDevelopment->members()->create(['user_id' => $maker->id, 'role' => ProductDevelopmentMemberRoleEnum::PRODUCTION->value]);
+
+    $date = now()->addDays(10)->toDateString();
+    \App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentBuyersList::shouldRun()->andReturn(['rows' => [[
+        'code'            => 'BOX', 'name' => 'Box', 'required' => 100, 'available' => 0, 'on_order' => 100,
+        'purchase_orders' => [['estimated_delivery' => $date, 'on_order' => 100, 'is_draft' => false, 'ordered' => 100, 'received' => 0, 'supplier' => 'Box Co']],
+    ]]]);
+    $warnings = fn () => $maker->notifications()->get()->filter(fn ($notification) => str_contains(json_encode($notification->data), 'Components due soon'))->count();
+
+    $sync::run($productDevelopment->fresh());
+    expect($sync::warningDays($group->fresh()))->toBe(7)
+        ->and($warnings())->toBe(0);
+
+    actingAs($this->user);
+    get(route('grp.sysadmin.settings.edit'))->assertInertia(fn (AssertableInertia $page) => $page->where(
+        'formData.blueprint',
+        fn ($blueprint) => collect($blueprint)->pluck('fields')->collapse()['components_warning_days']['value'] === 7
+    ));
+
+    foreach ([0, 91, 7.5, null, 'soon'] as $invalid) {
+        patch(route('grp.models.group-settings.update'), ['components_warning_days' => $invalid])->assertSessionHasErrors('components_warning_days');
+    }
+
+    \Illuminate\Support\Facades\Cache::put('bound-group-'.$this->user->id, $group->fresh(), 3600);
+    $settings->action($group->fresh(), ['rrp_multiplier' => 3]);
+    $this->travel(5)->seconds();
+    $lastAuditId = (int) $group->audits()->max('id');
+    patch(route('grp.models.group-settings.update'), ['components_warning_days' => 14])->assertSessionHasNoErrors();
+    $audits = $group->audits()->where('id', '>', $lastAuditId)->get();
+    expect($sync::warningDays($group->fresh()))->toBe(14)
+        ->and(\App\Actions\Goods\ProductDevelopment\Costing\CalculateProductDevelopmentCosting::rrpMultiplier($group->fresh()))->toBe(3.0)
+        ->and($audits)->toHaveCount(1)
+        ->and($audits[0]->old_values)->toBe(['settings.product_development.components_warning_days' => null])
+        ->and($audits[0]->user_id)->toBe($this->user->id)
+        ->and($audits[0]->new_values)->toBe(['settings.product_development.components_warning_days' => 14]);
+
+    $sync::run($productDevelopment->fresh());
+    $sync::run($productDevelopment->fresh());
+    expect($warnings())->toBe(1);
+
+    $settings->action($group->fresh(), ['components_warning_days' => 7, 'rrp_multiplier' => 2.5]);
+    \Illuminate\Support\Facades\Cache::forget('bound-group-'.$this->user->id);
+});
+
 test('the timeline follows the work: approved artwork overtakes a concept never submitted, stages move on by themselves to the sign-off and stop there, and ordering opens only after it, HELP-5300', function () {
     [$productDevelopment, $people] = developmentWithDesignTeam($this, 1);
     $item                          = $productDevelopment->items()->firstOrFail();
@@ -4668,20 +4772,33 @@ test('the timeline follows the work: approved artwork overtakes a concept never 
         ->and($strip()['concept']['state'])->toBe('completed')
         ->and($strip()['artwork']['state'])->toBe('completed')
         ->and($strip()['artwork']['phase'])->toBe('approval')
-        ->and($strip()['final_approval']['awaiting_approval'])->toBeTrue()
-        ->and($strip()['artwork_to_supplier']['done_early'])->toBeFalse()
+        ->and($strip()['final_approval']['state'])->toBe('awaiting_approval')
+        ->and($strip()['artwork_to_supplier']['state'])->toBe('locked')
         ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::DESIGN_CONCEPT)?->status->isOpen())->toBeFalse()
         ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment))->toBe(__('Ordering opens once the final approval is done'));
 
+    $designerCard = fn () => collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentOverview::run($productDevelopment->fresh())['roles'])->firstWhere('role', 'designer');
+    expect($designerCard()['missing'])->toBe(0)
+        ->and($designerCard()['missing_items'])->toBe([]);
+
+    $replacedSection = $productDevelopment->designSections()->firstOrFail();
+    $replaced        = uploadArtwork($replacedSection, $people['designer'], $item->id, 'New barcode');
+    $designerWaits   = collect(app(\App\Actions\Goods\ProductDevelopment\ProductDevelopmentWaitingOn::class)->byRole($productDevelopment->fresh())['designer'] ?? []);
+    expect($strip()['concept']['state'])->toBe('completed')
+        ->and($designerCard()['missing'])->toBe(1)
+        ->and(collect($designerCard()['missing_items'])->pluck('label')->all())->toBe([__('Approved :section artwork', ['section' => $replacedSection->name])])
+        ->and($designerWaits)->toBeEmpty();
+    $review->action($replaced->fresh(), $people['buyer'], ['operation' => 'approve']);
+
     $productDevelopment->purchaseOrders()->attach(purchaseOrderFor($this, developmentWithSupplier($this)->supplier)->id);
-    expect($strip()['artwork_to_supplier']['state'])->toBe('pending')
-        ->and($strip()['artwork_to_supplier']['done_early'])->toBeTrue();
+    expect($strip()['artwork_to_supplier']['state'])->toBe('done_early');
 
     foreach (['buyer', 'compliance'] as $role) {
         \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people[$role], ['role' => $role, 'operation' => 'sign']);
     }
 
-    expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::FINAL_APPROVAL->position());
+    expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::FINAL_APPROVAL->position())
+        ->and($strip()['final_approval']['state'])->toBe('in_progress');
     \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'withdraw']);
     \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'sign']);
     \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
@@ -4690,6 +4807,50 @@ test('the timeline follows the work: approved artwork overtakes a concept never 
     MoveProductDevelopmentToNextStage::make()->action($productDevelopment->fresh(), $this->user);
     expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER->position())
         ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment->fresh()))->toBeNull();
+});
+
+test('stages after the current one show their real state, and only the sign-offs and purchasing are locked, HELP-5300', function () {
+    $strip = fn (ProductDevelopment $productDevelopment) => collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentOverview::run($productDevelopment->fresh())['strip'])->keyBy('key');
+
+    [$productDevelopment, $people] = developmentWithDesignTeam($this, 1);
+    $item                          = $productDevelopment->items()->firstOrFail();
+    $productDevelopment->updateQuietly(['current_position' => ProductDevelopmentStageEnum::CONCEPT->position()]);
+    $productDevelopment->stages()->update(['state' => ProductDevelopmentStageStateEnum::PENDING->value, 'due_at' => now()->subDays(3)]);
+    $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::BRIEF->value)->update(['state' => ProductDevelopmentStageStateEnum::COMPLETED->value]);
+    $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::CONCEPT->value)->update(['state' => ProductDevelopmentStageStateEnum::IN_PROGRESS->value]);
+    $productDevelopment->checklistItems()->update(['state' => ProductDevelopmentChecklistItemStateEnum::MISSING->value]);
+    $required = fn (string $role) => $productDevelopment->checklistItems()->where('role', $role)->where('required', true);
+    $required('agent')->firstOrFail()->update(['state' => ProductDevelopmentChecklistItemStateEnum::COMPLETE->value]);
+    $required('compliance')->update(['state' => ProductDevelopmentChecklistItemStateEnum::COMPLETE->value]);
+
+    expect($strip($productDevelopment)->map(fn (array $segment) => [$segment['state'], $segment['is_late']])->all())->toBe([
+        'brief'               => ['completed', false],
+        'concept'             => ['not_started', true],
+        'product_specs'       => ['in_progress', true],
+        'commercial_terms'    => ['not_started', true],
+        'pack_content'        => ['done_early', false],
+        'artwork'             => ['not_started', true],
+        'final_approval'      => ['locked', false],
+        'artwork_to_supplier' => ['locked', false],
+    ]);
+
+    StoreProductDevelopmentDesignVersion::make()->action($productDevelopment->fresh(), $people['designer'], ['round' => 'concept']);
+    expect($strip($productDevelopment)['concept']['state'])->toBe('in_progress');
+
+    uploadArtwork($productDevelopment->designSections()->firstOrFail(), $people['designer'], $item->id);
+    $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::PRODUCT_SPECS->value)->update(['due_at' => now()]);
+    expect($strip($productDevelopment)['artwork'])->toMatchArray(['state' => 'awaiting_approval', 'is_late' => true])
+        ->and($strip($productDevelopment)['product_specs']['is_late'])->toBeFalse();
+
+    [$inHouse] = inHouseDevelopment($this, 1);
+    expect($strip($inHouse)['formulation']['state'])->toBe('not_started')
+        ->and($strip($inHouse)['release_to_production']['state'])->toBe('locked');
+
+    $sample = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentSample::make()->action($inHouse->items()->firstOrFail(), $this->user, []);
+    expect($strip($inHouse)['formulation']['state'])->toBe('in_progress');
+
+    $sample->update(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW]);
+    expect($strip($inHouse)['formulation']['state'])->toBe('awaiting_approval');
 });
 
 test('the Compliance OK on every artwork counts as its final sign-off until something changes, and withdrawing it keeps it by hand', function () {
@@ -4755,6 +4916,76 @@ test('the Compliance OK on every artwork counts as its final sign-off until some
         ->and($isLocked())->toBeTrue()
         ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence'))
         ->toContain('Compliance signed off automatically, from its OK on every artwork', 'Compliance has to sign off again: something changed after its OK');
+});
+
+test('HELP-5364 the automatic compliance sign-off is taken back while a recipe differs from its approved trial run, and comes back with it', function () {
+    [$productDevelopment, $production] = inHouseDevelopment($this, 1);
+    $people = ['designer' => newGuestUser($this), 'buyer' => newGuestUser($this), 'compliance' => newGuestUser($this), 'approver' => newGuestUser($this)];
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => collect($people)->map(fn ($user, $role) => ['user_id' => $user->id, 'role' => $role])->values()->all()]);
+    $item           = $productDevelopment->items()->firstOrFail();
+    $step           = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $item->artefact_id)->firstOrFail();
+    $material       = fn (string $code) => \App\Actions\Production\RawMaterial\StoreRawMaterial::make()->action($production, ['type' => 'stock', 'code' => $code.$item->id, 'description' => $code, 'unit' => 'kilogram']);
+    $attach         = fn ($rawMaterial, $toStep = null) => \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action($toStep ?? $step, ['raw_material_id' => $rawMaterial->id, 'quantity_per_unit' => 0.1]);
+    $detach         = fn ($rawMaterial, $fromStep = null) => \App\Actions\Production\Artefact\DetachRawMaterialFromRecipeStep::make()->action($fromStep ?? $step, $rawMaterial);
+    $signOff        = \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make();
+    $signOffs       = fn () => $signOff::signOffs($productDevelopment->fresh());
+    $complianceTask = fn () => developmentTasks($productDevelopment)->first(fn ($task) => ($task->data['product_development_event'] ?? null) === CreateProductDevelopmentTask::SIGN_OFF_COMPLIANCE);
+    $dye            = $material('DYE');
+
+    $oil            = $material('OIL');
+    $blend          = $item->formulations()->firstOrFail();
+    $approveRun     = function (?\Closure $prepare = null) use ($item) {
+        $sample = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentSample::make()->action($item->fresh(), $this->user, []);
+        $prepare && $prepare();
+        \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
+        \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->action($sample->fresh(), $this->user, ['operation' => 'approve']);
+    };
+
+    $blend->update(['name' => 'EO blend', 'type' => 'base_blend']);
+    post(route('grp.models.product_development.item.formulation.store', ['productDevelopmentItem' => $item->id]), ['name' => 'Bath oil', 'type' => 'finished_product'])->assertSessionHasNoErrors();
+    $blendStep = fn () => \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $blend->fresh()->artefact_id)->firstOrFail();
+    $approveRun(fn () => $attach($oil, $blendStep()));
+    $attach($oil);
+    $approveRun();
+
+    $productDevelopment->checklistItems()->update(['state' => ProductDevelopmentChecklistItemStateEnum::COMPLETE->value, 'completed_at' => now()->subHour()]);
+    $productDevelopment->fresh()->updateQuietly(['current_position' => ProductDevelopmentStageEnum::FINAL_APPROVAL->position()]);
+    foreach ($productDevelopment->designSections()->get() as $section) {
+        $artwork = uploadArtwork($section, $people['designer'], $item->id, null, false);
+        \App\Actions\Goods\ProductDevelopment\Design\GiveProductDevelopmentArtworkComplianceOk::make()->action($artwork->fresh(), $people['compliance']);
+        \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make()->action($artwork->fresh(), $people['approver'], ['operation' => 'approve']);
+    }
+    expect($signOffs()['compliance']['automatic'])->toBeTrue();
+
+    $attach($dye);
+    expect($signOffs()['compliance'])->toBeNull()
+        ->and($complianceTask()->status->isOpen())->toBeTrue();
+
+    $detach($dye);
+    expect($signOffs()['compliance']['automatic'])->toBeTrue()
+        ->and($complianceTask()->status->isOpen())->toBeFalse();
+
+    $attach($dye, $blendStep());
+    expect($signOffs()['compliance'])->toBeNull();
+    get(route('grp.product_developments.show', [$productDevelopment->slug, 'tab' => 'formulation']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formulation.skus.0.recipe_changed', false)
+            ->where('formulation.skus.0.formulations.0.recipe_changed', true));
+    $detach($dye, $blendStep());
+    expect($signOffs()['compliance']['automatic'])->toBeTrue();
+
+    $oilLine = \App\Models\Production\RecipeStepRawMaterial::where('artefact_manufacture_task_id', $step->id)->where('raw_material_id', $oil->id);
+    (clone $oilLine)->update(['quantity_per_unit' => 0.2]);
+    expect($signOffs()['compliance'])->not->toBeNull();
+    $signOff->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'sign']);
+    expect($signOffs()['buyer'])->not->toBeNull()
+        ->and($signOffs()['compliance'])->toBeNull()
+        ->and(\App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentDesignRounds::isArtworkLocked($productDevelopment->fresh()))->toBeFalse();
+
+    $signOff->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'withdraw']);
+    $signOff->action($productDevelopment->fresh(), $people['compliance'], ['role' => 'compliance', 'operation' => 'withdraw']);
+    $attach($oil);
+    expect($signOffs()['compliance'])->toBeNull();
 });
 
 test('HELP-5377 a value is applied to all SKUs or the selected ones at once, one SKU is changed afterwards, and the activity log says so', function () {

@@ -46,3 +46,21 @@ test('an image over the imgproxy limit is scaled down to fit it, keeping its for
     'jpeg' => ['jpg', IMAGETYPE_JPEG],
     'png'  => ['png', IMAGETYPE_PNG],
 ]);
+
+test('raising the memory limit never lowers a higher limit or removes an unlimited one', function (string $current, string|false $previous, string $after) {
+    $original = ini_get('memory_limit');
+
+    try {
+        ini_set('memory_limit', $current);
+
+        expect(raiseMemoryLimit('6G'))->toBe($previous)
+            ->and(ini_get('memory_limit'))->toBe($after);
+    } finally {
+        ini_set('memory_limit', $original);
+    }
+})->with([
+    'unlimited' => ['-1', false, '-1'],
+    'higher'    => ['8G', false, '8G'],
+    'equal'     => ['6144M', false, '6144M'],
+    'lower'     => ['5G', '5G', '6G'],
+]);

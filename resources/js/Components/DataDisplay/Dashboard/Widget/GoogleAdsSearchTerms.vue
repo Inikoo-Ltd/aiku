@@ -111,7 +111,7 @@ const metricColumns: { key: MetricKey; label: string; format: (row: SearchTerm) 
 
 const metricClass = (key: MetricKey, row: SearchTerm) => {
     if (key === "conversions" || key === "conversion_rate" || key === "conversions_value") {
-        return row.conversions > 0 ? "text-[#006300]" : "text-gray-500"
+        return row.conversions > 0 ? "text-[#006300] night:text-green-700" : "text-gray-500"
     }
 
     return ""
@@ -212,9 +212,9 @@ const exclude = (row: { term: string }) =>
             <span class="text-xs text-gray-500">{{ ctrans("Read from Google for the period above. Click a column heading to sort.") }}</span>
         </div>
 
-        <p v-if="error" class="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-[#d03b3b]">{{ error }}</p>
+        <p v-if="error" class="mt-3 rounded-md bg-red-50 px-3 py-2 text-xs text-[#d03b3b] night:text-red-600">{{ error }}</p>
 
-        <p v-if="props.error" class="mt-3 text-xs text-[#a15c00]">{{ props.error }}</p>
+        <p v-if="props.error" class="mt-3 text-xs text-[#a15c00] night:text-amber-700">{{ props.error }}</p>
 
         <template v-else-if="searchTerms.length">
             <div class="mt-4 flex flex-wrap items-end gap-3">
@@ -309,14 +309,14 @@ const exclude = (row: { term: string }) =>
                                         v-if="row.status !== 'ADDED'"
                                         type="button"
                                         :disabled="!targetAdGroup"
-                                        class="rounded px-1.5 py-0.5 text-[#006300] underline-offset-2 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40"
+                                        class="rounded px-1.5 py-0.5 text-[#006300] night:text-green-700 underline-offset-2 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-40"
                                         @click="addAsKeyword(row)">
                                         {{ ctrans("Bid on it") }}
                                     </button>
                                     <button
                                         v-if="row.status !== 'EXCLUDED'"
                                         type="button"
-                                        class="ml-1 rounded px-1.5 py-0.5 text-[#d03b3b] underline-offset-2 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                                        class="ml-1 rounded px-1.5 py-0.5 text-[#d03b3b] night:text-red-600 underline-offset-2 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                                         @click="exclude(row)">
                                         {{ ctrans("Exclude it") }}
                                     </button>

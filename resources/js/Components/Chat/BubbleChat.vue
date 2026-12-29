@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { inject, computed, ref, onMounted, onUnmounted, watch } from "vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { readsLanguage } from "@/Composables/useChatTranslation"
@@ -368,7 +369,7 @@ const readIconLabel = computed(() => {
 })
 
 const agentDisplayName = computed(() => {
-    return props.agentName ?? "Agent"
+    return props.agentName ?? ctrans("Agent")
 })
 
 const showSenderLabel = computed(() =>
@@ -384,10 +385,10 @@ const senderLabel = computed(() => {
     }
 
     if (props.message.sender_type === "agent") {
-        const fullName = props.message.sender_name ?? props.agentName ?? layout?.user?.contact_name ?? "Agent"
-        return firstName(fullName) || "Agent"
+        const fullName = props.message.sender_name ?? props.agentName ?? layout?.user?.contact_name ?? ctrans("Agent")
+        return firstName(fullName) || ctrans("Agent")
     }
-    return props.contactName ?? "Customer"
+    return props.contactName ?? ctrans("Customer")
 })
 
 // A status notice is a timeline marker, not something anyone replies to or reacts to,
@@ -1571,7 +1572,7 @@ watch(selectedLanguage, async (val) => {
 }
 
 .mail-card-own {
-    border-left: 3px solid v-bind("layout.app.theme[4]");
+    border-left: 3px solid v-bind("themeInk(layout.app.theme[4])");
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
 }

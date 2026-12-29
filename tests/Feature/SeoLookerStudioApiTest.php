@@ -17,7 +17,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -107,4 +107,40 @@ test('a key made for Looker Studio on the profile page gets only seo-read, HELP-
 
     expect(PersonalAccessToken::findToken($lookerKey)->abilities)->toBe(['seo-read'])
         ->and(PersonalAccessToken::findToken($fullKey)->abilities)->toBe(['*']);
+});
+
+test('organic registrations, orders and revenue per day come weighted by share and leave other channels out, HELP-5392', function () {
+    config(['marketing.attribution_started_at' => '2026-01-01']);
+
+    $organic    = createTrafficSource($this->shop, 'organic-google', 'Organic Google');
+    $newsletter = createTrafficSource($this->shop, 'newsletter', 'Newsletter');
+    $customer   = createOwnCustomer($this->shop, 'organic looker');
+    $customer->trafficSources()->detach();
+    $customer->update(['created_at' => '2026-11-10 10:00:00']);
+
+    foreach ([$organic, $newsletter] as $source) {
+        $customer->trafficSources()->attach($source->id, ['share' => 0.5, 'first_touch_at' => '2026-11-09 09:00:00', 'last_touch_at' => '2026-11-09 09:00:00']);
+    }
+
+    createDispatchedOrderFor($customer, $this->shop, '2026-11-12 11:00:00');
+    createInvoiceFor($customer, $this->shop, '2026-11-12 12:00:00', 100);
+    DB::table('invoices')->where('id', DB::table('invoices')->max('id'))->update(['grp_net_amount' => 80]);
+    createInvoiceFor($customer, $this->shop, '2026-12-20 12:00:00', 999);
+
+    $table = getWithKey(route('grp.api.seo.organic', ['shop' => $this->shop->id, 'from' => '2026-11-01', 'to' => '2026-11-30']), $this->lookerKey)->assertOk()->json();
+
+    $fields = collect($table['fields'])->pluck('name')->all();
+    $rows   = collect($table['rows'])->map(fn (array $row) => array_combine($fields, $row));
+
+    expect($rows->pluck('traffic_source_type')->unique()->all())->toBe(['organic-google'])
+        ->and($rows->firstWhere('date', '20261110'))->toMatchArray(['shop' => $this->shop->name, 'registrations' => 0.5, 'orders' => 0, 'revenue' => 0])
+        ->and($rows->firstWhere('date', '20261112'))->toMatchArray(['registrations' => 0, 'orders' => 0.5, 'revenue' => 50, 'revenue_gbp' => 40])
+        ->and($rows->firstWhere('date', '20261220'))->toBeNull();
+
+    getWithKey(route('grp.api.seo.organic', ['shop' => $this->shop->id]), $this->lookerKey)->assertUnprocessable();
+
+    $guest = StoreGuest::make()->action($this->organisation->group, array_merge(Guest::factory()->definition(), ['positions' => []]));
+    $key   = $guest->getUser()->createToken('looker', ['seo-read'])->plainTextToken;
+
+    expect(getWithKey(route('grp.api.seo.organic', ['from' => '2026-11-01', 'to' => '2026-11-30']), $key)->assertOk()->json('rows'))->toBe([]);
 });

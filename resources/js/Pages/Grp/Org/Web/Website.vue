@@ -164,13 +164,13 @@ const submitForm = () => {
         <slot name="modal" :closeModal="() => openModal = false">
             <div class="space-y-2">
                 <!-- Modal Title -->
-                <h2 class="text-xl font-semibold pb-2 border-b">Create Redirect</h2>
+                <h2 class="text-xl font-semibold pb-2 border-b">{{ ctrans("Create Redirect") }}</h2>
 
                 <!-- Form -->
                 <form @submit.prevent="submitForm" class="space-y-3">
                     <!-- From URL -->
                     <div>
-                        <div class="block text-sm font-medium py-2">From URL:</div>
+                        <div class="block text-sm font-medium py-2">{{ ctrans("From URL") }}:</div>
                         <PureInput
                             v-model="form.from_url"
                             placeholder="e.g. /old-page"
@@ -184,7 +184,7 @@ const submitForm = () => {
 
                     <!-- To URL -->
                     <div>
-                        <div class="block text-sm font-medium py-2">Target URL:</div>
+                        <div class="block text-sm font-medium py-2">{{ ctrans("Target URL") }}:</div>
                         <PureMultiselectInfiniteScroll
                             v-model="form.to_url"
                             :fetchRoute="route_redirects.fetch_live_webpages"
@@ -214,7 +214,7 @@ const submitForm = () => {
 
                     <!-- Action Buttons -->
                     <div class="flex justify-end space-x-2">
-                        <Button label="Cancel" @click="() => openModal = false" type="white" />
+                        <Button :label="ctrans('Cancel')" @click="() => openModal = false" type="white" />
                         <Button type="save" label="create Redirect" full :disabled="form.processing"  @click="() => submitForm()" />
                     </div>
                 </form>

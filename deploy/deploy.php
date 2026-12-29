@@ -57,7 +57,7 @@ task('deploy:check-fe-changes', function () {
         $changedFiles = 'resources'; // force detection
     }
 
-    $triggerFiles    = ['resources', 'vite.', 'package.json', 'package-lock.json', 'patches/', 'lang/', 'build-parallel.mjs', 'tailwind.config', 'postcss.config', 'tsconfig.json'];
+    $triggerFiles    = ['resources', 'vite.', 'package.json', 'package-lock.json', 'patches/', 'lang/', 'build-parallel.mjs', 'deploy/precompress-assets.mjs', 'tailwind.', 'postcss.config', 'tsconfig.json', 'public/chat-widget', 'public/appointment-widget'];
     $frontEndChanged = false;
     foreach ($triggerFiles as $triggerFile) {
         if (str_contains($changedFiles, $triggerFile)) {
@@ -109,10 +109,12 @@ task('deploy:build', function () {
             '{{previous_release}}/public/grp',
             '{{previous_release}}/public/pupil',
             '{{previous_release}}/public/aiku-public',
+            '{{previous_release}}/public/chat-widget/v1.js',
+            '{{previous_release}}/public/appointment-widget/v1.js',
             '{{previous_release}}/bootstrap/ssr',
         ];
         foreach ($requiredArtifacts as $artifact) {
-            if (!test("[ -d $artifact ]")) {
+            if (!test("[ -e $artifact ]")) {
                 writeln("Previous release is missing $artifact (failed/cancelled/first deploy). Forcing build.");
                 $frontEndChanged = true;
                 set('front_end_changed', true);
@@ -122,18 +124,41 @@ task('deploy:build', function () {
     }
     if ($frontEndChanged) {
         run("cd {{release_path}} && NODE_OPTIONS=--max-old-space-size=12288 {{bin/npm}} run build.parallel");
+        // Brotli 11 copies for nginx (brotli_static) of what this build made. It runs before the
+        // old assets are carried forward: those arrive with the .br they were built with, and the
+        // old chunks that never had one are not compressed now. Never fatal: a file without a .br
+        // goes out plain, as before.
+        $carryForwardExcludes = "--exclude='*.map'";
+        try {
+            writeln(run(
+                'cd {{release_path}} && UV_THREADPOOL_SIZE=$(nproc) nice -n 10 node deploy/precompress-assets.mjs '
+                .'public/retina/assets public/iris/assets public/grp/assets public/pupil/assets public/aiku-public/assets '
+                .'public/chat-widget public/appointment-widget',
+                timeout: 600
+            ));
+        } catch (\Throwable $e) {
+            // Some files of this build have no .br of their own now. The previous release's .br
+            // must not land beside one of them: a name that stays while its content changes (the
+            // x.rtl.css twins) would go out with the old bytes. So no .br is carried this time.
+            $carryForwardExcludes .= " --exclude='*.br'";
+            writeln('<comment>precompress-assets skipped: '.$e->getMessage().'</comment>');
+        }
+        // --link-dest is followed by a space, not "=": the deploy path starts with "~" and the
+        // shell only expands it at the start of a word. Written as --link-dest=~/... rsync was
+        // given a folder that does not exist and copied every old asset into every release.
         run(
             'for dir in retina iris grp pupil aiku-public; do '
             .'if [ -d {{previous_release}}/public/$dir/assets ]; then '
-            .'rsync -a --ignore-existing --exclude=\'*.map\' --link-dest={{previous_release}}/public/$dir/assets/ {{previous_release}}/public/$dir/assets/ {{release_path}}/public/$dir/assets/; '
+            .'rsync -a --ignore-existing '.$carryForwardExcludes.' --link-dest {{previous_release}}/public/$dir/assets/ {{previous_release}}/public/$dir/assets/ {{release_path}}/public/$dir/assets/; '
             .'fi; done'
         );
     } else {
-        // No FE changes: reuse built assets from the previous release
+        // No FE changes: reuse built assets from the previous release. The two widgets too: they
+        // are built, not kept in git, and without them this release would have no widget at all.
         writeln('No front-end changes detected. Reusing built assets from previous release if available.');
         run(
-            'cd {{release_path}}/public && for dir in retina iris grp pupil aiku-public; do '
-            .'rsync -a --link-dest={{previous_release}}/public/$dir/ {{previous_release}}/public/$dir/ $dir/ || exit 1; done'
+            'cd {{release_path}}/public && for dir in retina iris grp pupil aiku-public chat-widget appointment-widget; do '
+            .'rsync -a --link-dest {{previous_release}}/public/$dir/ {{previous_release}}/public/$dir/ $dir/ || exit 1; done'
         );
 
         run(
@@ -161,6 +186,11 @@ task('deploy:sync-octane-anchor', function () {
     // of CI log per deploy.
     run("rsync -ahHq --force --exclude=/vendor/composer --exclude=/vendor/autoload.php --exclude=/bootstrap/cache {{release_path}}/ {{deploy_path}}/anchor/octane");
     run("cd {{release_path}} && rsync -ahHqR --delay-updates vendor/autoload.php vendor/composer bootstrap/cache {{deploy_path}}/anchor/octane/");
+});
+
+desc('Remove deleted classes from the octane anchor before anything starts from it: a starting artisan loads every file in app/Actions');
+task('deploy:prune-octane-anchor-app', function () {
+    run("rsync -ahHq --delete {{release_path}}/app/ {{deploy_path}}/anchor/octane/app");
 });
 
 desc('Remove from the octane anchor what the release no longer has, once no old worker needs it');
@@ -304,12 +334,14 @@ task('deploy:save-ssr-checksums', function () {
 });
 
 
-desc('Flush varnish cache if ssr checksum if different as previous release');
+set('ssr_live_checksum_file', '{{deploy_path}}/.dep/SSR_LIVE_CHECKSUM');
+
+desc('Flush varnish cache if the ssr checksum differs from the last deploy that got this far');
 task(
     'deploy:flush-varnish',
     function () {
         $currentFile  = '{{release_path}}/SSR_CHECKSUM';
-        $previousFile = '{{previous_release}}/SSR_CHECKSUM';
+        $previousFile = '{{ssr_live_checksum_file}}';
 
         $current  = '';
         $previous = '';
@@ -357,13 +389,15 @@ task(
         } else {
             writeln('SSR checksum unchanged. Skipping Varnish cache flush.');
         }
+
+        run("cp $currentFile $previousFile || rm -f $previousFile");
     }
 );
 
 desc('Restart Inertia SSR by supervisorctl');
 task('deploy:restart-ssr-by-supervisorctl', function () {
     $currentFile  = '{{release_path}}/SSR_CHECKSUM';
-    $previousFile = '{{previous_release}}/SSR_CHECKSUM';
+    $previousFile = '{{ssr_live_checksum_file}}';
 
     $current  = '';
     $previous = '';
@@ -569,6 +603,9 @@ set('writable_dirs', function () use ($defaultWritableDirs) {
     return $defaultWritableDirs;
 });
 
+desc('List the command actions of this release, so a starting artisan does not load every file in app/Actions to find them');
+task('artisan:action-commands:cache', artisan('action-commands:cache', ['showOutput']));
+
 desc('👩🏼‍💻 One server only view cache ');
 task('deploy:view-cache', function () {
     if (currentHost()->get('environment') === 'production' && currentHost()->getAlias() !== 'aiku') {
@@ -661,6 +698,7 @@ $deploySteps = [
     'deploy:set-release',
     'artisan:storage:link',
     'artisan:config:cache',
+    'artisan:action-commands:cache',
     'artisan:route:cache',
     'deploy:view-cache',
     'artisan:event:cache',
@@ -672,8 +710,9 @@ $deploySteps = [
     'deploy:prune-node-modules',
     'artisan:horizon:terminate',
     'deploy:sync-octane-anchor',
-    'deploy:restart-owl',
     'artisan:octane:reload',
+    'deploy:prune-octane-anchor-app',
+    'deploy:restart-owl',
     'deploy:restart-ssr-by-supervisorctl',
     'deploy:log-app-deployment',
     'deploy:refresh-vue',

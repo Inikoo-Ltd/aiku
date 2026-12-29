@@ -89,7 +89,7 @@ Si sigue sin cargar fuera del horario de partidos, dinos en el chat la hora a la
 
 **"Shopify shop ... not found".** Ninguna tienda Shopify tiene ese nombre. Comprueba la ortografía. El nombre suele ser un código de letras y números, no el nombre de tu tienda.
 
-**"Shopify shop ... already exists, please use other name".** Esta tienda ya está conectada a una cuenta de dropshipping. Comprueba tu lista de <b>Canales de venta</b>. Si está conectada a otra de tus cuentas, bórrala ahí primero.
+**"Esta tienda Shopify ya está conectada a otra cuenta."** La tienda está vinculada a otra cuenta de dropshipping, por eso no aparece aquí en tu lista de <b>Canales de venta</b>. Si esa cuenta es tuya, inicia sesión en ella y usa la tienda allí. Si prefieres usar la tienda en esta cuenta, pulsa primero <b>Delete channel</b> en la otra cuenta y después vuelve a conectar la tienda aquí. Si la otra cuenta no es tuya, contacta con nosotros.
 
 **"Shop name cannot contain spaces".** El nombre myshopify.com nunca tiene espacios. Cópialo de Shopify en lugar de escribir el nombre de tu tienda.
 

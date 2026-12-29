@@ -111,6 +111,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var purpose: String?
     var isOpen: Bool?
     var isAlertsFeed: Bool?
+    var isBotDirect: Bool?
     var contextType: String?
     var contextLabel: String?
     var contextUrl: String?
@@ -416,6 +417,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
 }
 
 struct VerbaAPIJoin: Decodable, Hashable, Sendable {
+    var dm: VerbaJSON?
     var ops: VerbaJSON?
     var deadlinePassed: Bool?
     var webUrl: String?
@@ -691,6 +693,7 @@ struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
         var label: String?
     }
     var people: [Person]?
+    var channels: [Person]?
     var allowed: Bool?
     var reason: String?
     var standIn: Bool?
@@ -1248,8 +1251,8 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/leave"), method: .post, body: json(isRingTimeout ? ["reason": "ring_timeout"] : [:])))
     }
 
-    func pingCall(_ callUlid: String) async throws -> VerbaAPICall {
-        try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post), as: VerbaAPICallEnvelope.self).call
+    func pingCall(_ callUlid: String, quality: VerbaCallQualitySample?) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post, body: json(quality.map { ["quality": $0.fields] } ?? [:])), as: VerbaAPICallEnvelope.self).call
     }
 
     func inviteToCall(_ callUlid: String, userIDs: [Int]) async throws -> VerbaAPICall {
@@ -1588,7 +1591,14 @@ struct VerbaAPI: Sendable {
     }
 
     func raiseTicket(source: String, messageID: Int, fields: VerbaTicketFields) async throws -> String {
-        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket"), method: .post, body: json(fields.body)))
+        var form = MultipartForm()
+        for field in fields.formFields {
+            form.add(field.name, field.value)
+        }
+        form.add(files: fields.files.map { UploadFile(name: $0.name, mimeType: $0.mimeType, data: $0.data) }, as: "images[]")
+        var endpoint = form.endpoint(path("message-records/\(source)/\(messageID)/ticket"))
+        endpoint.timeout = 120
+        let data = try await client.send(endpoint)
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? ""
     }
 

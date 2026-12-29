@@ -273,7 +273,7 @@ class IndexWarehouseAreas extends OrgAction
                         'channel'         => 'grp.personal.'.$this->organisation->id,
                         'required_fields' => ['code', 'name'],
                         'template'        => [
-                            'label' => 'Download template (.xlsx)',
+                            'label' => __('Download template (.xlsx)'),
                         ],
                         'route'           => [
                             'upload'   => [

@@ -111,7 +111,7 @@ const valueTableFilter = ref({})
         <template #header>
             <div class="flex justify-between items-center">
                 <div class="text-xl">
-                    Total: <span class="font-bold">{{ portfolios.length }}</span>
+                    {{ ctrans("Total") }}: <span class="font-bold">{{ portfolios.length }}</span>
                 </div>
 
                 <IconField>
@@ -129,8 +129,8 @@ const valueTableFilter = ref({})
 
         <Column field="code"  style="max-width: 125px;">
              <template #header>
-                <div v-tooltip="'Code'" class="whitespace-nowrap truncate font-semibold">
-                Code
+                <div v-tooltip="ctrans('Code')" class="whitespace-nowrap truncate font-semibold">
+                {{ ctrans("Code") }}
                 </div>
             </template>
             <template #body="{ data }">
@@ -146,8 +146,8 @@ const valueTableFilter = ref({})
 
         <Column field="name" >
             <template #header>
-                <div v-tooltip="'Name'" class="whitespace-nowrap truncate font-semibold">
-                    Name
+                <div v-tooltip="ctrans('Name')" class="whitespace-nowrap truncate font-semibold">
+                    {{ ctrans("Name") }}
                 </div>
             </template>
 
@@ -159,10 +159,10 @@ const valueTableFilter = ref({})
 
                     <div v-if="data.is_code_exist_in_platform" class="text-xs text-amber-500">
                         <FontAwesomeIcon icon="fas fa-exclamation-triangle" class="" fixed-width aria-hidden="true" />
-                        <span class="pr-2">We found same product in your shop, do you want to create new or use existing? (default: use existing):</span>
-                        <Button label="Use Existing" icon="fal fa-link" :disabled="data?.product_availability?.options === 'use_existing'" :type="data?.product_availability?.options === 'use_existing' ? 'primary' : 'tertiary'" size="xxs" />
-                        <span class="px-2 text-gray-500">or</span>
-                        <Button label="Create new" icon="fal fa-clone" type="tertiary" size="xxs" />
+                        <span class="pr-2">{{ ctrans("We found the same product in your shop. Do you want to use the existing one or create a new one? (default: use existing)") }}</span>
+                        <Button :label="ctrans('Use Existing')" icon="fal fa-link" :disabled="data?.product_availability?.options === 'use_existing'" :type="data?.product_availability?.options === 'use_existing' ? 'primary' : 'tertiary'" size="xxs" />
+                        <span class="px-2 text-gray-500">{{ ctrans("or") }}</span>
+                        <Button :label="ctrans('Create new')" icon="fal fa-clone" type="tertiary" size="xxs" />
                     </div>
                 </div>
             </template>
@@ -170,8 +170,8 @@ const valueTableFilter = ref({})
 
         <Column field="price"  style="max-width: 125px; text-align: right;">
               <template #header>
-                <div v-tooltip="'Price'" class="whitespace-nowrap truncate font-semibold text-right w-full">
-                Price
+                <div v-tooltip="ctrans('Price')" class="whitespace-nowrap truncate font-semibold text-right w-full">
+                {{ ctrans("Price") }}
                 </div>
             </template>
 
@@ -185,7 +185,7 @@ const valueTableFilter = ref({})
             <Column field="customer_price" style="max-width: 125px; text-align: right;">
                 <template #header>
                     <div
-                    v-tooltip="'Recommended retail price'"
+                    v-tooltip="ctrans('Recommended retail price')"
                     class="whitespace-nowrap truncate font-semibold text-right w-full"
                     >
                     RRP
@@ -210,7 +210,7 @@ const valueTableFilter = ref({})
 
                         <ButtonWithLink
                             :routeTarget="data.delete_portfolio"
-                            label="Remove"
+                            :label="ctrans('Remove')"
                             type="delete"
                             size="xs"
                             @success="() => emits('portfolioDeleted', data)"

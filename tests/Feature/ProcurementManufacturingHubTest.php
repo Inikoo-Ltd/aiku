@@ -275,12 +275,6 @@ describe('partner shopping list', function () {
     });
 
     beforeEach(function () {
-        /* After-commit work runs when the code's own transaction commits, as DatabaseTransactions does. */
-        $transactionsManager = new \Illuminate\Foundation\Testing\DatabaseTransactionsManager([null]);
-        app()->instance('db.transactions', $transactionsManager);
-        DB::connection()->setTransactionManager($transactionsManager);
-        DB::beginTransaction();
-
         $seller = $this->orgPartner->partner;
 
         $sellerShop = $seller->shops()->first();
@@ -293,6 +287,12 @@ describe('partner shopping list', function () {
 
         $sellerOrgStock = $this->sellerProduct->orgStocks()->first();
         $this->buyerOrgStock = createOrgStocks($this->orgPartner->organisation, [$sellerOrgStock->stock])[0];
+
+        /* After-commit work runs when the code's own transaction commits, as DatabaseTransactions does. */
+        $transactionsManager = new \Illuminate\Foundation\Testing\DatabaseTransactionsManager([null]);
+        app()->instance('db.transactions', $transactionsManager);
+        DB::connection()->setTransactionManager($transactionsManager);
+        DB::beginTransaction();
     });
 
     test('the shopping list and a partner purchase order take a spreadsheet of our SKO codes and SKOs', function () {
@@ -435,8 +435,8 @@ describe('partner shopping list', function () {
             ?? StoreArtefact::make()->action($production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'TPA-'.$sellerOrgStock->id, 'name' => 'Artefact', 'org_stock_id' => $sellerOrgStock->id]);
 
         $employeeData = Employee::factory()->make(['organisation_id' => $seller->id])->toArray();
-        $employeeData['worker_number']   = 'W'.rand(1000, 9999);
-        $employeeData['alias']           = 'Alias '.rand(1000, 9999);
+        $employeeData['worker_number']   = 'W'.uniqid();
+        $employeeData['alias']           = 'Alias '.uniqid();
         $employeeData['type']            = EmployeeTypeEnum::EMPLOYEE;
         $employeeData['employment_type'] = EmploymentTypeEnum::FULL_TIME;
         $employeeData['state']           = EmployeeStateEnum::WORKING;
@@ -966,8 +966,8 @@ describe('partner shopping list', function () {
             ?? StoreArtefact::make()->action($production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'TPA-'.$sellerOrgStock->id, 'name' => 'Artefact', 'org_stock_id' => $sellerOrgStock->id]);
 
         $employeeData                    = Employee::factory()->make(['organisation_id' => $seller->id])->toArray();
-        $employeeData['worker_number']   = 'W'.rand(1000, 9999);
-        $employeeData['alias']           = 'Alias '.rand(1000, 9999);
+        $employeeData['worker_number']   = 'W'.uniqid();
+        $employeeData['alias']           = 'Alias '.uniqid();
         $employeeData['type']            = EmployeeTypeEnum::EMPLOYEE;
         $employeeData['employment_type'] = EmploymentTypeEnum::FULL_TIME;
         $employeeData['state']           = EmployeeStateEnum::WORKING;
@@ -3807,8 +3807,8 @@ describe('partner shopping list', function () {
         $artefact = Artefact::where('production_id', $production->id)->where('org_stock_id', $sellerOrgStock->id)->first()
             ?? StoreArtefact::make()->action($production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'TPA-'.$sellerOrgStock->id, 'name' => 'Artefact', 'org_stock_id' => $sellerOrgStock->id]);
         $employeeData = Employee::factory()->make(['organisation_id' => $seller->id])->toArray();
-        $employeeData['worker_number']   = 'W'.rand(1000, 9999);
-        $employeeData['alias']           = 'Alias '.rand(1000, 9999);
+        $employeeData['worker_number']   = 'W'.uniqid();
+        $employeeData['alias']           = 'Alias '.uniqid();
         $employeeData['type']            = EmployeeTypeEnum::EMPLOYEE;
         $employeeData['employment_type'] = EmploymentTypeEnum::FULL_TIME;
         $employeeData['state']           = EmployeeStateEnum::WORKING;

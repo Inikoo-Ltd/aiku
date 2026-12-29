@@ -20,6 +20,8 @@ use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\ShopifyUser;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,6 +38,8 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
     public int $jobTries = 1;
 
     private const string ACTIVE_STATUS = 'ACTIVE';
+
+    private const int DAYS_BETWEEN_LOOKS_FOR_A_GONE_PRODUCT = 7;
 
     /**
      * The scheduled push waits up to six hours before it runs and holds its lock all that time,
@@ -107,14 +111,34 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
             }
         }
 
-        $variantsSent = [];
-        foreach ($portfolios->chunk(50) as $portfolioChunk) {
+        $variantsSent     = [];
+        $portfoliosToSend = $isScheduled ? $portfolios->reject(fn (Portfolio $portfolio) => self::isKnownToBeGone($portfolio)) : $portfolios;
+        foreach ($portfoliosToSend->chunk(50) as $portfolioChunk) {
             try {
                 $this->processChunk($shopifyUser, $customerSalesChannel, $portfolioChunk, $productMap, $holdersByVariant, $variantsSent, $command);
             } catch (\Throwable $e) {
                 Sentry::captureException($e);
             }
         }
+    }
+
+    /**
+     * Not connected is not enough to stop sending: thousands of products shown as not connected do take our
+     * stock. Only the product Shopify itself said is deleted is left alone, until it is linked to another
+     * one, takes stock again or a week has passed.
+     */
+    private static function isKnownToBeGone(Portfolio $portfolio): bool
+    {
+        $gone = Arr::get($portfolio->data, 'gone_from_store');
+
+        if ($portfolio->platform_status || !$gone || $gone['product_id'] !== $portfolio->platform_product_id) {
+            return false;
+        }
+
+        $seenGoneAt = Carbon::parse($gone['at']);
+
+        return $seenGoneAt->gt(now()->subDays(self::DAYS_BETWEEN_LOOKS_FOR_A_GONE_PRODUCT))
+            && !$portfolio->stock_last_updated_at?->gt($seenGoneAt);
     }
 
     /**
@@ -138,6 +162,12 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
             if ($goneFromStoreIds && Portfolio::on('aiku_no_sticky')->whereIn('id', $goneFromStoreIds)->where('platform_status', true)->update(['exist_in_platform' => false, 'platform_status' => false])) {
                 CustomerSalesChannelsHydratePortfolios::dispatch($customerSalesChannel)->delay(5);
             }
+            if ($goneFromStoreIds) {
+                DB::connection('aiku_no_sticky')->update(
+                    'update "portfolios" set "data" = "data" || jsonb_build_object(\'gone_from_store\', jsonb_build_object(\'product_id\', "platform_product_id", \'at\', ?::text)) where "id" in ('.implode(', ', array_fill(0, count($goneFromStoreIds), '?')).')',
+                    [now()->toIso8601String(), ...$goneFromStoreIds]
+                );
+            }
             StorePlatformPortfolioLog::make()->handleMany(array_map(fn (int $portfolioId) => [$portfolios->get($portfolioId), $logData[$portfolioId]], array_keys($logData)));
         }
     }
@@ -157,7 +187,7 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
         $portfoliosToUpdateData = [];
         $indexToPortfolioId     = [];
 
-        [$variantsByProduct, $statusByProduct, $catalogueRead] = $this->getShopifyVariantsBatch($shopifyUser, self::shopifyIdsToFetch($portfolios));
+        [$variantsByProduct, $statusByProduct, $readError] = $this->getShopifyVariantsBatch($shopifyUser, self::shopifyIdsToFetch($portfolios));
         $channelSkus       = $productMap->pluck('code')->merge($portfolios->pluck('sku'))->filter()->map(fn ($sku) => Str::lower($sku))->unique()->values()->all();
 
         foreach ($portfolios as $portfolio) {
@@ -172,13 +202,16 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
             $shopifyData = self::resolveVariant($portfolio, $productData, $variantsByProduct[$portfolio->platform_product_id] ?? [], $channelSkus);
 
             if (!$shopifyData) {
-                $goneFromStore           = $catalogueRead && !array_key_exists($portfolio->platform_product_id, $statusByProduct);
+                $notInReply              = !array_key_exists($portfolio->platform_product_id, $statusByProduct);
+                $goneFromStore           = $notInReply && !$readError;
                 $failedPortfolioIds[]    = $portfolio->id;
                 $logData[$portfolio->id] = [
                     'status'   => PlatformPortfolioLogsStatusEnum::FAIL,
-                    'response' => $goneFromStore
-                        ? 'This product is no longer in your Shopify store'
-                        : 'No variant on Shopify matches this sku'
+                    'response' => match (true) {
+                        $goneFromStore => 'This product is no longer in your Shopify store',
+                        $notInReply    => $readError,
+                        default        => 'No variant on Shopify matches this sku'
+                    }
                 ];
                 if ($goneFromStore) {
                     $goneFromStoreIds[] = $portfolio->id;
@@ -198,9 +231,8 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
 
                 if ($senderId !== $portfolio->id || isset($variantsSent[$variantId])) {
                     $otherCodes              = array_filter(array_column(array_diff_key($holders, [$portfolio->id => true]), 'code'));
-                    $failedPortfolioIds[]    = $portfolio->id;
                     $logData[$portfolio->id] = [
-                        'status'   => PlatformPortfolioLogsStatusEnum::FAIL,
+                        'status'   => PlatformPortfolioLogsStatusEnum::OK,
                         'response' => $otherCodes
                             ? 'This Shopify listing is also linked to '.implode(', ', $otherCodes).', so its stock is not sent'
                             : 'This Shopify listing already got its stock from another product, so its stock is not sent'
@@ -322,7 +354,7 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
             } elseif ($portfoliosToUpdateData[$portfolioId]['note']) {
                 $command?->line("Portfolio $portfolioId usefully updated");
                 $logData[$portfolioId] = [
-                    'status'   => PlatformPortfolioLogsStatusEnum::FAIL,
+                    'status'   => PlatformPortfolioLogsStatusEnum::OK,
                     'response' => $portfoliosToUpdateData[$portfolioId]['note']
                 ];
             } else {
@@ -436,12 +468,12 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
 
     /**
      * @param  list<string>  $productIds
-     * @return array{0: array<string, list<array{variantId: string, inventoryItemId: string|null, sku: string}>>, 1: array<string, string|null>, 2: bool}
+     * @return array{0: array<string, list<array{variantId: string, inventoryItemId: string|null, sku: string}>>, 1: array<string, string|null>, 2: string|null}  variants and status per product id, and why Shopify did not give (all of) them
      */
     private function getShopifyVariantsBatch(ShopifyUser $shopifyUser, array $productIds): array
     {
         if (empty($productIds)) {
-            return [[], [], false];
+            return [[], [], null];
         }
 
         $query = <<<'QUERY'
@@ -469,7 +501,7 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
         [$status, $res] = $this->doPost($shopifyUser, $query, ['ids' => $productIds]);
 
         if (!$status) {
-            return [[], [], false];
+            return [[], [], $res];
         }
 
         $body     = $res['body']->toArray();
@@ -488,7 +520,11 @@ class BulkUpdateShopifyPortfolio implements ShouldBeUnique
             ], $node['variants']['edges'] ?? []);
         }
 
-        return [$results, $statuses, isset($body['data']['nodes'])];
+        $readError = !empty($body['errors']) || !isset($body['data']['nodes'])
+            ? 'Error in API response: '.json_encode($body['errors'] ?? 'no products in the answer')
+            : null;
+
+        return [$results, $statuses, $readError];
     }
 
     public function getCommandSignature(): string

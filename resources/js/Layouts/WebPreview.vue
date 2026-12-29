@@ -7,11 +7,14 @@ import { provide, ref} from 'vue'
 import { initialiseIrisApp } from '@/Composables/initialiseIris'
 
 import { usePage } from "@inertiajs/vue3";
+import { useLightOnly } from "@/Composables/useAppearance"
 
 
 initialiseIrisApp()
 const layout = useIrisLayoutStore()
 provide('layout', layout)
+
+useLightOnly()
 
 
 const isOpenMenuMobile = ref(false)

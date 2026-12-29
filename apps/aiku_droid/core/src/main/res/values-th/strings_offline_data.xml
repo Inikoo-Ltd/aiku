@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">ออฟไลน์</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="other">ออฟไลน์ · กำลังรอ %d รายการ</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="other">กำลังซิงค์ %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="other">รอคุณ %d รายการ</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="other">การดำเนินการ %d รายการรอคุณจัดการ</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">เปิด Aiku เพื่อดูสิ่งที่ต้องทำ</string>
+    <string name="offline_sync_channel_name">ซิงค์ออฟไลน์</string>
+    <string name="offline_sync_channel_description">แสดงระหว่างที่ส่งงานที่บันทึกไว้ในโทรศัพท์ไปยัง Aiku</string>
+    <string name="offline_sync_sending">กำลังส่งงานที่บันทึกไว้ในโทรศัพท์</string>
+    <string name="offline_sign_out_title">มีงานรอซิงค์</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="other">มีการดำเนินการของคุณรออยู่ %d รายการ ระบบจะส่งเมื่อคุณเข้าสู่ระบบบนโทรศัพท์เครื่องนี้อีกครั้ง</item>
+    </plurals>
+</resources>

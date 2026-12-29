@@ -1032,8 +1032,8 @@ describe('production reward pay bands', function () {
         $this->manufactureTask->update(['operative_reward_terms' => 'above_lower_limit']);
 
         $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1103,8 +1103,8 @@ describe('production reward pay bands', function () {
         );
 
         $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1165,8 +1165,8 @@ describe('production reward pay bands', function () {
         \App\Actions\Production\Artefact\SetArtefactStepTarget::run($this->artefact, $this->manufactureTask->id, null);
 
         $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -3342,8 +3342,8 @@ test('artisans can be attached and detached from a work area and an artefact, fi
 
     $employees = collect(range(1, 2))->map(function () {
         $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -3365,8 +3365,8 @@ test('artisans can be attached and detached from a work area and an artefact, fi
 
 test('an employee can be hidden from and restored to the artisan roster', function () {
     $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(1000, 9999);
-    $modelData['alias']           = 'Alias '.rand(1000, 9999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;

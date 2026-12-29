@@ -1217,6 +1217,8 @@ struct VerbaCallScreen: View {
             .padding(.top, 8)
         }
         .preferredColorScheme(.dark)
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 }
 

@@ -178,7 +178,6 @@ use App\Actions\Catalogue\ProductCategory\StoreProductCategory;
 use App\Actions\Catalogue\ProductCategory\StoreSubDepartment;
 use App\Actions\Catalogue\ProductCategory\UpdateProductCategory;
 use App\Actions\Catalogue\ProductCategory\UpdateProductCategoryImages;
-use App\Actions\Catalogue\ProductCategory\UpdateProductCategoryTranslations;
 use App\Actions\Catalogue\ProductCategory\UploadImagesToProductCategory;
 use App\Actions\Catalogue\Shop\External\Shopify\ConnectShopifyExternalShop;
 use App\Actions\Catalogue\Shop\StoreExternalShop;
@@ -554,7 +553,6 @@ use App\Actions\HumanResources\ClockingMachineCoordinatePolicyRule\UpdateClockin
 use App\Actions\HumanResources\Employee\DeleteEmployee;
 use App\Actions\HumanResources\Employee\StoreEmployee;
 use App\Actions\HumanResources\Employee\UpdateEmployee;
-use App\Actions\HumanResources\Employee\UploadEmployeeContract;
 use App\Actions\HumanResources\EmployeeContract\DeleteEmployeeContract;
 use App\Actions\HumanResources\EmployeeContract\PreviewContractLeaveBalances;
 use App\Actions\HumanResources\EmployeeContract\StoreEmployeeContract;
@@ -744,6 +742,7 @@ use App\Actions\Production\Artefact\LaunchArtefact;
 use App\Actions\Production\Artefact\BranchArtefact;
 use App\Actions\Production\Artefact\MergeArtefactBranch;
 use App\Actions\Production\Artefact\CancelArtefactDevelopment;
+use App\Actions\Production\Artefact\ConfirmArtefactRecipeQuantities;
 use App\Actions\Production\Artefact\DecideArtefactDevelopmentReview;
 use App\Actions\Production\Artefact\StoreArtefactDevelopmentFeedback;
 use App\Actions\Production\Production\SetDevelopmentReviewSettings;
@@ -891,7 +890,6 @@ use App\Actions\SysAdmin\User\StoreUserFromEmployee;
 use App\Actions\UI\Notification\MarkAllNotificationAsRead;
 use App\Actions\UI\Notification\MarkNotificationAsRead;
 use App\Actions\UI\Notification\MarkNotificationAsUnread;
-use App\Actions\UI\Profile\GetProfileAppLoginQRCode;
 use App\Actions\UI\Profile\RecordRailClick;
 use App\Actions\UI\Profile\RecordSecondStepPrompt;
 use App\Actions\UI\Profile\RecordUiUsage;
@@ -977,7 +975,6 @@ use App\Actions\Web\Banner\SetSnapshotToBanner;
 use App\Actions\Web\Banner\ShutdownBanner;
 use App\Actions\Web\Banner\StoreBanner;
 use App\Actions\Web\Banner\UpdateBanner;
-use App\Actions\Web\Banner\UpdateBannerState;
 use App\Actions\Web\Banner\UpdateUnpublishedBannerSnapshot;
 use App\Actions\Web\Banner\UploadImagesToBanner;
 use App\Actions\Web\ModelHasContent\DeleteModelHasContent;
@@ -1081,8 +1078,6 @@ Route::post('/chat/aura-button-click', RecordAuraButtonClick::class)->name('chat
 
 Route::post('dashboard/break-cache', BreakDashboardTimeSeriesCache::class)->name('dashboard.break_cache');
 
-Route::get('/profile/app-login-qrcode', GetProfileAppLoginQRCode::class)->name('profile.app-login-qrcode');
-
 Route::patch('notification/{notification}', MarkNotificationAsRead::class)->name('notifications.read');
 Route::patch('notification/{notification}/unread', MarkNotificationAsUnread::class)->name('notifications.unread');
 Route::patch('notifications', MarkAllNotificationAsRead::class)->name('notifications.all.read');
@@ -1125,7 +1120,6 @@ Route::prefix('employee/{employee:id}')->name('employee.')->group(function () {
     Route::post('create-user', StoreUserFromEmployee::class)->name('create_user');
     Route::post('attachment/attach', [AttachAttachmentToModel::class, 'inEmployee'])->name('attachment.attach');
     Route::delete('attachment/{attachment:id}/detach', [DetachAttachmentFromModel::class, 'inEmployee'])->name('attachment.detach')->withoutScopedBindings();
-    Route::patch('contract/upload', UploadEmployeeContract::class)->name('contract.upload');
     Route::patch('', UpdateEmployee::class)->name('update');
     Route::delete('', DeleteEmployee::class)->name('.delete');
     Route::post('contracts', StoreEmployeeContract::class)->name('contracts.store');
@@ -1333,7 +1327,6 @@ Route::prefix('/product_category/{productCategory:id}')->name('product_category.
     Route::post('text-versions/{version}/restore', [RestoreCatalogueTextVersion::class, 'inProductCategory'])->name('text_versions.restore')->withoutScopedBindings();
     Route::post('translate-from-master', [TranslateFromMaster::class, 'inProductCategory'])->name('translate_from_master');
     Route::delete('delete', DeleteProductCategory::class)->name('delete');
-    Route::patch('translations', UpdateProductCategoryTranslations::class)->name('translations.update');
     Route::post('upload-images', UploadImagesToProductCategory::class)->name('upload_images');
     Route::patch('update-images', UpdateProductCategoryImages::class)->name('update_images');
     Route::delete('delete-images/{media:id}', DeleteImageFromProductCategory::class)->name('delete_images')->withoutScopedBindings();
@@ -1725,7 +1718,6 @@ Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
         Route::prefix('{banner:id}')->group(function () {
             Route::patch('', UpdateBanner::class)->name('update')->withoutScopedBindings();
 
-            Route::patch('state/{state}', UpdateBannerState::class)->name('update-state')->withoutScopedBindings();
             Route::delete('', DeleteBanner::class)->name('delete')->withoutScopedBindings();
             Route::patch('shutdown', ShutdownBanner::class)->name('shutdown')->withoutScopedBindings();
             Route::patch('switch-on', PublishBanner::class)->name('switch-on')->withoutScopedBindings();
@@ -2114,6 +2106,8 @@ Route::delete('/artefact/{artefact:id}/recipe-step/{recipeStep:id}', DetachManuf
 Route::post('/artefact/{artefact:id}/manufacture-task/{manufactureTask:id}/tiers', SetManufactureStepTiers::class)->name('artefact.manufacture-task.tiers')->withoutScopedBindings();
 Route::post('/recipe-step/{recipeStep:id}/raw-material/attach', AttachRawMaterialToRecipeStep::class)->name('recipe-step.raw-material.attach')->withoutScopedBindings();
 Route::delete('/recipe-step/{recipeStep:id}/raw-material/{rawMaterial:id}', DetachRawMaterialFromRecipeStep::class)->name('recipe-step.raw-material.detach')->withoutScopedBindings();
+Route::post('/artefact/{artefact:id}/recipe-quantities/confirm', ConfirmArtefactRecipeQuantities::class)->name('artefact.recipe_quantities.confirm')->withoutScopedBindings();
+
 Route::post('/artefact/{artefact:id}/compliance-item', StoreArtefactComplianceItem::class)->name('artefact.compliance-item.store')->withoutScopedBindings();
 Route::patch('/compliance-item/{artefactComplianceItem:id}', UpdateArtefactComplianceItem::class)->name('artefact.compliance-item.update')->withoutScopedBindings();
 Route::delete('/compliance-item/{artefactComplianceItem:id}', DeleteArtefactComplianceItem::class)->name('artefact.compliance-item.delete')->withoutScopedBindings();
@@ -2472,7 +2466,6 @@ Route::post('/outbox/{outbox:id}/mailshot', StoreMailshot::class)->name('outbox.
 Route::name('product_category.')->group(function () {
     Route::prefix('product_category/{productCategory:id}')->group(function () {
         Route::post('collection', [StoreCollection::class, 'inProductCategory'])->name('collection.store');
-        Route::post('content', [StoreModelHasContent::class, 'inProductCategory'])->name('content.store');
         Route::post('{collection:id}/attach-collection', AttachCollectionToModel::class)->name('collection.attach');
         Route::delete('{collection:id}/detach-collection', DetachCollectionFromModel::class)->name('collection.detach');
     });

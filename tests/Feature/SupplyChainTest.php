@@ -28,7 +28,6 @@ use App\Actions\SupplyChain\Agent\StoreAgent;
 use App\Actions\SupplyChain\Agent\UpdateAgent;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
 use App\Models\Procurement\PurchaseOrder;
-use App\Actions\SupplyChain\Supplier\DeleteSupplier;
 use App\Actions\SupplyChain\Supplier\StoreSupplier;
 use App\Actions\SupplyChain\Supplier\UpdateSupplier;
 use App\Actions\Procurement\OrgSupplierProducts\UI\GetOrgSupplierProductShowcase;
@@ -1156,6 +1155,19 @@ test('supply chain manager creates and edits an agent system user', function (Ag
     ])->assertForbidden();
     actingAs($this->adminGuest->getUser());
 
+    $manager = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($agent->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    actingAsUserWithOnlyPermissions($manager, ['supply-chain']);
+    expect($manager->canGiveAccess())->toBeFalse();
+    $this->post(route('grp.models.agent.system_user.store', [$agent->id]), [
+        'username' => 'agentboss', 'contact_name' => 'Agent Boss', 'password' => 'secret', 'position' => 'agt-m',
+    ])->assertForbidden();
+    $this->post(route('grp.models.agent.system_user.store', [$agent->id]), [
+        'username' => 'agentclerk', 'contact_name' => 'Agent Clerk', 'password' => 'secret', 'position' => 'agt-c',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    expect(User::where('username', 'agentboss')->exists())->toBeFalse()
+        ->and(User::where('username', 'agentclerk')->exists())->toBeTrue();
+    actingAs($this->adminGuest->getUser());
+
     $this->patch(route('grp.models.agent.system_user.update', [$agent->id, $user->id]), [
         'contact_name' => 'Agent Pal Renamed',
         'password'     => 'second-secret',
@@ -1205,17 +1217,6 @@ test('delete agent', function () {
     expect(Agent::find($agent->id))->toBeNull();
 
     return $deletedAgent;
-});
-
-test('delete supplier', function () {
-    /** @var Supplier $supplier */
-    $supplier = Supplier::first();
-
-    $deletedSupplier = DeleteSupplier::make()->action($supplier);
-
-    expect(Supplier::find($supplier->id))->toBeNull();
-
-    return $deletedSupplier;
 });
 
 test('UI Index suppliers', function () {

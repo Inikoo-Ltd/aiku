@@ -77,8 +77,8 @@ const SetSelected = () => {
             onSuccess: () => {},
             onError: (e) => {
                 notify({
-                    title: 'Something went wrong.',
-                    text: 'Failed to save',
+                    title: ctrans('Something went wrong.'),
+                    text: ctrans('Failed to save'),
                     type: 'error',
                 });
             },

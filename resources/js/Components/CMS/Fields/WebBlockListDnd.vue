@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import draggable from "vuedraggable"
 import Image from "@common/Components/Image.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

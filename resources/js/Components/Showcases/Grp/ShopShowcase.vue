@@ -8,7 +8,7 @@
 import StatsBox from '@/Components/Stats/StatsBox.vue'
 import StatsBoxNegativeList from '@/Components/Stats/StatsBoxNegativeList.vue'
 import { ctrans } from '@/Composables/useTrans'
-import { clone } from 'lodash';
+import { clone } from 'lodash-es';
 
 const props = defineProps<{
     data: {

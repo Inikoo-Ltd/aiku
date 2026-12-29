@@ -27,7 +27,7 @@ use Illuminate\Pagination\AbstractPaginator;
  * @property mixed $delivery_note_slug
  * @property mixed $delivery_note_customer_notes
  * @property mixed $delivery_note_public_notes
- * @property mixed $delivery_note_internal_notes
+ * @property mixed $delivery_note_private_warehouse_note
  * @property mixed $delivery_note_shipping_notes
  * @property mixed $delivery_note_reference
  * @property mixed $packed_in
@@ -98,7 +98,7 @@ class PickingSessionDeliveryNoteItemsGroupedResource extends JsonResource
 
             'delivery_note_customer_notes' => $this->delivery_note_customer_notes,
             'delivery_note_public_notes'   => $this->delivery_note_public_notes,
-            'delivery_note_internal_notes' => $this->delivery_note_internal_notes,
+            'delivery_note_private_warehouse_note' => $this->delivery_note_private_warehouse_note,
             'delivery_note_shipping_notes' => $this->delivery_note_shipping_notes,
 
             'delivery_note_is_premium_dispatch' => $this->delivery_note_is_premium_dispatch,

@@ -16,6 +16,7 @@ import { setComponentDebugInfo } from '@/Composables/useComponentDebugInfo'
 import { buildNavigationTheme } from '@/Composables/useNavigationTheme'
 import { startUiUsage } from '@/Composables/useUiUsage'
 import { ctrans } from '@/Composables/useTrans'
+import { isRightToLeft } from '@/Composables/isRightToLeft'
 
 const PRIVATE_ROUTE_PREFIXES = ['grp.chat.staff.show', 'grp.chat.staff.ops.show', 'grp.chat.staff.groups.show', 'grp.chat.staff.groups.slack.show', 'grp.chat.staff.direct.slack.show', 'grp.chat.staff.access.', 'grp.chat.staff.help.', 'grp.chat.staff.calls.window']
 
@@ -153,8 +154,18 @@ export const initialiseApp = () => {
         })
     }
 
+    let isFirstLanguage = true
     watch(() => usePage().props.localeData?.language?.code, (code) => {
-        if (code) loadLanguageAsync(code)
+        const isPageLoad = isFirstLanguage
+        isFirstLanguage = false
+        if (!code) return
+
+        const pageIsRightToLeft = document.documentElement.dir === 'rtl'
+        if (!isPageLoad && isRightToLeft(code) !== pageIsRightToLeft) {
+            window.location.reload()
+            return
+        }
+        loadLanguageAsync(code)
     }, { immediate: true })
 
     const applyBadges = (badges: Record<string, any>) => {
@@ -197,6 +208,7 @@ export const initialiseApp = () => {
 
     // Compared by identity so a colour the user has just picked in their profile is not immediately
     // overwritten by the props of the page load they picked it on
+    let appliedAppTheme: string[] | undefined
     let appliedOrganisationColours: { [key: string]: string } | undefined
     let appliedChatTheme: string | undefined
 
@@ -224,8 +236,11 @@ export const initialiseApp = () => {
 
 
         // Set App theme
-        if (usePage().props.layout?.app_theme) {
-            layout.app.theme = usePage().props.layout?.app_theme
+        const propAppTheme = usePage().props.layout?.app_theme
+
+        if (propAppTheme && propAppTheme !== appliedAppTheme) {
+            appliedAppTheme = propAppTheme
+            layout.app.theme = propAppTheme
         }
 
         /*
@@ -250,9 +265,12 @@ export const initialiseApp = () => {
         // Set Chat theme
         const propChatTheme = usePage().props.layout?.chat_theme as string | undefined
 
-        if (propChatTheme && propChatTheme !== appliedChatTheme) {
-            appliedChatTheme = propChatTheme
-            setSavedSidebarColour(propChatTheme)
+        const propRightBarTheme = usePage().props.layout?.right_bar_theme as string | null | undefined
+        const propThemes = `${propChatTheme}|${propRightBarTheme}`
+
+        if (propChatTheme && propThemes !== appliedChatTheme) {
+            appliedChatTheme = propThemes
+            setSavedSidebarColour(propChatTheme, propRightBarTheme ?? propChatTheme)
         }
         applyOwnBubbleColour(storedBubbleColour())
 

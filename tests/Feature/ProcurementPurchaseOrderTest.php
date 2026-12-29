@@ -25,7 +25,6 @@ use App\Models\SupplyChain\AgentSupplierPurchaseOrder;
 use App\Models\SysAdmin\User;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionPriceQueryStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionQuantityQueryStateEnum;
-use App\Actions\Transfers\Aurora\RepairAuroraPurchaseOrderBuyers;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDelivery;
 use App\Actions\Procurement\PurchaseOrder\ImportPurchaseOrderTransactions;
 use App\Enums\Helpers\SerialReference\SerialReferenceModelEnum;
@@ -36,7 +35,6 @@ use App\Actions\GoodsIn\StockDelivery\DispatchStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateToReceived;
 use App\Actions\GoodsIn\StockDeliveryItem\StoreStockDeliveryItem;
-use App\Actions\Transfers\Aurora\FetchAuroraStockDeliveryItems;
 use App\Jobs\BoundedUniqueJobDecorator;
 use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateCosts;
 use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateItems;
@@ -151,7 +149,7 @@ use function Pest\Laravel\actingAs;
 require_once __DIR__.'/../Support/ProcurementHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 
@@ -1604,6 +1602,166 @@ test('agents upload evidence, edit the shipping details of their containers and 
         ->and($purchaseOrder->attachments()->wherePivot('scope', 'Sample photo')->count())->toBeGreaterThan(0);
 })->depends('create purchase order through an agent');
 
+test('the buyer gets the shipping quote and local cost files of an order and its delivery, the agent gets neither the row nor the file (HELP-5309)', function (PurchaseOrder $purchaseOrder) {
+    PurchaseOrder::enableAuditing();
+    \App\Models\GoodsIn\StockDelivery::enableAuditing();
+    $agentUser         = User::where('username', 'agent-clerk')->firstOrFail();
+    $agentOrganisation = $purchaseOrder->agent->organisation;
+    $stockDelivery     = createStockDeliveryWithItems($this, 'AGENT-QUOTE-'.Str::random(6), [3]);
+    $stockDelivery->updateQuietly(['agent_id' => $purchaseOrder->agent_id]);
+
+    $attach = function (string $model, int $id, string $scope): \App\Models\Helpers\Media {
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent(Str::slug($scope).'.pdf', '%PDF-1.4 '.Str::random(20));
+        $this->post(route("grp.models.$model.attachment.attach", $id), ['attachments' => [$file], 'scope' => $scope])->assertSessionHasNoErrors();
+
+        return \App\Models\Helpers\Media::where('media_scope', $scope)->latest('id')->firstOrFail();
+    };
+    $quote         = $attach('purchase-order', $purchaseOrder->id, 'Shipping quote');
+    $photo         = $attach('purchase-order', $purchaseOrder->id, 'Sample photo');
+    $deliveryQuote = $attach('stock-delivery', $stockDelivery->id, 'Shipping quote');
+    $packingList   = $attach('stock-delivery', $stockDelivery->id, 'Packing list');
+    $localCosts    = [$attach('stock-delivery', $stockDelivery->id, 'Service invoice'), $attach('stock-delivery', $stockDelivery->id, 'Import VAT / Duty paid')];
+
+    $props        = fn (string $route, Organisation $organisation, $model, string $tab) => $this->get(route($route, [$organisation->slug, $model->slug]).'?tab='.$tab)->assertOk()->viewData('page')['props'];
+    $ulids        = fn (array $props) => collect($props['attachments']['data'])->pluck('media_ulid');
+    $deliveryJson = fn () => collect($this->getJson(route('grp.json.stock_delivery.attachments', $stockDelivery->id))->assertOk()->json('data'))->pluck('media_id');
+
+    $orderPage    = $props('grp.org.procurement.purchase_orders.show', $purchaseOrder->organisation, $purchaseOrder, 'attachments');
+    $deliveryPage = $props('grp.org.procurement.stock_deliveries.show', $stockDelivery->organisation, $stockDelivery, 'attachments');
+    expect($ulids($orderPage))->toContain($quote->ulid, $photo->ulid)
+        ->and($ulids($deliveryPage))->toContain($deliveryQuote->ulid, $packingList->ulid, $localCosts[0]->ulid, $localCosts[1]->ulid)
+        ->and($deliveryPage['tabs']['navigation']['attachments']['number'])->toBe(4)
+        ->and($deliveryJson())->toContain($deliveryQuote->id, $packingList->id)
+        ->and(collect($orderPage['attachmentScopes'])->pluck('code'))->toContain('Shipping quote');
+    foreach ([$quote, $photo, $deliveryQuote, $packingList, ...$localCosts] as $media) {
+        $this->get(route('grp.media.download', $media->ulid))->assertOk();
+        $this->get(route('grp.media.show', $media->ulid))->assertOk();
+    }
+
+    actingAs($agentUser);
+    $orderPage    = $props('grp.org.agent.purchase_orders.show', $agentOrganisation, $purchaseOrder, 'attachments');
+    $deliveryPage = $props('grp.org.agent.stock_deliveries.show', $agentOrganisation, $stockDelivery, 'attachments');
+    expect($ulids($orderPage))->toContain($photo->ulid)->not->toContain($quote->ulid)
+        ->and($ulids($deliveryPage)->all())->toBe([$packingList->ulid])
+        ->and($deliveryPage['tabs']['navigation']['attachments']['number'])->toBe(1)
+        ->and($deliveryJson()->all())->toBe([$packingList->id])
+        ->and(collect($orderPage['attachmentScopes'])->pluck('code'))->toContain('Sample photo', 'Customs declaration', 'Bank statement')->not->toContain('Shipping quote')->not->toContain('Service invoice')->not->toContain('Import VAT / Duty paid');
+    $stockDelivery->updateQuietly(['agent_id' => null]);
+    $this->getJson(route('grp.json.stock_delivery.attachments', $stockDelivery->id))->assertForbidden();
+    \App\Models\SupplyChain\Supplier::findOrFail($stockDelivery->supplier_id)->updateQuietly(['agent_id' => $purchaseOrder->agent_id]);
+    expect($deliveryJson()->all())->toBe([$packingList->id]);
+    $stockDelivery->updateQuietly(['agent_id' => $purchaseOrder->agent_id]);
+    foreach (['grp.media.download', 'grp.media.show'] as $route) {
+        $this->get(route($route, $photo->ulid))->assertOk();
+        $this->get(route($route, $packingList->ulid))->assertOk();
+        $this->get(route($route, ['media' => $quote->ulid, 'inline' => 1]))->assertNotFound();
+        foreach ([$deliveryQuote, ...$localCosts] as $media) {
+            $this->get(route($route, $media->ulid))->assertNotFound();
+        }
+    }
+    $this->patch(route('grp.models.stock-delivery.attachment.update', [$stockDelivery->id, $deliveryQuote->id]), ['scope' => 'Other'])->assertForbidden();
+    foreach ($localCosts as $media) {
+        $sameFile = new \Illuminate\Http\UploadedFile($media->getPath(), 'again.pdf', 'application/pdf', null, true);
+        $this->post(route('grp.models.stock-delivery.attachment.attach', $stockDelivery->id), ['attachments' => [$sameFile], 'scope' => 'Invoice'])->assertSessionHasErrors('attachments');
+    }
+    expect($stockDelivery->attachments()->wherePivotIn('scope', ['Service invoice', 'Import VAT / Duty paid'])->count())->toBe(2);
+    $this->delete(route('grp.models.stock-delivery.attachment.detach', [$stockDelivery->id, $deliveryQuote->id]), ['reason' => 'Not needed here'])->assertForbidden();
+    $this->delete(route('grp.models.stock-delivery.attachment.detach', [$stockDelivery->id, $packingList->id]), ['reason' => 'Uploaded by mistake'])->assertSessionHasNoErrors();
+    expect($stockDelivery->attachments()->pluck('media.id')->all())->toEqualCanonicalizing([$deliveryQuote->id, $localCosts[0]->id, $localCosts[1]->id]);
+
+    actingAs($this->adminGuest->getUser());
+    foreach ([$quote, $photo] as $media) {
+        $this->delete(route('grp.models.purchase-order.attachment.detach', [$purchaseOrder->id, $media->id]), ['reason' => 'Uploaded by mistake'])->assertSessionHasNoErrors();
+    }
+    \App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment::audit($stockDelivery, 'import_file_mark', ['shipping_quotes' => null], ['shipping_quotes' => ['status' => 'done']]);
+    $deliveryEvents = fn (string $route, Organisation $organisation) => collect($props($route, $organisation, $stockDelivery, 'history')['history']['data'])->pluck('event');
+    expect($deliveryEvents('grp.org.procurement.stock_deliveries.show', $stockDelivery->organisation))->toContain('import_file_mark');
+    $removedTypes = fn (array $props) => collect($props['history']['data'])->where('event', 'attachment_removed')->pluck('old_values.type');
+    expect($removedTypes($props('grp.org.procurement.purchase_orders.show', $purchaseOrder->organisation, $purchaseOrder, 'history')))->toContain('Shipping quote', 'Sample photo');
+
+    actingAs($agentUser);
+    expect($removedTypes($props('grp.org.agent.purchase_orders.show', $agentOrganisation, $purchaseOrder, 'history')))->toContain('Sample photo')->not->toContain('Shipping quote')
+        ->and($deliveryEvents('grp.org.agent.stock_deliveries.show', $agentOrganisation))->toContain('attachment_removed')->not->toContain('import_file_mark');
+    $this->get(route('grp.media.download', $quote->ulid))->assertNotFound();
+    actingAs($this->adminGuest->getUser());
+})->depends('create purchase order through an agent');
+
+test('the agent sees the goods amount of a delivery and never what the buyer pays locally, in its history, lists and totals (HELP-5309)', function (PurchaseOrder $purchaseOrder) {
+    \App\Models\GoodsIn\StockDelivery::enableAuditing();
+    \App\Models\GoodsIn\StockDeliveryItem::enableAuditing();
+    $agentUser         = User::where('username', 'agent-clerk')->firstOrFail();
+    $agentOrganisation = $purchaseOrder->agent->organisation;
+    $stockDelivery     = createStockDeliveryWithItems($this, 'AGENT-COSTS-'.Str::random(6), [30]);
+    $stockDelivery->updateQuietly(['agent_id' => $purchaseOrder->agent_id, 'cost_items' => 1500, 'cost_total' => 1500, 'cost_shipping' => 0, 'cost_duties' => 0]);
+    $item = $stockDelivery->items()->firstOrFail();
+
+    $item->update(['cost_shipping' => 7171.71]);
+    $stockDelivery->refresh()->update(['cost_duties' => 8282.82]);
+    $stockDelivery->update(['state' => \App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum::READY_TO_SHIP, 'cost_shipping' => 7171.71, 'cost_total' => 16954.53]);
+    $audit = \App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment::audit(...);
+    $audit($stockDelivery, 'costing_reopened', ['X-01' => 'goods 1500, extra 0, shipping 0'], ['X-01' => 'goods 1500, extra 0, shipping 7171.71, duties 8282.82']);
+    $this->patch(route('grp.models.stock-delivery.update', $stockDelivery->id), ['shipping_quote' => 9393.93, 'shipping_note' => 'Carrier asked 9393.93'])->assertSessionHasNoErrors();
+    $audit($stockDelivery->refresh(), 'received_without_costs', ['missing_costs' => 'Shipping, Duty'], ['reason' => 'Paid 7171.71 later']);
+
+    $page    = fn (string $route, Organisation $organisation, string $query) => $this->get(route($route, [$organisation->slug, $stockDelivery->slug]).'?'.$query)->assertOk()->viewData('page')['props'];
+    $buyer   = fn (string $query) => $page('grp.org.procurement.stock_deliveries.show', $stockDelivery->organisation, $query);
+    $agent   = fn (string $query) => $page('grp.org.agent.stock_deliveries.show', $agentOrganisation, $query);
+    $figures = ['7171.71', '8282.82', '16954.53', '9393.93'];
+
+    $buyerHistory = $buyer('tab=history')['history'];
+    expect(json_encode($buyerHistory))->toContain(...$figures)
+        ->and(collect($buyerHistory['data'])->pluck('event'))->toContain('costing_reopened', 'received_without_costs')
+        ->and($buyer('tab=history&history_filter[global]=7171.71')['history']['data'])->not->toBeEmpty();
+
+    actingAs($agentUser);
+    $agentHistory = $agent('tab=history')['history'];
+    $rows         = collect($agentHistory['data']);
+    $stateRow     = $rows->first(fn (array $row) => data_get($row, 'new_values.state') === 'ready_to_ship');
+    expect(json_encode($agentHistory))->not->toContain('7171.71')->not->toContain('8282.82')->not->toContain('16954.53')->not->toContain('9393.93')
+        ->and($rows->flatMap(fn (array $row) => [...array_keys($row['old_values'] ?? []), ...array_keys($row['new_values'] ?? [])])->filter(fn (string $key) => str_starts_with($key, 'cost_') && $key !== 'cost_items')->all())->toBe([])
+        ->and($stateRow)->not->toBeNull()
+        ->and($rows->pluck('auditable_type'))->not->toContain('StockDeliveryItem')
+        ->and($agentHistory['meta']['total'])->toBe($rows->count())
+        ->and($rows->count())->toBeLessThan(count($buyerHistory['data']))
+        ->and($agent('tab=history&history_filter[global]=7171.71')['history']['data'])->toBeEmpty()
+        ->and($agent('tab=history&history_filter[global]=ready_to_ship')['history']['data'])->not->toBeEmpty();
+
+    $stockDelivery->updateQuietly(['cost_items' => 1500, 'cost_total' => 16954.53]);
+    $row = fn (string $url) => collect($this->get($url)->assertOk()->viewData('page')['props']['data']['data'])->firstWhere('id', $stockDelivery->id);
+    expect((float) $row(route('grp.org.agent.stock_deliveries.index', [$agentOrganisation->slug]))['amount'])->toBe(1500.0);
+    $orgAgent = \App\Models\Procurement\OrgAgent::where('organisation_id', $stockDelivery->organisation_id)->where('agent_id', $purchaseOrder->agent_id)->firstOrFail();
+    expect((float) $row(route('grp.org.agent.org_agents.show.stock-deliveries.index', [$agentOrganisation->slug, $orgAgent->slug]))['amount'])->toBe(1500.0);
+    $card = collect($this->get(route('grp.org.agent.stock_deliveries.board', [$agentOrganisation->slug]))->assertOk()->viewData('page')['props']['columns'])->flatMap(fn (array $column) => $column['cards'])->firstWhere('id', $stockDelivery->id);
+    expect((float) $card['amount'])->toBe(1500.0);
+
+    $customsLine = $stockDelivery->customsLines()->create(['group_id' => $stockDelivery->group_id, 'organisation_id' => $stockDelivery->organisation_id, 'tariff_code' => '69120000', 'duty_rate' => 12]);
+    $item->updateQuietly(['cost_duties' => 8282.82, 'unit_quantity_checked' => 0, 'checked_at' => now(), 'stock_delivery_customs_line_id' => $customsLine->id]);
+    $stockDelivery->updateQuietly(['state' => \App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum::PLACED, 'data' => array_merge($stockDelivery->data, ['costing_reopened' => ['reason' => 'Not all fees are inserted']])]);
+    $json = $this->patchJson(route('grp.models.stock-delivery.update', $stockDelivery->id), ['agent_reference' => 'AGENT-NAME-'.Str::random(6)])->assertOk()->getContent();
+    expect($json)->toContain('AGENT-NAME-')->not->toContain('7171.71')->not->toContain('16954.53')->not->toContain('9393.93')->not->toContain('cost_shipping');
+    expect($agent('tab=items')['costing'])->reopened->toBeNull()->unbalanced->toBe([]);
+    $partial = fn (string $route, Organisation $organisation, string $prop) => $this->withHeaders([
+        'X-Inertia'                   => 'true',
+        'X-Inertia-Version'           => \Inertia\Inertia::getVersion(),
+        'X-Inertia-Partial-Component' => 'Procurement/StockDelivery',
+        'X-Inertia-Partial-Data'      => $prop,
+    ])->get(route($route, [$organisation->slug, $stockDelivery->slug]))->assertOk()->json('props.'.$prop);
+    foreach (['customs', 'tariff_codes', 'checklist', 'packing_checks'] as $prop) {
+        expect($partial('grp.org.agent.stock_deliveries.show', $agentOrganisation, $prop))->toBeNull();
+    }
+    $this->flushHeaders();
+    expect($agent('tab=under_over_delivered')['under_over_delivered']['data'][0]['customs'])->toBeNull();
+    foreach (['items', 'purchase_orders', 'attachments', 'notes', 'history', 'under_over_delivered'] as $tab) {
+        expect(json_encode($agent('tab='.$tab)))->not->toContain('7171.71')->not->toContain('8282.82')->not->toContain('16954.53');
+    }
+
+    actingAs($this->adminGuest->getUser());
+    expect($partial('grp.org.procurement.stock_deliveries.show', $stockDelivery->organisation, 'customs'))->not->toBeNull();
+    $this->flushHeaders();
+    expect($buyer('tab=under_over_delivered')['under_over_delivered']['data'][0]['customs']['duty_on_missing'])->toEqual(8282.82);
+    expect((float) $row(route('grp.org.procurement.org_agents.show.stock-deliveries.index', [$stockDelivery->organisation->slug, $orgAgent->slug]))['amount'])->toBe(16954.53);
+})->depends('create purchase order through an agent');
+
 test('stages carry expected dates, late orders reach the weekly summary and agent changes reach the buyer', function (PurchaseOrder $purchaseOrder) {
     \Illuminate\Support\Facades\Notification::fake();
     $agentUser = User::where('username', 'agent-clerk')->firstOrFail();
@@ -1766,53 +1924,6 @@ test('an order is stamped online once all its products are placed and live, and 
 
     $purchaseOrder->updateQuietly(['online_at' => null]);
 })->depends('create purchase order through an agent');
-
-test('aurora purchase order buyers are filled from the Aurora main buyer', function (PurchaseOrder $purchaseOrder) {
-    $employee = StoreEmployee::make()->action($this->organisation, [
-        'worker_number'   => 'po-buyer',
-        'alias'           => 'po-buyer',
-        'contact_name'    => 'Po Buyer',
-        'state'           => EmployeeStateEnum::WORKING,
-        'type'            => EmployeeTypeEnum::EMPLOYEE,
-        'employment_type' => EmploymentTypeEnum::FULL_TIME,
-    ]);
-    $employee->updateQuietly(['source_id' => $this->organisation->id.':4242']);
-    $buyer = StoreUser::make()->action($employee, [
-        'username'       => 'po-buyer',
-        'password'       => Str::random(32),
-        'status'         => true,
-        'reset_password' => false,
-    ]);
-    $director = $this->adminGuest->getUser();
-
-    $purchaseOrder->updateQuietly(['buyer_id' => null, 'source_id' => $this->organisation->id.':9001']);
-
-    $repairFor = fn (int $staffKey) => new class ($staffKey, $director->username) extends RepairAuroraPurchaseOrderBuyers {
-        public function __construct(private readonly int $staffKey, private readonly string $directorUsername)
-        {
-        }
-
-        protected function auroraBuyers(Organisation $organisation): array
-        {
-            return ['9001' => ['staff_key' => $this->staffKey, 'name' => 'Someone']];
-        }
-
-        protected function auroraUserHandles(Organisation $organisation): array
-        {
-            return [77 => strtoupper($this->directorUsername)];
-        }
-    };
-
-    expect($repairFor(4242)->handle($this->organisation, dryRun: true)['filled'])->toBe(1)
-        ->and($purchaseOrder->fresh()->buyer_id)->toBeNull();
-
-    $repairFor(4242)->handle($this->organisation);
-    expect($purchaseOrder->fresh()->buyer_id)->toBe($buyer->id);
-
-    PurchaseOrder::whereKey($purchaseOrder->id)->update(['buyer_id' => null]);
-    $repairFor(77)->handle($this->organisation);
-    expect($purchaseOrder->fresh()->buyer_id)->toBe($director->id);
-})->depends('create purchase order independent supplier');
 
 test('update agent purchase order delivery estimate and deposit', function (PurchaseOrder $purchaseOrder) {
     $updated = UpdatePurchaseOrder::make()->action($purchaseOrder->refresh(), [
@@ -3236,23 +3347,6 @@ test('stock delivery item without a supplier product shows the SKO code and name
         ->and($row['name'])->toBe($stockDeliveryItem->orgStock->name);
 })->depends('create supplier delivery items');
 
-test('aurora fetch moves an item to the stock delivery it now belongs to', function (StockDelivery $stockDelivery) {
-    $newStockDelivery = StoreStockDelivery::make()->action($stockDelivery->parent, [
-        'reference' => 'SP-01-1',
-        'date'      => date('Y-m-d')
-    ], strict: false);
-    $stockDeliveryItem = $stockDelivery->items()->first();
-
-    FetchAuroraStockDeliveryItems::make()->moveToStockDelivery($stockDeliveryItem, $newStockDelivery);
-
-    expect($stockDeliveryItem->refresh()->stock_delivery_id)->toBe($newStockDelivery->id)
-        ->and($newStockDelivery->items()->count())->toBe(1);
-
-    FetchAuroraStockDeliveryItems::make()->moveToStockDelivery($stockDeliveryItem, $stockDelivery);
-
-    expect($stockDeliveryItem->refresh()->stock_delivery_id)->toBe($stockDelivery->id);
-})->depends('create supplier delivery items');
-
 test('stock delivery hydrators queue once per delivery, not once for all deliveries', function (StockDelivery $stockDelivery) {
     Queue::fake();
     $otherStockDelivery = StoreStockDelivery::make()->action($stockDelivery->parent, [
@@ -4629,7 +4723,7 @@ test('packing instructions of a draft order use the current units per carton', f
     \Mccarlosen\LaravelMpdf\Facades\LaravelMpdf::shouldReceive('loadView')->twice()->andReturnUsing(function ($view, $data) use (&$unitsPerCarton) {
         $unitsPerCarton[] = $data['products']->first()['units_per_carton'];
 
-        return Mockery::mock(['output' => '%PDF']);
+        return Mockery::mock(\Mccarlosen\LaravelMpdf\LaravelMpdf::class, ['output' => '%PDF']);
     });
 
     \App\Actions\Procurement\PurchaseOrder\PdfPackingInstructions::make()->handle($purchaseOrder->refresh());

@@ -20,6 +20,7 @@ use App\Models\SupplyChain\SupplierSubmission;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -39,7 +40,7 @@ class ReportSupplierProductCannotMake extends OrgAction
     private OrgSupplierProduct $orgSupplierProduct;
 
     /**
-     * @param  array{cannot_make_reason: string, note?: string|null}  $modelData
+     * @param  array{cannot_make_reason: string, note?: string|null, files?: array<int, UploadedFile>|null}  $modelData
      */
     public function handle(SupplierProduct $supplierProduct, array $modelData, User $user): SupplierSubmission
     {
@@ -58,6 +59,8 @@ class ReportSupplierProductCannotMake extends OrgAction
             ], fn ($value) => $value !== null && $value !== ''),
         ]);
 
+        StoreSupplierPortalSubmission::make()->attachFiles($submission, SupplierSubmissionTypeEnum::CANNOT_MAKE, $modelData['files'] ?? []);
+
         NotifyPurchasingOfSupplierCannotMake::run($submission, $user);
 
         return $submission;
@@ -71,6 +74,8 @@ class ReportSupplierProductCannotMake extends OrgAction
         return [
             'cannot_make_reason' => ['required', Rule::enum(SupplierCannotMakeReasonEnum::class)],
             'note'               => ['nullable', 'required_if:cannot_make_reason,'.SupplierCannotMakeReasonEnum::OTHER->value, 'string', 'max:2000'],
+            'files'              => ['nullable', 'array', 'max:'.StoreSupplierPortalSubmission::MAX_FILES],
+            'files.*'            => ['file', 'mimes:pdf,jpg,jpeg,png', 'max:'.StoreSupplierPortalSubmission::MAX_FILE_KB],
         ];
     }
 

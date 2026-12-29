@@ -57,6 +57,7 @@ import { chatWriterOn, noteChatDrafting, noteChatViewing, stopChatDrafting } fro
 import ChatColleaguesBanner from "@/Components/Chat/ChatColleaguesBanner.vue"
 import ChatColleagueWritingAlert from "@/Components/Chat/ChatColleagueWritingAlert.vue"
 import ChatHolderLock from "@/Components/Chat/ChatHolderLock.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type SelectedFile = { file: File; previewUrl: string | null; kind: "image" | "video" | "file" }
 
@@ -730,7 +731,7 @@ const groupedTimeline = computed(() => {
     const groups: Record<string, TimelineEntry[]> = {}
 
     entries.forEach((entry) => {
-        const label = new Intl.DateTimeFormat("id-ID", {
+        const label = new Intl.DateTimeFormat(dateLocale(), {
             day: "2-digit",
             month: "long",
             year: "numeric",
@@ -1338,7 +1339,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Messages -->
-        <div ref="messagesContainer" class="flex-1 overflow-y-auto px-3 py-2 space-y-3 bg-[#F0F4F8]">
+        <div ref="messagesContainer" class="flex-1 overflow-y-auto px-3 py-2 space-y-3 bg-[#F0F4F8] night:bg-gray-50">
             <div class="flex justify-center" v-if="canLoadMore && nextCursor">
                 <button @click="getMessages(true)" :disabled="isLoadingMore" class="flex items-center gap-2 text-xs text-gray-600 px-4 py-1.5
                border rounded-full hover:bg-gray-100 disabled:opacity-50">

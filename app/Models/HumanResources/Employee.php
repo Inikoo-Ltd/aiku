@@ -111,7 +111,6 @@ use App\Models\Traits\HasSearch;
  * @property-read \App\Models\HumanResources\EmployeeLeaveBalance|null $currentLeaveBalance
  * @property string|null $department
  * @property-read Group|null $group
- * @property-read Collection<int, \App\Models\HumanResources\HRAnnouncement> $hrAnnouncements
  * @property-read \App\Models\Helpers\Media|null $image
  * @property-read MediaCollection<int, \App\Models\Helpers\Media> $images
  * @property-read \App\Models\HumanResources\EmployeeHasJobPositions|null $pivot
@@ -486,11 +485,6 @@ class Employee extends Model implements HasMedia, Auditable
         }
 
         return [$start, $end];
-    }
-
-    public function hrAnnouncements(): MorphMany
-    {
-        return $this->morphMany(HRAnnouncement::class, 'employee');
     }
 
     public function registerMediaCollections(): void

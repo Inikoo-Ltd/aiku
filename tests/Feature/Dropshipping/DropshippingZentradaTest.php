@@ -32,7 +32,7 @@ use App\Services\Gmail\GmailClient;
 use Illuminate\Support\Str;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

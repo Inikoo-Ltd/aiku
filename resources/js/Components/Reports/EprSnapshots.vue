@@ -11,6 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faArchive, faFileCsv, faFileCertificate)
 
@@ -20,7 +21,7 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
-const date = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+const date = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 const url = (id: number, part?: string) => route(props.snapshotRoute.name, { ...props.snapshotRoute.parameters, eprSnapshot: id, ...(part ? { part } : {}) })
 </script>
 

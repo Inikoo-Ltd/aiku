@@ -23,6 +23,7 @@ trait WithOrgStock
     {
         $this->parent = $organisation;
         $this->initialisationFromWarehouse($warehouse, $request)->withTab($this->tabsEnum::values());
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStock);
     }
@@ -32,6 +33,7 @@ trait WithOrgStock
     {
         $this->parent = $orgStockFamily;
         $this->initialisationFromWarehouse($warehouse, $request)->withTab(OrgStockTabsEnum::values());
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStock);
     }

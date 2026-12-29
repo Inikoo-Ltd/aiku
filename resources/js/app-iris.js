@@ -4,6 +4,7 @@
  * Copyright (c) 2023, Raul A Perusquia Flores
  */
 
+import "floating-vue/dist/style.css";
 import "./bootstrap_iris";
 import "../css/app.css";
 
@@ -11,17 +12,18 @@ import { createSSRApp, h } from "vue";
 import { createInertiaApp, router } from "@inertiajs/vue3";
 import { ZiggyVue, route as ziggyRoute } from "ziggy-js";
 import { i18nVue, loadLanguageAsync } from "laravel-vue-i18n";
+import { loadDateLocale } from "@/Composables/loadDateLocale";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 
 import FloatingVue from "floating-vue";
-import "floating-vue/dist/style.css";
 import IrisLayout from "@/Layouts/Iris.vue";
 import PrimeVue from "primevue/config";
 import Aura from "@primevue/themes/aura";
 import { definePreset } from "@primevue/themes";
 import ConfirmationService from "primevue/confirmationservice";
 import { ctrans } from "@/Composables/useTrans";
+import { mirrorBlockStylesFor } from "@/Composables/styles";
 import { irisI18nOptions, loadLocaleMessages, normalizeLocale } from "@/Composables/useIrisTranslations";
 import { isIosChromeInjectedRecursion, sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 
@@ -115,6 +117,7 @@ createInertiaApp(
     async setup({ el, App, props, plugin }) {
       const localeMessages = await irisLocaleMessages;
       const app = createSSRApp({ render: () => h(App, props) });
+      mirrorBlockStylesFor(app, props.initialPage.props.iris?.locale);
       if (import.meta.env.VITE_SENTRY_IRIS_DSN) {
         const initSentry = () => import("@sentry/vue").then(({ init: sentryInit, browserTracingIntegration: sentryTracing }) => {
           sentryInit({
@@ -166,7 +169,7 @@ createInertiaApp(
         }).
         use(i18nVue, irisI18nOptions(irisLocale, localeMessages));
 
-      await loadLanguageAsync(irisLocale);
+      await Promise.all([loadLanguageAsync(irisLocale), loadDateLocale(irisLocale)]);
 
       app.mount(el);
 

@@ -18,6 +18,7 @@ interface Check {
     is_passed: boolean | null
     note: string | null
     is_crawl: boolean
+    is_webmaster: boolean
 }
 
 interface Score {
@@ -32,6 +33,7 @@ const props = defineProps<{
     data: {
         steps: Array<{ key: string, label: string, owner: string, is_done: boolean, route: routeType | null }>
         score: number
+        webmaster_score: number
         impact: { level: "high" | "medium" | "low", label: string, note: string }
         passed: number
         total: number
@@ -90,6 +92,7 @@ const sortedChecks = computed(() => {
     return [...allChecks.value].sort((a, b) => order(a) - order(b))
 })
 const failedChecks = computed(() => allChecks.value.filter(check => check.is_passed === false))
+const webmasterToFix = computed(() => allChecks.value.filter(check => check.is_webmaster && check.is_passed !== true))
 const hasFailedSettingChecks = computed(() => failedChecks.value.some(check => !check.is_crawl))
 const hasFailedCrawlChecks = computed(() => failedChecks.value.some(check => check.is_crawl))
 const hasUncheckedChecks = computed(() => allChecks.value.some(check => check.is_passed === null))
@@ -176,6 +179,12 @@ const crawlTooltip = computed(() => [
                         <template v-if="data.last_crawl_at">{{ ctrans("Last crawl") }}: {{ useFormatTime(data.last_crawl_at, { formatTime: "hm" }) }}</template>
                         <template v-else>{{ ctrans("Not crawled yet") }}</template>
                     </p>
+                    <p class="mt-1 text-xs text-gray-600">
+                        <span class="font-semibold" :class="data.webmaster_score === 100 ? 'text-green-600' : 'text-amber-600'">{{ ctrans("Webmaster score :score", { score: data.webmaster_score }) }}</span>
+                        ·
+                        <template v-if="webmasterToFix.length">{{ ctrans("left for the webmaster") }}: {{ webmasterToFix.map(check => check.label).join(", ") }}</template>
+                        <template v-else>{{ ctrans("nothing left for the webmaster") }}</template>
+                    </p>
                 </div>
                 <div v-if="data.crawl_route" class="flex items-start gap-2">
                     <BreakWebpageCacheButton v-if="data.break_cache_route" :breakCacheRoute="data.break_cache_route" />
@@ -192,7 +201,7 @@ const crawlTooltip = computed(() => [
             <div class="grid grid-cols-2 gap-4 border-t border-gray-100 bg-gray-50 px-4 py-5 sm:grid-cols-3 lg:grid-cols-4">
                 <div v-for="score in data.scores" :key="score.key" class="flex flex-col items-center text-center">
                     <svg viewBox="0 0 64 64" class="size-16" role="img" :aria-label="ctrans(':area: :score out of 10', { area: score.label, score: score.score })">
-                        <circle cx="32" cy="32" :r="RING_RADIUS" fill="#fff" stroke="#e5e7eb" stroke-width="5" />
+                        <circle cx="32" cy="32" :r="RING_RADIUS" fill="#fff" stroke="#e5e7eb" stroke-width="5" class="night:fill-[var(--tone-canvas)] night:stroke-[var(--tone-line)]" />
                         <circle
                             cx="32" cy="32" :r="RING_RADIUS" fill="none" stroke-width="5" stroke-linecap="round" transform="rotate(-90 32 32)"
                             :stroke="scoreColor(score.score).stroke"

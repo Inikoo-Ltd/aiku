@@ -89,7 +89,7 @@ Se continuar sem carregar fora das horas dos jogos, diz-nos no chat a hora a que
 
 **"Shopify shop ... not found".** ("Loja Shopify ... não encontrada.") Não existe nenhuma loja Shopify com esse nome. Verifica a ortografia. O nome é muitas vezes um código de letras e números, não o nome da tua loja.
 
-**"Shopify shop ... already exists, please use other name".** ("A loja Shopify ... já existe, por favor usa outro nome.") Esta loja já está ligada a uma conta de dropshipping. Verifica a tua lista <b>Sales Channels</b>. Se estiver ligada a outra conta tua, elimina-a lá primeiro.
+**"Esta loja Shopify já está ligada a outra conta."** A loja está ligada a outra conta de dropshipping, por isso não aparece aqui na tua lista <b>Sales Channels</b>. Se essa conta for tua, inicia sessão nela e usa a loja lá. Se preferires usar a loja nesta conta, clica primeiro em <b>Delete channel</b> na outra conta e depois volta a ligar a loja aqui. Se a outra conta não for tua, contacta-nos.
 
 **"Shop name cannot contain spaces".** ("O nome da loja não pode conter espaços.") O nome myshopify.com nunca tem espaços. Copia-o do Shopify em vez de escreveres o nome da tua loja.
 

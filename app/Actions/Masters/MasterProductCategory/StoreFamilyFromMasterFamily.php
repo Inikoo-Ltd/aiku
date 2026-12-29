@@ -14,12 +14,14 @@ use App\Actions\Catalogue\ProductCategory\StoreProductCategoryWebpage;
 use App\Actions\Catalogue\ProductCategory\UpdateProductCategory;
 use App\Actions\Discounts\Offer\VolGr\UpdateVolumeGrOfferFromMaster;
 use App\Actions\OrgAction;
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Actions\Helpers\Translations\TranslateModel;
 use App\Actions\Masters\MasterShop\Hydrators\MasterShopHydrateMasterFamiliesWithVolGrDiscount;
 use App\Actions\Web\Webpage\PublishWebpage;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
+use App\Models\Catalogue\CatalogueTextVersion;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Catalogue\Shop;
@@ -127,6 +129,10 @@ class StoreFamilyFromMasterFamily extends OrgAction
 
     public function updateFoundFamily(ProductCategory $family, array $modelData, bool $createWebpage): void
     {
+        $modelData = Arr::except($modelData, [
+            ...CatalogueTextVersion::restoredFields($family),
+            ...(SyncTextFromMaster::hasQuestions($family->faq) ? ['faq'] : []),
+        ]);
         $family = UpdateProductCategory::run($family, $modelData);
         CloneProductCategoryImagesFromMaster::run($family);
         $family->refresh();
@@ -138,7 +144,7 @@ class StoreFamilyFromMasterFamily extends OrgAction
         }
         TranslateModel::dispatch(
             model: $family,
-            translationData: Arr::only($modelData, ['name', 'description', 'description_title', 'description_extra'])
+            translationData: Arr::only($modelData, ['name', 'description', 'description_title', 'description_extra', 'faq'])
         );
     }
 

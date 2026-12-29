@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { onBeforeMount, nextTick, ref, watch, inject } from 'vue'
+import { onBeforeMount, onMounted, nextTick, ref, watch, inject } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faChevronDown, faCheckSquare, faSquare, faCalendarAlt } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
+import { TableDatePicker as VueDatePicker, prefetchTableDatePicker } from '@/Components/Table/tableDatePicker'
 import Select from 'primevue/select'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { useDateIntervals } from '@/Composables/useDateIntervals'
@@ -221,6 +221,8 @@ const _popover = ref()
 const toggle = (event) => {
     _popover.value.toggle(event);
 }
+
+onMounted(prefetchTableDatePicker)
 </script>
 
 <template>

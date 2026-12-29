@@ -6,7 +6,7 @@ import { capitalize } from "@/Composables/capitalize"
 import EmailWorkshop from '@/Components/CMS/Website/Outboxes/EmailWorkshop/EmailWorkshop.vue'
 import { notify } from '@kyvg/vue3-notification'
 import axios from 'axios'
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import ModalConfirmation from '@/Components/Utils/ModalConfirmation.vue'
 import PureInput from "@/Components/Pure/PureInput.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
@@ -88,7 +88,7 @@ const sendTestToServer = () => {
         temporaryData.value = null
         const errorMessage = error.response?.data?.message || error.message || "An unknown error occurred.";
         notify({
-            title: "Something went wrong",
+            title: ctrans("Something went wrong"),
             text: errorMessage,
             type: "error",
         });
@@ -155,15 +155,15 @@ const onSave = async (data: any) => {
 
         if (response && response.status === 200) {
             notify({
-                title: "Success",
-                text: "Successfully updated template",
+                title: ctrans("Success"),
+                text: ctrans("Successfully updated template"),
                 type: "success",
             });
         }
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             text: errorMessage,
             type: "error",
         });
@@ -182,8 +182,8 @@ const handleDelete = async () => {
 
     if (!props.deleteTemplateRoute) {
         notify({
-            title: 'Error',
-            text: 'Delete route not configured',
+            title: ctrans('Error'),
+            text: ctrans('Delete route not configured'),
         })
         inProgress.value = false;
         return;
@@ -200,13 +200,13 @@ const handleDelete = async () => {
         .catch((error) => {
             if (error.response) {
                 notify({
-                    title: 'Error',
-                    text: error.response.data.message || 'Failed to delete template',
+                    title: ctrans('Error'),
+                    text: error.response.data.message || ctrans('Failed to delete template'),
                 })
             } else {
                 notify({
-                    title: 'Error',
-                    text: 'Failed to delete template',
+                    title: ctrans('Error'),
+                    text: ctrans('Failed to delete template'),
                 })
             }
             inProgress.value = false;
@@ -262,12 +262,12 @@ const handleDelete = async () => {
     <Dialog v-model:visible="visibleEmailTestModal" modal :closable="false" :showHeader="false"
         :style="{ width: '25rem' }">
         <div class="pt-4">
-            <div class="font-semibold mb-3">Email</div>
-            <PureInput v-model="email" placeholder="Email" />
+            <div class="font-semibold mb-3">{{ ctrans("Email") }}</div>
+            <PureInput v-model="email" :placeholder="ctrans('Email')" />
             <div class="flex justify-end mt-3 gap-3">
-                <Button :type="'tertiary'" label="Cancel" @click="visibleEmailTestModal = false"
+                <Button :type="'tertiary'" :label="ctrans('Cancel')" @click="visibleEmailTestModal = false"
                     :disabled="isLoading"></Button>
-                <Button @click="sendTestToServer" :icon="faPaperPlane" label="Send" :loading="isLoading"
+                <Button @click="sendTestToServer" :icon="faPaperPlane" :label="ctrans('Send')" :loading="isLoading"
                     :disabled="!email"></Button>
             </div>
         </div>
@@ -276,11 +276,11 @@ const handleDelete = async () => {
     <Dialog v-model:visible="visibleSAveEmailTemplateModal" modal :closable="false" :showHeader="false"
         :style="{ width: '25rem' }">
         <div class="pt-4">
-            <div class="font-semibold mb-3">Template Name</div>
-            <PureInput v-model="templateName" placeholder="Template Name" :disabled="isLoadingTemplate" />
+            <div class="font-semibold mb-3">{{ ctrans("Template Name") }}</div>
+            <PureInput v-model="templateName" :placeholder="ctrans('Template Name')" :disabled="isLoadingTemplate" />
             <div v-if="saveTemplateError" class="mt-1 text-xs text-red-500">{{ saveTemplateError }}</div>
             <div class="flex justify-end mt-3 gap-3">
-                <Button :type="'tertiary'" label="Cancel" @click="visibleSAveEmailTemplateModal = false" :disabled="isLoadingTemplate"></Button>
+                <Button :type="'tertiary'" :label="ctrans('Cancel')" @click="visibleSAveEmailTemplateModal = false" :disabled="isLoadingTemplate"></Button>
                 <Button type="save" @click="saveTemplate" :loading="isLoadingTemplate" :disabled="isLoadingTemplate"></Button>
             </div>
         </div>

@@ -10,7 +10,7 @@ For the three Ubuntu 24.04 servers: boro, litio and helio.
 | `../cron/ssh-alert` | `/etc/cron.d/ssh-alert` |
 
 - **Commands:** auditd records every program run by a session that logged in (SSH, console and cron, root included). Services started by systemd or supervisor are not recorded. The log is capped at 50 files of 200 MB (10 GB); the oldest is overwritten.
-- **Alerts:** an alert in aiku's Verba Alerts feed for any root login, a key not allowed for that user, or an allowed key from an address its rule does not cover. The same login (reason, account, key, address) is sent at most once every 12 hours, root included, and syslog has every one; a key not allowed for that user is marked 🚨 and also rings Pushover. A key allowed as `info` (a colleague's) is reported the same way but as information, marked ℹ️. The rules are explained in `ssh-alert.conf.example`. The message carries the server, time, reason, address and the first 8 characters of the key id, with the account and the key's owner cut to two letters (`aiku` shows as `ai…`; a `label` line in the config names a key's owner instead, such as `main engineer`); the full values are in that server's syslog (`grep aiku-ssh-alert /var/log/syslog`). If a server locks you out, block the address or boot rescue mode from the hosting provider's panel.
+- **Alerts:** an alert in aiku's Verba Alerts feed for any root login, a key not allowed for that user, or an allowed key from an address its rule does not cover. The same login (reason, account, key, address) is sent at most once every 12 hours, root included, and syslog has every one; a key not allowed for that user is marked 🚨 and also rings Pushover. A colleague's key is quiet from the office's networks and reported once from each new network (`seen/24`); after that one report the network is trusted for that key, so act on it: a stolen key shows only there. A key allowed as `info` is reported from every address, as information, marked ℹ️. Every login, quiet or not, is in sshd's own log (`/var/log/auth.log`). The rules are explained in `ssh-alert.conf.example`. The message carries the server, time, reason, address and the first 8 characters of the key id, with the account and the key's owner cut to two letters (`aiku` shows as `ai…`; a `label` line in the config names a key's owner instead, such as `main engineer`); the full values are in that server's syslog (`grep aiku-ssh-alert /var/log/syslog`). If a server locks you out, block the address or boot rescue mode from the hosting provider's panel.
 
 ## Switching off
 
@@ -169,6 +169,8 @@ install -m 644 /home/inikoo/ssh-alert /etc/cron.d/ssh-alert
 ```
 
 After any later edit of the config, run `--dry-run`: it lists lines it does not understand.
+
+If a report of a new network was not a colleague, remove the key from `authorized_keys` and its `allow` lines from the config: the network stays learned for that key in `/var/lib/aiku-ssh-alert/state.json`.
 
 ## 4. aiku and Pushover (INI-624, INI-626)
 

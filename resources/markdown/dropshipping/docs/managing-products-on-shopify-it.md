@@ -71,7 +71,7 @@ Se vendi già i nostri prodotti in Shopify, dai a ogni prodotto (o variante) Sho
 
 Se vendi diversi nostri prodotti come varianti di un unico prodotto Shopify, per esempio un prodotto con una variante per colore, dai a ogni variante lo SKU del suo prodotto. Non c'è nulla da attivare: l'abbinamento collega ogni prodotto alla variante con il suo SKU, e non cambiamo mai il prezzo, lo SKU o il codice a barre delle tue varianti. Ognuna di queste varianti deve avere stock solo nella sede <b>aiku-</b>. Rimuovi da essa in Shopify ogni altra sede, anche una che mostra 0, altrimenti l'abbinamento viene rifiutato, perché Shopify potrebbe inviare lì i suoi ordini e non ci arriverebbero mai.
 
-Un prodotto Shopify con una sola variante non viene collegato in questo modo: l'abbinamento sostituisce la sua variante con la nostra. Vedi [Cosa succede alle descrizioni dei tuoi prodotti](/docs/product-descriptions-after-connecting).
+Un prodotto Shopify con una sola variante non viene collegato in questo modo: l'abbinamento sostituisce la sua variante con la nostra. Se quella variante ha opzioni proprie, come la taglia, manteniamo le opzioni e i loro valori. Vedi [Cosa succede alle descrizioni dei tuoi prodotti](/docs/product-descriptions-after-connecting).
 
 ## Trovare prodotti nell'elenco
 
@@ -107,6 +107,8 @@ Per vedere cosa è successo con ogni caricamento, apri la scheda <b>Logs</b> in 
 **"No variant on Shopify matches this sku".** Il prodotto è collegato, ma non troviamo più il suo SKU in Shopify. Lo SKU è stato cambiato, oppure il prodotto o la variante sono stati eliminati in Shopify. Rimetti lo SKU, oppure collega di nuovo il prodotto con <b>Connect with other product</b>.
 
 **"None of the variants of this Shopify product has the SKU ..."**. Hai abbinato un prodotto Shopify che ha opzioni, come i colori, e nessuna delle sue varianti porta il nostro SKU. Dai alla variante lo SKU del nostro prodotto e abbina di nuovo, oppure abbina un prodotto senza opzioni.
+
+**"Shopify did not accept our variant because this product has options ...".** Shopify non ci ha permesso di sostituire la variante di un prodotto con opzioni proprie, come la taglia. In Shopify, rimuovi le opzioni del prodotto e abbina di nuovo. Se il prodotto ha più varianti, dai invece a quella giusta lo SKU del nostro prodotto.
 
 **"This Shopify variant is also stocked at your location ...".** La variante ha stock anche in una delle tue sedi, quindi Shopify potrebbe inviare lì i suoi ordini e non li riceveremmo mai. Rimuovi quella sede dalla variante in Shopify, anche se mostra 0, e abbina di nuovo.
 

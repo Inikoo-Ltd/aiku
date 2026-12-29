@@ -7,7 +7,7 @@
 import { computed, ref, watch } from "vue"
 import { Head, Link, router, usePoll } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"

@@ -85,7 +85,7 @@ const fetchRecommenders = async () => {
         setTimeout(() => {
             notify({
                 title: ctrans("Something went wrong"),
-                text: "Recommendation CRB is not set properly. Reach developers to fix.",
+                text: ctrans("Recommendation CRB is not set properly. Reach developers to fix."),
                 type: "error",
             })
         }, 500)

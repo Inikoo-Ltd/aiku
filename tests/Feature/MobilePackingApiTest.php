@@ -121,7 +121,7 @@ function mobileApcResponse(bool $succeeds): array
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -130,7 +130,10 @@ beforeEach(function () {
     $this->product          = createProduct($this->shop)[1];
     $this->customer         = createCustomer($this->shop);
     $this->order            = createOrder($this->customer, $this->product);
-    $this->warehouse        = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse        = createWarehouse();
+
+    rollBackDatabaseAfter($this);
+
     $this->originalSettings = $this->organisation->settings;
 });
 

@@ -90,6 +90,7 @@ const val LIVE_CHAT_LISTS = "my-chat-lists"
 const val LIVE_CHAT_MEMBERS = "staff-conversation-members"
 const val LIVE_MY_PRESENCE = "my-presence"
 const val LIVE_CALL_SUMMARIES = "call-summaries-update"
+const val LIVE_STAFF_NOTES = "staff-notes-changed"
 
 val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_ARCHIVED, LIVE_STAFF_DELETED, LIVE_SLACK_READ, LIVE_CHAT_MEMBERS, LIVE_MY_PRESENCE)
 val LIVE_VERBA_SLACK_EVENTS = setOf(LIVE_SLACK_MESSAGE)
@@ -123,6 +124,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         WithVerbaLinks { VerbaSlackThreadScreen(thread = thread, channelTitle = route.title) }
     }
     composable<VerbaNewChatRoute> { VerbaNewChatScreen() }
+    composable<VerbaNotesRoute> { VerbaNotesScreen(notes = container.verbaNotes, clipboard = container.noteClipboard) }
     verbaChatExtrasDestinations(container)
     verbaHubExtrasDestinations(container)
     verbaCallDestinations(container)

@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"

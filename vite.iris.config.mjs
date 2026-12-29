@@ -12,7 +12,7 @@ import { fileURLToPath, URL } from "node:url";
 import path from "node:path";
 import tailwindcss from 'tailwindcss';
 import { analyzer } from 'vite-bundle-analyzer'
-import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles } from "./vite.app-plugins.mjs";
+import { langFilter, faPerIconImports, BROWSER_TARGET, startUpChunks, withSharedLangFiles, rtlStylesheetTwins, withoutDarkView } from "./vite.app-plugins.mjs";
 import { createRequire } from "node:module";
 
 /* A plain import would be inlined by the esbuild pass vite runs over this config, breaking
@@ -30,6 +30,7 @@ export default defineConfig(({ isSsrBuild }) =>
       }
     },
     plugins: [
+      withoutDarkView(),
       laravel({
                 hotFile       : "public/iris.hot",
                 buildDirectory: "iris",
@@ -50,7 +51,8 @@ export default defineConfig(({ isSsrBuild }) =>
           }),
       withSharedLangFiles(i18n()),
       langFilter(irisModuleGraph),
-      faPerIconImports()
+      faPerIconImports(),
+      rtlStylesheetTwins()
      // , analyzer()
     ],
     ssr    : {
@@ -82,16 +84,11 @@ export default defineConfig(({ isSsrBuild }) =>
       reportCompressedSize: false,
       // transpile: ["@fortawesome/vue-fontawesome", "@fortawesome/fontawesome-svg-core"],        
       devSourcemap : true,
-      commonjsOptions: FA_COMMONJS_OPTIONS,
+      target       : BROWSER_TARGET,
+      cssMinify    : "esbuild",
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes("node_modules") && !id.includes('sentry') && !id.includes('node_modules/primevue/')) {
-              return id.toString().
-                split("node_modules/")[1].split(
-                "/")[0].toString();
-            }
-          }
+          codeSplitting: startUpChunks({ excluded: ["sentry", "node_modules/primevue/"], pagePackages: true })
         }
       }
     },

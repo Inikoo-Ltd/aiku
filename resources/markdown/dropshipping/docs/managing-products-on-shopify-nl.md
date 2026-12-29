@@ -71,7 +71,7 @@ Verkoopt u onze producten al in Shopify, geef dan elk Shopify-product (of elke v
 
 Verkoopt u meerdere van onze producten als varianten van één Shopify-product, bijvoorbeeld één product met een variant per kleur, geef dan elke variant de SKU van zijn product. Er hoeft niets aangezet te worden: matchen koppelt elk product aan de variant met zijn SKU, en wij wijzigen nooit de prijs, SKU of barcode van uw varianten. Elk van die varianten mag alleen op de locatie <b>aiku-</b> voorraad hebben. Verwijder in Shopify elke andere locatie ervan, ook een die 0 toont, anders wordt het matchen geweigerd, omdat Shopify de bestellingen ervan daarheen zou kunnen sturen en ze ons nooit zouden bereiken.
 
-Een Shopify-product met maar één variant wordt niet op deze manier gekoppeld: matchen vervangt zijn variant door de onze. Zie [Wat er met uw productomschrijvingen gebeurt](/docs/product-descriptions-after-connecting).
+Een Shopify-product met maar één variant wordt niet op deze manier gekoppeld: matchen vervangt zijn variant door de onze. Heeft die variant eigen opties, zoals maat, dan behouden we de opties en hun waarden. Zie [Wat er met uw productomschrijvingen gebeurt](/docs/product-descriptions-after-connecting).
 
 ## Producten in de lijst vinden
 
@@ -107,6 +107,8 @@ Om te zien wat er met elke upload is gebeurd, opent u het tabblad <b>Logs</b> in
 **"No variant on Shopify matches this sku".** Het product is gekoppeld, maar wij kunnen zijn SKU niet meer vinden in Shopify. De SKU is gewijzigd, of het product of de variant is verwijderd in Shopify. Zet de SKU terug, of koppel het product opnieuw met <b>Connect with other product</b>.
 
 **"None of the variants of this Shopify product has the SKU ..."**. U matchte met een Shopify-product met opties, zoals kleuren, en geen van de varianten draagt onze SKU. Geef de variant de SKU van ons product en match opnieuw, of match met een product zonder opties.
+
+**"Shopify did not accept our variant because this product has options ...".** Shopify liet ons de variant van een product met eigen opties, zoals maat, niet vervangen. Verwijder in Shopify de opties van het product en match opnieuw. Heeft het product meerdere varianten, geef dan de juiste de SKU van ons product.
 
 **"This Shopify variant is also stocked at your location ...".** De variant heeft ook voorraad op een van uw eigen locaties, dus Shopify zou de bestellingen ervan daarheen kunnen sturen en wij zouden ze nooit ontvangen. Verwijder die locatie van de variant in Shopify, ook als er 0 staat, en match opnieuw.
 

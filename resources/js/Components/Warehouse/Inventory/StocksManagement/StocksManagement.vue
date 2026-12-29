@@ -11,7 +11,8 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { ref } from 'vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { Popover, Dialog } from 'primevue'
+import { Popover } from "primevue"
+import Dialog from '@/Components/Utils/Dialog.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import StockCheck from './StockCheck.vue'
 import MoveStock from './MoveStock.vue'
@@ -336,12 +337,12 @@ const isLoadingQtyUpdate = ref<Number|null>(null)
 
 const updateStockLocation = async (stockLoc: StockLocation, body: {}) => {
     console.info(Object.keys(body));
-    let successMsg = `Successfully modified ${stockLoc.code} data`
-    let failMsg = `Failed to modify ${stockLoc.code} data`
+    let successMsg = ctrans("Successfully modified :location data", { location: stockLoc.code })
+    let failMsg = ctrans("Failed to modify :location data", { location: stockLoc.code })
 
     if (Object.keys(body).includes('notes')) {
-        successMsg = `Successfully updated '${stockLoc.code}' Note`
-        failMsg = `There was an error updating ${stockLoc.code} Note`
+        successMsg = ctrans("Successfully updated the note of :location", { location: stockLoc.code })
+        failMsg = ctrans("There was an error updating the note of :location", { location: stockLoc.code })
         isLoadingNoteUpdate.value = stockLoc.id;
     } else if (Object.keys(body).find(key =>
         ['min_stock', 'max_stock', 'replenishment_stock'].includes(key)
@@ -361,14 +362,14 @@ const updateStockLocation = async (stockLoc: StockLocation, body: {}) => {
         preserveScroll: true,
         onSuccess: () => {
             notify({
-                title: "Success",
+                title: ctrans("Success"),
                 text: successMsg,
                 type: "success"
             })
         },
         onError: (err) => {
             notify({
-                title: "Failed",
+                title: ctrans("Failed"),
                 text: failMsg,
                 type: "error"
             })
@@ -563,7 +564,6 @@ const onAddLocationShow = () => {
                 modal
                 :dismissableMask="screenType === 'desktop'"
                 :closeOnEscape="true"
-                :focusOnShow="false"
                 :style="{ width: '60vw' }"
                 :breakpoints="{
                     '1200px': '80vw',
@@ -903,11 +903,11 @@ const onAddLocationShow = () => {
                     <Button
                         @click="() => _popoverNotes?.hide()"
                         type="tertiary"
-                        label="Cancel"
+                        :label="ctrans('Cancel')"
                     />
                     <Button
                         @click="() => onSaveNote(tempLocToEdit)"
-                        label="Save"
+                        :label="ctrans('Save')"
                         full
                     />
                 </div>

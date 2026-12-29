@@ -15,6 +15,7 @@ use App\Actions\SysAdmin\User\StoreUser;
 use App\Actions\Traits\WithPreparePositionsForValidation;
 use App\Actions\Traits\WithReorganisePositions;
 use App\Enums\SysAdmin\User\UserAuthTypeEnum;
+use App\Models\HumanResources\JobPosition;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Guest;
 use App\Rules\AlphaDashDot;
@@ -48,6 +49,9 @@ class StoreGuest extends OrgAction
         $positions = Arr::get($modelData, 'positions', []);
         data_forget($modelData, 'positions');
         $positions = $this->reorganisePositionsSlugsToIds($positions, $group);
+        if (!$this->asAction && !request()->user()?->canGiveAccess()) {
+            $positions = array_diff_key($positions, array_flip(JobPosition::privileged()->whereIn('job_positions.id', array_keys($positions))->pluck('job_positions.id')->all()));
+        }
 
 
         data_set($modelData, 'status', true, overwrite: false);

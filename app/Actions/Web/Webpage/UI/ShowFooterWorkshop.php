@@ -122,7 +122,7 @@ class ShowFooterWorkshop extends OrgAction
                         ],
                         'model' => [
                             'route' => $routeParameters['model'],
-                            'label' => 'Footer',
+                            'label' => __('Footer'),
                         ],
 
                     ],

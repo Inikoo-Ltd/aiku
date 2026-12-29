@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

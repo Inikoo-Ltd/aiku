@@ -11,6 +11,7 @@ namespace App\Actions\Dropshipping\Shopify\Product;
 use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Actions\Dropshipping\Shopify\CheckShopifyChannel;
 use App\Actions\Dropshipping\WithPortfolioErrorResponse;
+use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCurrentChannel;
 use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\ShopifyUser;
@@ -25,7 +26,8 @@ use Throwable;
  * merchant combined our products as variants of one listing. Two variants carrying our sku are refused,
  * and so is a product with several variants none of which carries it (CUS-1809): Shopify refuses to add
  * our variant to a product with options, answering "You need to add option values for ...". A
- * single-variant product returns null and goes through StoreShopifyProductVariant as before.
+ * single-variant product returns null and goes through StoreShopifyProductVariant, which replaces the
+ * variant and keeps the values of the merchant's options (PRE-232).
  *
  * The merchant's sku and barcode are never written, nor the price unless the merchant asked us to
  * manage it. A variant stocked at any other location, even with 0, is refused: Shopify could route its orders
@@ -113,6 +115,8 @@ class AdoptShopifyProductVariant
         if (!$linked) {
             return $this->fail($portfolio, $refusal);
         }
+
+        UpdateAndUploadRetinaPortfolioToCurrentChannel::recordPriceRefusal($portfolio, null);
 
         $portfolio->markShopifyVariantAdopted(true);
 

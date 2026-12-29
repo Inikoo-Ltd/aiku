@@ -78,8 +78,8 @@ Kliknij przycisk <b>X</b> w wierszu produktu (podpowiedź <b>Usuń produkt z lis
 ## Gdy coś pójdzie nie tak
 
 - <b>Nie mogę znaleźć produktu w oknie Dodaj produkty.</b> Sprawdź, czy szukasz we właściwej zakładce: <b>Produkt</b> szuka nazw i kodów produktów, <b>Rodzina</b> i <b>Kategoria</b> szukają nazw grup. Okno nie pokazuje produktów, które są już na liście, produktów niedostępnych na sprzedaż ani wycofanych.
-- <b>Przesłanie arkusza pominęło wiersze z komunikatem "SKU not found in this shop".</b> Kod w kolumnie <b>SKU</b> nie jest jednym z naszych kodów produktów na tej stronie. Skopiuj kod dokładnie tak, jak widnieje przy produkcie.
-- <b>Przesłanie arkusza pominęło wiersze z komunikatem "Product is not for sale".</b> Obecnie nie sprzedajemy tego produktu. Pomiń go.
+- <b>Przesłanie arkusza pominęło wiersze z komunikatem "Nie znaleziono SKU w tym sklepie".</b> Kod w kolumnie <b>SKU</b> nie jest jednym z naszych kodów produktów na tej stronie. Skopiuj kod dokładnie tak, jak widnieje przy produkcie.
+- <b>Przesłanie arkusza pominęło wiersze z komunikatem "Produkt nie jest na sprzedaż".</b> Obecnie nie sprzedajemy tego produktu. Pomiń go.
 - <b>Produkt jest oznaczony jako wycofany lub niedostępny na sprzedaż.</b> Nie można go zamówić. Usuń go ze swojej strony internetowej i z <b>Moje produkty</b>.
 - <b>Produktu nie ma w magazynie.</b> Pozostaje na liście. Użyj <b>Brak w magazynie</b>, aby znaleźć te produkty i ukryć je na swojej stronie, dopóki nie wrócą.
 - <b>Link do pobrania zdjęć już nie działa.</b> Link wygasa. Kliknij <b>Obrazy</b> ponownie, aby utworzyć nowy.

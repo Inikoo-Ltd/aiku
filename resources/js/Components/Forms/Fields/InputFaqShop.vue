@@ -371,7 +371,7 @@ const changeValue = async () => {
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div class="p-3 rounded-md border bg-white flex gap-3 items-start">
                         <template v-if="masterFaq[index]">
-                            <div class="h-6 w-6 flex items-center justify-center rounded-md bg-indigo-100 text-[#4B0082] shrink-0">
+                            <div class="h-6 w-6 flex items-center justify-center rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0">
                                 <FontAwesomeIcon
                                     :icon="faOctopusDeploy"
                                     v-tooltip="ctrans('Question of the Master')"
@@ -395,7 +395,7 @@ const changeValue = async () => {
                                 />
                             </div>
                         </template>
-                        <div class="h-6 w-6 flex items-center justify-center rounded-md bg-indigo-100 text-[#4B0082] shrink-0">
+                        <div class="h-6 w-6 flex items-center justify-center rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0">
                             <FontAwesomeIcon :icon="faArrowToRight" class="h-3.5 w-3.5" fixed-width />
                         </div>
                     </div>
@@ -455,7 +455,7 @@ const changeValue = async () => {
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
                     <div class="p-3 rounded-md border bg-white flex gap-3 items-start">
                         <template v-if="masterFaq[index]">
-                            <div class="h-6 w-6 flex items-center justify-center rounded-md bg-indigo-100 text-[#4B0082] shrink-0 mt-1">
+                            <div class="h-6 w-6 flex items-center justify-center rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0 mt-1">
                                 <FontAwesomeIcon
                                     :icon="faOctopusDeploy"
                                     v-tooltip="ctrans('Answer of the Master')"
@@ -463,7 +463,7 @@ const changeValue = async () => {
                                 />
                             </div>
                             <div
-                                class="text-sm text-gray-700 whitespace-pre-wrap leading-6 flex-1 bg-gray-50 p-4 rounded-md border"
+                                class="text-sm text-gray-700 whitespace-pre-wrap leading-6 flex-1 bg-gray-50 p-4 rounded-md border authored"
                                 v-html="masterFaq[index]?.answer"
                             />
                         </template>
@@ -481,13 +481,13 @@ const changeValue = async () => {
                                     <template #editor-content="{ editor }">
                                         <EditorContent
                                             :editor="editor"
-                                            class="focus:outline-none text-sm text-gray-700 whitespace-pre-wrap leading-6 min-h-[5rem]"
+                                            class="focus:outline-none text-sm text-gray-700 whitespace-pre-wrap leading-6 min-h-[5rem] tone-light night:bg-white night:text-gray-900"
                                         />
                                     </template>
                                 </EditorV2>
                             </div>
                         </template>
-                        <div class="h-6 w-6 flex items-center justify-center rounded-md bg-indigo-100 text-[#4B0082] shrink-0 mt-1">
+                        <div class="h-6 w-6 flex items-center justify-center rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0 mt-1">
                             <FontAwesomeIcon :icon="faArrowToRight" class="h-3.5 w-3.5" fixed-width />
                         </div>
                     </div>
@@ -510,7 +510,7 @@ const changeValue = async () => {
                                 <template #editor-content="{ editor }">
                                     <EditorContent
                                         :editor="editor"
-                                        class="focus:outline-none text-sm text-gray-700 whitespace-pre-wrap leading-6 min-h-[5rem]"
+                                        class="focus:outline-none text-sm text-gray-700 whitespace-pre-wrap leading-6 min-h-[5rem] tone-light night:bg-white night:text-gray-900"
                                     />
                                 </template>
                             </EditorV2>

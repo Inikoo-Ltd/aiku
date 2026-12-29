@@ -5,6 +5,7 @@
   -->
 
   <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
   import { faCube, faStar, faImage } from "@fas"
   import { library } from "@fortawesome/fontawesome-svg-core"
   import Modal from "@/Components/Utils/Modal.vue";
@@ -100,7 +101,7 @@ const onUpload = (e) => {
             <TabList class="flex space-x-8 border-b-2">
                 <Tab v-for="tab in tabsData" as="template" :key="tab.key" v-slot="{ selected }">
                     <button
-                        :style="selected ? { color: layout.app.theme[0], borderBottomColor: layout.app.theme[0] } : {}"
+                        :style="selected ? { color: themeInk(layout.app.theme[0]), borderBottomColor: themeInk(layout.app.theme[0]) } : {}"
                         :class="[
                             'whitespace-nowrap border-b-2 py-1.5 px-1 text-sm font-medium focus:ring-0 focus:outline-none mb-2',
                             selected

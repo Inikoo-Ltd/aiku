@@ -4,6 +4,7 @@
   -  Copyright (c) 2022, Raul A Perusquia Flores
   -->
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from '@inertiajs/vue3'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faEmptySet, faStar, faWrench, faWarehouse, faStore, faCashRegister, faMoneyCheckAlt, faTasks } from '@fal'
@@ -49,7 +50,7 @@ const isLoadingNode = ref<string | boolean>(false)
 </script>
 
 <template>
-    <nav aria-label="Tree maps" class="py-1 md:py-0" :class="[mode == 'compact' ? 'mt-2' : 'mt-3']">
+    <nav :aria-label="ctrans('Tree maps')" class="py-1 md:py-0" :class="[mode == 'compact' ? 'mt-2' : 'mt-3']">
         <ol v-if="nodes" role="list" class="overflow-x-auto divide-y divide-gray-300 rounded-md border border-gray-300 md:flex md:divide-y-0">
             <li v-for="(node, nodeIdx) in nodes" :key="node.name" class="relative flex flex-1 items-center">
                 <!-- Main Tree -->

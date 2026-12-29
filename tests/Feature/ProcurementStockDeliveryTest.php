@@ -100,7 +100,6 @@ use App\Actions\SupplyChain\SupplierProduct\StoreSupplierProduct;
 use App\Actions\SysAdmin\GetSectionRoute;
 use App\Actions\UI\Grp\Layout\GetOrganisationNavigation;
 use App\Enums\Analytics\AikuSection\AikuSectionEnum;
-use App\Actions\Transfers\Aurora\RepairAuroraDeletedStockDeliveries;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryCostTypeEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemDiscrepancyOutcomeEnum;
@@ -149,6 +148,7 @@ use App\Actions\SupplyChain\AgentPayment\StoreAgentLedgerEntry;
 use App\Actions\SupplyChain\AgentInvoice\UI\GetAgentContainerInvoiceData;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
 use App\Actions\SupplyChain\AgentPayment\ImportAgentLedgerExcel;
+use App\Actions\SupplyChain\AgentPayment\ImportIndoAgentLedgerCsv;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\Supplier;
@@ -1711,6 +1711,73 @@ test('an agent\'s Excel balance sheet comes into the ledger as opening lines plu
         ->and($ledgerLines())->toHaveCount(16);
 
     actingAs($this->adminGuest->getUser());
+});
+
+test('a sheet row is flagged as already recorded by hand on the row nearest in date, and one line by hand answers for one row only', function () {
+    $agent  = createFreshOrgAgent($this)->agent;
+    $byHand = fn (string $date, int $amount) => StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $this->organisation->id, 'date' => $date, 'type' => 'other_expense', 'amount' => $amount]);
+
+    $salary       = $byHand('2026-11-20', 4800000);
+    $firstRent    = $byHand('2026-10-20', 700000);
+    $secondRent   = $byHand('2026-11-20', 700000);
+    $paidLine     = $byHand('2026-12-18', 90000);
+    $unpaidLine   = $byHand('2026-12-18', 65000);
+
+    $csv = function (array $rows): string {
+        $path   = tempnam(sys_get_temp_dir(), 'indo');
+        $handle = fopen($path, 'w');
+        foreach ($rows as $row) {
+            fputcsv($handle, $row, escape: '');
+        }
+        fclose($handle);
+
+        return $path;
+    };
+    $expense = fn (string $date, string $description, int $amount, bool $paid = true) => ['', $date, '', 'BONDHAN', $description, $amount, $paid ? $amount : '', '', $paid ? $date : '', 'A'];
+
+    $detail = $csv([
+        ...array_fill(0, 5, ['-']),
+        ['Ref No.', 'Date', '', 'Name', 'Detail'],
+        ['-'],
+        $expense('20/10/26', 'OCTOBER SALARY', 4800000),
+        $expense('20/11/26', 'NOVEMBER SALARY', 4800000),
+        $expense('05/11/26', 'RENT BETWEEN THE TWO', 700000),
+        $expense('21/10/26', 'OCTOBER RENT', 700000),
+        $expense('20/11/26', 'NOVEMBER RENT', 700000),
+        $expense('18/12/26', 'NOT PAID YET', 90000, false),
+        $expense('17/12/26', 'PAID', 90000),
+        $expense('18/12/26', 'NOT PAID YET BUT RECORDED', 65000, false),
+    ]);
+    $fund = $csv([...array_fill(0, 4, ['-']), ['Ref No.', 'Transfer', '', '', 'Total received Rp']]);
+
+    $this->travelTo(Carbon::parse('2026-12-23'));
+    $result = ImportIndoAgentLedgerCsv::make()->handle($agent, $this->organisation, $detail, $fund, Carbon::parse('2026-07-01'));
+    $this->travelBack();
+
+    $lines = collect($result['lines']);
+
+    expect($lines)->toHaveCount(8)
+        ->and($lines->last()['date'])->toBeNull()
+        ->and($lines->mapWithKeys(fn (array $line) => [$line['data']['description'] => $line['data']['same_as_line'] ?? null])->all())->toBe([
+            'OCTOBER SALARY'       => null,
+            'NOVEMBER SALARY'      => $salary->id,
+            'RENT BETWEEN THE TWO' => null,
+            'OCTOBER RENT'         => $firstRent->id,
+            'NOVEMBER RENT'        => $secondRent->id,
+            'NOT PAID YET'         => null,
+            'PAID'                 => $paidLine->id,
+            'NOT PAID YET BUT RECORDED' => $unpaidLine->id,
+        ])
+        ->and($lines->pluck('review_reason')->all())->toBe([
+            null,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+            null,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+            ImportIndoAgentLedgerCsv::NOT_PAID_YET,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+        ]);
 });
 
 test('an agent invoices a container from its lines, its charges are the ledger lines of the container with its agent fee, it takes off what was paid in advance and can not dispatch it without the invoice', function () {
@@ -4517,34 +4584,6 @@ test('HELP-4019 an agent sets a family at its supplier, and the products and the
             ->etc());
 });
 
-test('stock deliveries deleted in Aurora before being received are deleted, nothing newer than the Aurora copy is touched (HELP-4085)', function () {
-    $prefix          = $this->organisation->id.':';
-    $makeFromAurora  = function (int $key, StockDeliveryStateEnum $state) use ($prefix) {
-        $stockDelivery = StoreStockDelivery::make()->action(
-            $this->orgSupplier,
-            ['reference' => 'AURORA-DELETED-'.$key, 'date' => date('Y-m-d')],
-            strict: false,
-        );
-        $stockDelivery->forceFill(['source_id' => $prefix.$key, 'state' => $state])->save();
-
-        return $stockDelivery;
-    };
-
-    $deletedInAurora  = $makeFromAurora(900001, StockDeliveryStateEnum::DISPATCHED);
-    $stillInAurora    = $makeFromAurora(900002, StockDeliveryStateEnum::DISPATCHED);
-    $alreadyReceived  = $makeFromAurora(900003, StockDeliveryStateEnum::PLACED);
-    $newerThanAurora  = $makeFromAurora(900009, StockDeliveryStateEnum::DISPATCHED);
-
-    $result = RepairAuroraDeletedStockDeliveries::make()->deleteMissingFromAurora($this->organisation, collect([900002, 900005]));
-
-    expect($result['deleted'])->toBe([$deletedInAurora->id.' AURORA-DELETED-900001'])
-        ->and(StockDelivery::find($deletedInAurora->id))->toBeNull()
-        ->and(StockDelivery::withTrashed()->find($deletedInAurora->id)->data['deletion']['reason'])->toBe('Deleted in Aurora')
-        ->and(StockDelivery::find($stillInAurora->id))->not->toBeNull()
-        ->and(StockDelivery::find($alreadyReceived->id))->not->toBeNull()
-        ->and(StockDelivery::find($newerThanAurora->id))->not->toBeNull();
-});
-
 test('an agent fills a container with part of a line, packs a product inside another and downloads it as CSV and PDF with or without the CBM (HELP-4023)', function () {
     [$orgSupplierOne, $orgSupplierProductOne] = createAgentOrgSupplierWithProduct($this);
     [$orgSupplierTwo, $orgSupplierProductTwo] = createAgentOrgSupplierWithProduct($this);
@@ -5959,4 +5998,21 @@ test('agent accounting opens for the agent manager and accounting staff, not for
     $this->get(route('grp.org.procurement.org_agents.show.monthly_invoices.pdf', [$orgAgent->organisation->slug, $orgAgent->slug, $invoice->id]))->assertOk();
 
     actingAs($this->adminGuest->getUser());
+});
+
+test('the stock deliveries list opens in the warehouse of an agent organisation', function () {
+    $agentOrganisation = createFreshOrgAgent($this)->agent->organisation;
+    $warehouse         = $agentOrganisation->warehouses()->first() ?? StoreWarehouse::make()->action($agentOrganisation, Warehouse::factory()->definition());
+    $routeName         = 'grp.org.warehouses.show.agent_incoming.stock_deliveries.index';
+
+    $user = $this->adminGuest->getUser();
+    allowGoodsInOn($warehouse, $user);
+    actingAs($user->refresh());
+
+    $this->get(route($routeName, [$agentOrganisation->slug, $warehouse->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Procurement/StockDeliveries')
+            ->where('breadcrumbs', fn ($breadcrumbs) => data_get(collect($breadcrumbs)->last(), 'simple.route.name') === $routeName)
+            ->etc());
 });

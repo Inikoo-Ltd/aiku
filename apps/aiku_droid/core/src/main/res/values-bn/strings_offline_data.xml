@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">অফলাইনে</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="one">অফলাইন · %dটি অপেক্ষায়</item>
+        <item quantity="other">অফলাইন · %dটি অপেক্ষায়</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="one">%dটি সিঙ্ক হচ্ছে</item>
+        <item quantity="other">%dটি সিঙ্ক হচ্ছে</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="one">%dটিতে আপনার মনোযোগ দরকার</item>
+        <item quantity="other">%dটিতে আপনার মনোযোগ দরকার</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="one">%dটি অ্যাকশনে আপনার মনোযোগ দরকার</item>
+        <item quantity="other">%dটি অ্যাকশনে আপনার মনোযোগ দরকার</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">কী করতে হবে দেখতে Aiku খুলুন।</string>
+    <string name="offline_sync_channel_name">অফলাইন সিঙ্ক</string>
+    <string name="offline_sync_channel_description">ফোনে সংরক্ষিত কাজ Aiku-তে পাঠানোর সময় দেখানো হয়।</string>
+    <string name="offline_sync_sending">ফোনে সংরক্ষিত কাজ পাঠানো হচ্ছে</string>
+    <string name="offline_sign_out_title">কাজ সিঙ্কের অপেক্ষায়</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="one">আপনার %dটি অ্যাকশন অপেক্ষায় আছে; এই ফোনে আবার লগ ইন করলে পাঠানো হবে।</item>
+        <item quantity="other">আপনার %dটি অ্যাকশন অপেক্ষায় আছে; এই ফোনে আবার লগ ইন করলে পাঠানো হবে।</item>
+    </plurals>
+</resources>

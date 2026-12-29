@@ -16,7 +16,7 @@ use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

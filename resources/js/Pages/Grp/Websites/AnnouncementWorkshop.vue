@@ -163,7 +163,7 @@ const onPublish = (addData: { bodyToSend: {} }) => {
             },
             onSuccess: () => {
                 notify({
-                    title: "Success",
+                    title: ctrans("Success"),
                     text: ctrans("Announcement is published"),
                     type: "success"
                 })
@@ -196,7 +196,7 @@ const onReset = async () => {
             },
             onError: (error) => {
                 notify({
-                    title: "Something went wrong",
+                    title: ctrans("Something went wrong"),
                     text: error.message,
                     type: "error"
                 })
@@ -293,7 +293,7 @@ const onSectionSetting = () => {
     <PageHeading :data="pageHead">
         <template v-if="announcementData.template_code" #other>
             <div class="flex gap-x-2 flex-wrap gap-y-1.5 justify-end">
-                <Button @click="onReset" label="Reset" v-tooltip="ctrans('Reset data to last publish') + ` (${useFormatTime(last_published_date || '', {formatTime: 'hm'})})`" :loading="isLoadingReset" :style="'negative'"
+                <Button @click="onReset" :label="ctrans('Reset')" v-tooltip="ctrans('Reset data to last publish') + ` (${useFormatTime(last_published_date || '', {formatTime: 'hm'})})`" :loading="isLoadingReset" :style="'negative'"
                         :disabled="!is_announcement_dirty" icon="fal fa-undo-alt" />
 
                 <!-- Button: Active & Inactive -->
@@ -375,7 +375,7 @@ const onSectionSetting = () => {
                     {{ ctrans("Announcement") }}
                 </div>
 
-                <div class="py-1 px-2 cursor-pointer" title="template" v-tooltip="'Template'"
+                <div class="py-1 px-2 cursor-pointer" title="template" v-tooltip="ctrans('Template')"
                      @click="isModalOpen = true">
                     <FontAwesomeIcon icon="fas fa-th-large" fixed-width aria-hidden="true" />
                 </div>
@@ -418,7 +418,7 @@ const onSectionSetting = () => {
 
                         <div class="mx-auto mt-4">
                             <Button @click="() => isModalOpen = true" :style="'tertiary'"
-                                    label="Select from template" />
+                                    :label="ctrans('Select from template')" />
                         </div>
 
                     </div>

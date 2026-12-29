@@ -22,6 +22,7 @@ on:
       - '**/*.ylm'
   schedule:
     - cron: '15 10 * * 1-5'
+  workflow_dispatch:
 
 jobs:
   analyze:

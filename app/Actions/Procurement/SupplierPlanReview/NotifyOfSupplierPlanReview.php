@@ -9,6 +9,7 @@
 
 namespace App\Actions\Procurement\SupplierPlanReview;
 
+use App\Actions\SupplyChain\SupplierPortalContact\UI\ShowSupplierPortalLogin;
 use App\Actions\SupplyChain\SupplierShareLink\NotifyPurchasingOfSupplierOrderProposal;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
 use App\Actions\SysAdmin\User\NotifyUserOnChosenChannels;
@@ -17,6 +18,8 @@ use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Models\Helpers\Language;
 use App\Models\Procurement\SupplierPlanReview;
 use App\Models\Procurement\SupplierPlanVersion;
+use App\Models\SupplyChain\Supplier;
+use App\Models\SupplyChain\SupplierAgreementAcceptance;
 use App\Models\SupplyChain\SupplierPortalContact;
 use App\Models\SysAdmin\User;
 use App\Notifications\SupplierPlanReviewedNotification;
@@ -147,7 +150,29 @@ class NotifyOfSupplierPlanReview
     {
         $requester = $review->supplier_portal_contact_id ? SupplierPortalContact::authorised()->find($review->supplier_portal_contact_id) : null;
         $contacts  = $requester ? collect([$requester]) : SupplierPortalContact::authorised()->where('supplier_id', $review->supplier_id)->get();
+        $locale    = $this->supplierLocale($review->supplier);
 
+        [$title, $body] = $this->withLocale($locale, fn () => $this->supplierTexts($review, $version));
+
+        foreach ($contacts as $contact) {
+            $link = StoreSupplierShareLink::make()->handle($review->supplier, [
+                'days'                       => self::LINK_DAYS,
+                'supplier_portal_contact_id' => $contact->id,
+            ]);
+
+            Notification::route('mail', $contact->email)->notify(
+                (new SupplierPlanReviewedNotification($title, $body, $link['url'].'?tab=order_plan', $review->group->name))->locale($locale)
+            );
+        }
+
+        return $contacts->count();
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function supplierTexts(SupplierPlanReview $review, SupplierPlanVersion $version): array
+    {
         $organisation = $review->orgSupplier->organisation->name;
         $title        = $version->decision === SupplierPlanReviewStateEnum::DEFERRED
             ? __(':organisation deferred its review of your plan for next orders', ['organisation' => $organisation])
@@ -158,20 +183,19 @@ class NotifyOfSupplierPlanReview
                 : __('The buyer of :organisation checked what we may order from you and answered each product on your Plan for next orders page.', ['organisation' => $organisation]),
             $version->supplier_message,
             $version->next_review_on ? __('Next review: :date.', ['date' => $version->next_review_on->toDateString()]) : null,
-        ])->filter()->map(fn (string $part) => preg_match('/[.!?]$/u', $part = trim($part)) ? $part : $part.'.')->implode(' ');
+        ])->filter()->map(fn (string $part) => preg_match('/[.!?。！？।]$/u', $part = trim($part)) ? $part : $part.'.')->implode(' ');
 
-        foreach ($contacts as $contact) {
-            $link = StoreSupplierShareLink::make()->handle($review->supplier, [
-                'days'                       => self::LINK_DAYS,
-                'supplier_portal_contact_id' => $contact->id,
-            ]);
+        return [$title, $body];
+    }
 
-            Notification::route('mail', $contact->email)->notify(
-                new SupplierPlanReviewedNotification($title, $body, $link['url'].'?tab=order_plan', $review->group->name)
-            );
-        }
-
-        return $contacts->count();
+    /**
+     * The language the supplier last read the portal in when it accepted our agreement, else the usual one in its country.
+     */
+    private function supplierLocale(Supplier $supplier): string
+    {
+        return SupplierAgreementAcceptance::where('supplier_id', $supplier->id)->whereNotNull('locale')->latest('accepted_at')->latest('id')->value('locale')
+            ?? ShowSupplierPortalLogin::LANGUAGE_BY_COUNTRY[$supplier->address?->country_code]
+            ?? 'en';
     }
 
     private function userLocale(User $user): string

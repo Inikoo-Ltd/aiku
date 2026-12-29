@@ -161,7 +161,7 @@ struct VerbaChatView: View {
                 .padding(.bottom, 2)
                 .accessibilityAddTraits(.updatesFrequently)
         }
-        if let note = store.directSlackNote(of: chatID) {
+        if store.directClosedUntilJoined(chat) == nil, let note = store.directSlackNote(of: chatID) {
             Label(note, systemImage: "number")
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
@@ -187,6 +187,8 @@ struct VerbaChatView: View {
             .font(.system(size: 14))
             .foregroundStyle(VerbaColor.muted)
             .frame(maxWidth: .infinity, minHeight: 44)
+        } else if let join = store.directClosedUntilJoined(chat) {
+            VerbaDirectJoinNotice(join: join)
         } else {
             VerbaComposer(
                 placeholder: L10n.format("Message %@", composerName(chat)),
@@ -211,6 +213,7 @@ struct VerbaChatView: View {
                 },
                 onSendVoice: voiceAction,
                 slackPeople: store.mentionables(in: chatID, parentID: parentID),
+                slackChannels: store.channelMentionables(in: chatID, parentID: parentID),
                 chosenMentions: $work.mentions,
                 textLimit: store.textLimit(in: chatID, parentID: parentID),
                 fileLimit: store.fileCountLimit(in: chatID, parentID: parentID)
@@ -226,6 +229,7 @@ struct VerbaChatView: View {
 
     private func restoreWork() {
         guard work.isEmpty else { return }
+        store.takeSlackDirectDraft(into: chatID)
         let kept = store.unsentWork(in: .chat(chatID))
         restoredText = kept.text
         work = kept
@@ -742,7 +746,19 @@ struct VerbaChatView: View {
                 onEdit: store.canEdit(message, in: chatID) ? { openEdit(message) } : nil,
                 onDelete: store.canDelete(message, in: chatID) ? { deleteMessage(message) } : nil,
                 onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) },
-                onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil
+                onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil,
+                onCopyImage: VerbaPickerItems.pictureToCopy(in: message).map { picture in
+                    {
+                        sheet = nil
+                        Task {
+                            if await VerbaImageCopy.copy(picture) {
+                                toasts.show(L10n.text("Image copied"))
+                            } else {
+                                toasts.show(L10n.text("Could not copy the image"), tone: .danger)
+                            }
+                        }
+                    }
+                }
             )
         case .deskOptions:
             if let chat, chat.isSlack {
@@ -809,13 +825,13 @@ struct VerbaChatView: View {
         case .receipts(let message):
             VerbaReceiptsSheet(message: message)
         case .reactions(let message):
-            VerbaEmojiPickerSheet { emoji in
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
                 store.toggleReaction(emoji, on: message.id, in: chatID)
                 sheet = nil
             }
         case .emoji:
-            VerbaEmojiPickerSheet { emoji in
-                work.text += emoji
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
+                work.text = VerbaCustomEmoji.joined(emoji, after: work.text)
                 sheet = nil
             }
         case .gif:
@@ -873,9 +889,9 @@ struct VerbaChatView: View {
 
     private func mentionCandidates(_ chat: VerbaChat?) -> [VerbaPerson] {
         let memberIDs = chat?.memberIDs ?? []
-        let ids = memberIDs.isEmpty ? store.people.map(\.id) : memberIDs + [VerbaStore.aikuID]
         var seen = Set<Int>()
-        return ids.compactMap { id in
+        guard !memberIDs.isEmpty else { return store.people.filter { seen.insert($0.id).inserted } }
+        return (memberIDs + [VerbaStore.aikuID]).compactMap { id in
             guard seen.insert(id).inserted else { return nil }
             return store.person(id)
         }

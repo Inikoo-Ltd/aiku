@@ -20,11 +20,14 @@ class GetDispatchHubB2BWidget
     use AsObject;
     use WithDeliveryNotesChannel;
 
-    public function handle(Warehouse $warehouse): array
+    /**
+     * @param  array<string, int>|null  $partnerStateCounts
+     */
+    public function handle(Warehouse $warehouse, ?array $partnerStateCounts = null): array
     {
-        $organisation       = $warehouse->organisation;
-        $partnerStateCounts = $this->partnerDeliveryNotesStateCounts($organisation);
-        $count              = fn (string $state) => $this->channelDeliveryNotesCount($organisation, ShopTypeEnum::B2B->value, $state, $partnerStateCounts);
+        $organisation         = $warehouse->organisation;
+        $partnerStateCounts ??= $this->partnerDeliveryNotesStateCounts($organisation);
+        $count                = fn (string $state) => $this->channelDeliveryNotesCount($organisation, ShopTypeEnum::B2B->value, $state, $partnerStateCounts);
 
         return [
             'slug'             => 'wholesale',

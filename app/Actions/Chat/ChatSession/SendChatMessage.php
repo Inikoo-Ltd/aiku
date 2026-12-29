@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\ChatSession;
 
 use App\Actions\Chat\Agent\Hydrators\ChatAgentHydrateChats;
+use App\Actions\Chat\WithBlockingTickets;
 use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\Chat\WithTimeSinceTaken;
 use App\Actions\Comms\ChatEmailRecipient\StoreChatEmailRecipient;
@@ -55,6 +56,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class SendChatMessage
 {
     use WithTrustedChatWebUser;
+    use WithBlockingTickets;
     use WithChatAgentAuthorisation;
     use WithTimeSinceTaken;
     use AsAction;
@@ -127,6 +129,10 @@ class SendChatMessage
             'created_at'      => now(),
             'updated_at'      => now(),
         ];
+
+        if (!empty($modelData['signed_by_aura'])) {
+            $chatMessageData['metadata'] = [...($chatMessageData['metadata'] ?? []), 'signed_by' => ChatMessage::AURA];
+        }
 
         $chatMessage = ChatMessage::create($chatMessageData);
 
@@ -599,6 +605,46 @@ class SendChatMessage
         }
 
         return $this->handle($chatSession, array_merge($validated, $sender['data']));
+    }
+
+    /**
+     * A reply the assistant sends for somebody as Aura: tied to no agent and never claiming the chat.
+     * Once answered the chat closes, so a customer who writes back goes to the waiting queue; one
+     * still waiting on a ticket or task stays open.
+     *
+     * @throws \Throwable
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function replyAsAura(ChatSession $chatSession, string $text, User $sentFor): ChatMessage
+    {
+        $validated = validator(['message_text' => $text], Arr::only($this->rules(), ['message_text']))->validate();
+
+        if (!$chatSession->shop instanceof Shop || !$this->userCanActOnChatOnShop($sentFor, $chatSession->shop)) {
+            throw ValidationException::withMessages(['message_text' => __('You do not work chat on this shop.')]);
+        }
+
+        $heldByColleague = $chatSession->assignments()
+            ->where('status', ChatAssignmentStatusEnum::ACTIVE->value)
+            ->whereNotIn('chat_agent_id', ChatAgent::where('user_id', $sentFor->id)->select('id'))
+            ->exists();
+
+        if ($heldByColleague) {
+            throw ValidationException::withMessages(['message_text' => $this->chatHeldByAnotherAgentMessage($chatSession)]);
+        }
+
+        $chatMessage = $this->handle($chatSession, [
+            ...$validated,
+            'message_type'   => ChatMessageTypeEnum::TEXT->value,
+            'sender_type'    => ChatSenderTypeEnum::AGENT->value,
+            'sender_id'      => null,
+            'signed_by_aura' => true,
+        ]);
+
+        if ($this->unresolvedBlockers($chatSession)->isEmpty()) {
+            CloseChatSession::make()->handle($chatSession, null, ChatActorTypeEnum::SYSTEM, ['reason' => 'answered_by_aura']);
+        }
+
+        return $chatMessage;
     }
 
     /**

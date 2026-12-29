@@ -11,7 +11,7 @@ import { capitalize } from "@/Composables/capitalize";
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import ConfirmDialog from 'primevue/confirmdialog';
 import { useConfirm } from "primevue/useconfirm";
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import { ctrans } from '@/Composables/useTrans'
 
 import {
@@ -83,15 +83,15 @@ const screenModeOptions = [
 
 const confirm1 = () => {
   confirm.require({
-    message: 'Are you sure you want to set Live ?',
-    header: 'Confirmation',
+    message: ctrans('Are you sure you want to set it live?'),
+    header: ctrans('Confirmation'),
     rejectProps: {
-      label: 'Cancel',
+      label: ctrans('Cancel'),
       severity: 'secondary',
       outlined: true,
     },
     acceptProps: {
-      label: 'Save',
+      label: ctrans('Save'),
     },
     accept: () => {
       if (props.data.label) {
@@ -151,7 +151,7 @@ const updateSnapshot = () => {
   <PageHeading :data="pageHead">
     <template #other>
       <Button v-if="props.data.label" :label="'set live'" :icon="faAlbumCollection" @click="confirm1"></Button>
-      <Button type="edit" label="Set Label" @click="visible = true"></Button>
+      <Button type="edit" :label="ctrans('Set Label')" @click="visible = true"></Button>
     </template>
   </PageHeading>
   <div class="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -164,7 +164,7 @@ const updateSnapshot = () => {
             <FontAwesomeIcon :icon="['fal', filterBlock ? 'user' : 'user-slash']" fixed-width />
             <InputSwitch v-model="filterBlock" :true-value="true" :false-value="false" />
             <span class="text-sm font-medium text-gray-800">
-              {{ filterBlock ? 'Logged In' : 'Logged Out' }}
+              {{ filterBlock ? ctrans('Logged In') : ctrans('Logged Out') }}
             </span>
           </div>
 
@@ -206,9 +206,9 @@ const updateSnapshot = () => {
 
 
   <Dialog v-model:visible="visible" modal header="Set up label" :style="{ width: '25rem' }">
-    <span class="text-surface-500 dark:text-surface-400 block mb-2">Label : </span>
-    <PureInput v-model="props.data.label" placeholder="Enter label" class="mb-4" />
-    <Button label="Save" full :type="'save'" @click="updateSnapshot" />
+    <span class="text-surface-500 dark:text-surface-400 block mb-2">{{ ctrans("Label") }} : </span>
+    <PureInput v-model="props.data.label" :placeholder="ctrans('Enter label')" class="mb-4" />
+    <Button :label="ctrans('Save')" full :type="'save'" @click="updateSnapshot" />
   </Dialog>
 </template>
 

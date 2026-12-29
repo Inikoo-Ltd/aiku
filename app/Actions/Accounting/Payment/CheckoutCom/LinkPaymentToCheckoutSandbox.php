@@ -90,6 +90,7 @@ class LinkPaymentToCheckoutSandbox
             ->publicKey(config('app.sandbox.checkout_com.public_key'))
             ->secretKey(config('app.sandbox.checkout_com.secret_key'))
             ->environment(Environment::sandbox())
+            ->useLegacyDomain()
             ->build();
 
         $card               = new RequestCardSource();

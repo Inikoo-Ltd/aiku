@@ -89,7 +89,7 @@ const reasonLabel = (reason: Reason) => ({
         <div class="flex items-center justify-between">
             <div class="text-xs font-semibold text-gray-600">{{ ctrans("FIFO value per SKO") }}</div>
             <a v-if="data?.export_route" :href="route(data.export_route.name, { ...data.export_route.parameters, type: 'xlsx' })" download target="_blank" rel="noopener">
-                <Button :icon="faDownload" label="Excel" type="tertiary" size="xs" />
+                <Button :icon="faDownload" :label="ctrans('Excel')" type="tertiary" size="xs" />
             </a>
         </div>
         <div v-if="points.length" class="mt-2 h-64"><Line :data="chartData" :options="chartOptions" /></div>

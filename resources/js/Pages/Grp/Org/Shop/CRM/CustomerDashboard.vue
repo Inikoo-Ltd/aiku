@@ -13,6 +13,7 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import DashboardSettings from "@/Components/DataDisplay/Dashboard/DashboardSettings.vue"
 import { externalChartTooltip, hideChartTooltip } from "@/Composables/useChartExternalTooltip"
 import { faExclamationCircle } from "@fas"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faUsers, faUserCheck, faUserSlash, faUserPlus, faMoneyBillWave, faCalendarAlt, faSyncAlt, faChartLine, faInfoCircle, faEnvelope, faCircleNotch, faExclamationCircle);
 
@@ -228,7 +229,7 @@ const buildBarOptions = (group: SegmentGroup) => ({
 		tooltip: {
 			callbacks: {
 				label: function (context: any) {
-					return `${context.dataset.label}: ${context.parsed.x} customers`
+					return `${context.dataset.label}: ${ctrans(":count customers", { count: context.parsed.x })}`
 				},
 				afterBody: function () {
 					return ctrans('Click to list these customers')
@@ -302,7 +303,7 @@ const formatDate = (date: string | null) => {
 		return ctrans('no data');
 	}
 
-	return new Date(date).toLocaleDateString('en-US', {
+	return new Date(date).toLocaleDateString(dateLocale(), {
 		month: 'short',
 		day: 'numeric',
 		year: 'numeric'

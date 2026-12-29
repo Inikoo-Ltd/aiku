@@ -37,7 +37,7 @@ class GetRetinaFulfilmentHomeData
                     'name'       => 'retina.fulfilment.billing.next_recurring_bill',
                     'parameters' => []
                 ],
-                'label'         => 'Recurring Bills',
+                'label'         => __('Recurring Bills'),
                 'start_date'    => $fulfilmentCustomer->currentRecurringBill->start_date ?? '',
                 'end_date'      => $fulfilmentCustomer->currentRecurringBill->end_date ?? '',
                 'total'         => $fulfilmentCustomer->currentRecurringBill->total_amount ?? '',
@@ -65,6 +65,7 @@ class GetRetinaFulfilmentHomeData
 
 
         $routeActions = array_filter($routeActions);
+        $billingCycle = $fulfilmentCustomer->rentalAgreement?->billing_cycle;
 
         /** @noinspection HttpUrlsUsage */
         return [
@@ -72,6 +73,7 @@ class GetRetinaFulfilmentHomeData
             'rental_agreement'     => [
                 'updated_at'    => $fulfilmentCustomer->rentalAgreement->updated_at ?? null,
                 'stats'         => $fulfilmentCustomer->rentalAgreement ? RentalAgreementResource::make($fulfilmentCustomer->rentalAgreement) : false,
+                'billing_cycle_label' => $billingCycle?->labels()[$billingCycle->value],
                 'agreed_prices' => $fulfilmentCustomer->rentalAgreement?->hasPublishedPrices() ? $this->agreedPrices($fulfilmentCustomer) : [],
                 'createRoute'   => [
                     'name'       => 'grp.org.fulfilments.show.crm.customers.show.rental-agreement.create',

@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * @property mixed $delivery_note_state
  * @property mixed $delivery_note_customer_notes
  * @property mixed $delivery_note_public_notes
- * @property mixed $delivery_note_internal_notes
+ * @property mixed $delivery_note_private_warehouse_note
  * @property mixed $delivery_note_shipping_notes
  * @property mixed $delivery_note_is_premium_dispatch
  * @property mixed $delivery_note_has_extra_packing
@@ -59,6 +59,24 @@ use Illuminate\Support\Facades\DB;
  */
 class WaitingDNItemsTabsItemizedResource extends JsonResource
 {
+    private ?DeliveryNoteItem $preloadedDeliveryNoteItem = null;
+
+    public static function collection($resource)
+    {
+        $collection = parent::collection($resource);
+        $rows       = $collection->collection;
+
+        if ($rows->isNotEmpty()) {
+            $deliveryNoteItems = DeliveryNoteItem::with(['pickings', 'packings'])->whereIn('id', $rows->pluck('id'))->get()->keyBy('id');
+
+            $rows->each(function (self $row) use ($deliveryNoteItems): void {
+                $row->preloadedDeliveryNoteItem = $deliveryNoteItems->get($row->id);
+            });
+        }
+
+        return $collection;
+    }
+
     public function toArray($request): array
     {
         $packedIn = $this->packed_in ?? 1;
@@ -96,7 +114,7 @@ class WaitingDNItemsTabsItemizedResource extends JsonResource
             ->orderBy('picking_priority')
             ->get();
 
-        $pickings = Picking::where('delivery_note_item_id', $this->id)->get();
+        $pickings = $this->preloadedDeliveryNoteItem ? $this->preloadedDeliveryNoteItem->pickings : Picking::where('delivery_note_item_id', $this->id)->get();
 
         $warehouseArea = '';
         if ($this->warehouse_area_picking_position) {
@@ -123,7 +141,7 @@ class WaitingDNItemsTabsItemizedResource extends JsonResource
         $waitingCrmFractionalDS = riseDivisor(divideWithRemainder(findSmallestFactors($this->quantity_waiting_crm ?? 0)), $packedIn);
 
 
-        $deliveryNoteItem = DeliveryNoteItem::find($this->id);
+        $deliveryNoteItem = $this->preloadedDeliveryNoteItem ?? DeliveryNoteItem::find($this->id);
 
         return [
             'id'                         => $this->id,
@@ -141,7 +159,7 @@ class WaitingDNItemsTabsItemizedResource extends JsonResource
 
             'delivery_note_customer_notes' => $this->delivery_note_customer_notes,
             'delivery_note_public_notes'   => $this->delivery_note_public_notes,
-            'delivery_note_internal_notes' => $this->delivery_note_internal_notes,
+            'delivery_note_private_warehouse_note' => $this->delivery_note_private_warehouse_note,
             'delivery_note_shipping_notes' => $this->delivery_note_shipping_notes,
             'notes'                        => $this->notes,
             'is_waiting_production'        => $this->waiting_production_at !== null,

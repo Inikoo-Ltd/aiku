@@ -409,7 +409,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                 <div class="mt-0.5 text-xs text-gray-400">
                     {{ ctrans('of') }} {{ money(overview.baseline.revenue) }} {{ ctrans('total') }} · {{ share(overview.totals.revenue, overview.baseline.revenue) }}
                 </div>
-                <div v-if="overview.totals.pending > 0" class="mt-0.5 text-xs text-[#006300]">
+                <div v-if="overview.totals.pending > 0" class="mt-0.5 text-xs text-[#006300] night:text-green-700">
                     + {{ money(overview.totals.pending) }} {{ ctrans('sold, awaiting invoice') }}
                 </div>
             </div>
@@ -418,17 +418,17 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                 <div class="mt-1 text-lg tabular-nums flex items-baseline gap-1.5">
                     <span>{{ count(overview.totals.registrations) }}</span>
                     <template v-if="overview.totals.unsubscribed > 0">
-                        <span v-tooltip="unsubscribedHelp" class="text-[#d03b3b] cursor-help">
+                        <span v-tooltip="unsubscribedHelp" class="text-[#d03b3b] night:text-red-600 cursor-help">
                             − {{ count(overview.totals.unsubscribed) }}
                         </span>
                         <span class="text-gray-300">=</span>
                         <span v-tooltip="netRegistrationsHelp" class="cursor-help"
-                              :class="overview.totals.registrations - overview.totals.unsubscribed < 0 ? 'text-[#d03b3b]' : 'text-gray-600'">
+                              :class="overview.totals.registrations - overview.totals.unsubscribed < 0 ? 'text-[#d03b3b] night:text-red-600' : 'text-gray-600'">
                             {{ netRegistrations(overview.totals.registrations, overview.totals.unsubscribed) }}
                         </span>
                     </template>
                 </div>
-                <div class="mt-0.5 text-xs" :class="overview.baseline.registrations > 0 && overview.totals.registrations === 0 ? 'text-[#d03b3b]' : 'text-gray-400'">
+                <div class="mt-0.5 text-xs" :class="overview.baseline.registrations > 0 && overview.totals.registrations === 0 ? 'text-[#d03b3b] night:text-red-600' : 'text-gray-400'">
                     {{ ctrans('of') }} {{ count(overview.baseline.registrations) }} {{ ctrans('who signed up') }} · {{ share(overview.totals.registrations, overview.baseline.registrations) }}
                 </div>
             </div>
@@ -448,7 +448,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                     {{ ctrans('ads') }} {{ money(overview.totals.spend_ads) }} ·
                     {{ ctrans('email') }} {{ money(overview.totals.spend_email) }} {{ ctrans('est.') }}
                 </div>
-                <div class="mt-0.5 text-xs" :class="overview.totals.roas === null ? 'text-gray-300' : overview.totals.roas >= 1 ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                <div class="mt-0.5 text-xs" :class="overview.totals.roas === null ? 'text-gray-300' : overview.totals.roas >= 1 ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                     {{ ctrans('ROAS') }} {{ overview.totals.roas !== null ? overview.totals.roas.toFixed(2) + '×' : '—' }}
                 </div>
             </div>
@@ -504,10 +504,10 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                         <td class="text-right px-2 tabular-nums whitespace-nowrap">
                             <span class="inline-grid grid-cols-[3.5rem_6.5rem_2.75rem]">
                                 <span>{{ group.visits > 0 ? locale.number(group.visits) : '' }}</span>
-                                <span class="text-xs font-normal" :class="group.orders > 0 ? 'text-[#006300]' : 'text-gray-500'">
+                                <span class="text-xs font-normal" :class="group.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">
                                     <template v-if="group.visits > 0">{{ count(group.orders, decimalColumns.orders) }} {{ ctrans('bought') }}</template>
                                 </span>
-                                <span class="text-xs font-normal" :class="group.orders > 0 ? 'text-[#006300]' : 'text-gray-500'">
+                                <span class="text-xs font-normal" :class="group.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">
                                     <template v-if="group.visits > 0">{{ conversionRate(group.orders, group.visits) }}</template>
                                 </span>
                             </span>
@@ -531,7 +531,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                             </span>
                         </td>
                         <td class="text-right px-2 tabular-nums whitespace-nowrap"
-                            :class="group.registrations - group.unsubscribed < 0 ? 'text-[#d03b3b]' : ''">
+                            :class="group.registrations - group.unsubscribed < 0 ? 'text-[#d03b3b] night:text-red-600' : ''">
                             <span class="inline-grid grid-cols-[3.5rem_2.75rem]">
                                 <span>{{ netRegistrations(group.registrations, group.unsubscribed, decimalColumns.registrations) }}</span>
                                 <span></span>
@@ -565,10 +565,10 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                                 <span :class="channel.visits > 0 ? '' : 'text-gray-300'">
                                     {{ channel.visits > 0 ? locale.number(channel.visits) : '—' }}
                                 </span>
-                                <span class="text-xs" :class="channel.orders > 0 ? 'text-[#006300]' : ''">
+                                <span class="text-xs" :class="channel.orders > 0 ? 'text-[#006300] night:text-green-700' : ''">
                                     <template v-if="channel.visits > 0">{{ count(channel.orders, decimalColumns.orders) }} {{ ctrans('bought') }}</template>
                                 </span>
-                                <span class="text-xs" :class="channel.orders > 0 ? 'text-[#006300]' : ''">
+                                <span class="text-xs" :class="channel.orders > 0 ? 'text-[#006300] night:text-green-700' : ''">
                                     <template v-if="channel.visits > 0">{{ conversionRate(channel.orders, channel.visits) }}</template>
                                 </span>
                             </span>
@@ -591,7 +591,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                                           class="hover:text-gray-900 hover:underline">{{ count(channel.registrations, decimalColumns.registrations) }}</Link>
                                     <template v-else>{{ count(channel.registrations, decimalColumns.registrations) }}</template>
                                 </span>
-                                <span class="text-[#d03b3b]">
+                                <span class="text-[#d03b3b] night:text-red-600">
                                     <template v-if="channel.unsubscribed > 0">−{{ count(channel.unsubscribed, true) }}</template>
                                 </span>
                             </span>
@@ -603,7 +603,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                             <template v-else>{{ count(channel.orders, decimalColumns.orders) }}</template>
                         </td>
                         <td class="text-right pl-2 tabular-nums"
-                            :class="channel.roas === null ? 'text-gray-300' : channel.roas >= 1 ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                            :class="channel.roas === null ? 'text-gray-300' : channel.roas >= 1 ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                             {{ channel.roas !== null ? channel.roas.toFixed(2) + '×' : '—' }}
                         </td>
                     </tr>
@@ -614,7 +614,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                         <td class="py-1.5 pr-2 text-xs" :class="group.channels.length === 1 ? 'pl-5' : 'pl-10'"><template v-if="assistant.host === '__rest__'">{{ ctransChoice(':count other|:count others', assistant.restCount) }}</template><template v-else>{{ assistant.host }}</template></td>
                         <td class="text-right px-2 tabular-nums whitespace-nowrap text-xs">
                             <span class="inline-grid grid-cols-[3.5rem_6.5rem_2.75rem]">
-                                <span :class="assistant.visits > 0 ? '' : 'text-gray-300'">{{ assistant.visits > 0 ? locale.number(assistant.visits) : '—' }}</span>                                <span :class="assistant.visitors > 0 ? 'text-[#006300]' : 'text-gray-500'">{{ count(assistant.visitors, true) }} {{ ctrans('touched') }}</span>                                <span></span>
+                                <span :class="assistant.visits > 0 ? '' : 'text-gray-300'">{{ assistant.visits > 0 ? locale.number(assistant.visits) : '—' }}</span>                                <span :class="assistant.visitors > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">{{ count(assistant.visitors, true) }} {{ ctrans('touched') }}</span>                                <span></span>
                             </span>
                         </td>
                         <td class="text-right px-2 tabular-nums text-gray-300">—</td>
@@ -632,10 +632,10 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                         <td class="text-right px-2 tabular-nums whitespace-nowrap">
                             <span class="inline-grid grid-cols-[3.5rem_6.5rem_2.75rem]">
                                 <span>{{ locale.number(channelTotals.visits) }}</span>
-                                <span class="text-xs font-normal" :class="channelTotals.orders > 0 ? 'text-[#006300]' : 'text-gray-500'">
+                                <span class="text-xs font-normal" :class="channelTotals.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">
                                     {{ count(channelTotals.orders, decimalColumns.orders) }} {{ ctrans('bought') }}
                                 </span>
-                                <span class="text-xs font-normal" :class="channelTotals.orders > 0 ? 'text-[#006300]' : 'text-gray-500'">
+                                <span class="text-xs font-normal" :class="channelTotals.orders > 0 ? 'text-[#006300] night:text-green-700' : 'text-gray-500'">
                                     {{ conversionRate(channelTotals.orders, channelTotals.visits) }}
                                 </span>
                             </span>
@@ -659,7 +659,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                             </span>
                         </td>
                         <td class="text-right px-2 tabular-nums whitespace-nowrap"
-                            :class="channelTotals.registrations - channelTotals.unsubscribed < 0 ? 'text-[#d03b3b]' : ''">
+                            :class="channelTotals.registrations - channelTotals.unsubscribed < 0 ? 'text-[#d03b3b] night:text-red-600' : ''">
                             <span class="inline-grid grid-cols-[3.5rem_2.75rem]">
                                 <span>{{ netRegistrations(channelTotals.registrations, channelTotals.unsubscribed, decimalColumns.registrations) }}</span>
                                 <span></span>
@@ -841,7 +841,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                         <td class="text-right px-2 tabular-nums whitespace-nowrap">
                             <span class="inline-grid grid-cols-[4.75rem_5.25rem_5.5rem_2.75rem]">
                                 <span>{{ money(child.revenue) }}</span>
-                                <span class="text-[#006300]">
+                                <span class="text-[#006300] night:text-green-700">
                                     <template v-if="child.pending > 0">+ {{ money(child.pending) }}</template>
                                 </span>
                                 <span class="text-gray-400">{{ money(child.revenue_total) }}</span>
@@ -851,7 +851,7 @@ const socialMediaHref = computed(() => route().current()?.startsWith('grp.market
                         <!-- Against the total, so a zero says marketing reached nobody rather than
                              that nothing happened. -->
                         <td class="text-right px-2 tabular-nums whitespace-nowrap"
-                            :class="child.registrations_total > 0 && child.registrations === 0 ? 'text-[#d03b3b]' : ''">
+                            :class="child.registrations_total > 0 && child.registrations === 0 ? 'text-[#d03b3b] night:text-red-600' : ''">
                             <span class="inline-grid grid-cols-[3.25rem_3.5rem_3rem]">
                                 <span>{{ count(child.registrations, decimalColumns.childRegistrations) }}</span>
                                 <span class="text-gray-400">{{ count(child.registrations_total, decimalColumns.childRegistrations) }}</span>

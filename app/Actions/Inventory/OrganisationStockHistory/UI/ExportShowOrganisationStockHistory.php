@@ -33,6 +33,7 @@ class ExportShowOrganisationStockHistory extends OrgAction
     public function asController(Organisation $organisation, Warehouse $warehouse, OrganisationStockHistory $organisationStockHistory, ActionRequest $request): BinaryFileResponse
     {
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($organisationStockHistory->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($organisationStockHistory, [
             'type' => $request->input('type', 'xlsx'),

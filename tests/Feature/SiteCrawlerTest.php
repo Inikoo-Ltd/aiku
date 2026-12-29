@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
-    loadDB();
+    loadDBWithWebsite();
     $this->organisation = createOrganisation();
     [, $this->user, $this->shop] = createShop($this->organisation);
     $this->website      = createWebsite($this->shop);

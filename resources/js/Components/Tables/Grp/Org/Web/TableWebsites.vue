@@ -11,16 +11,19 @@ import { Website } from "@/types/website"
 import Icon from "@/Components/Icon.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faSkull } from "@fal"
-import axios from "axios"
-import Chart from "primevue/chart"
-import { ref } from "vue"
+import Chart from "@/Components/Utils/Chart.vue"
+import { computed } from "vue"
+import { useLocaleStore } from "@/Stores/locale"
 
 library.add(faSkull)
 
 const props = defineProps<{
-	data: object
+	data: { data: Website[] }
 	tab?: string
+	noVisitorsLabel: string
 }>()
+
+const locale = useLocaleStore()
 
 function websiteShopRoute(website: Website) {
 	return route("grp.org.shops.show.web.websites.show", [
@@ -38,75 +41,51 @@ function websiteFulfilmentRoute(website: Website) {
 	])
 }
 
-const chartDataMap = ref(new Map())
-
 const chartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  aspectRatio: 2,
-  plugins: {
-    legend: {
-      display: false,
-    },
-  },
-  scales: {
-    x: {
-      display: false,
-    },
-    y: {
-      display: false,
-    },
-  },
-  elements: {
-    point: {
-      radius: 0,
-    },
-  },
+	responsive: true,
+	maintainAspectRatio: false,
+	plugins: {
+		legend: {
+			display: false,
+		},
+		tooltip: {
+			enabled: false,
+		},
+	},
+	scales: {
+		x: {
+			display: false,
+		},
+		y: {
+			display: false,
+		},
+	},
+	elements: {
+		point: {
+			radius: 0,
+		},
+	},
 }
 
-
-const fetchUniqueVisitorData = async (website:any) => {
-	if (!chartDataMap.value.has(website.rowIndex)) {
-		try {
-			const response = await axios.get(route(website.routeUniqueVisitor.name, website.routeUniqueVisitor.parameters))
-			const byDayData = response.data.data.viewer.zones[0]?.byDay || []
-
-			if (byDayData.length === 0) {
-				chartDataMap.value.set(website.rowIndex, { labels: [], datasets: [], totalUniques: 0 })
-				return
-			}
-
-			const uniqueVisitorData = byDayData.map((entry) => ({
-				date: entry.dimensions.ts,
-				uniques: entry.uniq.uniques
-			}))
-			
-			const totalUniques = uniqueVisitorData.reduce((total, item) => total + item.uniques, 0)
-
-			const labels = uniqueVisitorData.map((item) => item.date)
-			const data = uniqueVisitorData.map((item) => item.uniques)
-
-			chartDataMap.value.set(website.rowIndex, {
-				labels: labels,
-				datasets: [
-					{
-						data: data,
-						borderColor: "#4285F4",
-						backgroundColor: "rgba(237,244,255)",
-						fill: true,
-            borderWidth: 1,
-						tension: 0
-					},
-				],
-				totalUniques: totalUniques, 
-			})
-		} catch (error) {
-			// Log the error and set a fallback entry in chartDataMap
-			console.error(error)
-			chartDataMap.value.set(website.rowIndex, { labels: [], datasets: [], totalUniques: 0 })
-		}
-	}
-}
+const visitorsCharts = computed(
+	() =>
+		new Map(
+			props.data.data.map((website) => [
+				website.slug,
+				{
+					labels: website.unique_visitors?.days ?? [],
+					datasets: [
+						{
+							data: website.unique_visitors?.visitors ?? [],
+							borderColor: "#4285F4",
+							borderWidth: 1.5,
+							tension: 0,
+						},
+					],
+				},
+			])
+		)
+)
 
 </script>
 
@@ -128,21 +107,16 @@ const fetchUniqueVisitorData = async (website:any) => {
 			<Icon :data="website['state_icon']" class="px-1" />
 		</template>
 
-		<template #cell(routeUniqueVisitor)="{ item: website }">
-			<div v-if="website.routeUniqueVisitor" class="flex min-w-7 max-w-11 items-center space-x-2">
-				<div v-if="fetchUniqueVisitorData(website)">
-					<Chart
-						v-if="chartDataMap.get(website.rowIndex)?.datasets?.length > 0"
-						type="line"
-						:data="chartDataMap.get(website.rowIndex)"
-						:options="chartOptions"
-						class="h-[50px]"
-					/>
-				</div>
-				<div>
-					{{ chartDataMap.get(website.rowIndex)?.totalUniques || "" }}
-				</div>
+		<template #cell(unique_visitors)="{ item: website }">
+			<div v-if="website.unique_visitors" class="flex items-center gap-x-2">
+				<Chart
+					type="line"
+					:data="visitorsCharts.get(website.slug)"
+					:options="chartOptions"
+					class="h-8 w-24 shrink-0" />
+				<span class="tabular-nums">{{ locale.number(website.unique_visitors.total) }}</span>
 			</div>
+			<span v-else class="text-xs text-gray-400">{{ noVisitorsLabel }}</span>
 		</template>
 	</Table>
 </template>

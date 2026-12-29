@@ -22,7 +22,11 @@ struct VerbaThreadView: View {
                 VerbaOpsJoinNotice(join: join)
             } else if let parent = store.message(messageID, in: chatID) {
                 replyList(parent)
-                composer
+                if let join = store.directClosedUntilJoined(store.chat(chatID)) {
+                    VerbaDirectJoinNotice(join: join)
+                } else {
+                    composer
+                }
             } else {
                 Spacer()
                 Text("This thread is no longer available.")
@@ -105,7 +109,19 @@ struct VerbaThreadView: View {
                 onDismiss: { sheet = nil },
                 onForward: message.isSlack && !store.canForwardSlack(message, in: chatID) ? nil : { sheet = .forward(message) },
                 onRemind: { date in remind(about: message, at: date) },
-                isThreadReply: true
+                isThreadReply: true,
+                onCopyImage: VerbaPickerItems.pictureToCopy(in: message).map { picture in
+                    {
+                        sheet = nil
+                        Task {
+                            if await VerbaImageCopy.copy(picture) {
+                                toasts.show(L10n.text("Image copied"))
+                            } else {
+                                toasts.show(L10n.text("Could not copy the image"), tone: .danger)
+                            }
+                        }
+                    }
+                }
             )
         case .forward(let message):
             VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
@@ -122,8 +138,8 @@ struct VerbaThreadView: View {
                 }
             }
         case .emoji:
-            VerbaEmojiPickerSheet { emoji in
-                work.text += emoji
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
+                work.text = VerbaCustomEmoji.joined(emoji, after: work.text)
                 sheet = nil
             }
         case .gif:
@@ -301,6 +317,7 @@ struct VerbaThreadView: View {
                 pendingFiles: $work.files,
                 onSendVoice: { voice in send(VerbaOutgoing(voice: voice)) },
                 slackPeople: store.mentionables(in: chatID, parentID: messageID),
+                slackChannels: store.channelMentionables(in: chatID, parentID: messageID),
                 chosenMentions: $work.mentions,
                 textLimit: textLimit,
                 fileLimit: store.fileCountLimit(in: chatID, parentID: messageID)
@@ -319,7 +336,7 @@ struct VerbaThreadView: View {
 
     private var mentionCandidates: [VerbaPerson] {
         let memberIDs = store.chat(chatID)?.memberIDs ?? []
-        return (memberIDs.isEmpty ? store.people.map(\.id) : memberIDs).compactMap(store.person)
+        return memberIDs.isEmpty ? store.people : memberIDs.compactMap(store.person)
     }
 
     private func loadMoreReplies() {

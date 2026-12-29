@@ -9,7 +9,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { addDays, format, parseISO } from "date-fns"
-import { Popover, Listbox, Dialog, Textarea, Button, InputText } from "primevue"
+import { Popover, Listbox, Textarea, Button, InputText } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
@@ -688,6 +689,6 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
     padding: 0;
     font-size: 11px;
     font-weight: 500;
-    color: #9ca3af;
+    color: var(--tone-ink-faint, #9ca3af);
 }
 </style>

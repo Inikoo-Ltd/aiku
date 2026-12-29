@@ -7,7 +7,7 @@ import Image from "@/Common/Components/Image.vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 
 import Rating from "primevue/rating"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 
@@ -178,7 +178,7 @@ const saveReview = async () => {
                         </p>
 
                         <div v-if="item.quantity_ordered !== null" class="mt-1 text-sm font-medium px-1">
-                          Qty order :  {{ item.quantity_ordered }}
+                          {{ ctrans("Quantity ordered") }}:  {{ item.quantity_ordered }}
                         </div>
                     </div>
                 </div>

@@ -8,7 +8,7 @@
 
 namespace App\Actions\Billables\ShippingZone\Hydrators;
 
-use App\Models\Billables\shippingZone;
+use App\Models\Billables\ShippingZone;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Lorisleiva\Actions\Concerns\AsAction;
 

@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import EprFreezeButton from "@/Components/Reports/EprFreezeButton.vue"
 import Select from "primevue/select"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
@@ -22,6 +22,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faDownload, faArrowUp, faArrowDown, faFileCertificate, faPlus, faTrashAlt, faBoxOpen)
 
@@ -160,7 +161,7 @@ const selectPt = { label: { class: "!py-1 !text-xs" } }
 
 const change = computed(() => (props.data?.previous_kg ? Math.round(((props.data.kg - props.data.previous_kg) / props.data.previous_kg) * 1000) / 10 : null))
 const kg = (value: number | null) => (value == null ? "—" : locale.number(Math.round(value)))
-const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 </script>
 
 <template>

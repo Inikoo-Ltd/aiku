@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
 import Icon from "@/Components/Icon.vue"
@@ -116,14 +117,14 @@ async function copyStoredItemValue(item: { name?: string; reference?: string; qu
     try {
         await navigator.clipboard.writeText(copiedValue)
         notify({
-            title: "Copied",
-            text: `Copied item SKO value: ${copiedValue}`,
+            title: ctrans("Copied"),
+            text: ctrans("Copied item SKO value: :value", { value: copiedValue }),
             type: "success",
         })
     } catch {
         notify({
-            title: "Copy failed",
-            text: "Unable to copy item SKO value",
+            title: ctrans("Copy failed"),
+            text: ctrans("Unable to copy item SKO value"),
             type: "error",
         })
     }
@@ -191,7 +192,7 @@ async function copyStoredItemValue(item: { name?: string; reference?: string; qu
                 </Tag>
             </div>
             <div v-else class="text-gray-400 text-xs italic">
-                No items in this pallet
+                {{ ctrans("No items in this pallet") }}
             </div>
         </template>
 

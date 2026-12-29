@@ -30,6 +30,9 @@ trait WithAttributionWindow
     /** Kept identical in the `marketing_attributable_invoices` view. */
     public const ATTRIBUTABLE_DATE = "COALESCE((SELECT COALESCE(o.submitted_at, o.date) FROM orders o WHERE o.id = invoices.order_id), invoices.date)";
 
+    /** The same date as ATTRIBUTABLE_DATE, for a query that left joins `orders as o` on `invoices.order_id`. Change the two together. */
+    public const ATTRIBUTABLE_DATE_WITH_ORDER_JOINED = 'COALESCE(o.submitted_at, o.date, invoices.date)';
+
     /**
      * Revenue is judged by when the customer *ordered*, not when the paperwork was raised. Invoicing
      * lags orders by a day or two, and a touch landing inside that lag was collecting orders that had

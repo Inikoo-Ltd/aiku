@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from '@inertiajs/vue3'
 import Skeleton from 'primevue/skeleton'
 
@@ -31,7 +32,7 @@ defineProps<{
 
 <template>
     <div class="col-span-3 border-r p-4 bg-gray-50">
-        <p class="text-xs text-gray-400 mb-1">Query</p>
+        <p class="text-xs text-gray-400 mb-1">{{ ctrans("Query") }}</p>
         <p class="font-semibold text-sm mb-4">{{ query }}</p>
         <div v-if="isLoading" class="space-y-2">
             <Skeleton height="2.5rem" borderRadius="0.75rem" />
@@ -39,11 +40,11 @@ defineProps<{
         </div>
         <div v-else class="space-y-2">
             <div class="p-3 rounded-xl bg-white text-sm flex items-center justify-between cursor-pointer transition hover:bg-slate-100 hover:shadow-sm active:scale-[0.98]">
-                <span class="font-medium text-slate-700">Users</span>
+                <span class="font-medium text-slate-700">{{ ctrans("Users") }}</span>
                 <span class="text-xs text-gray-400">{{ results?.users?.length ?? 0 }}</span>
             </div>
             <div class="p-3 rounded-xl bg-white text-sm flex items-center justify-between cursor-pointer transition hover:bg-slate-100 hover:shadow-sm active:scale-[0.98]">
-                <span class="font-medium text-slate-700">Guests</span>
+                <span class="font-medium text-slate-700">{{ ctrans("Guests") }}</span>
                 <span class="text-xs text-gray-400">{{ results?.guests?.length ?? 0 }}</span>
             </div>
         </div>
@@ -74,14 +75,14 @@ defineProps<{
                             class="text-[10px] px-2 py-0.5 rounded-full"
                             :class="user.status ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-500'"
                         >
-                            {{ user.status ? 'Active' : 'Inactive' }}
+                            {{ user.status ? ctrans('Active') : ctrans('Inactive') }}
                         </span>
                     </div>
                     <p class="text-xs text-gray-500 mt-1">{{ user.email }}</p>
                     <p class="text-xs text-gray-400 mt-2">@{{ user.username }}</p>
                 </Link>
             </div>
-            <div v-else class="flex h-full items-center justify-center text-gray-400 text-sm">No users</div>
+            <div v-else class="flex h-full items-center justify-center text-gray-400 text-sm">{{ ctrans("No users") }}</div>
         </div>
     </div>
 
@@ -103,10 +104,10 @@ defineProps<{
                 >
                     <p class="text-sm font-semibold text-slate-900">{{ guest.contact_name }}</p>
                     <p class="text-xs text-gray-500 mt-1">{{ guest.email }}</p>
-                    <p class="text-xs text-gray-400 mt-2">Code: {{ guest.code }}</p>
+                    <p class="text-xs text-gray-400 mt-2">{{ ctrans("Code") }}: {{ guest.code }}</p>
                 </Link>
             </div>
-            <div v-else class="flex h-full items-center justify-center text-gray-400 text-sm">No guests</div>
+            <div v-else class="flex h-full items-center justify-center text-gray-400 text-sm">{{ ctrans("No guests") }}</div>
         </div>
     </div>
 </template>

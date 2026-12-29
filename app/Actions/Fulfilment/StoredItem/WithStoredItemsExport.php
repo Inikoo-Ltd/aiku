@@ -38,7 +38,7 @@ trait WithStoredItemsExport
             'orientation'            => 'L'
         ];
         $filename = "{$title}-SKOS-{$currTime}";
-        $pdf      = PDF::loadView('pickings.templates.pdf.stored-item', [
+        $pdf      = PDF::loadView('pickings.templates.pdf.stored-items', [
             'shop'          => $parent->fulfilment->shop,
             'customer'      => $customer,
             'stored_items'  => $storedItems,

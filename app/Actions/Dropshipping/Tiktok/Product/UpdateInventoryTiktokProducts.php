@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\Tiktok\Product;
 
+use App\Actions\Dropshipping\WithStockUpdateFailures;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\Catalogue\Product;
@@ -24,12 +25,16 @@ class UpdateInventoryTiktokProducts
 {
     use AsAction;
     use WithAttributes;
+    use WithStockUpdateFailures;
+
+    public const string NO_SHOP_MESSAGE = 'TikTok no longer lists a shop for this authorisation. Reconnect the channel to TikTok.';
 
     public string $commandSignature = 'dropshipping:tiktok:product:inventory:update {customerSalesChannel?}';
 
     public function handle(?CustomerSalesChannel $customerSalesChannel = null, bool $force = false): void
     {
         $platform = Platform::where('type', PlatformTypeEnum::TIKTOK)->first();
+        $sweepOfEveryChannel = $customerSalesChannel === null;
 
         if ($customerSalesChannel === null) {
             $customerSalesChannels = CustomerSalesChannel::where('platform_id', $platform->id)
@@ -44,8 +49,6 @@ class UpdateInventoryTiktokProducts
 
         /** @var CustomerSalesChannel $customerSalesChannel */
         foreach ($customerSalesChannels as $customerSalesChannel) {
-            $platformStatus = false;
-
             if ($customerSalesChannel->ban_stock_update_util && $customerSalesChannel->ban_stock_update_util->gt(now())) {
                 continue;
             }
@@ -73,24 +76,23 @@ class UpdateInventoryTiktokProducts
                 continue;
             }
 
-            $tiktokShop = Arr::get($tiktokUser->getAuthorizedShop(), 'data.shops');
+            $authorizedShops = $tiktokUser->getAuthorizedShop();
 
-            if (Arr::get($tiktokShop, '0')) {
-                $platformStatus = true;
-            }
+            if (!Arr::get($authorizedShops, 'data.shops.0')) {
+                $failure = Arr::get($authorizedShops, 'error') === true ? Arr::get($authorizedShops, 'data') : null;
 
-            if (!$platformStatus) {
-                $customerSalesChannel->update([
-                    'ban_stock_update_util' => now()->addSeconds(10)
-                ]);
+                $this->connectionFailed($customerSalesChannel, PlatformTypeEnum::TIKTOK, is_string($failure) ? $failure : self::NO_SHOP_MESSAGE);
 
                 continue;
             }
+
+            $this->connectionWorks($customerSalesChannel, PlatformTypeEnum::TIKTOK);
 
             $portfolios = Portfolio::where('customer_sales_channel_id', $customerSalesChannel->id)
                 ->whereNotNull('platform_product_id')
                 ->where('item_type', 'Product')
                 ->where('platform_status', true)
+                ->with('item')
                 ->get();
 
             foreach ($portfolios as $portfolio) {
@@ -99,6 +101,8 @@ class UpdateInventoryTiktokProducts
                 }
             }
         }
+
+        $this->markChannelsThatLostTheirConnection($sweepOfEveryChannel);
     }
 
     public function checkIfApplicable(Portfolio $portfolio, CustomerSalesChannel $customerSalesChannel, bool $force = false): bool
@@ -117,8 +121,7 @@ class UpdateInventoryTiktokProducts
         $lastFailAt = $portfolio->stock_last_fail_updated_at;
 
         if ($lastFailAt && (!$lastSuccessAt || $lastFailAt->gt($lastSuccessAt))) {
-            return $lastFailAt->lt(now()->subDay())
-                || ($product->available_quantity_updated_at && $product->available_quantity_updated_at->gt($lastFailAt));
+            return !$this->isWaitingAfterFailedPush($portfolio, $product, fn () => UpdateTiktokInventory::quantityToSend($product, $customerSalesChannel));
         }
 
         if (!$lastSuccessAt || $portfolio->last_stock_value === null) {

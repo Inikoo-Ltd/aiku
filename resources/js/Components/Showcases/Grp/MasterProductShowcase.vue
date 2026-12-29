@@ -771,7 +771,7 @@ const isModalProductForSale = ref(false)
 				<FontAwesomeIcon
 					icon="fal fa-edit"
 					class="hover:cursor-pointer hover:opacity-80"
-					style="color: var(--theme-color-0);"
+					style="color: var(--theme-color-0-ink, var(--theme-color-0));"
 					v-tooltip="ctrans('Click to edit For Sale status')"
 					v-on:click="editRoute()" fixed-width
 				/>
@@ -785,10 +785,10 @@ const isModalProductForSale = ref(false)
         </div>
 		<div class="grid grid-cols-3 mt-3 text-sm font-bold">
 			<div class="text-left">
-				Shop
+				{{ ctrans("Shop") }}
 			</div>
 			<div class="text-left">
-				Code
+				{{ ctrans("Code") }}
 			</div>
 			<div class="text-right">
 			</div>

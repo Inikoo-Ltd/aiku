@@ -33,8 +33,8 @@ const handleToggleLeftBar = () => {
 const isStaging = layout.app.environment === 'staging'
 
 const logoutData = {
-    label: 'Logout',
-    tooltip: 'Logout the app',
+    label: ctrans("Logout"),
+    tooltip: ctrans("Log out"),
     icon: 'fal fa-sign-out-alt',
 }
 
@@ -67,7 +67,7 @@ const onLogoutAuth = () => {
             <!-- Toggle: collapse-expand LeftSideBar -->
             <div @click="handleToggleLeftBar"
                 class="hidden absolute z-10 right-0 top-2/4 -translate-y-full translate-x-1/4 w-5 aspect-square border border-gray-300 rounded-full md:flex md:justify-center md:items-center cursor-pointer"
-                :title="layout.leftSidebar.show ? 'Collapse the bar' : 'Expand the bar'" :style="{
+                :title="layout.leftSidebar.show ? ctrans('Collapse the bar') : ctrans('Expand the bar')" :style="{
                     'background-color': layout.app.theme[2],
                     'color': layout.app.theme[3]
                 }">
@@ -98,7 +98,7 @@ const onLogoutAuth = () => {
                             ]">
 
                             <Button
-                                :label="layout.leftSidebar.show ? 'Logout' : ''"
+                                :label="layout.leftSidebar.show ? ctrans('Logout') : ''"
                                 icon="fal fa-sign-out-alt"
                                 type="negative"
                                 key="1"
@@ -112,7 +112,7 @@ const onLogoutAuth = () => {
                     <transition enter-active-class="transition duration-200 ease-out" enter-from-class="opacity-0 scale-95" enter-to-class="opacity-100 scale-100" leave-active-class="transition duration-150 ease-in" leave-from-class="opacity-100 scale-100" leave-to-class="opacity-0 scale-95" >
                         <PopoverPanel class="absolute -top-3 left-1/2 -translate-y-full bg-white rounded-md px-4 py-3 border border-gray-200 shadow">
                             <div class="min-w-32 flex flex-col justify-center gap-y-2">
-                                <div class="whitespace-nowrap text-gray-500 text-xs">Are you sure want to logout?</div>
+                                <div class="whitespace-nowrap text-gray-500 text-xs">{{ ctrans("Are you sure you want to log out?") }}</div>
                                 <div class="mx-auto">
                                     <Button @click="onLogoutAuth()" :loading="isLoadingLogout" :label="ctrans('Yes, logout')" type="red" :full="true" />
                                 </div>

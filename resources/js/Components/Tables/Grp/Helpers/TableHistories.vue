@@ -125,7 +125,7 @@ const formatValue = (value: any, key?: string) => {
   }
 
   if (typeof value === 'boolean') {
-    return value ? 'Active' : 'Inactive';
+    return value ? ctrans('Active') : ctrans('Inactive');
   }
 
   if (Array.isArray(value)) {

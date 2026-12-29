@@ -42,7 +42,7 @@ Ha a befejezés előtt bezárja az ablakot, megkérdezi: <b>Elveti a csomagot?</
 1. Jelentkezzen be, és böngésszen weboldalunkon.
 2. A termékkártyán nyomja meg a kerek csomag gombot (<b>Csomag létrehozása</b>). A termék oldalán nyomja meg a <b>Hozzáadás a csomaghoz</b> gombot. Oldalt megnyílik egy <b>Állítsa össze saját csomagját.</b> panel.
 3. Válassza ki az <b>Értékesítési csatorna</b> csatornát, amelyhez a csomag készül.
-4. Böngésszen tovább, és adjon hozzá további termékeket. A mennyiségeket módosíthatja, a terméket pedig a kuka gombbal távolíthatja el.
+4. Böngésszen tovább, és adjon hozzá további termékeket. A mennyiségeket módosíthatja, a terméket pedig a kuka gombbal távolíthatja el. Telefonon a panel kitölti a képernyőt: a <b>Továbbiak hozzáadása</b> gombbal visszatér a termékekhez, a kerek csomag gombbal pedig újra megnyitja a panelt.
 5. Adja meg a <b>Csomag címe</b> mezőben a címet, nyomja meg a <b>Következő</b> gombot, majd a fentiek szerint adja hozzá a leírást és a képeket.
 
 A csomag gomb csak a készleten lévő termékeknél jelenik meg. Amíg egy csomag meg van nyitva, a weboldal nem engedi elhagyni az oldalt, amíg be nem fejezi vagy el nem veti.

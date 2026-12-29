@@ -76,6 +76,7 @@ class GetLoggedUser
             'settings' => [
                 'app_theme' => Arr::get($user->settings, 'app_theme'),
                 'hide_logo' => Arr::get($user->settings, 'hide_logo', false),
+                'appearance' => $user->appearance(),
                 'focus_until' => Arr::get($user->settings, 'focus_until'),
                 'quiet_hours' => Arr::get($user->settings, 'quiet_hours'),
                 'staff_status' => Arr::get($user->settings, 'staff_status'),

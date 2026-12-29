@@ -150,9 +150,9 @@ class TicketAttachmentTool extends Tool
         $sheets = [];
         foreach ($spreadsheet->getWorksheetIterator() as $worksheet) {
             try {
-                $rows = $worksheet->toArray('', true, true, true);
+                $rows = $worksheet->toArray('', true, true, true, lessFloatPrecision: true);
             } catch (Throwable) {
-                $rows = $worksheet->toArray('', false, true, true);
+                $rows = $worksheet->toArray('', false, true, true, lessFloatPrecision: true);
             }
 
             $lines = ['## Sheet: '.$worksheet->getTitle()];

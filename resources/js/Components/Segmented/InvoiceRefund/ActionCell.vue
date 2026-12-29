@@ -7,7 +7,7 @@ import { faSave } from "@fad";
 import { faSave as falSave} from "@fal";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue";
-import { set } from "lodash"
+import { set } from "lodash-es"
 
 library.add(faSave, falSave, faArrowAltCircleLeft);
 

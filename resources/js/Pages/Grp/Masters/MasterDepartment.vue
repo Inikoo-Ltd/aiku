@@ -190,7 +190,7 @@ async function deleteItem() {
                         icon="fal fa-trash-alt"
                         type="negative"
                         @click="changeModel"
-                        :tooltip="props.delete_condition?.can_delete ? 'Delete' : 'Cannot delete this Master Department due to existing children'"
+                        :tooltip="props.delete_condition?.can_delete ? ctrans('Delete') : ctrans('Cannot delete this Master Department due to existing children')"
                     />
                 </template>
             </ModalConfirmationDelete>

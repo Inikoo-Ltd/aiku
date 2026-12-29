@@ -86,10 +86,10 @@ const debounceUpdateQuantity = debounce(
                 <div>
                     <div>{{ item.asset_name }}</div>
                     <div v-if="typeof item.available_quantity !== 'undefined' && item.available_quantity < 1">
-                        <Tag label="Out of stock" no-hover-color :theme="7" size="xxs" />
+                        <Tag :label="ctrans('Out of stock')" no-hover-color :theme="7" size="xxs" />
                     </div>
                     <div v-else class="text-gray-500 italic text-xs">
-                        Stock: {{ locale.number(item.available_quantity || 0) }} available
+                        {{ ctrans("Stock: :count available", { count: locale.number(item.available_quantity || 0) }) }}
                     </div>
 
                 </div>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Ngoại tuyến</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="other">Ngoại tuyến · %d đang chờ</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="other">Đang đồng bộ %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="other">%d cần bạn xử lý</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="other">%d thao tác cần bạn xử lý</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Mở Aiku để xem việc cần làm.</string>
+    <string name="offline_sync_channel_name">Đồng bộ ngoại tuyến</string>
+    <string name="offline_sync_channel_description">Hiển thị khi công việc đã lưu trên điện thoại đang được gửi đến Aiku.</string>
+    <string name="offline_sync_sending">Đang gửi công việc đã lưu trên điện thoại</string>
+    <string name="offline_sign_out_title">Công việc đang chờ đồng bộ</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="other">%d thao tác của bạn đang chờ, sẽ được gửi khi bạn đăng nhập lại trên điện thoại này.</item>
+    </plurals>
+</resources>

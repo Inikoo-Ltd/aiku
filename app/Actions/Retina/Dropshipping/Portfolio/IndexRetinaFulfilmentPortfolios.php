@@ -152,6 +152,7 @@ class IndexRetinaFulfilmentPortfolios extends RetinaAction
             [
                 'breadcrumbs' => $this->getBreadcrumbs(request()->route()->originalParameters()),
                 'title'       => $title,
+                'export_options' => IndexRetinaPortfolios::exportOptions(),
                 'pageHead'    => [
                     'title'      => $title,
                     'icon'       => 'fal fa-cube',
@@ -214,7 +215,7 @@ class IndexRetinaFulfilmentPortfolios extends RetinaAction
                 ->withGlobalSearch()
                 ->withModelOperations($modelOperations)
                 ->withEmptyState([
-                    'title' => "No products found",
+                    'title' => __('No products found'),
                     'count' => 0
                 ]);
 

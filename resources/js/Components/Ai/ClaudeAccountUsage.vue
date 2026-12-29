@@ -30,6 +30,7 @@ export const usageClass = (usage: ClaudeUsage | null) =>
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 defineProps<{
     usage: Record<string, ClaudeUsage>
@@ -44,7 +45,7 @@ const forecast = (usage: ClaudeUsage) =>
         : usage.runs_out_early_seconds !== null ? ctrans("Runs out :span before reset", { span: span(usage.runs_out_early_seconds) })
         : ctrans("Lasts the week")
 
-const timeFormat = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })
+const timeFormat = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit" })
 </script>
 
 <template>

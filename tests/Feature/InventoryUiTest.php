@@ -858,6 +858,18 @@ test('phone sync issues of the warehouse are listed read only for its stock supe
         ->and($gauge['total'])->toBe(2)
         ->and($gauge['route']['name'])->toBe('grp.org.warehouses.show.inventory.phone_sync_issues.index');
 
+    $oldest = $issue(\App\Models\SysAdmin\MobileOfflineOperation::STATE_REFUSED, ['operation' => 'pick', 'synced_at' => now()->subDays(2)]);
+    $middle = $issue(\App\Models\SysAdmin\MobileOfflineOperation::STATE_BLOCKED, ['operation' => 'move_stock', 'synced_at' => now()->subDay()]);
+    $sorted = fn (?string $sort) => collect(get($route.($sort ? '?phone_sync_issues_sort='.$sort : ''))->assertOk()->inertiaProps()['issues']['data'])->pluck('id')->intersect([$open->id, $middle->id, $oldest->id])->values()->all();
+
+    expect($sorted(null))->toBe([$open->id, $middle->id, $oldest->id])
+        ->and($sorted('-since'))->toBe([$open->id, $middle->id, $oldest->id])
+        ->and($sorted('since'))->toBe([$oldest->id, $middle->id, $open->id])
+        ->and($sorted('action'))->toBe([$open->id, $middle->id, $oldest->id])
+        ->and($sorted('-action'))->toBe([$oldest->id, $middle->id, $open->id])
+        ->and($sorted('state'))->toBe([$middle->id, $open->id, $oldest->id])
+        ->and($sorted('-state'))->toBe([$oldest->id, $open->id, $middle->id]);
+
     $clerk = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action(
         $this->group,
         array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []])
@@ -888,11 +900,195 @@ test('stock families export has the families of the organisation in inventory an
 
     $csv = get(route('grp.org.warehouses.show.inventory.org_stock_families.export', [$this->organisation->slug, createWarehouse()->slug, 'type' => 'csv']))->assertOk()->getFile()->getContent();
 
-    expect($csv)->toContain('"'.$stockFamily->slug.'"')
-        ->not->toContain('"'.$otherStockFamily->slug.'"');
+    expect($csv)->toContain('"#","Code","Status","Name","Created At"')
+        ->toContain('"'.$stockFamily->code.'"')
+        ->not->toContain('"'.$stockFamily->slug.'"')
+        ->not->toContain('"'.$otherStockFamily->code.'"');
 
     $groupCsv = get(route('grp.goods.stock-families.export', ['type' => 'csv']))->assertOk()->getFile()->getContent();
 
-    expect($groupCsv)->toContain('"'.$stockFamily->slug.'"')
-        ->toContain('"'.$otherStockFamily->slug.'"');
+    expect($groupCsv)->toContain('"'.$stockFamily->code.'"')
+        ->toContain('"'.$otherStockFamily->code.'"');
+});
+
+test('inventory pages and exports only open records of the organisation of the warehouse in the address', function () {
+    $warehouse         = createWarehouse();
+    $otherOrganisation = \App\Models\SysAdmin\Organisation::where('code', 'other')->first()
+        ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+            ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+            'code' => 'other',
+            'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+        ]);
+
+    $statuses = function (\App\Models\SysAdmin\Organisation $recordOrganisation) use ($warehouse) {
+        $stockFamily = \App\Actions\Goods\StockFamily\StoreStockFamily::make()->action($this->group, \App\Models\Goods\StockFamily::factory()->definition());
+        $stock       = StoreStock::make()->action($stockFamily, [...Stock::factory()->definition(), 'state' => StockStateEnum::ACTIVE]);
+
+        $orgStockFamily = \App\Actions\Inventory\OrgStockFamily\StoreOrgStockFamily::make()->action($recordOrganisation, $stockFamily, []);
+        $orgStock       = StoreOrgStock::make()->action($recordOrganisation, $stock);
+        $orgStock->update(['org_stock_family_id' => $orgStockFamily->id]);
+
+        $batchCode = \App\Actions\Dispatching\BatchCode\StoreBatchCode::make()->inOrganisation($recordOrganisation, [
+            'code'         => 'SCOPE'.$recordOrganisation->id,
+            'org_stock_id' => $orgStock->id,
+        ]);
+        $history = \App\Models\Inventory\OrganisationStockHistory::firstOrCreate(
+            ['organisation_id' => $recordOrganisation->id, 'date' => now()->format('Y-m-d')],
+            [
+                'group_id'                       => $this->group->id,
+                'number_org_stocks'              => 0,
+                'number_out_of_stock_org_stocks' => 0,
+                'number_location_org_stocks'     => 0,
+            ]
+        );
+
+        $inStock  = ['orgStock' => $orgStock->slug];
+        $inFamily = ['orgStockFamily' => $orgStockFamily->slug, 'orgStock' => $orgStock->slug];
+
+        return collect([
+            'org_stock_histories.show'                                         => ['organisationStockHistory' => $history->id],
+            'org_stock_histories.show.export'                                  => ['organisationStockHistory' => $history->id],
+            'batch_codes.show'                                                 => ['batchCode' => $batchCode->id],
+            'batch_codes.edit'                                                 => ['batchCode' => $batchCode->id],
+            'batch_codes.delivery_notes.export'                                => ['batchCode' => $batchCode->id],
+            'org_stocks.all_org_stocks.show'                                   => $inStock,
+            'org_stocks.all_org_stocks.edit'                                   => $inStock,
+            'org_stocks.current_org_stocks.composition'                        => $inStock,
+            'org_stocks.all_org_stocks.show.stock_history'                     => $inStock,
+            'org_stocks.all_org_stocks.show.stock_history.export'              => $inStock,
+            'org_stocks.all_org_stocks.show.procurement'                       => $inStock,
+            'org_stocks.all_org_stocks.show.labels'                            => $inStock,
+            'org_stocks.all_org_stocks.show.products'                          => $inStock,
+            'org_stocks.all_org_stocks.show.delivery_notes'                    => $inStock,
+            'org_stocks.all_org_stocks.show.batch_codes'                       => $inStock,
+            'org_stocks.all_org_stocks.show.batch_codes.create'                => $inStock,
+            'org_stock_families.show'                                          => ['orgStockFamily' => $orgStockFamily->slug],
+            'org_stock_families.invoices'                                      => ['orgStockFamily' => $orgStockFamily->slug],
+            'org_stock_families.show.org_stocks.index'                         => ['orgStockFamily' => $orgStockFamily->slug],
+            'org_stock_families.show.org_stocks.export'                        => ['orgStockFamily' => $orgStockFamily->slug],
+            'org_stock_families.show.org_stocks.show'                          => $inFamily,
+            'org_stock_families.show.org_stocks.edit'                          => $inFamily,
+            'org_stock_families.show.org_stocks.show.stock_history'            => $inFamily,
+            'org_stock_families.show.org_stocks.show.stock_history.export'     => $inFamily,
+            'org_stock_families.show.org_stocks.show.procurement'              => $inFamily,
+            'org_stock_families.show.org_stocks.show.labels'                   => $inFamily,
+            'org_stock_families.show.org_stocks.show.products'                 => $inFamily,
+            'org_stock_families.show.org_stocks.show.delivery_notes'           => $inFamily,
+            'org_stock_families.show.org_stocks.show.batch_codes'              => $inFamily,
+            'org_stock_families.show.org_stocks.show.batch_codes.create'       => $inFamily,
+        ])->map(fn (array $record, string $name) => get(route('grp.org.warehouses.show.inventory.'.$name, [
+            'organisation' => $this->organisation->slug,
+            'warehouse'    => $warehouse->slug,
+            ...$record,
+            ...(str_ends_with($name, 'export') ? ['type' => 'csv'] : []),
+        ]))->getStatusCode());
+    };
+
+    expect($statuses($this->organisation)->reject(fn (int $status) => $status === 200)->all())->toBe([])
+        ->and($statuses($otherOrganisation)->reject(fn (int $status) => $status === 404)->all())->toBe([]);
+});
+
+test('a SKO is only changed through a warehouse of its own organisation', function () {
+    $warehouse         = createWarehouse();
+    $otherOrganisation = \App\Models\SysAdmin\Organisation::where('code', 'other')->first()
+        ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+            ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+            'code' => 'other',
+            'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+        ]);
+
+    $save = function (\App\Models\SysAdmin\Organisation $recordOrganisation) use ($warehouse) {
+        $stock     = StoreStock::make()->action($this->group, [...Stock::factory()->definition(), 'state' => StockStateEnum::ACTIVE]);
+        $tradeUnit = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, \App\Models\Goods\TradeUnit::factory()->definition());
+        $orgStock  = StoreOrgStock::make()->action($recordOrganisation, $stock);
+        $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 1]]);
+        $orgStock->update(['is_single_trade_unit' => true, 'minimum_stock' => null, 'barcode' => null]);
+
+        $skoBarcode  = 'SCOPE-'.$orgStock->id;
+        $unitBarcode = '50'.substr((string) hrtime(true), -11);
+
+        $statuses = collect([
+            'update'              => ['minimum_stock' => 7],
+            'ephemeral_note'      => ['note' => 'Fragile this week', 'expires_in_days' => 7],
+            'assign_sko_barcode'  => ['barcode' => $skoBarcode],
+            'update_unit_barcode' => ['unit_barcode' => $unitBarcode],
+        ])->map(fn (array $data, string $name) => patch(route('grp.org.warehouses.show.inventory.org_stocks.'.$name, [
+            $this->organisation->slug,
+            $warehouse->slug,
+            $orgStock->slug,
+        ]), $data)->assertSessionHasNoErrors()->getStatusCode())->unique()->values()->all();
+
+        $orgStock->refresh();
+
+        return [
+            'statuses' => $statuses,
+            'saved'    => [
+                (float) $orgStock->minimum_stock === 7.0,
+                $orgStock->ephemeral_note === 'Fragile this week',
+                $orgStock->barcode === $skoBarcode,
+                $tradeUnit->refresh()->barcode === $unitBarcode,
+            ],
+        ];
+    };
+
+    expect($save($this->organisation)['saved'])->toBe([true, true, true, true])
+        ->and($save($otherOrganisation))->toBe(['statuses' => [404], 'saved' => [false, false, false, false]]);
+});
+
+test('the batch codes and the edit page of a SKO opened from its family stay on the family path', function () {
+    $warehouse   = createWarehouse();
+    $stockFamily = \App\Actions\Goods\StockFamily\StoreStockFamily::make()->action($this->group, \App\Models\Goods\StockFamily::factory()->definition());
+    $stock       = StoreStock::make()->action($stockFamily, [...Stock::factory()->definition(), 'state' => StockStateEnum::ACTIVE]);
+
+    $orgStockFamily = \App\Actions\Inventory\OrgStockFamily\StoreOrgStockFamily::make()->action($this->organisation, $stockFamily, []);
+    $orgStock       = StoreOrgStock::make()->action($this->organisation, $stock);
+    $orgStock->update(['org_stock_family_id' => $orgStockFamily->id]);
+
+    $batchCode = \App\Actions\Dispatching\BatchCode\StoreBatchCode::make()->action($warehouse, [
+        'code'         => 'FAMILYPATH'.$orgStock->id,
+        'org_stock_id' => $orgStock->id,
+    ]);
+
+    $skoRoute   = 'grp.org.warehouses.show.inventory.org_stock_families.show.org_stocks.show';
+    $parameters = [
+        'organisation'   => $this->organisation->slug,
+        'warehouse'      => $warehouse->slug,
+        'orgStockFamily' => $orgStockFamily->slug,
+        'orgStock'       => $orgStock->slug,
+    ];
+    $crumbLabels = fn (array $breadcrumbs) => collect($breadcrumbs)->pluck('modelWithIndex.model.label')->filter()->values()->all();
+    $skoCrumb    = fn (array $breadcrumbs) => collect($breadcrumbs)->firstWhere('modelWithIndex.model.label', $orgStock->code)['modelWithIndex']['model']['route'];
+
+    $index = get(route($skoRoute.'.batch_codes', $parameters))->assertOk()->viewData('page')['props'];
+    expect(collect($index['data']['data'])->pluck('id')->all())->toBe([$batchCode->id])
+        ->and($crumbLabels($index['breadcrumbs']))->toBe([$orgStockFamily->code, $orgStock->code])
+        ->and($skoCrumb($index['breadcrumbs']))->toBe(['name' => $skoRoute, 'parameters' => $parameters])
+        ->and($index['pageHead']['actions'][0]['route'])->toBe(['name' => $skoRoute.'.batch_codes.create', 'parameters' => $parameters]);
+
+    $create = get(route($skoRoute.'.batch_codes.create', $parameters))->assertOk()->viewData('page')['props'];
+    expect($crumbLabels($create['breadcrumbs']))->toBe([$orgStockFamily->code, $orgStock->code])
+        ->and($skoCrumb($create['breadcrumbs']))->toBe(['name' => $skoRoute, 'parameters' => $parameters])
+        ->and($create['pageHead']['actions'][0]['route'])->toBe(['name' => $skoRoute.'.batch_codes', 'parameters' => $parameters])
+        ->and($create['formData']['route']['body']['org_stock_id'])->toBe($orgStock->id);
+
+    \Pest\Laravel\post(route($create['formData']['route']['name'], $create['formData']['route']['parameters']), [
+        'code' => 'FAMILYPATHNEW'.$orgStock->id,
+        ...$create['formData']['route']['body'],
+    ])->assertRedirect(route($skoRoute.'.batch_codes', $parameters));
+
+    $editRoute  = preg_replace('/\.show$/', '.edit', $skoRoute);
+    $sko        = get(route($skoRoute, $parameters))->assertOk()->viewData('page')['props'];
+    $editButton = collect($sko['pageHead']['actions'])->firstWhere('label', 'Edit SKO');
+    expect($editButton['route'])->toBe(['name' => $editRoute, 'parameters' => $parameters]);
+
+    $edit        = get(route($editButton['route']['name'], $editButton['route']['parameters']))->assertOk()->viewData('page')['props'];
+    $exitRoute   = $edit['pageHead']['actions'][0]['route'];
+    $updateRoute = $edit['formData']['args']['updateRoute'];
+    expect($crumbLabels($edit['breadcrumbs']))->toBe([$orgStockFamily->code, $orgStock->code])
+        ->and($skoCrumb($edit['breadcrumbs']))->toBe(['name' => $skoRoute, 'parameters' => $parameters])
+        ->and(route($exitRoute['name'], $exitRoute['parameters']))->toBe(route($skoRoute, $parameters))
+        ->and($updateRoute['parameters'])->not->toHaveKey('orgStockFamily');
+
+    patch(route($updateRoute['name'], $updateRoute['parameters']), ['minimum_stock' => 7])->assertSessionHasNoErrors();
+    expect((float) $orgStock->refresh()->minimum_stock)->toBe(7.0);
 });

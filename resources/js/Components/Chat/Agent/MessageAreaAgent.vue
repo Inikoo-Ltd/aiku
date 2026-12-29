@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { ref, reactive, watch, onMounted, onUnmounted, inject, computed, nextTick, defineAsyncComponent, getCurrentInstance } from "vue"
 import { useElementSize, useMediaQuery } from "@vueuse/core"
 import axios from "axios"
@@ -95,6 +96,7 @@ import { followPointer } from "@/Composables/followPointer"
 import { faUserCheck, faBirthdayCake } from "@fal"
 import { faGlobe, faCheck as faCheckLight, faTimes as faTimesLight, faExclamationTriangle as faExclamationTriangleLight, faChevronLeft as faChevronLeftLight } from "@fal"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps<{
     messages: ChatMessage[]
@@ -1689,7 +1691,7 @@ const groupedTimeline = computed(() => {
     const groups: Record<string, TimelineEntry[]> = {}
 
     entries.forEach((entry) => {
-        const label = new Intl.DateTimeFormat("id-ID", {
+        const label = new Intl.DateTimeFormat(dateLocale(), {
             day: "2-digit",
             month: "long",
             year: "numeric",
@@ -2272,13 +2274,13 @@ const handleClickOutside = (e: MouseEvent) => {
         </div>
 
         <!-- Messages -->
-        <div ref="messagesContainer" class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-2 space-y-3 bg-[#F0F4F8]">
+        <div ref="messagesContainer" class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-2 space-y-3 bg-[#F0F4F8] night:bg-gray-50">
             <div class="flex justify-center" v-if="canLoadMore && nextCursor">
                 <button @click="getMessages(true)" :disabled="isLoadingMore" class="flex items-center gap-2 text-xs text-gray-600 px-4 py-1.5
                border rounded-full hover:bg-gray-100 disabled:opacity-50">
                     <FontAwesomeIcon v-if="isLoadingMore" :icon="faSpinner" class="animate-spin text-[10px]" fixed-width />
                     <span>
-                        {{ isLoadingMore ? 'Loading messages…' : 'Load older messages' }}
+                        {{ isLoadingMore ? ctrans('Loading messages…') : ctrans('Load older messages') }}
                     </span>
                 </button>
             </div>
@@ -2470,7 +2472,7 @@ const handleClickOutside = (e: MouseEvent) => {
 
         <!-- Footer: Normal message input -->
         <footer v-else class="px-3 py-2 bg-white" :class="isEmailChat ? 'rounded-r-xl border border-gray-200 shadow-sm' : ''"
-            :style="isEmailChat ? { borderLeft: `3px dashed ${auraShare ? auraColour : layout?.app?.theme?.[4] ?? 'var(--app-accent)'}` } : undefined">
+            :style="isEmailChat ? { borderLeft: `3px dashed ${auraShare ? auraColour : themeInk(layout?.app?.theme?.[4]) ?? 'var(--app-accent)'}` } : undefined">
             <input ref="imageInput" type="file" accept=".webp,.jpg,.jpeg,.png,.avif" multiple class="hidden"
                 @change="handleImageSelect" />
             <input ref="fileInput" type="file" :accept="FILE_EXTENSIONS.map((extension) => `.${extension}`).join(',')" multiple class="hidden" @change="handleDocSelect" />
@@ -2775,8 +2777,8 @@ const handleClickOutside = (e: MouseEvent) => {
 }
 
 .aura-tag-off {
-    background: #e5e7eb;
-    color: #6b7280;
+    background: var(--tone-fill-strong, #e5e7eb);
+    color: var(--tone-ink-soft, #6b7280);
     animation: none;
     filter: grayscale(1);
 }
@@ -2834,7 +2836,7 @@ const handleClickOutside = (e: MouseEvent) => {
 }
 
 .menu-item:hover {
-    background: #f3f4f6;
+    background: var(--tone-fill, #f3f4f6);
 }
 
 

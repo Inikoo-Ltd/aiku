@@ -202,7 +202,7 @@ function wnFcmToken(User $user, string $fcmToken): FcmToken
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -211,7 +211,7 @@ beforeEach(function () {
     $this->customer  = createCustomer($this->shop);
     $this->product   = createProduct($this->shop)[1];
     $this->order     = createOrder($this->customer, $this->product);
-    $this->warehouse = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse = createWarehouse();
 
     config(['services.fcm.credentials' => null, 'services.fcm.project_id' => null]);
     SendPalletReturnNotification::shouldRun()->andReturn();
@@ -690,6 +690,7 @@ test('a work notification is pushed to every device of the recipient, and a toke
                 'type_group'      => '',
             ],
             'android'      => ['priority' => 'high', 'notification' => ['tag' => "delivery_note:$note->id", 'channel_id' => 'work']],
+            'apns'         => ['payload' => ['aps' => ['sound' => 'default']]],
             'token'        => 'alive-fcm-token',
         ]);
 

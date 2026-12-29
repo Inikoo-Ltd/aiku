@@ -9,7 +9,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import axios from "axios"
 import draggable from "vuedraggable"
-import { Dialog, Textarea, Button } from "primevue"
+import { Textarea, Button } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
@@ -25,6 +26,7 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faColumns, faCalendar, faSpinner, faCircle, faCheckCircle, faBan, faBuilding, faLink, faCheck, faLock, faGripLines, faChevronRight } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faColumns, faCalendar, faSpinner, faCircle, faCheckCircle, faBan, faBuilding, faLink, faCheck, faLock, faGripLines, faChevronRight)
 
@@ -280,7 +282,7 @@ const onBoardClick = (event: MouseEvent) => {
 onMounted(() => window.addEventListener("click", onBoardClick, true))
 onBeforeUnmount(() => window.removeEventListener("click", onBoardClick, true))
 
-const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString([], { day: "numeric", month: "short" }) : ""
+const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }) : ""
 
 const ageIn = (column: Column, task: any) => {
     const since = task[columnStamps[column.status]] ?? task.created_at

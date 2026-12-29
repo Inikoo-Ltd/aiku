@@ -16,7 +16,7 @@ import TableSetPriceProduct from "@/Components/TableSetPriceProduct.vue";
 import axios from "axios";
 import SideEditorInputHTML from "./CMS/Fields/SideEditorInputHTML.vue";
 import PureInputDimension from "./Pure/PureInputDimension.vue";
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import EditTradeUnit from "@/Components/EditTradeUnit.vue";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import {
@@ -38,7 +38,7 @@ import {
 import { faChevronUp, faChevronDown, faInfo, faInfoCircle } from "@far";
 import { ulid } from "ulid";
 import { notify } from "@kyvg/vue3-notification";
-import { cloneDeep } from "lodash";
+import { cloneDeep } from "lodash-es";
 import PureInputNumber from "./Pure/PureInputNumber.vue";
 import Image from "@common/Components/Image.vue";
 import { faPencil, faImage } from "@fal";
@@ -489,7 +489,7 @@ const successEditTradeUnit = (data) => {
                                         <span class="font-mono text-gray-500">({{ data.code || '-' }})</span>
                                     </span>
                                     <button type="button" class="text-gray-400 hover:text-gray-600 transition"
-                                        title="Edit" @click="() => openModalTradeUnit(data)">
+                                        :title="ctrans('Edit')" @click="() => openModalTradeUnit(data)">
                                         <FontAwesomeIcon :icon="faPencil" class="w-3.5 h-3.5 text-blue-500" fixed-width />
                                     </button>
                                 </div>
@@ -562,7 +562,7 @@ const successEditTradeUnit = (data) => {
                             <!-- Kalau kosong -->
                             <div v-else class="flex flex-col items-center text-gray-400 text-xs">
                                 <FontAwesomeIcon :icon="faCamera" class="text-lg mb-1" fixed-width />
-                                <span>Upload</span>
+                                <span>{{ ctrans("Upload") }}</span>
                             </div>
 
                             <!-- Tombol remove -->
@@ -789,8 +789,8 @@ const successEditTradeUnit = (data) => {
                 </div>
             </div>
             <div class="flex justify-end gap-3 border-t pt-3">
-                <Button label="Cancel" type="negative" class="!px-5" @click="emits('update:showDialog', false)" />
-                <Button type="create" :label="'Save & Create Another One'" :loading="loading == 'create'"
+                <Button :label="ctrans('Cancel')" type="negative" class="!px-5" @click="emits('update:showDialog', false)" />
+                <Button type="create" :label="ctrans('Save & Create Another One')" :loading="loading == 'create'"
                     :disabled="form.trade_units.length < 1" class="!px-6" @click="submitForm(false)" />
                 <Button type="save" :loading="loading == 'save'" :disabled="form.trade_units.length < 1" class="!px-6"
                     @click="submitForm" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { toRaw } from "vue";
@@ -50,7 +51,7 @@ const onChangeProperty = (index: number, data: object) => {
                         <DisclosureButton
                             class="flex w-full items-center justify-between bg-gray-100 px-4 py-2 text-left text-sm font-medium text-gray-900 hover:bg-gray-200 focus:outline-none focus-visible:ring focus-visible:ring-gray-500/75">
                             <span class="drag-handle cursor-move">☰</span>
-                            <span>Disclosure {{ index + 1 }}</span>
+                            <span>{{ ctrans("Disclosure") }} {{ index + 1 }}</span>
                             <FontAwesomeIcon :icon="faTrash" class="text-red-500 hover:text-red-700"
                                 @click.stop="removeDisclosure(index)" fixed-width />
                         </DisclosureButton>
@@ -63,7 +64,7 @@ const onChangeProperty = (index: number, data: object) => {
             </template>
         </draggable>
         <div class="my-2">
-            <Button type="dashed" label="Add Disclosure" :icon="faPlus" full @click="addDisclosure"></Button>
+            <Button type="dashed" :label="ctrans('Add Disclosure')" :icon="faPlus" full @click="addDisclosure"></Button>
         </div>
     </div>
 </template>

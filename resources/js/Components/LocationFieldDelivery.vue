@@ -74,7 +74,7 @@ const onChangeLocation = (closeModal?: Function) => {
             v-if="props.noButton"
             :urlRoute="route(locationRoute?.name, locationRoute?.parameters)"
             :value="location"
-            :placeholder="'Select location'"
+            :placeholder="ctrans('Select location')"
             :required="true"
             :trackBy="'code'"
             :label="'code'"
@@ -113,7 +113,7 @@ const onChangeLocation = (closeModal?: Function) => {
                         <SelectQuery
                             :urlRoute="route(locationRoute?.name, locationRoute?.parameters)"
                             :value="location"
-                            :placeholder="'Select location'"
+                            :placeholder="ctrans('Select location')"
                             :required="true"
                             :trackBy="'code'"
                             :label="'code'"

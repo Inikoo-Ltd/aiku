@@ -75,7 +75,7 @@ const deleteTrolley = (trolley: any) => {
 		},
 		onSuccess: () => {
 			notify({
-				title: "Success",
+				title: ctrans("Success"),
 				text: ctrans("Trolley has been successfully deleted"),
 				type: "success",
 			})
@@ -83,7 +83,7 @@ const deleteTrolley = (trolley: any) => {
 		onError: (err) => {
 			const errMsg = err.trolley;
 			notify({
-				title: "Failed",
+				title: ctrans("Failed"),
 				text: errMsg ??  ctrans("Failed to delete Trolley"),
 				type: "error",
 			})

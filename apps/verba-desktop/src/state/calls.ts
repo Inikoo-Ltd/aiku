@@ -10,12 +10,14 @@ import { devicePreferences, microphoneOptions, isWindowFocused, showPopup } from
 import { ringtone } from "./ringtone"
 import { namedPerson } from "./mrkdwn"
 import { applyCallBackground, callBackground, CallBackgroundError, chooseCallBackground, type CallBackgroundChoice } from "./callBackground"
+import { callQualitySampler } from "./callQuality"
 import { callWindow, closeCallWindow, closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
 import { emitTo } from "@tauri-apps/api/event"
 import { Channel, invoke } from "@tauri-apps/api/core"
 import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 
 const PING_EVERY_MS = 20000
+const QUALITY_WAIT_MS = 2000
 const RING_SECONDS = 30
 const RING_WINDOW_GRACE_MS = 1500
 const CHAT_TOPIC = "meeting-chat"
@@ -553,10 +555,12 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
     lastSent = { packets: 0, lost: 0 }
     statsTimer = setInterval(() => void readConnectionStats(), STATS_EVERY_MS)
     clearInterval(pingTimer)
-    pingTimer = setInterval(() => {
+    const sampleQuality = callQualitySampler(newRoom)
+    pingTimer = setInterval(async () => {
+        const sample = await Promise.race([sampleQuality().catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), QUALITY_WAIT_MS))])
         const active = calls.active
-        if (active) {
-            void pingCall(active.call.ulid, { connection: active.quality }).then((call) => {
+        if (active && isThisCall()) {
+            void pingCall(active.call.ulid, sample ?? undefined).then((call) => {
                 if (calls.active?.call.ulid === call.ulid) {
                     calls.active.call = call
                     if (call.ended_at) {

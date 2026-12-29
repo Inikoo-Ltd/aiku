@@ -2,27 +2,27 @@ import { ctrans } from "@/Composables/useTrans"
 
 export const irisVariable = [
     {
-        label: ctrans("Name"),
+        get label() { return ctrans("Name") },
         value: "name",
     },
     {
-        label: ctrans("Username"),
+        get label() { return ctrans("Username") },
         value: "username",
     },
     {
-        label: ctrans("Email"),
+        get label() { return ctrans("Email") },
         value: "email",
     },
     {
-        label: ctrans("Favourites count"),
+        get label() { return ctrans("Favourites count") },
         value: "favourites_count",
     },
     {
-        label: ctrans("Cart count"),
+        get label() { return ctrans("Cart count") },
         value: "cart_count",
     },
     {
-        label: ctrans("Cart amount"),
+        get label() { return ctrans("Cart amount") },
         value: "cart_amount",
     },
 ]

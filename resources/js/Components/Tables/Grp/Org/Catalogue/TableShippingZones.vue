@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from "@inertiajs/vue3"
 import type { Links, Meta } from "@/types/Table"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
@@ -68,11 +69,11 @@ const isDragging = ref(false)
 const draggedPosition = ref<number | null>(null)
 
 const columns = ref([
-	{ key: 'position', label: 'Position', sortable: false, hidden: false, sorted: null },
-	{ key: 'code', label: 'Code', sortable: false, hidden: false, sorted: null },
-	{ key: 'name', label: 'Name', sortable: false, hidden: false, sorted: null },
-	{ key: 'territories', label: 'Territories', sortable: false, hidden: false, sorted: null },
-	{ key: 'price', label: 'Price', sortable: false, hidden: false, sorted: null },
+	{ key: 'position', label: ctrans('Position'), sortable: false, hidden: false, sorted: null },
+	{ key: 'code', label: ctrans('Code'), sortable: false, hidden: false, sorted: null },
+	{ key: 'name', label: ctrans('Name'), sortable: false, hidden: false, sorted: null },
+	{ key: 'territories', label: ctrans('Territories'), sortable: false, hidden: false, sorted: null },
+	{ key: 'price', label: ctrans('Price'), sortable: false, hidden: false, sorted: null },
 ])
 
 const routeParams = computed(() => {
@@ -141,8 +142,8 @@ const handleDragChange = async (event: any) => {
 	} catch (error) {
 		console.error("Failed to reorder shipping zones:", error)
 		notify({
-			title: "Failed to Save",
-			text: "Shipping zones reordered failed.",
+			title: ctrans("Failed to save"),
+			text: ctrans("Failed to reorder the shipping zones."),
 			type: "error",
 		})
 	}
@@ -269,7 +270,7 @@ onUnmounted(() => {
 							<div v-else
 								class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-sm font-medium text-gray-600"
 								:class="canEdit ? 'drag-handle transition hover:border-gray-300 hover:bg-gray-100 hover:text-gray-800 cursor-move' : ''"
-								v-tooltip="`Position: ${zone.position}`">
+								v-tooltip="ctrans('Position: :number', { number: zone.position })">
 								<FontAwesomeIcon v-if="canEdit" :icon="faBars" class="text-xs opacity-70" fixed-width />
 
 								<span class="tabular-nums">
@@ -389,7 +390,7 @@ onUnmounted(() => {
 												{{ ctrans('TBC') }}
 											</span>
 											<span v-else-if="priceStep.price === 0">
-												Free
+												{{ ctrans("Free shipping") }}
 											</span>
 											<span v-else-if="typeof priceStep.price == 'number'"> {{
 												locale.currencyFormat(zone.currency_code, priceStep.price) }} </span>

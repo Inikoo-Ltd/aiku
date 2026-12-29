@@ -61,7 +61,7 @@ use function Pest\Laravel\get;
 require_once __DIR__.'/../Support/ChatHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -1831,6 +1831,31 @@ describe('chat spike alert', function () {
         \Illuminate\Support\Facades\Http::assertNothingSent();
     });
 
+    test('a spike alert closes itself only when the chats have dropped and orders are at their usual level', function () {
+        $alert = \App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->user->group_id, 'Many customers are writing in at once', '', \App\Actions\Chat\AlertChatMessageSpikes::alertKey($this->shop->id));
+        $alert->update(['last_seen_at' => now()->subHour()]);
+        $order = fn (\Carbon\Carbon $when) => \App\Actions\Ordering\Order\StoreOrder::make()->action($this->customer, [
+            'reference'        => 'SPIKEOVER'.random_int(100000, 999999),
+            'date'             => $when->toDateString(),
+            'customer_id'      => $this->customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ])->updateQuietly(['submitted_at' => $when]);
+
+        \App\Models\Ordering\Order::where('shop_id', $this->shop->id)->where('submitted_at', '>', now()->subWeeks(5))->update(['submitted_at' => null]);
+        $order(now()->subWeek()->subHour());
+        \App\Actions\Chat\AlertChatMessageSpikes::make()->handle();
+        expect($alert->refresh()->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        $order(now()->subHour());
+        \App\Actions\Chat\AlertChatMessageSpikes::make()->handle(dryRun: true);
+        expect($alert->refresh()->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        \App\Actions\Chat\AlertChatMessageSpikes::make()->handle();
+        expect($alert->refresh()->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBeNull();
+    });
+
     test('a busy half hour that is usual for the shop at that time does not alert', function () {
         foreach (range(1, \App\Actions\Chat\AlertChatMessageSpikes::BASELINE_WEEKS) as $week) {
             foreach (range(1, 20) as $i) {
@@ -2162,6 +2187,40 @@ test('a customer whose question already waits with our team is not offered a per
         ->and($conversation->handOvers()->count())->toBe(1);
 
     outOfHoursTestCleanUp($schedule, [$session]);
+});
+
+test('the customer is told when the team replies once per hand-over, even when the opening day moves on, and again after a new hand-over', function () {
+    fakeActionJobs(ProcessChatMessageSideEffects::class, TranslateChatMessage::class, \App\Actions\Comms\Mailbox\SendChatMessageByGmail::class);
+    config(['services.openrouter.api_key' => 'test', 'services.shopping_assistant.plain_search' => false, 'services.shopping_assistant.light_model' => null, 'services.shopping_assistant.premium_model' => null]);
+    [$website, $customer, $webUser, $shop] = handOverTestStorefront(true, false);
+    $schedule = outOfHoursTestSchedule($shop);
+    $short    = 'I have added this to your question for our team.';
+    $moveTo   = fn (string $moment) => \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse($moment, 'Europe/London'));
+
+    $moveTo('2026-09-23 18:30');
+    $offer        = handOverTestOffer($customer, $website, $webUser);
+    $conversation = $offer->conversation;
+    $ask          = fn (string $message) => \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::run($conversation->fresh(), $message)['reply'];
+    $this->actingAs($webUser, 'retina')->postJson(handOverTestUrl($website), ['conversation' => $conversation->ulid, 'offer_message_id' => $offer->id])->assertOk();
+    $firstSession = $conversation->handOvers()->sole()->chatSession;
+
+    $first = $ask('Hello?');
+    $moveTo('2026-09-24 18:30');
+    $nextDay = $ask('Hello?');
+
+    $firstSession->update(['status' => ChatSessionStatusEnum::CLOSED]);
+    $moveTo('2026-09-24 18:31');
+    $newOffer = handOverTestOffer($customer, $website, $webUser, 'Can I change my address?', $conversation->fresh());
+    $this->actingAs($webUser, 'retina')->postJson(handOverTestUrl($website), ['conversation' => $conversation->ulid, 'offer_message_id' => $newOffer->id])->assertOk();
+    $afterNewHandOver = $ask('Hello?');
+    $secondSession    = $conversation->handOvers()->latest('id')->first()->chatSession;
+
+    expect($first)->toStartWith($short.' Our team is back on Thursday at ')
+        ->and($nextDay)->toBe($short)
+        ->and($secondSession->id)->not->toBe($firstSession->id)
+        ->and($afterNewHandOver)->toStartWith($short.' Our team is back on Friday at ');
+
+    outOfHoursTestCleanUp($schedule, [$firstSession, $secondSession]);
 });
 
 test('the Talk to a person link with a typed question starts the conversation and hands over, and without a question it is refused', function () {
@@ -2587,3 +2646,63 @@ test('telling the customer we are checking keeps Aura drafting, takes the chat a
     $this->postJson(route('grp.api.chats.meta.sessions.checking_message.store', [$whatsapp->ulid]))->assertUnprocessable();
     expect(data_get($whatsapp->fresh()->metadata, \App\Actions\Chat\ChatSession\SendChatCheckingMessage::SENT_KEY))->toBeNull();
 });
+
+test('the all-shops unclaimed and spam totals are those of the full count over the same shops, whatever channel is open', function (string $role, bool $worksShop, bool $seesSpam) {
+    \Illuminate\Support\Facades\Http::fake();
+    [, , $otherShop] = createOwnShop('all-shops-totals-other-shop');
+    rollBackDatabaseAfter($this);
+    $this->freezeTime();
+
+    foreach ([$this->shop, $otherShop] as $shop) {
+        $website = noiseTestEmailSession($shop, 'nobody@example.com', 'Nobody answered', 'Where is my order');
+        $website->update(['channel' => ChatChannelEnum::WEBSITE, 'last_visitor_message_at' => now()->subDays(2)]);
+        noiseTestWhatsappSession($shop, '+4479'.random_int(10000000, 99999999), 'Where is my order')->update(['last_visitor_message_at' => now()->subDays(2)]);
+        noiseTestEmailSession($shop, 'junk@example.com', 'Junk', 'Cheap followers')->update(['is_spam' => true]);
+        noiseTestEmailSession($shop, 'junk-site@example.com', 'Junk', 'Cheap followers')->update(['channel' => ChatChannelEnum::WEBSITE, 'is_spam' => true]);
+        noiseTestWhatsappSession($shop, '+4479'.random_int(10000000, 99999999), 'Cheap followers')->update(['is_spam' => true]);
+    }
+
+    $user = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    setPermissionsTeamId($user->group_id);
+    if ($role === 'agent') {
+        makeChatWorker($user, $this->shop);
+    }
+    if ($role === 'supervisor') {
+        $user->assignRole(RolesEnum::getRoleName(RolesEnum::ORG_ADMIN->value, $this->organisation));
+    }
+    $agent = StoreChatAgent::make()->handle(['user_id' => $user->id]);
+
+    $worked = (fn (int $userId) => $this->shopIdsWorkedBy($userId))->call(GetAgentChatNotifications::make(), $user->id);
+    expect($worked)->toBe($worksShop ? [$this->shop->id] : []);
+
+    $everyShop = [$this->shop->id, $otherShop->id];
+
+    foreach ([null, 'email', 'chat', 'whatsapp', 'website'] as $channel) {
+        $full     = GetAgentChatNotifications::make()->handle($agent->fresh(), $everyShop);
+        $expected = GetAgentChatNotifications::make()->handle($agent->fresh(), [$this->shop->id], $channel)
+            + ['all_shops' => ['unclaimed' => $full['unclaimed'], 'spam' => $full['spam']]];
+
+        $data = actingAs($user)
+            ->getJson('/app/api/chats/users/'.$user->id.'/agent-notifications?'.http_build_query(array_filter(['shop_ids' => [$this->shop->id], 'channel' => $channel, 'all_shop_ids' => $everyShop])))
+            ->assertOk()
+            ->json('data');
+
+        expect($data)->toBe(json_decode(json_encode($expected), true))
+            ->and($data['all_shops']['unclaimed'])->toBeGreaterThanOrEqual(4)
+            ->and($data['all_shops']['spam'] >= 3)->toBe($seesSpam);
+    }
+
+    \Illuminate\Support\Facades\DB::enableQueryLog();
+    GetAgentChatNotifications::make()->handle($agent->fresh(), $everyShop);
+    $fullQueries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+    \Illuminate\Support\Facades\DB::flushQueryLog();
+    GetAgentChatNotifications::make()->unclaimedAndSpam($agent->fresh(), $everyShop);
+    $totalsQueries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+    \Illuminate\Support\Facades\DB::disableQueryLog();
+
+    expect($totalsQueries)->toBeLessThanOrEqual($fullQueries - ($seesSpam ? 2 : 0));
+})->with([
+    'an agent of one shop'                       => ['agent', true, true],
+    'a supervisor who works no shop'             => ['supervisor', false, true],
+    'somebody who neither works nor may look on' => ['nobody', false, false],
+]);

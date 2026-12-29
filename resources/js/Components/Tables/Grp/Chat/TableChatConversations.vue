@@ -22,11 +22,11 @@ defineProps<{
 }>()
 
 const statusConfig: Record<string, { icon: string; color: string; label: string }> = {
-    active:      { icon: 'fal fa-comment-dots',   color: 'text-green-500',  label: 'Active' },
-    waiting:     { icon: 'fal fa-hourglass-half',  color: 'text-yellow-500', label: 'Waiting' },
-    closed:      { icon: 'fal fa-check-circle',    color: 'text-gray-400',   label: 'Closed' },
-    transferred: { icon: 'fal fa-exchange-alt',    color: 'text-purple-500', label: 'Transferred' },
-    resolved:    { icon: 'fal fa-check-circle',    color: 'text-blue-400',   label: 'Resolved' },
+    active:      { icon: 'fal fa-comment-dots',   color: 'text-green-500',  label: ctrans('Active') },
+    waiting:     { icon: 'fal fa-hourglass-half',  color: 'text-yellow-500', label: ctrans('Waiting') },
+    closed:      { icon: 'fal fa-check-circle',    color: 'text-gray-400',   label: ctrans('Closed') },
+    transferred: { icon: 'fal fa-exchange-alt',    color: 'text-purple-500', label: ctrans('Transferred') },
+    resolved:    { icon: 'fal fa-check-circle',    color: 'text-blue-400',   label: ctrans('Resolved') },
 }
 
 function formatDate(dateObj: any): string {
@@ -135,7 +135,7 @@ const sentimentColor: Record<string, string> = {
                         <!-- Key points -->
                         <template v-if="item.ai_summary.key_points?.length">
                             <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                                Key Points
+                                {{ ctrans("Key Points") }}
                             </p>
                             <ul class="space-y-1">
                                 <li

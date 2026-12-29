@@ -8,6 +8,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import java.time.Instant
 import java.util.UUID
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 enum class SyncRunStatus { COMPLETE, RETRY, STOPPED }
 
@@ -18,12 +20,15 @@ class OfflineSyncEngine(
     private val device: OfflineDevice,
     private val api: OfflineSyncApi,
     private val sessions: SessionRepository,
+    private val runContext: CoroutineContext = EmptyCoroutineContext,
     private val clock: () -> Instant = Instant::now,
 ) {
 
     private val mutex = Mutex()
 
-    suspend fun run(maxBatches: Int, isDone: () -> Boolean = { false }): SyncRunOutcome = mutex.withLock {
+    suspend fun run(maxBatches: Int, isDone: () -> Boolean = { false }): SyncRunOutcome = withContext(runContext) { runLocked(maxBatches, isDone) }
+
+    private suspend fun runLocked(maxBatches: Int, isDone: () -> Boolean): SyncRunOutcome = mutex.withLock {
         val session = sessions.session.value ?: return@withLock SyncRunOutcome(SyncRunStatus.STOPPED)
         val userId = session.userId
         queue.purgeSettled()

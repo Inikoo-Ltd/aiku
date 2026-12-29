@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notes",
+  "description": "What the My notes view in the main window may do",
+  "webviews": ["notes"],
+  "permissions": [
+    "core:app:allow-version",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://app.aiku.io/*" },
+        { "url": "https://app.aiku.test/*" }
+      ]
+    }
+  ]
+}

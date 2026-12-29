@@ -31,6 +31,7 @@ import io.aiku.droid.ui.inventory.FakeSessions
 import io.aiku.droid.ui.inventory.PickedLocation
 import io.aiku.droid.ui.inventory.StockEvent
 import io.aiku.droid.ui.sync.FakeOfflineWork
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -235,6 +236,32 @@ class LocationViewModelTest {
 
         assertNull(location.finder.state.value.picked)
         assertEquals("a-03-02", location.finder.state.value.notALocation)
+    }
+
+    @Test
+    fun `a scan that is not a location forgets the location picked before`() {
+        val location = loaded()
+        location.finder.pick(LocationSummary(id = 300, code = "A-09-04"))
+        api.scanResult = GoodsOutResult.Loaded(ScanLookup(code = "u-12", type = ScanMatch.SKO))
+
+        location.finder.scan("u-12")
+
+        assertNull(location.finder.state.value.picked)
+        assertEquals("u-12", location.finder.state.value.notALocation)
+    }
+
+    @Test
+    fun `typing while a scan is looked up does not block the next scan`() {
+        val location = loaded()
+        api.scanGate = CompletableDeferred()
+        location.finder.scan("a-09-04")
+        location.finder.search("A-0")
+
+        api.scanGate = null
+        api.scanResult = GoodsOutResult.Loaded(ScanLookup(code = "a-09-04", type = ScanMatch.LOCATION, location = ScannedLocation(id = 300, code = "A-09-04")))
+        location.finder.scan("a-09-04")
+
+        assertEquals(PickedLocation(id = 300, code = "A-09-04"), location.finder.state.value.picked)
     }
 
     @Test

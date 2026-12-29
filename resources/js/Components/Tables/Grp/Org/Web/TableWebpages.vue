@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from '@inertiajs/vue3';
 import Table from '@/Components/Table/Table.vue';
 import { Webpage } from "@/types/webpage";
@@ -371,7 +372,7 @@ const onCheckedAll = (selectAll: boolean) => {
             <a
                 v-if="webpage.href"
                 class="px-2 cursor-pointer text-gray-400 hover:text-gray-700"
-                v-tooltip="'Open the website in new tab'"
+                v-tooltip="ctrans('Open the website in new tab')"
                 :href="webpage.href ?? '#'"
                 target="_blank"
                 rel="noopener noreferrer"

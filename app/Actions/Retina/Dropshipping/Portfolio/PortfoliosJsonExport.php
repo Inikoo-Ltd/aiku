@@ -90,7 +90,7 @@ class PortfoliosJsonExport
                 'products.available_quantity_updated_at',
                 'products.price_updated_at',
                 'products.images_updated_at',
-                'products.web_images',
+                DB::raw("jsonb_build_object('main', jsonb_build_object('gallery', products.web_images->'main'->'gallery')) as web_images"),
                 'products.marketing_dimensions',
                 'products.marketing_ingredients',
                 'product_categories.name as family_name',

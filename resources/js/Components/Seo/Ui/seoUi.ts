@@ -4,6 +4,7 @@
  */
 
 import type { Navigation } from "@/types/Tabs"
+import { ctrans } from "@/Composables/useTrans"
 
 export type Band = "excellent" | "good" | "fair" | "weak"
 
@@ -18,6 +19,8 @@ export const bandStyles: Record<Band | "none", { text: string, stroke: string, s
 export const bandOf = (band: string | null | undefined) => bandStyles[(band ?? "none") as Band] ?? bandStyles.none
 
 export const bandFor = (score: number | null | undefined): Band | "none" => score === null || score === undefined ? "none" : score >= 90 ? "excellent" : score >= 70 ? "good" : score >= 50 ? "fair" : "weak"
+
+export const bandLabel = (band: string) => ({ excellent: ctrans("Excellent"), good: ctrans("Good"), fair: ctrans("Fair"), weak: ctrans("Weak") } as Record<string, string>)[band] ?? band
 
 export const compact = (value: number | null | undefined, locale?: string) => value === null || value === undefined || Number.isNaN(value)
     ? "-"

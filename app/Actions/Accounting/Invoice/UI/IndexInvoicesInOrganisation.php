@@ -97,7 +97,7 @@ class IndexInvoicesInOrganisation extends OrgAction
             $table->withEmptyState(
                 [
                     'title' => $noResults,
-                    'count' => $stats->number_invoices ?? 0,
+                    'count' => (int) $stats,
                 ]
             );
 

@@ -2,12 +2,12 @@
 
 namespace App\Actions\Traits;
 
+use App\Helpers\RightToLeft;
 use App\Models\Catalogue\Product;
 use App\Models\Ordering\Order;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Arr;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Sentry;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -57,7 +57,7 @@ trait WithProformaInvoicePdf
 
 
             $filename = $order->slug.'-proforma';
-            $pdf      = PDF::loadView('invoices.templates.pdf.proforma-invoice', [
+            $pdf      = RightToLeft::loadPdfView('invoices.templates.pdf.proforma-invoice', [
                 'shop'                 => $order->shop,
                 'order'                => $order,
                 'transactions'         => $transactions,
@@ -78,7 +78,7 @@ trait WithProformaInvoicePdf
                 'price_breakdown'      => Arr::get($options, 'price_breakdown', false),
 
                 'totalNet' => number_format($totalNet, 2, '.', ''),
-            ], [], $config);
+            ], $config);
 
 
             return response($pdf->output(), 200)

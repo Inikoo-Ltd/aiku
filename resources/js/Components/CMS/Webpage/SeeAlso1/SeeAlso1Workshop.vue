@@ -11,7 +11,7 @@ import 'swiper/css'
 import 'swiper/css/navigation'
 import 'swiper/css/pagination'
 import { Navigation, Pagination } from 'swiper/modules'
-import { get } from "lodash"
+import { get } from "lodash-es"
 
 // Font Awesome
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -132,7 +132,7 @@ const isTrendingNow = computed(() => props.modelValue?.settings?.products_data?.
             </div>
 
             <div v-else class="flex-1 flex items-center justify-center text-gray-400">
-              No Product
+              {{ ctrans("No Product") }}
             </div>
           </div>
         </SwiperSlide>

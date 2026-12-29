@@ -46,15 +46,15 @@ struct GoodsOutLineRow: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            (Text("\(line.picked)")
+            (Text(verbatim: line.pickedText)
                 .font(.aiku(16, .bold))
                 .foregroundStyle(quantityColor)
-                + Text(" / \(line.required)")
+                + Text(verbatim: " / \(line.requiredText)")
                 .font(.aiku(13, .medium))
                 .foregroundStyle(AikuColor.text3))
                 .monospacedDigit()
                 .lineLimit(1)
-                .accessibilityLabel("\(line.picked) of \(line.required)")
+                .accessibilityLabel(line.progressText)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

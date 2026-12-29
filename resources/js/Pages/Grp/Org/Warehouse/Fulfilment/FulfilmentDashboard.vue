@@ -193,7 +193,7 @@ const options = {
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
 
-    <div class="p-6">No data to be shown</div>
+    <div class="p-6">{{ ctrans("No data to be shown") }}</div>
 
     <div v-if="flatTreeMaps" class="mt-2">
         <FlatTreeMap class="mx-4" v-for="(treeMap, idx) in flatTreeMaps" :key="idx" :nodes="treeMap" mode="compact" />
@@ -202,7 +202,7 @@ const options = {
     <div v-if="false" class="px-4 py-4 space-y-8">
         <div class="px-10 space-y-1">
             <div class="text-xl text-state-700 font-bold">
-                Fulfilment Stats
+                {{ ctrans("Fulfilment Stats") }}
             </div>
 
             <div class="flex items-center gap-x-16">
@@ -219,7 +219,7 @@ const options = {
             <div class="flex items-center justify-between">
                 <h2 class="text-base font-semibold text-gray-700 leading-none">{{ ctrans('Recently edited banner') }}</h2>
                 <Link :href="'#'" class="text-sm text-gray-500 hover:text-gray-700">
-                    View all<span class="sr-only">, banner</span>
+                    {{ ctrans("View all") }}
                 </Link>
             </div>
             <!-- Looping: Last Edited Banners -->

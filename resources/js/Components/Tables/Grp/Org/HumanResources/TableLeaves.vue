@@ -7,7 +7,7 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Tag from "@/Components/Tag.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
 import AlertMessage from "@/Components/Utils/AlertMessage.vue"
@@ -166,10 +166,10 @@ const displayedUnpaidCount = computed(() => {
 })
 
 const fallbackTypeOptions: Record<string, { label: string; category?: string }> = {
-	annual: { label: "Annual Leave", category: "annual" },
-	personal: { label: "Personal Leave", category: "personal" },
-	medical: { label: "Medical Leave", category: "medical" },
-	special: { label: "Special Leave", category: "special" },
+	annual: { label: ctrans("Annual Leave"), category: "annual" },
+	personal: { label: ctrans("Personal Leave"), category: "personal" },
+	medical: { label: ctrans("Medical Leave"), category: "medical" },
+	special: { label: ctrans("Special Leave"), category: "special" },
 }
 
 const isHalfDayLeave = (leave: any): boolean => {
@@ -739,7 +739,7 @@ const submitEdit = () => {
 						{{ leaveForm.errors.type }}
 					</p>
 					<p v-if="maxDaysPerYear" class="mt-1 text-sm text-gray-500">
-						Maximum allowance: {{ maxDaysPerYear }} days
+						{{ ctrans("Maximum allowance: :count days", { count: maxDaysPerYear }) }}
 					</p>
 				</div>
 
@@ -803,10 +803,7 @@ const submitEdit = () => {
 				</div>
 
 				<p v-if="exceedsLimit" class="text-sm text-red-600">
-					Selected dates ({{
-						calculateBusinessDays(leaveForm.start_date, leaveForm.end_date)
-					}}
-					days) exceed the maximum allowance of {{ maxDaysPerYear }} days
+					{{ ctrans("The selected dates (:selected days) are over the maximum allowance of :maximum days", { selected: calculateBusinessDays(leaveForm.start_date, leaveForm.end_date), maximum: maxDaysPerYear }) }}
 				</p>
 
 				<p v-if="isSingleDateLeave" class="text-xs text-gray-500">

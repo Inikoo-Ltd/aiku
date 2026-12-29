@@ -224,7 +224,7 @@ return [
     |
     */
     'value_binder'       => [
-        'default' => Maatwebsite\Excel\DefaultValueBinder::class,
+        'default' => App\Spreadsheets\ValueBinder::class,
     ],
 
     'cache'        => [

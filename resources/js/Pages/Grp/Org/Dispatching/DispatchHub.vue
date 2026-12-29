@@ -186,9 +186,9 @@ const trolleyRoute = (trolley: { slug: string }) =>
             <SegmentedToggle v-model="stagingPallet" :options="stagingPalletOptions" :ariaLabel="ctrans('Pallet')" />
         </div>
     </div>
-    <div v-if="isStagingTab" class="mx-4 mt-4 overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+    <div v-if="isStagingTab" class="mx-4 mt-4 overflow-x-auto rounded-lg border border-gray-200">
         <table class="w-full text-sm">
-            <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500 dark:bg-gray-800">
+            <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
                 <tr>
                     <th class="px-2 py-2 2xl:px-4">{{ ctrans("For") }}</th>
                     <th class="px-2 py-2 2xl:px-4">{{ ctrans("SKO") }}</th>
@@ -200,7 +200,7 @@ const trolleyRoute = (trolley: { slug: string }) =>
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="task in stagingTasks" :key="stagingKey(task)" class="border-t border-gray-100 dark:border-gray-800">
+                <tr v-for="task in stagingTasks" :key="stagingKey(task)" class="border-t border-gray-100">
                     <td class="px-2 py-2 2xl:px-4 font-medium">{{ task.partner_code }}</td>
                     <td class="px-2 py-2 2xl:px-4">
                         <div class="flex items-center gap-1.5 font-medium">

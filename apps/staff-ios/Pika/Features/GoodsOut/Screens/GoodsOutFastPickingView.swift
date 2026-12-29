@@ -159,7 +159,7 @@ struct GoodsOutFastPickingView: View {
     }
 
     private func pickAction(_ note: GoodsOutDeliveryNote, _ line: GoodsOutLine) -> GoodsOutSwipeAction {
-        GoodsOutSwipeAction(id: "pick-\(line.id)", title: L10n.format("Picked ×%lld", line.remaining), icon: .check, background: AikuColor.success) {
+        GoodsOutSwipeAction(id: "pick-\(line.id)", title: line.pickedSwipeTitle, icon: .check, background: AikuColor.success) {
             pickAll(note, line)
         }
     }
@@ -260,7 +260,7 @@ struct GoodsOutFastPickRow: View {
                     .foregroundStyle(statusColor)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("×\(line.required)")
+            Text(verbatim: "×\(line.requiredText)")
                 .font(.aiku(20, .bold))
                 .foregroundStyle(AikuColor.text)
                 .monospacedDigit()

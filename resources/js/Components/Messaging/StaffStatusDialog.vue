@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from "primevue/toggleswitch"
@@ -15,12 +15,12 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCheck, faTimes, faTrashAlt, faMoon, faSmile, faClock } from "@fal"
+import { faCheck, faTimes, faTrashAlt, faBellSlash, faSmile, faClock } from "@fal"
 import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
 import { isFocusOn, myStatus, quietHours, saveMyPresence } from "@/Composables/useFocusMode"
 import { useUserTimezone } from "@/Components/Messaging/scheduledMessages"
 
-library.add(faCheck, faTimes, faTrashAlt, faMoon, faSmile, faClock)
+library.add(faCheck, faTimes, faTrashAlt, faBellSlash, faSmile, faClock)
 
 const EmojiPicker = defineAsyncComponent(() => import("@/Components/Messaging/EmojiPicker.vue"))
 
@@ -74,7 +74,7 @@ const clockDate = (time: string) => {
 }
 const clockText = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
 
-watch(isStatusDialogOpen, (open) => {
+const fillWhenOpened = (open: boolean) => {
     if (!open) return
     isFocusOn()
     const saved = myStatus.value
@@ -83,14 +83,15 @@ watch(isStatusDialogOpen, (open) => {
     text.value = isLive ? saved.text ?? "" : ""
     until.value = isLive && saved.until ? new Date(saved.until) : null
     clearAfter.value = restoredClearAfter(saved?.clear_after, !!until.value)
-    openedClearAfter = clearAfter.value
+    isDurationPicked.value = false
     isQuiet.value = !!quietHours.value?.from
     quietFrom.value = clockDate(quietHours.value?.from ?? "19:00")
     quietTo.value = clockDate(quietHours.value?.to ?? "08:00")
     isPickingEmoji.value = false
     error.value = null
     openedWith = { status: statusFields(), quiet: quietFields() }
-})
+}
+watch(isStatusDialogOpen, fillWhenOpened)
 
 const restoredClearAfter = (saved: string | null | undefined, hasEnd: boolean): string | number => {
     if (saved && /^\d+$/.test(saved) && clearOptions.value.some((option) => option.value === Number(saved))) return Number(saved)
@@ -99,14 +100,19 @@ const restoredClearAfter = (saved: string | null | undefined, hasEnd: boolean): 
 }
 
 let openedWith = { status: "", quiet: "" }
-let openedClearAfter: string | number = "never"
-const statusFields = () => JSON.stringify([emoji.value, text.value.trim(), clearAfter.value, until.value])
+const isDurationPicked = ref(false)
+const statusFields = () => JSON.stringify([emoji.value, text.value.trim(), clearAfter.value, until.value, isDurationPicked.value])
 const quietFields = () => JSON.stringify(isQuiet.value ? [clockText(quietFrom.value), clockText(quietTo.value)] : null)
 
 const usePreset = (preset: { emoji: string; text: string; clear: string | number }) => {
     emoji.value = preset.emoji
     text.value = preset.text
-    clearAfter.value = preset.clear
+    pickDuration(preset.clear)
+}
+
+const pickDuration = (duration: string | number) => {
+    clearAfter.value = duration
+    isDurationPicked.value = true
 }
 
 const pickEmoji = (picked: string) => {
@@ -116,7 +122,7 @@ const pickEmoji = (picked: string) => {
 
 const untilIso = (): string | null => {
     if (clearAfter.value === "never") return null
-    if (clearAfter.value === openedClearAfter && until.value) return until.value.toISOString()
+    if (!isDurationPicked.value && until.value && until.value.getTime() > Date.now()) return until.value.toISOString()
     if (clearAfter.value === "pick") return until.value?.toISOString() ?? null
     if (clearAfter.value === "today") return new Date(new Date().setHours(23, 59, 59, 0)).toISOString()
     return new Date(Date.now() + Number(clearAfter.value) * 60_000).toISOString()
@@ -141,6 +147,8 @@ const save = async (clear = false) => {
         savingAction.value = null
     }
 }
+
+fillWhenOpened(isStatusDialogOpen.value)
 </script>
 
 <template>
@@ -198,7 +206,7 @@ const save = async (clear = false) => {
                         class="rounded-full border px-2.5 py-1 text-xs transition"
                         :class="clearAfter === option.value ? 'border-[var(--app-accent)] bg-[var(--app-accent)] font-medium text-[var(--app-accent-text)]' : 'border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50'"
                         :aria-checked="clearAfter === option.value"
-                        @click="clearAfter = option.value">
+                        @click="pickDuration(option.value)">
                         {{ option.label }}
                     </button>
                 </div>
@@ -209,7 +217,7 @@ const save = async (clear = false) => {
                 <label class="flex cursor-pointer items-center justify-between gap-3">
                     <span class="flex items-start gap-2.5">
                         <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--app-accent)] shadow-sm ring-1 ring-gray-200">
-                            <FontAwesomeIcon icon="fal fa-moon" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-bell-slash" fixed-width aria-hidden="true" />
                         </span>
                         <span>
                             <span class="block font-medium text-gray-800">{{ ctrans("Quiet hours every day") }}</span>

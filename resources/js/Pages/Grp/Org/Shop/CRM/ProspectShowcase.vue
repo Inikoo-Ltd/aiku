@@ -244,7 +244,7 @@ const contactPreferencesData = computed(() => {
                         <div v-if="data?.prospect?.customer?.data?.contact_name"
                              class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Contact name')" class="flex-none">
-                                <span class="sr-only">Contact name</span>
+                                <span class="sr-only">{{ ctrans("Contact name") }}</span>
                                 <FontAwesomeIcon icon="fal fa-male" class="text-gray-400" fixed-width
                                                  aria-hidden="true" />
                             </dt>
@@ -255,7 +255,7 @@ const contactPreferencesData = computed(() => {
                         <div v-if="data?.prospect?.customer?.data?.company_name"
                              class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Company name')" class="flex-none">
-                                <span class="sr-only">Company name</span>
+                                <span class="sr-only">{{ ctrans("Company name") }}</span>
                                 <FontAwesomeIcon icon="fal fa-building" class="text-gray-400" fixed-width
                                                  aria-hidden="true" />
                             </dt>
@@ -265,7 +265,7 @@ const contactPreferencesData = computed(() => {
                         <!-- Field: Created at -->
                         <div v-if="data?.prospect?.created_at" class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Created at')" class="flex-none">
-                                <span class="sr-only">Created at</span>
+                                <span class="sr-only">{{ ctrans("Created at") }}</span>
                                 <FontAwesomeIcon icon="fal fa-calendar-alt" class="text-gray-400" fixed-width
                                                  aria-hidden="true" />
                             </dt>
@@ -278,7 +278,7 @@ const contactPreferencesData = computed(() => {
                         <div v-if="data?.prospect?.customer?.data?.email"
                              class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Email')" class="flex-none">
-                                <span class="sr-only">Email</span>
+                                <span class="sr-only">{{ ctrans("Email") }}</span>
                                 <FontAwesomeIcon icon="fal fa-envelope" class="text-gray-400" fixed-width
                                                  aria-hidden="true" />
                             </dt>
@@ -292,7 +292,7 @@ const contactPreferencesData = computed(() => {
                         <div v-if="data?.prospect?.customer?.data?.phone"
                              class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Phone')" class="flex-none">
-                                <span class="sr-only">Phone</span>
+                                <span class="sr-only">{{ ctrans("Phone") }}</span>
                                 <FontAwesomeIcon icon="fal fa-phone" class="text-gray-400" fixed-width
                                                  aria-hidden="true" />
                             </dt>
@@ -305,7 +305,7 @@ const contactPreferencesData = computed(() => {
                         <!-- Field: Address -->
                         <div v-if="data?.prospect?.customer?.data?.address"
                              class="relative flex items w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="'Address'" class="flex-none">
+                            <dt v-tooltip="ctrans('Address')" class="flex-none">
                                 <FontAwesomeIcon icon="fal fa-map-marker-alt" class="text-gray-400" fixed-width
                                                  aria-hidden="true" />
                             </dt>
@@ -327,7 +327,7 @@ const contactPreferencesData = computed(() => {
                         <div v-if="data?.prospect?.last_contacted_at"
                              class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Last contacted')" class="flex-none">
-                                <span class="sr-only">Last contacted</span>
+                                <span class="sr-only">{{ ctrans("Last contacted") }}</span>
                                 <FontAwesomeIcon icon="fal fa-clock" class="text-gray-400" fixed-width
                                                  aria-hidden="true" />
                             </dt>
@@ -345,7 +345,7 @@ const contactPreferencesData = computed(() => {
             <div v-if="data?.prospect?.customer?.tax_number && data?.prospect?.customer?.tax_number?.number"
                  class="flex items-start w-full flex-none gap-x-4 px-6 mt-6">
                 <dt v-tooltip="ctrans('Tax Number')" class="flex-none pt-1">
-                    <span class="sr-only">Tax Number</span>
+                    <span class="sr-only">{{ ctrans("Tax Number") }}</span>
                     <FontAwesomeIcon icon="fal fa-receipt" class="text-gray-400" fixed-width aria-hidden="true" />
                 </dt>
                 <dd class="w-full text-gray-500">

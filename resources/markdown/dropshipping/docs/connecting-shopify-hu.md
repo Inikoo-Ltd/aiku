@@ -90,7 +90,7 @@ Ha az oldal a mérkőzések idején kívül sem tölt be, írja meg nekünk a ch
 
 **"Shopify shop ... not found".** Nincs ilyen nevű Shopify-áruház. Ellenőrizze a helyesírást. A név gyakran betűkből és számokból álló kód, nem az áruháza neve.
 
-**"Shopify shop ... already exists, please use other name".** Ez az áruház már csatlakoztatva van egy dropshipping fiókhoz. Ellenőrizze az <b>Értékesítési csatornák</b> listáját. Ha az Ön másik fiókjához van csatlakoztatva, előbb ott törölje.
+**"Ez a Shopify áruház már egy másik fiókhoz van kapcsolva."** Az áruház egy másik dropshipping fiókhoz van csatlakoztatva, ezért itt nem szerepel az <b>Értékesítési csatornák</b> listájában. Ha az a fiók az Öné, jelentkezzen be oda, és ott használja az áruházat. Ha inkább ebben a fiókban használná, először a másik fiókban nyomja meg a <b>Csatorna törlése</b> gombot, majd csatlakoztassa újra az áruházat itt. Ha a másik fiók nem az Öné, lépjen kapcsolatba velünk.
 
 **"Shop name cannot contain spaces".** A myshopify.com név soha nem tartalmaz szóközt. Másolja ki a Shopifyból ahelyett, hogy az áruháza nevét írná be.
 

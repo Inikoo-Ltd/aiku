@@ -467,7 +467,7 @@ const buttonDestination = (button: TemplateButton) => button.url || button.phone
                             <span class="ml-auto text-[11px] opacity-70 truncate max-w-[130px]">{{ businessName }}</span>
                         </div>
 
-                        <div class="px-3.5 py-6 bg-[#ECE5DD]" :style="doodleStyle">
+                        <div class="tone-light px-3.5 py-6 bg-[#ECE5DD]" :style="doodleStyle">
                             <div class="relative max-w-[90%]">
                                 <span class="absolute -left-1.5 top-0 w-3 h-3 bg-white"
                                     style="clip-path: polygon(100% 0, 100% 100%, 0 0)"></span>

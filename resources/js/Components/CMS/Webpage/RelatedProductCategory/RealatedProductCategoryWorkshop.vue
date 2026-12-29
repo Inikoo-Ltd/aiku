@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from "vue"
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faCube, faLink, faChevronCircleLeft, faChevronCircleRight } from '@fortawesome/free-solid-svg-icons'
@@ -169,7 +170,7 @@ watch([allItems, () => props.modelValue?.chip, () => props.modelValue?.container
     <div class="relative w-full">
       <button v-if="showNavigation" ref="prevEl" type="button"
         class="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full  transition  hover:text-gray-950 md:flex"
-        aria-label="Previous category">
+        :aria-label="ctrans('Previous category')">
         <FontAwesomeIcon :icon="faChevronLeft" class="text-xl" fixed-width />
       </button>
 
@@ -199,7 +200,7 @@ watch([allItems, () => props.modelValue?.chip, () => props.modelValue?.container
 
       <button v-if="showNavigation" ref="nextEl" type="button"
         class="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 iitems-center justify-center rounded-full  transition  hover:text-gray-950 md:flex"
-        aria-label="Next category">
+        :aria-label="ctrans('Next category')">
         <FontAwesomeIcon :icon="faChevronRight" class="text-xl" fixed-width />
       </button>
     </div>

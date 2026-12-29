@@ -223,7 +223,7 @@ use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 beforeEach(function () {
     list(
@@ -1135,6 +1135,36 @@ test('UI index websites in organisation', function () {
             ->has('data');
     });
 })->depends('create b2b website');
+
+test('UI index websites shows the visitors of the last 30 whole days, and says so when a website has none', function (Website $website, Website $fulfilmentWebsite) {
+    $this->travelTo(now()->startOfDay()->addHours(12));
+
+    $timeSeries = $website->timeSeries()->firstOrCreate(['frequency' => TimeSeriesFrequencyEnum::DAILY]);
+    $timeSeries->records()->delete();
+    foreach ([31 => 900, 30 => 7, 1 => 5, 0 => 800] as $daysAgo => $visitors) {
+        $timeSeries->records()->create([
+            'frequency' => TimeSeriesFrequencyEnum::DAILY->singleLetter(),
+            'period'    => now()->subDays($daysAgo)->toDateString(),
+            'visitors'  => $visitors,
+        ]);
+    }
+
+    $response = get(route('grp.org.websites.index', [$this->organisation->slug]));
+
+    $response->assertInertia(function (AssertableInertia $page) use ($website, $fulfilmentWebsite) {
+        $page->where('noVisitorsLabel', 'No data');
+
+        $rows = collect($page->toArray()['props']['data']['data'])->keyBy('slug');
+
+        expect($rows[$website->slug]['unique_visitors'])->toBe([
+            'days'     => [now()->subDays(30)->toDateString(), now()->subDay()->toDateString()],
+            'visitors' => [7, 5],
+            'total'    => 12,
+        ])
+            ->and($rows[$fulfilmentWebsite->slug]['unique_visitors'])->toBeNull()
+            ->and($rows[$website->slug])->not->toHaveKey('routeUniqueVisitor');
+    });
+})->depends('create b2b website', 'create fulfilment website');
 
 test('UI show fulfilment website', function (Website $website) {
     $this->withoutExceptionHandling();
@@ -4324,7 +4354,13 @@ describe('live visitor tracking', function () {
     });
 
     it('keeps the pages a customer went through, across their sessions', function () {
-        Redis::del("website:{$this->website->id}:customer:{$this->customer->id}:trail", "website:{$this->website->id}:visitor:session-guest-trail:trail");
+        Redis::del(
+            "website:{$this->website->id}:customer:{$this->customer->id}:trail",
+            "website:{$this->website->id}:visitor:session-guest-trail:trail",
+            "website:{$this->website->id}:visitor:session-guest-trail:data",
+            "website:{$this->website->id}:visitor:session-a:data",
+            "website:{$this->website->id}:visitor:session-b:data",
+        );
 
         $hit = fn (string $session, string $page) => $this->tracker->handle($this->website, $session, [
             'web_user_id' => $this->webUser->id,
@@ -4509,6 +4545,8 @@ describe('checkout abandonment', function () {
 
 describe('deployment crawling', function () {
     test('deployment crawls are delayed and staggered without delaying other crawls', function () {
+        rollBackDatabaseAfter($this);
+
         Website::query()->update(['migrated' => false]);
 
         foreach (range(1, 3) as $index) {
@@ -4552,6 +4590,8 @@ describe('deployment crawling', function () {
     });
 
     test('surge protection only lowers the assigned concurrency', function () {
+        rollBackDatabaseAfter($this);
+
         $website = Website::factory()->create([
             'shop_id'         => $this->shop->id,
             'organisation_id' => $this->organisation->id,
@@ -4616,6 +4656,23 @@ describe('deployment crawling', function () {
 
         expect(strpos($flushBranch, "artisan('cloudflare:purge-host'"))->not->toBeFalse()
             ->and(strpos($flushBranch, "artisan('cloudflare:purge-host'"))->toBeLessThan(strpos($flushBranch, "artisan('crawl --deployment'"));
+    });
+
+    test('deployment removes deleted classes after the old workers are gone and before anything starts from the anchor', function () {
+        preg_match('/\$deploySteps = \[(.*?)\];/s', file_get_contents(base_path('deploy/deploy.php')), $matches);
+        preg_match_all("/'([^']+)'/", $matches[1], $steps);
+
+        $anchorSteps = [
+            'deploy:sync-octane-anchor',
+            'artisan:octane:reload',
+            'deploy:prune-octane-anchor-app',
+            'deploy:restart-owl',
+            'deploy:restart-ssr-by-supervisorctl',
+            'deploy:flush-varnish',
+            'deploy:prune-octane-anchor',
+        ];
+
+        expect(array_values(array_intersect($steps[1], $anchorSteps)))->toBe($anchorSteps);
     });
 });
 
@@ -5883,4 +5940,77 @@ test('bot detection answers a boolean when its cached answer is missing or unusa
         ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($human))->toBeFalse()
         ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($bot))->toBeTrue()
         ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($bot))->toBeTrue();
+});
+
+test('the hits of the last 24 hours are decided by the moment of the view, also when its date is a day behind', function () {
+    $website   = createWebsite($this->shop);
+    $website->webStats()->firstOrCreate();
+    $visitorId = DB::table('website_visitors')->insertGetId([
+        'group_id'        => $this->shop->group_id,
+        'organisation_id' => $this->shop->organisation_id,
+        'shop_id'         => $this->shop->id,
+        'website_id'      => $website->id,
+        'session_id'      => 'sess-'.Str::random(10),
+        'visitor_hash'    => Str::random(16),
+        'device_type'     => 'desktop',
+        'os'              => 'linux',
+        'browser'         => 'firefox',
+        'user_agent'      => 'test-agent',
+        'ip_hash'         => Str::random(16),
+        'first_seen_at'   => now(),
+        'last_seen_at'    => now(),
+        'created_at'      => now(),
+        'updated_at'      => now(),
+    ]);
+
+    $this->travelTo(now()->addYears(5)->setTime(0, 0));
+
+    $viewedAt = fn ($createdAt, ?string $viewDate = null) => DB::table('website_page_views')->insert([
+        'group_id'           => $this->shop->group_id,
+        'organisation_id'    => $this->shop->organisation_id,
+        'shop_id'            => $this->shop->id,
+        'website_id'         => $website->id,
+        'website_visitor_id' => $visitorId,
+        'page_url'           => 'https://test/',
+        'page_path'          => '/',
+        'view_date'          => $viewDate ?? $createdAt->toDateString(),
+        'duration_seconds'   => 1,
+        'created_at'         => $createdAt,
+        'updated_at'         => $createdAt,
+    ]);
+
+    $viewedAt(now());
+    $viewedAt(now()->subHours(3));
+    $viewedAt(now()->subDay());
+    $viewedAt(now()->subDay(), now()->subDays(2)->toDateString());
+    $viewedAt(now()->subDay()->subSecond());
+    $viewedAt(now()->subDays(2));
+    $viewedAt(now()->subDays(30));
+
+    $expected = DB::table('website_page_views')->where('website_id', $website->id)->where('created_at', '>=', now()->subDay())->count();
+
+    WebsiteHydrateNumberHitsLast24Hours::run($website->id);
+
+    expect($expected)->toBe(4)
+        ->and($website->webStats()->first()->number_hits_last_24_hours)->toBe($expected);
+});
+
+test('webpage snapshot state counts leave out the snapshots of other models with the same id', function () {
+    $website = createWebsite($this->shop);
+    $webpage = $website->webpages()->has('snapshots')->firstOrFail();
+
+    $bannerSnapshot = (array) DB::table('snapshots')->where('parent_type', 'Webpage')->where('parent_id', $webpage->id)->first();
+    unset($bannerSnapshot['id']);
+    DB::table('snapshots')->insert(array_merge($bannerSnapshot, ['parent_type' => 'Banner', 'state' => SnapshotStateEnum::HISTORIC->value]));
+
+    \App\Actions\Web\Webpage\Hydrators\WebpageHydrateSnapshots::run($webpage);
+
+    $stats = $webpage->stats()->firstOrFail();
+
+    $snapshotsOfWebpage = fn () => DB::table('snapshots')->where('parent_type', 'Webpage')->where('parent_id', $webpage->id);
+
+    expect($stats->number_snapshots)->toBe($snapshotsOfWebpage()->count())
+        ->and($stats->number_snapshots_state_historic)->toBe($snapshotsOfWebpage()->where('state', SnapshotStateEnum::HISTORIC->value)->count())
+        ->and(DB::table('snapshots')->where('parent_id', $webpage->id)->count())->toBeGreaterThan($stats->number_snapshots)
+        ->and(collect(SnapshotStateEnum::cases())->sum(fn ($state) => $stats->{'number_snapshots_state_'.$state->snake()}))->toBe($stats->number_snapshots);
 });

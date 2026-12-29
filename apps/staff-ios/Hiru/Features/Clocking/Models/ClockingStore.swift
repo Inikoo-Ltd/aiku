@@ -276,6 +276,8 @@ final class ClockingStore {
         loadError = nil
         loadedAt = nil
         savedAt = nil
+        coordinate = nil
+        location = .needed
     }
 
     func setLocation(_ coordinate: ClockingCoordinate?) {

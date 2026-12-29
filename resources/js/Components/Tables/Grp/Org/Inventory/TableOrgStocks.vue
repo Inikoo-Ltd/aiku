@@ -11,7 +11,7 @@ import { notify } from "@kyvg/vue3-notification"
 import Table from "@/Components/Table/Table.vue"
 import { Stock } from "@/types/stock"
 import { computed, inject, ref } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import PureInputNumber from "@/Components/Pure/PureInputNumber.vue"
@@ -503,7 +503,7 @@ const orgStockRouteProductIndex = (orgStock: OrgStock) => {
             <div class="flex gap-3">
                 {{ stock["name"] }} <span v-if="stock?.is_on_demand"
 												class="text-[10px] px-1.5 rounded bg-amber-100 text-amber-700">
-												On Demand
+												{{ ctrans("On Demand") }}
 											</span>
                 <span v-if="stock?.is_missing_artefact"
                     class="text-[10px] px-1.5 rounded bg-amber-100 text-amber-700 whitespace-nowrap"

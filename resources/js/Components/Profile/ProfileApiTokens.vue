@@ -141,7 +141,7 @@ const onCopySnippet = (key: string, text: string) => {
                 <ol class="list-decimal space-y-1.5 px-4 pb-4 pl-9 pt-1 text-sm text-gray-600">
                     <li>{{ ctrans('Open claude.ai and click your initials (bottom left), then') }} <span class="font-medium">{{ ctrans('Settings') }}</span></li>
                     <li>{{ ctrans('Click') }} <span class="font-medium">{{ ctrans('Connectors') }}</span>, {{ ctrans('then') }} <span class="font-medium">{{ ctrans('Add custom connector') }}</span></li>
-                    <li>{{ ctrans('Name: type') }} <span class="font-medium">Aiku</span>. {{ ctrans('URL: paste the address above') }}</li>
+                    <li>{{ ctrans('Name: type') }} <span class="font-medium">{{ ctrans("Aiku") }}</span>. {{ ctrans('URL: paste the address above') }}</li>
                     <li>{{ ctrans('Click Connect — a page from Aiku opens. Sign in with your normal Aiku username and password and click Approve') }}</li>
                     <li>{{ ctrans('Start a new chat and ask something, for example: "How many orders did my shop get this week?"') }}</li>
                     <li class="text-gray-500">{{ ctrans('If Aiku is already listed from an earlier attempt, remove it first and add it again') }}</li>
@@ -157,7 +157,7 @@ const onCopySnippet = (key: string, text: string) => {
                     <ol class="list-decimal space-y-1.5 pl-5">
                         <li>{{ ctrans('Open Perplexity and go to') }} <span class="font-medium">{{ ctrans('Settings') }}</span>, {{ ctrans('then') }} <span class="font-medium">{{ ctrans('Connectors') }}</span></li>
                         <li>{{ ctrans('Click') }} <span class="font-medium">{{ ctrans('+ Custom connector') }}</span> {{ ctrans('and choose') }} <span class="font-medium">{{ ctrans('Remote') }}</span></li>
-                        <li>{{ ctrans('Name: type') }} <span class="font-medium">Aiku</span>. {{ ctrans('Server URL: paste the address above') }}</li>
+                        <li>{{ ctrans('Name: type') }} <span class="font-medium">{{ ctrans("Aiku") }}</span>. {{ ctrans('Server URL: paste the address above') }}</li>
                         <li>{{ ctrans('For authentication choose') }} <span class="font-medium">{{ ctrans('API Key') }}</span> {{ ctrans('and paste your key') }}</li>
                         <li>{{ ctrans('Accept the confirmation messages and you are done') }}</li>
                     </ol>
@@ -173,7 +173,7 @@ const onCopySnippet = (key: string, text: string) => {
                     <ol class="list-decimal space-y-1.5 pl-5">
                         <li>{{ ctrans('Open ChatGPT and click your name (bottom left), then') }} <span class="font-medium">{{ ctrans('Settings') }}</span></li>
                         <li>{{ ctrans('Go to') }} <span class="font-medium">{{ ctrans('Connectors') }}</span>. {{ ctrans('If you do not see a create option, open') }} <span class="font-medium">{{ ctrans('Advanced') }}</span> {{ ctrans('and switch on') }} <span class="font-medium">{{ ctrans('Developer mode') }}</span></li>
-                        <li>{{ ctrans('Click') }} <span class="font-medium">{{ ctrans('Create') }}</span>, {{ ctrans('name it') }} <span class="font-medium">Aiku</span> {{ ctrans('and paste the address above') }}</li>
+                        <li>{{ ctrans('Click') }} <span class="font-medium">{{ ctrans('Create') }}</span>, {{ ctrans('name it') }} <span class="font-medium">{{ ctrans("Aiku") }}</span> {{ ctrans('and paste the address above') }}</li>
                         <li>{{ ctrans('Choose OAuth as authentication if asked, then click through — a page from Aiku will open') }}</li>
                         <li>{{ ctrans('Sign in with your normal Aiku username and password and click Approve') }}</li>
                         <li>{{ ctrans('In a new chat, enable the Aiku connector and ask your question') }}</li>

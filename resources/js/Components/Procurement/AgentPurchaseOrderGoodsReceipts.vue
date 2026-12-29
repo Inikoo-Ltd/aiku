@@ -279,7 +279,7 @@ function itemStatus(item: ReceiptItem) {
 									<div class="text-gray-700">
 										<Link :href="route(item.show_route.name, item.show_route.parameters)" class="secondaryLink whitespace-nowrap">{{ item.reference }}</Link>
 										· {{ ctrans(":units units on :date", { units: formatQuantity(item.quantity), date: item.received_at }) }}
-										<span class="text-gray-400">({{ skos(line, item.quantity) }} SKO)</span>
+										<span class="text-gray-400">({{ skos(line, item.quantity) }} {{ ctrans("SKO") }})</span>
 									</div>
 									<div v-if="item.received_by" class="text-gray-400">{{ ctrans("Received by :name", { name: item.received_by }) }}</div>
 								</td>

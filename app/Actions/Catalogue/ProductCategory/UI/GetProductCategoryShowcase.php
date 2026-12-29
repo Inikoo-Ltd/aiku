@@ -8,6 +8,7 @@
 
 namespace App\Actions\Catalogue\ProductCategory\UI;
 
+use App\Actions\Catalogue\ProductCategory\SaveFamilyPageScore;
 use App\Actions\Discounts\Offer\UI\IndexOffers;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Http\Resources\Catalogue\DepartmentResource;
@@ -84,7 +85,7 @@ class GetProductCategoryShowcase
             $data = [
                 'family'      => FamilyResource::make($productCategory),
                 'bestSellers' => GetFamilyBestSellers::run($productCategory),
-                'page_score'  => GetFamilyPageScore::run($productCategory),
+                'page_score'  => SaveFamilyPageScore::make()->scored($productCategory),
             ];
             if ($routeName == 'grp.org.shops.show.catalogue.families.show') {
                 $data['routeList'] = [

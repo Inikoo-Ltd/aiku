@@ -97,7 +97,7 @@ const bannerLink = computed(() => {
           <Image v-if="option.image_thumbnail" :src="option.image_thumbnail"
             class="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105" />
           <div v-else class="text-xs text-gray-400">
-            No image
+            {{ ctrans("No image") }}
           </div>
         </div>
 

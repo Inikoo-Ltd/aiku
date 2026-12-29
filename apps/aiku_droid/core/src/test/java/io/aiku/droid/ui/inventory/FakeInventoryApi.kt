@@ -71,6 +71,7 @@ class FakeInventoryApi : InventoryApi {
     var reasons: GoodsOutResult<StockMovementReasons> = GoodsOutResult.Loaded(StockMovementReasons())
     val scans = mutableListOf<String>()
     var scanResult: GoodsOutResult<ScanLookup> = GoodsOutResult.Unreachable
+    var scanGate: CompletableDeferred<Unit>? = null
     var dashboard: GoodsOutResult<InventoryDashboard> = GoodsOutResult.Unreachable
     val skoQueries = mutableListOf<SkoQuery>()
     var skoPages: (SkoQuery) -> GoodsOutResult<OrgStockPage> = { GoodsOutResult.Loaded(OrgStockPage(emptyList(), ListMeta())) }
@@ -140,6 +141,7 @@ class FakeInventoryApi : InventoryApi {
 
     override suspend fun scan(token: String, warehouseId: Long, code: String): GoodsOutResult<ScanLookup> {
         scans += code
+        scanGate?.await()
         return scanResult
     }
 

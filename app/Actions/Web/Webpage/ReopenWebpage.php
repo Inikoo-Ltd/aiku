@@ -25,6 +25,8 @@ class ReopenWebpage extends OrgAction
 
     public function handle(Webpage $webpage): Webpage
     {
+        PublishBlankWebpage::run($webpage);
+
         $webpage->update(
             [
                 'redirect_webpage_id' => null,

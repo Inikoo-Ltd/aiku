@@ -58,8 +58,8 @@ const onCreateTag = (option: tag, event: any, prospect: Prospect): Promise<tag |
                 },
                 onError: () => {
                     notify({
-                        title: "Failed to add new Tag",
-                        text: "Failed to update the Prospect",
+                        title: ctrans("Failed to add new tag"),
+                        text: ctrans("Failed to update the Prospect"),
                         type: "error",
                     });
                     reject(false); // Reject the Promise with false
@@ -80,7 +80,7 @@ const onUpdateTag = (idTag : Number, prospect : Prospect) =>{
             onSuccess : ()=> {}, 
             onError : ()=>{
                 notify({
-                    title: "Failed",
+                    title: ctrans("Failed"),
                     text: "failed to update the Prospect",
                     type: "error"
                 })
@@ -148,7 +148,7 @@ function prospectRoute(prospect: Prospect) {
                     :onCreate="(value : tag, event : any)=>onCreateTag(value,event,prospect)"
                     :key="prospect.id"
                     mode="tags"
-                    placeholder="Select the tag"
+                    :placeholder="ctrans('Select the tag')"
                     valueProp="name"
                     trackBy="name"
                     label="name"

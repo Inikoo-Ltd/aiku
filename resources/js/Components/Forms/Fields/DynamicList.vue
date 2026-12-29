@@ -28,7 +28,7 @@ const props = defineProps<{
     }
 }>()
 
-const fields = props.fieldData?.fields ?? [{ key: "value", placeholder: "Value" }]
+const fields = props.fieldData?.fields ?? [{ key: "value", placeholder: ctrans("Value") }]
 
 const hasLabels = fields.some((field) => !!field.label)
 

@@ -70,7 +70,9 @@ class EmployeeImport implements ToCollection, WithHeadingRow, SkipsOnFailure, Wi
 
 
 
-            StoreEmployee::make()->action(
+            $storeEmployee                        = StoreEmployee::make();
+            $storeEmployee->ordinaryPositionsOnly = true;
+            $storeEmployee->action(
                 $this->parent,
                 $modelData
             );

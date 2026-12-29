@@ -72,7 +72,7 @@ function unsnakeCase(str?: string | null) {
 				:fetchRoute="fieldData.fetchRoute"
 				:class="{ 'pr-8': form.errors[fieldName] || form.recentlySuccessful }"
 				:initOptions="props.options"
-				:placeholder="props.fieldData.placeholder ?? 'Select your option'"
+				:placeholder="props.fieldData.placeholder ?? ctrans('Select your option')"
 				:canClear="!props.fieldData.required"
 				:mode="props.fieldData.mode ? props.fieldData.mode : 'single'"
 				:closeOnSelect="props.fieldData.mode == 'multiple' ? false : true"

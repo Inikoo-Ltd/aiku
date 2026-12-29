@@ -6,11 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -23,11 +27,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,6 +80,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
@@ -213,6 +224,7 @@ class VerbaSearchViewModel(private val client: VerbaClient, initialFilter: Verba
 
 private enum class VerbaSearchPicker { Place, Person, After, Before }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
     val client = LocalVerbaClient.current
@@ -232,15 +244,30 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
     val yesterday = stringResource(R.string.verba_yesterday)
     var picker by remember { mutableStateOf<VerbaSearchPicker?>(null) }
 
+    val searchFocus = remember { FocusRequester() }
+    val windowInfo = LocalWindowInfo.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    var hasOpenedKeyboard by rememberSaveable { mutableStateOf(false) }
+
     LaunchedEffect(Unit) { search.onFilter(state.filter) }
+    LaunchedEffect(Unit) {
+        if (!hasOpenedKeyboard) {
+            snapshotFlow { windowInfo.isWindowFocused }.first { it }
+            searchFocus.requestFocus()
+            keyboard?.show()
+            hasOpenedKeyboard = true
+        }
+    }
 
     AppScreen(
         header = { AppHeader(title = stringResource(R.string.verba_search_title)) },
+        modifier = Modifier.imePadding(),
         activeTab = MainTab.Verba,
+        showBar = !WindowInsets.isImeVisible,
         spacing = 12.dp,
         contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
     ) {
-        SearchField(value = state.query, onValueChange = search::onQuery, placeholder = stringResource(R.string.verba_search_hint), modifier = Modifier.padding(horizontal = 16.dp))
+        SearchField(value = state.query, onValueChange = search::onQuery, placeholder = stringResource(R.string.verba_search_hint), modifier = Modifier.focusRequester(searchFocus).padding(horizontal = 16.dp))
         VerbaSearchFilterChips(
             filter = filter,
             me = VerbaSearchPerson(userId = myId, name = myName, isMe = true),

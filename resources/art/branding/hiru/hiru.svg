@@ -1,92 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-74 46 228 228" width="1024" height="1024">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
 <title>Hiru</title>
-<defs>
-<path id="st" d="M0 64 H30 V168 H0 Z"/>
-<path id="sh" d="M30 88 Q40 80 58 80 Q100 80 100 120 H70 Q70 108 55 108 Q30 108 30 126 Z"/>
-<path id="lg" d="M70 120 H100 V168 H70 Z"/>
-<circle id="hd" cx="15" cy="81" r="9"/>
-<g id="dk" stroke-width="3" stroke-linejoin="round" transform="matrix(0.953 0.55 0 1.1 0 0)">
-<use xlink:href="#st" href="#st" fill="#3b2a8a" stroke="#3b2a8a"/>
-<use xlink:href="#sh" href="#sh" fill="#6b2177" stroke="#6b2177"/>
-<use xlink:href="#lg" href="#lg" fill="#1e3f7a" stroke="#1e3f7a"/>
-</g>
-</defs>
-<use xlink:href="#dk" href="#dk" transform="translate(-15.588 9.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-15.371 8.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-15.155 8.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-14.938 8.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-14.722 8.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-14.505 8.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-14.289 8.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-14.072 8.125)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-13.856 8.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-13.639 7.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-13.423 7.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-13.207 7.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-12.990 7.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-12.774 7.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-12.557 7.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-12.341 7.125)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-12.124 7.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-11.908 6.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-11.691 6.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-11.474 6.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-11.258 6.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-11.041 6.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-10.825 6.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-10.608 6.125)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-10.392 6.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-10.175 5.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-9.959 5.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-9.742 5.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-9.526 5.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-9.309 5.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-9.093 5.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-8.877 5.125)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-8.660 5.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-8.444 4.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-8.227 4.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-8.011 4.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-7.794 4.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-7.577 4.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-7.361 4.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-7.144 4.125)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-6.928 4.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-6.712 3.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-6.495 3.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-6.279 3.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-6.062 3.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-5.846 3.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-5.629 3.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-5.412 3.125)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-5.196 3.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-4.979 2.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-4.763 2.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-4.546 2.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-4.330 2.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-4.114 2.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-3.897 2.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-3.680 2.125)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-3.464 2.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-3.248 1.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-3.031 1.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-2.814 1.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-2.598 1.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-2.381 1.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-2.165 1.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-1.948 1.125)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-1.732 1.000)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-1.516 0.875)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-1.299 0.750)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-1.083 0.625)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-0.866 0.500)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-0.649 0.375)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-0.433 0.250)"/>
-<use xlink:href="#dk" href="#dk" transform="translate(-0.216 0.125)"/>
-<g transform="matrix(0.953 0.55 0 1.1 0 0)" stroke-width="1.5" stroke-linejoin="round">
-<use xlink:href="#st" href="#st" fill="#7c6cf0" stroke="#5a49d6"/>
-<use xlink:href="#sh" href="#sh" fill="#c46ad8" stroke="#a14bb8"/>
-<use xlink:href="#lg" href="#lg" fill="#5b9cf0" stroke="#3c7cd4"/>
-<use xlink:href="#hd" href="#hd" fill="#c9c2ff" stroke="#5a49d6"/>
-</g>
+<path d="M349.5,537.1Q356.9,504.3 418.5,472.4Q562.2,397.9 696.6,473.6L593.9,526.8Q553.6,504.1 502.2,530.6Q416.7,574.9 477.1,609.0ZM349.5,384.1Q356.9,351.3 418.5,319.4L418.5,472.4Q356.9,504.3 349.5,537.1ZM418.5,319.4Q562.2,244.9 696.6,320.6L696.6,473.6Q562.2,397.9 418.5,472.4ZM696.6,473.6L593.9,526.8L593.9,373.8L696.6,320.6ZM593.9,526.8Q553.6,504.1 502.2,530.6L502.2,377.6Q553.6,351.1 593.9,373.8ZM502.2,530.6Q452.1,556.6 452.1,579.0L452.1,426.0Q452.1,403.6 502.2,377.6ZM452.1,426.0Q452.1,441.9 477.1,456.0L477.1,609.0Q452.1,594.9 452.1,579.0ZM477.1,609.0L349.5,537.1L349.5,384.1L477.1,456.0Z" fill="#6B2177" stroke="#6B2177" stroke-width="11.0" stroke-linejoin="round"/>
+<path d="M593.9,526.8L696.6,473.6L857.8,564.3L755.1,617.5ZM593.9,373.8L696.6,320.6L696.6,473.6L593.9,526.8ZM696.6,320.6L857.8,411.3L857.8,564.3L696.6,473.6ZM857.8,564.3L755.1,617.5L755.1,464.5L857.8,411.3ZM755.1,617.5L593.9,526.8L593.9,373.8L755.1,464.5Z" fill="#1E3F7A" stroke="#1E3F7A" stroke-width="11.0" stroke-linejoin="round"/>
+<path d="M166.2,544.9L268.9,491.7L618.1,688.4L515.5,741.5ZM166.2,391.9L268.9,338.7L268.9,491.7L166.2,544.9ZM268.9,338.7L618.1,535.4L618.1,688.4L268.9,491.7ZM618.1,688.4L515.5,741.5L515.5,588.5L618.1,535.4ZM515.5,741.5L166.2,544.9L166.2,391.9L515.5,588.5Z" fill="#3B2A8A" stroke="#3B2A8A" stroke-width="11.0" stroke-linejoin="round"/>
+<path d="M349.5,384.1Q356.9,351.3 418.5,319.4Q562.2,244.9 696.6,320.6L593.9,373.8Q553.6,351.1 502.2,377.6Q416.7,421.9 477.1,456.0Z" fill="#C46AD8" stroke="#A14BB8" stroke-width="5.5" stroke-linejoin="round"/>
+<path d="M593.9,373.8L696.6,320.6L857.8,411.3L755.1,464.5Z" fill="#5B9CF0" stroke="#3C7CD4" stroke-width="5.5" stroke-linejoin="round"/>
+<path d="M166.2,391.9L268.9,338.7L618.1,535.4L515.5,588.5Z" fill="#7C6CF0" stroke="#5A49D6" stroke-width="5.5" stroke-linejoin="round"/>
+<path d="M305.5,381.5C322.1,390.9 321.9,405.7 304.9,414.5C287.9,423.3 260.5,422.8 243.8,413.5C227.1,404.0 227.4,389.3 244.5,380.5C261.4,371.7 288.8,372.1 305.5,381.5Z" fill="#C9C2FF" stroke="#5A49D6" stroke-width="5.5" stroke-linejoin="round"/>
 </svg>

@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = withDefaults(defineProps<{
     calendar: Record<string, string | null>
@@ -29,7 +30,7 @@ const months = computed(() =>
         const mark = props.calendar?.[month] ? marks.value[props.calendar[month] as string] : null
         return {
             month,
-            name: new Date(2000, index, 1).toLocaleString(undefined, { month: "short" }),
+            name: new Date(2000, index, 1).toLocaleString(dateLocale(), { month: "short" }),
             mark,
         }
     })

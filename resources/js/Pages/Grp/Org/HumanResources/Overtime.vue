@@ -4,7 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Table from '@/Components/Table/Table.vue'
 import Modal from '@/Components/Utils/Modal.vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import OvertimeTimeFields from '@/Components/HumanResources/OvertimeTimeFields.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -321,7 +321,7 @@ const submitExport = () => {
     const orgId = (route().params as Record<string, string | number | undefined>).organisation
 
     if (!orgId) {
-        alert('Error: Cannot find organisation ID')
+        alert(ctrans('Error: Cannot find organisation ID'))
         return
     }
 

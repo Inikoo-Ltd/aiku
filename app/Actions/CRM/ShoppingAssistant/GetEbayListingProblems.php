@@ -177,7 +177,7 @@ class GetEbayListingProblems
             $warning       = self::messageOf(null, $warningErrors);
         }
 
-        if (UpdateEbayPortfolio::isListingEndedError($decoded)) {
+        if (UpdateEbayPortfolio::isListingEndedError($decoded) || UpdateEbayPortfolio::isListingGoneError($decoded)) {
             return ['listing_ended', self::messageOf(null, $decoded)];
         }
 
@@ -253,7 +253,7 @@ class GetEbayListingProblems
             (bool) preg_match('/minimum price|price in the listing/u', $text)                                                                 => 'price_below_minimum',
             (bool) preg_match('/improper words|violation of ebay|unzulässige begriffe|ebay-grundsätze|is suspended|restricted your ability|open issues on your account|hold has been placed/u', $text)                                                                    => 'ebay_policy',
             (bool) preg_match('/overseas warehouse|different from your registered|whappeals/u', $text)                                         => 'overseas_block',
-            (bool) preg_match('/ended item|offer is not available|not in the listing yet/u', $text)                                            => 'listing_ended',
+            (bool) preg_match('/ended item|offer is not available|no longer in our database|not in the listing yet/u', $text)                                            => 'listing_ended',
             (bool) preg_match('/too many requests|system error|internal server|internal error|unable to process|timed out|time-out/u', $text) => 'ebay_temporary',
             (bool) preg_match('/item specific|aspects|isbn|\bean\b|\bgtin\b|\bupc\b|está vacío|condition|category|kategorie|item\.country|description|picture|imageurls/u', $text)                 => 'needs_our_data',
             (bool) preg_match('/offer entity already exists|product not found|availability not found|\bsku\b/u', $text)                       => 'ours',

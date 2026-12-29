@@ -386,7 +386,7 @@ test('a store another customer owns is refused even when typed with capitals, in
 
     $this->postJson(route('retina.dropshipping.platform.shopify_user.store'), ['name' => 'Perfume'])
         ->assertUnprocessable()
-        ->assertJsonPath('errors.name.0', 'Shopify shop perfume already exists, please use other name');
+        ->assertJsonPath('errors.name.0', 'This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.');
 });
 
 test('a store is linked only when the customer who asked for it completes shopify oauth and comes back logged in as themselves', function () {
@@ -1096,9 +1096,54 @@ test('matching to a single-variant listing on any channel replaces it with our o
 
     expect(ShopifyFake::calls('ProductVariantAdopt'))->toBeEmpty()
         ->and(ShopifyFake::calls('ProductVariantsCreate'))->toHaveCount(1)
+        ->and(ShopifyFake::calls('ProductVariantsCreate')[0]['variables']['variants'][0])->not->toHaveKey('optionValues')
         ->and($portfolio->platform_product_variant_id)->toBe('gid://shopify/ProductVariant/8602')
         ->and($portfolio->isShopifyVariantAdopted())->toBeFalse();
 });
+
+test('matching to a listing whose only variant has the merchant\'s own options replaces it and keeps those options, and says what to do when shopify still refuses (PRE-232)', function (bool $accepted) {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-single-variant-options-'.($accepted ? 'ok' : 'refused'));
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'our-sku', 'customer_price' => 12]);
+
+    ShopifyFake::fake([
+        'getProductVariantsToAdopt'     => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8621', 'sku' => '']]]]]]),
+        'ProductVariantsList'           => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => [
+            'id'              => 'gid://shopify/ProductVariant/8621',
+            'title'           => 'Red / Large',
+            'price'           => '9.00',
+            'selectedOptions' => [['name' => 'Barva', 'value' => 'Red'], ['name' => 'Size', 'value' => 'Large']],
+            'product'         => ['id' => 'gid://shopify/Product/7620', 'title' => 'Merchant Listing', 'hasOnlyDefaultVariant' => false],
+        ]]]]]),
+        'ProductVariantsCreate'         => ShopifyFake::graphql(['productVariantsBulkCreate' => $accepted
+            ? ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8622', 'title' => 'Red / Large']], 'userErrors' => []]
+            : ['productVariants' => [], 'userErrors' => [['field' => ['variants', '0'], 'message' => 'You need to add option values for Barva']]]]),
+        'getProduct'                    => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7620', 'gid://shopify/ProductVariant/8622', 'our-sku', '9.00')]),
+        'getProductsByVariant'          => ShopifyFake::graphql(['products' => ['edges' => []]]),
+        'GET shop.json'                 => ['shop' => ['id' => 1]],
+        'getProductExistence'           => ShopifyFake::graphql(['product' => ['id' => 'gid://shopify/Product/7620', 'title' => 'Merchant Listing', 'status' => 'ACTIVE']]),
+        'getProductInventoryAtLocation' => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8622', 'inventoryItem' => ['inventoryLevel' => ['id' => 'gid://shopify/InventoryLevel/6']]]]]]]]),
+    ]);
+
+    [$matched, $message] = MatchPortfolioToCurrentShopifyProduct::run($portfolio->refresh(), ['shopify_product_id' => 'gid://shopify/Product/7620']);
+    $portfolio->refresh();
+
+    expect($matched)->toBe($accepted)
+        ->and(ShopifyFake::calls('ProductVariantsCreate')[0]['variables']['variants'][0]['optionValues'])->toBe([
+            ['optionName' => 'Barva', 'name' => 'Red'],
+            ['optionName' => 'Size', 'name' => 'Large'],
+        ]);
+
+    if ($accepted) {
+        expect($portfolio->platform_product_variant_id)->toBe('gid://shopify/ProductVariant/8622')
+            ->and($portfolio->errors_response)->toBeNull();
+    } else {
+        expect($message)->toContain('remove the options of the product')->toContain($portfolio->item_code)
+            ->and($portfolio->errors_response['message'])->toBe($message)
+            ->and($portfolio->platform_product_id)->toBeNull();
+    }
+})->with(['accepted' => true, 'refused' => false]);
 
 test('a linked variant whose stock could not be activated is not shown as connected because a sibling variant is', function () {
     Queue::fake();
@@ -1283,16 +1328,20 @@ test('matching with the price managed by us sends our price to the merchant vari
         ]]]]),
     ]);
 
+    $portfolio->update(['data' => ['price_refusal' => 'old refusal']]);
     MatchPortfolioToCurrentShopifyProduct::run($portfolio->refresh(), ['shopify_product_id' => 'gid://shopify/Product/7800', 'manage_price' => true]);
     $portfolio->refresh();
 
     expect($portfolio->isShopifyVariantAdopted())->toBeTrue()
         ->and($portfolio->isShopifyPriceManagedByUs())->toBeTrue()
+        ->and($portfolio->data)->not->toHaveKey('price_refusal')
         ->and(ShopifyFake::calls('ProductVariantsList'))->toBeEmpty()
         ->and(ShopifyFake::calls('ProductVariantsBulkUpdate'))->toHaveCount(1)
         ->and(ShopifyFake::calls('ProductVariantsBulkUpdate')[0]['variables']['variants'][0])->toBe(['id' => 'gid://shopify/ProductVariant/8801', 'price' => '12']);
 
+    $portfolio->update(['data' => array_merge($portfolio->data ?? [], ['price_refusal' => 'old refusal'])]);
     [$switchedOff] = SetShopifyPortfolioPriceManagement::run($portfolio, false);
+    expect($portfolio->refresh()->data)->not->toHaveKey('price_refusal');
     [$priced]      = UpdateShopifyProductVariant::run($portfolio->refresh());
 
     expect($switchedOff)->toBeTrue()
@@ -1455,17 +1504,20 @@ test('bulk Save & Publish queues a large selection on shopify-bulk instead of ru
 
     ShopifyFake::fake([]);
 
+    app()->setLocale('es');
     $result = \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel::run($shopifyUser->customer, [
         'items'         => $ids,
         'pricing_type'  => 'fixed',
         'pricing_value' => 5,
     ]);
+    app()->setLocale('en');
 
     expect($result)->toBe(['updated' => 0, 'queued' => count($ids)])
         ->and((float) $first->refresh()->customer_price)->toBe(10.0)
         ->and(ShopifyFake::$requests)->toBeEmpty();
     Queue::assertPushedOn('shopify-bulk', \Lorisleiva\Actions\Decorators\JobDecorator::class);
     Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, count($ids));
+    Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getParameters()[3] === 'es');
 });
 
 function myProductsRowOf(Portfolio $portfolio): array
@@ -1507,7 +1559,12 @@ test('a queued bulk price shopify refuses shows on the connected product in My P
     expect(ShopifyFake::calls('ProductVariantsBulkUpdate'))->toHaveCount(1)
         ->and((float) $portfolio->customer_price)->toBe(round($this->product->refresh()->dropshippingBasePrice() + 5, 2))
         ->and($portfolio->platform_status)->toBeTrue()
-        ->and(myProductsRowOf($portfolio)['message'])->toStartWith('Saved, but Shopify did not accept the price')->toContain('Price is too high');
+        ->and(myProductsRowOf($portfolio)['message'])->toBe('Saved, but Shopify did not accept the price: Price is too high');
+
+    \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioPriceInBackground::run($portfolio, ['pricing_type' => 'fixed', 'pricing_value' => 6], false, 'es');
+
+    expect(myProductsRowOf($portfolio->refresh())['message'])->toBe('Guardado, pero Shopify no ha aceptado el precio: Price is too high')
+        ->and(app()->getLocale())->toBe('en');
 });
 
 test('a queued bulk price for a product removed meanwhile is dropped instead of failing the job', function () {
@@ -1545,6 +1602,27 @@ test('a price refusal is cleared from the product once a later price is accepted
     expect($result)->toBe(['updated' => 1, 'queued' => 0])
         ->and($portfolio->data)->not->toHaveKey('price_refusal')
         ->and(myProductsRowOf($portfolio)['message'])->toBe('OK');
+});
+
+test('a "Do not follow" bulk save sends no price to shopify and drops an old refusal, and so does unlinking', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-bulk-price-not-follow');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'crbask-05a', 'customer_price' => 10, 'platform_product_id' => 'gid://shopify/Product/7400', 'platform_status' => true, 'status' => true, 'data' => ['price_refusal' => 'old refusal']]);
+
+    ShopifyFake::fake([]);
+    \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioPriceInBackground::run($portfolio->refresh(), ['pricing_type' => 'not_follow']);
+
+    $portfolio->refresh();
+    expect(ShopifyFake::$requests)->toBeEmpty()
+        ->and((float) $portfolio->customer_price)->toBe(10.0)
+        ->and($portfolio->settings['pricing']['type'])->toBe('not_follow')
+        ->and(myProductsRowOf($portfolio)['message'])->toBe('OK');
+
+    $portfolio->update(['data' => ['price_refusal' => 'old refusal']]);
+    \App\Actions\Retina\Dropshipping\Portfolio\UnlinkRetinaPortfolio::run($portfolio->refresh());
+
+    expect($portfolio->refresh()->data)->not->toHaveKey('price_refusal');
 });
 
 test('an order line never falls back by product id onto a portfolio linked to a sibling variant, and unlinking it switches its variant off', function () {
@@ -1796,6 +1874,40 @@ test('the stock push heals a stale variant id by sku, applies threshold and cap,
     expect($fresh->refresh()->stock_last_fail_updated_at)->not->toBeNull();
 });
 
+test('a stock push that outlives the access of the store renews it and goes on sending stock', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'long-stock-push-'.Str::lower(Str::random(6)));
+    $channel     = $shopifyUser->customerSalesChannel;
+    $shopifyUser->forceFill([
+        'password'                                 => 'fake-first-token',
+        'shopify_offline_refresh_token'            => \Illuminate\Support\Facades\Crypt::encryptString('fake-refresh-token'),
+        'shopify_offline_access_token_expires_at'  => now()->addSeconds(75),
+        'shopify_offline_refresh_token_expires_at' => now()->addDays(90),
+    ])->save();
+    $this->product->update(['available_quantity' => 25]);
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    $portfolio->update(['platform_product_id' => 'gid://shopify/Product/7490', 'platform_product_variant_id' => 'gid://shopify/ProductVariant/8490', 'platform_status' => true]);
+
+    ShopifyFake::fake([
+        'getProductsVariants'    => function () {
+            $this->travel(80)->seconds();
+
+            return ShopifyFake::graphql(['nodes' => [shopifyProductNode('gid://shopify/Product/7490', 'gid://shopify/ProductVariant/8490', $this->product->code)]]);
+        },
+        'POST access_token'      => ['access_token' => 'fake-second-token', 'expires_in' => 3600, 'refresh_token' => 'fake-next-refresh-token', 'refresh_token_expires_in' => 7776000],
+        'inventorySetQuantities' => fn (array $variables, \Illuminate\Http\Client\Request $request) => $request->hasHeader('X-Shopify-Access-Token', 'fake-second-token')
+            ? ShopifyFake::graphql(['inventorySetQuantities' => ['userErrors' => []]])
+            : Http::response(['errors' => '[API] Invalid API key or access token'], 401),
+    ]);
+
+    BulkUpdateShopifyPortfolio::run($channel->id);
+
+    expect(ShopifyFake::calls('POST access_token'))->toHaveCount(1)
+        ->and(ShopifyFake::calls('inventorySetQuantities'))->toHaveCount(1)
+        ->and($portfolio->refresh()->stock_last_updated_at)->not->toBeNull()
+        ->and($portfolio->stock_last_fail_updated_at)->toBeNull();
+});
+
 test('the stock push stores each product log with its outcome in one insert, stamps only the products shopify took and fails every product of a chunk shopify refuses', function () {
     Queue::fake();
     $shopifyUser = shopifyProductChannel($this, 'product-stock-rows');
@@ -1963,7 +2075,7 @@ test('an upload throwing a non-Exception error records it on the portfolio inste
         'productCreate' => fn () => throw new Error('Call to a member function on null'),
     ]);
 
-    StoreNewProductToCurrentShopify::make()->asJob($portfolio, ['cache_key' => 'upload_progress_test', 'total' => 1]);
+    StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio, ['cache_key' => 'upload_progress_test', 'total' => 1]);
     $portfolio->refresh();
 
     expect($portfolio->platform_product_id)->toBeNull()
@@ -1971,7 +2083,7 @@ test('an upload throwing a non-Exception error records it on the portfolio inste
         ->and($portfolio->errors_response)->not->toBeNull()
         ->and($portfolio->errors_response['message'])->toContain('Something went wrong on our side');
 
-    expect(fn () => StoreNewProductToCurrentShopify::make()->asJob($portfolio->refresh()))
+    expect(fn () => StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio->refresh()))
         ->toThrow(Error::class);
 });
 
@@ -2185,6 +2297,33 @@ test('retina basket charge toggles refuse an order that has left the basket', fu
     $this->patchJson(route('retina.models.order.update_premium_dispatch', $order->id), ['is_premium_dispatch' => true])->assertSessionHasNoErrors();
     expect($order->fresh()->is_premium_dispatch)->toBeTrue();
 });
+
+test('a basket toggle that started before the order was submitted changes nothing once it is', function (string $action, array $modelData) {
+    Queue::fake();
+    $channel = shopifyProductChannel($this, 'retina-toggle-race-'.Str::random(6))->customerSalesChannel;
+    $order   = StoreOrder::make()->action($channel->customer, [
+        'reference'                 => 'toggle-race-'.$channel->id,
+        'date'                      => date('Y-m-d'),
+        'customer_id'               => $channel->customer_id,
+        'customer_sales_channel_id' => $channel->id,
+        'platform_id'               => $channel->platform_id,
+        'delivery_address'          => new Address(Address::factory()->definition()),
+        'billing_address'           => new Address(Address::factory()->definition()),
+    ])->refresh();
+
+    Order::whereKey($order->id)->update(['state' => OrderStateEnum::IN_WAREHOUSE]);
+    $before = $order->fresh()->getAttributes();
+    expect($order->state)->toBe(OrderStateEnum::CREATING)
+        ->and(fn () => $action::make()->handle($order, $modelData))->toThrow(ValidationException::class)
+        ->and($order->fresh()->getAttributes())->toBe($before)
+        ->and($order->transactions()->count())->toBe(0);
+})->with([
+    'same day dispatch' => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderPremiumDispatch::class, ['is_premium_dispatch' => true]],
+    'insurance'         => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderInsurance::class, ['has_insurance' => true]],
+    'extra packing'     => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderExtraPacking::class, ['has_extra_packing' => true]],
+    'gift message'      => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderGiftMessage::class, ['has_gift_message' => true]],
+    'packaging'         => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderPackaging::class, ['personalised_message' => 'Hi']],
+]);
 
 dataset('retina platform write routes', [
     ['patch', 'retina.dropshipping.platform.shopify_user.order.sync-cancellation'],
@@ -2776,7 +2915,7 @@ test('the stock push still sends stock to an archived listing and logs that it i
 
     $responses = PlatformPortfolioLogs::whereIn('portfolio_id', [$active->id, $archived->id, $deleted->id])->get()->mapWithKeys(fn (PlatformPortfolioLogs $log) => [$log->portfolio_id => [$log->status, $log->response]]);
 
-    expect(array_column(ShopifyFake::calls('inventorySetQuantities')[0]['variables']['input']['quantities'], 'inventoryItemId'))->toBe(['gid://shopify/InventoryItem/7500', 'gid://shopify/InventoryItem/7501'])
+    expect(array_column(ShopifyFake::calls('inventorySetQuantities')[0]['variables']['input']['quantities'], 'inventoryItemId'))->toEqualCanonicalizing(['gid://shopify/InventoryItem/7500', 'gid://shopify/InventoryItem/7501'])
         ->and($active->refresh()->platform_status)->toBeTrue()
         ->and($archived->refresh()->platform_status)->toBeTrue()
         ->and($deleted->refresh()->only(['exist_in_platform', 'platform_status']))->toBe(['exist_in_platform' => false, 'platform_status' => false])
@@ -2842,6 +2981,9 @@ test('two products linked to one shopify listing: orders go to the product whose
     BulkUpdateShopifyPortfolio::run($channel->id);
 
     $responses = PlatformPortfolioLogs::whereIn('portfolio_id', [$owner->id, $sharer->id])->pluck('response', 'portfolio_id');
+    expect(PlatformPortfolioLogs::whereIn('portfolio_id', [$owner->id, $sharer->id])->pluck('status')->unique()->all())->toBe([PlatformPortfolioLogsStatusEnum::OK])
+        ->and($sharer->refresh()->stock_last_fail_updated_at)->toBeNull()
+        ->and($sharer->stock_last_updated_at)->toBeNull();
     expect(ShopifyFake::calls('inventorySetQuantities')[0]['variables']['input']['quantities'])->toHaveCount(1)
         ->and($owner->refresh()->last_stock_value)->toBe(7)
         ->and($responses[$sharer->id])->toBe('This Shopify listing is also linked to '.$ownerProduct->code.', so its stock is not sent');
@@ -3234,6 +3376,132 @@ test('a shopify store that refuses us is shown as disconnected, a passing shopif
         ->and($channel->platform_status)->toBeFalse();
 });
 
+test('the daily check shows a store as disconnected when it refuses to renew our access, and leaves it alone while shopify has a passing error or refuses our own app', function (int $status, array $answer, bool $connected) {
+    $shopifyUser = shopifyProductChannel($this, 'renewal-refused-'.Str::lower(Str::random(6)));
+    $channel     = $shopifyUser->customerSalesChannel;
+    $channel->update(['can_connect_to_platform' => true, 'platform_status' => true]);
+    Config::set('shopify-app.expiring_offline_tokens', true);
+    $shopifyUser->forceFill([
+        'password'                                 => 'fake-access-token',
+        'shopify_offline_refresh_token'            => \Illuminate\Support\Facades\Crypt::encryptString('fake-refresh-token'),
+        'shopify_offline_access_token_expires_at'  => now()->subDay(),
+        'shopify_offline_refresh_token_expires_at' => now()->addDays(60),
+    ])->save();
+    ShopifyFake::fake(['POST access_token' => fn () => Http::response($answer, $status)]);
+
+    CheckShopifyChannel::run($channel->refresh());
+
+    expect($channel->refresh()->platform_status)->toBe($connected)
+        ->and($channel->can_connect_to_platform)->toBe($connected);
+})->with([
+    'frozen store'               => [402, ['errors' => 'Unavailable Shop'], false],
+    'unavailable, other status'  => [403, ['errors' => 'Unavailable Shop'], false],
+    'unavailable, server status' => [503, ['errors' => 'Unavailable Shop'], false],
+    'revoked access'             => [400, ['error' => 'invalid_grant'], false],
+    'uninstalled app'            => [401, ['error' => 'invalid_request'], false],
+    'closed store'               => [404, ['errors' => 'Not Found'], false],
+    'our app secret is refused'  => [401, ['error' => 'invalid_client'], true],
+    'our server is blocked'      => [403, ['errors' => 'Forbidden'], true],
+    'shopify is down'            => [503, ['errors' => 'Internal Server Error'], true],
+    'too many calls'             => [429, ['errors' => 'Throttled'], true],
+]);
+
+test('the daily check shows a store Shopify has under review as disconnected, whichever read is refused', function () {
+    $channel     = shopifyProductChannel($this, 'under-review-'.Str::lower(Str::random(6)))->customerSalesChannel;
+    $underReview = fn () => Http::response(['data' => null, 'errors' => [['message' => 'Access denied for shop field. Shop is under review.', 'extensions' => ['code' => 'SHOP_PENDING_TERMINATION']]]]);
+    $serviceName = \App\Actions\Dropshipping\Shopify\FulfilmentService\GetFulfilmentServiceName::run($channel);
+    $shop        = ShopifyFake::graphql(['shop' => ['id' => 'gid://shopify/Shop/1', 'name' => 'Store', 'fulfillmentServices' => [['id' => 'gid://shopify/FulfillmentService/1', 'serviceName' => $serviceName]]]]);
+
+    foreach ([['shop' => $underReview], ['shop' => $shop, 'fulfilmentServiceOwnership' => $underReview]] as $answers) {
+        $channel->update(['can_connect_to_platform' => true, 'platform_status' => true]);
+        ShopifyFake::fake($answers);
+
+        expect(CheckShopifyChannel::make()->handle($channel->refresh())->refresh()->platform_status)->toBeFalse();
+    }
+});
+
+test('the six-hourly stock push leaves a product deleted from the store alone for a week, and never stops for a product that takes stock', function () {
+    Queue::fake();
+    $channel    = shopifyProductChannel($this, 'known-gone-'.Str::lower(Str::random(6)))->customerSalesChannel;
+    $newListing = function (string $id, bool $connected) use ($channel) {
+        $product = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->product->family, array_merge(\App\Models\Catalogue\Product::factory()->definition(), ['trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]], 'price' => 50]));
+        $product->update(['available_quantity' => 7]);
+
+        return tap(StorePortfolio::make()->action($channel, $product, []))->update(['platform_product_id' => "gid://shopify/Product/$id", 'platform_product_variant_id' => "gid://shopify/ProductVariant/$id", 'platform_status' => $connected, 'exist_in_platform' => $connected]);
+    };
+    $deleted      = $newListing('9901', true);
+    $notConnected = $newListing('9902', false);
+
+    $inStore = ['gid://shopify/Product/9902'];
+    $fake    = function ($stockReply = null) use (&$inStore) {
+        ShopifyFake::fake([
+            'getProductsVariants'    => function (array $variables) use (&$inStore) {
+                return ShopifyFake::graphql(['nodes' => array_map(fn (string $id) => in_array($id, $inStore) ? ['id' => $id, 'status' => 'ACTIVE', 'variants' => ['edges' => [['node' => ['id' => str_replace('Product/', 'ProductVariant/', $id), 'sku' => '', 'inventoryItem' => ['id' => str_replace('Product/', 'InventoryItem/', $id)]]]]]] : null, $variables['ids'])]);
+            },
+            'inventorySetQuantities' => $stockReply ?? ShopifyFake::graphql(['inventorySetQuantities' => ['userErrors' => []]]),
+        ]);
+    };
+    $lookedAt = function (bool $isScheduled = true) use ($channel) {
+        BulkUpdateShopifyPortfolio::run($channel->id, null, $isScheduled);
+
+        return collect(Arr::last(ShopifyFake::calls('getProductsVariants'))['variables']['ids'])->map(fn (string $id) => Str::afterLast($id, '/'))->sort()->values()->all();
+    };
+    $logsOfDeleted = fn () => PlatformPortfolioLogs::where('portfolio_id', $deleted->id)->count();
+
+    $fake(Http::response(['errors' => [['message' => 'Throttled', 'extensions' => ['code' => 'THROTTLED']]]]));
+    expect($lookedAt())->toBe(['9901', '9902'])
+        ->and($notConnected->refresh()->stock_last_fail_updated_at)->not->toBeNull()
+        ->and($notConnected->platform_status)->toBeFalse()
+        ->and($deleted->refresh()->platform_status)->toBeFalse()
+        ->and($deleted->data['gone_from_store']['product_id'])->toBe('gid://shopify/Product/9901');
+
+    $fake();
+    $this->travel(6)->hours();
+    expect($lookedAt())->toBe(['9902'])
+        ->and($notConnected->refresh()->last_stock_value)->toBe(7)
+        ->and($logsOfDeleted())->toBe(1);
+
+    expect($lookedAt(false))->toBe(['9901', '9902'])
+        ->and($logsOfDeleted())->toBe(2);
+
+    $this->travel(8)->days();
+    expect($lookedAt())->toBe(['9901', '9902'])
+        ->and($lookedAt())->toBe(['9902']);
+
+    $inStore[] = 'gid://shopify/Product/9901';
+    $this->travel(1)->hours();
+    expect($lookedAt(false))->toBe(['9901', '9902'])
+        ->and($deleted->refresh()->last_stock_value)->toBe(7)
+        ->and($lookedAt())->toBe(['9901', '9902']);
+
+    $inStore = ['gid://shopify/Product/9902'];
+    $this->travel(1)->hours();
+    $lookedAt();
+    expect($lookedAt())->toBe(['9902']);
+    $deleted->update(['platform_product_id' => 'gid://shopify/Product/9903']);
+    expect($lookedAt())->toEqualCanonicalizing(['9902', '9903']);
+});
+
+test('a store whose products could not be read logs why, and not that its products do not match or are gone', function ($reply, string $reason) {
+    Queue::fake();
+    $channel   = shopifyProductChannel($this, 'unread-catalogue-'.Str::lower(Str::random(6)))->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    $portfolio->update(['platform_product_id' => 'gid://shopify/Product/9950', 'platform_product_variant_id' => 'gid://shopify/ProductVariant/9950', 'platform_status' => true, 'exist_in_platform' => true]);
+    ShopifyFake::fake(['getProductsVariants' => $reply()]);
+
+    BulkUpdateShopifyPortfolio::run($channel->id, null, true);
+
+    $log = PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->sole();
+    expect($log->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and($log->response)->toContain($reason)
+        ->and($portfolio->refresh()->platform_status)->toBeTrue()
+        ->and($portfolio->data)->not->toHaveKey('gone_from_store');
+})->with([
+    'store frozen'                 => [fn () => fn () => Http::response(['errors' => 'Unavailable Shop'], 402), 'Unavailable Shop'],
+    'throttled'                    => [fn () => fn () => Http::response(['errors' => [['message' => 'Throttled']]]), 'Throttled'],
+    'no access, products left out' => [fn () => fn () => ShopifyFake::graphql(['nodes' => [null]], [['message' => 'Access denied for nodes field.']]), 'Access denied'],
+]);
+
 test('a store that revoked our refresh token is shown as disconnected, any other renewal failure is raised', function () {
     $customer    = createCustomer($this->shop);
     $shopifyUser = StoreShopifyUser::make()->handle($customer, ['name' => 'revoking-store-'.Str::lower(Str::random(6))]);
@@ -3402,7 +3670,7 @@ test('creating one product from retina returns at once and the queued job report
         return $pushed[0]->id === $portfolio->id && $pushed[1]['total'] === 1;
     });
 
-    StoreNewProductToCurrentShopify::make()->asJob($portfolio, $arguments[1]);
+    StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio, $arguments[1]);
 
     expect($portfolio->refresh()->platform_status)->toBeFalse()
         ->and($portfolio->errors_response['message'])->toContain('Something went wrong on our side');
@@ -3413,7 +3681,7 @@ test('an upload to a store whose client cannot be built tells the customer why o
     $shopifyUser = shopifyProductChannel($this, 'retina-no-client');
     $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
 
-    StoreNewProductToCurrentShopify::make()->asJob($portfolio, ['cache_key' => 'upload_progress_no_client', 'total' => 1]);
+    StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio, ['cache_key' => 'upload_progress_no_client', 'total' => 1]);
 
     expect($portfolio->refresh()->platform_status)->toBeFalse()
         ->and($portfolio->errors_response['message'])->toBe('Failed to initialize Shopify GraphQL client');
@@ -3885,6 +4153,77 @@ test('shopify fetch_stock leaves out a portfolio taken off the channel, so its 0
         ->and($payload['cus1851-sku'])->toBeGreaterThan(0);
 });
 
+test('shopify fetch_stock sends the stock of normal and exclusive products and 0 for the ones that can not be sold', function () {
+    $channel = shopifyProductChannel($this, 'fetch-stock-columns')->customerSalesChannel;
+    $states  = [
+        'normal'                  => ['available_quantity' => 11, 'is_for_sale' => true, 'state' => 'active', 'exclusive_for_customer_id' => null],
+        'exclusive'               => ['available_quantity' => 12, 'is_for_sale' => false, 'state' => 'active', 'exclusive_for_customer_id' => $channel->customer_id],
+        'exclusive-discontinuing' => ['available_quantity' => 13, 'is_for_sale' => false, 'state' => 'discontinuing', 'exclusive_for_customer_id' => $channel->customer_id],
+        'exclusive-discontinued'  => ['available_quantity' => 14, 'is_for_sale' => false, 'state' => 'discontinued', 'exclusive_for_customer_id' => $channel->customer_id],
+        'not-for-sale'            => ['available_quantity' => 15, 'is_for_sale' => false, 'state' => 'active', 'exclusive_for_customer_id' => null],
+        'discontinued'            => ['available_quantity' => 16, 'is_for_sale' => false, 'state' => 'discontinued', 'exclusive_for_customer_id' => null],
+        'no-stock-known'          => ['available_quantity' => null, 'is_for_sale' => true, 'state' => 'active', 'exclusive_for_customer_id' => null],
+    ];
+
+    $fullRowPayload = [];
+    foreach ($states as $sku => $attributes) {
+        $product   = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->product->family, array_merge(\App\Models\Catalogue\Product::factory()->definition(), ['trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]], 'price' => 50]));
+        $portfolio = StorePortfolio::make()->action($channel, $product, []);
+        $portfolio->updateQuietly(['sku' => 'columns-'.$sku, 'platform_sku' => 'platform-columns-'.$sku]);
+        \Illuminate\Support\Facades\DB::table('products')->where('id', $product->id)->update($attributes);
+        $quantity = \App\Actions\Dropshipping\WooCommerce\Product\UpdateWooCustomerSalesChannelPortfolio::quantityToSend($product->fresh(), $channel->refresh());
+
+        $fullRowPayload['columns-'.$sku]          = $quantity;
+        $fullRowPayload['platform-columns-'.$sku] = $quantity;
+    }
+    Cache::forget('shopify:fetch_stock:channel:'.$channel->id);
+
+    \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes();
+    try {
+        $payload = \App\Actions\Dropshipping\Shopify\Fulfilment\Callback\CallbackFetchStock::make()->handle($channel->user);
+    } finally {
+        \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes(false);
+    }
+
+    ksort($payload);
+    ksort($fullRowPayload);
+
+    expect($payload)->toBe($fullRowPayload)
+        ->and($payload['columns-normal'])->toBe(11)
+        ->and($payload['columns-exclusive'])->toBe(12)
+        ->and($payload['columns-exclusive-discontinuing'])->toBe(13)
+        ->and($payload['columns-exclusive-discontinued'])->toBe(0)
+        ->and($payload['columns-not-for-sale'])->toBe(0)
+        ->and($payload['columns-discontinued'])->toBe(0)
+        ->and($payload['columns-no-stock-known'])->toBe(0);
+});
+
+test('my products shows the thumbnail and the gallery picture of each product, and none for a product without them', function (array $webImages) {
+    $channel   = shopifyProductChannel($this, 'my-products-images')->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    $this->product->updateQuietly(['web_images' => $webImages]);
+    $stored = json_decode(\Illuminate\Support\Facades\DB::table('products')->where('id', $this->product->id)->value('web_images'), true);
+
+    \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes();
+    try {
+        $row = myProductsRowOf($portfolio->refresh());
+    } finally {
+        \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes(false);
+        $this->product->updateQuietly(['web_images' => []]);
+    }
+
+    expect($row['image'])->toBe(Arr::get($stored, 'main.thumbnail'))
+        ->and($row['full_size_image'])->toBe(Arr::get($stored, 'main.gallery'))
+        ->and($row['image'])->toBe($webImages['main']['thumbnail'] ?? null)
+        ->and($row['full_size_image'])->toBe($webImages['main']['gallery'] ?? null);
+})->with([
+    'both'         => [['main' => ['original' => ['original' => 'o.jpg'], 'thumbnail' => ['avif' => 't.avif', 'original' => 't.jpg'], 'gallery' => ['avif' => 'g.avif', 'original' => 'g.jpg']], 'all' => [['gallery' => ['original' => 'a.jpg']]]]],
+    'no gallery'   => [['main' => ['thumbnail' => ['original' => 't.jpg']]]],
+    'no thumbnail' => [['main' => ['gallery' => ['original' => 'g.jpg']]]],
+    'no main'      => [['all' => [['gallery' => ['original' => 'a.jpg']]]]],
+    'no images'    => [[]],
+]);
+
 test('shopify fetch_stock gives a sku shared by live portfolios the stock of the product whose code is the sku, else the lowest stock', function () {
     $stock = \App\Actions\Dropshipping\Shopify\Fulfilment\Callback\CallbackFetchStock::stockPerSku([
         'backf-01' => [
@@ -3905,4 +4244,71 @@ test('shopify fetch_stock gives a sku shared by live portfolios the stock of the
     ]);
 
     expect($stock)->toBe(['backf-01' => 11, 'shared-1' => 5, 'shared-2' => 7, 'alone' => 3]);
+});
+
+test('a queued upload Shopify throttles is put back for later and only its last attempt is reported', function () {
+    \Illuminate\Support\Facades\Event::fake([\App\Events\UploadProductToSalesChannelProgressEvent::class]);
+    $shopifyUser = shopifyProductChannel($this, 'upload-throttled-later');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'LATER-1']);
+    $progress = ['cache_key' => 'upload_progress_later', 'total' => 1];
+
+    ShopifyFake::fake([
+        'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'productCreate'          => Http::response(['errors' => [['message' => 'Throttled', 'extensions' => ['code' => 'THROTTLED']]]]),
+    ]);
+
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->handle();
+    $job->assertReleased();
+    \Illuminate\Support\Facades\Event::assertNotDispatched(\App\Events\UploadProductToSalesChannelProgressEvent::class);
+
+    ShopifyFake::fake(['productVariantsWithSku' => ShopifyFake::graphql([], [['message' => 'Throttled']])]);
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->handle();
+    $job->assertReleased();
+
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->job->attempts = $job->tries;
+    $job->handle();
+    $job->assertNotReleased();
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\UploadProductToSalesChannelProgressEvent::class, fn ($event) => $event->statistics === ['total' => 1, 'success' => 0, 'fail' => 1]);
+
+    ShopifyFake::fake(['productVariantsWithSku' => ShopifyFake::graphql([], [['message' => 'Access denied for productVariants field']])]);
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->handle();
+    $job->assertNotReleased();
+    expect($portfolio->refresh()->errors_response['message'])->toBe(StoreShopifyProduct::UNVERIFIED_MESSAGE);
+
+    ShopifyFake::fake([
+        'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'productCreate'          => ShopifyFake::graphql(['productCreate' => ['product' => null, 'userErrors' => [['field' => ['title'], 'message' => 'Title cannot be blank']]]]),
+    ]);
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->handle();
+    $job->assertNotReleased();
+
+    expect($job->tries)->toBe(4)->and($job->maxExceptions)->toBe(1);
+});
+
+
+test('my products says once how many products an upload refused because the store already has them', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'already-in-store-notice');
+    $channel     = $shopifyUser->customerSalesChannel;
+    $portfolio   = StorePortfolio::make()->action($channel, $this->product, []);
+    $portfolio->update(['sku' => 'HELD-1']);
+    $page = \App\Actions\Retina\Dropshipping\Portfolio\IndexRetinaPortfolios::make();
+
+    expect($page->alreadyInStoreNotice($channel))->toBeNull();
+
+    ShopifyFake::fake([
+        'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/9911', 'sku' => 'HELD-1', 'product' => ['id' => 'gid://shopify/Product/9911', 'handle' => 'held', 'status' => 'DRAFT']]]]]]),
+    ]);
+    StoreShopifyProduct::run($portfolio->refresh());
+
+    expect($page->alreadyInStoreNotice($channel))->toBe('Products already in your Shopify store: 1. Uploading does not create them again, match them to link them.');
+
+    $portfolio->update(['errors_response' => ['message' => str_replace('(draft,', '(archived,', $portfolio->refresh()->errors_response['message'])]]);
+    expect($page->alreadyInStoreNotice($channel))->toBeNull();
 });

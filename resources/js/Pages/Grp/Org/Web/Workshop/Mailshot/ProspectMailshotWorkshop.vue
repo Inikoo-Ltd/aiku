@@ -8,7 +8,7 @@ import Unlayer from "@/Components/CMS/Website/Outboxes/Unlayer/UnlayerV2.vue"
 import EmailWorkshop from '@/Components/CMS/Website/Outboxes/EmailWorkshop/EmailWorkshop.vue'
 import { notify } from '@kyvg/vue3-notification'
 import axios from 'axios'
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import PureInput from "@/Components/Pure/PureInput.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { ctrans } from "@/Composables/useTrans"
@@ -139,15 +139,15 @@ const onSendPublish = async (data) => {
             isPublished.value = true
 
             notify({
-                title: "Success",
-                text: "Saved successfully",
+                title: ctrans("Success"),
+                text: ctrans("Saved successfully"),
                 type: "success",
             });
         }
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             text: errorMessage,
             type: "error",
         });
@@ -191,7 +191,7 @@ const sendTestToServer = () => {
         temporaryData.value = null
         const errorMessage = error.response?.data?.message || error.message || "An unknown error occurred.";
         notify({
-            title: "Something went wrong",
+            title: ctrans("Something went wrong"),
             text: errorMessage,
             type: "error",
         });
@@ -269,7 +269,7 @@ const schedulePublish = async () => {
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             text: errorMessage,
             type: "error",
         });
@@ -425,7 +425,7 @@ onMounted(() => {
     <div v-if="builder == 'beefree' && compiledLayoutSize > 102"
         class="flex justify-end items-center gap-2 px-4 py-2 border-t border-gray-200 text-xs text-yellow-600">
         <FontAwesomeIcon :icon="faExclamationTriangle" class="text-yellow-500" v-tooltip="emailSizeWarningTooltip" fixed-width />
-        Estimated email size <span class="font-semibold">{{ compiledLayoutSize }} KB</span> exceeds Gmail's 102 KB limit
+        {{ ctrans("Estimated email size (:size KB) is over the Gmail limit of 102 KB", { size: compiledLayoutSize }) }}
     </div>
 
     <div v-if="builder != 'beefree' && builder != 'unlayer'">
@@ -438,12 +438,12 @@ onMounted(() => {
     <Dialog v-model:visible="visibleEmailTestModal" modal :closable="false" :showHeader="false"
         :style="{ width: '25rem' }">
         <div class="pt-4">
-            <div class="font-semibold w-24 mb-3">Email</div>
-            <PureInput v-model="email" placeholder="Email" />
+            <div class="font-semibold w-24 mb-3">{{ ctrans("Email") }}</div>
+            <PureInput v-model="email" :placeholder="ctrans('Email')" />
             <div class="flex justify-end mt-3 gap-3">
-                <Button :type="'tertiary'" label="Cancel" @click="visibleEmailTestModal = false"
+                <Button :type="'tertiary'" :label="ctrans('Cancel')" @click="visibleEmailTestModal = false"
                     :disabled="isLoading"></Button>
-                <Button @click="sendTestToServer" :icon="faPaperPlane" label="Send" :loading="isLoading"
+                <Button @click="sendTestToServer" :icon="faPaperPlane" :label="ctrans('Send')" :loading="isLoading"
                     :disabled="!email"></Button>
             </div>
         </div>
@@ -452,11 +452,11 @@ onMounted(() => {
     <Dialog v-model:visible="visibleSAveEmailTemplateModal" modal :closable="false" :showHeader="false"
         :style="{ width: '25rem' }">
         <div class="pt-4">
-            <div class="font-semibold mb-3">Template Name</div>
-            <PureInput v-model="templateName" placeholder="Template Name" :disabled="isLoadingTemplate" />
+            <div class="font-semibold mb-3">{{ ctrans("Template Name") }}</div>
+            <PureInput v-model="templateName" :placeholder="ctrans('Template Name')" :disabled="isLoadingTemplate" />
             <div v-if="saveTemplateError" class="mt-1 text-xs text-red-500">{{ saveTemplateError }}</div>
             <div class="flex justify-end mt-3 gap-3">
-                <Button :type="'tertiary'" label="Cancel" @click="visibleSAveEmailTemplateModal = false" :disabled="isLoadingTemplate"></Button>
+                <Button :type="'tertiary'" :label="ctrans('Cancel')" @click="visibleSAveEmailTemplateModal = false" :disabled="isLoadingTemplate"></Button>
                 <Button type="save" @click="saveTemplate" :loading="isLoadingTemplate" :disabled="isLoadingTemplate"></Button>
             </div>
         </div>
@@ -467,10 +467,8 @@ onMounted(() => {
         <div class="pt-4">
             <div class="text-center mb-4">
                 <div class="text-amber-500 text-4xl mb-3">⚠️</div>
-                <div class="font-semibold text-lg mb-2">Missing Unsubscribe Link</div>
-                <div class="text-gray-600">This mailshot/newsletter doesn't contain an unsubscribe link. Please consider
-                    adding one to ensure compliance with email regulations and provide recipients with a clear option to
-                    unsubscribe.</div>
+                <div class="font-semibold text-lg mb-2">{{ ctrans("Missing Unsubscribe Link") }}</div>
+                <div class="text-gray-600">{{ ctrans("This mailshot/newsletter doesn't contain an unsubscribe link. Please consider adding one to ensure compliance with email regulations and provide recipients with a clear option to unsubscribe.") }}</div>
             </div>
             <div class="flex justify-center mt-4">
                 <Button @click="closeUnsubscribeWarningModal" label="OK" type="primary"></Button>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, type Directive } from "vue"
+import { keyName } from "../desktop/platform"
 import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow, type SidebarSection } from "../state/sidebar"
 import type { IconDefinition } from "../icons"
@@ -355,7 +356,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                             v-else
                             type="button"
                             class="row"
-                            :class="{ active: isSameTarget(row.target, verba.active), unread: row.unread > 0 || row.hasNew, muted: row.isMuted, 'menu-open': menuFor?.row.key === row.key, dragging: draggingRow?.key === row.key }"
+                            :class="{ active: isSameTarget(row.target, verba.active), unread: row.unread > 0 || (row.hasNew && !row.hasFaintNew), muted: row.isMuted, 'menu-open': menuFor?.row.key === row.key, dragging: draggingRow?.key === row.key }"
                             :draggable="canCategorise(row)"
                             @dragstart="startDrag(row, $event)"
                             @dragend="endDrag"
@@ -372,8 +373,10 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                                 <span v-else class="mark">{{ row.mark }}</span>
                                 <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline, quiet: row.isQuiet }" :title="row.isQuiet ? t('Do not disturb') : undefined" />
                             </span>
-                            <span class="name">{{ row.title }}</span>
+                            <span class="name" :class="{ faint: row.hasFaintNew && !row.isMuted }">{{ row.title }}</span>
+                            <span v-if="row.hasFaintNew && !row.isMuted" class="new-dot" role="img" :aria-label="t('Unread')" />
                             <span v-if="row.isMuted" class="muted-bell" :title="t('Muted')" :aria-label="t('Muted')"><Icon :icon="faBellSlash" /></span>
+                            <span v-if="row.hasDraft" class="draft-pencil" role="img" :title="t('Draft')" :aria-label="t('Draft')"><Icon :icon="faPencil" /></span>
                             <span v-if="row.hasMention" class="badge" :aria-label="t('You were mentioned')">@</span>
                             <span v-else-if="row.unread > 0" class="badge">{{ row.unread > 99 ? "99+" : row.unread }}</span>
                         </button>
@@ -444,10 +447,10 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             <span v-if="footerState.dot" class="dot" :class="footerState.dot" />
             <span class="my-status" :class="{ muted: !hasMyStatus }">{{ footerState.label }}</span>
         </button>
-        <button type="button" class="shortcuts" :title="t('Keyboard shortcuts (Ctrl+/)')" @click="ui.isShortcutsOpen = true">
+        <button type="button" class="shortcuts" :title="t('Keyboard shortcuts (Ctrl+/)').replace('Ctrl', keyName('Ctrl'))" @click="ui.isShortcutsOpen = true">
             <Icon :icon="faKeyboard" />
             <span class="shortcuts-label">{{ t("Keyboard shortcuts") }}</span>
-            <kbd>Ctrl</kbd><kbd>/</kbd>
+            <kbd>{{ keyName("Ctrl") }}</kbd><kbd>/</kbd>
         </button>
         <NewChatDialog v-if="isNewChatOpen" @close="isNewChatOpen = false" />
         <NewDeskDialog v-if="isNewDeskOpen" @close="isNewDeskOpen = false" />
@@ -864,6 +867,24 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
     opacity: 0.55;
 }
 
+.name.faint {
+    flex: 0 1 auto;
+}
+
+.new-dot {
+    flex: none;
+    margin-right: auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--desk-strong);
+    opacity: 0.85;
+}
+
+.row.active .new-dot {
+    background: var(--desk-active-text);
+}
+
 .row.menu-open {
     background: var(--desk-hover);
 }
@@ -952,7 +973,8 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
     white-space: nowrap;
 }
 
-.muted-bell {
+.muted-bell,
+.draft-pencil {
     flex: none;
     display: grid;
     place-items: center;
@@ -962,7 +984,8 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
     opacity: 0.8;
 }
 
-.muted-bell .verba-icon {
+.muted-bell .verba-icon,
+.draft-pencil .verba-icon {
     width: 14px;
     height: 12px;
     vertical-align: 0;

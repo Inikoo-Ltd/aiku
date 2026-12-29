@@ -23,7 +23,6 @@ import Theme from '@/Components/Forms/Fields/Theme.vue'
 import ColorMode from '@/Components/Forms/Fields/ColorMode.vue'
 import Checkbox from '@/Components/Forms/Fields/Checkbox.vue'
 import AppTheme from '@/Components/Forms/Fields/AppTheme.vue'
-import ChatTheme from '@/Components/Forms/Fields/ChatTheme.vue'
 import ChatWallpaper from '@/Components/Forms/Fields/ChatWallpaper.vue'
 import AlertSounds from '@/Components/Forms/Fields/AlertSounds.vue'
 import AlertEvents from '@/Components/Forms/Fields/AlertEvents.vue'
@@ -62,6 +61,8 @@ const EmployeeState = defineAsyncComponent(() => import('@/Components/Forms/Fiel
 const Language = defineAsyncComponent(() => import("@/Components/Forms/Fields/Language.vue"))
 const WebRegistrations = defineAsyncComponent(() => import('@/Components/Forms/Fields/WebRegistrations.vue'))
 const Permissions = defineAsyncComponent(() => import("@/Components/Forms/Fields/Permissions.vue"))
+const SensitiveInformation = defineAsyncComponent(() => import("@/Components/Forms/Fields/SensitiveInformation.vue"))
+const AccessAdministrator = defineAsyncComponent(() => import("@/Components/Forms/Fields/AccessAdministrator.vue"))
 const Agreement = defineAsyncComponent(() => import('@/Components/Rental/Agreement.vue'))
 const SenderEmail = defineAsyncComponent(() => import('@/Components/Forms/Fields/SenderEmail.vue'))
 const CustomerRoles = defineAsyncComponent(() => import('@/Components/Forms/Fields/CustomerRoles.vue'))
@@ -196,10 +197,11 @@ export const componentsList: { [key: string]: Component } = {
     'avatar': Avatar,
     'language': Language,
     'permissions': Permissions,
+    'sensitiveInformation': SensitiveInformation,
+    'accessAdministrator': AccessAdministrator,
     'checkbox': Checkbox,
     'app_login': AppLogin,
     'app_theme': AppTheme,
-    'chat_theme': ChatTheme,
     'chat_wallpaper': ChatWallpaper,
     'alert_sounds': AlertSounds,
     'alert_events': AlertEvents,

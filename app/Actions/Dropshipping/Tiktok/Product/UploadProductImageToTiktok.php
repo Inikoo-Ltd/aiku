@@ -23,11 +23,25 @@ class UploadProductImageToTiktok extends RetinaAction
     use WithAttributes;
     use WithActionUpdate;
 
+    private const int SIDE_IN_PIXELS = 480;
+    private const int TIKTOK_MIN_SIDE_IN_PIXELS = 300;
+
+    /**
+     * TikTok refuses an image under 300 pixels a side and an animated one ("invalid params", or the file is too big),
+     * and one refused image fails the whole product: a small image is enlarged and an animation goes as its first frame.
+     * The image keeps its shape, so a long thin one can still come out under 300 on its short side. The request is built
+     * outside the try: an error there must fail the upload, never send the placeholder below as the product's image.
+     */
     public function handle(TiktokUser $tiktokUser, Media $media, $useCase = 'MAIN_IMAGE')
     {
+        $image = $media->getImage()->resize(self::SIDE_IN_PIXELS, self::SIDE_IN_PIXELS, enlarge: min((int) $media->width, (int) $media->height) < self::TIKTOK_MIN_SIDE_IN_PIXELS);
+
+        if ($media->is_animated) {
+            $image->extension('jpg');
+        }
+
         try {
-            $imageUrl = GetImgProxyUrl::run($media->getImage()
-                ->resize(480, 480));
+            $imageUrl = GetImgProxyUrl::run($image);
 
             $tempPath = $this->temporaryPngPath();
             file_put_contents($tempPath, Http::timeout(30)->get($imageUrl)->throw()->body());

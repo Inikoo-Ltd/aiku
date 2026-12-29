@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, ref, watch } from "vue"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faStoreAlt, faEnvelope, faGlobe, faArrowRight, faChevronUp, faChevronDown } from "@fal"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
@@ -10,6 +10,7 @@ import ChatTimelineEvent from "@/Components/Chat/ChatTimelineEvent.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type PreviewContact = {
     ulid: string | number
@@ -78,7 +79,7 @@ const groupedTimeline = computed(() => {
     const groups: Record<string, typeof entries> = {}
 
     entries.forEach((entry) => {
-        const label = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(entry.at))
+        const label = new Intl.DateTimeFormat(dateLocale(), { day: "2-digit", month: "long", year: "numeric" }).format(new Date(entry.at))
         ;(groups[label] ??= []).push(entry)
     })
 

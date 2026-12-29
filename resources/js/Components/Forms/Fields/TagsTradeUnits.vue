@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import MultiSelect from 'primevue/multiselect'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import { onMounted, ref, computed, watch } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import { router } from '@inertiajs/vue3'
@@ -299,7 +299,7 @@ onMounted(() => {
             </div>
 
             <div class="mt-6 mb-4 relative">
-                <Button @click="() => onCreateNewTag()" label="Submit" :disabled="!newTagName"
+                <Button @click="() => onCreateNewTag()" :label="ctrans('Submit')" :disabled="!newTagName"
                     :loading="isLoadingCreateTag" full />
             </div>
         </div>
@@ -330,7 +330,7 @@ onMounted(() => {
             </div>
 
             <div class="mt-6 mb-4 relative">
-                <Button @click="() => onEditTag()" label="Update tag" :disabled="!selectedUpdateTag?.name"
+                <Button @click="() => onEditTag()" :label="ctrans('Update tag')" :disabled="!selectedUpdateTag?.name"
                     :loading="isLoadingUpdateTag" full />
             </div>
         </div>

@@ -40,13 +40,25 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
 
     @MainActor
     var shownStatus: String? {
+        guard let mark = statusMark else { return nil }
+        return [mark.emoji, mark.label].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    @MainActor
+    var statusMark: VerbaStatusMark? {
         if let leaveLabel {
-            return "🌴 " + leaveLabel
+            return VerbaStatusMark(emoji: "🌴", label: leaveLabel)
         }
         if let statusUntil, statusUntil <= .now { return nil }
         guard statusEmoji != nil || statusText != nil else { return nil }
         let label = [statusText, statusUntil.map { L10n.format("until %@", Self.timeLabel($0)) }].compactMap { $0 }.joined(separator: " · ")
-        return [statusEmoji ?? "💬", label].filter { !$0.isEmpty }.joined(separator: " ")
+        return VerbaStatusMark(emoji: statusEmoji ?? "💬", label: label)
+    }
+
+    @MainActor
+    var nameMarks: [VerbaStatusMark] {
+        let quiet = isQuiet && leaveEnd == nil ? VerbaStatusMark(emoji: "🧘", label: presenceLabel) : nil
+        return [quiet, statusMark].compactMap { $0 }
     }
 
     @MainActor
@@ -82,6 +94,11 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
         let parts = [statusEmoji, statusText].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
+}
+
+struct VerbaStatusMark: Hashable, Sendable {
+    let emoji: String
+    let label: String
 }
 
 enum VerbaSection: String, CaseIterable, Hashable, Sendable {
@@ -164,6 +181,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var task: VerbaChatTask?
     var otherPersonID: Int?
     var isWorkChat = false
+    var isColleagueDirect = false
     var badge = 0
     var slackUnread = 0
     var lastMessageAt: Date?
@@ -177,7 +195,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
         return ulid != nil || (kind == .slackDirect && !isNotes)
     }
 
-    var leaveNote: String {
+    @MainActor var leaveNote: String {
         if opensFromRecord {
             return L10n.text("You stop getting its messages. Open the chat from the record itself to come back.")
         }
@@ -194,6 +212,19 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
 
     var badgeCount: Int {
         isMuted || !isMember || (isArchived && !isSlack) ? 0 : badge
+    }
+
+    var isFollowed: Bool {
+        if case .desk(let isPrivate) = kind { return isPrivate || isStarred || !isSlack }
+        return true
+    }
+
+    var hasNewToFollow: Bool {
+        isFollowed && !isMuted && isMember && !isArchived && unread > 0
+    }
+
+    var hasFaintNew: Bool {
+        !isFollowed && !isMuted && unread > 0 && !hasMention
     }
 
     var isNamedGroup: Bool {
@@ -402,16 +433,47 @@ struct VerbaTicketFields: Sendable {
     var type: String?
     var referenceURL: String?
     var confirmsCopy = false
+    var isMutedForMe = false
+    var files: [VerbaUploadFile] = []
 
-    var body: [String: Any] {
-        var fields: [String: Any] = ["subject": subject, "description": description]
-        if confirmsCopy { fields["confirm_copy"] = true }
-        if let referenceURL { fields["reference_url"] = referenceURL }
-        if let priority { fields["priority"] = priority }
-        if let module { fields["module"] = module }
-        if let kind { fields["kind"] = kind }
-        if let type { fields["type"] = type }
+    var formFields: [(name: String, value: String)] {
+        var fields: [(name: String, value: String)] = [("subject", subject), ("description", description)]
+        if confirmsCopy { fields.append(("confirm_copy", "1")) }
+        if let referenceURL { fields.append(("reference_url", referenceURL)) }
+        if let priority { fields.append(("priority", priority)) }
+        if let module { fields.append(("module", module)) }
+        if let kind { fields.append(("kind", kind)) }
+        if let type { fields.append(("type", type)) }
+        fields.append(("reporter_muted", isMutedForMe ? "1" : "0"))
         return fields
+    }
+}
+
+enum VerbaTicketFiles {
+    static let count = 5
+    static let bytes = 50 * 1024 * 1024
+
+    @MainActor
+    static func adding(_ picked: [VerbaPendingFile], leftOut: Int, unreadable: Int, to files: [VerbaPendingFile]) -> (files: [VerbaPendingFile], problem: String?) {
+        var kept = files
+        var problems: [String] = []
+        var missing = leftOut
+        if unreadable > 0 {
+            problems.append(L10n.format("Not added, could not be read: %lld.", unreadable))
+        }
+        for file in picked {
+            if file.upload.data.count > bytes {
+                problems.append(L10n.format("%@ is too big to send. The limit is %lld MB.", file.upload.name, bytes / 1_048_576))
+            } else if kept.count < count {
+                kept.append(file)
+            } else {
+                missing += 1
+            }
+        }
+        if missing > 0 {
+            problems.append(L10n.format("Not added: %lld. A message takes up to %lld files.", missing, count))
+        }
+        return (kept, problems.isEmpty ? nil : problems.joined(separator: " "))
     }
 }
 

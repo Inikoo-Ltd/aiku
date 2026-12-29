@@ -62,6 +62,7 @@ class CheckIfProductExistsInShopify
 
             if (!empty($response['errors']) || !isset($response['body'])) {
                 data_set($result, 'error', true);
+                data_set($result, 'throttled', StoreShopifyProduct::isThrottle([$response['errors'] ?? null, $response['body'] ?? null]));
 
                 return $result;
             }

@@ -53,7 +53,11 @@ class MonitorDatabaseReplicas
 
     public const string PGBACKREST_CACHE_KEY = 'devops:pgbackrest';
 
+    public const string PGBACKREST_MISSING_SINCE_CACHE_KEY = 'devops:pgbackrest:missing_since';
+
     public const string PROBLEMS_CACHE_KEY = 'devops:problems';
+
+    public const string ALERT_KEY = 'monitor:database_replicas';
 
     /** @var array<string, string> */
     public const array EXPECTED_SLOTS = [
@@ -72,8 +76,10 @@ class MonitorDatabaseReplicas
         Nightwatch::dontSample();
 
         try {
-            $report       = $this->report();
-            $backupIssues = $this->backupReport()['issues'];
+            $report              = $this->report();
+            $backups             = $this->backupReport();
+            $awaitingFirstReport = $this->awaitingFirstBackupReport($backups);
+            $backupIssues        = $awaitingFirstReport ? array_filter([$backups['archive_issue']]) : $backups['issues'];
         } catch (\Exception $e) {
             $issues = ['The replication state of the primary cannot be read: '.$e->getMessage()];
             Cache::put(self::PROBLEMS_CACHE_KEY, $issues, now()->addMinutes(15));
@@ -87,12 +93,34 @@ class MonitorDatabaseReplicas
 
         if ($issues) {
             $this->alert($issues, md5(preg_replace('/[\d.]+ GB/', '', implode('|', $issues))), $command);
+        } elseif ($awaitingFirstReport) {
+            $command?->info('Waiting for the first pgBackRest report from litio');
         } else {
             Cache::forget($this->throttleKey());
             $command?->info(count($report).' database replicas healthy');
+            SendDeveloperAlert::clear(self::ALERT_KEY, 'Database replicas and backups healthy again', 10);
         }
 
         return $issues;
+    }
+
+    /**
+     * A restart of boro empties the cache and the last report with it, and litio only sends the next one within
+     * 10 minutes. No report at all is a problem only once it has been missing as long as a late one may be.
+     *
+     * @param  array{archive_mode: bool, reported_at: string|null}  $backups
+     */
+    protected function awaitingFirstBackupReport(array $backups): bool
+    {
+        if (!$backups['archive_mode'] || $backups['reported_at']) {
+            Cache::forget(self::PGBACKREST_MISSING_SINCE_CACHE_KEY);
+
+            return false;
+        }
+
+        $missingSince = Cache::rememberForever(self::PGBACKREST_MISSING_SINCE_CACHE_KEY, fn () => now()->timestamp);
+
+        return $missingSince > now()->subMinutes(self::BACKUP_REPORT_STALE_MINUTES)->timestamp;
     }
 
     public function asCommand(Command $command): int
@@ -346,7 +374,8 @@ class MonitorDatabaseReplicas
         SendDeveloperAlert::run(
             '🛟 **Database Replica Alert** 🛟',
             '- '.implode("\n- ", $issues)."\n\nUntil it is back, a mistake on production may not be recoverable. See the Devops dashboard.",
-            $command
+            $command,
+            self::ALERT_KEY
         );
     }
 }

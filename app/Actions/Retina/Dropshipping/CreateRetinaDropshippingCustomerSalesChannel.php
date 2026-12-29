@@ -54,6 +54,11 @@ class CreateRetinaDropshippingCustomerSalesChannel extends RetinaAction
                     'icon'          => 'fal fa-code-branch',
                     'icon_rotation' => 90,
                 ],
+                'channel_steps'      => [
+                    'ebay'        => [__('Account name'), __('Auth Key'), __('Listing Profile Confirmation')],
+                    'woocommerce' => [__('Account name'), __('Auth Key'), __('Connected')],
+                    'tiktok'      => [__('Auth Key'), __('Business Accounts'), __('Connected')],
+                ],
                 'shopify_url'        => '.'.config('shopify-app.my_shopify_domain'),
                 'channelLanguage'    => $this->channelLanguage($customer),
                 'unlinkRoute'        => [

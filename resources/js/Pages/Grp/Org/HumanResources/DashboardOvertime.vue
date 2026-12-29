@@ -14,6 +14,7 @@ import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faChevronLeft, faChevronRight, faFilter, faTachometerAlt, faList, faLayerGroup, faTimes } from "@fal";
 import { useFormatTime } from '@/Composables/useFormatTime'
+import { dateLocale, weekdayInitials } from '@/Composables/dateLocale'
 
 library.add(faChevronLeft, faChevronRight, faFilter, faTachometerAlt, faList, faLayerGroup, faTimes);
 
@@ -94,7 +95,7 @@ const monthOptions = computed(() => {
         const date = new Date(2000, i, 1);
         return {
             value: i + 1,
-            label: date.toLocaleString('default', { month: 'long' })
+            label: date.toLocaleString(dateLocale(), { month: 'long' })
         };
     });
 });
@@ -144,7 +145,7 @@ const gridWidthStyle = computed(() => ({ minWidth: `${12 + days.value.length * 2
 
 const getDayName = (day: number) => {
     const date = new Date(props.filters.year, props.filters.month - 1, day);
-    return date.toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2);
+    return weekdayInitials(date);
 };
 
 const isWeekend = (day: number) => {
@@ -331,7 +332,7 @@ const getOvertimeForDay = (overtimes: any[], day: number) => {
                     {{ ctrans('Overtime Details') }}
                 </h3>
                 <button @click="closeModal" class="text-gray-400 hover:text-gray-500">
-                    <span class="sr-only">Close</span>
+                    <span class="sr-only">{{ ctrans("Close") }}</span>
                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>

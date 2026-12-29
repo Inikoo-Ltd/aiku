@@ -27,7 +27,7 @@ import ChangePickedBays from "@/Components/DeliveryNote/ChangePickedBays.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import ManageTrolleysInDeliveryNote from "@/Components/DeliveryNote/ManageTrolleysInDeliveryNote.vue"
 import Select from 'primevue/select';
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Popover from "primevue/popover"
 import PureAddress from "@/Components/Pure/PureAddress.vue"
 import { faExchangeAlt, faLock , faLockOpen} from "@far"
@@ -493,7 +493,7 @@ function returnNoteRoute(returnDeliveryNote) {
                         <component :is="boxStats?.customer.route ? Link : 'div'" :as="boxStats?.customer.route ? 'a' : undefined"
                             :href="boxStats?.customer.route ? route(boxStats.customer.route.name, boxStats.customer.route.parameters) : undefined"
                             class="pl-1 flex items-center w-fit flex-none gap-x-2" :class="boxStats?.customer.route ? 'cursor-pointer secondaryLink' : ''">
-                        <dt v-tooltip="'Company name'" class="flex-none">
+                        <dt v-tooltip="ctrans('Company name')" class="flex-none">
                             <FontAwesomeIcon icon="fal fa-id-card-alt" class="text-gray-400" fixed-width
                                 aria-hidden="true" />
                         </dt>
@@ -558,7 +558,7 @@ function returnNoteRoute(returnDeliveryNote) {
                         <FontAwesomeIcon icon='fal fa-map-marker-alt' class='text-gray-400' fixed-width
                             aria-hidden='true' />
                         <ToggleSwitch v-model="isCollection" @change="updateCollection" />
-                        <span class="text-sm text-gray-500">Collection</span>
+                        <span class="text-sm text-gray-500">{{ ctrans("Collection") }}</span>
                     </div>
                 </div>
             </div>
@@ -1014,7 +1014,7 @@ function returnNoteRoute(returnDeliveryNote) {
 
                 <!-- Replace All Button for Replacement -->
                 <div v-if="boxStats?.is_replacement && isShowButtonReplaceAll" class="mt-3 pl-2">
-                    <Button v-tooltip="ctrans('Set qty resend to same as qty dispatched')" type="secondary" label="Replace All" @click="onReplaceAll" />
+                    <Button v-tooltip="ctrans('Set qty resend to same as qty dispatched')" type="secondary" :label="ctrans('Replace All')" @click="onReplaceAll" />
                 </div>
             </div>
         </BoxStatPallet>

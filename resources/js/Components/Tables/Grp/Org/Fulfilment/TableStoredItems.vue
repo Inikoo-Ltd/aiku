@@ -77,7 +77,7 @@ function storedItemRoute(storedItem) {
                     preserve-scroll
                     as="div"
                     @start="() => isLoading = 'delete' + value.id"
-                    v-tooltip="'Delete Stored Item'"
+                    v-tooltip="ctrans('Delete Stored Item')"
                 >
                     <Button icon="far fa-trash-alt" :loading="isLoading === 'delete' + value.id" type="negative" />
                 </Link>

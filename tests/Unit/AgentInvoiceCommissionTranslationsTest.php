@@ -56,6 +56,6 @@ test('the invoice commission period names its months in the user language', func
     $source = file_get_contents(base_path('resources/js/Pages/Grp/Org/Procurement/AgentInvoiceCommission.vue'));
 
     expect($source)->not->toContain('toLocaleDateString(undefined')
-        ->and($source)->toContain('primeVue.config.locale.monthNames')
+        ->and($source)->toContain('toLocaleDateString(locale.language.code')
         ->and($source)->not->toContain('!w-56');
 });

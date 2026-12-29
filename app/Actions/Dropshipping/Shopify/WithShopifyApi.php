@@ -58,4 +58,12 @@ trait WithShopifyApi
         return str_contains($message, 'not associated with any fulfillment service');
     }
 
+    /**
+     * Shopify is about to close the store and answers every read with this code, in a 200 and not as a refusal.
+     */
+    public function storeIsUnderReview(string $message): bool
+    {
+        return str_contains($message, 'SHOP_PENDING_TERMINATION');
+    }
+
 }

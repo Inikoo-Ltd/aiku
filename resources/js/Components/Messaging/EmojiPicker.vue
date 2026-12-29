@@ -443,12 +443,12 @@ async function saveNew() {
     height: min(420px, 65vh);
     display: flex;
     flex-direction: column;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--tone-canvas, #ffffff);
+    border: 1px solid var(--tone-line, #e5e7eb);
     border-radius: 12px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
     overflow: hidden;
-    color: #111827;
+    color: var(--tone-ink, #111827);
 }
 
 .top {
@@ -456,17 +456,17 @@ async function saveNew() {
     gap: 8px;
     align-items: center;
     padding: 10px 10px 8px;
-    border-bottom: 1px solid #f3f4f6;
+    border-bottom: 1px solid var(--tone-fill, #f3f4f6);
 }
 
 .filter {
     flex: 1;
     min-width: 0;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--tone-line, #e5e7eb);
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 13px;
-    background: #f9fafb;
+    background: var(--tone-subtle, #f9fafb);
     outline: none;
 }
 
@@ -496,8 +496,8 @@ async function saveNew() {
 
 .tone-button:hover,
 .tone-button[aria-expanded="true"] {
-    background: #f3f4f6;
-    border-color: #e5e7eb;
+    background: var(--tone-fill, #f3f4f6);
+    border-color: var(--tone-line, #e5e7eb);
 }
 
 .tone-menu {
@@ -509,14 +509,14 @@ async function saveNew() {
     flex-direction: column;
     gap: 2px;
     padding: 4px;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--tone-canvas, #ffffff);
+    border: 1px solid var(--tone-line, #e5e7eb);
     border-radius: 10px;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
 
 .tone-menu button:hover {
-    background: #f3f4f6;
+    background: var(--tone-fill, #f3f4f6);
 }
 
 .tone-menu button.on {
@@ -537,8 +537,8 @@ async function saveNew() {
     align-items: center;
     gap: 2px;
     padding: 6px 0;
-    border-right: 1px solid #f3f4f6;
-    background: #f9fafb;
+    border-right: 1px solid var(--tone-fill, #f3f4f6);
+    background: var(--tone-subtle, #f9fafb);
     overflow-y: auto;
 }
 
@@ -599,7 +599,7 @@ async function saveNew() {
     box-sizing: border-box;
     font-size: 11px;
     font-weight: 600;
-    color: #6b7280;
+    color: var(--tone-ink-soft, #6b7280);
 }
 
 .heading.pinned {
@@ -607,7 +607,7 @@ async function saveNew() {
     left: 6px;
     right: 14px;
     z-index: 2;
-    background: #ffffff;
+    background: var(--tone-canvas, #ffffff);
 }
 
 .row {
@@ -629,18 +629,18 @@ async function saveNew() {
 
 .row button:hover,
 .row button:focus-visible {
-    background: #f3f4f6;
+    background: var(--tone-fill, #f3f4f6);
     outline: none;
 }
 
 .row button:active {
-    background: #e5e7eb;
+    background: var(--tone-fill-strong, #e5e7eb);
 }
 
 .none {
     margin: 16px 4px;
     font-size: 13px;
-    color: #6b7280;
+    color: var(--tone-ink-soft, #6b7280);
 }
 
 .preview {
@@ -650,8 +650,8 @@ async function saveNew() {
     align-items: center;
     gap: 10px;
     padding: 0 12px;
-    border-top: 1px solid #f3f4f6;
-    background: #f9fafb;
+    border-top: 1px solid var(--tone-fill, #f3f4f6);
+    background: var(--tone-subtle, #f9fafb);
     contain: strict;
 }
 
@@ -679,7 +679,7 @@ async function saveNew() {
 .preview-text small,
 .preview-hint {
     font-size: 11.5px;
-    color: #6b7280;
+    color: var(--tone-ink-soft, #6b7280);
 }
 
 .row button .custom {
@@ -713,14 +713,14 @@ async function saveNew() {
     padding: 0;
     background: transparent;
     font-size: 12.5px;
-    color: #374151;
+    color: var(--tone-ink-body, #374151);
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
 }
 
 .add-link:hover {
-    color: #111827;
+    color: var(--tone-ink, #111827);
 }
 
 .add {
@@ -741,7 +741,7 @@ async function saveNew() {
 .add-note {
     margin: 0 0 6px;
     font-size: 12px;
-    color: #6b7280;
+    color: var(--tone-ink-soft, #6b7280);
 }
 
 .add-image {
@@ -756,9 +756,9 @@ async function saveNew() {
     height: 64px;
     display: grid;
     place-items: center;
-    border: 1px dashed #d1d5db;
+    border: 1px dashed var(--tone-line-strong, #d1d5db);
     border-radius: 10px;
-    background: #f9fafb;
+    background: var(--tone-subtle, #f9fafb);
     cursor: pointer;
 }
 
@@ -768,7 +768,7 @@ async function saveNew() {
 
 .add-drop-text {
     font-size: 11px;
-    color: #6b7280;
+    color: var(--tone-ink-soft, #6b7280);
     line-height: 1.2;
 }
 
@@ -787,27 +787,27 @@ async function saveNew() {
 
 .add-image-text small {
     font-size: 11.5px;
-    color: #6b7280;
+    color: var(--tone-ink-soft, #6b7280);
 }
 
 .add-label {
     margin-top: 6px;
     font-size: 12px;
     font-weight: 600;
-    color: #374151;
+    color: var(--tone-ink-body, #374151);
 }
 
 .add-name {
     display: flex;
     align-items: center;
     gap: 4px;
-    color: #6b7280;
+    color: var(--tone-ink-soft, #6b7280);
 }
 
 .add-error {
     margin: 0;
     font-size: 12px;
-    color: #b91c1c;
+    color: theme('textColor.red.700');
 }
 
 .add-actions {
@@ -819,17 +819,17 @@ async function saveNew() {
 }
 
 .add-button {
-    border: 1px solid #d1d5db;
+    border: 1px solid var(--tone-line-strong, #d1d5db);
     border-radius: 6px;
     padding: 4px 12px;
-    background: #ffffff;
+    background: var(--tone-canvas, #ffffff);
     font-size: 13px;
-    color: #374151;
+    color: var(--tone-ink-body, #374151);
     cursor: pointer;
 }
 
 .add-button:hover {
-    background: #f3f4f6;
+    background: var(--tone-fill, #f3f4f6);
 }
 
 .add-button.primary {

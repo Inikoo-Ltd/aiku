@@ -74,6 +74,23 @@ class NotifyPurchasingOfSupplierCannotMake
     }
 
     /**
+     * The red note of an ordering list: the report, with its link for whoever may open it.
+     *
+     * @return array{summary: string, url: string|null}
+     */
+    public static function note(SupplierSubmission $submission): array
+    {
+        $user = request()->user();
+
+        return [
+            'summary' => self::summary($submission),
+            'url'     => $user instanceof User && DecideSupplierSubmission::canView($user, $submission)
+                ? route('grp.supply-chain.supplier_submissions.show', $submission->id)
+                : null,
+        ];
+    }
+
+    /**
      * "Supplier said on 3 Mar 2027 they can no longer make this: Moulds or tooling. Moulds broken."
      */
     public static function summary(SupplierSubmission $submission): string

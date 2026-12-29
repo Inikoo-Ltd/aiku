@@ -43,7 +43,7 @@ defineProps<{
                     option-label="label"
                     option-value="value"
                     class="w-full"
-                    placeholder="Select a title"
+                    :placeholder="ctrans('Select a title')"
                 />
             </div>
 
@@ -63,7 +63,7 @@ defineProps<{
                     </div>
 
                     <Button
-                        label="Add Option"
+                        :label="ctrans('Add Option')"
                         icon="fas fa-plus"
                         full
                         type="dashed"

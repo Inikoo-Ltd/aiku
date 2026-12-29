@@ -1,8 +1,8 @@
 ---
 title: Oceňovanie dodávky na sklad
 summary: Zadajte, koľko dodávka naozaj stála - faktúru agenta alebo dodávateľa a účty zaplatené na mieste za dopravu, clo a prepravu - aby sa sklad ocenil jeho celkovou nákladovou cenou.
-date: 2026-11-18
-source_date: 2026-11-18
+date: 2026-12-23
+source_date: 2026-12-23
 tags: procurement, stock deliveries, costing, landed cost, service invoices, customs
 category: procurement
 ---
@@ -92,14 +92,16 @@ Nič sa neocení, kým toto tlačidlo nestlačíte. Účet sa načíta dvakrát,
 
 - sa obe načítania nezhodujú v sume, referencii, dátume alebo mene,
 - suma, referencia alebo mena, ktorá sa načítala, nie je v dokumente vytlačená,
-- dokument sa o dodávke nezmieňuje, alebo sa zmieňuje aj o inej dodávke, dokonca aj o takej, ktorá je už ocenená alebo patrí inej organizácii,
+- dokument sa zmieňuje o inej dodávke, dokonca aj o takej, ktorá je už ocenená alebo patrí inej organizácii,
 - riadky nedávajú dokopy celkovú sumu účtu,
 - účet nemá referenciu, dátum alebo menu,
 - účet s rovnakou referenciou je už zadaný, alebo účet s rovnakou sumou je už na dodávke,
 - účet je vyšší než hodnota tovaru,
 - dodávka je ocenená, zrušená alebo ide o dodávku od partnera.
 
-Odmietnutý účet ukáže **Enter it by hand**: pridajte ho cez **Add**, ako v časti vyššie. Sken alebo fotografia nemá text, ktorý by aiku mohlo skontrolovať, preto vás požiada, aby ste zaškrtli, že ste každú sumu skontrolovali sami.
+Odmietnutý účet ukáže **Enter it by hand**: pridajte ho cez **Add**, ako v časti vyššie. aiku vie, že účet patrí k tejto dodávke, keď je v dokumente vytlačená referencia dodávky alebo jej **Shipper reference**, číslo, ktoré zásielke pridelil špeditér. Zadajte toto číslo na dodávke skôr, než účet načítate, alebo po jeho zadaní stlačte **Read again**. Keď v dokumente nie je ani jedna z nich, aiku ukáže referencie, ktoré v ňom sú, a požiada vás, aby ste napísali krátke potvrdenie, že ide o správny účet. Veľmi krátke číslo, napríklad AW07, na rozpoznanie dodávky nestačí. Keď dodávka nemá nič dlhšie, aiku vás požiada, aby ste zaškrtli, že ste účet skontrolovali sami.
+
+Sken alebo fotografia nemá text, ktorý by aiku mohlo skontrolovať, preto vás požiada, aby ste zaškrtli, že ste každú sumu skontrolovali sami.
 
 DPH na účte sa do nákladu nezahŕňa a zapíše sa do poznámok service invoice.
 

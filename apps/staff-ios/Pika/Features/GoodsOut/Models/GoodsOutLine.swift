@@ -112,14 +112,58 @@ struct GoodsOutLine: Identifiable, Hashable, Sendable {
     var stockLocations: [GoodsOutStockLocation] = []
     var pickings: [GoodsOutLinePicking] = []
     var quantityToPick: Double?
+    var requiredQuantity: Double?
+    var pickedQuantity: Double?
+    var requiredLabel: String?
+    var pickedLabel: String?
+    var toPickLabel: String?
     var quantityWaitingWarehouse: Double = 0
     var noteToPickers: String?
     var barcode: String?
     var packing: GoodsOutLinePacking?
 
     var id: String { apiID.map { "line-\($0)" } ?? sko }
-    var remaining: Int { max(0, required - picked) }
+    var remaining: Int {
+        guard let exactRemaining else { return max(0, required - picked) }
+        return Self.wholeUp(exactRemaining)
+    }
     var isComplete: Bool { remaining == 0 }
+    var hasPicked: Bool { (pickedQuantity ?? Double(picked)) > Self.tolerance }
+
+    var exactRemaining: Double? {
+        guard let requiredQuantity else { return nil }
+        return max(0, requiredQuantity - (pickedQuantity ?? 0))
+    }
+
+    var showsFractions: Bool {
+        [requiredQuantity, pickedQuantity, quantityToPick].contains { quantity in
+            quantity.map { abs($0 - $0.rounded()) > Self.tolerance } ?? false
+        }
+    }
+
+    var requiredText: String {
+        showsFractions ? requiredLabel ?? Self.decimal(requiredQuantity ?? Double(required)) : "\(required)"
+    }
+
+    var pickedText: String {
+        showsFractions ? pickedLabel ?? Self.decimal(pickedQuantity ?? Double(picked)) : "\(picked)"
+    }
+
+    var remainingText: String {
+        guard showsFractions, let exactRemaining else { return "\(remaining)" }
+        if let toPickLabel, let quantityToPick, abs(quantityToPick - exactRemaining) < Self.tolerance { return toPickLabel }
+        return Self.decimal(exactRemaining)
+    }
+
+    static let tolerance = 0.0005
+
+    static func wholeUp(_ quantity: Double) -> Int {
+        max(0, Int((quantity - tolerance).rounded(.up)))
+    }
+
+    static func decimal(_ quantity: Double) -> String {
+        quantity.formatted(.number.precision(.fractionLength(0...3)).grouping(.never).locale(Locale(identifier: "en_GB")))
+    }
     var isHandled: Bool { isComplete || outcome != nil }
     var pickLocation: String { pickedFrom ?? location }
 
@@ -138,7 +182,7 @@ struct GoodsOutLine: Identifiable, Hashable, Sendable {
         switch outcome {
         case .notPicked(let reason): return .notPicked(reason)
         case .waiting(let reason, _): return .waiting(reason)
-        case nil: return picked > 0 ? .partlyPicked : .toPick
+        case nil: return hasPicked ? .partlyPicked : .toPick
         }
     }
 
@@ -146,7 +190,7 @@ struct GoodsOutLine: Identifiable, Hashable, Sendable {
     var swipeStatusText: String {
         switch status {
         case .toPick: L10n.text("To pick")
-        case .partlyPicked, .picked: L10n.format("Picked %lld of %lld", picked, required)
+        case .partlyPicked, .picked: showsFractions ? L10n.format("Picked %@ of %@", pickedText, requiredText) : L10n.format("Picked %lld of %lld", picked, required)
         case .notPicked(let reason): reason.statusText
         case .waiting(let reason): reason.chipText
         }
@@ -155,6 +199,10 @@ struct GoodsOutLine: Identifiable, Hashable, Sendable {
     mutating func pick(_ quantity: Int, from otherLocation: String? = nil) {
         guard quantity > 0 else { return }
         picked = min(required, picked + quantity)
+        if let requiredQuantity {
+            pickedQuantity = min(requiredQuantity, (pickedQuantity ?? 0) + Double(quantity))
+            pickedLabel = isComplete ? requiredLabel : nil
+        }
         if let otherLocation, otherLocation != location {
             pickedFrom = otherLocation
         }
@@ -177,5 +225,50 @@ struct GoodsOutLine: Identifiable, Hashable, Sendable {
         picked = 0
         pickedFrom = nil
         outcome = nil
+    }
+}
+
+@MainActor
+extension GoodsOutLine {
+    var progressText: String {
+        showsFractions ? L10n.format("%@ of %@", pickedText, requiredText) : L10n.format("%lld of %lld", picked, required)
+    }
+
+    var pickedTitle: String {
+        showsFractions ? L10n.format("%@ · %@ of %@ picked", sko, pickedText, requiredText) : L10n.format("%@ · %lld of %lld picked", sko, picked, required)
+    }
+
+    var leftText: String {
+        showsFractions ? L10n.format("%@ left on this item", remainingText) : L10n.format("%lld left on this item", remaining)
+    }
+
+    var stillToPickText: String {
+        showsFractions ? L10n.format("%@ · %@ still to pick", name, remainingText) : L10n.format("%@ · %lld still to pick", name, remaining)
+    }
+
+    var pickAllTitle: String {
+        showsFractions ? L10n.format("Pick all %@", remainingText) : L10n.format("Pick all %lld", remaining)
+    }
+
+    var notPickedTitle: String {
+        showsFractions ? L10n.format("Mark %@ as not picked", remainingText) : L10n.format("Mark %lld as not picked", remaining)
+    }
+
+    var pickedSwipeTitle: String {
+        showsFractions ? L10n.format("Picked ×%@", remainingText) : L10n.format("Picked ×%lld", remaining)
+    }
+
+    var pickedAllToast: String {
+        showsFractions ? L10n.format("%@ picked ×%@", sko, remainingText) : L10n.format("%@ picked ×%lld", sko, remaining)
+    }
+
+    func pickedToast(from location: String) -> String {
+        showsFractions ? L10n.format("%@ picked ×%@ from %@", sko, remainingText, location) : L10n.format("%@ picked ×%lld from %@", sko, remaining, location)
+    }
+
+    func notFoundText(on reference: String) -> String {
+        showsFractions
+            ? L10n.format("Delivery note %@ · %@ not found in %@", reference, remainingText, pickLocation)
+            : L10n.format("Delivery note %@ · %lld not found in %@", reference, remaining, pickLocation)
     }
 }

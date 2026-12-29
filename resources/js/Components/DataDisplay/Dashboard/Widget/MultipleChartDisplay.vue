@@ -5,7 +5,7 @@ import { faCheck, faExclamation, faInfo, faPlay } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { inject, computed } from "vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { Link } from "@inertiajs/vue3"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 library.add(faCheck, faExclamation, faInfo, faPlay)
@@ -138,7 +138,6 @@ const setChartOptions = (chartData: any) => ({
 				:style="{ width: 100 / visualArray.length + '%' }">
 				<Chart
 					:type="chartData.type"
-					:labels="chartData.value.labels"
 					:data="chartData.value"
 					:height="100"
 					:options="setChartOptions(chartData)" />

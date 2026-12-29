@@ -141,7 +141,7 @@ watch(
 
 	<div v-else>
 		<div class="mb-3 mt-5">
-			<div class="text-sm text-gray-500">Activity Log</div>
+			<div class="text-sm text-gray-500">{{ ctrans("Activity Log") }}</div>
 		</div>
 
 		<ul class="space-y-3">

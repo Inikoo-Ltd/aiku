@@ -4,25 +4,28 @@
  * Copyright (c) 2024, Raul A Perusquia Flores
  */
 
+import "floating-vue/dist/style.css";
 import "./bootstrap";
 import "../css/app.css";
 
 import { createApp, h } from "vue";
 import { createInertiaApp, router } from "@inertiajs/vue3";
 import { ZiggyVue } from "ziggy-js";
-import { i18nVue } from "laravel-vue-i18n";
+import { startTranslations } from "@/Composables/startTranslations";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 import FloatingVue from "floating-vue";
-import "floating-vue/dist/style.css";
 import Layout from "@/Layouts/Retina.vue";
 import PrimeVue from "primevue/config";
 import Aura from "@primevue/themes/aura";
 import { definePreset } from "@primevue/themes";
 import ConfirmationService from "primevue/confirmationservice";
 import { ctrans } from "@/Composables/useTrans";
+import { mirrorBlockStylesFor } from "@/Composables/styles";
 import { sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
+
+const translationsReady = startTranslations();
 
 Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
 
@@ -132,7 +135,7 @@ createInertiaApp(
       };
       let page;
       try {
-        page = await pages?.[`./Pages/Retina/${name}.vue`]?.();
+        [page] = await Promise.all([pages?.[`./Pages/Retina/${name}.vue`]?.(), translationsReady]);
       } catch (error) {
         return recoverFromFailedLoad(error);
       }
@@ -152,6 +155,7 @@ createInertiaApp(
     },
     setup({ el, App, props, plugin }) {
       const app = createApp({ render: () => h(App, props) });
+      mirrorBlockStylesFor(app, props.initialPage.props.iris?.locale);
       if (import.meta.env.VITE_SENTRY_RETINA_DSN) {
         const earlyErrors = [];
         const keepEarlyError = (event) => earlyErrors.push(event.error ?? event.reason ?? event.message);
@@ -200,13 +204,6 @@ createInertiaApp(
                                                       // depends .my-add-dark
                                                       // in <html>
             }
-          }
-        }).
-        use(i18nVue, {
-          resolve: async (lang) => {
-            const languages = import.meta.glob(
-              "../../lang/*.json");
-            return await languages[`../../lang/${lang}.json`]();
           }
         }).
         mount(el);

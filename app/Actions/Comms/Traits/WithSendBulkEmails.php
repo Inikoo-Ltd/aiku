@@ -10,6 +10,7 @@ namespace App\Actions\Comms\Traits;
 
 use App\Actions\Comms\Email\ConvertEmailImagesToOriginalFormat;
 use App\Actions\Comms\Ses\SendSesEmail;
+use App\Helpers\RightToLeft;
 use App\Models\Comms\ChatEmailRecipient;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\ExternalSubscriberEmailRecipient;
@@ -89,6 +90,7 @@ trait WithSendBulkEmails
             $html
         );
         $html = preg_replace('/\s*\R\s*/u', ' ', $html);
+        $html = RightToLeft::email($html);
 
         if ($previewText) {
             $html = $this->injectPreviewText($html, $previewText);

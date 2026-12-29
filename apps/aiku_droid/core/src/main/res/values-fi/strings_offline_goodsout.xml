@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">Ei verkossa · tallennettu kopio, %1$s</string>
+    <string name="goodsout_offline_copy_body">Tämän lähetteen työsi säilytetään tässä puhelimessa ja lähetetään, kun olet taas verkossa.</string>
+    <string name="goodsout_offline_saved">Tallennettu tähän puhelimeen. Se synkronoidaan, kun olet taas verkossa.</string>
+    <string name="goodsout_offline_waiting_to_sync">Odottaa synkronointia</string>
+    <string name="goodsout_offline_needs_you">Vaatii toimiasi</string>
+    <string name="goodsout_offline_queued_group">Tallennettu tähän puhelimeen</string>
+    <string name="goodsout_offline_queued_pick">Kerätty %1$s, paikka %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">Kerätty %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">Ei kerätty %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">Odottaa varastoa %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">Siirretty asiakaspalveluun %1$s</string>
+    <string name="goodsout_offline_queued_pack">Pakattu %1$s</string>
+    <string name="goodsout_offline_flush_waiting">Tämän lähetteen työtäsi ei ole vielä synkronoitu. Yritä uudelleen, kun se on synkronoitu.</string>
+    <string name="goodsout_offline_flush_needs_you">Osa tämän lähetteen työstäsi vaatii toimiasi, ennen kuin tämä voidaan tehdä.</string>
+    <string name="goodsout_offline_scan_online_only">Vaatii yhteyden</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · odottaa synkronointia</string>
+    <string name="goodsout_offline_online_only_kicker">Vaatii yhteyden</string>
+    <string name="goodsout_offline_online_only_title">Tämä vaatii yhteyden</string>
+    <string name="goodsout_offline_online_only_body">Aiku tarkistaa heti työn aloittamisen, lopettamisen ja hoitoon ottamisen, pakkaamisen, viimeistelyn, lähettämisen ja keräilykierrokset, joten ne toimivat vain verkossa.</string>
+    <string name="goodsout_offline_online_only_waiting">Synkronointia odottavia toimintoja tällä puhelimella: %1$d. Ne ovat tallessa ja lähetetään heti, kun olet taas verkossa.</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">Mikään tekemäsi ei odota synkronointia tällä puhelimella.</string>
+    <string name="goodsout_offline_online_only_back_online">Olet taas verkossa. Palaa takaisin jatkaaksesi.</string>
+    <string name="goodsout_offline_online_only_view">Näytä odottava työ</string>
+</resources>

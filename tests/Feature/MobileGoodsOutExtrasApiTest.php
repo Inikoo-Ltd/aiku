@@ -22,7 +22,6 @@ use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Actions\Dispatching\Shipper\StoreShipper;
 use App\Actions\Dispatching\Trolley\AttachTrolleyToPickingSession;
 use App\Actions\Dispatching\Trolley\StoreTrolley;
-use App\Actions\Inventory\Warehouse\StoreWarehouse;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
@@ -35,7 +34,6 @@ use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\Dispatching\Picking;
 use App\Models\Inventory\PickingSession;
-use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
@@ -80,7 +78,7 @@ function mobileExtrasAddress(): array
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -89,7 +87,10 @@ beforeEach(function () {
     $this->product          = createProduct($this->shop)[1];
     $this->customer         = createCustomer($this->shop);
     $this->order            = createOrder($this->customer, $this->product);
-    $this->warehouse        = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse        = createWarehouse();
+
+    rollBackDatabaseAfter($this);
+
     $this->originalSettings = $this->organisation->settings;
     $this->originalEngine   = $this->shop->engine;
 });

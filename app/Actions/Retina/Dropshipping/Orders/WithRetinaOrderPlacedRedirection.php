@@ -78,7 +78,7 @@ trait WithRetinaOrderPlacedRedirection
             return Redirect::back()->with('modal', [
                 'status'      => 'error',
                 'title'       => __('Error!'),
-                'description' => __('An error occurred while processing your order:').' '.Arr::get($arr, 'reason'),
+                'description' => __('An error occurred while processing your order:').' '.__(Arr::get($arr, 'reason')),
             ]);
         }
     }

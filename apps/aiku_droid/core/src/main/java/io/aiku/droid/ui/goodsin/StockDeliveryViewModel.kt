@@ -288,7 +288,7 @@ class StockDeliveryViewModel(
     fun loadAddable(search: String?, orgStockId: Long? = null) {
         val token = token() ?: return
         val delivery = mutableState.value.delivery ?: return
-        mutableState.update { it.copy(addable = it.addable.copy(isLoading = true, problem = null)) }
+        mutableState.update { it.copy(addable = if (orgStockId != null) Choices(isLoading = true) else it.addable.copy(isLoading = true, problem = null)) }
         addableJob?.cancel()
         addableJob = viewModelScope.launch {
             when (val result = api.addableItems(token, warehouseId, delivery.id, search, orgStockId)) {

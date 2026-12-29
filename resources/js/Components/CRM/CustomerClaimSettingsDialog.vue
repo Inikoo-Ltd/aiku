@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import ToggleSwitch from "primevue/toggleswitch"

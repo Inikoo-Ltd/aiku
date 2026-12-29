@@ -102,7 +102,7 @@ class ShowShoppingListBoard extends OrgAction
             ->with('openCannotMakeReport')
             ->get()
             ->filter(fn (SupplierProduct $supplierProduct) => $supplierProduct->openCannotMakeReport)
-            ->mapWithKeys(fn (SupplierProduct $supplierProduct) => [$supplierProduct->id => NotifyPurchasingOfSupplierCannotMake::summary($supplierProduct->openCannotMakeReport)]);
+            ->mapWithKeys(fn (SupplierProduct $supplierProduct) => [$supplierProduct->id => NotifyPurchasingOfSupplierCannotMake::note($supplierProduct->openCannotMakeReport)]);
 
         $agents = [];
 

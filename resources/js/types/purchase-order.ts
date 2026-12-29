@@ -23,6 +23,7 @@ export interface PurchaseOrder {
     supplier_slug: string | null
     supplier_purchase_orders?: number | null
     agent_order_reference?: string | null
+    agent_reference?: string | null
     reference?: string
     state_label?: string
     state_icon?: { tooltip?: string, icon: string | string[], class?: string } | null

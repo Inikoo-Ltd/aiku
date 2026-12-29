@@ -9,7 +9,8 @@ import axios from 'axios'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import BundlesSelector from './BundlesSelector.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { Textarea, Dialog, Checkbox, InputText, Skeleton } from "primevue"
+import { Textarea, Checkbox, InputText, Skeleton } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { debounce } from 'lodash-es'
 import { route } from 'ziggy-js'
 import Image from '../../Common/Components/Image.vue'
@@ -453,8 +454,8 @@ const handleClose = () => {
     confirm.require({
         message: ctrans('close this modal will discard this bundle. You’ll need to start again.'),
         header: ctrans('Discard bundle?'),
-        acceptLabel: 'Discard',
-        rejectLabel: 'Stay',        
+        acceptLabel: ctrans('Discard'),
+        rejectLabel: ctrans('Stay'),        
         accept: () => {
             handleDelete()
         },
@@ -695,7 +696,7 @@ watch(
                         </div>
 
                         <!-- NEXT BUTTON -->
-                        <Button @click="handleStoreBundle" :loading="bundle.isStoringBundle.value" label="Next"
+                        <Button @click="handleStoreBundle" :loading="bundle.isStoringBundle.value" :label="ctrans('Next')"
                             iconRight="fal fa-arrow-right" :disabled="!bundle.products.value.length"
                             class="w-full justify-center sm:w-auto sm:justify-start" />
 
@@ -719,7 +720,7 @@ watch(
                                 class="flex items-center gap-2 text-gray-600 hover:text-black"
                             >
                                 <FontAwesomeIcon icon="fal fa-arrow-left" fixed-width />
-                                <span class="text-sm">Back</span>
+                                <span class="text-sm">{{ ctrans("Back") }}</span>
                             </button>
 
                             <!-- CENTER: TITLE -->
@@ -758,14 +759,14 @@ watch(
                         </label>
 
                         <Textarea v-model="bundle.description.value" rows="6" autoResize class="w-full mt-1"
-                            placeholder="Input your description" />
+                            :placeholder="ctrans('Enter a description')" />
                         <div v-if="bundle.aiDescError" class="text-xs text-red-500 mt-1">
                             {{ bundle.aiDescError }}
                         </div>
                         <div class="flex flex-col gap-2 mt-2 sm:flex-row sm:justify-between sm:items-center">
 
                             <div class="text-xs text-gray-400">
-                                Characters {{ bundle.description.value.length }} words
+                                {{ ctrans(":count characters", { count: bundle.description.value.length }) }}
                             </div>
 
                             <Button @click="bundle.generateAIDescription" :loading="bundle.isGeneratingAI.value"
@@ -883,14 +884,14 @@ watch(
                         </template>
                         <template v-else>
                             <div class="col-span-3 sm:col-span-4 text-center text-gray-400 py-6">
-                                No images yet
+                                {{ ctrans("No images yet") }}
                             </div>
                         </template>
                     </div>
 
                     <template #footer>
                         <Button @click="showMediaModal = false" type="primary">
-                            Done
+                            {{ ctrans("Done") }}
                         </Button>
                     </template>
 
@@ -937,7 +938,7 @@ watch(
                             {{ctrans('Describe your image')}}
                         </div>
 
-                        <Textarea v-model="aiPrompt" rows="3" class="w-full" placeholder="Input description" />
+                        <Textarea v-model="aiPrompt" rows="3" class="w-full" :placeholder="ctrans('Enter a description')" />
                     </div>
 
                     <div v-if="aiGenerateImagesError" class="text-xs text-red-500 mt-1">
@@ -1003,7 +1004,7 @@ watch(
                                     @click="rejectCallback"
                                     class="px-4 py-2 text-sm border rounded-md hover:bg-gray-100"
                                 >
-                                    {{ message.rejectLabel || 'Cancel' }}
+                                    {{ message.rejectLabel || ctrans('Cancel') }}
                                 </button>
 
                                 <!-- ACCEPT -->
@@ -1013,7 +1014,7 @@ watch(
                                         'px-4 py-2 text-sm text-white rounded-md bg-red-500 hover:bg-red-600'
                                     ]"
                                 >
-                                    {{ message.acceptLabel || 'Yes' }}
+                                    {{ message.acceptLabel || ctrans('Yes') }}
                                 </button>
 
                             </div>

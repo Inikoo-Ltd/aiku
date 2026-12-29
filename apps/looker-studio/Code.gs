@@ -2,6 +2,7 @@ var AIKU_SEO_API = 'https://app.aiku.io/app/api/seo';
 var cc = DataStudioApp.createCommunityConnector();
 
 var TABLES = [
+  ['organic', 'Organic registrations, orders and revenue (by day)'],
   ['ranking_history', 'Ranking history (by day)'],
   ['domain_traffic', 'Search traffic, ours and competitors (by month)'],
   ['top_pages', 'Top pages'],
@@ -46,10 +47,18 @@ function isAdminUser() {
 function getConfig() {
   var config = cc.getConfig();
 
-  config.newInfo().setId('help').setText('Pick a shop and a table. Tables marked "latest" show the last check and ignore the report date range.');
+  config.newInfo().setId('help').setText('Pick a shop and a table. Tables marked "latest" show the last check and ignore the report date range. "All shops of" an organisation works with the organic table only.');
 
   var shop = config.newSelectSingle().setId('shop').setName('Shop');
-  requestAiku_('/shops').forEach(function (s) {
+  var shops = requestAiku_('/shops');
+  var organisations = {};
+  shops.forEach(function (s) {
+    organisations[s.organisation_id] = s.organisation;
+  });
+  Object.keys(organisations).forEach(function (id) {
+    shop.addOption(config.newOptionBuilder().setLabel('All shops of ' + organisations[id]).setValue('org-' + id));
+  });
+  shops.forEach(function (s) {
     shop.addOption(config.newOptionBuilder().setLabel(s.name + ' (' + s.code + ')').setValue(String(s.id)));
   });
 
@@ -103,11 +112,16 @@ function fetchTable_(configParams, dateRange) {
   if (!configParams || !configParams.shop || !configParams.table) {
     cc.newUserError().setText('Choose a shop and a table in the data source settings.').throwException();
   }
-  var path = '/shops/' + encodeURIComponent(configParams.shop) + '/' + encodeURIComponent(configParams.table);
-  if (dateRange && dateRange.startDate) {
-    path += '?from=' + dateRange.startDate + '&to=' + dateRange.endDate;
+  var isOrganisation = configParams.shop.indexOf('org-') === 0;
+  var dates = 'from=' + dateRange.startDate + '&to=' + dateRange.endDate;
+  if (configParams.table === 'organic') {
+    var scope = isOrganisation ? 'organisation=' + configParams.shop.substring(4) : 'shop=' + configParams.shop;
+    return requestAiku_('/organic?' + scope + '&' + dates);
   }
-  return requestAiku_(path);
+  if (isOrganisation) {
+    cc.newUserError().setText('This table needs one shop: pick a shop, not "All shops of" an organisation.').throwException();
+  }
+  return requestAiku_('/shops/' + encodeURIComponent(configParams.shop) + '/' + encodeURIComponent(configParams.table) + '?' + dates);
 }
 
 function requestAiku_(path) {

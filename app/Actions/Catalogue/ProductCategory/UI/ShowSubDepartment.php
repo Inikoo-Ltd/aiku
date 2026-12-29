@@ -123,7 +123,7 @@ class ShowSubDepartment extends OrgAction
                                     'department'   => $subDepartment->department->slug
                                 ]
                             ],
-                            'tooltip' => 'Department',
+                            'tooltip' => __('Department'),
                             'icon'    => ['fal', 'folder-tree']
                         ],
                         [

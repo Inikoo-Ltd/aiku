@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref, shallowRef, watch } from "vue"
-import { Popover, Select, IconField, InputIcon, InputText, Textarea, Checkbox, Dialog } from "primevue"
+import { Popover, Select, IconField, InputIcon, InputText, Textarea, Checkbox } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -759,18 +760,18 @@ function saveMark(date: string | null): void {
     position: sticky;
     left: 0;
     z-index: 2;
-    background-color: white;
-    box-shadow: -1px 0 0 white, 1px 0 0 white, 2px 0 0 #e5e7eb;
+    background-color: var(--tone-canvas, white);
+    box-shadow: -1px 0 0 var(--tone-canvas, white), 1px 0 0 var(--tone-canvas, white), 2px 0 0 var(--tone-line, #e5e7eb);
 }
 
 .journey-table thead th {
-    background-color: white;
-    box-shadow: inset 0 -2px 0 #d1d5db;
+    background-color: var(--tone-canvas, white);
+    box-shadow: inset 0 -2px 0 var(--tone-line-strong, #d1d5db);
 }
 
 .journey-table thead th:first-child {
     z-index: 3;
-    box-shadow: inset 0 -2px 0 #d1d5db, -1px 0 0 white, 1px 0 0 white, 2px 0 0 #e5e7eb;
+    box-shadow: inset 0 -2px 0 var(--tone-line-strong, #d1d5db), -1px 0 0 var(--tone-canvas, white), 1px 0 0 var(--tone-canvas, white), 2px 0 0 var(--tone-line, #e5e7eb);
 }
 
 .journey-head-scroller {
@@ -786,7 +787,7 @@ function saveMark(date: string | null): void {
 }
 
 .journey-select.is-active {
-    border-color: #6b7280;
+    border-color: theme('borderColor.gray.500');
 }
 
 .journey-select :deep(.p-select-label) {
@@ -800,6 +801,6 @@ function saveMark(date: string | null): void {
 
 .journey-search:focus,
 .journey-select:deep(.p-focus) {
-    border-color: #6b7280;
+    border-color: theme('borderColor.gray.500');
 }
 </style>

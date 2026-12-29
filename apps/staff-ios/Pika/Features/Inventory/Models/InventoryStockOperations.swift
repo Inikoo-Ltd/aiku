@@ -31,7 +31,7 @@ struct InventoryAuditDraft: Equatable, Sendable {
     var countedLocations: Set<String>?
 
     init(sko: InventorySko, only codes: Set<String>? = nil) {
-        counts = Dictionary(uniqueKeysWithValues: sko.locations.map { ($0.code, $0.quantity) })
+        counts = Dictionary(sko.locations.map { ($0.code, $0.quantity) }, uniquingKeysWith: { first, _ in first })
         countedLocations = codes
     }
 

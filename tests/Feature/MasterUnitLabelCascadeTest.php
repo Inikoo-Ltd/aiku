@@ -6,20 +6,26 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Catalogue\ProductCategory\StoreProductCategoryWebpage;
 use App\Actions\Catalogue\Product\AskShopkeeperToReviewMasterText;
 use App\Actions\Catalogue\Product\FillShopProductTranslations;
 use App\Actions\Catalogue\TextVersion\CheckCatalogueTextVersions;
+use App\Actions\Catalogue\ProductCategory\UpdateProductCategory;
+use App\Actions\Catalogue\TextVersion\GetCatalogueTextVersions;
+use App\Actions\Catalogue\TextVersion\RecordCatalogueTextVersion;
 use App\Actions\Catalogue\TextVersion\RestoreCatalogueTextVersion;
 use App\Actions\Web\Website\UI\IndexMasterChangedPages;
 use App\Models\Catalogue\CatalogueTextVersion;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateProductsWithNoDescription;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Models\Catalogue\Shop;
+use App\Models\SysAdmin\Organisation;
 use App\Actions\Catalogue\Product\AskShopkeeperToUpdateProductUnit;
 use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Product\UI\IndexProductsInCatalogue;
 use App\Actions\Helpers\Translations\SyncShopTextsFromMaster;
 use App\Actions\Helpers\Translations\SyncTextFromMaster;
+use App\Actions\Masters\MasterProductCategory\CascadeMasterProductCategoryFaqToChildren;
 use App\Actions\Masters\MasterProductCategory\UpdateMasterProductCategory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
@@ -32,6 +38,10 @@ use App\Actions\Helpers\Translations\GetCatalogueTranslationBrief;
 use App\Actions\Helpers\Translations\MineTranslationTerms;
 use App\Actions\Helpers\Translations\Translate;
 use App\Actions\Helpers\Translations\TranslateFromMaster;
+use App\Actions\Helpers\Translations\TranslateModel;
+use App\Actions\Catalogue\Product\StoreProductFromMasterProduct;
+use App\Actions\Masters\MasterAsset\PropagateMasterContentToProducts;
+use App\Actions\Masters\MasterProductCategory\StoreFamilyFromMasterFamily;
 use App\Actions\Masters\MasterAsset\StoreMasterAsset;
 use App\Actions\Masters\MasterAsset\UpdateMasterAsset;
 use App\Actions\Masters\MasterProductCategory\StoreMasterDepartment;
@@ -70,13 +80,19 @@ use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
     $this->group      = createGroup();
     $this->adminGuest = createAdminGuest($this->group);
     list($this->organisation, $this->user, $this->shop) = createShop();
+    createProduct($this->shop);
+    if (str_contains($this->name(), 'fill_')) {
+        $this->germanShop  = otherShop($this->organisation, 'de');
+        $this->englishShop = otherShop($this->organisation, 'en');
+    }
+    rollBackDatabaseAfter($this);
     actingAs($this->adminGuest->getUser());
 
     $this->masterShop = StoreMasterShop::make()->action($this->group, [
@@ -100,7 +116,7 @@ beforeEach(function () {
     $this->shop->updateQuietly([
         'master_shop_id' => $this->masterShop->id,
         'language_id'   => Language::where('code', 'en')->first()->id,
-        'settings'      => array_merge($this->shop->settings ?? [], ['catalog' => array_merge(data_get($this->shop->settings, 'catalog', []), ['product_follow_master' => false, 'family_follow_master' => false])]),
+        'settings'      => array_merge($this->shop->settings ?? [], ['preview_languages' => [], 'catalog' => array_merge(data_get($this->shop->settings, 'catalog', []), ['product_follow_master' => false, 'family_follow_master' => false])]),
     ]);
 
     $this->bottle = StoreTradeUnit::make()->action(group(), TradeUnit::factory()->definition())->id;
@@ -130,6 +146,17 @@ beforeEach(function () {
     );
     $this->product->updateQuietly(['master_product_id' => $this->masterAsset->id]);
 });
+
+/**
+ * Creating a shop takes over four thousand queries, so the tests that compare shops share one per language.
+ */
+function otherShop(Organisation $organisation, string $language): Shop
+{
+    $code = 'oth'.$language;
+
+    return Shop::where('code', $code)->first()
+        ?? StoreShop::make()->action($organisation, array_merge(Shop::factory()->definition(), ['code' => $code, 'language_id' => Language::where('code', $language)->first()->id]));
+}
 
 test('the unit label typed on a master reaches its products', function () {
     UpdateMasterAsset::make()->action($this->masterAsset, ['unit' => 'bottle']);
@@ -695,6 +722,95 @@ test('a person saving a family text marks it reviewed and translate all leaves i
         ->and($family->is_description_title_reviewed)->toBeFalse();
 });
 
+test('a text a queue job wrote under the name of a user is translated again, while a text a person saved stays', function () {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    $family = $this->product->family;
+    $this->masterFamily->updateQuietly(['name' => 'Soaps', 'description' => 'Soaps of Ancient Wisdom', 'description_title' => 'Our soaps', 'description_extra' => 'Made by hand']);
+    $family->updateQuietly([
+        'master_product_category_id'    => $this->masterFamily->id,
+        'name'                          => 'Mydlá z Aurory',
+        'is_name_reviewed'              => false,
+        'description'                   => 'Mydlá Ancient Wisdom',
+        'is_description_reviewed'       => false,
+        'description_title'             => 'Naše voňavé mydlá',
+        'is_description_title_reviewed' => false,
+        'description_extra'             => 'Ručná práca',
+        'is_description_extra_reviewed' => false,
+    ]);
+    $worker  = 'artisan horizon:work redis --name=default --supervisor=helio-FgvL:hydrators-slave-low-priority --backoff=0 --max-time=0 --max-jobs=0 --memory=1280 --queue=translate-model --sleep=3 --timeout=3600 --tries=10 --rest=0';
+    $records = [
+        [$worker, ['description' => 'Mydlá Ancient Wisdom']],
+        ['artisan fetch:histories es -N', ['name' => 'Mydlá z Aurory']],
+        [$worker, ['name' => 'Mydlá z Aurory']],
+    ];
+    DB::table('audits')->where('auditable_type', 'ProductCategory')->where('auditable_id', $family->id)->delete();
+    foreach ($records as [$url, $newValues]) {
+        DB::table('audits')->insert([
+            'group_id'       => $family->group_id,
+            'user_type'      => 'User',
+            'user_id'        => $this->adminGuest->getUser()->id,
+            'auditable_type' => 'ProductCategory',
+            'auditable_id'   => $family->id,
+            'event'          => 'updated',
+            'tags'           => '[]',
+            'old_values'     => '{}',
+            'new_values'     => json_encode($newValues),
+            'url'            => $url,
+            'created_at'     => now(),
+            'updated_at'     => now(),
+        ]);
+    }
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+    foreach (['description_title' => CatalogueTextVersion::SOURCE_USER, 'description_extra' => CatalogueTextVersion::SOURCE_AI_TRANSLATION] as $field => $source) {
+        CatalogueTextVersion::create([
+            'shop_id'    => $family->shop_id,
+            'model_type' => 'ProductCategory',
+            'model_id'   => $family->id,
+            'field'      => $field,
+            'text'       => $family->{$field},
+            'source'     => $source,
+        ]);
+    }
+    Translate::mock()->shouldReceive('handle')->twice()->andReturnUsing(fn (string $text) => 'SK '.$text);
+
+    expect(SyncShopTextsFromMaster::make()->outOfDateFields($family->refresh()))->toBe(['description', 'description_extra'])
+        ->and(TranslateFromMaster::run($family))->toBe(['description', 'description_extra'])
+        ->and($family->refresh()->description)->toBe('SK Soaps of Ancient Wisdom')
+        ->and($family->name)->toBe('Mydlá z Aurory')
+        ->and($family->description_title)->toBe('Naše voňavé mydlá')
+        ->and($family->description_extra)->toBe('SK Made by hand');
+
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+});
+
+test('translate from master names the texts that kept their wording because the translation failed', function () {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    $family  = $this->product->family;
+    $english = 'A lavender soap made by hand in small batches';
+    $this->masterFamily->updateQuietly(['name' => 'Soaps', 'description' => $english]);
+    $family->updateQuietly([
+        'master_product_category_id' => $this->masterFamily->id,
+        'is_name_reviewed'           => false,
+        'description'                => 'starý text',
+        'is_description_reviewed'    => false,
+    ]);
+    DB::table('audits')->where('auditable_type', 'ProductCategory')->where('auditable_id', $family->id)->delete();
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (string $text) => $text === $english ? $text : 'SK '.$text);
+
+    post(route('grp.models.product_category.translate_from_master', $family->id))
+        ->assertRedirect()
+        ->assertSessionHas('notification', fn (array $notification) => $notification['status'] === 'warning'
+            && $notification['title'] === 'Needs a local check: description'
+            && str_starts_with($notification['description'], 'Translated: name.'));
+
+    expect($family->refresh()->description)->toBe('starý text')
+        ->and($family->name)->toBe('SK Soaps');
+
+    $family->updateQuietly(['data' => Arr::except($family->data, 'needs_local_check')]);
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+});
+
 test('the layout tells the page editor which language each shop writes in, for the font pickers', function () {
     $this->shop->updateQuietly(['language_id' => Language::where('code', 'pl')->first()->id]);
 
@@ -892,7 +1008,8 @@ function fillTranslationsFixture(object $test, float $siblingUnits = 1): Product
     $test->product->updateQuietly(['state' => 'active', 'units' => 1, 'name' => 'Lavender soap 100g', 'description' => '<p>Lovely soap</p>', 'name_i8n' => ['en' => 'Lavender soap 100g'], 'data' => []]);
     $test->product->tradeUnits()->sync([$test->bottle => ['quantity' => 1]]);
 
-    $test->germanShop ??= StoreShop::make()->action($test->organisation, array_merge(Shop::factory()->definition(), ['language_id' => Language::where('code', 'de')->first()->id]));
+    $test->germanShop ??= otherShop($test->organisation, 'de');
+    Product::where('shop_id', $test->shop->id)->whereKeyNot($test->product->id)->update(['state' => 'discontinued']);
     $sibling = $test->product->replicate();
     $sibling->fill(['shop_id' => $test->germanShop->id, 'slug' => 'de-'.Str::random(10), 'units' => $siblingUnits, 'name' => 'Lavendelseife 100g en gros', 'description' => '<p>Schöne Seife en gros</p>', 'master_product_id' => null, 'data' => []]);
     $sibling->saveQuietly();
@@ -1182,7 +1299,7 @@ test('fill translations cleans the shop own description on the product only, aud
     $untouched  = $this->product->replicate();
     $untouched->fill(['slug' => 'un-'.Str::random(10), 'code' => 'UN'.Str::random(8), 'master_product_id' => null, 'description' => '<p>Plain soap</p>', 'data' => ['translation_sources' => ['de' => ['failed' => 'name: empty', 'fields' => [], 'hashes' => []]]]]);
     $untouched->saveQuietly();
-    $otherShop    = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['language_id' => Language::where('code', 'en')->first()->id]));
+    $otherShop    = $this->englishShop;
     $otherEnglish = $this->product->replicate();
     $otherEnglish->fill(['shop_id' => $otherShop->id, 'slug' => 'oe-'.Str::random(10), 'description' => '<p>Lovely soap. Your customers will love it.</p>', 'data' => []]);
     $otherEnglish->saveQuietly();
@@ -1326,7 +1443,6 @@ function borrowFixture(object $test, array $target, array $source, float $source
     fillTranslationsFixture($test, siblingUnits: 6);
     plainOtherShopProducts($test);
     $test->product->updateQuietly($target);
-    $test->englishShop = StoreShop::make()->action($test->organisation, array_merge(Shop::factory()->definition(), ['language_id' => Language::where('code', 'en')->first()->id]));
     $twin              = $test->product->replicate();
     $twin->fill(['shop_id' => $test->englishShop->id, 'slug' => 'en-'.Str::random(10), 'master_product_id' => null, 'units' => $sourceUnits, 'data' => []] + $source);
     $twin->saveQuietly();
@@ -1903,4 +2019,280 @@ test('a product flagged needs_local_check shows in the master changed list with 
 
     expect($this->product->refresh()->data['needs_local_check'])->toBe([])
         ->and(IndexMasterChangedPages::make()->handle($this->shop)->total())->toBe(0);
+});
+
+test('a text restored from the history stays through master edits, also after more typing on it, while a text only typed by hand takes the master edit and is kept in the history with the master text', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true, 'family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
+
+    $pages = [
+        [$this->product, fn (array $data) => UpdateMasterAsset::make()->action($this->masterAsset->refresh(), $data), fn (array $data) => UpdateProduct::make()->action($this->product->refresh(), $data)],
+        [$family, fn (array $data) => UpdateMasterProductCategory::make()->action($this->masterFamily->refresh(), $data), fn (array $data) => UpdateProductCategory::make()->action($family->refresh(), $data)],
+    ];
+
+    foreach ($pages as [$page, $editMaster, $typeInShop]) {
+        $versions = fn (string $field) => CatalogueTextVersion::where('model_type', $page->getMorphClass())->where('model_id', $page->id)->where('field', $field)->orderBy('id')->get();
+        $page->updateQuietly(['name' => 'starý názov', 'description' => 'starý popis', 'is_name_reviewed' => true, 'is_description_reviewed' => true]);
+
+        $editMaster(['name' => 'first name', 'description' => 'first description']);
+
+        expect($page->refresh()->name)->toBe('SK first name')
+            ->and($page->description)->toBe('SK first description')
+            ->and($versions('name')->last()->master_text)->toBe('first name')
+            ->and($versions('name')->firstWhere('source', 'earlier')->master_text)->toBeNull();
+
+        RestoreCatalogueTextVersion::make()->handle($page, $versions('name')->firstWhere('text', 'starý názov'));
+        RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_USER, fn () => $typeInShop(['description' => 'ručný popis', 'is_description_reviewed' => true]));
+        $editMaster(['name' => 'second name', 'description' => 'second description']);
+
+        expect($page->refresh()->name)->toBe('starý názov')
+            ->and($page->is_name_reviewed)->toBeTrue()
+            ->and($page->data['needs_local_check'])->toBe(['name' => true])
+            ->and($page->description)->toBe('SK second description')
+            ->and($versions('description')->pluck('text'))->toContain('ručný popis');
+
+        RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_USER, fn () => $typeInShop(['name' => 'upravený názov']));
+        $editMaster(['name' => 'third name']);
+
+        expect($page->refresh()->name)->toBe('upravený názov');
+    }
+
+    StoreFamilyFromMasterFamily::make()->updateFoundFamily($family->refresh(), ['name' => 'added again'], false);
+    StoreProductFromMasterProduct::make()->updateFoundProduct($this->product->refresh(), ['name' => 'added again'], false, false);
+
+    expect($family->refresh()->name)->toBe('upravený názov')
+        ->and($this->product->refresh()->name)->toBe('upravený názov');
+});
+
+test('a text restored while its master translation is still running stays', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
+    ]);
+    $this->product->updateQuietly(['name' => 'strojový názov']);
+    $version = CatalogueTextVersion::create(['shop_id' => $this->shop->id, 'model_type' => 'Product', 'model_id' => $this->product->id, 'field' => 'name', 'text' => 'starý názov', 'source' => 'earlier']);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(function (?string $text) use ($version) {
+        RestoreCatalogueTextVersion::make()->handle($this->product->fresh(), $version);
+
+        return 'SK '.$text;
+    });
+
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'lavender soap']);
+
+    expect($this->product->refresh()->name)->toBe('starý názov')
+        ->and($this->product->is_name_reviewed)->toBeTrue();
+});
+
+test('a restored text also stays in a shop that speaks the master language, and what the master writes there shows as a master edit', function () {
+    $this->product->updateQuietly(['name' => 'old name']);
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'first name']);
+
+    $versions = CatalogueTextVersion::where('model_type', 'Product')->where('model_id', $this->product->id)->where('field', 'name')->orderBy('id')->get();
+    expect($versions->pluck('source')->all())->toBe(['earlier', 'master']);
+
+    RestoreCatalogueTextVersion::make()->handle($this->product->refresh(), $versions->first());
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'second name']);
+
+    expect($this->product->refresh()->name)->toBe('old name')
+        ->and($this->product->data['needs_local_check'])->toBe(['name' => true]);
+
+    CheckCatalogueTextVersions::make()->handle($this->shop, 'Product', $this->product->id);
+    PropagateMasterContentToProducts::run($this->masterAsset->refresh(), ['name'], []);
+
+    expect($this->product->refresh()->name)->toBe('old name')
+        ->and($this->product->data['needs_local_check'])->toBe([]);
+});
+
+test('the texts the AI translates for a new page show in the history as an AI translation with the master text', function () {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
+
+    TranslateModel::run($this->product->refresh(), ['name' => 'lavender soap'], true);
+
+    $latest = GetCatalogueTextVersions::make()->handle($this->product->refresh(), 'name')[0];
+
+    expect($latest['source_label'])->toBe('AI translation')
+        ->and($latest['text'])->toBe('SK lavender soap')
+        ->and($latest['master_text'])->toBe('lavender soap')
+        ->and(IndexMasterChangedPages::make()->handle($this->shop)->getCollection()->where('model_type', 'Product')->pluck('model_id'))->not->toContain($this->product->id);
+});
+
+test('two shops of one language send the AI their own request and get their own text when a master page is translated, and a text it cannot adapt is flagged and never shows the marker', function () {
+    $german = Language::where('code', 'de')->first();
+    $this->shop->updateQuietly(['language_id' => $german->id, 'name' => 'AW Gifts Österreich', 'state' => ShopStateEnum::OPEN]);
+    $otherShop = $this->shop->replicate(['slug', 'code'])->fill(['slug' => 'de-'.uniqid(), 'code' => 'DE'.substr(uniqid(), -5), 'name' => 'AW Artisan Deutschland']);
+    $otherShop->save();
+
+    $name        = 'Lavender soap '.uniqid();
+    $description = 'UK only delivery '.uniqid();
+    $this->masterAsset->updateQuietly(['name' => $name, 'description' => $description, 'name_i8n' => ['en' => $name], 'description_i8n' => ['en' => $description]]);
+    $this->product->updateQuietly(['name' => 'alter Name', 'description' => 'alter Text', 'is_name_reviewed' => false, 'is_description_reviewed' => false]);
+    $otherProduct = $this->product->replicate(['slug'])->fill(['slug' => 'p-'.uniqid(), 'shop_id' => $otherShop->id, 'family_id' => null, 'description' => $description]);
+    $otherProduct->saveQuietly();
+
+    config()->set('services.openrouter.api_key', 'or-key');
+    config()->set('auto-translations.drivers.catalogue.quality_check', null);
+    Http::preventStrayRequests();
+    Http::fake(['openrouter.ai/api/v1/chat/completions' => function (Request $request) {
+        $brief = $request['messages'][0]['content'];
+        $text  = json_decode($request['messages'][1]['content'], true)[0];
+        $shop  = Str::match('/This text is for the shop (.+?)(?: \(|\. Its market)/', $brief);
+
+        $answer = str_contains($brief, GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK) && str_contains($text, 'UK only') ? GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK : trim("$shop DE $text");
+
+        return Http::response(['choices' => [['message' => ['content' => json_encode(['0' => $answer], JSON_FORCE_OBJECT)]]]]);
+    }]);
+
+    TranslateFromMaster::make()->handle($this->product->refresh());
+    TranslateFromMaster::make()->handle($otherProduct->refresh());
+
+    $nameRequests = Http::recorded(fn (Request $request) => str_contains($request['messages'][1]['content'], $name));
+
+    expect($nameRequests)->toHaveCount(2)
+        ->and($this->product->refresh()->name)->toBe("AW Gifts Österreich DE $name")
+        ->and($otherProduct->refresh()->name)->toBe("AW Artisan Deutschland DE $name")
+        ->and($this->product->description)->toBe('alter Text')
+        ->and($otherProduct->description)->toBe("AW Artisan Deutschland DE $description")
+        ->and($this->product->data['needs_local_check'])->toBe(['description' => true])
+        ->and($otherProduct->data['needs_local_check'])->toBe(['description' => true]);
+
+    config()->set('services.openrouter.api_key', null);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text);
+    TranslateModel::run($otherProduct, ['description' => $description]);
+
+    expect($otherProduct->refresh()->data['needs_local_check'])->toBe(['description' => true]);
+});
+
+test('the FAQ a master family sends to its shops is written for each shop, and an FAQ the AI cannot adapt leaves the shop its own', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'de')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'alt', 'answer' => 'alt']], 'data' => []]);
+    $this->masterFamily->updateQuietly(['faq' => [['question' => 'Where?', 'answer' => 'In the UK']]]);
+
+    $briefs = [];
+    $reply  = GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK;
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(function (?string $text, $from, $to, $driver = null, $throw = false, $brief = null) use (&$briefs, &$reply) {
+        $briefs[] = $brief;
+
+        return str_replace('In the UK', $reply, $text);
+    });
+
+    CascadeMasterProductCategoryFaqToChildren::run($this->masterFamily->refresh());
+
+    expect($family->refresh()->faq)->toEqual([['question' => 'alt', 'answer' => 'alt']])
+        ->and($family->data['needs_local_check'])->toBe(['faq' => true])
+        ->and($briefs[0])->toContain($this->shop->name);
+
+    $reply = 'In Deutschland';
+    CascadeMasterProductCategoryFaqToChildren::run($this->masterFamily->refresh());
+
+    expect($family->refresh()->faq[0]['answer'])->toBe('In Deutschland')
+        ->and($family->data['needs_local_check'])->toBe([]);
+});
+
+test('a master text whose translation fails is not saved over the shop text, and the page is flagged', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'de')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'alt', 'answer' => 'alt']], 'data' => []]);
+    $this->masterFamily->updateQuietly(['faq' => [['question' => 'Where do you ship?', 'answer' => 'To every country']]]);
+    $this->product->updateQuietly(['description' => 'alter Text', 'is_description_reviewed' => false]);
+    $english = 'A lavender soap made by hand in small batches';
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text);
+
+    TranslateModel::run($this->product->refresh(), ['description' => $english]);
+    CascadeMasterProductCategoryFaqToChildren::run($this->masterFamily->refresh());
+
+    expect($this->product->refresh()->description)->toBe('alter Text')
+        ->and($this->product->data['needs_local_check'])->toBe(['description' => true])
+        ->and($family->refresh()->faq)->toEqual([['question' => 'alt', 'answer' => 'alt']])
+        ->and($family->data['needs_local_check'])->toBe(['faq' => true]);
+
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'en')->first()->id]);
+    $this->product->updateQuietly(['data' => []]);
+    TranslateModel::run($this->product->fresh(), ['description' => $english]);
+
+    expect($this->product->refresh()->description)->toBe($english)
+        ->and($this->product->data['needs_local_check'] ?? [])->toBe([]);
+});
+
+test('a shop that follows the master fetches the FAQ and meta description it lacks, translated, and keeps an FAQ of its own', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'de')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [], 'data' => []]);
+    $masterFaq = [['question' => 'Where do you ship?', 'answer' => 'To every country']];
+    $this->masterFamily->updateQuietly(['faq' => $masterFaq, 'meta_description' => 'Soaps of every scent']);
+
+    createWebsite($this->shop);
+    $webpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family->refresh());
+    $webpage->updateQuietly(['description' => null]);
+    $family->updateQuietly(['description' => 'alter Text', 'is_description_reviewed' => false]);
+    $this->masterFamily->updateQuietly(['description' => 'New english description']);
+
+    expect(SyncShopTextsFromMaster::make()->missingFields($family->refresh()))->toBe(['faq', 'meta_description']);
+
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => str_replace(['Where do you ship?', 'Soaps of every scent'], ['Wohin?', 'Seifen'], $text));
+    SyncShopTextsFromMaster::run($this->shop->refresh(), 'family', onlyMissing: true);
+
+    expect($family->refresh()->faq)->toEqual([['question' => 'Wohin?', 'answer' => 'To every country']])
+        ->and($webpage->fresh()->description)->toBe('Seifen')
+        ->and($family->description)->toBe('alter Text')
+        ->and(SyncShopTextsFromMaster::make()->missingFields($family))->toBe([]);
+
+    $family->updateQuietly(['faq' => [['question' => 'Eigene Frage', 'answer' => 'Eigene Antwort']]]);
+    SyncTextFromMaster::run($family->refresh(), ['faq']);
+
+    expect($family->refresh()->faq[0]['question'])->toBe('Eigene Frage');
+
+    $family->updateQuietly(['faq' => $masterFaq]);
+    expect(SyncShopTextsFromMaster::make()->missingFields($family->refresh()))->toContain('faq');
+
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'en')->first()->id]);
+    $family->updateQuietly(['faq' => []]);
+    SyncShopTextsFromMaster::run($this->shop->refresh(), 'family');
+
+    expect($family->refresh()->faq)->toHaveCount(1)
+        ->and($family->description)->toBe('alter Text');
+});
+
+test('an FAQ whose translation fails is never shown in English on a shop page that had none', function (?string $reply) {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'de')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [], 'data' => []]);
+    $this->masterFamily->updateQuietly(['faq' => [['question' => 'Where do you ship?', 'answer' => 'To every country']]]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $reply ?? $text);
+
+    CascadeMasterProductCategoryFaqToChildren::run($this->masterFamily->refresh());
+    expect($family->refresh()->faq)->toBe([])
+        ->and($family->data['needs_local_check'])->toBe(['faq' => true]);
+
+    SyncTextFromMaster::run($family, ['faq']);
+    expect($family->refresh()->faq)->toBe([])
+        ->and($family->data['needs_local_check'])->toBe(['faq' => true]);
+})->with(['the text comes back in english' => null, 'the reply is cut short' => '[{"question":"Wohin', 'the keys are translated' => '[{"Frage":"Wohin?","Antwort":"Alle"}]']);
+
+test('adding a master family to a shop that has it already keeps the FAQ of the shop', function () {
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'Eigene Frage', 'answer' => 'Eigene Antwort']]]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text);
+
+    StoreFamilyFromMasterFamily::make()->updateFoundFamily($family->refresh(), ['faq' => [['question' => 'Master question', 'answer' => 'Master answer']]], false);
+
+    expect($family->refresh()->faq[0]['question'])->toBe('Eigene Frage');
 });

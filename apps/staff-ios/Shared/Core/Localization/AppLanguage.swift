@@ -6,7 +6,9 @@ struct AppLanguage: Identifiable, Hashable, Sendable {
     let nativeName: String
     let englishName: String
 
-    var locale: Locale { Locale(identifier: id == "ne" ? "ne_NP@numbers=latn" : id) }
+    var locale: Locale { Locale(identifier: Self.localeIdentifiers[id] ?? id) }
+
+    private static let localeIdentifiers = ["ne": "ne_NP@numbers=latn", "bn": "bn_BD@numbers=latn", "th": "th_TH@calendar=gregorian"]
 
     func name(in appLocale: Locale) -> String {
         guard let name = appLocale.localizedString(forIdentifier: id), let first = name.first else { return englishName }
@@ -20,9 +22,14 @@ enum AppLanguages {
     static let all: [AppLanguage] = [
         AppLanguage(id: "en", nativeName: "English", englishName: "English"),
         AppLanguage(id: "bg", nativeName: "Български", englishName: "Bulgarian"),
+        AppLanguage(id: "bn", nativeName: "বাংলা", englishName: "Bengali"),
         AppLanguage(id: "cs", nativeName: "Čeština", englishName: "Czech"),
+        AppLanguage(id: "da", nativeName: "Dansk", englishName: "Danish"),
         AppLanguage(id: "de", nativeName: "Deutsch", englishName: "German"),
+        AppLanguage(id: "el", nativeName: "Ελληνικά", englishName: "Greek"),
         AppLanguage(id: "es", nativeName: "Español", englishName: "Spanish"),
+        AppLanguage(id: "et", nativeName: "Eesti", englishName: "Estonian"),
+        AppLanguage(id: "fi", nativeName: "Suomi", englishName: "Finnish"),
         AppLanguage(id: "fr", nativeName: "Français", englishName: "French"),
         AppLanguage(id: "hi", nativeName: "हिन्दी", englishName: "Hindi"),
         AppLanguage(id: "hr", nativeName: "Hrvatski", englishName: "Croatian"),
@@ -30,17 +37,26 @@ enum AppLanguages {
         AppLanguage(id: "id", nativeName: "Bahasa Indonesia", englishName: "Indonesian"),
         AppLanguage(id: "it", nativeName: "Italiano", englishName: "Italian"),
         AppLanguage(id: "ja", nativeName: "日本語", englishName: "Japanese"),
+        AppLanguage(id: "ko", nativeName: "한국어", englishName: "Korean"),
+        AppLanguage(id: "lt", nativeName: "Lietuvių", englishName: "Lithuanian"),
         AppLanguage(id: "lv", nativeName: "Latviešu", englishName: "Latvian"),
+        AppLanguage(id: "ms", nativeName: "Bahasa Melayu", englishName: "Malay"),
+        AppLanguage(id: "nb", nativeName: "Norsk bokmål", englishName: "Norwegian"),
         AppLanguage(id: "ne", nativeName: "नेपाली", englishName: "Nepali"),
         AppLanguage(id: "nl", nativeName: "Nederlands", englishName: "Dutch"),
         AppLanguage(id: "pl", nativeName: "Polski", englishName: "Polish"),
         AppLanguage(id: "pt", nativeName: "Português", englishName: "Portuguese"),
         AppLanguage(id: "ro", nativeName: "Română", englishName: "Romanian"),
+        AppLanguage(id: "ru", nativeName: "Русский", englishName: "Russian"),
         AppLanguage(id: "sk", nativeName: "Slovenčina", englishName: "Slovak"),
+        AppLanguage(id: "sl", nativeName: "Slovenščina", englishName: "Slovenian"),
         AppLanguage(id: "sv", nativeName: "Svenska", englishName: "Swedish"),
+        AppLanguage(id: "th", nativeName: "ไทย", englishName: "Thai"),
         AppLanguage(id: "tr", nativeName: "Türkçe", englishName: "Turkish"),
         AppLanguage(id: "uk", nativeName: "Українська", englishName: "Ukrainian"),
-        AppLanguage(id: "zh-Hans", nativeName: "简体中文", englishName: "Chinese (Simplified)")
+        AppLanguage(id: "vi", nativeName: "Tiếng Việt", englishName: "Vietnamese"),
+        AppLanguage(id: "zh-Hans", nativeName: "简体中文", englishName: "Chinese (Simplified)"),
+        AppLanguage(id: "zh-Hant", nativeName: "繁體中文", englishName: "Chinese (Traditional)")
     ]
 
     static func language(id: String) -> AppLanguage {
@@ -51,9 +67,12 @@ enum AppLanguages {
         guard let code, !code.isEmpty else { return nil }
         if all.contains(where: { $0.id == code }) { return code }
         let lowercased = code.lowercased()
-        if lowercased.hasPrefix("zh") { return "zh-Hans" }
+        if lowercased.hasPrefix("zh") {
+            let parts = lowercased.split { $0 == "-" || $0 == "_" }.dropFirst()
+            return parts.contains { ["hant", "tw", "hk", "mo"].contains($0) } && !parts.contains("hans") ? "zh-Hant" : "zh-Hans"
+        }
         let base = String(lowercased.prefix { $0 != "-" && $0 != "_" })
-        return all.first { $0.id == base }?.id
+        return all.first { $0.id == (base == "no" ? "nb" : base) }?.id
     }
 }
 
@@ -71,6 +90,7 @@ final class LanguageStore {
     private(set) var languageID: String
     private(set) var pendingID: String?
     private var translations: Bundle?
+    @ObservationIgnored private let sourceTexts: Bundle?
     @ObservationIgnored private var accountLanguageID: String?
     @ObservationIgnored private var accountConfirmedAt: Date?
     @ObservationIgnored private var isSendingPending = false
@@ -86,6 +106,7 @@ final class LanguageStore {
         languageID = id
         pendingID = AppLanguages.supportedID(defaults.string(forKey: Self.pendingKey))
         translations = Self.translations(for: id, in: bundle)
+        sourceTexts = Self.sourceTexts(in: bundle)
     }
 
     var current: AppLanguage { AppLanguages.language(id: languageID) }
@@ -159,12 +180,12 @@ final class LanguageStore {
     }
 
     func text(_ key: String) -> String {
-        guard !key.isEmpty, let catalogue = translations ?? Self.sourceTexts(in: bundle) else { return key }
+        guard !key.isEmpty, let catalogue = translations ?? sourceTexts else { return key }
         return catalogue.localizedString(forKey: key, value: key, table: nil)
     }
 
     func format(_ key: String, _ arguments: [any CVarArg]) -> String {
-        let catalogue = translations ?? Self.sourceTexts(in: bundle)
+        let catalogue = translations ?? sourceTexts
         let template = catalogue?.localizedString(forKey: key, value: key, table: nil) ?? key
         return String(format: template, locale: locale, arguments: arguments)
     }
@@ -204,8 +225,7 @@ enum L10n {
 
     static func datePattern(_ pattern: String, locale: Locale = formatLocale) -> String {
         guard locale.language.languageCode?.identifier != "en" else { return pattern }
-        let template = pattern.filter(\.isLetter)
-        return DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: locale) ?? pattern
+        return DateTexts.localised(pattern, locale: locale)
     }
 
     static func dateRange(from start: Date, to end: Date, template: String, timeZone: TimeZone, locale: Locale = formatLocale) -> String {

@@ -332,7 +332,7 @@ const pickProgress = (deliveryNote: Record<string, unknown>) => {
 						v-if="deliveryNote.handled_in_aurora"
 						v-tooltip="ctrans('Submitted in Aurora: process it in Aurora, not here')"
 						class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white">
-						Aurora
+						{{ ctrans("Aurora") }}
 					</span>
 					<FontAwesomeIcon
 						v-if="deliveryNote.is_collection"
@@ -621,7 +621,7 @@ const pickProgress = (deliveryNote: Record<string, unknown>) => {
 <style scoped>
 .dateColumnToggle {
 	@apply inline-flex items-center gap-0.5 rounded-md border p-0.5;
-	border-color: color-mix(in srgb, var(--theme-color-4, #4f46e5) 35%, transparent);
+	border-color: color-mix(in srgb, var(--theme-color-4-ink, var(--theme-color-4, #4f46e5)) 35%, transparent);
 	background-color: color-mix(in srgb, var(--theme-color-4, #4f46e5) 8%, transparent);
 }
 

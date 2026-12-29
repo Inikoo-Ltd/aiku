@@ -168,7 +168,7 @@ class Handler extends ExceptionHandler
 
                     return Inertia::render(
                         $this->getInertiaPage($e, $app),
-                        $this->getInertiaProps($request->user(), $app, $request, $response, $e)
+                        $this->getInertiaProps($this->errorPageUser($request), $app, $request, $response, $e)
                     )
                         ->toResponse($request)
                         ->setStatusCode($response->getStatusCode());
@@ -210,6 +210,14 @@ class Handler extends ExceptionHandler
         }
 
         return $app;
+    }
+
+    /** The error pages know staff and customers only; any other logged-in account, such as a Shopify merchant, gets the guest page. */
+    private function errorPageUser($request): User|WebUser|null
+    {
+        $user = $request->user();
+
+        return $user instanceof User || $user instanceof WebUser ? $user : null;
     }
 
     private function getInertiaProps(User|WebUser|null $user, string $app, $request, $response, $e): array
@@ -338,10 +346,7 @@ class Handler extends ExceptionHandler
             config(['inertia.ssr.enabled' => false]);
         }
 
-        $user = $request->user();
-        if (!$user) {
-            $user = null;
-        }
+        $user = $this->errorPageUser($request);
 
         $props     = $this->getInertiaProps($user, $app, $request, $response, $e);
         $errorData = $this->getBaseErrorData($response, $e);

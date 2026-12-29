@@ -85,7 +85,7 @@ class IndexRetinaRecurringBillTransactions extends OrgAction
                 ->withEmptyState(
                     [
                         'icons' => ['fal fa-concierge-bell'],
-                        'title' => 'you have no transactions',
+                        'title' => __('No transactions found'),
                         'count' => $recurringBill->stats->number_transactions,
                     ]
                 );

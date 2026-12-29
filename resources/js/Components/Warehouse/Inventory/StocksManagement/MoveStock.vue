@@ -832,7 +832,7 @@ onMounted(() => {
         <!-- Section: buttons -->
         <div class="shrink-0 relative flex gap-x-2 z-40 pt-3 mt-2 border-t bg-white">
             <Button
-                label="Cancel"
+                :label="ctrans('Cancel')"
                 type="tertiary" icon="far fa-arrow-left"
                 @click="() => emits('close')"
             />
@@ -840,7 +840,7 @@ onMounted(() => {
             <Button
                 :loading="isLoadingSubmit"
                 :disabled="!canSave"
-                label="Save"
+                :label="ctrans('Save')"
                 full
                 @click="() => submitCheckStock()"
             />

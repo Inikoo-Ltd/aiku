@@ -99,7 +99,7 @@ const activeRatings = computed(() => {
         grouped.set(dimension, {
             dimension,
             field,
-            label: item.label?.trim() || `Rating ${dimension.toUpperCase()}`,
+            label: item.label?.trim() || ctrans("Rating :letter", { letter: dimension.toUpperCase() }),
             required: item.is_required ?? false,
         })
     })
@@ -139,16 +139,16 @@ const postReply = async () => {
         })
         emit('replyAfterUpdate', storeReply.value)
         notify({
-            title: "Success",
-            text: "Review submitted successfully",
+            title: ctrans("Success"),
+            text: ctrans("Review submitted successfully"),
             type: "success",
         })
         storeReply.value = ""
     } catch (errors) {
         console.error(errors)
         notify({
-            title: "Error",
-            text: "Failed to submit review",
+            title: ctrans("Error"),
+            text: ctrans("Failed to submit review"),
             type: "error",
         })
     } finally {
@@ -182,8 +182,8 @@ const updateReply = async () => {
         })
         emit('replyAfterUpdate', storeReply.value)
         notify({
-            title: "Success",
-            text: "Reply updated successfully",
+            title: ctrans("Success"),
+            text: ctrans("Reply updated successfully"),
             type: "success",
         })
         isEditMode.value = false
@@ -191,8 +191,8 @@ const updateReply = async () => {
     } catch (errors) {
         console.error(errors)
         notify({
-            title: "Error",
-            text: "Failed to update reply",
+            title: ctrans("Error"),
+            text: ctrans("Failed to update reply"),
             type: "error",
         })
     } finally {
@@ -215,15 +215,15 @@ const deleteReply = async () => {
         })
         emit('replyAfterUpdate', storeReply.value)
         notify({
-            title: "Success",
-            text: "Reply deleted successfully",
+            title: ctrans("Success"),
+            text: ctrans("Reply deleted successfully"),
             type: "success",
         })
     } catch (errors) {
         console.error(errors)
         notify({
-            title: "Error",
-            text: "Failed to delete reply",
+            title: ctrans("Error"),
+            text: ctrans("Failed to delete reply"),
             type: "error",
         })
     } finally {

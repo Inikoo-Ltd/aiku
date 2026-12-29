@@ -9,6 +9,7 @@
 namespace App\Actions\Retina;
 
 use Illuminate\Database\Eloquent\Collection;
+use App\Actions\Accounting\OrderPaymentApiPoint\UpdateOrderPaymentApiPoint;
 use App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopData;
 use App\Actions\Ordering\PreOrder\GetBasketPreOrders;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
@@ -42,7 +43,8 @@ class GetRetinaPaymentMethods
         }
 
 
-        $orderPaymentApiPoint->update([
+        /** Merged, never replaced: the card form built above has just kept its price on this api point. */
+        UpdateOrderPaymentApiPoint::run($orderPaymentApiPoint, [
             'data' => [
                 'payment_methods' => $paymentMethodsData,
             ]

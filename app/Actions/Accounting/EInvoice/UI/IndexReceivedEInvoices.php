@@ -40,7 +40,7 @@ class IndexReceivedEInvoices extends OrgAction
 {
     use WithAccountingAuthorisation;
 
-    public function handle(Organisation $organisation): LengthAwarePaginator
+    public function handle(Organisation $organisation, User $reader): LengthAwarePaginator
     {
         $search = AllowedFilter::callback('global', function (Builder $query, mixed $value) {
             $value = trim((string)$value);
@@ -53,6 +53,7 @@ class IndexReceivedEInvoices extends OrgAction
 
         $query = ReceivedEInvoice::query()
             ->where('received_e_invoices.organisation_id', $organisation->id)
+            ->readableBy($reader, $organisation)
             ->leftJoin('suppliers', 'suppliers.id', '=', 'received_e_invoices.supplier_id')
             ->leftJoin('purchase_orders', 'purchase_orders.id', '=', 'received_e_invoices.purchase_order_id')
             ->leftJoin('stock_deliveries', 'stock_deliveries.id', '=', 'received_e_invoices.stock_delivery_id')
@@ -124,7 +125,7 @@ class IndexReceivedEInvoices extends OrgAction
     {
         $this->initialisation($organisation, $request);
 
-        return $this->handle($organisation);
+        return $this->handle($organisation, $request->user());
     }
 
     public function htmlResponse(LengthAwarePaginator $rows, ActionRequest $request): Response
@@ -145,28 +146,31 @@ class IndexReceivedEInvoices extends OrgAction
                 'matchStates'      => ReceivedEInvoiceMatchStateEnum::labels(),
                 'suppliers'        => Inertia::once(fn () => $this->supplierOptions()),
                 'vendors'          => $this->vendorOptions($request->user()),
-                'vendorCategories' => collect(SetReceivedEInvoiceVendor::CATEGORIES)->mapWithKeys(fn (BankPayeeCategoryEnum $category) => [$category->value => $category->label()])->all(),
+                'hiddenDocuments'  => ReceivedEInvoice::where('organisation_id', $this->organisation->id)->count()
+                    - ReceivedEInvoice::where('organisation_id', $this->organisation->id)->readableBy($request->user(), $this->organisation)->count(),
+                'vendorCategories' => collect($request->user()->canSeeSensitiveInformation($this->organisation) ? SetReceivedEInvoiceVendor::CATEGORIES : ReceivedEInvoice::STOCK_VENDOR_CATEGORIES)->mapWithKeys(fn (BankPayeeCategoryEnum $category) => [$category->value => $category->label()])->all(),
                 'data'             => ReceivedEInvoicesResource::collection($rows),
             ]
         )->table($this->tableStructure());
     }
 
     /**
-     * Vendors typed for or already given to this organisation's documents, and, for who may see itemised Bank
-     * outgoing, the payees this organisation's banks paid, of a category an invoice can come from.
+     * For who may read the organisation's sensitive information: vendors typed for or already given to its documents
+     * and the payees its banks paid, of a category an invoice can come from. For everyone else only stock vendors.
      *
      * @return list<array{id: int, name: string, category: string}>
      */
     private function vendorOptions(User $user): array
     {
         $organisationId = $this->organisation->id;
+        $categories     = $user->canSeeSensitiveInformation($this->organisation) ? SetReceivedEInvoiceVendor::CATEGORIES : ReceivedEInvoice::STOCK_VENDOR_CATEGORIES;
 
         return BankPayee::where('group_id', $this->organisation->group_id)
-            ->whereIn('category', array_map(fn (BankPayeeCategoryEnum $category) => $category->value, SetReceivedEInvoiceVendor::CATEGORIES))
+            ->whereIn('category', array_map(fn (BankPayeeCategoryEnum $category) => $category->value, $categories))
             ->where(fn ($query) => $query
                 ->where('key', 'like', "invoice:$organisationId:%")
                 ->orWhereIn('id', fn ($query) => $query->select('bank_payee_id')->from('received_e_invoices')->where('organisation_id', $organisationId)->whereNotNull('bank_payee_id'))
-                ->when($user->canSeeItemisedBankOutgoing($this->organisation), fn ($query) => $query
+                ->when($user->canSeeSensitiveInformation($this->organisation), fn ($query) => $query
                     ->orWhereIn('key', fn ($query) => $query->select('payee_key')->from('bank_transactions')->where('organisation_id', $organisationId)->whereNotNull('payee_key'))))
             ->orderBy('name')
             ->get(['id', 'name', 'category'])

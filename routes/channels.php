@@ -158,10 +158,6 @@ Broadcast::channel('grp.master-product-category.{masterProductCategoryId}', func
     return MasterProductCategory::where('id', $masterProductCategoryId)->value('group_id') === $user->group_id;
 });
 
-Broadcast::channel('grp.download-progress.{userID}', function (User $user, int $userID) {
-    return $userID === $user->id;
-});
-
 Broadcast::channel('grp.{groupID}.general', function (User $user, int $groupID) {
     return $user->group_id === $groupID;
 });
