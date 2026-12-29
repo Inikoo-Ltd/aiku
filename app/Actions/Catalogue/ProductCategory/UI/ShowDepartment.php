@@ -193,6 +193,10 @@ class ShowDepartment extends OrgAction
                     fn () => GetProductCategoryShowcase::run($department)
                     : Inertia::optional(fn () => GetProductCategoryShowcase::run($department)),
 
+                DepartmentTabsEnum::EDIT_PAGE->value => $this->tab == DepartmentTabsEnum::EDIT_PAGE->value ?
+                    fn () => GetFamilyEditPage::run($department, $this->canEdit, $request->user())
+                    : Inertia::optional(fn () => GetFamilyEditPage::run($department, $this->canEdit, $request->user())),
+
                 'salesData' => $this->tab == DepartmentTabsEnum::SHOWCASE->value ?
                     fn () => GetProductCategoryTimeSeriesData::run($department)
                     : Inertia::optional(fn () => GetProductCategoryTimeSeriesData::run($department)),

@@ -11,6 +11,7 @@ namespace App\Actions\Catalogue\ProductCategory\UI;
 use App\Actions\Catalogue\ProductCategory\SaveFamilyPageScore;
 use App\Actions\Discounts\Offer\UI\IndexOffers;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
+use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Http\Resources\Catalogue\DepartmentResource;
 use App\Http\Resources\Catalogue\FamilyResource;
 use App\Http\Resources\Catalogue\OfferResource;
@@ -85,7 +86,6 @@ class GetProductCategoryShowcase
             $data = [
                 'family'      => FamilyResource::make($productCategory),
                 'bestSellers' => GetFamilyBestSellers::run($productCategory),
-                'page_score'  => SaveFamilyPageScore::make()->scored($productCategory),
             ];
             if ($routeName == 'grp.org.shops.show.catalogue.families.show') {
                 $data['routeList'] = [
@@ -188,6 +188,10 @@ class GetProductCategoryShowcase
 
         $offer = IndexOffers::make()->getFirstInProductCategory($productCategory, 'Category Quantity Ordered Order Interval');
 
+        if (request()->routeIs('grp.*')) {
+            $data['page_score']  = SaveFamilyPageScore::make()->scored($productCategory);
+            $data['webpage_url'] = $productCategory->webpage?->state === WebpageStateEnum::LIVE ? $productCategory->webpage->getCanonicalUrl() : null;
+        }
         $data['has_webpage'] = (bool)$productCategory->webpage;
         $data['is_shop_gr_active'] = (bool) data_get($productCategory->shop->offers_data, 'gr.active', false);
         $data['gr_offer_data'] = $offer ? OfferResource::make($offer) : null;
