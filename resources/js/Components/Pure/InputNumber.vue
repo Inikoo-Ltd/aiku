@@ -256,8 +256,19 @@ const onPaste = (event: ClipboardEvent) => {
 	applyTyped(number.slice(0, start) + insert + number.slice(end), start + insert.length, event)
 }
 
-const showParentZeroWhenEmptied = () => {
-	if (current.value === null && toNumberOrNull(props.modelValue) === 0) {
+const settleParentValueWhenEmptied = (event: Event) => {
+	const parentValue = toNumberOrNull(props.modelValue)
+	if (current.value !== null || parentValue === null) {
+		return
+	}
+	const allowedValue = clampNumber(parentValue, bounds.value)
+	if (allowedValue !== parentValue) {
+		emitValue(allowedValue, event, text.value)
+		emitChange(allowedValue)
+		showText()
+		return
+	}
+	if (parentValue === 0) {
 		current.value = 0
 		if (focused.value) {
 			nextTick(() => input.value?.select())
@@ -271,7 +282,7 @@ const commit = (event: Event) => {
 	emitChange(value)
 	editedSinceFocus.value = false
 	if (value === null) {
-		nextTick(showParentZeroWhenEmptied)
+		nextTick(() => settleParentValueWhenEmptied(event))
 	}
 
 	return value

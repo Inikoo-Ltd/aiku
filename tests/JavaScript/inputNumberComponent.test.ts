@@ -173,6 +173,50 @@ test("such a parent shows its 0 again once the field is left empty", async () =>
 	assert.equal(field.input.value, "0")
 })
 
+test("a return quantity emptied by its parent to 0 goes back to its minimum of 1, as with PrimeVue", async () => {
+	const field = mount({ min: 1, modelValue: 3 }, (value) => (typeof value === "number" ? value : 0))
+	await field.focus()
+	field.select()
+	await field.enter("")
+	await field.blur()
+
+	assert.equal(field.model.value, 1)
+	assert.equal(field.input.value, "1")
+	assert.deepEqual(field.events.filter(([name]) => name === "change").at(-1), ["change", 1])
+})
+
+test("an A/B test length emptied through Number() goes back to its minimum of 7 days", async () => {
+	const field = mount({ min: 7, max: 180, useGrouping: false, modelValue: 14 }, (value) => Number(value))
+	await field.focus()
+	field.select()
+	await field.enter("")
+	await field.blur()
+
+	assert.equal(field.model.value, 7)
+	assert.equal(field.input.value, "7")
+})
+
+test("a traffic share with a suffix emptied to 0 goes back to 1%", async () => {
+	const field = mount({ min: 1, max: 99, suffix: "%", useGrouping: false, modelValue: 50 }, (value) => Number(value))
+	await field.focus()
+	field.select()
+	await field.enter("")
+	await field.blur()
+
+	assert.equal(field.model.value, 1)
+	assert.equal(field.input.value, "1%")
+})
+
+test("a field without a minimum that is emptied keeps the parent's 0", async () => {
+	const field = mount({ modelValue: 4 }, (value) => (typeof value === "number" ? value : 0))
+	await field.focus()
+	field.select()
+	await field.enter("")
+	await field.blur()
+
+	assert.equal(field.model.value, 0)
+})
+
 test("the blur event comes after the value has been clamped", async () => {
 	const field = mount({ min: 10 })
 	await field.focus()
