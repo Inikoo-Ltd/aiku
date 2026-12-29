@@ -1,5 +1,11 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.data.live.LiveEvent
+import io.aiku.droid.data.cache.VerbaSavedPlaces
+import io.aiku.droid.data.cache.VerbaSavedLists
+import io.aiku.droid.data.cache.VerbaSavedChats
+import io.aiku.droid.data.cache.NoVerbaSavedChats
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -37,6 +43,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -175,6 +182,9 @@ interface VerbaHubController {
     fun markAllRead(section: String, onFailed: () -> Unit = {}) = Unit
     fun refreshDesks() = Unit
     fun onSlackMessage(data: String) = Unit
+    fun onChatEvent(event: LiveEvent) = Unit
+    fun onSlackChange(data: String) = Unit
+    fun onReconnected() = refresh()
 
     fun onSlackRead(data: String) = Unit
     fun onSlackShown(channelId: Long) = Unit
@@ -218,11 +228,13 @@ val LocalVerbaClient =staticCompositionLocalOf<VerbaClient> { error("Verba is on
 val LocalVerbaDrafts = staticCompositionLocalOf<VerbaDrafts> { error("Verba is only available when signed in") }
 
 private const val COUNTED_KEPT = 200
+private const val KEEP_LISTS_AFTER_MILLIS = 1_000L
 
 class VerbaHubViewModel(
     private val client: VerbaClient,
     signedInUserId: Long,
     private val front: VerbaFront,
+    private val saved: VerbaSavedChats = NoVerbaSavedChats,
 ) : ViewModel(), VerbaHubController {
 
     private val mutableState = MutableStateFlow(VerbaHubState(signedInUserId = signedInUserId))
@@ -244,6 +256,92 @@ class VerbaHubViewModel(
                 .map { it.mutedDeskIds }
                 .distinctUntilChanged()
                 .collect(front::muteDesks)
+        }
+        viewModelScope.launch {
+            showSavedLists()
+            keepLists()
+        }
+    }
+
+    private val recentChats = VerbaRecentChats(client, saved) { key -> VerbaRecentChats.isListed(mutableState.value, key) }
+    private val chatsToFetchAgain = mutableMapOf<String, Job>()
+    private var hasFetchedRecentChats = false
+
+    private suspend fun showSavedLists() {
+        val lists = saved.readLists() ?: return
+        mutableState.update { VerbaSavedRules.restored(it, lists) }
+    }
+
+    private suspend fun keepLists() {
+        mutableState
+            .filter { it.hasLoaded && it.problem == null }
+            .map { VerbaSavedLists(it.settings, it.conversations, it.listAvatars, it.desks, it.coworkers) }
+            .distinctUntilChanged()
+            .collectLatest { lists ->
+                delay(KEEP_LISTS_AFTER_MILLIS)
+                saved.keepLists(lists)
+            }
+    }
+
+    private fun fetchRecentChatsOnce() {
+        if (hasFetchedRecentChats) {
+            return
+        }
+        hasFetchedRecentChats = true
+        viewModelScope.launch {
+            delay(VerbaRecentChats.FETCH_AFTER_MILLIS)
+            recentChats.fetchAll(VerbaRecentChats.keysOf(mutableState.value))
+        }
+    }
+
+    private fun fetchAgainSoon(key: String) {
+        chatsToFetchAgain.remove(key)?.cancel()
+        chatsToFetchAgain[key] = viewModelScope.launch {
+            delay(VerbaRecentChats.FETCH_AGAIN_AFTER_MILLIS)
+            if (!recentChats.fetch(key)) {
+                saved.stopFollowing(key)
+            }
+        }
+    }
+
+    override fun onReconnected() {
+        saved.stopFollowingAll()
+        refresh()
+    }
+
+    override fun onChatEvent(event: LiveEvent) {
+        val payload = VerbaLive.payloadOf(event.data) ?: return
+        val ulid = VerbaLive.textOf(payload, "conversation_ulid") ?: return
+        if (event.event == LIVE_STAFF_DELETED) {
+            VerbaLive.numberOf(payload, "id")?.let { saved.removeMessage(ulid, it) }
+            return
+        }
+        val message = VerbaLive.messageOf(payload)
+        if (message == null) {
+            fetchAgainIfFollowed(ulid)
+        } else {
+            saved.arrived(VerbaSavedPlaces.conversation(ulid), message)
+        }
+    }
+
+    override fun onSlackChange(data: String) {
+        val payload = VerbaLive.payloadOf(data) ?: return
+        val channelId = VerbaLive.numberOf(payload, "channel_id") ?: return
+        if (VerbaLive.isDeletion(payload)) {
+            VerbaLive.textOf(payload, "ts")?.let { saved.removeSlackMessage(channelId, it) }
+            return
+        }
+        val place = VerbaSavedPlaces.desk(channelId)
+        if (!VerbaLive.carriesSlackMessage(payload)) {
+            fetchAgainIfFollowed(place.key)
+            return
+        }
+        VerbaLive.slackMessagesOf(payload, mutableState.value.myId).forEach { saved.arrived(place, it) }
+    }
+
+    private fun fetchAgainIfFollowed(key: String) {
+        if (saved.isFollowing(key)) {
+            fetchAgainSoon(key)
         }
     }
 
@@ -349,6 +447,7 @@ class VerbaHubViewModel(
                 areDesksWanted = false
                 val changesAtStart = localChanges
                 val desks = (client.slackDesks() as? GoodsOutResult.Loaded)?.value
+                desks?.let(saved::forgetUnlisted)
                 if (desks != null && localChanges == changesAtStart) {
                     mutableState.update { VerbaReading.readWhole(it.copy(desks = desks), readingKey) }
                 } else if (desks != null) {
@@ -392,6 +491,11 @@ class VerbaHubViewModel(
             }
             if (failure == null && !isOvertaken) {
                 front.dismissRead(mutableState.value, startedAt)
+            }
+            (conversations.await() as? GoodsOutResult.Loaded)?.let { saved.forgetUnlisted(it.value.data) }
+            (desks.await() as? GoodsOutResult.Loaded)?.let { saved.forgetUnlisted(it.value) }
+            if (failure == null) {
+                fetchRecentChatsOnce()
             }
             if (conversations.await() is GoodsOutResult.Loaded) {
                 client.markDelivered()
@@ -505,6 +609,7 @@ class VerbaHubViewModel(
 
     override fun dropConversation(ulid: String) {
         localChanges++
+        saved.forget(ulid)
         mutableState.update { state -> state.copy(conversations = state.conversations.filterNot { it.ulid == ulid }) }
     }
 
