@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { route } from "ziggy-js"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"

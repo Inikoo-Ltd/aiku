@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import axios from "axios"
 import { Link, router } from "@inertiajs/vue3"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faClock, faDolly, faTruckContainer, faUsers, faInventory, faUndoAlt, faChartLine, faSyncAlt, faChevronDown, faShippingFast, faQuestionCircle } from "@fal"

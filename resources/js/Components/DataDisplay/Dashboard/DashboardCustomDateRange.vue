@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Popover } from 'primevue'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { router } from '@inertiajs/vue3'
 import { ctrans } from '@/Composables/useTrans'
 import { onBeforeMount, ref, computed } from 'vue'

@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
 import qs from "qs"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Select from "primevue/select"
 import MultiSelect from "primevue/multiselect"
 import InputNumber from "primevue/inputnumber"

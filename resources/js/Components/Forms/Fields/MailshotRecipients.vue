@@ -17,7 +17,7 @@ import { ctrans } from '@/Composables/useTrans'
 import Tag from '@/Components/Tag.vue';
 import PureInput from '@/Components/Pure/PureInput.vue';
 import PureMultiselect from '@/Components/Pure/PureMultiselect.vue';
-import Popover from 'primevue/popover';
+import Popover from "@/Components/Utils/AnchoredPopover.vue";
 import Avatar from 'primevue/avatar';
 import Icon from '@/Components/Icon.vue';
 import { useFormatTime } from '@/Composables/useFormatTime'

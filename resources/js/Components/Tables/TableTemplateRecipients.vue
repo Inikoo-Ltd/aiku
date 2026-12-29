@@ -41,7 +41,7 @@ import Dropdown from 'primevue/dropdown'
 import MultiSelect from 'primevue/multiselect'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from 'primevue/checkbox'
-import Popover from 'primevue/popover'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import ToggleButton from 'primevue/togglebutton'
 import { routeType } from '@/types/route'
 import axios from 'axios'

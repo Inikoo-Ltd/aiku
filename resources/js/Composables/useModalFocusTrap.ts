@@ -10,7 +10,7 @@ import { lockPageScroll, unlockPageScroll } from "@/Composables/pageScrollLock"
 
 const openTraps: HTMLElement[] = []
 
-const floatingLayerSelector = "[data-overlay], .p-popover, .p-dialog, .p-overlay-mask, .p-connected-overlay, [role='dialog'], [role='listbox'], [role='menu']"
+const floatingLayerSelector = "[data-overlay], .p-dialog, .p-overlay-mask, .p-connected-overlay, [role='dialog'], [role='listbox'], [role='menu']"
 const focusableSelector = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, video[controls], [tabindex]:not([tabindex='-1'])"
 
 const isInsideFloatingLayer = (element: Element | null) => Boolean(element?.closest?.(floatingLayerSelector))
