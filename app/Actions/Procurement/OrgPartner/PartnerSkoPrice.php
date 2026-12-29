@@ -43,6 +43,41 @@ final class PartnerSkoPrice
         return "lower($productCodeExpression) is distinct from (select lower(own.code) from org_stocks own where own.id = $orgStockIdExpression)";
     }
 
+    public static function skoCountSql(string $productIdExpression): string
+    {
+        return "(select count(*) from product_has_org_stocks bundle where bundle.product_id = $productIdExpression)";
+    }
+
+    /**
+     * A partner that takes purchase orders also sells a SKO out of the product named after it when no product
+     * holds it alone: GemFR-05 is only sold as the roller with its pouch (HELP-5398). The partner is sent and
+     * charged the SKO, never the rest of the product.
+     */
+    public static function sellsSkoSql(string $productAlias, string $orgStockIdExpression, bool $outOfOwnBundle): string
+    {
+        $alone = self::skoCountSql("$productAlias.id").' = 1';
+
+        return $outOfOwnBundle ? "($alone or not (".self::ownCodeFirstSql("$productAlias.code", $orgStockIdExpression).'))' : $alone;
+    }
+
+    public static function aloneFirstSql(string $productAlias): string
+    {
+        return self::skoCountSql("$productAlias.id").' > 1';
+    }
+
+    /**
+     * The part of the product price the SKO is worth, by the seller's SKO value as in
+     * StorePartnerStockDeliveryFromDeliveryNote::transactionShares. The whole price when the SKO has no value.
+     */
+    public static function priceShareSql(string $productIdExpression, string $orgStockIdExpression): string
+    {
+        return "coalesce(nullif((select sum(part.quantity * coalesce(part_stock.sku_value, 0)) filter (where part.org_stock_id = $orgStockIdExpression)
+                / nullif(sum(part.quantity * coalesce(part_stock.sku_value, 0)), 0)
+            from product_has_org_stocks part
+            join org_stocks part_stock on part_stock.id = part.org_stock_id
+            where part.product_id = $productIdExpression), 0), 1)";
+    }
+
     /**
      * A product made exclusively for customers is their private label: a partner may buy it only
      * when its own intercompany customer is one of them. Everything else is off limits to the partner.
@@ -61,21 +96,22 @@ final class PartnerSkoPrice
      * mixed starter packs holding dozens of other SKOs. Only a product that holds this SKO
      * alone prices it, and of those the smallest, cheapest whole pack is the unit price;
      * anything else prices a whole bundle as if it were one SKO. Only the listed shops price it,
-     * the first of them that sells it winning.
+     * the first of them that sells it winning. With $outOfOwnBundle, a SKO nothing sells alone is
+     * priced by its share of the product named after it (sellsSkoSql).
      *
      * @param  array<int, int>  $shopIds
      */
-    public static function pricePerSkoSql(string $orgStockIdExpression, array $shopIds, string $orgPartnerIdExpression): string
+    public static function pricePerSkoSql(string $orgStockIdExpression, array $shopIds, string $orgPartnerIdExpression, bool $outOfOwnBundle = false): string
     {
         $shopIds = $shopIds ?: [0];
 
-        return "(select pr.price / nullif(phos.quantity, 0)
+        return "(select pr.price * ".self::priceShareSql('pr.id', 'phos.org_stock_id')." / nullif(phos.quantity, 0)
             from product_has_org_stocks phos
             join products pr on pr.id = phos.product_id and pr.state = '".ProductStateEnum::ACTIVE->value."' and pr.shop_id in (".implode(',', array_map(intval(...), $shopIds)).")
             where phos.org_stock_id = ".$orgStockIdExpression."
-                and (select count(*) from product_has_org_stocks bundle where bundle.product_id = pr.id) = 1
+                and ".self::sellsSkoSql('pr', 'phos.org_stock_id', $outOfOwnBundle)."
                 and ".self::notOtherCustomersExclusiveSql('pr', $orgPartnerIdExpression)."
-            order by ".self::shopPositionSql($shopIds, 'pr.shop_id').", ".self::packPreferenceSql('phos.quantity').", ".self::ownCodeFirstSql('pr.code', 'phos.org_stock_id').", pr.price
+            order by ".self::aloneFirstSql('pr').", ".self::shopPositionSql($shopIds, 'pr.shop_id').", ".self::packPreferenceSql('phos.quantity').", ".self::ownCodeFirstSql('pr.code', 'phos.org_stock_id').", pr.price
             limit 1)";
     }
 
@@ -93,14 +129,14 @@ final class PartnerSkoPrice
         $exchange       = $orgPartner->exchangeToOrgCurrency();
         $partnerToOurs  = sprintf('%.10F', $exchange > 0 ? 1 / $exchange : 1);
 
-        return "(select coalesce(agreed.price * $partnerToOurs, pr.price * $factor) / nullif(phos.quantity, 0)
+        return "(select coalesce(agreed.price * $partnerToOurs, pr.price * $factor) * ".self::priceShareSql('pr.id', 'phos.org_stock_id')." / nullif(phos.quantity, 0)
             from product_has_org_stocks phos
             join products pr on pr.id = phos.product_id and pr.state = '".ProductStateEnum::ACTIVE->value."' and pr.shop_id in (".implode(',', array_map(intval(...), $shopIds)).")
             left join master_asset_partner_prices agreed on agreed.master_asset_id = pr.master_product_id and agreed.org_partner_id = ".((int) $orgPartner->id)."
             where phos.org_stock_id = ".$orgStockIdExpression."
-                and (select count(*) from product_has_org_stocks bundle where bundle.product_id = pr.id) = 1
+                and ".self::sellsSkoSql('pr', 'phos.org_stock_id', $orgPartner->partner->takesPartnerPurchaseOrders())."
                 and ".self::notOtherCustomersExclusiveSql('pr', (string) $orgPartner->id)."
-            order by ".self::shopPositionSql($shopIds, 'pr.shop_id').", ".self::packPreferenceSql('phos.quantity').", ".self::ownCodeFirstSql('pr.code', 'phos.org_stock_id').", pr.price
+            order by ".self::aloneFirstSql('pr').", ".self::shopPositionSql($shopIds, 'pr.shop_id').", ".self::packPreferenceSql('phos.quantity').", ".self::ownCodeFirstSql('pr.code', 'phos.org_stock_id').", pr.price
             limit 1)";
     }
 
@@ -144,8 +180,9 @@ final class PartnerSkoPrice
     /**
      * @param  array<int, int>|null  $shopIds  shops in order of preference; the first one that sells the SKO wins
      */
-    public static function scopeToPricingProducts(Builder $query, ?array $shopIds, int $orgPartnerId): Builder
+    public static function scopeToPricingProducts(Builder $query, ?array $shopIds, OrgPartner $orgPartner): Builder
     {
+        $query->orderByRaw(self::aloneFirstSql('products'));
         if ($shopIds !== null) {
             $query->whereIn('products.shop_id', $shopIds);
             if ($shopIds) {
@@ -155,8 +192,8 @@ final class PartnerSkoPrice
 
         return $query
             ->where('products.state', ProductStateEnum::ACTIVE->value)
-            ->whereRaw('(select count(*) from product_has_org_stocks bundle where bundle.product_id = products.id) = 1')
-            ->whereRaw(self::notOtherCustomersExclusiveSql('products', (string) $orgPartnerId))
+            ->whereRaw(self::sellsSkoSql('products', 'product_has_org_stocks.org_stock_id', $orgPartner->partner->takesPartnerPurchaseOrders()))
+            ->whereRaw(self::notOtherCustomersExclusiveSql('products', (string) $orgPartner->id))
             ->orderByRaw(self::packPreferenceSql('product_has_org_stocks.quantity'))
             ->orderByRaw(self::ownCodeFirstSql('products.code', 'product_has_org_stocks.org_stock_id'))
             ->orderBy('products.price');

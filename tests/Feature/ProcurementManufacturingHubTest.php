@@ -3929,6 +3929,107 @@ describe('partner shopping list', function () {
         }
     });
 
+    test('a partner buys only the SKO out of the product named after it when nothing sells it alone (HELP-5398)', function (bool $fromHub) {
+        PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
+        $this->orgPartner->purchaseOrders()->where('state', PurchaseOrderStateEnum::IN_PROCESS)->delete();
+        $seller = $this->orgPartner->partner;
+        if (!$seller->warehouses()->exists()) {
+            StoreWarehouse::make()->action($seller, Warehouse::factory()->definition());
+        }
+        $settings = $seller->settings ?? [];
+        $seller->update([
+            'is_manufacturing_hub' => $fromHub,
+            'settings'             => array_replace_recursive($settings, ['procurement' => ['shop_id' => $this->sellerShop->id, 'shop_ids' => [], 'basket_as_order' => $fromHub]]),
+        ]);
+
+        [$roller, $pouch] = createOrgStocks($seller, [
+            StoreStock::make()->action($seller->group, Stock::factory()->definition()),
+            StoreStock::make()->action($seller->group, Stock::factory()->definition()),
+        ]);
+        $roller->update(['sku_value' => 3, 'packed_in' => 1]);
+        $pouch->update(['sku_value' => 1, 'packed_in' => 1]);
+        madeBySeller($pouch);
+
+        $buyer                    = $this->orgPartner->organisation;
+        [$buyerRoller, $buyerPouch] = createOrgStocks($buyer, [$roller->stock, $pouch->stock]);
+        $buyerRoller->update(['packed_in' => 1]);
+        $buyerPouch->update(['packed_in' => 12]);
+
+        $this->sellerProduct->update(['price' => 8]);
+        DB::table('product_has_org_stocks')->where('product_id', $this->sellerProduct->id)->delete();
+        DB::table('product_has_org_stocks')->insert([
+            ['product_id' => $this->sellerProduct->id, 'org_stock_id' => $pouch->id, 'quantity' => 2],
+            ['product_id' => $this->sellerProduct->id, 'org_stock_id' => $roller->id, 'quantity' => 2],
+        ]);
+        $orgPartner = $this->orgPartner->refresh();
+
+        expect(StorePurchaseOrderTransaction::make()->partnerUnitCost($orgPartner, $buyerRoller->refresh()))->toBeNull();
+
+        $this->sellerProduct->update(['code' => strtoupper($roller->code)]);
+
+        $pricePerProduct = 6 * GetPartnerBuyingPriceFactor::run($orgPartner);
+        $listPriceSql    = DB::table('org_stocks')->where('id', $roller->id)->selectRaw(PartnerSkoPrice::buyerPricePerSkoSql('org_stocks.id', $orgPartner).' as price')->value('price');
+
+        expect(StorePurchaseOrderTransaction::make()->partnerUnitCost($orgPartner, $buyerRoller))->toEqualWithDelta($pricePerProduct / 2, 0.0001)
+            ->and((float) $listPriceSql)->toEqualWithDelta($pricePerProduct / 2, 0.0001)
+            ->and(StorePurchaseOrderTransaction::make()->partnerUnitCost($orgPartner, $buyerPouch->refresh()))->toBeNull();
+
+        $purchaseOrder = StorePurchaseOrder::make()->action($orgPartner, []);
+        StorePurchaseOrderTransaction::make()->addPartnerOrgStock($purchaseOrder, $buyerRoller, ['quantity_ordered' => 10]);
+        UpdatePurchaseOrderStateToSubmitted::make()->action($purchaseOrder->refresh());
+
+        $sellerOrder      = \App\Models\Ordering\Order::find(data_get($purchaseOrder->refresh()->data, 'seller_order_id'));
+        $sellerLine       = $sellerOrder->transactions()->sole();
+        $deliveryNoteItem = $sellerOrder->deliveryNotes()->sole()->deliveryNoteItems()->sole();
+        $deliveryItem     = $purchaseOrder->stockDeliveries()->sole()->items()->sole();
+
+        expect($purchaseOrder->state)->toBe(PurchaseOrderStateEnum::CONFIRMED)
+            ->and((float) $sellerLine->quantity_ordered)->toBe(5.0)
+            ->and((float) $sellerLine->net_amount)->toBe(round(5 * round($pricePerProduct, 2), 2))
+            ->and((float) $purchaseOrder->cost_items)->toBe((float) $sellerLine->net_amount)
+            ->and($deliveryNoteItem->org_stock_id)->toBe($roller->id)
+            ->and((float) $deliveryNoteItem->quantity_required)->toBe(10.0)
+            ->and($deliveryItem->org_stock_id)->toBe($buyerRoller->id)
+            ->and((float) $deliveryItem->unit_quantity)->toBe(10.0)
+            ->and(PartnerShoppingListItem::where('transaction_id', $sellerLine->id)->exists())->toBeFalse();
+
+        $deliveryNoteItem->updateQuietly(['quantity_picked' => 10]);
+        $invoice     = \App\Actions\Ordering\Order\GenerateInvoiceFromOrder::make()->action($sellerOrder->fresh());
+        $invoiceLine = $invoice->invoiceTransactions()->where('transaction_id', $sellerLine->id)->sole();
+        \App\Actions\Accounting\InvoiceTransaction\SyncInvoiceTransactionOrgStockBridges::run($invoiceLine->id);
+        \App\Actions\Accounting\InvoiceTransaction\SyncInvoiceTransactionStockBridges::run($invoiceLine->id);
+        expect((float) $invoiceLine->net_amount)->toBe((float) $sellerLine->net_amount)
+            ->and(DB::table('invoice_transaction_has_org_stocks')->where('invoice_transaction_id', $invoiceLine->id)->pluck('org_stock_id')->all())->toBe([$roller->id])
+            ->and(DB::table('invoice_transaction_has_stocks')->where('invoice_transaction_id', $invoiceLine->id)->pluck('stock_id')->all())->toBe([$roller->stock_id]);
+
+        $basketLine = PartnerShoppingListItem::create([
+            'group_id'                => $buyer->group_id,
+            'organisation_id'         => $buyer->id,
+            'org_partner_id'          => $orgPartner->id,
+            'partner_organisation_id' => $seller->id,
+            'stock_id'                => $roller->stock_id,
+            'org_stock_id'            => $buyerRoller->id,
+            'quantity'                => 4,
+        ]);
+        $basketValue = DB::table('partner_shopping_list_items')->where('id', $basketLine->id)
+            ->selectRaw('quantity * '.\App\Actions\Procurement\OrgPartner\GetPartnerOrderCapacity::make()->pricePerSkoSubQuery($orgPartner).' as value')
+            ->value('value');
+        expect((float) $basketValue)->toEqualWithDelta(12.0, 0.0001);
+        $basketLine->forceDelete();
+
+        $ownPack       = $this->sellerProduct->replicate();
+        $ownPack->code = 'ALONE-'.$roller->id;
+        $ownPack->slug = 'alone-'.$roller->id;
+        $ownPack->save();
+        DB::table('product_has_org_stocks')->insert(['product_id' => $ownPack->id, 'org_stock_id' => $roller->id, 'quantity' => 1]);
+        expect(GetPartnerSellingProduct::run($orgPartner, $roller->stock_id)->id)->toBe($ownPack->id);
+        DB::table('product_has_org_stocks')->where('product_id', $ownPack->id)->delete();
+        $ownPack->forceDelete();
+
+        $seller->update(['is_manufacturing_hub' => true, 'settings' => $settings]);
+        expect(GetPartnerSellingProduct::run($orgPartner->refresh(), $roller->stock_id))->toBeNull();
+    })->with(['a hub that takes basket orders' => true, 'a partner that is not a hub' => false]);
+
     test('the basket refuses a SKO the buyer has discontinued or is discontinuing', function () {
         PartnerShoppingListItem::where('org_partner_id', $this->orgPartner->id)->where('state', ShoppingListItemStateEnum::DRAFT)->delete();
         $originalState = $this->buyerOrgStock->state;

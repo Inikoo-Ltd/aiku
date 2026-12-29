@@ -48,13 +48,17 @@ class SyncInvoiceTransactionTradeUnitBridges implements ShouldBeUnique
         $tradeUnits   = $product->tradeUnits;
         $organisation = $invoiceTransaction->organisation;
 
+        $onlyOrgStockId = $invoiceTransaction->transaction?->onlyOrgStockId();
+
         if ($tradeUnits->isEmpty()) {
             return;
         }
 
         $values = [];
         foreach ($tradeUnits as $tradeUnit) {
-            $orgStocks = $tradeUnit->orgStocks()->where('organisation_id', $organisation->id)->get();
+            $orgStocks = $tradeUnit->orgStocks()->where('organisation_id', $organisation->id)
+                ->when($onlyOrgStockId, fn ($query) => $query->where('org_stocks.id', $onlyOrgStockId))
+                ->get();
             $total     = 0.0;
             foreach ($orgStocks as $orgStock) {
                 $total += ($orgStock->pivot->quantity ?? 1) * (float) ($orgStock->sku_value ?? 0);

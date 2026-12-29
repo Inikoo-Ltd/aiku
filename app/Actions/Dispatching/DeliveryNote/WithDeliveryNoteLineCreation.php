@@ -17,7 +17,6 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
 use App\Enums\Ordering\Transaction\TransactionStateEnum;
 use App\Enums\Ordering\Transaction\TransactionStatusEnum;
-use App\Models\Catalogue\Product;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\Ordering\Order;
@@ -57,10 +56,7 @@ trait WithDeliveryNoteLineCreation
                 'in_warehouse_at' => now()
             ]);
 
-            $product = Product::find($transaction->model_id);
-
-
-            foreach (ResolveCrossDispatch::make()->orgStocksForDeliveryNote($deliveryNote, $product->orgStocks) as $orgStock) {
+            foreach (ResolveCrossDispatch::make()->orgStocksForDeliveryNote($deliveryNote, $transaction->orgStocksToShip()) as $orgStock) {
                 $quantity             = DeliveryNoteItem::requiredQuantity((float) $orgStock->pivot->quantity, (float) $transaction->quantity_ordered + (float) $transaction->quantity_bonus);
                 $deliveryNoteItemData = [
                     'org_stock_id'               => $orgStock->id,

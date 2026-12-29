@@ -19,7 +19,8 @@ class GetPartnerSellingProduct
 
     /**
      * The product a partner sells a stock with, from the first of the shops it sells to the other companies
-     * from (see GetPartnerSellingShopIds) that sells it. Its pivot quantity is the SKOs it holds.
+     * from (see GetPartnerSellingShopIds) that sells it. Its pivot quantity is the SKOs it holds. When it holds
+     * other SKOs too (PartnerSkoPrice::sellsSkoSql), only priceShare() of its price is for this one.
      *
      * @param  array<int, int>|null  $onlyShopIds  restricts the shops looked at, keeping their order of preference
      */
@@ -41,7 +42,7 @@ class GetPartnerSellingProduct
 
         foreach ($sellerOrgStocks as $sellerOrgStock) {
             $products = $sellerOrgStock->products();
-            PartnerSkoPrice::scopeToPricingProducts($products->getBaseQuery(), $shopIds, $orgPartner->id);
+            PartnerSkoPrice::scopeToPricingProducts($products->getBaseQuery(), $shopIds, $orgPartner);
             if ($product = $products->first()) {
                 return $product;
             }
@@ -52,8 +53,25 @@ class GetPartnerSellingProduct
 
     public function unitPrice(Product $product): ?float
     {
-        $units = (float) ($product->pivot->quantity ?? 0) * (float) ($product->orgStocks()->first()?->packed_in ?: 1);
+        $units = (float) ($product->pivot->quantity ?? 0) * (float) ($this->soldOrgStock($product)?->packed_in ?: 1);
 
-        return $units > 0 ? (float) $product->price / $units : null;
+        return $units > 0 ? (float) $product->price * $this->priceShare($product) / $units : null;
+    }
+
+    public function soldOrgStock(Product $product): ?OrgStock
+    {
+        return $product->orgStocks()->where('org_stocks.id', $product->pivot->org_stock_id)->first();
+    }
+
+    public function isOutOfBundle(Product $product): bool
+    {
+        return $product->orgStocks()->count() > 1;
+    }
+
+    public function priceShare(Product $product): float
+    {
+        return (float) Product::whereKey($product->id)
+            ->selectRaw(PartnerSkoPrice::priceShareSql('products.id', (string) (int) $product->pivot->org_stock_id).' as share')
+            ->value('share');
     }
 }
