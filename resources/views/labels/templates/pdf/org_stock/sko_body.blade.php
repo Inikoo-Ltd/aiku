@@ -66,7 +66,7 @@
             </td>
         </tr>
         <tr>
-            <td colspan="{{ $columns }}" align="center" style="font-size: {{ $scale['name'] }}pt; line-height: 1;">{{ $label['barcode']['number'] }}</td>
+            <td colspan="{{ $columns }}" align="center" style="font-size: {{ $scale['number'] }}pt; line-height: 1;">{{ $label['barcode']['number'] }}</td>
         </tr>
     @endif
 </table>

@@ -258,6 +258,12 @@ class PdfOrgStockLabel
 
     private const SKO_BARCODE_CLEARANCE = 1.0;
 
+    private const SKO_MIN_TEXT_SIZE = 2.0;
+
+    private const SKO_CHARACTER_WIDTH = 0.58;
+
+    private const SKO_LINE_HEIGHT = 1.3;
+
     private const CODE128_MODULE_MM = 0.3804;
 
     private const CODE128_HEIGHT_MM = 10.05;
@@ -347,7 +353,7 @@ class PdfOrgStockLabel
      */
     private function getSingleLabelPdf(array $label, array $show, array $options, array $size, string $level, bool $withBarcode, string $filename)
     {
-        $scale = $this->getScale($size['width'], $size['height'], $level, $show['image'], $withBarcode, $label, $show['weight']);
+        $scale = $this->getScale($size['width'], $size['height'], $level, $show['image'], $withBarcode, $label, $show['weight'], $this->getExtraTexts($show, $label, $options));
 
         return PDF::loadView('labels.templates.pdf.org_stock.label', [
             'label'      => $label,
@@ -379,13 +385,13 @@ class PdfOrgStockLabel
         $rowSpacing    = $sheet['row_gap'] > 0 ? 0.0 : self::SHEET_ROW_SPACING;
         $contentWidth  = $sheet['cell_width'] - 2 * self::SHEET_SIDE_PADDING;
         $contentHeight = $sheet['cell_height'] - $rowSpacing;
-        $scale         = $this->getScale($contentWidth, $contentHeight, $level, $show['image'], $withBarcode, $label, $show['weight']);
+        $scale         = $this->getScale($contentWidth, $contentHeight, $level, $show['image'], $withBarcode, $label, $show['weight'], $this->getExtraTexts($show, $label, $options));
 
         return PDF::loadView('labels.templates.pdf.org_stock.label_sheet', [
             'label'       => $label,
             'show'        => $show,
             'level'       => $level,
-            'skoBarcode'  => $this->getSkoBarcode($label, $level, $sheet['cell_width'], $contentHeight),
+            'skoBarcode'  => $this->getSkoBarcode($label, $level, $contentWidth + 2 * self::CELL_PADDING, $contentHeight),
             'cartonBarcode' => $this->getCartonBarcode($label, $level, $sheet['cell_width'], $contentHeight),
             'customText'  => $this->getCustomText($options),
             'scale'       => $scale,
@@ -490,6 +496,19 @@ class PdfOrgStockLabel
         return filter_var($options[$key], FILTER_VALIDATE_BOOLEAN);
     }
 
+    /**
+     * @param  array<string, bool>  $show
+     * @param  array<string, mixed>  $label
+     * @param  array<string, mixed>  $options
+     * @return array<int, string>
+     */
+    private function getExtraTexts(array $show, array $label, array $options): array
+    {
+        return array_values(array_filter([
+            $show['custom_text'] ? preg_replace('/\s+/u', ' ', (string) $this->getCustomText($options)) : null,
+        ], filled(...)));
+    }
+
     private function getCustomText(array $options): ?string
     {
         $customText = trim((string) ($options['custom_text'] ?? ''));
@@ -537,7 +556,7 @@ class PdfOrgStockLabel
      * @param  array<string, mixed>  $label
      * @return array<string, float|int|string>
      */
-    private function getScale(float $width, float $height, string $level = 'unit', bool $withImage = false, bool $withBarcode = true, array $label = [], bool $withWeight = false): array
+    private function getScale(float $width, float $height, string $level = 'unit', bool $withImage = false, bool $withBarcode = true, array $label = [], bool $withWeight = false, array $extraTexts = []): array
     {
         $factor = min(max($height / 29.6, 1.0), 3.05);
 
@@ -574,14 +593,29 @@ class PdfOrgStockLabel
                 : 0.0;
             $imageHeightMm = $height - self::TOP_PADDING - self::CELL_PADDING - $barcodeBlockMm;
 
+            $codeSize     = 9.0 * $factor;
+            $codePaddingY = max(0.8 * $factor, 1.0);
+            $codeBlockMm  = $codeSize * self::POINT_MM + 2 * $codePaddingY + $gap;
+            $packedIn     = $label['packed_in'] ?? 1;
+            $textSize     = $this->getSkoTextSize(
+                array_filter([
+                    trim(($packedIn > 1 ? $packedIn.'x ' : '').($label['name'] ?? '')),
+                    ...$extraTexts,
+                ], filled(...)),
+                $nameSize,
+                ($width - 2 * self::CELL_PADDING) * (100 - $imageWidth) / 100,
+                $imageHeightMm - $codeBlockMm - count($extraTexts) * $gap
+            );
+
             return [
-                'code'               => round(9.0 * $factor, 2),
-                'name'               => round($nameSize, 2),
+                'code'               => round($codeSize, 2),
+                'name'               => round($textSize, 2),
+                'number'             => round($nameSize, 2),
                 'text_width'         => round(100 - $imageWidth, 2),
                 'image_width'        => round($imageWidth, 2),
                 'image'              => round(max(min($imageMm * 0.92, $height * 0.62, $imageHeightMm), 0.0) * 3.78).'px',
                 'gap'                => round($gap, 2),
-                'code_padding_y'     => round(max(0.8 * $factor, 1.0), 2),
+                'code_padding_y'     => round($codePaddingY, 2),
                 'code_padding_x'     => round(max(2.0 * $factor, 1.5), 2),
             ];
         }
@@ -633,6 +667,49 @@ class PdfOrgStockLabel
             'gap'            => round($gap, 2),
             'line_gap'       => round(0.30 * ($factor - 1) + 0.15, 2),
         ];
+    }
+
+    /**
+     * The name and the custom text are set smaller until they fit above the barcode,
+     * because a long text otherwise pushes the number under the bars off the label.
+     *
+     * @param  array<int, string>  $texts
+     */
+    private function getSkoTextSize(array $texts, float $size, float $widthMm, float $heightMm): float
+    {
+        while ($size > self::SKO_MIN_TEXT_SIZE) {
+            $charactersPerLine = max(1, (int) floor($widthMm / ($size * self::SKO_CHARACTER_WIDTH * self::POINT_MM)));
+            $lines             = array_sum(array_map(fn (string $text) => $this->countWrappedLines($text, $charactersPerLine), $texts));
+
+            if ($lines * $size * self::SKO_LINE_HEIGHT * self::POINT_MM <= $heightMm) {
+                return $size;
+            }
+
+            $size -= 0.25;
+        }
+
+        return self::SKO_MIN_TEXT_SIZE;
+    }
+
+    private function countWrappedLines(string $text, int $charactersPerLine): int
+    {
+        $lines = 1;
+        $used  = 0;
+
+        foreach (preg_split('/\s+/u', trim($text)) as $word) {
+            $wordWidth = mb_strwidth($word);
+
+            if ($used > 0 && $used + 1 + $wordWidth <= $charactersPerLine) {
+                $used += 1 + $wordWidth;
+
+                continue;
+            }
+
+            $lines += ($used > 0 ? 1 : 0) + intdiv(max($wordWidth - 1, 0), $charactersPerLine);
+            $used   = $wordWidth % $charactersPerLine ?: min($wordWidth, $charactersPerLine);
+        }
+
+        return $lines;
     }
 
     /**
