@@ -7,7 +7,7 @@
 import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

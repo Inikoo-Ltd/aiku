@@ -5,7 +5,7 @@ import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from 'primevue/checkbox'
 import { useConfirm } from 'primevue/useconfirm'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

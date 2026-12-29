@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 
 // A white box for figures on a table row (HELP-5221): opens after the mouse rests on the trigger, so passing over a
 // column does not flash it, and a click pins it open for its buttons. Moving into the box keeps it open to copy figures.

@@ -17,6 +17,7 @@ enum StartupDestination: Equatable, Sendable {
 struct StartupSplashState: Equatable, Sendable {
     static let minimumVisible: Duration = .milliseconds(400)
     static let progressDelay: Duration = .milliseconds(1_500)
+    static let crossfade: TimeInterval = 0.25
 
     private(set) var isVisible = true
     private(set) var showsProgress = false

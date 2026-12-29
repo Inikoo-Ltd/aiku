@@ -15,10 +15,11 @@ import type { Component } from "vue"
 import { useTabChange } from "@/Composables/tab-change"
 import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue"
 import Popover from "@/Components/Popover.vue"
-import PrimePopover from "primevue/popover"
-import { Checkbox, InputNumber, InputGroup, InputGroupAddon, Popover as PopoverPrimevue, InputText, Column, DataTable } from 'primevue';
-import Select from '@/Components/Pure/Select.vue';
+import AnchoredPopover from "@/Components/Utils/AnchoredPopover.vue"
+import { Checkbox, InputGroup, InputGroupAddon, InputText, Column, DataTable } from "primevue";
+import Select from "@/Components/Pure/Select.vue"
 import Dialog from '@/Components/Utils/Dialog.vue';
+import InputNumber from "@/Components/Pure/InputNumber.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import StaffChatContextButtons from "@/Components/Messaging/StaffChatContextButtons.vue"
 import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
@@ -2673,7 +2674,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                     <span class="ml-0.5 inline-block cursor-help text-gray-400 hover:text-gray-500" @mouseenter="showExportProofHelp" @mouseleave="exportProofHelp?.hide()">
                                         <FontAwesomeIcon icon="fal fa-question-circle" fixed-width aria-hidden="true" />
                                     </span>
-                                    <PrimePopover ref="exportProofHelp" class="pointer-events-none">
+                                    <AnchoredPopover ref="exportProofHelp" class="pointer-events-none">
                                         <div class="w-[26rem] p-1 text-xs text-gray-600">
                                             <div class="mb-2 text-sm font-semibold text-gray-800">{{ ctrans("Accepted proof of export") }}</div>
                                             <p class="mb-1.5">{{ export_proof.documents.intro }}</p>
@@ -2684,7 +2685,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                                 {{ ctrans("Legal basis") }}: <span class="text-gray-600">{{ export_proof.legal_basis }}</span>
                                             </div>
                                         </div>
-                                    </PrimePopover>
+                                    </AnchoredPopover>
                                 </span>
                             </dd>
                         </template>
@@ -2762,7 +2763,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                 </div>
 
                                 <!-- Popover: Select shipping price method -->
-                                <PopoverPrimevue  ref="_shipping_price_method">
+                                <AnchoredPopover ref="_shipping_price_method">
                                     <div class="relative flex flex-col gap-2">
                                         <div class="text-sm">
                                             {{ ctrans("Select to change shipping price method") }}:
@@ -2823,7 +2824,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                             </div>
                                         </div>
                                     </div>
-                                </PopoverPrimevue>
+                                </AnchoredPopover>
                             </dt>
                         </template>
 
@@ -2840,7 +2841,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                         </span>
                                         <InputNumber
                                             :modelValue="get(fieldSummary, ['data', 'shipping_tbc_amount'], null)"
-                                            @update:modelValue="(v) => updateShippingTbcAmount(v, get(fieldSummary, ['data', 'shipping_tbc_amount'], null))"
+                                            @change="(v) => updateShippingTbcAmount(v, get(fieldSummary, ['data', 'shipping_tbc_amount'], null))"
                                             inputId="currency-input" mode="currency" :currency="currency.code"
                                             locale="en-GB"
                                             :minFractionDigits="0" :maxFractionDigits="2"

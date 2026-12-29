@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "আপনার অপেক্ষায়",
+    "Waiting on others": "অন্যদের অপেক্ষায়",
+    "Comment (required to ask for changes), type @ to tag someone": "মন্তব্য (পরিবর্তন চাইতে আবশ্যক), কাউকে ট্যাগ করতে @ লিখুন",
+    ":name mentioned you on :subject": ":subject-এ :name আপনাকে উল্লেখ করেছেন",
+    ":name replied on :subject": ":subject-এ :name উত্তর দিয়েছেন",
+    ":name commented on :subject": ":subject-এ :name মন্তব্য করেছেন",
+    ":item of :code": ":code-এর :item",
+    "Sent an attachment": "একটি সংযুক্তি পাঠিয়েছেন",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "কেউ কোনো পণ্য উন্নয়নে আমাকে উত্তর দেন, অথবা আমার জমা দেওয়া কাজে বা আমার মালিকানাধীন উন্নয়নে মন্তব্য করেন",
     "Download without these lines": "এই লাইনগুলো ছাড়া ডাউনলোড করুন",
     "That text is too long to search. Type a product code or a few words.": "লেখাটি অনুসন্ধানের জন্য খুব দীর্ঘ। একটি পণ্যের কোড বা কয়েকটি শব্দ লিখুন।",
     "Same colour for all organisations": "সব প্রতিষ্ঠানের জন্য একই রঙ",
@@ -39458,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "আপনার স্টোর এই পণ্যের জন্য নিজের পরিমাণ রাখছে, কারণ এর স্টক ম্যানেজমেন্ট বন্ধ আছে। WooCommerce-এ পণ্যটির স্টক ম্যানেজমেন্ট চালু করুন, পরের সিঙ্কে এর স্টক ঠিক হয়ে যাবে।",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "এই পণ্যটি আপনার স্টোরের ট্র্যাশে আছে। সেখান থেকে এটি ফিরিয়ে আনুন, অথবা এই আইটেমটি আপনার স্টোরের অন্য পণ্যের সঙ্গে মেলান।",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay এই লিস্টিংয়ের জন্য 0 পরিমাণ গ্রহণ করে না। সাধারণত এর অর্থ হলো পণ্যটির এখন বিক্রির মতো কোনো স্টক নেই।",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "আপনার Shopify স্টোরে আগে থেকেই থাকা পণ্য: :count। আপলোড করলে এগুলো আবার তৈরি হয় না, লিঙ্ক করতে এগুলো মিলিয়ে নিন।"
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "আপনার Shopify স্টোরে আগে থেকেই থাকা পণ্য: :count। আপলোড করলে এগুলো আবার তৈরি হয় না, লিঙ্ক করতে এগুলো মিলিয়ে নিন।",
+    ":value visits a month": "মাসে :value ভিজিট",
+    ":value AI searches a month": "মাসে :value AI অনুসন্ধান",
+    ":value answers": ":value উত্তর"
 }

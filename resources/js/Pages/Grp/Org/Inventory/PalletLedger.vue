@@ -9,7 +9,8 @@ import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import Chart from "@/Components/Utils/Chart.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
+import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Textarea from "primevue/textarea"
@@ -209,7 +210,6 @@ const ACTIONS: Record<Action, { label: string; icon: object; iconClass: string; 
 const ACTION_KEYS = Object.keys(ACTIONS) as Action[]
 const FIELDS_WITH_OWN_ERROR = ["org_stock_id", "floating", "in_use", "broken", "quantity", "from", "amount", "note"]
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const fullWidthInput = { pcInputText: { root: { class: "!w-full" } } }
 
 const blankForm = () => ({
     org_stock_id: null as number | null,
@@ -594,7 +594,7 @@ function submit() {
                         :invalid="!!errors[bucket.key]"
                         class="mt-1 w-full"
                         :class="fieldFocusClass"
-                        :pt="fullWidthInput"
+                        inputClass="!w-full"
                         @input="(event: InputNumberInputEvent) => (form[bucket.key] = typedValue(event))"
                     />
                     <p v-if="formType" class="mt-1 text-xs text-gray-500">
@@ -624,7 +624,7 @@ function submit() {
                         :invalid="!!errors.quantity"
                         class="mt-1 w-full"
                         :class="fieldFocusClass"
-                        :pt="fullWidthInput"
+                        inputClass="!w-full"
                         @input="(event: InputNumberInputEvent) => (form.quantity = typedValue(event))"
                     />
                     <p v-if="quantityHint" class="mt-1 text-xs text-gray-500">{{ quantityHint }}</p>
@@ -641,7 +641,7 @@ function submit() {
                         :invalid="!!errors.amount"
                         class="mt-1 w-full"
                         :class="fieldFocusClass"
-                        :pt="fullWidthInput"
+                        inputClass="!w-full"
                         @input="(event: InputNumberInputEvent) => (form.amount = typedValue(event))"
                     />
                     <p v-if="errors.amount" class="mt-1 text-xs text-red-500">{{ errors.amount }}</p>

@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Wacht op jou",
+    "Waiting on others": "Wacht op anderen",
+    "Comment (required to ask for changes), type @ to tag someone": "Opmerking (verplicht om wijzigingen te vragen), typ @ om iemand te taggen",
+    ":name mentioned you on :subject": ":name heeft je vermeld bij :subject",
+    ":name replied on :subject": ":name heeft gereageerd bij :subject",
+    ":name commented on :subject": ":name heeft een opmerking geplaatst bij :subject",
+    ":item of :code": ":item van :code",
+    "Sent an attachment": "Heeft een bijlage gestuurd",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Iemand antwoordt mij bij een productontwikkeling, of plaatst een opmerking bij werk dat ik heb ingediend of bij een ontwikkeling waarvan ik eigenaar ben",
     "Download without these lines": "Downloaden zonder deze regels",
     "That text is too long to search. Type a product code or a few words.": "Deze tekst is te lang om op te zoeken. Typ een productcode of een paar woorden.",
     "Same colour for all organisations": "Zelfde kleur voor alle organisaties",
@@ -40034,5 +40043,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Uw winkel houdt voor dit product zijn eigen aantal aan, omdat voorraadbeheer ervoor is uitgeschakeld. Schakel voorraadbeheer voor het product in WooCommerce in, dan stelt de volgende synchronisatie de voorraad in.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Dit product ligt in de prullenbak van uw winkel. Zet het daar terug, of koppel dit artikel aan een ander product van uw winkel.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay accepteert geen aantal van 0 voor deze aanbieding. Meestal betekent dit dat het product op dit moment geen voorraad heeft om te verkopen.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Producten die al in je Shopify-winkel staan: :count. Uploaden maakt ze niet opnieuw aan, match ze om ze te koppelen."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Producten die al in je Shopify-winkel staan: :count. Uploaden maakt ze niet opnieuw aan, match ze om ze te koppelen.",
+    ":value visits a month": ":value bezoeken per maand",
+    ":value AI searches a month": ":value AI-zoekopdrachten per maand",
+    ":value answers": ":value antwoorden"
 }

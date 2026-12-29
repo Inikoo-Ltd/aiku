@@ -87,6 +87,10 @@ final class LanguageStore {
         AppLanguages.supportedID(defaults.string(forKey: storageKey))
     }
 
+    nonisolated static func acceptLanguageID(in defaults: UserDefaults = .standard, preferredLanguages: [String] = Locale.preferredLanguages) -> String {
+        savedLanguageID(in: defaults) ?? preferredLanguages.lazy.compactMap { AppLanguages.supportedID($0) }.first ?? AppLanguages.defaultID
+    }
+
     private(set) var languageID: String
     private(set) var pendingID: String?
     private var translations: Bundle?

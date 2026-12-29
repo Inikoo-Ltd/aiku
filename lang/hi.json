@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "आपकी प्रतीक्षा में",
+    "Waiting on others": "दूसरों की प्रतीक्षा में",
+    "Comment (required to ask for changes), type @ to tag someone": "टिप्पणी (बदलाव माँगने के लिए आवश्यक), किसी को टैग करने के लिए @ लिखें",
+    ":name mentioned you on :subject": ":name द्वारा :subject पर आपका मेंशन किया गया",
+    ":name replied on :subject": ":name द्वारा :subject पर जवाब दिया गया",
+    ":name commented on :subject": ":name द्वारा :subject पर टिप्पणी की गई",
+    ":item of :code": ":code का :item",
+    "Sent an attachment": "एक अटैचमेंट भेजा गया",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "कोई किसी उत्पाद विकास पर मुझे जवाब देता है, या मेरे सबमिट किए काम पर या मेरे स्वामित्व वाले विकास पर टिप्पणी करता है",
     "Download without these lines": "इन पंक्तियों के बिना डाउनलोड करें",
     "That text is too long to search. Type a product code or a few words.": "यह टेक्स्ट खोजने के लिए बहुत लंबा है। कोई उत्पाद कोड या कुछ शब्द लिखें।",
     "Same colour for all organisations": "सभी संगठनों के लिए एक ही रंग",
@@ -18011,7 +18020,7 @@
     ":day end time": ":day समाप्ति समय",
     ":day start time": ":day प्रारंभ समय",
     ":days Days later": ":days दिन बाद",
-    ":days d": ":days दि",
+    ":days d": ":days दिन",
     ":days d out": ":days दि बाहर",
     ":days days": ":days दिन",
     ":days days ago": ":days दिन पहले",
@@ -41056,5 +41065,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "आपका स्टोर इस उत्पाद के लिए अपनी ही मात्रा रखता है, क्योंकि इसका स्टॉक प्रबंधन बंद है। WooCommerce में उत्पाद का स्टॉक प्रबंधन चालू करें, अगला सिंक इसका स्टॉक सेट कर देगा।",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "यह उत्पाद आपके स्टोर के ट्रैश में है। इसे वहाँ से बहाल करें, या इस आइटम को अपने स्टोर के किसी दूसरे उत्पाद से मिलाएँ।",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay इस लिस्टिंग के लिए 0 मात्रा स्वीकार नहीं करता। आमतौर पर इसका मतलब है कि उत्पाद का अभी बेचने के लिए कोई स्टॉक नहीं है।",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "आपके Shopify स्टोर में पहले से मौजूद उत्पाद: :count। अपलोड करने से वे दोबारा नहीं बनते, उन्हें लिंक करने के लिए उनका मिलान करें।"
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "आपके Shopify स्टोर में पहले से मौजूद उत्पाद: :count। अपलोड करने से वे दोबारा नहीं बनते, उन्हें लिंक करने के लिए उनका मिलान करें।",
+    ":value visits a month": "महीने में :value विज़िट",
+    ":value AI searches a month": "महीने में :value AI खोजें",
+    ":value answers": ":value उत्तर"
 }

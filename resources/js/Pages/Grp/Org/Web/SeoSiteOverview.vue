@@ -250,9 +250,9 @@ const competitorMax = (key: string) => Math.max(...positioning.value.data.map((r
 const POSITIONING_FIGURES = ["keywords", "estimated_traffic", "top_10", "referring_main_domains", "ai_mentions", "ai_overview_keywords"]
 
 const AI_VISIBILITY = computed(() => [
-    { key: "ai_overview_keywords", label: ctrans("AI Overview citations"), hint: ctrans("Google searches whose AI Overview cites the site, from DataForSEO Labs"), sub: "ai_overview_traffic", subLabel: ":value visits a month", rate: false },
-    { key: "ai_mentions", label: ctrans("AI mentions"), hint: ctrans("Times AI answers mention the site, from DataForSEO LLM Mentions"), sub: "ai_search_volume", subLabel: ":value AI searches a month", rate: false },
-    { key: "chatgpt_mention_rate", label: ctrans("Named by ChatGPT"), hint: ctrans("Share of ChatGPT's answers to our prompts that name the site, last 28 days"), sub: "chatgpt_answers", subLabel: ":value answers", rate: true },
+    { key: "ai_overview_keywords", label: ctrans("AI Overview citations"), hint: ctrans("Google searches whose AI Overview cites the site, from DataForSEO Labs"), sub: "ai_overview_traffic", subLabel: (value: string) => ctrans(":value visits a month", { value }), rate: false },
+    { key: "ai_mentions", label: ctrans("AI mentions"), hint: ctrans("Times AI answers mention the site, from DataForSEO LLM Mentions"), sub: "ai_search_volume", subLabel: (value: string) => ctrans(":value AI searches a month", { value }), rate: false },
+    { key: "chatgpt_mention_rate", label: ctrans("Named by ChatGPT"), hint: ctrans("Share of ChatGPT's answers to our prompts that name the site, last 28 days"), sub: "chatgpt_answers", subLabel: (value: string) => ctrans(":value answers", { value }), rate: true },
 ])
 
 const aiVisibility = computed(() => AI_VISIBILITY.value.filter((item) => figure(item.key) !== null))
@@ -500,7 +500,7 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                     </ul>
                 </SeoCard>
 
-                <SeoCard v-if="performance" :title="ctrans('Core Web Vitals')" :source="performance.mobile || performance.desktop ? ctrans('Real users over 28 days, :date', { date: performance.mobile?.date ?? performance.desktop?.date }) : ctrans('Chrome UX Report')">
+                <SeoCard v-if="performance" :title="ctrans('Core Web Vitals')" :source="performance.mobile || performance.desktop ? ctrans('Real users over 28 days, :date', { date: day((performance.mobile ?? performance.desktop)!.date) }) : ctrans('Chrome UX Report')">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <article v-for="device in ['mobile', 'desktop']" :key="device" class="rounded-lg bg-gray-50 p-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -547,7 +547,7 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                             :current="comparison?.figures[item.key]?.current"
                             :previous="comparison?.figures[item.key]?.previous"
                             :percent="!item.rate"
-                            :sub="figure(item.sub) !== null ? ctrans(item.subLabel, { value: short(figure(item.sub)) }) : undefined" />
+                            :sub="figure(item.sub) !== null ? item.subLabel(short(figure(item.sub))) : undefined" />
                     </dl>
                     <div v-if="citedKeywords.length" class="mt-4">
                         <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Top keywords citing the site in an AI Overview") }}</h3>
@@ -638,7 +638,7 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                             <Column field="keyword" :header="ctrans('Keyword')" sortable>
                                 <template #body="{ data: row }">
                                     <span class="font-medium text-gray-900">{{ row.keyword }}</span>
-                                    <span v-if="row.serp_features.includes('ai_overview')" class="ml-1 rounded bg-[var(--app-accent-soft)] px-1 text-xs text-[var(--app-accent-deep)]" v-tooltip="row.in_ai_overview ? ctrans('The AI Overview of this search cites the site') : ctrans('The results page shows an AI Overview')">{{ row.in_ai_overview ? ctrans("AI, cited") : "AI" }}</span>
+                                    <span v-if="row.serp_features.includes('ai_overview')" class="ml-1 rounded bg-[var(--app-accent-soft)] px-1 text-xs text-[var(--app-accent-deep)]" v-tooltip="row.in_ai_overview ? ctrans('The AI Overview of this search cites the site') : ctrans('The results page shows an AI Overview')">{{ row.in_ai_overview ? ctrans("AI, cited") : ctrans("AI") }}</span>
                                     <a v-if="row.url" :href="row.url" target="_blank" rel="noopener" class="block max-w-md truncate text-xs text-gray-500 hover:underline">{{ row.url }}</a>
                                 </template>
                             </Column>
@@ -692,7 +692,7 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                             <dt class="text-gray-500">{{ ctrans("Expires") }}</dt>
                             <dd class="text-gray-900">{{ profile.expires_at ? useFormatTime(profile.expires_at) : "-" }}</dd>
                         </dl>
-                        <p v-if="profile.whois_included !== false" class="mt-2 text-xs text-gray-500">{{ ctrans("WHOIS from DataForSEO, :date.", { date: profile.whois_date ?? "-" }) }}</p>
+                        <p v-if="profile.whois_included !== false" class="mt-2 text-xs text-gray-500">{{ ctrans("WHOIS from DataForSEO, :date.", { date: profile.whois_date ? day(profile.whois_date) : "-" }) }}</p>
                     </div>
                     <div class="md:col-span-2">
                         <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Technologies") }}</h3>
@@ -703,7 +703,7 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                             </template>
                         </dl>
                         <p v-else class="mt-2 text-sm text-gray-500">{{ ctrans("DataForSEO has not detected the technologies of this site.") }}</p>
-                        <p class="mt-2 text-xs text-gray-500">{{ ctrans("Source: DataForSEO Domain Analytics, :date.", { date: profile.technologies_date ?? "-" }) }}</p>
+                        <p class="mt-2 text-xs text-gray-500">{{ ctrans("Source: DataForSEO Domain Analytics, :date.", { date: profile.technologies_date ? day(profile.technologies_date) : "-" }) }}</p>
                     </div>
                 </div>
             </SeoCard>
@@ -723,7 +723,7 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                     </Table>
                 </div>
                 <p class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
-                    {{ ctrans("Source: DataForSEO. Keywords from :overview, backlinks from :backlinks, AI mentions from :ai. Figures differ from Semrush, which uses other data.", { overview: audit.figures.site.data_dates?.overview ?? "-", backlinks: audit.figures.site.data_dates?.backlinks ?? "-", ai: audit.figures.site.data_dates?.ai ?? "-" }) }}
+                    {{ ctrans("Source: DataForSEO. Keywords from :overview, backlinks from :backlinks, AI mentions from :ai. Figures differ from Semrush, which uses other data.", { overview: dataDate("overview"), backlinks: dataDate("backlinks"), ai: dataDate("ai") }) }}
                 </p>
             </details>
         </template>

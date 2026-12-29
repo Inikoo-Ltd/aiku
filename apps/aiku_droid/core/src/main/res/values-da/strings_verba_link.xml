@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Link</string>
+    <string name="verba_link_title">Tilføj et link</string>
+    <string name="verba_link_text">Tekst, der skal vises</string>
+    <string name="verba_link_address">Webadresse</string>
+    <string name="verba_link_invalid">Indtast en webadresse, f.eks. https://www.example.com</string>
+    <string name="verba_link_add">Tilføj link</string>
+</resources>

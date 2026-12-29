@@ -1580,6 +1580,10 @@ test('Polish of a private Verba draft asks for zero retention in both requests, 
         $event = $report($url);
         expect($event->getRequest())->toBe(['url' => $url, 'headers' => ['Accept' => ['application/json']]])
             ->and($event->getExceptions()[0]->getStacktrace()->getFrames()[0]->getVars())->toBe([]);
+
+        $trace = \Sentry\Event::createTransaction();
+        $trace->setRequest(['url' => $url, 'headers' => ['Accept' => ['application/json'], 'X-Notes-Proof' => ['private proof']], 'data' => ['password' => 'private words']]);
+        expect(call_user_func(config('sentry.before_send_transaction'), $trace)->getRequest())->toBe(['url' => $url, 'headers' => ['Accept' => ['application/json']]]);
     }
     expect($report('https://app.aiku.io/orders')->getRequest())->toHaveKey('data')
         ->and(config('sentry.before_send'))->toBe([\App\Helpers\SentryScrubber::class, 'beforeSend']);

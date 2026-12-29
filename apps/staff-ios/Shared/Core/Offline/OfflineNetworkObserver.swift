@@ -39,10 +39,14 @@ final class OfflineNetworkObserver: APIResponseObserving, @unchecked Sendable {
             clock.record(seenAt)
         }
         guard let url = request.url, let route = OfflineRoutes.mobileRoute(of: url) else { return }
+        let isSignedRequest = request.value(forHTTPHeaderField: "Authorization")?.isEmpty == false
         if response.statusCode == 401 {
             screens.clear()
         } else if request.httpMethod != HTTPMethod.get.rawValue, (200..<300).contains(response.statusCode) {
             screens.forget(afterWriteTo: route, answer: data)
+        } else if request.httpMethod == HTTPMethod.get.rawValue, isSignedRequest {
+            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            screens.record(answerTo: route, query: query, statusCode: response.statusCode, body: data)
         }
         guard let token = request.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: ""),
               !token.isEmpty,
@@ -52,8 +56,6 @@ final class OfflineNetworkObserver: APIResponseObserving, @unchecked Sendable {
             downloads.clear()
             savedLists.clear()
         } else if request.httpMethod == HTTPMethod.get.rawValue {
-            let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-            screens.record(answerTo: route, query: query, statusCode: response.statusCode, body: data)
             recordRead(userID: userID, token: token, route: route, response: response, data: data, seenAt: seenAt)
         } else if (200..<300).contains(response.statusCode) {
             recordWrite(userID: userID, route: route, data: data, seenAt: seenAt)

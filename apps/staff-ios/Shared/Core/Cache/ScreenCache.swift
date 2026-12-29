@@ -102,7 +102,7 @@ enum ScreenCacheDrop: Equatable {
     case inbox
     case warehouseWork
 
-    static let unaffectedRoutes: Set<String> = ["profile", "password", "chat", "login", "logout", "app-version", "permissions", "broadcasting"]
+    static let unaffectedRoutes: Set<String> = ["profile", "password", "push-token", "chat", "verba", "login", "logout", "app-version", "permissions", "broadcasting"]
 
     static func after(writeTo route: [String]) -> ScreenCacheDrop {
         guard let first = route.first else { return .nothing }
@@ -131,10 +131,27 @@ final class ScreenCache: @unchecked Sendable {
     private let now: @Sendable () -> Date
     private let lock = NSLock()
     private var snapshot: Snapshot?
+    private var sweptAt: Date?
+    static let sweepEvery: TimeInterval = 86_400
 
     init(fileURL: URL, now: @escaping @Sendable () -> Date = { .now }) {
         self.fileURL = fileURL
         self.now = now
+    }
+
+    private func sweepIfDue() {
+        let today = now()
+        if let sweptAt, today.timeIntervalSince(sweptAt) < Self.sweepEvery { return }
+        sweptAt = today
+        guard var current = snapshot else { return }
+        let cutoff = today.addingTimeInterval(-Self.keptUnopenedFor)
+        let stale = current.entries.filter { $0.value.openedAt < cutoff }.map(\.key)
+        guard !stale.isEmpty else { return }
+        for key in stale {
+            current.entries[key] = nil
+        }
+        snapshot = current
+        persist()
     }
 
     func signedIn(userID: Int) {
@@ -143,6 +160,7 @@ final class ScreenCache: @unchecked Sendable {
             let cutoff = now().addingTimeInterval(-Self.keptUnopenedFor)
             let kept = stored?.userID == userID ? (stored?.entries ?? [:]).filter { $0.value.openedAt >= cutoff } : [:]
             snapshot = Snapshot(userID: userID, entries: kept)
+            sweptAt = now()
             persist()
         }
     }
@@ -176,6 +194,7 @@ final class ScreenCache: @unchecked Sendable {
 
     func saveAnswer(_ body: Data, key: String) {
         lock.withLock {
+            sweepIfDue()
             guard var current = snapshot else { return }
             let savedAt = now()
             current.entries[key] = Entry(data: body, savedAt: savedAt, openedAt: savedAt)
@@ -186,6 +205,7 @@ final class ScreenCache: @unchecked Sendable {
 
     func readAnswer<Value: Decodable>(_ type: Value.Type, key: String) -> (value: Value, savedAt: Date)? {
         lock.withLock {
+            sweepIfDue()
             guard var current = snapshot, var entry = current.entries[key] else { return nil }
             guard let value = ScreenAnswer.decode(type, from: entry.data) else {
                 current.entries[key] = nil

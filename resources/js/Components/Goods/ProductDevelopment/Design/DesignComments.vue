@@ -27,6 +27,7 @@ export interface DesignComment {
     created_at: string | null
     images?: Record<string, string>[]
     attachments?: any[]
+    mentions?: { name: string | null, handles: string[] }[]
     pin: { x: number, y: number, number: number, page?: number } | null
     stroke: { page: number, points: [number, number][], number: number } | null
     version: number | null
@@ -102,7 +103,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                 @click="emit('focus', thread.id)"
             >
                 <template v-for="comment in [thread, ...(thread.replies ?? [])]" :key="comment.id">
-                    <div class="flex items-start gap-2" :class="comment.id !== thread.id ? 'ml-8' : ''">
+                    <div :id="`pd-comment-${comment.id}`" tabindex="-1" class="flex items-start gap-2" :class="comment.id !== thread.id ? 'ml-8' : ''">
                         <span
                             v-if="comment.id === thread.id && (thread.pin || thread.stroke)"
                             class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
@@ -126,7 +127,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                                 <span class="ml-1.5 tabular-nums text-gray-400">{{ formatWhen(comment.created_at) }}</span>
                                 <span v-if="comment.id === thread.id && thread.version !== version" class="ml-1.5 text-gray-400">· {{ ctrans("on v:version", { version: String(thread.version) }) }}</span>
                             </div>
-                            <TicketBody :text="comment.body" :images="comment.images" :attachments="comment.attachments" class="text-sm" />
+                            <TicketBody :text="comment.body" :images="comment.images" :attachments="comment.attachments" :mentions="comment.mentions" class="text-sm" />
                         </div>
                     </div>
                 </template>

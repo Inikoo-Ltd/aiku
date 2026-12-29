@@ -40,9 +40,7 @@ struct ShellWarehouseSheet: View {
     }
 
     private var organisations: [ShellOrganisation] {
-        warehouseStore.isLive
-            ? ShellWarehouseDirectory.organisations(from: warehouseStore.warehouses)
-            : ShellWarehouseDirectory.organisations
+        ShellWarehouseDirectory.organisations(from: warehouseStore.warehouses)
     }
 
     private var currentChoice: ShellWarehouseChoice {
@@ -50,7 +48,7 @@ struct ShellWarehouseSheet: View {
             organisation: session.profile.organisation,
             warehouseName: session.profile.warehouseName,
             warehouseCode: session.profile.warehouseCode,
-            warehouseID: warehouseStore.isLive ? warehouseStore.selectedID : nil
+            warehouseID: warehouseStore.selectedID
         )
     }
 
@@ -137,7 +135,11 @@ struct ShellWarehouseSheet: View {
 
 extension View {
     func shellWarehouseSheet(isPresented: Binding<Bool>) -> some View {
-        aikuSheet(isPresented: isPresented) {
+        let onceLoaded = Binding(
+            get: { isPresented.wrappedValue && WarehouseStore.shared.selected != nil },
+            set: { isPresented.wrappedValue = $0 }
+        )
+        return aikuSheet(isPresented: onceLoaded) {
             ShellWarehouseSheet { isPresented.wrappedValue = false }
         }
     }

@@ -136,7 +136,7 @@ class OkHttpVerbaApi(private val http: OkHttpMobileApi) : VerbaApi {
 
     private fun answer(response: Pair<Int, String>?): GoodsOutResult<String> {
         val (statusCode, body) = response ?: return GoodsOutResult.Unreachable
-        return if (statusCode in 200..299) GoodsOutResult.Loaded(body) else GoodsOutResponses.failure(statusCode, body)
+        return if (statusCode in 200..299) GoodsOutResult.Loaded(body) else VerbaResponses.failure(statusCode, body)
     }
 }
 

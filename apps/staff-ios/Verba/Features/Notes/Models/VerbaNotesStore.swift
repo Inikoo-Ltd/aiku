@@ -16,6 +16,23 @@ enum VerbaNoteState {
 }
 
 @MainActor
+private final class VerbaBackgroundTime {
+    private var task = UIBackgroundTaskIdentifier.invalid
+
+    init() {
+        task = UIApplication.shared.beginBackgroundTask {
+            MainActor.assumeIsolated { self.end() }
+        }
+    }
+
+    func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
+    }
+}
+
+@MainActor
 @Observable
 final class VerbaNotesStore {
     private(set) static var shared = VerbaNotesStore()
@@ -197,12 +214,12 @@ final class VerbaNotesStore {
             screen = .recovery
         }
         guard !waiting.isEmpty else { return }
-        let task = UIApplication.shared.beginBackgroundTask()
+        let backgroundTime = VerbaBackgroundTime()
         Task {
             for id in waiting {
                 await push(id)
             }
-            UIApplication.shared.endBackgroundTask(task)
+            backgroundTime.end()
         }
     }
 

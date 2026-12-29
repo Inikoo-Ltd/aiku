@@ -9,7 +9,7 @@
 import { ref, watch } from "vue"
 import ColorPicker from "@/Components/Pure/ColorPicker.vue"
 import InputText from "primevue/inputtext"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { ctrans } from "@/Composables/useTrans"
 
 const model = defineModel<string>({ required: true })

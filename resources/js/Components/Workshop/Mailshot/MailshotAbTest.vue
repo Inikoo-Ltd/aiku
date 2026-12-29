@@ -3,8 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import axios from 'axios'
 import { notify } from '@kyvg/vue3-notification'
-import { ToggleSwitch, InputNumber, RadioButton } from 'primevue'
-import Select from '@/Components/Pure/Select.vue'
+import { ToggleSwitch, RadioButton } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faInfoCircle, faCheck, faPaperPlane, faFlask } from '@fal'
 import { ctrans } from '@/Composables/useTrans'

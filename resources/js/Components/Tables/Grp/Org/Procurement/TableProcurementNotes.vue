@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
-import Popover from 'primevue/popover'
-import Select from '@/Components/Pure/Select.vue'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
+import Select from "@/Components/Pure/Select.vue"
 import InputText from 'primevue/inputtext'
 import ToggleSwitch from 'primevue/toggleswitch'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import Table from '@/Components/Table/Table.vue'

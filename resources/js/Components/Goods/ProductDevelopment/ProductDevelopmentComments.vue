@@ -24,6 +24,7 @@ interface Comment {
     created_at: string | null
     images?: Record<string, string>[]
     attachments?: any[]
+    mentions?: { name: string | null, handles: string[] }[]
     replies?: Comment[]
 }
 
@@ -55,7 +56,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
         <ol class="space-y-3">
             <li v-for="thread in threads" :key="thread.id" class="space-y-2">
                 <template v-for="comment in [thread, ...(thread.replies ?? [])]" :key="comment.id">
-                    <div class="flex items-start gap-2" :class="comment.id !== thread.id ? 'ml-8' : ''">
+                    <div :id="`pd-comment-${comment.id}`" tabindex="-1" class="flex items-start gap-2" :class="comment.id !== thread.id ? 'ml-8' : ''">
                         <TicketUserHoverCard
                             class="mt-0.5 shrink-0"
                             :name="comment.user"
@@ -71,7 +72,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                                 <span class="font-medium text-gray-800">{{ comment.user }}</span>
                                 <span class="ml-1.5 tabular-nums text-gray-400">{{ formatWhen(comment.created_at) }}</span>
                             </div>
-                            <TicketBody :text="comment.body" :images="comment.images" :attachments="comment.attachments" class="text-sm" />
+                            <TicketBody :text="comment.body" :images="comment.images" :attachments="comment.attachments" :mentions="comment.mentions" class="text-sm" />
                         </div>
                     </div>
                 </template>

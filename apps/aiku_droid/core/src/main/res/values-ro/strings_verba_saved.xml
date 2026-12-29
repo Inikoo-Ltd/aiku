@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_saved_offline">Offline. Se afișează mesajele salvate; cele noi apar când Verba se reconectează.</string>
+</resources>

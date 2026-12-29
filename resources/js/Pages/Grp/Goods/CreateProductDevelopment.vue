@@ -13,7 +13,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import RadioButton from "primevue/radiobutton"
 import Select from "@/Components/Pure/Select.vue"
@@ -700,6 +700,7 @@ function submit() {
 
 <style scoped>
 .product-development-form :deep(.p-inputtext),
+.product-development-form :deep(.app-input-number-input),
 .product-development-form :deep(.app-date-picker input),
 .product-development-form :deep(.app-select-label),
 .product-development-form :deep(.app-multiselect-label),
@@ -709,7 +710,8 @@ function submit() {
 .product-development-form :deep(.app-select),
 .product-development-form :deep(.app-multiselect),
 .product-development-form :deep(.app-date-picker input),
-.product-development-form :deep(input.p-inputtext) {
+.product-development-form :deep(input.p-inputtext),
+.product-development-form :deep(input.app-input-number-input) {
     height: 2.5rem;
 }
 .product-development-form :deep(.app-select-label),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faClock } from "@fal"
@@ -70,7 +70,6 @@ const endsAt = computed<{ time: string; nextDay: boolean } | null>(() => {
 })
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const durationPt = { pcInputText: { root: { class: "!w-full !min-w-0" } } }
 </script>
 
 <template>
@@ -111,8 +110,7 @@ const durationPt = { pcInputText: { root: { class: "!w-full !min-w-0" } } }
 					:invalid="!!durationError"
 					:aria-label="ctrans('Hours')"
 					class="min-w-0 flex-1"
-					:class="fieldFocusClass"
-					:pt="durationPt" />
+					:class="fieldFocusClass" inputClass="!w-full !min-w-0" />
 				<InputNumber
 					v-model="minutes"
 					:min="0"
@@ -123,8 +121,7 @@ const durationPt = { pcInputText: { root: { class: "!w-full !min-w-0" } } }
 					:invalid="!!durationError"
 					:aria-label="ctrans('Minutes')"
 					class="min-w-0 flex-1"
-					:class="fieldFocusClass"
-					:pt="durationPt" />
+					:class="fieldFocusClass" inputClass="!w-full !min-w-0" />
 			</div>
 			<p v-if="durationError" class="mt-1 text-sm text-red-500">{{ durationError }}</p>
 			<p v-else-if="endsAt" class="mt-1 text-xs tabular-nums text-gray-500">

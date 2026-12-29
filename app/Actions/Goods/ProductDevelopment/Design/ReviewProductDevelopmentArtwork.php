@@ -11,6 +11,7 @@ namespace App\Actions\Goods\ProductDevelopment\Design;
 
 use App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages;
 use App\Actions\Goods\ProductDevelopment\CreateProductDevelopmentTask;
+use App\Actions\Goods\ProductDevelopment\NotifyProductDevelopmentComment;
 use App\Actions\Goods\ProductDevelopment\RecordProductDevelopmentActivity;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
@@ -65,11 +66,13 @@ class ReviewProductDevelopmentArtwork extends OrgAction
         ]);
         ProductDevelopmentArtworks::recordVersion($artwork);
 
+        $commentNotifier = NotifyProductDevelopmentComment::make();
+        $comment         = null;
         if ($artwork->review_comment) {
-            $artwork->productDevelopment->comments()->create([
+            $comment = $artwork->productDevelopment->comments()->create([
                 'user_id'    => $user->id,
                 'body'       => $artwork->review_comment,
-                'mentions'   => [],
+                'mentions'   => $commentNotifier->mentionedUsers($artwork->productDevelopment, $artwork->review_comment, $user)->pluck('id')->all(),
                 'model_type' => $artwork->getMorphClass(),
                 'model_id'   => $artwork->id,
                 'data'       => ['review' => $modelData['operation'], 'version' => $artwork->version],
@@ -83,7 +86,10 @@ class ReviewProductDevelopmentArtwork extends OrgAction
             ['artwork' => ProductDevelopmentArtworks::label($artwork), 'version' => $artwork->version, 'comment' => $artwork->review_comment]
         );
 
-        ProductDevelopmentArtworks::notifyDesigners($artwork, $user);
+        $told = ProductDevelopmentArtworks::notifyDesigners($artwork, $user);
+        if ($comment) {
+            $commentNotifier->handle($comment, $user, $told);
+        }
         CreateProductDevelopmentTask::make()->ensureForDevelopment($artwork->productDevelopment->refresh(), $user);
         if ($approved) {
             SyncProductDevelopmentStages::run($artwork->productDevelopment, $user);

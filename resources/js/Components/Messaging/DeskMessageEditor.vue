@@ -13,7 +13,7 @@ import Link from "@tiptap/extension-link"
 import Mention from "@tiptap/extension-mention"
 import { Placeholder } from "@tiptap/extensions"
 import { PluginKey } from "@tiptap/pm/state"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faAt, faBracketsCurly, faCode, faPaperPlane, faPlus, faQuoteRight, faSmile } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -299,7 +299,6 @@ const extraButtons = [
 ]
 
 const emojiPopover = ref()
-const realignEmojiPopoverOnceRendered = () => nextTick(() => emojiPopover.value?.alignOverlay())
 const insertEmoji = (emoji: string) => {
     emojiPopover.value?.hide()
     editor.value?.chain().focus().insertContent(emoji).run()
@@ -419,7 +418,7 @@ defineExpose({
             </div>
         </div>
 
-        <Popover ref="emojiPopover" @show="isEmojiOpen = true; realignEmojiPopoverOnceRendered()" @hide="isEmojiOpen = false">
+        <Popover ref="emojiPopover" @show="isEmojiOpen = true" @hide="isEmojiOpen = false">
             <EmojiPicker with-custom :slack-only="slackOnly" @pick="insertEmoji" />
         </Popover>
     </div>

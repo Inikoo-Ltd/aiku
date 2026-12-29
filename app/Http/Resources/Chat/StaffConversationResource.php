@@ -309,6 +309,7 @@ class StaffConversationResource extends JsonResource
             'unread_count'    => (int) ($this->unread_count ?? 0) + (int) ($this->slack_unread_count ?? 0),
             'has_mention'     => (bool) ($this->has_mention ?? false),
             'badge_count'     => isset($this->badge_count) ? (int) $this->badge_count : null,
+            'mention_count'   => isset($this->mention_count) ? (int) $this->mention_count : null,
             'pinned_count'    => isset($this->pinned_count) ? (int) $this->pinned_count : null,
             'member_events'   => $this->memberEvents(),
             'slack_direct_url' => $this->withoutSlackLink ? null : $this->slackDirectUrl($viewer, $request),

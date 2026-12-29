@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Чекає на вас",
+    "Waiting on others": "Чекає на інших",
+    "Comment (required to ask for changes), type @ to tag someone": "Коментар (обов'язковий, щоб попросити зміни), введіть @, щоб позначити когось",
+    ":name mentioned you on :subject": ":name згадує вас у :subject",
+    ":name replied on :subject": ":name відповідає у :subject",
+    ":name commented on :subject": ":name коментує :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Надіслано вкладення",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Хтось відповідає мені в розробці товару або коментує подану мною роботу чи розробку, за яку я відповідаю",
     "Download without these lines": "Завантажити без цих рядків",
     "That text is too long to search. Type a product code or a few words.": "Цей текст задовгий для пошуку. Введіть код товару або кілька слів.",
     "Same colour for all organisations": "Однаковий колір для всіх організацій",
@@ -39853,5 +39862,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Ваш магазин зберігає власну кількість для цього товару, бо керування запасами для нього вимкнено. Увімкніть керування запасами для товару у WooCommerce, і наступна синхронізація встановить його залишок.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Цей товар лежить у кошику вашого магазину. Відновіть його там або зіставте цю позицію з іншим товаром вашого магазину.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay не приймає кількість 0 для цього оголошення. Зазвичай це означає, що товар зараз не має запасу для продажу.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Товари, які вже є у вашому магазині Shopify: :count. Завантаження не створює їх знову, зіставте їх, щоб пов'язати."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Товари, які вже є у вашому магазині Shopify: :count. Завантаження не створює їх знову, зіставте їх, щоб пов'язати.",
+    ":value visits a month": ":value візитів на місяць",
+    ":value AI searches a month": ":value ШІ-запитів на місяць",
+    ":value answers": ":value відповідей"
 }

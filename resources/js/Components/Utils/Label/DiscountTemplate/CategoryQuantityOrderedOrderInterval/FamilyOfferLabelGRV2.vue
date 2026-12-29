@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Popover } from 'primevue'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { computed, inject, ref } from 'vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faInfoCircle } from "@fal"

@@ -9,7 +9,7 @@ import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from '@/Components/Pure/Select.vue'
 import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import InputText from 'primevue/inputtext'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from 'primevue/toggleswitch'
 import FileUpload from 'primevue/fileupload'

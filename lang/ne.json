@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "तपाईंको प्रतीक्षामा",
+    "Waiting on others": "अरूको प्रतीक्षामा",
+    "Comment (required to ask for changes), type @ to tag someone": "टिप्पणी (परिवर्तन माग्न आवश्यक), कसैलाई ट्याग गर्न @ टाइप गर्नुहोस्",
+    ":name mentioned you on :subject": ":name ले :subject मा तपाईंलाई उल्लेख गर्नुभयो",
+    ":name replied on :subject": ":name ले :subject मा जवाफ दिनुभयो",
+    ":name commented on :subject": ":name ले :subject मा टिप्पणी गर्नुभयो",
+    ":item of :code": ":code को :item",
+    "Sent an attachment": "एउटा संलग्न फाइल पठाइयो",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "कसैले उत्पादन विकासमा मलाई जवाफ दिनुहुन्छ, वा मैले पेस गरेको काममा वा मेरो स्वामित्वको विकासमा टिप्पणी गर्नुहुन्छ",
     "Download without these lines": "यी लाइनहरू बिना डाउनलोड गर्नुहोस्",
     "That text is too long to search. Type a product code or a few words.": "यो पाठ खोज्नका लागि धेरै लामो छ। उत्पादनको कोड वा केही शब्द टाइप गर्नुहोस्।",
     "Same colour for all organisations": "सबै संस्थाहरूका लागि एउटै रङ",
@@ -41127,5 +41136,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "तपाईंको स्टोरले यो उत्पादनको लागि आफ्नै परिमाण राख्छ, किनभने यसको स्टक व्यवस्थापन बन्द छ। WooCommerce मा उत्पादनको स्टक व्यवस्थापन खोल्नुहोस्, अर्को सिङ्कले यसको स्टक मिलाउनेछ।",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "यो उत्पादन तपाईंको स्टोरको ट्र्यासमा छ। त्यहाँबाट यसलाई पुनर्स्थापना गर्नुहोस्, वा यो वस्तुलाई आफ्नो स्टोरको अर्को उत्पादनसँग मिलाउनुहोस्।",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay ले यो लिस्टिङका लागि 0 परिमाण स्वीकार गर्दैन। सामान्यतया यसको अर्थ उत्पादनको अहिले बेच्नका लागि कुनै स्टक छैन भन्ने हो।",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "तपाईंको Shopify स्टोरमा पहिले नै भएका उत्पादनहरू: :count। अपलोड गर्दा ती फेरि बन्दैनन्, लिङ्क गर्न तिनलाई मिलाउनुहोस्।"
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "तपाईंको Shopify स्टोरमा पहिले नै भएका उत्पादनहरू: :count। अपलोड गर्दा ती फेरि बन्दैनन्, लिङ्क गर्न तिनलाई मिलाउनुहोस्।",
+    ":value visits a month": "महिनामा :value भ्रमण",
+    ":value AI searches a month": "महिनामा :value AI खोज",
+    ":value answers": ":value जवाफ"
 }

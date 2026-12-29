@@ -133,6 +133,7 @@ fun VerbaNotesScreen(notes: NotesController, clipboard: NoteClipboard) {
                     notes = notes,
                     state = state,
                     clipboard = clipboard,
+                    confirm = confirm,
                     flow = current,
                     onClose = {
                         notes.newKey = null

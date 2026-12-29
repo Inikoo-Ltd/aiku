@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Laukiama jūsų",
+    "Waiting on others": "Laukiama kitų",
+    "Comment (required to ask for changes), type @ to tag someone": "Komentaras (būtinas prašant pakeitimų), įveskite @, kad pažymėtumėte asmenį",
+    ":name mentioned you on :subject": ":name paminėjo jus: :subject",
+    ":name replied on :subject": ":name atsakė: :subject",
+    ":name commented on :subject": ":name pakomentavo: :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Išsiųstas priedas",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Kas nors man atsako prekių kūrimo projekte arba komentuoja mano pateiktą darbą ar man priklausantį projektą",
     "Download without these lines": "Atsisiųsti be šių eilučių",
     "That text is too long to search. Type a product code or a few words.": "Šis tekstas per ilgas paieškai. Įveskite prekės kodą arba kelis žodžius.",
     "Same colour for all organisations": "Ta pati spalva visoms organizacijoms",
@@ -39458,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Jūsų parduotuvė šiam produktui laiko savo kiekį, nes jam išjungtas atsargų valdymas. Įjunkite produkto atsargų valdymą „WooCommerce“, ir kitas sinchronizavimas nustatys jo atsargas.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Šis produktas yra jūsų parduotuvės šiukšliadėžėje. Atkurkite jį ten arba susiekite šią prekę su kitu savo parduotuvės produktu.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay šiam skelbimui nepriima kiekio 0. Paprastai tai reiškia, kad prekės šiuo metu nėra sandėlyje.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produktai, kurie jau yra jūsų „Shopify“ parduotuvėje: :count. Įkėlimas jų iš naujo nesukuria, sugretinkite juos, kad susietumėte."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produktai, kurie jau yra jūsų „Shopify“ parduotuvėje: :count. Įkėlimas jų iš naujo nesukuria, sugretinkite juos, kad susietumėte.",
+    ":value visits a month": ":value apsilankymų per mėnesį",
+    ":value AI searches a month": ":value AI paieškų per mėnesį",
+    ":value answers": ":value atsakymų"
 }

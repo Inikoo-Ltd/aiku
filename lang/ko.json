@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "내 처리 대기",
+    "Waiting on others": "다른 사람 처리 대기",
+    "Comment (required to ask for changes), type @ to tag someone": "댓글(변경 요청 시 필수), @를 입력해 태그하세요",
+    ":name mentioned you on :subject": ":name 님이 :subject에서 멘션했습니다",
+    ":name replied on :subject": ":name 님이 :subject에 답글을 남겼습니다",
+    ":name commented on :subject": ":name 님이 :subject에 댓글을 남겼습니다",
+    ":item of :code": ":code의 :item",
+    "Sent an attachment": "첨부 파일을 보냈습니다",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "상품 개발에서 누군가 나에게 답글을 남기거나, 내가 제출한 작업 또는 내가 담당하는 개발에 댓글을 남길 때",
     "Download without these lines": "이 줄을 제외하고 다운로드",
     "That text is too long to search. Type a product code or a few words.": "검색하기에는 글이 너무 깁니다. 상품 코드나 단어 몇 개를 입력해 주세요.",
     "Same colour for all organisations": "모든 조직에 같은 색상 사용",
@@ -39458,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "이 상품은 재고 관리가 꺼져 있어 스토어가 자체 수량을 유지합니다. WooCommerce에서 상품의 재고 관리를 켜면 다음 동기화 때 재고가 설정됩니다.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "이 상품은 스토어의 휴지통에 있습니다. 휴지통에서 복원하거나 이 항목을 스토어의 다른 상품과 연결하세요.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay는 이 리스팅에 수량 0을 허용하지 않습니다. 보통 이 상품에 현재 판매할 재고가 없다는 뜻입니다.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Shopify 스토어에 이미 있는 상품: :count. 업로드해도 다시 생성되지 않으니, 매칭하여 연결하세요."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Shopify 스토어에 이미 있는 상품: :count. 업로드해도 다시 생성되지 않으니, 매칭하여 연결하세요.",
+    ":value visits a month": "월 방문 :value회",
+    ":value AI searches a month": "월 AI 검색 :value회",
+    ":value answers": "답변 :value개"
 }

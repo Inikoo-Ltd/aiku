@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "En attente de vous",
+    "Waiting on others": "En attente des autres",
+    "Comment (required to ask for changes), type @ to tag someone": "Commentaire (obligatoire pour demander des modifications), saisissez @ pour identifier quelqu'un",
+    ":name mentioned you on :subject": ":name vous a mentionné sur :subject",
+    ":name replied on :subject": ":name a répondu sur :subject",
+    ":name commented on :subject": ":name a commenté :subject",
+    ":item of :code": ":item de :code",
+    "Sent an attachment": "A envoyé une pièce jointe",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Quelqu'un me répond sur un développement de produit, ou commente un travail que j'ai soumis ou un développement dont je suis responsable",
     "Download without these lines": "Télécharger sans ces lignes",
     "That text is too long to search. Type a product code or a few words.": "Ce texte est trop long pour la recherche. Saisissez un code produit ou quelques mots.",
     "Same colour for all organisations": "Même couleur pour toutes les organisations",
@@ -13411,7 +13420,7 @@
     ":count view|:count views": ":count vue|:count vues",
     ":currentDays \/ :totalDays days": ":currentDays \/ :totalDays jours",
     ":days Days later": ":days Jours après",
-    ":days d": ":days d",
+    ":days d": ":days j",
     ":days days": ":days jours",
     ":days days left": "Il reste :days jours",
     ":days days overdue": ":days jours de retard",
@@ -41492,5 +41501,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Votre boutique garde sa propre quantité pour ce produit, car la gestion du stock y est désactivée. Activez la gestion du stock du produit dans WooCommerce et la prochaine synchronisation fixera son stock.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Ce produit est dans la corbeille de votre boutique. Restaurez-le là-bas, ou associez cet article à un autre produit de votre boutique.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay n'accepte pas une quantité de 0 pour cette annonce. Cela signifie généralement que le produit n'a pas de stock à vendre pour le moment.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produits déjà présents dans votre boutique Shopify : :count. L'envoi ne les crée pas à nouveau, associez-les pour les relier."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produits déjà présents dans votre boutique Shopify : :count. L'envoi ne les crée pas à nouveau, associez-les pour les relier.",
+    ":value visits a month": ":value visites par mois",
+    ":value AI searches a month": ":value recherches IA par mois",
+    ":value answers": ":value réponses"
 }

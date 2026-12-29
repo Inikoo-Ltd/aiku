@@ -29,6 +29,8 @@ class UpdateInventoryTiktokProducts
 
     public const string NO_SHOP_MESSAGE = 'TikTok no longer lists a shop for this authorisation. Reconnect the channel to TikTok.';
 
+    public const string RECONNECT_MESSAGE = 'The TikTok authorisation of this channel has expired. Reconnect the channel to TikTok.';
+
     public string $commandSignature = 'dropshipping:tiktok:product:inventory:update {customerSalesChannel?}';
 
     public function handle(?CustomerSalesChannel $customerSalesChannel = null, bool $force = false): void
@@ -81,7 +83,7 @@ class UpdateInventoryTiktokProducts
             if (!Arr::get($authorizedShops, 'data.shops.0')) {
                 $failure = Arr::get($authorizedShops, 'error') === true ? Arr::get($authorizedShops, 'data') : null;
 
-                $this->connectionFailed($customerSalesChannel, PlatformTypeEnum::TIKTOK, is_string($failure) ? $failure : self::NO_SHOP_MESSAGE);
+                $this->connectionFailed($customerSalesChannel, PlatformTypeEnum::TIKTOK, is_string($failure) ? $this->reasonForTheCustomer($failure) : self::NO_SHOP_MESSAGE);
 
                 continue;
             }
@@ -103,6 +105,15 @@ class UpdateInventoryTiktokProducts
         }
 
         $this->markChannelsThatLostTheirConnection($sweepOfEveryChannel);
+    }
+
+    /**
+     * The reason is shown to the customer once the channel is marked, and TikTok words a refused
+     * authorisation for developers ("The 'x-tts-access-token' credential has expired").
+     */
+    private function reasonForTheCustomer(string $failure): string
+    {
+        return preg_match('/credentials|access[ _-]token/i', $failure) ? self::RECONNECT_MESSAGE : $failure;
     }
 
     public function checkIfApplicable(Portfolio $portfolio, CustomerSalesChannel $customerSalesChannel, bool $force = false): bool

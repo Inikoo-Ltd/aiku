@@ -65,6 +65,14 @@ object VerbaResponses {
         else -> GoodsOutResponses.failure(statusCode, body)
     }
 
+    fun failure(statusCode: Int, body: String): GoodsOutResult<Nothing> =
+        if (statusCode in REFUSALS && !isAnsweredByAiku(body)) GoodsOutResult.ServerError(statusCode) else GoodsOutResponses.failure(statusCode, body)
+
+    private fun isAnsweredByAiku(body: String): Boolean =
+        runCatching { (VerbaJson.json.parseToJsonElement(body) as? JsonObject)?.containsKey("message") }.getOrNull() == true
+
+    private val REFUSALS = setOf(403, 404)
+
     fun mobilePathOf(webUrl: String): String? {
         val marker = "/vx/"
         val index = webUrl.indexOf(marker)

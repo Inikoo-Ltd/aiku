@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Čeká na vás",
+    "Waiting on others": "Čeká na ostatní",
+    "Comment (required to ask for changes), type @ to tag someone": "Komentář (vyžadován pro vyžádání změn), napište @ pro označení někoho",
+    ":name mentioned you on :subject": ":name vás zmínil(a) u :subject",
+    ":name replied on :subject": ":name odpověděl(a) u :subject",
+    ":name commented on :subject": ":name přidal(a) komentář u :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Odeslána příloha",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Někdo mi odpoví u vývoje produktu nebo okomentuje práci, kterou jsem odeslal(a), či vývoj, který vlastním",
     "Download without these lines": "Stáhnout bez těchto řádků",
     "That text is too long to search. Type a product code or a few words.": "Tento text je pro vyhledávání příliš dlouhý. Zadejte kód produktu nebo pár slov.",
     "Same colour for all organisations": "Stejná barva pro všechny organizace",
@@ -41498,5 +41507,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Váš obchod si u tohoto produktu drží vlastní množství, protože má vypnutou správu skladu. Zapněte u produktu ve WooCommerce správu skladu a příští synchronizace nastaví jeho zásobu.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Tento produkt je v koši vašeho obchodu. Obnovte ho tam, nebo tuto položku spárujte s jiným produktem vašeho obchodu.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay u této nabídky nepřijímá množství 0. Obvykle to znamená, že produkt teď nemá žádné zásoby k prodeji.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkty, které už ve vašem obchodě Shopify jsou: :count. Nahráním se znovu nevytvoří, spárujte je, aby se propojily."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkty, které už ve vašem obchodě Shopify jsou: :count. Nahráním se znovu nevytvoří, spárujte je, aby se propojily.",
+    ":value visits a month": ":value návštěv měsíčně",
+    ":value AI searches a month": ":value AI vyhledávání měsíčně",
+    ":value answers": ":value odpovědí"
 }

@@ -42,6 +42,7 @@ import io.aiku.droid.data.api.VerbaSlackMentionable
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaSlackWrite
 import io.aiku.droid.data.api.VerbaVoice
+import io.aiku.droid.data.cache.VerbaSavedPlaces
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ToastKind
@@ -155,6 +156,8 @@ object VerbaDirectSlackRules {
         val lastRead = slack?.lastReadTs?.toDoubleOrNull() ?: 0.0
         return newest.takeIf { (it.toDoubleOrNull() ?: 0.0) > lastRead }
     }
+
+    fun orderOf(message: VerbaSlackMessage): Long = VerbaSavedPlaces.slackOrderOf(message.ts) ?: 0L
 
     fun merge(current: List<VerbaSlackMessage>, incoming: List<VerbaSlackMessage>): List<VerbaSlackMessage> =
         (current.associateBy { it.id } + incoming.associateBy { it.id }).values.sortedBy { it.ts.toDoubleOrNull() ?: 0.0 }

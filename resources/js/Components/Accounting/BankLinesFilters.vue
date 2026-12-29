@@ -8,7 +8,7 @@
 import { router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
@@ -89,7 +89,6 @@ const applyAmountRange = () => {
 		reload({ min: amountRange.value.min, max: amountRange.value.max })
 	}
 }
-const amountInputPt = { pcInputText: { root: { class: "!w-24 !py-1 !text-xs" } } }
 
 const datePickerInputClass = "!w-56 !py-1 !text-xs"
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
@@ -113,9 +112,9 @@ const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]
 			:aria-label="ctrans('Received between')"
 		/>
 		<div class="flex items-center gap-1 text-xs text-gray-500">
-			<InputNumber v-model="amountRange.min" :min="0" :maxFractionDigits="2" :placeholder="ctrans('Min')" :class="fieldFocusClass" :pt="amountInputPt" :aria-label="ctrans('Smallest amount')" @blur="applyAmountRange" @keydown.enter="applyAmountRange" />
+			<InputNumber v-model="amountRange.min" :min="0" :maxFractionDigits="2" :placeholder="ctrans('Min')" :class="fieldFocusClass" :aria-label="ctrans('Smallest amount')" @blur="applyAmountRange" @keydown.enter="applyAmountRange" inputClass="!w-24 !py-1 !text-xs" />
 			<span>–</span>
-			<InputNumber v-model="amountRange.max" :min="0" :maxFractionDigits="2" :placeholder="ctrans('Max')" :class="fieldFocusClass" :pt="amountInputPt" :aria-label="ctrans('Largest amount')" @blur="applyAmountRange" @keydown.enter="applyAmountRange" />
+			<InputNumber v-model="amountRange.max" :min="0" :maxFractionDigits="2" :placeholder="ctrans('Max')" :class="fieldFocusClass" :aria-label="ctrans('Largest amount')" @blur="applyAmountRange" @keydown.enter="applyAmountRange" inputClass="!w-24 !py-1 !text-xs" />
 			<span>{{ orgCurrency }}</span>
 		</div>
 		<SegmentedToggle v-if="currencies.length > 1" v-model="currency" :options="currencyOptions" soft :aria-label="ctrans('Currency')" />

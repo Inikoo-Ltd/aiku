@@ -81,21 +81,24 @@ const props = defineProps<{
 </template>
 
 <style scoped>
-:deep(.p-inputtext) {
+:deep(.p-inputtext),
+:deep(.app-input-number-input) {
     padding: 0.5rem;
     font-size: 0.875rem;
     border: 1px solid transparent;
     background-color: transparent;
     border-radius: 0;
-    box-shadow: 0;
+    box-shadow: none;
     text-align: center;
 }
 
-:deep(.p-inputtext:enabled:hover) {
+:deep(.p-inputtext:enabled:hover),
+:deep(.app-input-number-input:enabled:hover) {
     border: 1px solid transparent;
 }
 
-:deep(.p-inputtext:enabled:focus) {
+:deep(.p-inputtext:enabled:focus),
+:deep(.app-input-number-input:enabled:focus) {
     border: 1px solid transparent;
     border-bottom: 1px solid rgb(192, 192, 192);
 }

@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { cloneDeep, debounce, get, set } from 'lodash-es'
-import Select from '@/Components/Pure/Select.vue'
-import InputNumber from 'primevue/inputnumber'
+import Select from "@/Components/Pure/Select.vue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faSyncAlt, faTimes } from '@fal'

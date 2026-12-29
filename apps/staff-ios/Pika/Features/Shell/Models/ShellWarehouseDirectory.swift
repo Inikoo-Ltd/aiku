@@ -28,20 +28,6 @@ struct ShellWarehouseChoice: Hashable, Sendable {
 
 @MainActor
 enum ShellWarehouseDirectory {
-    static let organisations: [ShellOrganisation] = [
-        ShellOrganisation(id: "uk", initials: "UK", name: "AW UK", warehouses: [
-            ShellWarehouse(name: "Main Warehouse", code: "WH1"),
-            ShellWarehouse(name: "[Warehouse 2]", code: "WH2")
-        ]),
-        ShellOrganisation(id: "es", initials: "ES", name: "AW Spain", warehouses: [
-            ShellWarehouse(name: "Main Warehouse", code: "ES1")
-        ]),
-        ShellOrganisation(id: "fu", initials: "FU", name: "[Fulfilment organisation]", warehouses: [
-            ShellWarehouse(name: "[Fulfilment warehouse]", code: "FU1"),
-            ShellWarehouse(name: "[Overflow site]", code: "FU2")
-        ])
-    ]
-
     static func choice(organisation: ShellOrganisation, warehouse: ShellWarehouse) -> ShellWarehouseChoice {
         ShellWarehouseChoice(organisation: organisation.name, warehouseName: warehouse.name, warehouseCode: warehouse.code, warehouseID: warehouse.remoteID)
     }

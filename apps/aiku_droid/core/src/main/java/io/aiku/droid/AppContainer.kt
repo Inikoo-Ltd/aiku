@@ -67,6 +67,11 @@ import io.aiku.droid.push.VerbaNotifications
 import io.aiku.droid.ui.verba.VerbaDrafts
 import io.aiku.droid.data.session.DeviceWarehouseCache
 import io.aiku.droid.data.session.KeystoreCipher
+import io.aiku.droid.data.session.SealedKeyCipher
+import io.aiku.droid.data.cache.DeviceVerbaSavedChats
+import io.aiku.droid.data.cache.NoVerbaSavedChats
+import io.aiku.droid.data.cache.SqliteVerbaMessageStore
+import io.aiku.droid.data.cache.VerbaSavedChats
 import io.aiku.droid.data.session.RecentSearches
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.data.session.WarehouseCache
@@ -237,6 +242,26 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
         scope = applicationScope,
     )
 
+    private val deviceVerbaSavedChats: DeviceVerbaSavedChats? = if (app.hasVerba) savedChatsOf(context.applicationContext) else null
+
+    val verbaSavedChats: VerbaSavedChats = deviceVerbaSavedChats ?: NoVerbaSavedChats
+
+    private fun savedChatsOf(appContext: Context): DeviceVerbaSavedChats {
+        val store = SqliteVerbaMessageStore(appContext)
+        val keyCipher = KeystoreCipher(VERBA_MESSAGES_KEY_ALIAS)
+        return DeviceVerbaSavedChats(
+            store = store,
+            cipher = SealedKeyCipher(
+                keyCipher = keyCipher,
+                readSealedKey = store::sealedKey,
+                saveSealedKey = store::saveSealedKey,
+                deleteKeyCipher = keyCipher::deleteKey,
+            ),
+            sessions = sessions,
+            scope = applicationScope,
+        )
+    }
+
     val verbaNotes by lazy {
         NotesController(
             api = OkHttpNotesApi(mobileApi),
@@ -366,6 +391,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
         }
         verbaDrafts.start()
         verbaPersonData.start()
+        deviceVerbaSavedChats?.start()
         if (app.hasVerba) {
             applicationScope.launch { sessions.session.map { it?.userId }.distinctUntilChanged().collect(verbaNotes::belongTo) }
         }
@@ -394,6 +420,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
         const val SESSION_KEY_ALIAS = "aiku_session_key"
         const val OFFLINE_PREFERENCES = "aiku_offline"
         const val OFFLINE_KEY_ALIAS = "aiku_offline_key"
+        const val VERBA_MESSAGES_KEY_ALIAS = "aiku_verba_messages_key"
         const val LIVE_CLIENT_NAME = "aiku-droid"
     }
 }
