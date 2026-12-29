@@ -16,7 +16,7 @@ import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront, showVerbaPopup } from "@/Composables/useNotificationSound"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
 import { isChatStarred } from "@/Composables/useChatCategories"
-import { applyMute, badgeOf, countsEveryMessage, isWorkThread } from "@/Components/Messaging/chatBadge"
+import { applyMute, badgeOf, countsEveryMessage, isWorkThread, mentionsOf } from "@/Components/Messaging/chatBadge"
 import { slackCatchUps, slackPlace } from "@/Components/Messaging/Slack/slackLive"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
 
@@ -187,6 +187,7 @@ export interface StaffConversation {
     image?: object | null
     is_muted?: boolean
     badge_count?: number | null
+    mention_count?: number | null
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
 
@@ -1179,6 +1180,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             conversation.unread_count = 0
             conversation.has_mention = false
             conversation.badge_count = 0
+            conversation.mention_count = 0
         },
 
         openUlids(): string[] {
@@ -1276,6 +1278,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     conversation.unread_count = data.unread_count
                     conversation.has_mention = data.has_mention
                     conversation.badge_count = null
+                    conversation.mention_count = null
                 }
                 if (data.unread_count > 0) this.keepUnread("dm-" + ulid)
                 refreshVerbaCountsSoon()
@@ -1417,6 +1420,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
                 if (!(isOpen && document.hasFocus()) && !isQuietCallEntry) {
                     if (countsEveryMessage(conversation) || isMentioned) conversation.badge_count = badgeOf(conversation) + 1
+                    if (isMentioned) conversation.mention_count = mentionsOf(conversation) + 1
                     conversation.unread_count = (conversation.unread_count || 0) + 1
                 }
                 if (!isOpen && !isQuietCallEntry) {
