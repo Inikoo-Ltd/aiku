@@ -9,6 +9,7 @@
 
 namespace App\Actions\Goods\ProductDevelopment\Recipe;
 
+use App\Actions\Goods\ProductDevelopment\NotifyProductDevelopmentComment;
 use App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages;
 use App\Actions\Goods\ProductDevelopment\RecordProductDevelopmentActivity;
 use App\Actions\OrgAction;
@@ -71,11 +72,13 @@ class ReviewProductDevelopmentSample extends OrgAction
             ]);
         });
 
+        $commentNotifier = NotifyProductDevelopmentComment::make();
+        $reviewComment   = null;
         if ($comment) {
-            $sample->productDevelopment->comments()->create([
+            $reviewComment = $sample->productDevelopment->comments()->create([
                 'user_id'    => $user->id,
                 'body'       => $comment,
-                'mentions'   => [],
+                'mentions'   => $commentNotifier->mentionedUsers($sample->productDevelopment, $comment, $user)->pluck('id')->all(),
                 'model_type' => $sample->getMorphClass(),
                 'model_id'   => $sample->id,
                 'data'       => ['review' => $modelData['operation']],
@@ -88,7 +91,10 @@ class ReviewProductDevelopmentSample extends OrgAction
             [],
             ['sample' => ProductDevelopmentRecipes::label($sample), 'comment' => $comment]
         );
-        ProductDevelopmentRecipes::notifyProduction($sample, $user);
+        $told = ProductDevelopmentRecipes::notifyProduction($sample, $user);
+        if ($reviewComment) {
+            $commentNotifier->handle($reviewComment, $user, $told);
+        }
 
         if ($approved) {
             self::offerAsIngredient($sample);

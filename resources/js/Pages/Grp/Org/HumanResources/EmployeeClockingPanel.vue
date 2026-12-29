@@ -4,7 +4,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faQrcode, faHashtag, faBarcode, faCamera, faCheck } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { Dialog } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import ScanQrUser from "./ScanQrUser.vue"
 import ShowMyPin from "./ShowMyPin.vue"
 import ShowMyBarcode from "./ShowMyBarcode.vue"
@@ -174,8 +174,7 @@ onUnmounted(() => {
 			v-model:visible="clockEventModalOpen"
 			modal
 			:closable="false"
-			class="w-[95vw] max-w-[95vw] sm:w-[420px] sm:max-w-[420px]"
-			appendTo="body">
+			class="w-[95vw] max-w-[95vw] sm:w-[420px] sm:max-w-[420px]">
 			<div v-if="clockEventResult" class="text-center space-y-4 py-2 sm:py-4">
 				<div class="flex justify-center">
 					<div

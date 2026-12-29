@@ -12,7 +12,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faClipboardList, faInfoCircle } from '@fal'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 
 library.add(faClipboardList, faInfoCircle)
 

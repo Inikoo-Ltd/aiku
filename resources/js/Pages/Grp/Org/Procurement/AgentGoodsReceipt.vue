@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import FileUpload from "primevue/fileupload"
 import { notify } from "@kyvg/vue3-notification"
 import { library } from "@fortawesome/fontawesome-svg-core"

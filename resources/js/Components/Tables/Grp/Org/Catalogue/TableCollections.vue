@@ -17,7 +17,7 @@ import { faSeedling, faBroadcastTower, faPauseCircle, faSunset, faSkull, faCheck
 import { faPlay, faTriangle, faEquals, faMinus } from "@fas"
 import { faHatCowboy } from "@far"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import ConfirmPopup from "primevue/confirmpopup"
 import { useConfirm } from "primevue/useconfirm"
 import { notify } from "@kyvg/vue3-notification"

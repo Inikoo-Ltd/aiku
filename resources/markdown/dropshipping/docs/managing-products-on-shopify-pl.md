@@ -72,7 +72,7 @@ Jeśli nasze produkty już sprzedajesz w Shopify, nadaj każdemu produktowi (lub
 
 Jeśli kilka naszych produktów sprzedajesz jako warianty jednego produktu Shopify, na przykład jeden produkt z wariantem dla każdego koloru, nadaj każdemu wariantowi SKU jego produktu. Nie trzeba niczego włączać: dopasowanie łączy każdy produkt z wariantem o jego SKU, a my nigdy nie zmieniamy ceny, SKU ani kodu kreskowego Państwa wariantów. Każdy z tych wariantów musi być dostępny tylko w lokalizacji <b>aiku-</b>. Usuń z niego w Shopify każdą inną lokalizację, nawet pokazującą 0, w przeciwnym razie dopasowanie zostanie odrzucone, ponieważ Shopify mógłby kierować jego zamówienia tam i nigdy by do nas nie dotarły.
 
-Produkt Shopify z jednym wariantem nie jest łączony w ten sposób: dopasowanie zastępuje jego wariant naszym. Zobacz [Co dzieje się z opisami produktów](/docs/product-descriptions-after-connecting).
+Produkt Shopify z jednym wariantem nie jest łączony w ten sposób: dopasowanie zastępuje jego wariant naszym. Jeśli ten wariant ma własne opcje, na przykład rozmiar, zachowujemy opcje i ich wartości. Zobacz [Co dzieje się z opisami produktów](/docs/product-descriptions-after-connecting).
 
 ## Wyszukiwanie produktów na liście
 
@@ -108,6 +108,8 @@ Aby zobaczyć, co się stało przy każdym przesyłaniu, otwórz zakładkę <b>L
 **"No variant on Shopify matches this sku".** Produkt jest powiązany, ale nie możemy już znaleźć jego SKU w Shopify. SKU zostało zmienione albo produkt lub wariant został usunięty w Shopify. Przywróć SKU albo ponownie powiąż produkt przyciskiem <b>Połącz z innym produktem</b>.
 
 **"None of the variants of this Shopify product has the SKU ..."**. Dopasowano produkt Shopify z opcjami, na przykład kolorami, a żaden z jego wariantów nie ma naszego SKU. Nadaj wariantowi SKU naszego produktu i dopasuj ponownie albo dopasuj do produktu bez opcji.
+
+**"Shopify did not accept our variant because this product has options ...".** Shopify nie pozwolił nam zastąpić wariantu produktu z własnymi opcjami, na przykład rozmiarem. Usuń w Shopify opcje produktu i dopasuj ponownie. Jeśli produkt ma kilka wariantów, nadaj właściwemu SKU naszego produktu.
 
 **"This Shopify variant is also stocked at your location ...".** Wariant jest także dostępny w jednej z Państwa własnych lokalizacji, więc Shopify mógłby kierować jego zamówienia tam i nigdy byśmy ich nie otrzymali. Usuń tę lokalizację z wariantu w Shopify, nawet jeśli pokazuje 0, i dopasuj ponownie.
 

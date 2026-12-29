@@ -190,6 +190,15 @@ class StoreShopifyProductVariant extends RetinaAction
                 data_set($variants[0], 'compareAtPrice', $customerPrice);
             }
 
+            $optionsToKeep = Arr::get($currentVariant, 'options_to_keep', []);
+
+            if ($optionsToKeep) {
+                data_set($variants[0], 'optionValues', array_map(
+                    fn (array $option) => ['optionName' => $option['name'], 'name' => $option['value']],
+                    $optionsToKeep
+                ));
+            }
+
             $isOnDemand = false;
             foreach ($product->orgStocks as $orgStock) {
                 if ($orgStock->is_on_demand) {
@@ -226,11 +235,15 @@ class StoreShopifyProductVariant extends RetinaAction
                 $errors       = $body['data']['productVariantsBulkCreate']['userErrors'];
                 $errorMessage = 'User errors: '.json_encode($errors);
 
+                Log::error("Product variant update failed B: ".$errorMessage);
+
+                if (Str::contains($errorMessage, ['option', 'already exists'], true)) {
+                    $errorMessage = self::productHasOptionsMessage($portfolio);
+                }
+
                 UpdatePortfolio::run($portfolio, [
                     'errors_response' => $this->portfolioErrorResponse($errorMessage)
                 ]);
-                Log::error("Product variant update failed B: ".$errorMessage);
-
 
                 return [false, $errorMessage];
             }
@@ -372,6 +385,11 @@ class StoreShopifyProductVariant extends RetinaAction
             ?? $siblings->first();
 
         return (string)$owner->item_code;
+    }
+
+    public static function productHasOptionsMessage(Portfolio $portfolio): string
+    {
+        return 'Shopify did not accept our variant because this product has options. In Shopify, remove the options of the product or, if it has several variants, give the right one the SKU '.$portfolio->item_code.', then match again';
     }
 
     public static function replacedVariantMessage(string|false $replacedVariantOwner, bool $unlinked = true): string

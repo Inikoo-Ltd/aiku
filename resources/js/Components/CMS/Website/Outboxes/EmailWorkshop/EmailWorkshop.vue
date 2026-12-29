@@ -12,7 +12,7 @@ import {
     faArrowUp, faArrowDown, faCopy, faPaste,
 } from '@fal'
 import { routeType } from '@/types/route'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import BeefreeDynamicProducts from '../BeefreeDynamicProducts.vue'
 import BeefreeDynamicBlocks from '../BeefreeDynamicBlocks.vue'
 import EmailWorkshopProperties from './EmailWorkshopProperties.vue'
@@ -1032,7 +1032,7 @@ const publishShortcutLabel = formatShortcutCombo(['Mod', 'S'])
 const copyShortcutLabel = formatShortcutCombo(['Mod', 'C'])
 const pasteShortcutLabel = formatShortcutCombo(['Mod', 'V'])
 
-const isShortcutBlocked = () => isShortcutsDialogVisible.value || !!document.querySelector('.p-dialog-mask')
+const isShortcutBlocked = () => isShortcutsDialogVisible.value || !!document.querySelector("[data-overlay='dialog'], .p-dialog-mask")
 
 const { listenTo: listenForShortcuts } = useWorkshopShortcuts(shortcuts, isShortcutBlocked)
 

@@ -25,7 +25,7 @@ import { routeType } from '@/types/route'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import ProductsSelector from '@/Components/Dropshipping/ProductsSelector.vue'
 import { useEchoGrpPersonal } from '@/Stores/echo-grp-personal'
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { Checkbox } from 'primevue'
 import { watch } from 'vue'
 import axios from 'axios'

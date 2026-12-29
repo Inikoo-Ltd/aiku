@@ -516,6 +516,26 @@ class NotesControllerTest {
     }
 
     @Test
+    fun leavingTheAppToSaveTheRecoveryKeyLetsTheResetGoOnAfterTheDeviceUnlock() = runTest {
+        val (notes, _) = setUp(FakeServer(), FakeVault(canKeep = true))
+        assertEquals(NotesResult.Done, notes.checkReset(NoteSecret.OnThisPhone))
+        val made = notes.prepareKey("one two three four five six seven")!!
+        notes.newKey = made
+        notes.isNewKeyForReset = true
+        val generation = notes.state.value.generation
+
+        notes.onBackground()
+        assertFalse(notes.state.value.isUnlocked)
+        assertEquals(NotesResult.Wrong, notes.checkReset(NoteSecret.OnThisPhone))
+
+        assertTrue(notes.isOpenedByDevice(notes.deviceUnlockCipher()!!))
+        assertEquals(NotesResult.Done, notes.checkReset(NoteSecret.OnThisPhone))
+        assertTrue(notes.isOpenedByDevice(notes.deviceUnlockCipher()!!))
+        assertEquals(made, notes.newKey)
+        assertEquals(generation, notes.state.value.generation)
+    }
+
+    @Test
     fun theUnlockPromptComesOnlyOnceAndNeverAfterALock() = runTest {
         val (notes, _) = setUp(FakeServer(), FakeVault(canKeep = true))
         notes.lock()

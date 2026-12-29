@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import Checkbox from "primevue/checkbox"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import MultiSelect from "primevue/multiselect"
 import Textarea from "primevue/textarea"

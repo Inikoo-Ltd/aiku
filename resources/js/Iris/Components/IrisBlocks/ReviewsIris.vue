@@ -12,7 +12,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { router } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Image from "@/Common/Components/Image.vue"
 import StarRating from "@/Iris/Components/StarRating.vue"
 import { ctrans } from "@/Composables/useTrans"

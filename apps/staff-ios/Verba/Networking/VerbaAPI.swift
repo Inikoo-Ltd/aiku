@@ -288,7 +288,6 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var assistant: VerbaAPIAssistant?
     var translations: VerbaJSON?
     var createdAt: String?
-    var isImportant: Bool?
 
     func translation(into languageID: Int?) -> String? {
         guard let languageID, case .object(let byLanguage) = translations, let text = byLanguage[String(languageID)]?.string else { return nil }
@@ -557,8 +556,6 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
     var isMuted: Bool?
     var isNotes: Bool?
     var workspace: String?
-    var countsMentions: Bool?
-    var lastMessageAt: String?
 }
 
 struct VerbaAPISlackDesks: Decodable, Sendable {
@@ -696,6 +693,7 @@ struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
         var label: String?
     }
     var people: [Person]?
+    var channels: [Person]?
     var allowed: Bool?
     var reason: String?
     var standIn: Bool?
@@ -1309,7 +1307,7 @@ struct VerbaAPI: Sendable {
     }
 
     func registerPushToken(_ token: String, appVersion: String) async throws {
-        _ = try await client.send(Endpoint(path: "mobile/push-token", method: .put, body: json(["token": token, "platform": "ios", "app": "verba", "app_version": appVersion])))
+        _ = try await client.send(Endpoint(path: "mobile/push-token", method: .put, body: json(["token": token, "platform": "ios", "app_version": appVersion])))
     }
 
     func attachSlack(ulid: String, name: String) async throws {
@@ -1594,8 +1592,8 @@ struct VerbaAPI: Sendable {
 
     func raiseTicket(source: String, messageID: Int, fields: VerbaTicketFields) async throws -> String {
         var form = MultipartForm()
-        for (name, value) in fields.formFields {
-            form.add(name, value)
+        for field in fields.formFields {
+            form.add(field.name, field.value)
         }
         form.add(files: fields.files.map { UploadFile(name: $0.name, mimeType: $0.mimeType, data: $0.data) }, as: "images[]")
         var endpoint = form.endpoint(path("message-records/\(source)/\(messageID)/ticket"))

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, router, useForm } from "@inertiajs/vue3"
 import { ref } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

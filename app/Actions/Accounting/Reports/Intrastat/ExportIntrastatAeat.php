@@ -26,10 +26,12 @@ class ExportIntrastatAeat extends OrgAction
 {
     public const int ROWS_PER_FILE = 9999;
 
-    private const string PROVINCE_OF_ORIGIN = '29';
-    private const string STATISTICAL_PROCEDURE = '1';
-    private const string SEPARATOR = ';';
+    protected const string PROVINCE = '29';
+    protected const string STATISTICAL_PROCEDURE = '1';
+    protected const string SEPARATOR = ';';
     private const string LINE_ENDING = "\r\n";
+
+    protected string $filePrefix = 'intrastat_aeat_';
 
     /** @var array<string, string>|null CN 2026 codes keyed by eight-digit code, value is the supplementary unit or '-' */
     private static ?array $combinedNomenclature = null;
@@ -89,7 +91,7 @@ class ExportIntrastatAeat extends OrgAction
 
             $fields = [
                 $destination,
-                self::PROVINCE_OF_ORIGIN,
+                self::PROVINCE,
                 ($record->delivery_terms ?? IntrastatDeliveryTermsEnum::DAP)->value,
                 ($record->nature_of_transaction ?? IntrastatNatureOfTransactionEnum::OUTRIGHT_PURCHASE)->value,
                 ($record->mode_of_transport ?? IntrastatTransportModeEnum::ROAD)->value,
@@ -253,6 +255,11 @@ class ExportIntrastatAeat extends OrgAction
         return number_format($value, 2, ',', '');
     }
 
+    protected function checkedRows(array $result): int
+    {
+        return count($result['log']);
+    }
+
     public function asController(Organisation $organisation, ActionRequest $request): Response|JsonResponse
     {
         $this->initialisation($organisation, $request);
@@ -265,11 +272,11 @@ class ExportIntrastatAeat extends OrgAction
         $result = $this->handle($organisation, $filters, $request->boolean('force') ? $request->input('fallback', []) : null);
 
         if ($request->boolean('check')) {
-            return response()->json(['errors' => $result['errors'], 'summary' => $result['summary'], 'rows' => count($result['log'])]);
+            return response()->json(['errors' => $result['errors'], 'summary' => $result['summary'], 'rows' => $this->checkedRows($result)]);
         }
 
         $stamp    = Carbon::now()->format('Y-m-d_His');
-        $baseName = 'intrastat_aeat_'.$organisation->slug.'_'.$stamp;
+        $baseName = $this->filePrefix.$organisation->slug.'_'.$stamp;
         $zipPath  = tempnam(sys_get_temp_dir(), 'aeat');
         $zip      = new ZipArchive();
         $zip->open($zipPath, ZipArchive::OVERWRITE);

@@ -30,7 +30,7 @@ import TicketUserHoverCard from "@/Components/Tickets/TicketUserHoverCard.vue"
 import TicketAskReporterDialog from "@/Components/Tickets/TicketAskReporterDialog.vue"
 import TicketStatusNoteDialog from "@/Components/Tickets/TicketStatusNoteDialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { Dialog } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faGripLines, faProjectDiagram, faEye, faEyeSlash, faUserTimes, faLifeRing,faToolbox, faUserHeadset, faVial, faShieldCheck, faForward, faShield, faRocket, faSpinner, faBug, faLightbulb, faTasks, faLevelUp, faBooks, faDatabase, faSearch, faCube, faCommentDots, faCircle, faUserCheck, faClock, faCheckCircle, faBan, faCaretDown)

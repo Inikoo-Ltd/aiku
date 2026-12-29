@@ -7,7 +7,7 @@ import {
     faPlus,
     faMagnifyingGlass,
 } from "@fortawesome/free-solid-svg-icons"
-import { Dialog } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 
 export interface TemplateItem {
     id: number

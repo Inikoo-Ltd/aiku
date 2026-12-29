@@ -1,3 +1,4 @@
+mod computer_sleep;
 mod crash_reporting;
 mod downloads;
 mod popups;
@@ -286,6 +287,7 @@ pub fn run() {
             was_started_hidden,
             report_problem,
             crash_reporting::set_crash_report_user,
+            computer_sleep::computer_slept_ms,
             popups::show_popup,
             set_tray_labels,
             share_bar::hide_share_bar,

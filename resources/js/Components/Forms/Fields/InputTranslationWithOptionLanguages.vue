@@ -2,7 +2,7 @@
 import { ref, computed, watch, onUnmounted } from "vue"
 import { router } from "@inertiajs/vue3"
 import InputText from "primevue/inputtext"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faRobot, faSyncAlt, faTimes, faCheck, faPlus, faExclamationTriangle, faSpinnerThird } from "@fal"

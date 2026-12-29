@@ -232,6 +232,7 @@ struct VerbaChatView: View {
                 },
                 onSendVoice: voiceAction,
                 slackPeople: store.mentionables(in: chatID, parentID: parentID),
+                slackChannels: store.channelMentionables(in: chatID, parentID: parentID),
                 chosenMentions: $work.mentions,
                 textLimit: store.textLimit(in: chatID, parentID: parentID),
                 fileLimit: store.fileCountLimit(in: chatID, parentID: parentID)
@@ -247,6 +248,7 @@ struct VerbaChatView: View {
 
     private func restoreWork() {
         guard work.isEmpty else { return }
+        store.takeSlackDirectDraft(into: chatID)
         let kept = store.unsentWork(in: .chat(chatID))
         restoredText = kept.text
         work = kept
@@ -761,7 +763,19 @@ struct VerbaChatView: View {
                 onEdit: store.canEdit(message, in: chatID) ? { openEdit(message) } : nil,
                 onDelete: store.canDelete(message, in: chatID) ? { deleteMessage(message) } : nil,
                 onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) },
-                onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil
+                onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil,
+                onCopyImage: VerbaPickerItems.pictureToCopy(in: message).map { picture in
+                    {
+                        sheet = nil
+                        Task {
+                            if await VerbaImageCopy.copy(picture) {
+                                toasts.show(L10n.text("Image copied"))
+                            } else {
+                                toasts.show(L10n.text("Could not copy the image"), tone: .danger)
+                            }
+                        }
+                    }
+                }
             )
         case .deskOptions:
             if let chat, chat.isSlack {
@@ -828,13 +842,13 @@ struct VerbaChatView: View {
         case .receipts(let message):
             VerbaReceiptsSheet(message: message)
         case .reactions(let message):
-            VerbaEmojiPickerSheet { emoji in
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
                 store.toggleReaction(emoji, on: message.id, in: chatID)
                 sheet = nil
             }
         case .emoji:
-            VerbaEmojiPickerSheet { emoji in
-                work.text += emoji
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
+                work.text = VerbaCustomEmoji.joined(emoji, after: work.text)
                 sheet = nil
             }
         case .gif:

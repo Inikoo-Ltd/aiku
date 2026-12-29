@@ -3,6 +3,7 @@ import Pusher from "pusher-js"
 import { ref } from "vue"
 import { ApiError } from "../api/http"
 import { authorizeChannel, loadRealtimeServer } from "../api/verba"
+import { hasJustWoken } from "../desktop/computerSleep"
 import { reportTrouble } from "../desktop/troubleReports"
 
 export type LiveState = "connecting" | "connected" | "offline"
@@ -24,18 +25,17 @@ function watchForOutage() {
     let offlineMs = 0
     let checkedAt = Date.now()
     let lastCode = "none"
-    const timer = setInterval(() => {
-        const passed = Date.now() - checkedAt
+    const timer = setInterval(async () => {
+        const passed = Math.min(Date.now() - checkedAt, OUTAGE_CHECK_MS * 2)
         checkedAt = Date.now()
-        const slept = passed > OUTAGE_CHECK_MS * 6
-        if (liveState.value === "connected" || slept) {
+        if ((await hasJustWoken()) || liveState.value === "connected") {
             offlineMs = 0
             return
         }
         const before = offlineMs
         offlineMs += passed
         if (before < OUTAGE_REPORTED_AFTER_MS && offlineMs >= OUTAGE_REPORTED_AFTER_MS) {
-            reportTrouble("Live connection down for 2 minutes", { code: lastCode })
+            void reportTrouble("Live connection down for 2 minutes", { code: lastCode })
         }
     }, OUTAGE_CHECK_MS)
     return {
@@ -47,7 +47,7 @@ function watchForOutage() {
 export async function connectLive(onEvent: LiveEventHandler): Promise<LiveConnection> {
     const server = await loadRealtimeServer().catch((error: Error) => {
         void invoke("report_problem", { message: `Live connection settings could not be loaded: ${error.message}` }).catch(() => undefined)
-        reportTrouble("Live connection settings could not be loaded", { status: error instanceof ApiError ? error.status : "none" })
+        void reportTrouble("Live connection settings could not be loaded", { status: error instanceof ApiError ? error.status : "none" })
         return null
     })
     if (!server) {

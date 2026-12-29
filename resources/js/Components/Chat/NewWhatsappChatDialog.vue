@@ -2,7 +2,7 @@
 import { ref, computed, inject, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 

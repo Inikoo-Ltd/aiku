@@ -72,7 +72,7 @@ Ak už naše produkty v Shopify predávate, dajte pred párovaním každému pro
 
 Ak predávate viac našich produktov ako varianty jedného produktu Shopify, napríklad jeden produkt s variantom pre každú farbu, dajte každému variantu SKU jeho produktu. Nič sa nemusí zapínať: párovanie prepojí každý produkt s variantom s jeho SKU a cenu, SKU ani čiarový kód vašich variantov nikdy nemeníme. Každý z týchto variantov musí byť skladovaný iba v lokalite <b>aiku-</b>. Odstráňte z neho v Shopify všetky ostatné lokality, aj tú, ktorá ukazuje 0, inak sa párovanie odmietne, pretože Shopify by mohol posielať jeho objednávky tam a k nám by sa nikdy nedostali.
 
-Produkt Shopify s jedným variantom sa takto neprepája: párovanie nahradí jeho variant naším. Pozrite si [Čo sa stane s popismi vašich produktov](/docs/product-descriptions-after-connecting).
+Produkt Shopify s jedným variantom sa takto neprepája: párovanie nahradí jeho variant naším. Ak má tento variant vlastné možnosti, napríklad veľkosť, možnosti aj ich hodnoty zachováme. Pozrite si [Čo sa stane s popismi vašich produktov](/docs/product-descriptions-after-connecting).
 
 ## Vyhľadanie produktov v zozname
 
@@ -108,6 +108,8 @@ Ak chcete vidieť, čo sa stalo pri každom nahrávaní, otvorte kartu <b>Zázna
 **"No variant on Shopify matches this sku".** Produkt je prepojený, ale jeho SKU v Shopify už nevieme nájsť. SKU sa zmenilo alebo bol produkt či variant v Shopify odstránený. Vráťte SKU späť alebo produkt prepojte znova cez <b>Prepojiť s iným produktom</b>.
 
 **"None of the variants of this Shopify product has the SKU ..."**. Spárovali ste s produktom Shopify, ktorý má možnosti, napríklad farby, a žiadny z jeho variantov nemá naše SKU. Dajte variantu SKU nášho produktu a spárujte znova, alebo spárujte s produktom bez možností.
+
+**"Shopify did not accept our variant because this product has options ...".** Shopify nám nedovolil nahradiť variant produktu s vlastnými možnosťami, napríklad veľkosťou. Odstráňte v Shopify možnosti produktu a spárujte znova. Ak má produkt viac variantov, dajte namiesto toho tomu správnemu SKU nášho produktu.
 
 **"This Shopify variant is also stocked at your location ...".** Variant je skladovaný aj v jednej z vašich vlastných lokalít, takže Shopify by mohol posielať jeho objednávky tam a my by sme ich nikdy nedostali. Odstráňte túto lokalitu z variantu v Shopify, aj keď ukazuje 0, a spárujte znova.
 

@@ -8,7 +8,7 @@
 import { Head, Link, useForm } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import { format, parseISO } from "date-fns"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Textarea from "primevue/textarea"

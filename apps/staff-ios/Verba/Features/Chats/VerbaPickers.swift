@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct VerbaEmojiPickerSheet: View {
+    var offersCustom = false
     let onPick: (String) -> Void
     @State private var typed = ""
 
@@ -21,6 +22,25 @@ struct VerbaEmojiPickerSheet: View {
                 }
                 .accessibilityIdentifier("verba.emoji.field")
                 .padding(.bottom, 6)
+            if offersCustom {
+                Text(L10n.text("Custom").uppercased())
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.horizontal, 2)
+                    .padding(.top, 6)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 8), spacing: 0) {
+                    ForEach(VerbaCustomEmoji.names, id: \.self) { name in
+                        Button {
+                            onPick(VerbaCustomEmoji.code(of: name))
+                        } label: {
+                            VerbaEmojiGlyph(emoji: VerbaCustomEmoji.code(of: name), side: 28)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
             ForEach(VerbaPickerItems.emojiGroups, id: \.title) { group in
                 Text(L10n.text(group.title).uppercased())
                     .font(.system(size: 11, weight: .bold))
@@ -246,6 +266,8 @@ struct VerbaFilePreview: View {
     @State private var isDownloading = false
     @State private var downloadFailed = false
     @State private var sharedFile: VerbaSharedFile?
+    @State private var isCopying = false
+    @State private var copyNote: String?
 
     private static let zoomSteps: [CGFloat] = [0.5, 0.75, 1, 1.5, 2, 3, 4]
     private static let dim = Color.white.opacity(0.6)
@@ -277,7 +299,7 @@ struct VerbaFilePreview: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
-            Text(downloadFailed ? L10n.text("The file could not be downloaded.") : L10n.text("Pinch or double-tap to zoom, drag to pan. Swipe for the next file."))
+            Text(copyNote ?? (downloadFailed ? L10n.text("The file could not be downloaded.") : L10n.text("Pinch or double-tap to zoom, drag to pan. Swipe for the next file.")))
                 .font(.system(size: 12))
                 .foregroundStyle(Self.dim)
                 .multilineTextAlignment(.center)
@@ -288,6 +310,16 @@ struct VerbaFilePreview: View {
         .preferredColorScheme(.dark)
         .sheet(item: $sharedFile) { file in
             VerbaShareSheet(url: file.url)
+        }
+    }
+
+    private func copyPicture() {
+        guard let url = file.url, !isCopying else { return }
+        isCopying = true
+        copyNote = nil
+        Task {
+            copyNote = await VerbaImageCopy.copy(url) ? L10n.text("Image copied") : L10n.text("Could not copy the image")
+            isCopying = false
         }
     }
 
@@ -318,6 +350,13 @@ struct VerbaFilePreview: View {
                     .foregroundStyle(Self.dim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if file.isImage, file.url != nil {
+                if isCopying {
+                    ProgressView().tint(.white).frame(width: 44, height: 44)
+                } else {
+                    iconButton("doc.on.doc", label: "Copy image", action: copyPicture)
+                }
+            }
             if isDownloading {
                 ProgressView().tint(.white).frame(width: 44, height: 44)
             } else if file.url != nil {
@@ -423,6 +462,7 @@ struct VerbaFilePreview: View {
             zoom = 1
             offset = .zero
             downloadFailed = false
+            copyNote = nil
         }
     }
 

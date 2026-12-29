@@ -7,7 +7,7 @@
 import { computed, ref } from "vue"
 import { Link, router, usePage } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBell, faChevronDown, faChevronRight, faSyncAlt } from "@fal"

@@ -337,7 +337,7 @@ struct VerbaEditMessageSheet: View {
             }
         }
         .onAppear {
-            let box = VerbaSlackMentions.boxText(message.editText, people: message.isSlack ? store.mentionables(in: chatID) ?? [] : [])
+            let box = VerbaSlackMentions.boxText(message.editText, people: message.isSlack ? (store.mentionables(in: chatID) ?? []) + store.channelMentionables(in: chatID) : [])
             mentions = box.chosen
             initial = box.text
             text = box.text
@@ -746,7 +746,7 @@ struct VerbaRaiseTicketSheet: View {
     @State private var page = ""
     @State private var files: [VerbaPendingFile] = []
     @State private var isMutedForMe = false
-    @State private var showsAttach = false
+    @State private var picksFiles = false
     @State private var showsSubjectError = false
     @State private var hasAgreedToCopy = false
     @State private var isSending = false
@@ -769,11 +769,45 @@ struct VerbaRaiseTicketSheet: View {
             }
         }
         .task { await loadDraft() }
-        .verbaSheet(isPresented: $showsAttach) {
-            VerbaAttachSheet(room: VerbaTicketFields.fileCountLimit - files.count) { picked, leftOut, unreadable in
-                showsAttach = false
-                problem = VerbaTicketFields.attach(picked, leftOut: leftOut, unreadable: unreadable, to: &files)
+        .verbaSheet(isPresented: $picksFiles) {
+            VerbaAttachSheet(room: VerbaTicketFiles.count - files.count) { picked, leftOut, unreadable in
+                picksFiles = false
+                let added = VerbaTicketFiles.adding(picked, leftOut: leftOut, unreadable: unreadable, to: files)
+                files = added.files
+                problem = added.problem
             }
+        }
+    }
+
+    @ViewBuilder
+    private var pictures: some View {
+        VerbaFieldLabel(title: "Pictures and files")
+            .padding(.top, 10)
+        ForEach(files) { file in
+            HStack(spacing: 10) {
+                Image(systemName: file.upload.mimeType.hasPrefix("image/") ? "photo" : "doc")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                Text(verbatim: file.upload.name)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.text)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer()
+                Button {
+                    files.removeAll { $0.id == file.id }
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(VerbaColor.faint)
+                        .frame(width: 44, height: 36)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(L10n.text("Remove")))
+            }
+        }
+        if files.count < VerbaTicketFiles.count {
+            VerbaSheetRow(systemImage: "plus", title: "Add photos or files") { picksFiles = true }
+                .accessibilityIdentifier("verba.ticket.addFiles")
         }
     }
 
@@ -834,45 +868,14 @@ struct VerbaRaiseTicketSheet: View {
             .frame(height: 44)
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
             .accessibilityIdentifier("verba.ticket.page")
-        VerbaFieldLabel(title: "Pictures and files")
-            .padding(.top, 10)
-        ForEach(files) { file in
-            HStack(spacing: 8) {
-                Image(systemName: file.attachment.isPicture ? "photo" : "doc")
-                    .font(.system(size: 15))
-                    .foregroundStyle(VerbaColor.muted)
-                    .frame(width: 22)
-                Text(verbatim: file.upload.name)
-                    .font(.system(size: 14))
-                    .foregroundStyle(VerbaColor.text)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer()
-                Button {
-                    files.removeAll { $0.id == file.id }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(VerbaColor.muted)
-                        .frame(width: 32, height: 32)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(L10n.text("Remove attachment")))
-            }
-            .frame(minHeight: 36)
-        }
-        if files.count < VerbaTicketFields.fileCountLimit {
-            VerbaSheetRow(systemImage: "plus", title: "Add photos or files") { showsAttach = true }
-                .accessibilityIdentifier("verba.ticket.addFiles")
-        }
+        pictures
         Toggle(isOn: $isMutedForMe) {
             Text("Mute this ticket for me")
-                .font(.system(size: 15))
+                .font(.system(size: 14))
                 .foregroundStyle(VerbaColor.text)
         }
         .tint(VerbaColor.accent)
-        .padding(.top, 6)
+        .padding(.top, 10)
         .accessibilityIdentifier("verba.ticket.mute")
         if let problem {
             Text(verbatim: problem)
@@ -912,7 +915,7 @@ struct VerbaRaiseTicketSheet: View {
             return
         }
         let address = page.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fields = VerbaTicketFields(subject: trimmed, description: details, priority: priority, module: module, kind: kind, type: type, referenceURL: address.isEmpty ? nil : address, isMutedForMe: isMutedForMe, confirmsCopy: draft?.isPrivate != false && hasAgreedToCopy, files: files.map(\.upload))
+        let fields = VerbaTicketFields(subject: trimmed, description: details, priority: priority, module: module, kind: kind, type: type, referenceURL: address.isEmpty ? nil : address, confirmsCopy: draft?.isPrivate != false && hasAgreedToCopy, isMutedForMe: isMutedForMe, files: files.map(\.upload))
         isSending = true
         problem = nil
         Task {

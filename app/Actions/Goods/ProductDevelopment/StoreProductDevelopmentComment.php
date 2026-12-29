@@ -14,12 +14,10 @@ use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
 use App\Models\Goods\ProductDevelopment;
 use App\Models\Goods\ProductDevelopmentComment;
 use App\Models\SysAdmin\User;
-use App\Enums\SysAdmin\User\UserNotificationEnum;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -50,9 +48,10 @@ class StoreProductDevelopmentComment extends OrgAction
     {
         $body      = trim((string) Arr::get($modelData, 'body', ''));
         $images    = Arr::get($modelData, 'images', []);
-        $mentioned = $this->mentionedUsers($productDevelopment, $body, $author);
+        $notifier  = NotifyProductDevelopmentComment::make();
+        $mentioned = $notifier->mentionedUsers($productDevelopment, $body, $author);
 
-        return DB::transaction(function () use ($productDevelopment, $author, $modelData, $body, $mentioned, $images) {
+        $comment = DB::transaction(function () use ($productDevelopment, $author, $modelData, $body, $mentioned, $images) {
             /** @var ProductDevelopmentComment $comment */
             $comment = $productDevelopment->comments()->create([
                 'user_id'   => $author->id,
@@ -64,41 +63,12 @@ class StoreProductDevelopmentComment extends OrgAction
 
             $comment->attachTicketImages($images);
 
-            if ($mentioned->isNotEmpty()) {
-                NotifyProductDevelopmentUsers::run(
-                    $productDevelopment,
-                    $mentioned,
-                    UserNotificationEnum::PRODUCT_DEVELOPMENT_MENTION,
-                    __(':name mentioned you on :code', ['name' => $author->contact_name ?: $author->username, 'code' => $productDevelopment->code]),
-                    Str::limit($body, 140),
-                );
-            }
-
             return $comment;
         });
-    }
 
-    /**
-     * @return \Illuminate\Support\Collection<int, User>
-     */
-    private function mentionedUsers(ProductDevelopment $productDevelopment, string $body, User $author)
-    {
-        preg_match_all('/@([A-Za-z0-9._-]+)/', $body, $matches);
-        $usernames = collect($matches[1] ?? [])->map(fn (string $username) => rtrim($username, '.'))->unique()->values();
+        $notifier->handle($comment, $author);
 
-        if ($usernames->isEmpty()) {
-            return collect();
-        }
-
-        $access = $this->productDevelopmentAccess();
-
-        return User::where('group_id', $productDevelopment->group_id)
-            ->where('status', true)
-            ->whereIn('username', $usernames)
-            ->where('id', '!=', $author->id)
-            ->get()
-            ->filter(fn (User $user) => $access->canView($user, $productDevelopment))
-            ->values();
+        return $comment;
     }
 
     public function rules(): array

@@ -928,6 +928,7 @@ class IndexPurchaseOrders extends OrgAction
             $query->whereAnyWordStartWith('purchase_orders.reference', $value)
                 ->orWhereAnyWordStartWith('purchase_orders.parent_name', $value)
                 ->orWhereAnyWordStartWith('purchase_orders.agent_order_reference', $value)
+                ->orWhereAnyWordStartWith('purchase_orders.agent_reference', $value)
                 ->orWhereAnyWordStartWith('purchase_orders.description', $value);
         });
     }

@@ -21,7 +21,15 @@ const props = defineProps<{
     text: string | null
     images?: Record<string, string>[]
     attachments?: TicketAttachment[]
+    mentions?: { name: string | null; handles: string[] }[]
 }>()
+
+const mentionChip = (handle: string) => {
+    if (!props.mentions) return `<span class="ticket-mention">@${handle}</span>`
+    const typed = handle.replace(/\.+$/, "")
+    const person = props.mentions.find((mention) => mention.handles.includes(typed.toLowerCase()))
+    return person ? `<span class="ticket-mention">@${escapeHtml(person.name ?? typed)}</span>${handle.slice(typed.length)}` : null
+}
 
 const highlightMentions = (html: string) =>
     html
@@ -29,7 +37,7 @@ const highlightMentions = (html: string) =>
         .map((part) =>
             part.startsWith("<")
                 ? part
-                : part.replace(/(^|[^\p{L}\p{N}._-])@([\p{L}\p{N}._-]{2,})/gu, '$1<span class="ticket-mention">@$2</span>')
+                : part.replace(/(^|[^\p{L}\p{N}._-])@([\p{L}\p{N}._-]{2,})/gu, (text, before, handle) => `${before}${mentionChip(handle) ?? text.slice(before.length)}`)
         )
         .join("")
 

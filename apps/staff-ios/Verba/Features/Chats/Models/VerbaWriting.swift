@@ -8,6 +8,8 @@ struct VerbaMentionable: Identifiable, Hashable, Codable, Sendable {
 enum VerbaSlackMentions {
     static let everyoneConfirmAbove = 6
     static let suggestionLimit = 6
+    static let channelSuggestionLimit = 8
+    static let channelPrefix = "#"
     private static let mark = "\u{E000}"
     private static let everyoneIDs = ["!here", "!channel"]
 
@@ -15,22 +17,39 @@ enum VerbaSlackMentions {
         Array(people.lazy.filter { query.isEmpty || $0.label.localizedCaseInsensitiveContains(query) }.prefix(suggestionLimit))
     }
 
+    static func matchingChannels(_ query: String, in channels: [VerbaMentionable]) -> [VerbaMentionable] {
+        let wanted = query.lowercased()
+        return Array(channels.lazy.filter { channel in
+            let name = channel.label.lowercased()
+            return name.hasPrefix(wanted) || name.split(whereSeparator: { $0 == " " || $0 == "_" || $0 == "-" }).contains { $0.hasPrefix(wanted) }
+        }.prefix(channelSuggestionLimit))
+    }
+
+    static func typed(_ mention: VerbaMentionable) -> String {
+        (isChannel(mention) ? channelPrefix : "@") + mention.label
+    }
+
+    static func isChannel(_ mention: VerbaMentionable) -> Bool {
+        mention.id.hasPrefix(channelPrefix)
+    }
+
     static func stillChosen(_ chosen: [VerbaMentionable], in text: String) -> [VerbaMentionable] {
-        chosen.filter { text.contains("@" + $0.label) }
+        chosen.filter { text.contains(typed($0)) }
     }
 
     static func encoded(_ text: String, chosen: [VerbaMentionable]) -> String {
         let people = chosen.sorted { $0.label.count > $1.label.count }
         var result = ""
         var rest = Substring(text.replacingOccurrences(of: mark, with: ""))
-        while let at = rest.firstIndex(of: "@") {
+        while let at = rest.firstIndex(where: { $0 == "@" || $0 == "#" }) {
             result += String(rest[..<at])
+            let sign = rest[at]
             let after = rest[rest.index(after: at)...]
-            if let person = people.first(where: { isNamed($0, at: after) }) {
+            if let person = people.first(where: { (isChannel($0) == (sign == "#")) && isNamed($0, at: after) }) {
                 result += token(of: person)
                 rest = after.dropFirst(person.label.count)
             } else {
-                result += "@"
+                result.append(sign)
                 rest = after
             }
         }
@@ -44,12 +63,12 @@ enum VerbaSlackMentions {
     }
 
     static func boxText(_ stored: String, people: [VerbaMentionable]) -> (text: String, chosen: [VerbaMentionable]) {
-        guard stored.contains("<@") || stored.contains("<!") else { return (stored, []) }
+        guard stored.contains("<@") || stored.contains("<!") || stored.contains("<#") else { return (stored, []) }
         var text = stored
         var chosen: [VerbaMentionable] = []
         for person in people {
             let code = "<\(slackCode(of: person))>"
-            let name = "@\(person.label)"
+            let name = typed(person)
             guard text.contains(code), !text.contains(name) else { continue }
             let named = text.replacingOccurrences(of: code, with: name)
             let sent = encoded(named, chosen: chosen + [person])
@@ -61,7 +80,7 @@ enum VerbaSlackMentions {
     }
 
     private static func slackCode(of person: VerbaMentionable) -> String {
-        person.id.hasPrefix("!") ? person.id : "@" + person.id
+        person.id.hasPrefix("!") || isChannel(person) ? person.id : "@" + person.id
     }
 
     private static func token(of person: VerbaMentionable) -> String {

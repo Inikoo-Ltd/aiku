@@ -8,6 +8,7 @@
 
 namespace App\Actions\GoodsIn\StockDelivery\Hydrators;
 
+use App\Actions\Accounting\Reports\IntrastatImportTimeSeries\ProcessIntrastatImportTimeSeriesRecords;
 use App\Actions\GoodsIn\StockDelivery\UpdatePurchaseOrdersCostedFromStockDelivery;
 use App\Actions\SupplyChain\StockDeliveryInvoice\EstimateStockDeliveryInvoice;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
@@ -47,5 +48,7 @@ class StockDeliveriesHydrateCosts implements ShouldBeUnique
 
         UpdatePurchaseOrdersCostedFromStockDelivery::run($stockDelivery);
         EstimateStockDeliveryInvoice::followLineCosts($stockDelivery);
+
+        ProcessIntrastatImportTimeSeriesRecords::dispatchForStockDelivery($stockDelivery);
     }
 }

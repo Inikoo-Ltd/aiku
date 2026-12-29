@@ -8,7 +8,7 @@
 import { computed, onMounted, ref } from "vue"
 import axios from "axios"
 import { Link } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { Passkeys, UserCancelledError, PasskeyExistsError } from "@laravel/passkeys"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

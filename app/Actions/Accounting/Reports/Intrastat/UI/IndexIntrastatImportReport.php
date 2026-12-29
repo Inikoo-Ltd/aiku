@@ -142,12 +142,12 @@ class IndexIntrastatImportReport extends OrgAction
             $table
                 ->column(key: 'date', label: __('Date'), sortable: true)
                 ->column(key: 'tariff_code', label: __('Tariff Code'), sortable: true, searchable: true)
-                ->column(key: 'country', label: __('Origin'))
-                ->column(key: 'tax_category', label: __('VAT Category'))
+                ->column(key: 'country', label: __('Country'))
+                ->column(key: 'invoices_count', label: __('Invoices'), type: 'number')
                 ->column(key: 'deliveries', label: __('Deliveries'), type: 'number')
                 ->column(key: 'quantity', label: __('Quantity'), sortable: true, type: 'number')
                 ->column(key: 'value_org_currency', label: __('Value'), sortable: true, type: 'currency')
-                ->column(key: 'weight', label: __('Weight (kg)'), sortable: true, type: 'number')
+                ->column(key: 'weight', label: __('Gross weight (kg)'), sortable: true, type: 'number')
                 ->defaultSort('-date');
         };
     }

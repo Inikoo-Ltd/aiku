@@ -25,7 +25,7 @@ const add = (event: Event) => {
     target.value = ""
 }
 
-const dialog = computed(() => input.value?.closest(".p-dialog") as HTMLElement | null)
+const dialog = computed(() => input.value?.closest("[data-overlay='dialog']") as HTMLElement | null)
 
 useEventListener(dialog, "paste", (event: ClipboardEvent) => {
     const pasted = Array.from(event.clipboardData?.files ?? [])

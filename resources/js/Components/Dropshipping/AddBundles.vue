@@ -9,7 +9,8 @@ import axios from 'axios'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import BundlesSelector from './BundlesSelector.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { Textarea, Dialog, Checkbox, InputText, Skeleton } from "primevue"
+import { Textarea, Checkbox, InputText, Skeleton } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { debounce } from 'lodash-es'
 import { route } from 'ziggy-js'
 import Image from '../../Common/Components/Image.vue'

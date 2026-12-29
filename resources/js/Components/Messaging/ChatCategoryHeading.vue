@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue"
 import Menu from "primevue/menu"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

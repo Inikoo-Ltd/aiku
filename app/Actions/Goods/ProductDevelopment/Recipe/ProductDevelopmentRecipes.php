@@ -36,6 +36,7 @@ use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
 use App\Models\Production\RawMaterial;
 use App\Models\Production\RecipeStepRawMaterial;
+use Illuminate\Support\Collection;
 
 /**
  * An in-house development makes each SKU as an artefact of its production unit: the recipe lives there and
@@ -469,7 +470,10 @@ class ProductDevelopmentRecipes
         );
     }
 
-    public static function notifyProduction(ProductDevelopmentSample $sample, User $actor): void
+    /**
+     * @return Collection<int, User|null> who this tells, the actor included
+     */
+    public static function notifyProduction(ProductDevelopmentSample $sample, User $actor): Collection
     {
         $productDevelopment = $sample->productDevelopment;
         $people             = NotifyProductDevelopmentUsers::make()->usersWithRole($productDevelopment, ProductDevelopmentMemberRoleEnum::PRODUCTION)
@@ -487,6 +491,8 @@ class ProductDevelopmentRecipes
             tab: 'formulation',
             except: $actor,
         );
+
+        return $people;
     }
 
     public static function approvedItemCount(ProductDevelopment $productDevelopment): int

@@ -58,7 +58,7 @@ class ShowProductDevelopment extends OrgAction
         $gate    = GetProductDevelopmentStageGate::run($productDevelopment);
         $brand   = $productDevelopment->brand();
         $canSeeCosts = $this->canSeeProductDevelopmentCosts($request->user(), $productDevelopment);
-        $overview    = GetProductDevelopmentOverview::run($productDevelopment, $canSeeCosts);
+        $overview    = GetProductDevelopmentOverview::run($productDevelopment, $canSeeCosts, $request->user());
 
         $navigation = ProductDevelopmentTabsEnum::navigation();
         $navigation[ProductDevelopmentTabsEnum::PRODUCTS->value]['number'] = count($overview['products']);

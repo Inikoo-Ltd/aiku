@@ -14,7 +14,7 @@ import { ref, inject } from "vue";
 import { faFolderTree, faChevronRight, faChevronDown } from "@fal";
 import { useFormatTime } from "@/Composables/useFormatTime";
 import Button from "@/Components/Elements/Buttons/Button.vue";
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue";
 import axios from "axios";
 import Image from "@common/Components/Image.vue"
