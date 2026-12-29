@@ -34,6 +34,10 @@ class StoreEbayProduct extends RetinaAction
 
     private const string FALLBACK_CATEGORY_ID = '29511';
 
+    private const array BOOK_CATEGORY_IDS = ['261186', '116113'];
+
+    private const string BODY_SOAP_CATEGORY_ID = '180924';
+
     private const int MAX_MISSING_ASPECT_ATTEMPTS = 6;
 
     private const float FALLBACK_DIMENSION_IN_CM = 0.5;
@@ -137,11 +141,7 @@ class StoreEbayProduct extends RetinaAction
                 $suggestedId = Arr::get($categories, 'categorySuggestions.0.category.categoryId');
                 $suggestedName = Arr::get($categories, 'categorySuggestions.0.category.categoryName');
 
-                if (!$suggestedId || $suggestedName === 'Other') {
-                    continue;
-                }
-
-                if (!$ebayUser->categoryAcceptsNewCondition($suggestedId)) {
+                if ($suggestedName === 'Other' || !$this->isUsableCategory($ebayUser, $product, $suggestedId)) {
                     continue;
                 }
 
@@ -162,23 +162,7 @@ class StoreEbayProduct extends RetinaAction
                 $categoryName = Arr::get($categories, 'itemSummaries.0.categories.0.categoryName');
             }
 
-            $categoryBodySoap = '180924';
-            $includedCategories = ['261186', '116113'];
-            if (!$product->barcode && $categoryId === $categoryBodySoap) {
-                $includedCategories[] = $categoryBodySoap;
-            }
-
-            if (in_array($categoryId, $includedCategories)) {
-                // This force not to use book category
-                $categoryId = self::FALLBACK_CATEGORY_ID;
-                $categoryName = null;
-            }
-
-            if ($handleError($categories)) {
-                return $portfolio;
-            }
-
-            if (!$categoryId || !$ebayUser->categoryAcceptsNewCondition($categoryId)) {
+            if (!$this->isUsableCategory($ebayUser, $product, $categoryId)) {
                 $categoryId = self::FALLBACK_CATEGORY_ID;
                 $categoryName = null;
             }
@@ -406,6 +390,23 @@ class StoreEbayProduct extends RetinaAction
             return $portfolio;
 
         }
+    }
+
+    /**
+     * eBay suggests Books for some keywords ("Felted Bags Bags & Accessories", PRE-234), and Body Soap needs an EAN.
+     * Such a suggestion is passed over so the next keyword is tried, instead of ending the search in the fallback category.
+     */
+    private function isUsableCategory(EbayUser $ebayUser, Product $product, mixed $categoryId): bool
+    {
+        if (blank($categoryId) || in_array((string) $categoryId, self::BOOK_CATEGORY_IDS)) {
+            return false;
+        }
+
+        if ((string) $categoryId === self::BODY_SOAP_CATEGORY_ID && !$product->barcode) {
+            return false;
+        }
+
+        return $ebayUser->categoryAcceptsNewCondition((string) $categoryId);
     }
 
     /**

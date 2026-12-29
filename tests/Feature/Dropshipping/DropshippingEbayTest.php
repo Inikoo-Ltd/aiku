@@ -1084,6 +1084,26 @@ test('an "Other" suggestion and a book category from the browse search both fall
         ->and($portfolio->platform_status)->toBeTrue();
 });
 
+test('a book category suggested for the family and department is passed over for the next keyword (PRE-234)', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+    $firstKeyword = StoreEbayProduct::categoryKeywords($this->product)[0];
+
+    fakeEbay($this, [
+        '/get_category_suggestions' => fn (Request $request) => Http::response(['categorySuggestions' => [[
+            'category' => str_contains(urldecode($request->url()), 'q='.$firstKeyword)
+                ? ['categoryId' => '261186', 'categoryName' => 'Books']
+                : ['categoryId' => '169291', 'categoryName' => "Women's Bags & Handbags"]
+        ]]]),
+    ] + ebayCatalogueRoutes() + ['/sell/inventory/v1/offer' => ebayOfferRoutes()]);
+
+    $portfolio = StoreEbayProduct::run($ebayUser, $portfolio)->refresh();
+
+    expect(count(StoreEbayProduct::categoryKeywords($this->product)))->toBeGreaterThan(1)
+        ->and(sentEbayRequest('POST', '/sell/inventory/v1/offer')->data()['categoryId'])->toBe('169291')
+        ->and(Arr::get($portfolio->data, 'product.category'))->toBe(['id' => '169291', 'name' => "Women's Bags & Handbags"]);
+});
+
 test('a suggested category that does not accept new items is skipped in favour of the safe category', function () {
     $ebayUser  = ebayChannel($this);
     $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
