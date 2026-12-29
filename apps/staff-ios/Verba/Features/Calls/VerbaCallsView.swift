@@ -8,6 +8,7 @@ struct VerbaCallsView: View {
     @State private var summaryCall: VerbaCallEntry?
     @State private var showsNewMeeting = false
     @State private var showsJoinMeeting = false
+    @State private var showsNewCall = false
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -26,6 +27,10 @@ struct VerbaCallsView: View {
                     showsJoinMeeting = true
                 }
                 .accessibilityIdentifier("verba.calls.join")
+                VerbaIconButton(systemName: "phone.badge.plus", label: "New call", tint: VerbaColor.primary) {
+                    showsNewCall = true
+                }
+                .accessibilityIdentifier("verba.calls.newCall")
                 VerbaPrimaryButton(title: "New meeting", systemImage: "plus", isCompact: true) {
                     showsNewMeeting = true
                 }
@@ -71,7 +76,13 @@ struct VerbaCallsView: View {
             }
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    let shown = store.calls
+                    let liveCalls = shownLiveCalls
+                    let shown = store.calls.filter { $0.outcome != .live || $0.callUlid.flatMap { calls.live[$0] } == nil }
+                    if store.callsEnabled {
+                        ForEach(liveCalls, id: \.ulid) { live in
+                            liveCard(live)
+                        }
+                    }
                     if !store.callsEnabled {
                         VStack(spacing: 6) {
                             Text("Calls are turned off").font(.system(size: 16, weight: .bold))
@@ -98,7 +109,18 @@ struct VerbaCallsView: View {
                         }
                         .padding(32)
                     }
-                    ForEach(shown) { call in
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, call in
+                        let day = VerbaCallDay.split(call.time).day
+                        if index == 0 || VerbaCallDay.split(shown[index - 1].time).day != day {
+                            Text(verbatim: day)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(VerbaColor.muted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 14)
+                                .padding(.top, 14)
+                                .padding(.bottom, 4)
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         row(call)
                         Rectangle().fill(VerbaColor.line).frame(height: 1)
                     }
@@ -116,6 +138,7 @@ struct VerbaCallsView: View {
                 await store.refresh()
             }
             await store.loadCalls()
+            await calls.refreshLive()
         }
         .task(id: CallsFilter(query: query, missedOnly: showsMissedOnly)) {
             if !query.isEmpty, query != store.callsQuery {
@@ -124,7 +147,10 @@ struct VerbaCallsView: View {
             guard !Task.isCancelled, store.identity != nil else { return }
             await store.filterCalls(query: query, missedOnly: showsMissedOnly)
         }
-        .refreshable { await store.loadCalls() }
+        .refreshable {
+            await store.loadCalls()
+            await calls.refreshLive()
+        }
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.calls) { await store.loadCalls() }
         .verbaStatusBar(onDarkHeader: false)
         .verbaSheet(item: $summaryCall) { call in
@@ -133,6 +159,9 @@ struct VerbaCallsView: View {
         .verbaSheet(isPresented: $showsNewMeeting) {
             VerbaNewMeetingSheet { showsNewMeeting = false }
                 .environment(toasts)
+        }
+        .verbaSheet(isPresented: $showsNewCall) {
+            VerbaCallPersonSheet(kind: .voice) { showsNewCall = false }
         }
         .verbaSheet(isPresented: $showsJoinMeeting) {
             VerbaJoinMeetingSheet { showsJoinMeeting = false }
@@ -157,6 +186,52 @@ struct VerbaCallsView: View {
         } else if let chatID = call.conversationUlid.flatMap(store.chatID(forULID:)) {
             router.open(VerbaRoute.chat(id: chatID))
         }
+    }
+
+    private var shownLiveCalls: [VerbaAPICall] {
+        calls.live.values
+            .filter { $0.endedAt == nil && $0.ulid != calls.active?.ulid }
+            .sorted { ($0.elapsedSeconds ?? 0) > ($1.elapsedSeconds ?? 0) }
+    }
+
+    private func liveCard(_ live: VerbaAPICall) -> some View {
+        let title = live.conversationName.flatMap { $0.isEmpty ? nil : store.shownNames(in: $0) } ?? calls.starterName(of: live)
+        let present = live.presentUserIds ?? []
+        let firstNames = present.compactMap { userID in
+            store.identity.flatMap { store.person($0.local(userID)) }.map { VerbaCallDay.firstName(of: store.shownName(for: $0.name)) }
+        }
+        let people = (firstNames.prefix(3).isEmpty ? [] : [firstNames.prefix(3).joined(separator: ", ")]) + [L10n.format("%lld in the call", present.count)]
+        return HStack(spacing: 12) {
+            Image(systemName: live.isVideo ? "video.fill" : "phone.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(VerbaColor.primary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.format("On now · %1$@", VerbaCallDay.clock(seconds: live.elapsedSeconds ?? 0)))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(VerbaColor.primary)
+                Text(verbatim: title)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                    .lineLimit(1)
+                Text(verbatim: people.joined(separator: " · "))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.textSoft)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            VerbaPrimaryButton(title: "Rejoin", isCompact: true) {
+                calls.join(live)
+            }
+            .disabled(calls.active != nil)
+        }
+        .padding(14)
+        .background(VerbaColor.successSoft, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(VerbaColor.line))
+        .padding(.horizontal, 12)
+        .padding(.top, 10)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("verba.calls.live")
     }
 
     private func filterTab(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
@@ -190,7 +265,7 @@ struct VerbaCallsView: View {
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(VerbaColor.text)
                     Spacer()
-                    Text(verbatim: call.time)
+                    Text(verbatim: VerbaCallDay.split(call.time).clock)
                         .font(.system(size: 12))
                         .foregroundStyle(VerbaColor.muted)
                 }
@@ -230,9 +305,9 @@ struct VerbaCallsView: View {
                         VerbaPrimaryButton(title: "Rejoin", isCompact: true) {
                             calls.rejoin(call)
                         }
-                    } else if call.canCallBack, call.conversationUlid != nil {
+                    } else if call.canCallBack, let chatID = call.conversationUlid.flatMap(store.chatID(forULID:)) {
                         VerbaSecondaryButton(title: "Call back", systemImage: "phone") {
-                            calls.callBack(call)
+                            router.open(VerbaRoute.chat(id: chatID))
                         }
                     }
                 }
@@ -262,5 +337,23 @@ struct VerbaCallsView: View {
         case .noAnswer, .missed, .declined: VerbaColor.badge
         case .cancelled: VerbaColor.muted
         }
+    }
+}
+
+enum VerbaCallDay {
+    static func split(_ time: String) -> (day: String, clock: String) {
+        guard let space = time.lastIndex(of: " ") else { return (time, "") }
+        let clock = String(time[time.index(after: space)...])
+        guard clock.contains(":") else { return (time, "") }
+        return (String(time[..<space]), clock)
+    }
+
+    static func clock(seconds: Int) -> String {
+        let total = max(0, seconds)
+        return String(format: "%d:%02d", total / 60, total % 60)
+    }
+
+    static func firstName(of name: String) -> String {
+        name.split(separator: " ").first.map(String.init) ?? name
     }
 }

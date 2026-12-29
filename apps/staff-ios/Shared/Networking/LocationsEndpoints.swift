@@ -136,9 +136,9 @@ struct MobileLocation: Decodable, Sendable, Equatable {
         let notes: String?
         let defaultWholesalePickingLocation: Bool
         let defaultDropshippingPickingLocation: Bool
-        let minStock: FlexibleInt?
-        let maxStock: FlexibleInt?
-        let replenishmentStock: FlexibleInt?
+        let minStock: OptionalFlexibleDouble?
+        let maxStock: OptionalFlexibleDouble?
+        let replenishmentStock: OptionalFlexibleDouble?
         var version: Int? = nil
         var quantityLabel: String? = nil
         var packedIn: OptionalFlexibleDouble? = nil
@@ -166,6 +166,8 @@ struct MobileLocation: Decodable, Sendable, Equatable {
     var orgStocks: [OrgStock]?
     let can: Abilities?
     var pallets: [Pallet]? = nil
+    var barcode: String? = nil
+    var lastAuditedAt: String? = nil
 
     struct Pallet: Decodable, Sendable, Equatable {
         let id: Int
@@ -241,14 +243,47 @@ struct MobileRemovedOrgStocks: Decodable, Sendable {
     let data: MobileLocation
 }
 
+enum MobileLocationOrgStockLevel: String, CaseIterable, Hashable, Sendable {
+    case minStock
+    case maxStock
+    case replenishmentStock
+}
+
 struct MobileLocationOrgStockUpdate: Encodable, Sendable, Equatable {
-    var type: String
-    var minStock: Int?
-    var maxStock: Int?
-    var replenishmentStock: Int?
-    var notes: String
-    var setAsPriorityWholesale: Bool?
-    var setAsPriorityDropshipping: Bool?
+    var type: String? = nil
+    var minStock: Double? = nil
+    var maxStock: Double? = nil
+    var replenishmentStock: Double? = nil
+    var notes: String? = nil
+    var setAsPriorityWholesale: Bool? = nil
+    var setAsPriorityDropshipping: Bool? = nil
+    var clearedLevels: Set<MobileLocationOrgStockLevel> = []
+
+    var isEmpty: Bool {
+        self == MobileLocationOrgStockUpdate()
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case type, minStock, maxStock, replenishmentStock, notes, setAsPriorityWholesale, setAsPriorityDropshipping
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(type, forKey: .type)
+        try container.encodeIfPresent(minStock, forKey: .minStock)
+        try container.encodeIfPresent(maxStock, forKey: .maxStock)
+        try container.encodeIfPresent(replenishmentStock, forKey: .replenishmentStock)
+        try container.encodeIfPresent(notes, forKey: .notes)
+        try container.encodeIfPresent(setAsPriorityWholesale, forKey: .setAsPriorityWholesale)
+        try container.encodeIfPresent(setAsPriorityDropshipping, forKey: .setAsPriorityDropshipping)
+        for level in MobileLocationOrgStockLevel.allCases where clearedLevels.contains(level) {
+            switch level {
+            case .minStock: try container.encodeNil(forKey: .minStock)
+            case .maxStock: try container.encodeNil(forKey: .maxStock)
+            case .replenishmentStock: try container.encodeNil(forKey: .replenishmentStock)
+            }
+        }
+    }
 }
 
 struct MobileLocationOrgStockPickingDefaults: Encodable, Hashable, Sendable {

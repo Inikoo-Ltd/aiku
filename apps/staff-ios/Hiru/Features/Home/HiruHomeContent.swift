@@ -72,6 +72,11 @@ enum HiruHomeContent {
         )
     }
 
+    static func profileClockingValue(_ clocking: ClockingStore) -> String {
+        guard clocking.hasStatus else { return "—" }
+        return L10n.text(clocking.isClockedIn ? "Clocked in" : "Clocked out")
+    }
+
     static func weekTotal(_ clocking: ClockingStore) -> String? {
         guard clocking.hasStatus, let week = clocking.weeks.first, week.label == "This week" else { return nil }
         return ClockingFormat.duration(week.working(now: clocking.now))

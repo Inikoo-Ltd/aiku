@@ -1,5 +1,6 @@
 import LiveKit
 import SwiftUI
+import UIKit
 
 struct VerbaCameraCheckView: View {
     let check: VerbaCameraCheck
@@ -20,6 +21,18 @@ struct VerbaCameraCheckView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("verba.cameraCheck.backgroundFailed")
                     }
+                    if preview.state == .on {
+                        Button {
+                            Task { await preview.switchCamera() }
+                        } label: {
+                            Label(L10n.text("Switch camera"), systemImage: "arrow.triangle.2.circlepath.camera")
+                                .font(.system(size: 15, weight: .semibold))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(VerbaColor.callControl, in: RoundedRectangle(cornerRadius: 10))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("verba.cameraCheck.switchCamera")
+                    }
                     Text(L10n.text("BACKGROUND"))
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(VerbaColor.muted)
@@ -31,7 +44,7 @@ struct VerbaCameraCheckView: View {
         }
         .foregroundStyle(VerbaColor.text)
         .background(VerbaColor.callBackground.ignoresSafeArea())
-        .task { await preview.start(showing: calls.background) }
+        .task { await preview.start(showing: calls.background, isFrontCamera: calls.isFrontCamera) }
         .onChange(of: calls.background.choice) { _, _ in
             preview.show(calls.background)
         }
@@ -72,7 +85,7 @@ struct VerbaCameraCheckView: View {
         ZStack {
             RoundedRectangle(cornerRadius: 12).fill(VerbaColor.callStage)
             if let track = preview.track {
-                SwiftUIVideoView(track, layoutMode: .fill, mirrorMode: .mirror)
+                SwiftUIVideoView(track, layoutMode: .fill, mirrorMode: preview.isFrontCamera ? .mirror : .off)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .accessibilityLabel(L10n.text("Your camera"))
             } else if preview.state == .starting {
@@ -91,10 +104,11 @@ struct VerbaCameraCheckView: View {
                         .font(.system(size: 14))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                    permissionButton
                 }
                 .foregroundStyle(VerbaColor.muted)
                 .padding(.horizontal, 24)
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("verba.cameraCheck.problem")
             }
         }
@@ -103,12 +117,29 @@ struct VerbaCameraCheckView: View {
         .frame(maxWidth: .infinity)
     }
 
+    @ViewBuilder
+    private var permissionButton: some View {
+        if preview.state == .notAsked {
+            VerbaPrimaryButton(title: "Continue", isCompact: true) {
+                Task { await preview.allowAndStart(showing: calls.background) }
+            }
+            .accessibilityIdentifier("verba.cameraCheck.allow")
+        } else if preview.state == .blocked {
+            VerbaPrimaryButton(title: "Open settings", isCompact: true) {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            .accessibilityIdentifier("verba.cameraCheck.settings")
+        }
+    }
+
     private var buttons: some View {
         VStack(spacing: 10) {
             Button {
                 close(withCamera: true)
             } label: {
-                Label(L10n.text(check.isInCall ? "Turn on the camera" : "Join with camera"), systemImage: "video.fill")
+                Label(L10n.text(check.isInCall ? "Turn camera on" : "Join with camera"), systemImage: "video.fill")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 48)
@@ -142,6 +173,9 @@ struct VerbaCameraCheckView: View {
         let preview = preview
         Task {
             await preview.stop()
+            if withCamera == true {
+                calls.isFrontCamera = preview.isFrontCamera
+            }
             calls.finishCameraCheck(withCamera: withCamera)
         }
     }

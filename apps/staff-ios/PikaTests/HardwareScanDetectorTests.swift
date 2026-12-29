@@ -96,12 +96,4 @@ import Testing
         let lastKeyAt = type("PAL 0042", startAt: 2_000, gapMillis: 6)
         #expect(detector.onKey(.enter, atMillis: lastKeyAt + 6).code == "PAL 0042")
     }
-
-    @Test func theSameCodeWithinTwoSecondsIsARepeat() {
-        var filter = RepeatedScanFilter()
-        #expect(filter.accepts("AR24811", atMillis: 1_000))
-        #expect(!filter.accepts("AR24811", atMillis: 2_500))
-        #expect(filter.accepts("AR24812", atMillis: 2_600))
-        #expect(filter.accepts("AR24811", atMillis: 5_000))
-    }
 }

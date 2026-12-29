@@ -113,13 +113,14 @@ struct OvertimeTests {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
         let json = try #require(try JSONSerialization.jsonObject(with: encoder.encode(body)) as? [String: Any])
-        #expect(Set(json.keys) == ["overtime_type_id", "requested_date", "requested_start_at", "requested_end_at", "requested_duration_minutes", "reason"])
+        #expect(Set(json.keys) == ["overtime_type_id", "requested_date", "requested_start_at", "requested_end_at", "requested_duration_minutes", "reason", "lieu_requested_minutes"])
+        #expect(json["lieu_requested_minutes"] as? Int == 0)
     }
 
     @Test("Editing a pending request prefills it and sends a PATCH with its id")
     func editPendingRequest() async throws {
         let calls = OvertimeCalls()
-        let pending = overtime(8, status: "pending", date: "2026-11-06", start: "2026-11-06T09:00:00+08:00", end: "2026-11-06T17:00:00+08:00", minutes: 480)
+        let pending = overtime(8, status: "pending", date: "2026-11-06", start: "2026-11-06T09:00:00+08:00", end: "2026-11-06T17:00:00+08:00", minutes: 480, lieu: 45)
         let overtimeStore = store(service(calls: calls, requests: [pending]))
         await overtimeStore.load()
 
@@ -135,6 +136,7 @@ struct OvertimeTests {
         #expect(update.0 == 8)
         #expect(update.1.requestedDurationMinutes == 510)
         #expect(update.1.reason == nil)
+        #expect(update.1.lieuRequestedMinutes == 45)
     }
 
     @Test("Only pending requests can be edited and refusals show the server message")

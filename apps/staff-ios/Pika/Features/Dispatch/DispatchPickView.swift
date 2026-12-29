@@ -7,6 +7,7 @@ struct DispatchPickView: View {
     @State private var store: PickingSessionStore
     @State private var isScanning = false
     @State private var cameraFeedback: (text: String, tone: Tone)?
+    @State private var manualLine: MobilePickListLine?
 
     init(sessionID: Int) {
         self.sessionID = sessionID
@@ -30,7 +31,16 @@ struct DispatchPickView: View {
         }
         .task { await store.load() }
         .reloadOnReturnToApp { await store.load() }
-        .hardwareScanner(isEnabled: !isScanning && store.session?.canRun(PickingSessionActionKey.scanPick) == true) { store.scanToPick($0) }
+        .hardwareScanner(isEnabled: !isScanning && manualLine == nil && store.canScanToPick) { store.scanToPick($0) }
+        .aikuSheet(item: $manualLine) { line in
+            DispatchManualPickSheet(line: line, onReadOnly: { noteID in
+                manualLine = nil
+                router.open(GoodsOutRoute.deliveryNoteID(id: noteID))
+            }, close: {
+                manualLine = nil
+                Task { await store.load() }
+            })
+        }
         .onChange(of: store.event) { _, event in
             guard let event else { return }
             store.event = nil
@@ -45,7 +55,7 @@ struct DispatchPickView: View {
     }
 
     private func screen(_ item: MobilePickingSession) -> some View {
-        let canScan = item.canRun(PickingSessionActionKey.scanPick)
+        let canScan = store.canScanToPick
         let target = canScan ? store.scanTarget : nil
         return AppScreen(
             title: "Pick by location",
@@ -80,7 +90,7 @@ struct DispatchPickView: View {
                     ListRow(
                         L10n.format("Delivery note %@", line.deliveryNoteReference ?? "#\(line.deliveryNoteId)"),
                         subtitle: line.subtitle,
-                        action: { router.open(GoodsOutRoute.deliveryNoteID(id: line.deliveryNoteId)) }
+                        action: { manualLine = line }
                     ) {
                         IconTile(.trolley, tone: line.tone)
                     } trailing: {
@@ -134,6 +144,7 @@ struct DispatchPickView: View {
     private func panel(_ target: PickingSessionScanTarget) -> some View {
         DispatchScanPanel(
             title: L10n.format("%@ · Picked %@", target.code, PickingSessionFormat.quantity(target.done)),
+            imageURL: store.session?.pickContaining(deliveryNoteItemID: target.lineID)?.orgStock?.imageUrl,
             subtitle: [target.name, target.place].filter { !$0.isEmpty }.joined(separator: PickingSessionFormat.separator),
             detail: L10n.format("%@ left on this item", target.remainingText),
             allTitle: L10n.format("Pick all %@", target.remainingText),

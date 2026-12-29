@@ -1,24 +1,21 @@
 import SwiftUI
 
 enum GoodsOutQuickAction: String, CaseIterable, Identifiable, Sendable {
-    case packingList
-    case task
+    case documents
     case askCRM
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .packingList: "Packing list"
-        case .task: "Task"
+        case .documents: "Documents"
         case .askCRM: "Ask CRM"
         }
     }
 
     var icon: AppIcon {
         switch self {
-        case .packingList: .printer
-        case .task: .check
+        case .documents: .document
         case .askCRM: .chat
         }
     }

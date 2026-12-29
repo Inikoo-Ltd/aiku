@@ -271,6 +271,8 @@ struct ClockingTests {
         #expect(event.clockingID == 99)
         #expect(event.place == "Goods-in door")
         #expect(store.workingHoursLabel == "08:00 - 17:00")
+        #expect(event.workingHours == "08:00 – 17:00")
+        #expect(!event.isVisiting)
         let request = try #require(await calls.qrRequests.first)
         #expect(request.qrCode == "https://aiku.io/app/clocking-scan/abc123")
         #expect(request.latitude == 51.5072)
@@ -411,11 +413,11 @@ struct ClockingTests {
 
         let saved = await store.saveNote("  Left via goods-in ", for: ClockingEvent(time: 0, kind: .clockOut, clockingID: 11))
 
-        #expect(saved)
+        #expect(saved == .saved)
         let note = try #require(await calls.notes.first)
         #expect(note.0 == 11)
         #expect(note.1 == "Left via goods-in")
-        #expect(await store.saveNote("note", for: ClockingEvent(time: 0, kind: .clockOut)) == false)
+        #expect(await store.saveNote("note", for: ClockingEvent(time: 0, kind: .clockOut)) == .failed)
     }
 
     @Test("The clocking barcode is the employee's code as Code 128, with its quiet zones")

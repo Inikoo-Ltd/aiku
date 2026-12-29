@@ -129,6 +129,8 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var slackAttached: Bool?
     var lastMessageAt: String?
     var lastMessage: String?
+    var lastMessageIsVoice: Bool?
+    var lastMessageUserId: Int?
     var unreadCount: Int?
     var badgeCount: Int?
     var hasMention: Bool?
@@ -288,6 +290,7 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var assistant: VerbaAPIAssistant?
     var translations: VerbaJSON?
     var createdAt: String?
+    var isImportant: Bool?
 
     func translation(into languageID: Int?) -> String? {
         guard let languageID, case .object(let byLanguage) = translations, let text = byLanguage[String(languageID)]?.string else { return nil }
@@ -408,6 +411,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var nicknames: [String: String]?
     var languageId: Int?
     var chatTheme: String?
+    var chatThemes: [String]?
     var chatPush: [String: Bool]?
     var polishButton: String?
     var chatAutoTranslate: Bool?
@@ -421,6 +425,7 @@ struct VerbaAPIJoin: Decodable, Hashable, Sendable {
     var ops: VerbaJSON?
     var deadlinePassed: Bool?
     var webUrl: String?
+    var opsDeadline: String?
 }
 
 struct VerbaAPINicknames: Decodable, Sendable {
@@ -556,6 +561,9 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
     var isMuted: Bool?
     var isNotes: Bool?
     var workspace: String?
+    var countsMentions: Bool?
+    var lastMessageAt: String?
+    var lastMessage: String?
 }
 
 struct VerbaAPISlackDesks: Decodable, Sendable {
@@ -860,6 +868,7 @@ struct VerbaAPIActivityPage: Decodable, Sendable {
 struct VerbaAPICallPerson: Decodable, Hashable, Sendable {
     var id: Int?
     var name: String?
+    var isGuest: Bool?
 }
 
 struct VerbaAPICallRow: Decodable, Hashable, Sendable {
@@ -911,6 +920,7 @@ struct VerbaAPICallSummary: Decodable, Sendable {
         var deleteAudioAt: String?
         var audioUrl: String?
         var missingSpeakers: [String]?
+        var people: [VerbaAPICallPerson]?
     }
 
     var call: Call?
@@ -936,6 +946,7 @@ struct VerbaAPIProfileCard: Decodable, Sendable {
     var workplace: Workplace?
     var isOutsideHours: Bool?
     var leaveUntil: String?
+    var lastActiveAt: Double?
 }
 
 struct VerbaAPIProfileCardEnvelope: Decodable, Sendable {
@@ -1236,7 +1247,7 @@ struct VerbaAPI: Sendable {
     }
 
     func createMeeting(title: String) async throws -> VerbaAPIMeeting {
-        try await client.send(Endpoint(path: path("meetings"), method: .post, body: json(["title": title])), as: VerbaAPIMeeting.self)
+        try await client.send(Endpoint(path: path("meetings"), method: .post, body: json(title.isEmpty ? [:] : ["title": title])), as: VerbaAPIMeeting.self)
     }
 
     func joinMeeting(code: String) async throws -> VerbaAPICallJoin {
@@ -1307,7 +1318,7 @@ struct VerbaAPI: Sendable {
     }
 
     func registerPushToken(_ token: String, appVersion: String) async throws {
-        _ = try await client.send(Endpoint(path: "mobile/push-token", method: .put, body: json(["token": token, "platform": "ios", "app_version": appVersion])))
+        _ = try await client.send(Endpoint(path: "mobile/push-token", method: .put, body: json(["token": token, "platform": "ios", "app": "verba", "app_version": appVersion])))
     }
 
     func attachSlack(ulid: String, name: String) async throws {

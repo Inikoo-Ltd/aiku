@@ -63,7 +63,7 @@ struct FilterChip: View {
             HStack(spacing: 6) {
                 Text(L10n.text(title))
                 if let count {
-                    Text("\(count)").foregroundStyle(isSelected ? AikuColor.ink : AikuColor.text4)
+                    Text(verbatim: count.formatted(.number.locale(Locale(identifier: "en_GB")))).foregroundStyle(isSelected ? AikuColor.ink : AikuColor.text4)
                 }
             }
             .font(.aiku(13, .semibold))

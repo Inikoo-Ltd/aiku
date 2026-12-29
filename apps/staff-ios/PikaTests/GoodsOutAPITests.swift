@@ -325,7 +325,7 @@ struct GoodsOutAPITests {
         await store.loadList()
         await store.loadCounts()
         #expect(store.listResults.map(\.reference) == ["AR24811", "AR24812"])
-        #expect(store.listResults[1].state == .todo)
+        #expect(store.listResults[1].state == .queued)
         #expect(store.listResults[0].channel == .partners)
         #expect(store.listResults[0].remote?.isPriority == true)
         #expect(store.listResults[0].remote?.waitingCount == 2)
@@ -346,8 +346,11 @@ struct GoodsOutAPITests {
 
         let rows = store.backlogRows
         #expect(rows.map(\.channel) == [.wholesale])
-        #expect(rows.first?.count(.todo) == 8)
+        #expect(rows.first?.count(.todo) == 7)
+        #expect(rows.first?.count(.queued) == 1)
         #expect(rows.first?.count(.waiting) == 36)
+        #expect(rows.first?.total == 68)
+        #expect(store.listCount(.queued) == 1)
     }
 
     @MainActor

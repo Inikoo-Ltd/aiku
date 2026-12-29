@@ -17,12 +17,14 @@ final class PickingSessionStore {
     private(set) var trolleyChoices: [MobileSessionTrolley] = []
     private(set) var isLoadingTrolleys = false
     private(set) var trolleysError: LoadProblem?
+    private(set) var dropshippingByNote: [Int: Bool] = [:]
     var event: PickingSessionEvent?
 
     @ObservationIgnored private let service: PickingSessionService
     @ObservationIgnored private var pendingScans: [PendingScan] = []
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var nextLogID = 0
+    @ObservationIgnored private var checkingNotes: Set<Int> = []
 
     init(sessionID: Int, service: PickingSessionService) {
         self.sessionID = sessionID
@@ -34,6 +36,29 @@ final class PickingSessionStore {
     var currentPick: MobilePickListEntry? { session?.pick(currentPickKey) }
 
     var nextPick: MobilePickListEntry? { session?.nextOpenPick(after: currentPickKey) }
+
+    var isPickedByHandOnly: Bool {
+        PickingSessionHandPicking.isPickedByHandOnly(currentPick, dropshippingByNote: dropshippingByNote)
+    }
+
+    var canScanToPick: Bool {
+        (session?.canRun(PickingSessionActionKey.scanPick) ?? false) && !isPickedByHandOnly
+    }
+
+    func checkCurrentNotesForDropshipping() {
+        guard let isDropshipping = service.isDropshipping else { return }
+        let ids = Set((currentPick?.lines ?? []).map(\.deliveryNoteId))
+        for id in ids where dropshippingByNote[id] == nil && !checkingNotes.contains(id) {
+            checkingNotes.insert(id)
+            Task {
+                let result = try? await isDropshipping(id)
+                checkingNotes.remove(id)
+                if let result {
+                    dropshippingByNote[id] = result
+                }
+            }
+        }
+    }
 
     func adopt(_ session: MobilePickingSession) {
         apply(session)
@@ -83,6 +108,7 @@ final class PickingSessionStore {
         guard let next = session?.nextOpenPick(after: currentPickKey) else { return }
         currentPickKey = next.key
         scanTarget = nil
+        checkCurrentNotesForDropshipping()
     }
 
     func closeScanPanel() {
@@ -172,6 +198,7 @@ final class PickingSessionStore {
         session = updated
         loadError = nil
         currentPickKey = nextKey
+        checkCurrentNotesForDropshipping()
         if !keepsTarget {
             if let item, toPick > 0 {
                 scanTarget = PickingSessionScanTarget(
@@ -262,6 +289,7 @@ final class PickingSessionStore {
     private func apply(_ updated: MobilePickingSession) {
         session = updated
         currentPickKey = updated.openPickKey(current: currentPickKey)
+        checkCurrentNotesForDropshipping()
     }
 
     private func log(_ barcode: String, _ result: PickingSessionScanResult, _ message: String?) {

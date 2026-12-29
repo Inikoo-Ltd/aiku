@@ -82,13 +82,31 @@ struct IconTile: View {
 struct ProductThumb: View {
     var size: CGFloat = 44
     var label: String?
+    var url: String?
 
-    init(size: CGFloat = 44, label: String? = nil) {
+    init(size: CGFloat = 44, label: String? = nil, url: String? = nil) {
         self.size = size
         self.label = label
+        self.url = url
     }
 
     var body: some View {
+        if let imageURL = url.flatMap(URL.init(string:)) {
+            AsyncImage(url: imageURL) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                placeholder
+            }
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AikuColor.border))
+            .accessibilityLabel(label ?? "Product photo")
+        } else {
+            placeholder
+        }
+    }
+
+    private var placeholder: some View {
         AppIcon.photo.image
             .font(.system(size: size * 0.42))
             .foregroundStyle(AikuColor.faint)

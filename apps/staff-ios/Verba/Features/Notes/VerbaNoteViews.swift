@@ -232,6 +232,20 @@ struct VerbaNoteView: View {
                             focused = block.id + 1
                         }
                     }
+                    if focused.map(block.contains) == true {
+                        Button {
+                            focused = nil
+                            replace(block, with: [])
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(VerbaColor.muted)
+                                .frame(width: 32, height: 32)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(L10n.text("Remove line")))
+                    }
                 }
             } else {
                 text(block, note: note, onReturn: nil)

@@ -42,7 +42,7 @@ struct LocationsTests {
 
         #expect(abs(location.usedWeightKg - 32) < 0.001)
         #expect(abs(location.usedVolumeM3 - 0.4) < 0.001)
-        #expect(location.listSubtitle == "Area A · 4 slots, 0 empty · 32 / 120 kg · 0.4 / 1.2 m³")
+        #expect(location.listSubtitle == "Area A · 4 slots, 0 empty · Max 120 kg · 1.2 m³")
         #expect(location.capacitySummary == "Max 120 kg · 1.2 m³ · 4 slots, 0 empty")
         #expect(abs((location.weightUtilisation ?? 0) - 32.0 / 120.0) < 0.001)
     }

@@ -116,14 +116,27 @@ struct VerbaMainView: View {
             }
         }
         .task(id: appLinks.pending) {
-            guard case .conversation(let ulid)? = appLinks.pending else { return }
-            await openLinkedConversation(ulid)
+            switch appLinks.pending {
+            case .conversation(let ulid)?:
+                await openLinkedConversation(ulid)
+            case .meeting(let code)?:
+                _ = appLinks.take()
+                calls.joinMeeting(code: code)
+            default:
+                break
+            }
         }
+        .environment(\.openURL, OpenURLAction { url in
+            guard case .meeting(let code)? = Self.meetingLink(in: url) else { return .systemAction }
+            calls.joinMeeting(code: code)
+            return .handled
+        })
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list, matching: { store.needsListReload(for: $0) }) {
             await store.refreshAfterChange()
         }
         .verbaReconnect {
             await store.refreshAfterChange()
+            await calls.refreshLive()
         }
         .task(id: store.identity?.myUserID) {
             guard let userID = store.identity?.myUserID, userID > 0 else { return }
@@ -154,6 +167,7 @@ struct VerbaMainView: View {
             try? await Task.sleep(for: .seconds(1))
             showsWhatsNew = true
         }
+        .verbaCallPermissionAlert(isActive: !calls.isShowingCallScreen)
         .fullScreenCover(isPresented: callScreenShown) {
             VerbaCallScreen()
                 .environment(toasts)
@@ -201,9 +215,20 @@ struct VerbaMainView: View {
             toasts.show(store.loadProblem ?? L10n.text("It no longer exists"), tone: .danger)
             return
         }
+        if let messageID = message.messageID, message.conversationULID != nil {
+            store.jumpTargets[chatID] = messageID
+        }
         if tabs.visibleChatID != chatID {
             router.open(VerbaRoute.chat(id: chatID))
         }
+    }
+
+    static func meetingLink(in url: URL) -> AppLink? {
+        AppLinks.meetingLink(from: url, apiBaseURL: AppConfiguration.current.apiBaseURL)
+            ?? AppLinks.link(from: url, openedIn: .verba, isDebug: AikuStaffApp.isDebugBuild).flatMap { link in
+                if case .meeting = link { return link }
+                return nil
+            }
     }
 
     private func openLinkedConversation(_ ulid: String) async {

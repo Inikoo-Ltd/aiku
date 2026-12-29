@@ -352,7 +352,7 @@ struct VerbaComposer: View {
             markButton("strikethrough", label: "Strikethrough", marker: "~")
             Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16).padding(.horizontal, 5)
             lineButton("list.number", label: "Numbered list", prefix: "1. ")
-            lineButton("list.bullet", label: "Bullet list", prefix: "• ")
+            lineButton("list.bullet", label: "Bullet list", prefix: "- ")
             Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16).padding(.horizontal, 5)
             lineButton("text.quote", label: "Quote", prefix: "> ")
             markButton("chevron.left.forwardslash.chevron.right", label: "Code", marker: "`")
@@ -410,7 +410,7 @@ struct VerbaComposer: View {
             composerIcon("plus", label: "Add photos or files") { onAttach?() }
             composerIcon("textformat", label: "Formatting") { showsFormatting.toggle() }
             composerIcon("face.smiling", label: "Emoji") { onEmoji?() }
-            composerIcon("at", label: "Mention someone") { draft += "@" }
+            composerIcon("at", label: "Mention someone") { draft = VerbaComposerFormat.mentionStart(in: draft) }
             Button {
                 onGif?()
             } label: {
@@ -421,42 +421,60 @@ struct VerbaComposer: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Send a GIF")
-            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 18)
-            if onSendVoice != nil {
-                composerIcon("mic", label: "Record a voice note") { startRecording() }
-                    .disabled(isStartingRecording)
-            }
             Spacer(minLength: 4)
             if onPolish != nil {
                 polishButton(showsLabel: showsPolishLabel)
             }
-            sendButton
+            if onSendVoice != nil, !canSend {
+                composerIcon("mic", label: "Record a voice note") { startRecording() }
+                    .disabled(isStartingRecording)
+            } else {
+                sendButton
+            }
         }
     }
 
     private var sendButton: some View {
-        Image(systemName: "paperplane.fill")
-            .font(.system(size: 14))
-            .foregroundStyle(canSend ? .white : VerbaColor.faint)
-            .frame(width: 38, height: 32)
-            .background(canSend ? VerbaColor.primary : .clear, in: RoundedRectangle(cornerRadius: 6))
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if canSend {
-                    onSend()
+        HStack(spacing: 0) {
+            Image(systemName: "paperplane.fill")
+                .font(.system(size: 14))
+                .foregroundStyle(canSend ? .white : VerbaColor.faint)
+                .frame(width: 38, height: 32)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    if canSend {
+                        onSend()
+                    }
                 }
+                .onLongPressGesture(minimumDuration: 0.4) {
+                    onSendLater?()
+                }
+                .accessibilityElement()
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(L10n.text("Send"))
+                .accessibilityHint(onSendLater == nil ? "" : L10n.text("Touch and hold to send later"))
+                .accessibilityAction(named: L10n.text("Send later")) {
+                    onSendLater?()
+                }
+                .accessibilityIdentifier("verba.send")
+            if let onSendLater, files.isEmpty {
+                Rectangle()
+                    .fill((canSend ? Color.white : VerbaColor.faint).opacity(0.35))
+                    .frame(width: 1, height: 16)
+                Button(action: onSendLater) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(canSend ? .white : VerbaColor.faint)
+                        .frame(width: 26, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canSend)
+                .accessibilityLabel(L10n.text("Send later"))
+                .accessibilityIdentifier("verba.sendLater")
             }
-            .onLongPressGesture(minimumDuration: 0.4) {
-                onSendLater?()
-            }
-            .accessibilityElement()
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel(L10n.text("Send"))
-            .accessibilityHint(onSendLater == nil ? "" : L10n.text("Touch and hold to send later"))
-            .accessibilityAction(named: L10n.text("Send later")) {
-                onSendLater?()
-            }
-            .accessibilityIdentifier("verba.send")
+        }
+        .background(canSend ? VerbaColor.primary : .clear, in: RoundedRectangle(cornerRadius: 6))
     }
 
     private func polishButton(showsLabel: Bool) -> some View {
@@ -591,6 +609,7 @@ struct VerbaMessageActions: View {
     var onReceipts: (() -> Void)?
     var onMarkUnread: (() -> Void)?
     var onCopyImage: (() -> Void)?
+    var isInThread = false
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
 
@@ -615,7 +634,7 @@ struct VerbaMessageActions: View {
 
     private var actions: some View {
         VerbaSheet {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ForEach(VerbaSample.quickReactions, id: \.self) { emoji in
                     Button {
                         onReact(emoji)
@@ -667,14 +686,18 @@ struct VerbaMessageActions: View {
 
     @ViewBuilder
     private var deskRows: some View {
-        VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
+        if !isInThread {
+            VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
+        }
         copyRows
         forwardRow
         if !message.isSlack, hasTranslation {
             VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
         }
         markUnreadRow
-        VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin from channel" : "Pin to channel", action: onTogglePin ?? onDismiss)
+        if let onTogglePin {
+            VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin from channel" : "Pin to channel", action: onTogglePin)
+        }
         recordRows
         reminderRows
         if let onEditedVersions {
@@ -788,8 +811,13 @@ enum VerbaComposerFormat {
         if line.hasPrefix(prefix) {
             return start + String(line.dropFirst(prefix.count))
         }
-        let known = ["1. ", "• ", "> "].first { line.hasPrefix($0) }
+        let known = ["1. ", "- ", "• ", "> "].first { line.hasPrefix($0) }
         return start + prefix + String(line.dropFirst(known?.count ?? 0))
+    }
+
+    static func mentionStart(in text: String) -> String {
+        guard let last = text.last, !last.isWhitespace else { return text + "@" }
+        return text + " @"
     }
 
     static func togglingBlock(in text: String) -> String {

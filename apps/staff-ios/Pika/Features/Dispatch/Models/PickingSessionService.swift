@@ -10,6 +10,7 @@ struct PickingSessionService: Sendable {
     var trolleys: @Sendable (_ warehouseID: Int, _ availableOnly: Bool) async throws -> [MobileSessionTrolley]
     var pickedBays: @Sendable (_ warehouseID: Int) async throws -> [MobileSessionPickedBay]
     var candidates: @Sendable (_ warehouseID: Int) async throws -> [MobileSessionCandidateNote]
+    var isDropshipping: (@Sendable (_ deliveryNoteID: Int) async throws -> Bool)? = nil
 
     static func live(_ client: APIClient) -> PickingSessionService {
         PickingSessionService(
@@ -21,7 +22,8 @@ struct PickingSessionService: Sendable {
             scanPack: { try await client.scanPackInPickingSession(id: $0, $1) },
             trolleys: { try await client.warehouseTrolleys(warehouseID: $0, availableOnly: $1) },
             pickedBays: { try await client.warehousePickedBays(warehouseID: $0) },
-            candidates: { try await client.pickingSessionCandidates(warehouseID: $0) }
+            candidates: { try await client.pickingSessionCandidates(warehouseID: $0) },
+            isDropshipping: { try await client.goodsOutDeliveryNote(id: $0).shop?.type == "dropshipping" }
         )
     }
 }

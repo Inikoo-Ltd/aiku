@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct VerbaEmojiPickerSheet: View {
     var offersCustom = false
+    var groups: [VerbaEmojiGroup] = VerbaPickerItems.emojiGroups
     let onPick: (String) -> Void
     @State private var typed = ""
 
@@ -41,7 +42,7 @@ struct VerbaEmojiPickerSheet: View {
                     }
                 }
             }
-            ForEach(VerbaPickerItems.emojiGroups, id: \.title) { group in
+            ForEach(groups, id: \.title) { group in
                 Text(L10n.text(group.title).uppercased())
                     .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(VerbaColor.muted)

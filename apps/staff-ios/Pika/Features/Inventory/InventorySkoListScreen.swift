@@ -99,21 +99,21 @@ struct InventorySkoListScreen: View {
             selection: scope,
             title: \.title,
             count: { option in
-                guard option != .all else { return nil }
-                return feed.counts.map { option.count(in: $0) }.flatMap(nonZero)
+                feed.counts.map { option.count(in: $0) }
             },
             onSelect: { scope = $0 }
         )
-        if !isAbnormalities {
-            SearchWithFilter(filterCount: feed.filter.activeCount, onFilter: { isFiltering = true }) {
-                InventorySearchField(
-                    text: $search,
-                    placeholder: "Code, name or supplier product code",
-                    isFocused: $isSearchFocused,
-                    onScan: { isScanning = true },
-                    onSubmit: { lookUpTypedCode() }
-                )
-            }
+        ActiveFiltersLine(parts: feed.filter.activeParts) {
+            feed.filter = InventoryLiveSkoFilter()
+        }
+        SearchWithFilter(filterCount: feed.filter.activeCount, onFilter: { isFiltering = true }) {
+            InventorySearchField(
+                text: $search,
+                placeholder: "Code, name or supplier product code",
+                isFocused: $isSearchFocused,
+                onScan: { isScanning = true },
+                onSubmit: { lookUpTypedCode() }
+            )
         }
         if let code = feed.lookingUpCode {
             InlineAlert(tone: .info, title: L10n.format("Looking up %@…", code))
@@ -170,7 +170,7 @@ struct InventorySkoListScreen: View {
 
     @ViewBuilder
     private func emptyState(filterCount: Int, reset: @escaping () -> Void) -> some View {
-        if !search.isEmpty, !isAbnormalities {
+        if !search.isEmpty {
             EmptyState(icon: .search, title: L10n.format("No SKOs match “%@”", search), message: "Try a code, name or supplier product code.")
         } else if filterCount > 0 {
             EmptyState(icon: .filter, title: "No SKOs match the filters", actionTitle: "Reset filters", action: reset)
@@ -213,9 +213,5 @@ struct InventorySkoListScreen: View {
                 lookupMessage = L10n.format("No SKO for %@", code)
             }
         }
-    }
-
-    private func nonZero(_ value: Int) -> Int? {
-        value > 0 ? value : nil
     }
 }

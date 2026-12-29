@@ -111,15 +111,23 @@ struct ClockingStatusCard: View {
     }
 
     private func trackerRow(_ tracker: ClockingTracker) -> some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 8) {
-                timeColumn("Clock in", ClockingFormat.time(tracker.inAt))
-                timeColumn("Clock out", tracker.outAt.map(ClockingFormat.time) ?? "—")
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                HStack(spacing: 8) {
+                    timeColumn("Clock in", ClockingFormat.time(tracker.inAt))
+                    timeColumn("Clock out", tracker.outAt.map(ClockingFormat.time) ?? "—")
+                }
+                Text(tracker.isOpen ? L10n.text("Ongoing") : L10n.format("Duration %@", ClockingFormat.duration(tracker.duration(now: nil))))
+                    .font(.aiku(12, .semibold))
+                    .foregroundStyle(tracker.isOpen ? AikuColor.ink : AikuColor.success)
+                    .multilineTextAlignment(.trailing)
             }
-            Text(tracker.isOpen ? L10n.text("Ongoing") : L10n.format("Duration %@", ClockingFormat.duration(tracker.duration(now: nil))))
-                .font(.aiku(12, .semibold))
-                .foregroundStyle(tracker.isOpen ? AikuColor.ink : AikuColor.success)
-                .multilineTextAlignment(.trailing)
+            ForEach(Array(tracker.notes.enumerated()), id: \.offset) { _, note in
+                Text(L10n.format("Note: %@", note))
+                    .font(.aiku(12))
+                    .foregroundStyle(AikuColor.text2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

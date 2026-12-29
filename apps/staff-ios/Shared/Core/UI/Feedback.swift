@@ -356,7 +356,7 @@ struct ToastView: View {
                 Button(action: onAction) {
                     Text(L10n.text(actionTitle))
                         .font(.aiku(14, .semibold))
-                        .foregroundStyle(Color(hex: 0xFDE047))
+                        .foregroundStyle(AikuColor.toastAction)
                         .frame(minHeight: 32)
                 }
                 .buttonStyle(.plain)

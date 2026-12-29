@@ -57,6 +57,7 @@ private struct GoodsInDeliveryContent: View {
     @State private var sheet: GoodsInDeliverySheet?
     @State private var sheetProblem: String?
     @State private var isConfirmingCheckAll = false
+    @State private var isConfirmingReceive = false
     @State private var confirmingUnreceive: MobileGoodsInAction?
     @State private var confirmingCancel: MobileGoodsInAction?
 
@@ -81,8 +82,28 @@ private struct GoodsInDeliveryContent: View {
             .onChange(of: feed.scanOutcome) { _, outcome in
                 handle(outcome)
             }
+            .onChange(of: [feed.shouldOfferClose, sheet == nil], initial: true) { _, _ in
+                guard feed.shouldOfferClose, sheet == nil else { return }
+                feed.closeOffered()
+                open(.close)
+            }
+            .onChange(of: delivery.closeAction == nil) { _, isGone in
+                guard isGone, sheet == .close else { return }
+                if let sheetProblem {
+                    toasts.show(sheetProblem, tone: .info)
+                }
+                closeSheet()
+            }
             .aikuSheet(item: $sheet) { current in
                 sheetContent(current)
+            }
+            .aikuConfirm(
+                L10n.format("Mark %@ as received?", delivery.reference),
+                isPresented: $isConfirmingReceive,
+                message: "Do this when the goods are in the warehouse. Checking can start after it.",
+                confirmTitle: receiveTitle
+            ) {
+                Task { await feed.receive() }
             }
             .aikuConfirm(
                 "Check all items?",
@@ -112,6 +133,11 @@ private struct GoodsInDeliveryContent: View {
             }
     }
 
+    private var receiveTitle: String {
+        let label = delivery.availableActions.action(GoodsInActionKey.receive)?.label ?? ""
+        return label.isEmpty ? "Mark as received" : label
+    }
+
     private let cancelExplanation = "The delivery and all its items are cancelled. Only possible while nothing is placed. Aiku records that you cancelled it."
 
     private func cancelTitle(_ action: MobileGoodsInAction) -> String {
@@ -135,6 +161,12 @@ private struct GoodsInDeliveryContent: View {
                 content
             } footer: {
                 footerView(footer)
+                if delivery.offersSoftNextDelivery(in: view) {
+                    AikuButton("Next stock delivery", icon: .next, kind: .secondary) {
+                        router.switchSection(to: GoodsInRoute.stockDeliveries, isSameScreen: \.isStockDeliveryList)
+                    }
+                    .accessibilityIdentifier("goodsIn.nextStockDelivery.soft")
+                }
             }
         } else {
             AppScreen(title: delivery.reference, kicker: kicker, actions: headerActions) {
@@ -246,7 +278,7 @@ private struct GoodsInDeliveryContent: View {
                 look: GoodsInActionKey.look(for: action.key),
                 isLoading: feed.working == .receive
             ) {
-                Task { await feed.receive() }
+                isConfirmingReceive = true
             }
             .accessibilityIdentifier("goodsIn.markAsReceived")
         case .checkAll(let action):
@@ -312,24 +344,6 @@ private struct GoodsInDeliveryContent: View {
             }
         case .more:
             SheetScaffold(title: L10n.format("%@ · more", delivery.reference)) {
-                if let addItem {
-                    Card {
-                        GoodsInActionLinkRow(
-                            icon: .plus,
-                            title: addItem.label.isEmpty ? "Add extra item" : addItem.label,
-                            subtitle: addItem.disabledReason ?? "A product that came but is on none of the purchase orders of this delivery",
-                            tone: .primary,
-                            identifier: "goodsIn.addExtra",
-                            action: addItem.isDisabled ? nil : {
-                                sheet = nil
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(350))
-                                    open(.addExtra(scanned: nil))
-                                }
-                            }
-                        )
-                    }
-                }
                 if let unreceive {
                     Card {
                         GoodsInActionLinkRow(
@@ -343,6 +357,24 @@ private struct GoodsInDeliveryContent: View {
                                 Task { @MainActor in
                                     try? await Task.sleep(for: .milliseconds(350))
                                     confirmingUnreceive = unreceive
+                                }
+                            }
+                        )
+                    }
+                }
+                if let addItem {
+                    Card {
+                        GoodsInActionLinkRow(
+                            icon: .plus,
+                            title: addItem.label.isEmpty ? "Add extra item" : addItem.label,
+                            subtitle: addItem.disabledReason ?? "A product that came but is on none of the purchase orders of this delivery",
+                            tone: .primary,
+                            identifier: "goodsIn.addExtra",
+                            action: addItem.isDisabled ? nil : {
+                                sheet = nil
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(350))
+                                    open(.addExtra(scanned: nil))
                                 }
                             }
                         )
@@ -664,13 +696,14 @@ private struct GoodsInDoneItems: View {
         }
         GoodsInCardList(items: items) { item in
             let placements = item.placements.map { L10n.format("%@ in %@", GoodsInText.quantity($0.quantity, label: $0.quantityLabel), $0.location?.code ?? "") }.joined(separator: GoodsInText.separator)
+            let look = item.doneLook
             GoodsInItemRow(
                 code: item.code,
                 subtitle: placements.isEmpty ? item.name : placements,
-                chip: item.isRestNotReceived ? Chip("Rest not received", .warn) : item.stateLabel.isEmpty ? nil : Chip(item.stateLabel, item.state == GoodsInDeliveryStateKey.cancelled ? .danger : .success),
+                chip: look.chip,
                 done: GoodsInText.quantity(item.skoPlaced, label: item.skoPlacedLabel),
-                required: GoodsInText.quantity(item.skoChecked ?? item.skoExpected, label: item.skoCheckedLabel ?? item.skoExpectedLabel),
-                quantityTone: .success,
+                required: look.required,
+                quantityTone: look.quantityTone,
                 imageURL: item.sko?.imageUrl
             )
         }

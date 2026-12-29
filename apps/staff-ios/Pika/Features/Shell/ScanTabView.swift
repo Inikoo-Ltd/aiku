@@ -3,185 +3,293 @@ import SwiftUI
 struct ScanTabView: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
-    @Environment(ToastCenter.self) private var toasts
-    @AppStorage(ScanSettingsKey.inputMode) private var inputMode = ScanInputMode.automatic
+    @Environment(\.signOut) private var signOut
     @State private var lookup = ShellScanLookup.live(.shared)
     @State private var warehouseStore = WarehouseStore.shared
-    @State private var isCameraOpen = false
-    @State private var opensCameraChosen = false
-    @State private var hasStartedCameraByItself = false
-    @State private var externalScanner = ExternalScannerMonitor.shared
     @State private var isChoosingWarehouse = false
+    @State private var isVisible = false
+    @State private var scannerAttempt = 0
+    @State private var repeats = RepeatedScanFilter()
     @State private var lastCode: String?
-    @State private var typedCode = ""
-    @FocusState private var isTypingCode: Bool
+    var scanCamera = ScanCameraState()
+    private let theme = ThemeStore.shared
 
     var body: some View {
-        AppScreen(title: lookup.outcome == nil ? "Scan" : "Result", kicker: L10n.format("Scan · %@", session.warehouseLabel), back: .none, spacing: 16) {
-            if session.canScan {
-                content
-            } else {
+        if session.canScan {
+            viewfinderScreen(camera: Palette(theme: theme.theme, dark: true))
+        } else {
+            AppScreen(title: "Scan", kicker: L10n.format("Scan · %@", session.warehouseLabel), back: .none, spacing: 16) {
                 EmptyState(icon: .scan, title: "Scanning is not available", message: "Scanning is for accounts with warehouse or fulfilment access.")
             }
         }
-        .fullScreenCover(isPresented: $isCameraOpen) {
-            camera
-                .hardwareScanner(onCode: scannedWithCamera)
+    }
+
+    private func viewfinderScreen(camera: Palette) -> some View {
+        ScreenScaffold(scrolls: false, spacing: 0) {
+            topBar(camera)
+        } content: {
+            VStack(spacing: 0) {
+                viewfinderArea(camera)
+                bottomPanel(camera)
+            }
+        } footer: {
+            EmptyView()
         }
-        .hardwareScanner(isEnabled: session.canScan && !isCameraOpen) { code in
+        .hardwareScanner(isEnabled: isVisible) { code in
             look(up: code)
         }
         .shellWarehouseSheet(isPresented: $isChoosingWarehouse)
-        .onAppear(perform: startCameraByItself)
+        .onAppear { isVisible = true }
+        .onDisappear { isVisible = false }
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
+        }
+        .accessibilityIdentifier("shell.scan.root")
     }
 
-    private var scanChoice: ScanCameraChoice {
-        ScanCameraChoice(mode: inputMode, hasExternalScanner: externalScanner.isConnected)
+    private func topBar(_ camera: Palette) -> some View {
+        HStack(spacing: 12) {
+            ShellScanRoundButton(icon: .close, label: "Close scanner", isActive: false, camera: camera) {
+                router.select(.home)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                if !session.warehouseLabel.isEmpty {
+                    Text(session.warehouseLabel)
+                        .font(.aiku(12))
+                        .foregroundStyle(camera.onNav2.color)
+                        .lineLimit(1)
+                }
+                Text("Scan")
+                    .font(.aiku(18, .bold))
+                    .foregroundStyle(camera.text.color)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if scanCamera.offersTorch {
+                ShellScanRoundButton(
+                    icon: scanCamera.isTorchOn ? .torchOn : .torchOff,
+                    label: scanCamera.isTorchOn ? "Turn torch off" : "Turn torch on",
+                    isActive: scanCamera.isTorchOn,
+                    camera: camera
+                ) {
+                    scanCamera.toggleTorch()
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background(camera.bg.color.ignoresSafeArea(edges: .top))
+    }
+
+    private func viewfinderArea(_ camera: Palette) -> some View {
+        ZStack {
+            camera.surface2.color
+            if scanCamera.runsCamera, isVisible {
+                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies, isTorchOn: scanCamera.isTorchOn) { code in
+                    scannedWithCamera(code)
+                }
+                .id(scannerAttempt)
+            }
+            if let reason = scanCamera.scannerReady {
+                ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+            } else {
+                GeometryReader { proxy in
+                    ShellScanBrackets()
+                        .fill(camera.scan.color)
+                        .frame(width: ShellScanBrackets.width, height: ShellScanBrackets.height)
+                        .position(x: proxy.size.width / 2, y: ShellScanBrackets.centreY(in: proxy.size.height))
+                        .accessibilityHidden(true)
+                }
+            }
+            if scanCamera.showsCameraBlocked {
+                CameraBlockedNotice()
+            }
+            VStack {
+                Spacer(minLength: 0)
+                ShellScanStatusPill(status: ShellScanStatus.resolve(lookingUpCode: lookup.lookingUpCode, outcome: lookup.outcome), camera: camera)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 24)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+    }
+
+    private func bottomPanel(_ camera: Palette) -> some View {
+        VStack(spacing: 12) {
+            outcomeCard
+            Text(L10n.text(hint))
+                .font(.aiku(14))
+                .foregroundStyle(camera.text2.color)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            Button(action: openSearch) {
+                HStack(spacing: 8) {
+                    AppIcon.keyboard.image
+                        .accessibilityHidden(true)
+                    Text("Type code")
+                }
+                .font(.aiku(15, .semibold))
+                .foregroundStyle(camera.text.color)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(camera.borderStrong.color))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("shell.scan.typeCode")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity)
+        .background(camera.surface.color)
     }
 
     @ViewBuilder
-    private var content: some View {
-        if warehouseStore.selectedID == nil, lookup.outcome != .needsWarehouse {
+    private var outcomeCard: some View {
+        switch lookup.outcome {
+        case .notFound(let code):
+            ShellScanNotFoundCard(code: code, onTypeCode: openSearch)
+        case .needsWarehouse:
             ShellScanNeedsWarehouse { isChoosingWarehouse = true }
-        }
-        ShellScanOutcomeContent(lookup: lookup) {
-            isTypingCode = true
-        } onRetry: {
-            if let lastCode {
-                look(up: lastCode)
+        case .sessionExpired:
+            InlineAlert(tone: .warn, title: "Your session has ended", message: "Sign in again to keep scanning.") {
+                LinkButton("Sign in again") { signOut() }
             }
-        } onChooseWarehouse: {
-            isChoosingWarehouse = true
-        }
-        listeningCard
-        typeCodeField
-        ShellScanCapabilities()
-    }
-
-    private var listeningCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                (scanChoice.scannerReady == nil ? AppIcon.scan : AppIcon.scannerDevice).image
-                    .font(.system(size: 18, weight: .semibold))
-                    .accessibilityHidden(true)
-                Text(L10n.text(listeningTitle))
-                    .font(.aiku(14, .bold))
-            }
-            Text(L10n.text(scanChoice.scannerReady?.message ?? "SKO, location, delivery note or stock delivery. Opens the right screen."))
-                .font(.aiku(13))
-            AikuButton(scanChoice.scannerReady == nil ? "Scan with camera" : "Use the camera this time", icon: .camera, kind: .primary, size: .regular) {
-                openCamera(chosen: true)
-            }
-            .accessibilityIdentifier("shell.scan.camera")
-        }
-        .foregroundStyle(AikuColor.onScan)
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AikuColor.scan, in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var listeningTitle: String {
-        if scanChoice.scannerReady != nil {
-            return "Ready — scan with your scanner"
-        }
-        return switch inputMode {
-        case .automatic: "Listening · camera or Bluetooth scanner"
-        case .scannerDevice: "Listening · Bluetooth scanner"
-        case .camera: "Camera scanning"
-        }
-    }
-
-    private var typeCodeField: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            FieldLabel("Type code")
-            FieldBox(isFocused: isTypingCode, height: 48) {
-                AppIcon.keyboard.image
-                    .font(.system(size: 16))
-                    .foregroundStyle(AikuColor.text4)
-                    .padding(.leading, 14)
-                    .accessibilityHidden(true)
-                TextField("SKO, location, delivery note or stock delivery", text: $typedCode)
-                    .font(.aiku(15))
-                    .foregroundStyle(AikuColor.text)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .submitLabel(.go)
-                    .focused($isTypingCode)
-                    .onSubmit(submitTypedCode)
-                    .padding(.horizontal, 10)
-                    .accessibilityLabel("Type code")
-                    .accessibilityIdentifier("shell.scan.codeField")
-                Button("Go", action: submitTypedCode)
-                    .font(.aiku(14, .semibold))
-                    .foregroundStyle(AikuColor.link)
-                    .frame(minWidth: 56, minHeight: 44)
-                    .disabled(typedCode.trimmingCharacters(in: .whitespaces).isEmpty)
+        case .found, .failed, nil:
+            if warehouseStore.selectedID == nil {
+                ShellScanNeedsWarehouse { isChoosingWarehouse = true }
             }
         }
     }
 
-    private var camera: some View {
-        ShellScanCameraView(
-            kicker: session.warehouseLabel,
-            lookup: lookup,
-            isCameraChosen: opensCameraChosen,
-            onCode: scannedWithCamera,
-            onClose: { isCameraOpen = false },
-            onUseScanner: {
-                inputMode = .scannerDevice
-                isCameraOpen = false
-                toasts.show("Bluetooth scanner selected", tone: .info)
-            },
-            onTypeCode: {
-                isCameraOpen = false
-                isTypingCode = true
-            }
-        )
+    private var hint: String {
+        if scanCamera.cannotScanBarcodes { return "This device can’t scan barcodes. Type the code instead." }
+        return "Point at a SKO, location or delivery note barcode. A scanner device works too, without tapping anything."
     }
 
-    private func startCameraByItself() {
-        guard !hasStartedCameraByItself else { return }
-        hasStartedCameraByItself = true
-        guard scanChoice.startsByItself, lookup.outcome == nil, session.canScan else { return }
-        openCamera(chosen: false)
-    }
-
-    private func openCamera(chosen: Bool) {
-        lookup.clear()
-        opensCameraChosen = chosen
-        isCameraOpen = true
+    private func openSearch() {
+        router.open(ShellRoute.search)
     }
 
     private func scannedWithCamera(_ rawCode: String) {
         let code = rawCode.trimmingCharacters(in: .whitespacesAndNewlines)
-        if lookup.outcome == .notFound(code: code), lastCode == code {
+        let isSameUnknownCode = lookup.outcome == .notFound(code: code) && lastCode == code
+        guard repeats.accepts(code, at: Date()), !isSameUnknownCode else {
+            restartCameraSoon()
             return
         }
-        look(up: code, closingCamera: true)
+        look(up: code, restartsCamera: true)
     }
 
-    private func submitTypedCode() {
-        let code = typedCode.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !code.isEmpty else { return }
-        isTypingCode = false
-        typedCode = ""
-        look(up: code)
+    private func restartCameraSoon() {
+        Task {
+            try? await Task.sleep(for: .seconds(RepeatedScanFilter.quietPeriod))
+            scannerAttempt += 1
+        }
     }
 
-    private func look(up code: String, closingCamera: Bool = false) {
+    private func look(up code: String, restartsCamera: Bool = false) {
         lastCode = code
         Task {
             let outcome = await lookup.lookUp(code, warehouseID: warehouseStore.selectedID)
             switch outcome {
-            case .found:
-                if closingCamera {
-                    isCameraOpen = false
+            case .found(let target):
+                if let link = target.link {
+                    lookup.clear()
+                    router.shellFollow(link)
                 }
             case .notFound:
                 ScanFeedback.shared.rejected()
             case .failed, .needsWarehouse, .sessionExpired, nil:
                 break
             }
+            if restartsCamera {
+                restartCameraSoon()
+            }
         }
+    }
+}
+
+struct ShellScanBrackets: Shape {
+    static let width: CGFloat = 280
+    static let height: CGFloat = 200
+    static let arm: CGFloat = 44
+    static let stroke: CGFloat = 4
+    static let radius: CGFloat = 12
+    static let verticalBias: CGFloat = -0.2
+
+    static func centreY(in areaHeight: CGFloat) -> CGFloat {
+        areaHeight / 2 + (areaHeight - height) / 2 * verticalBias
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let frame = rect.insetBy(dx: Self.stroke / 2, dy: Self.stroke / 2)
+        let outline = Path(roundedRect: frame, cornerRadius: Self.radius).strokedPath(StrokeStyle(lineWidth: Self.stroke))
+        let arm = Self.arm
+        let corners = [
+            CGRect(x: rect.minX, y: rect.minY, width: arm, height: arm),
+            CGRect(x: rect.maxX - arm, y: rect.minY, width: arm, height: arm),
+            CGRect(x: rect.minX, y: rect.maxY - arm, width: arm, height: arm),
+            CGRect(x: rect.maxX - arm, y: rect.maxY - arm, width: arm, height: arm)
+        ]
+        var path = Path()
+        for corner in corners {
+            path.addPath(outline.intersection(Path(corner)))
+        }
+        return path
+    }
+}
+
+struct ShellScanStatusPill: View {
+    let status: ShellScanStatus
+    let camera: Palette
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if case .lookingUp = status {
+                ProgressView()
+                    .tint(camera.text.color)
+                    .frame(width: 18, height: 18)
+            } else {
+                Circle()
+                    .fill(status.isFailed ? camera.danger.color : camera.success.color)
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+            }
+            Text(status.text)
+                .font(.aiku(14))
+                .foregroundStyle(status.isFailed ? camera.dangerInk.color : camera.text.color)
+                .lineLimit(2)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(status.isFailed ? camera.dangerSoft.color : camera.bg.opacity(0.85).color, in: Capsule())
+        .frame(maxWidth: 420)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("shell.scan.status")
+    }
+}
+
+struct ShellScanRoundButton: View {
+    let icon: AppIcon
+    let label: String
+    let isActive: Bool
+    let camera: Palette
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            icon.image
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(isActive ? camera.onScan.color : camera.text.color)
+                .frame(width: 44, height: 44)
+                .background(isActive ? camera.scan.color : camera.surface.color, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text(label))
     }
 }

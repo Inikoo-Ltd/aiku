@@ -26,7 +26,7 @@ struct InventorySkoActions {
     var reasonChoices: (Double) -> [InventoryReasonChoice]
     var reasonsError: () -> String? = { nil }
     var loadReasons: () async -> Void = {}
-    var audit: ([String: Double], [String: String]) async throws -> String
+    var audit: ([String: Double], [String: String], String) async throws -> String
     var showsMoveReasons = true
     var move: (String, String, Double, InventoryMoveReason) async throws -> String
     var consume: (String, Double, String) async throws -> String
@@ -117,7 +117,7 @@ private struct InventoryLiveSkoDetail: View {
             reasonChoices: { feed.reasonChoices(change: $0) },
             reasonsError: { feed.reasonsError },
             loadReasons: { await feed.loadReasons() },
-            audit: { try await feed.audit(counted: $0, reasons: $1) },
+            audit: { try await feed.audit(counted: $0, reasons: $1, note: $2) },
             showsMoveReasons: false,
             move: { from, to, quantity, _ in try await feed.move(from: from, to: to, quantity: quantity) },
             consume: { try await feed.consume(location: $0, quantity: $1, note: $2) },
@@ -288,14 +288,18 @@ private struct InventorySkoDetailView: View {
 
     private var stockActions: [InventorySkoStockAction] {
         guard canEditStocks else { return [] }
-        return [
-            InventorySkoStockAction(id: "consume", title: "Internal consumption", icon: .sko, isEnabled: sko.canConsume, kind: .caution) {
+        var offered: [InventorySkoStockAction] = []
+        if sko.offersConsume {
+            offered.append(InventorySkoStockAction(id: "consume", title: "Internal consumption", icon: .sko, kind: .caution) {
                 activeSheet = .consume
-            },
-            InventorySkoStockAction(id: "move", title: "Move stock", icon: .transfer, isEnabled: sko.canMoveStock) {
+            })
+        }
+        if sko.offersMove {
+            offered.append(InventorySkoStockAction(id: "move", title: "Move stock", icon: .transfer) {
                 activeSheet = .move
-            },
-        ]
+            })
+        }
+        return offered
     }
 
     @ViewBuilder
@@ -406,6 +410,7 @@ private struct InventorySkoDetailView: View {
             onlyLocation: onlyLocation,
             reasonChoices: actions.reasonChoices,
             reasonsError: actions.reasonsError(),
+            onRetryReasons: actions.loadReasons,
             onCancel: closeSheet,
             onSave: actions.audit,
             onDone: finish
@@ -496,7 +501,6 @@ private struct InventorySkoStockAction: Identifiable {
     let id: String
     let title: String
     let icon: AppIcon
-    let isEnabled: Bool
     var kind: AikuButtonKind = .tertiary
     let action: () -> Void
 }
@@ -563,7 +567,6 @@ private struct InventorySkoStockCard: View {
     private var actionButtons: some View {
         ForEach(actions) { action in
             AikuButton(action.title, look: AikuButtonLook(action.kind, icon: action.icon), size: .small, action: action.action)
-                .disabled(!action.isEnabled)
                 .accessibilityIdentifier("inventory.action.\(action.id)")
         }
     }

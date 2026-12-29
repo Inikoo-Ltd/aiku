@@ -9,7 +9,7 @@ struct LocationsAreaDetailView: View {
     var body: some View {
         areaContent
             .loadsRemoteLocations(into: store)
-            .task(id: code) {
+            .task(id: "\(code)|\(store.warehouse.area(code: code)?.remoteID ?? 0)") {
                 await store.loadArea(code: code, apiClient: apiClient)
             }
             .screenRefreshable { await reload() }
@@ -24,7 +24,7 @@ struct LocationsAreaDetailView: View {
     @ViewBuilder
     private var areaContent: some View {
         if let area = store.warehouse.area(code: code) {
-            let locations = store.warehouse.locations(inArea: area.code)
+            let locations = store.areaLocations(code: area.code)
             AppScreen(title: area.title, kicker: L10n.format("Warehouse area · code %@", area.code)) {
                 LocationsLoadErrorBanner(store: store)
                 StatGrid(columns: 3) {
@@ -32,13 +32,23 @@ struct LocationsAreaDetailView: View {
                     StatTile(area.emptyCount.locationsGrouped, label: "Empty", tone: .warn)
                     StatTile(area.pickingOrder.map { "\($0)" } ?? "–", label: "Picking order")
                 }
-                SectionHeading("Locations")
-                if locations.isEmpty {
-                    EmptyState(icon: .locations, title: "No locations in this area")
-                } else {
-                    LocationsLocationList(locations: locations) { location in
-                        router.open(LocationsRoute.location(code: location.code))
+                SectionHeading("Locations", detail: locations == nil ? nil : store.areaTotal?.locationsGrouped)
+                if let locations {
+                    if locations.isEmpty {
+                        EmptyState(icon: .locations, title: "No locations in this area")
+                    } else {
+                        LocationsLocationList(locations: locations) { location in
+                            router.open(LocationsRoute.location(code: location.code))
+                        }
+                        if store.hasMoreAreaPages {
+                            LocationsLoadMoreRow(isLoading: store.isLoadingAreaMore, page: store.areaPage) {
+                                await store.loadMoreArea(apiClient: apiClient)
+                            }
+                        }
                     }
+                } else {
+                    SkeletonRow()
+                    SkeletonRow()
                 }
             }
         } else if store.warehouse.areas.isEmpty, store.isLoadingList, store.loadError == nil {

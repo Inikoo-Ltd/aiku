@@ -14,7 +14,11 @@ struct VerbaChatListView: View {
     @State private var managedCategory: VerbaChatCategory?
     @State private var showsNewChat = false
     @State private var showsBrowseDesks = false
+    @State private var showsNewDesk = false
     @State private var opsFilter: VerbaOpsFilter = .all
+    @State private var deskFilter: VerbaDeskFilter = .all
+    @State private var swipingChatID: String?
+    @State private var swipeWidth: CGFloat = 0
     private let store = VerbaStore.shared
     private static let onlineShown = 12
     private static let peopleResults = 20
@@ -46,8 +50,8 @@ struct VerbaChatListView: View {
                     }
                     if section != .ops {
                         if section == .desks {
-                            VerbaIconButton(systemName: "plus", label: "Browse V·Desks") {
-                                showsBrowseDesks = true
+                            VerbaIconButton(systemName: "plus", label: "New V·Desk") {
+                                showsNewDesk = true
                             }
                         } else {
                             VerbaIconButton(systemName: "square.and.pencil", label: "New Verb") {
@@ -59,15 +63,32 @@ struct VerbaChatListView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
+                    if let join = store.hubJoin {
+                        VerbaHubJoinCard(join: join)
+                            .padding(.bottom, 8)
+                    }
                     if section == .ops {
                         opsChips
+                    }
+                    if section == .desks {
+                        deskChips
+                        Button {
+                            showsBrowseDesks = true
+                        } label: {
+                            Text("Browse V·Desks")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(VerbaColor.sidebarStrong)
+                                .padding(.horizontal, 6)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
                     }
                     filterField
                         .padding(.bottom, 6)
                     if section == .verbs {
                         peopleBlock
                     }
-                    let groups = store.groups(in: section, filter: filter, opsFilter: opsFilter)
+                    let groups = store.groups(in: section, filter: filter, opsFilter: opsFilter, deskFilter: deskFilter)
                     if store.hasLoaded, groups.allSatisfy({ $0.chats.isEmpty }), filter.trimmingCharacters(in: .whitespaces).isEmpty {
                         emptyState
                     }
@@ -135,6 +156,12 @@ struct VerbaChatListView: View {
                 router.open(VerbaRoute.chat(id: chatID))
             }
         }
+        .verbaSheet(isPresented: $showsNewDesk) {
+            VerbaBrowseDesksSheet(startsWith: .newPublic) { chatID in
+                showsNewDesk = false
+                router.open(VerbaRoute.chat(id: chatID))
+            }
+        }
         .verbaSheet(isPresented: $showsNewChat) {
             VerbaNewChatSheet { chatID in
                 showsNewChat = false
@@ -176,24 +203,37 @@ struct VerbaChatListView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(VerbaOpsFilter.allCases, id: \.self) { option in
-                    Button {
-                        opsFilter = option
-                    } label: {
-                        Text(L10n.text(option.title))
-                            .font(.system(size: 13, weight: opsFilter == option ? .bold : .regular))
-                            .foregroundStyle(opsFilter == option ? VerbaColor.sidebarActiveText : VerbaColor.sidebarText)
-                            .padding(.horizontal, 12)
-                            .frame(minHeight: 32)
-                            .background(opsFilter == option ? VerbaColor.sidebarActive : VerbaColor.sidebarChip, in: Capsule())
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(opsFilter == option ? .isSelected : [])
+                    chip(option.title, isChosen: opsFilter == option) { opsFilter = option }
                 }
             }
             .padding(.horizontal, 2)
         }
         .padding(.bottom, 8)
+    }
+
+    private var deskChips: some View {
+        HStack(spacing: 6) {
+            ForEach(VerbaDeskFilter.allCases, id: \.self) { option in
+                chip(option.title, isChosen: deskFilter == option) { deskFilter = option }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 2)
+        .padding(.bottom, 8)
+    }
+
+    private func chip(_ title: String, isChosen: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(L10n.text(title))
+                .font(.system(size: 13, weight: isChosen ? .bold : .regular))
+                .foregroundStyle(isChosen ? VerbaColor.sidebarActiveText : VerbaColor.sidebarText)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 32)
+                .background(isChosen ? VerbaColor.sidebarActive : VerbaColor.sidebarChip, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -344,48 +384,131 @@ struct VerbaChatListView: View {
 
     private func row(_ chat: VerbaChat) -> some View {
         let isUnread = (chat.unread > 0 || chat.hasMention) && !chat.isMuted && !chat.hasFaintNew
+        let preview = store.listPreview(of: chat)
+        let time = VerbaRemote.listTime(chat.lastMessageAt)
+        let isSwiping = swipingChatID == chat.id
         return HStack(spacing: 10) {
             leading(chat)
                 .frame(width: 22)
-            Text(verbatim: store.title(of: chat))
-                .font(.system(size: 15, weight: isUnread ? .bold : .regular))
-                .foregroundStyle(chat.isMuted ? VerbaColor.sidebarFaint : (isUnread ? VerbaColor.sidebarStrong : VerbaColor.sidebarText))
-                .lineLimit(1)
-            if case .direct(let personID) = chat.kind {
-                VerbaStatusEmoji(person: store.person(personID), size: 12)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    if chat.isStarred {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(VerbaColor.star)
+                            .accessibilityLabel(Text(L10n.text("Starred")))
+                    }
+                    Text(verbatim: store.title(of: chat))
+                        .font(.system(size: 15, weight: isUnread ? .bold : .regular))
+                        .foregroundStyle(chat.isMuted ? VerbaColor.sidebarFaint : (isUnread ? VerbaColor.sidebarStrong : VerbaColor.sidebarText))
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                    if case .direct(let personID) = chat.kind {
+                        VerbaStatusEmoji(person: store.person(personID), size: 12)
+                    }
+                    if chat.hasFaintNew && !chat.isMuted && chat.badgeCount == 0 {
+                        Circle()
+                            .fill(VerbaColor.sidebarStrong.opacity(0.85))
+                            .frame(width: 7, height: 7)
+                            .accessibilityLabel(Text(L10n.text("Unread")))
+                    }
+                    if let tag = tag(of: chat) {
+                        VerbaTag(text: tag, isOnSidebar: true)
+                    }
+                }
+                if !preview.isEmpty {
+                    Text(verbatim: preview)
+                        .font(.system(size: 13))
+                        .foregroundStyle(VerbaColor.sidebarFaint)
+                        .lineLimit(1)
+                }
             }
             Spacer(minLength: 8)
-            if store.hasDraft(in: chat) {
-                Image(systemName: "pencil")
-                    .font(.system(size: 13))
-                    .foregroundStyle(VerbaColor.sidebarFaint)
-                    .accessibilityLabel(Text(L10n.text("Draft")))
-            }
-            if chat.isMuted {
-                Image(systemName: "bell.slash")
-                    .font(.system(size: 13))
-                    .foregroundStyle(VerbaColor.sidebarFaint)
-            } else if chat.hasMention {
-                VerbaCountBadge(count: chat.badgeCount, isMention: true)
-            } else if chat.badgeCount > 0 {
-                VerbaCountBadge(count: chat.badgeCount)
-            } else if chat.hasFaintNew {
-                Circle()
-                    .fill(VerbaColor.sidebarStrong.opacity(0.85))
-                    .frame(width: 7, height: 7)
-                    .accessibilityLabel(Text(L10n.text("Unread")))
+            VStack(alignment: .trailing, spacing: 4) {
+                if !time.isEmpty {
+                    Text(verbatim: time)
+                        .font(.system(size: 12, weight: isUnread ? .semibold : .regular))
+                        .foregroundStyle(isUnread ? VerbaColor.sidebarStrong : VerbaColor.sidebarFaint)
+                }
+                HStack(spacing: 4) {
+                    if store.hasDraft(in: chat) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 13))
+                            .foregroundStyle(VerbaColor.sidebarFaint)
+                            .accessibilityLabel(Text(L10n.text("Draft")))
+                    }
+                    if chat.isMuted {
+                        Image(systemName: "bell.slash")
+                            .font(.system(size: 13))
+                            .foregroundStyle(VerbaColor.sidebarFaint)
+                    } else if chat.hasMention {
+                        VerbaCountBadge(count: chat.badgeCount, isMention: true)
+                    } else if chat.badgeCount > 0 {
+                        VerbaCountBadge(count: chat.badgeCount)
+                    }
+                }
             }
         }
         .padding(.horizontal, 8)
-        .frame(minHeight: 40)
+        .frame(minHeight: preview.isEmpty ? 40 : 54)
+        .background(VerbaColor.sidebar)
+        .offset(x: isSwiping ? swipeWidth : 0)
+        .background(alignment: swipeWidth > 0 ? .leading : .trailing) {
+            if isSwiping {
+                Image(systemName: chat.isStarred ? "star.slash" : "star.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(VerbaColor.star)
+                    .padding(.horizontal, 18)
+            }
+        }
         .contentShape(Rectangle())
         .onTapGesture { open(chat) }
         .onLongPressGesture(minimumDuration: 0.4) { actionsChat = chat }
+        .simultaneousGesture(canSwipeToStar(chat) ? starSwipe(chat) : nil)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { open(chat) }
         .accessibilityAction(named: Text(L10n.text("More actions"))) { actionsChat = chat }
+        .accessibilityAction(named: Text(L10n.text(chat.isStarred ? "Remove from Starred" : "Add to Starred"))) { toggleStarWithUndo(chat) }
         .accessibilityIdentifier("verba.chat.\(chat.id)")
+    }
+
+    private func tag(of chat: VerbaChat) -> String? {
+        if chat.kind == .ops {
+            return L10n.text(VerbaContextLabel.key(of: chat.contextType))
+        }
+        guard chat.isSlack, !chat.isNotes else { return nil }
+        return L10n.text(chat.isPrivateDesk ? "Private" : "From Slack")
+    }
+
+    private func canSwipeToStar(_ chat: VerbaChat) -> Bool {
+        chat.kind != .alerts && chat.kind != .slackDirect && (chat.ulid != nil || chat.slackChannelID != nil)
+    }
+
+    private func starSwipe(_ chat: VerbaChat) -> some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onChanged { value in
+                guard abs(value.translation.width) > abs(value.translation.height) * 2 else { return }
+                swipingChatID = chat.id
+                swipeWidth = max(-90, min(90, value.translation.width))
+            }
+            .onEnded { value in
+                let isStarSwipe = swipingChatID == chat.id && abs(value.translation.width) > 80
+                withAnimation(.easeOut(duration: 0.2)) {
+                    swipingChatID = nil
+                    swipeWidth = 0
+                }
+                if isStarSwipe {
+                    toggleStarWithUndo(chat)
+                }
+            }
+    }
+
+    private func toggleStarWithUndo(_ chat: VerbaChat) {
+        store.toggleStar(chat.id)
+        toasts.show(L10n.text(chat.isStarred ? "Star taken off" : "Starred"), tone: .info, actionTitle: "Undo") {
+            store.toggleStar(chat.id)
+        }
     }
 
     private var askAikuUserID: Int? {

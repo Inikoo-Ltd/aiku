@@ -32,6 +32,56 @@ struct VerbaDirectJoin: Hashable, Sendable {
     }
 }
 
+struct VerbaHubJoin: Hashable, Sendable {
+    let opsDeadline: Date?
+    let webURL: URL?
+
+    init?(_ join: VerbaAPIJoin?) {
+        guard let join, (join.dm ?? .null) != .null || (join.ops ?? .null) != .null else { return nil }
+        opsDeadline = VerbaRemote.date(join.opsDeadline) ?? join.opsDeadline.flatMap { ListDates.day($0) }
+        webURL = join.webUrl.flatMap(URL.init(string:))
+    }
+}
+
+struct VerbaHubJoinCard: View {
+    let join: VerbaHubJoin
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Join Verba")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(VerbaColor.text)
+            Text("Connect your Slack to Verba to write in direct messages and work chats.")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.textSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            if let deadline = join.opsDeadline {
+                Text(L10n.format("From %1$@ you need to join Verba to write in V·Ops chats.", DateTexts.text(deadline, pattern: L10n.datePattern("d MMM yyyy"), locale: L10n.formatLocale)))
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.textSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let webURL = join.webURL {
+                Button {
+                    openURL(webURL)
+                } label: {
+                    Text("Join on the web")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(VerbaColor.link)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("verba.hub.join")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(VerbaColor.cautionSoft, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(VerbaColor.cautionBorder))
+    }
+}
+
 struct VerbaDirectJoinNotice: View {
     let join: VerbaDirectJoin
     @Environment(\.openURL) private var openURL

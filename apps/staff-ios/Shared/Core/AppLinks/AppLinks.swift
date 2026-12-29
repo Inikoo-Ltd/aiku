@@ -26,10 +26,11 @@ enum AikuStaffApp: String, CaseIterable, Sendable {
 enum AppLink: Equatable, Sendable {
     case conversation(ulid: String)
     case record(MobileInboxTarget)
+    case meeting(code: String)
 
     var app: AikuStaffApp {
         switch self {
-        case .conversation: .verba
+        case .conversation, .meeting: .verba
         case .record: .pika
         }
     }
@@ -51,6 +52,7 @@ enum ConversationLinkStep: Equatable, Sendable {
 enum AppLinks {
     static let conversationHost = "conversation"
     static let recordHost = "record"
+    static let meetingHost = "meet"
     static let referenceParameter = "reference"
     static let warehouseParameter = "warehouse"
 
@@ -74,6 +76,10 @@ enum AppLinks {
                 query.append(URLQueryItem(name: warehouseParameter, value: String(warehouseID)))
             }
             parts.queryItems = query.isEmpty ? nil : query
+        case .meeting(let code):
+            guard isMeetingCode(code) else { return nil }
+            parts.host = meetingHost
+            parts.path = "/\(code)"
         }
         return parts.url
     }
@@ -88,6 +94,10 @@ enum AppLinks {
             guard segments.count == 1, isConversationID(segments[0]) else { return nil }
             return .conversation(ulid: segments[0])
         }
+        if app == .verba, host == meetingHost {
+            guard segments.count == 1, isMeetingCode(segments[0]) else { return nil }
+            return .meeting(code: segments[0])
+        }
         if app == .pika, host == recordHost {
             guard segments.count == 2, let kind = MobileMyWorkKind(rawValue: segments[0]), let id = Int(segments[1]), id > 0 else { return nil }
             let query = parts.queryItems ?? []
@@ -96,6 +106,16 @@ enum AppLinks {
             return .record(MobileInboxTarget(kind: kind, id: id, reference: reference, warehouseID: warehouseID))
         }
         return nil
+    }
+
+    static func meetingLink(from url: URL, apiBaseURL: URL) -> AppLink? {
+        guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              let host = url.host?.lowercased(), host == apiBaseURL.host?.lowercased(),
+              url.port == apiBaseURL.port
+        else { return nil }
+        let segments = url.path.split(separator: "/").map(String.init)
+        guard segments.count == 2, segments[0] == meetingHost, isMeetingCode(segments[1]) else { return nil }
+        return .meeting(code: segments[1])
     }
 
     static func webOrigin(apiBaseURL: URL) -> URLComponents {
@@ -114,6 +134,9 @@ enum AppLinks {
             parts.path = "/vx/c/\(ulid)"
         case .record:
             parts.path = "/"
+        case .meeting(let code):
+            guard isMeetingCode(code) else { return nil }
+            parts.path = "/meet/\(code)"
         }
         return parts.url
     }
@@ -127,6 +150,10 @@ enum AppLinks {
         default: nil
         }
         return kind.map { MobileInboxTarget(kind: $0, id: contextID, reference: reference) }
+    }
+
+    static func isMeetingCode(_ text: String) -> Bool {
+        text.count == 24 && text.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
     }
 
     static func isConversationID(_ text: String) -> Bool {

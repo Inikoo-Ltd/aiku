@@ -115,6 +115,7 @@ struct VerbaNotesView: View {
     private var step: some View {
         switch store.screen {
         case .failed:
+            VerbaNotesTitle("My notes could not be loaded")
             VerbaPrimaryButton(title: "Try again") { Task { await store.cancelStep() } }
         case .intro:
             VerbaNotesTitle("Hidden")

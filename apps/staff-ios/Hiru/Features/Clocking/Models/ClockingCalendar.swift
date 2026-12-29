@@ -128,6 +128,13 @@ enum CalendarMarker: Hashable, Sendable {
     }
 }
 
+enum CalendarLeaveFill: Equatable, Sendable {
+    case full
+    case morning
+    case afternoon
+    case halfDay
+}
+
 enum CalendarDayStatus: Equatable, Sendable {
     case holiday
     case leave
@@ -151,6 +158,15 @@ struct CalendarDaySummary: Equatable, Sendable {
     var hasWorked: Bool { timesheet != nil }
 
     var isStillWorking: Bool { (timesheet?.numberOpenTimeTrackers ?? 0) > 0 }
+
+    var paintedLeave: CalendarResponse.Leave? {
+        leaves.first { !CalendarText.isPending($0) } ?? leaves.first
+    }
+
+    var isPaintedLeaveSolid: Bool {
+        guard let paintedLeave else { return false }
+        return !CalendarText.isPending(paintedLeave) && !isHoliday
+    }
 
     var status: CalendarDayStatus {
         if isHoliday { return .holiday }
@@ -217,10 +233,37 @@ enum CalendarText {
         leave.isHalfDay == true || (leave.leaveTypeValue ?? 1) < 1
     }
 
+    static func fill(_ leave: CalendarResponse.Leave) -> CalendarLeaveFill {
+        guard isHalfDay(leave) else { return .full }
+        switch leave.session {
+        case LeaveSession.morning.rawValue: return .morning
+        case LeaveSession.afternoon.rawValue: return .afternoon
+        default: return .halfDay
+        }
+    }
+
+    @MainActor
+    static func halfDayLabel(_ leave: CalendarResponse.Leave) -> String? {
+        switch fill(leave) {
+        case .full: nil
+        case .morning: "\(L10n.text("Half day")) · \(L10n.text("Morning"))"
+        case .afternoon: "\(L10n.text("Half day")) · \(L10n.text("Afternoon"))"
+        case .halfDay: L10n.text("Half day")
+        }
+    }
+
     @MainActor
     static func leaveDetail(_ leave: CalendarResponse.Leave) -> String {
-        let length = isHalfDay(leave) ? L10n.text("Half day") : LeaveCalculator.daysLabel(leave.durationDays ?? 1)
+        let length = halfDayLabel(leave) ?? LeaveCalculator.daysLabel(leave.durationDays ?? 1)
         return "\(length) · \(LeaveCalculator.rangeLabel(start: leave.startDate, end: leave.endDate))"
+    }
+
+    static func isLight(_ hex: UInt32) -> Bool {
+        let red = Double((hex >> 16) & 0xFF) / 255
+        let green = Double((hex >> 8) & 0xFF) / 255
+        let blue = Double(hex & 0xFF) / 255
+        func linear(_ value: Double) -> Double { value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue) > 0.5
     }
 
     static func rangeLabel(from: String, to: String) -> String {
@@ -335,8 +378,7 @@ final class CalendarStore {
         let isWeekend = CalendarGrid.isWeekend(date)
         let holidayLabels = holidays.filter { $0.date == date }.map { $0.label ?? "" }
         let holiday: String? = holidayLabels.isEmpty ? nil : holidayLabels.first { !$0.isEmpty } ?? L10n.text("Public holiday")
-        let isWorkingDay = !isWeekend && holiday == nil
-        let dayLeaves = isWorkingDay ? leaves.filter { ($0.startDate ?? "") <= date && ($0.endDate ?? $0.startDate ?? "") >= date } : []
+        let dayLeaves = leaves.filter { ($0.startDate ?? "") <= date && ($0.endDate ?? $0.startDate ?? "") >= date }
         return CalendarDaySummary(
             date: date,
             isToday: date == todayDate,

@@ -17,6 +17,10 @@ final class HiruTabs {
         router.backToRoot()
         selected = tab
     }
+
+    static func highlighted(selected: HiruTab, topRoute: ClockingRoute?) -> HiruTab {
+        topRoute == nil ? selected : .clocking
+    }
 }
 
 extension EnvironmentValues {
@@ -38,7 +42,7 @@ struct HiruTabBar: View {
     }
 
     private func item(_ tab: HiruTab, icon: AppIcon, title: String, badge: Int = 0) -> some View {
-        TabBarItem(title: title, icon: icon, badge: badge, isSelected: tabs.selected == tab) {
+        TabBarItem(title: title, icon: icon, badge: badge, isSelected: HiruTabs.highlighted(selected: tabs.selected, topRoute: router.knownTopRoute(as: ClockingRoute.self)) == tab) {
             tabs.select(tab, router: router)
         }
     }

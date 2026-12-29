@@ -8,6 +8,10 @@ struct ClockingView: View {
     @State private var isChoosingWorkplace = false
     @State private var isScanning = false
     @State private var isAdjusting = false
+    @State private var hasAskedLocation = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var showsQrMethod: Bool { store.hasLoaded && store.activeMethod == .qrCode }
 
     var body: some View {
         AppScreen(title: "Clocking", kicker: kicker, back: router.path.isEmpty ? .none : .pop) {
@@ -44,7 +48,8 @@ struct ClockingView: View {
             ClockingWorkplaceSheet(
                 schedule: store.schedule,
                 shifts: store.shifts,
-                standardHours: store.workingHoursLabel,
+                state: store.shiftsState,
+                onLoad: { await store.loadShifts() },
                 onConfirm: { schedule in
                     store.schedule = schedule
                     isChoosingWorkplace = false
@@ -63,17 +68,14 @@ struct ClockingView: View {
         }
         .fullScreenCover(isPresented: $isScanning) {
             ClockingScanFlow(
-                workingHours: { store.workingHoursLabel },
                 canAddNote: store.canEditNotes,
                 onScan: { code in await store.clock(code: code) },
                 onSaveNote: { event, note in
-                    Task {
-                        if await store.saveNote(note, for: event) {
-                            toasts.show("Note saved")
-                        } else {
-                            toasts.show("Couldn’t save the note", tone: .danger)
-                        }
+                    let outcome = await store.saveNote(note, for: event)
+                    if outcome == .saved {
+                        toasts.show("Note saved")
                     }
+                    return outcome
                 },
                 onClose: { isScanning = false },
                 onFailure: { route in
@@ -83,6 +85,11 @@ struct ClockingView: View {
             )
         }
         .onAppear(perform: handlePendingAction)
+        .task(id: showsQrMethod) { detectLocationAutomatically() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, showsQrMethod, store.location == .needed, LocationProvider.shared.permission == .allowed else { return }
+            detectLocation()
+        }
         .task { await store.load() }
         .screenRefreshable { await store.load() }
     }
@@ -178,6 +185,19 @@ struct ClockingView: View {
                 store.setLocation(nil)
                 openError(.locationBlocked)
             }
+        }
+    }
+
+    private func detectLocationAutomatically() {
+        guard showsQrMethod else { return }
+        switch LocationProvider.shared.permission {
+        case .allowed:
+            detectLocation()
+        case .undetermined where !hasAskedLocation:
+            hasAskedLocation = true
+            detectLocation()
+        case .undetermined, .denied:
+            if store.location != .detecting { store.setLocation(nil) }
         }
     }
 

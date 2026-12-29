@@ -13,6 +13,15 @@ struct VerbaActivityView: View {
         case verbs = "Verbs"
         case mentions = "Mentions"
         case threads = "Threads"
+
+        var serverKind: String {
+            switch self {
+            case .all: "all"
+            case .verbs: "dms"
+            case .mentions: "mentions"
+            case .threads: "threads"
+            }
+        }
     }
 
     var body: some View {
@@ -37,6 +46,12 @@ struct VerbaActivityView: View {
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 56)
+            Text(L10n.format("Last 30 days · %1$lld new", store.activity.filter(\.isUnread).count))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(VerbaColor.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 6)
             HStack(spacing: 8) {
                 Image(systemName: "line.3.horizontal.decrease")
                     .font(.system(size: 14))
@@ -137,7 +152,10 @@ struct VerbaActivityView: View {
             if store.identity == nil {
                 await store.refresh()
             }
-            await store.loadActivity()
+            await store.loadActivity(kind: filter.serverKind)
+        }
+        .onChange(of: filter) { _, chosen in
+            Task { await store.loadActivity(kind: chosen.serverKind) }
         }
         .verbaStatusBar(onDarkHeader: false)
     }

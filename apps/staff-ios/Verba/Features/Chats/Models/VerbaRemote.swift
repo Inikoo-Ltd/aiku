@@ -70,6 +70,23 @@ enum VerbaRemote {
         dayTitle(dayLabel(date, now: now))
     }
 
+    static func receiptTime(_ date: Date, now: Date = Date()) -> String {
+        "\(dayText(date, now: now)) \(time(date))"
+    }
+
+    static func listTime(_ date: Date?, now: Date = Date()) -> String {
+        guard let date else { return "" }
+        let calendar = Calendar.current
+        if calendar.isDate(date, inSameDayAs: now) { return time(date) }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) {
+            return L10n.formatInSavedLanguage("Yesterday")
+        }
+        if let weekAgo = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now)), date >= weekAgo {
+            return DateTexts.text(date, pattern: "EEE", locale: L10n.formatLocale)
+        }
+        return DateTexts.text(date, pattern: L10n.datePattern("d MMM"), locale: L10n.formatLocale)
+    }
+
     static func time(_ date: Date?) -> String {
         guard let date else { return "" }
         return DateTexts.text(date, pattern: "HH:mm", locale: L10n.formatLocale)
@@ -160,6 +177,9 @@ enum VerbaRemote {
         chat.lastMessageAt = date(conversation.lastMessageAt)
         chat.isInList = conversation.team?.isArchived != true
         chat.contextType = conversation.contextType
+        chat.lastMessage = conversation.lastMessage
+        chat.lastMessageAuthorID = conversation.lastMessageUserId.map(identity.local)
+        chat.isLastMessageVoice = conversation.lastMessageIsVoice ?? false
         return chat
     }
 
@@ -178,7 +198,8 @@ enum VerbaRemote {
             badge: channel.unreadMentions ?? 0,
             lastMessageAt: date(channel.lastMessageAt),
             isInList: channel.inList != false,
-            countsMentions: channel.countsMentions ?? true
+            countsMentions: channel.countsMentions ?? true,
+            lastMessage: channel.lastMessage
         )
     }
 
@@ -195,9 +216,11 @@ enum VerbaRemote {
             slackChannelID: channel.id,
             otherPersonID: channel.otherUserId.map(identity.local),
             badge: channel.unreadCount ?? 0,
+            lastMessageAt: date(channel.lastMessageAt),
             isInList: channel.isClosed != true,
             isHidden: channel.isHidden ?? false,
-            isNotes: channel.isNotes ?? false
+            isNotes: channel.isNotes ?? false,
+            lastMessage: channel.lastMessage
         )
     }
 
@@ -395,7 +418,7 @@ enum VerbaRemote {
         guard let created else { return [] }
         return participants.compactMap { participant in
             guard let seen = date(participant[keyPath: keyPath]), seen >= created else { return nil }
-            return VerbaReceipt(personID: identity.local(participant.id), time: time(seen))
+            return VerbaReceipt(personID: identity.local(participant.id), time: receiptTime(seen))
         }
     }
 
@@ -457,7 +480,8 @@ enum VerbaRemote {
             place: item["where"]?.string ?? "",
             imageURL: image?.string ?? image?["original"]?.string,
             chatID: chatID(fromURL: item["url"]?.string, ulidToChatID: ulidToChatID),
-            importance: item["importance"]?.int ?? 0
+            importance: item["importance"]?.int ?? 0,
+            url: item["url"]?.string
         )
     }
 
@@ -469,19 +493,19 @@ enum VerbaRemote {
         case "link":
             guard let url = item["link"]?["url"]?.string else { return nil }
             let host = URL(string: url)?.host() ?? url
-            return VerbaSharedItem(id: key, kind: .link, title: item["link"]?["text"]?.string ?? url, detail: [host, by, when].filter { !$0.isEmpty }.joined(separator: " · "), url: url, previewURL: nil, fileName: nil)
+            return VerbaSharedItem(id: key, kind: .link, title: item["link"]?["text"]?.string ?? url, detail: [host, by, when].filter { !$0.isEmpty }.joined(separator: " · "), url: url, previewURL: nil, fileName: nil).sent(at: sent)
         case "media" where item["media"] != nil:
             let media = item["media"]
             let full = media?["gif_url"]?.string ?? media?["image"]?["original"]?.string
             let thumb = media?["thumbnail"]?["original_2x"]?.string ?? media?["thumbnail"]?["original"]?.string ?? full
             guard let full else { return nil }
-            return VerbaSharedItem(id: key, kind: .media, title: media?["name"]?.string ?? "", detail: [by, when].filter { !$0.isEmpty }.joined(separator: " · "), url: full, previewURL: thumb, fileName: nil)
+            return VerbaSharedItem(id: key, kind: .media, title: media?["name"]?.string ?? "", detail: [by, when].filter { !$0.isEmpty }.joined(separator: " · "), url: full, previewURL: thumb, fileName: nil).sent(at: sent)
         default:
             guard let file = item["file"], let url = file["url"]?.string else { return nil }
             let name = file["name"]?.string ?? ""
             let isMedia = kind == "media"
             let preview = isMedia && file["is_video"]?.bool != true ? (file["thumbnail_url"]?.string ?? url) : nil
-            return VerbaSharedItem(id: key, kind: isMedia ? .media : .file, title: name, detail: [by, when, size(file["size"]?.int)].filter { !$0.isEmpty }.joined(separator: " · "), url: url, previewURL: preview, fileName: name)
+            return VerbaSharedItem(id: key, kind: isMedia ? .media : .file, title: name, detail: [by, when, size(file["size"]?.int)].filter { !$0.isEmpty }.joined(separator: " · "), url: url, previewURL: preview, fileName: name).sent(at: sent)
         }
     }
 

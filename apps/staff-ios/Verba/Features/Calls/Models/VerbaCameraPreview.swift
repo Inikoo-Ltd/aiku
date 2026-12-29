@@ -5,6 +5,7 @@ import Observation
 
 enum VerbaCameraPreviewState: Hashable, Sendable {
     case starting
+    case notAsked
     case on
     case blocked
     case missing
@@ -13,6 +14,7 @@ enum VerbaCameraPreviewState: Hashable, Sendable {
     var message: String? {
         switch self {
         case .starting, .on: nil
+        case .notAsked: "Verba uses the camera only while you have it on in a call. Your iPhone will ask you next."
         case .blocked: "Verba is not allowed to use the camera. Allow it in the phone's Settings, or join without camera."
         case .missing: "No camera was found. You can still join without camera."
         case .failed: "Could not start the camera. It may be in use by another app."
@@ -26,11 +28,17 @@ final class VerbaCameraPreview {
     private(set) var state = VerbaCameraPreviewState.starting
     private(set) var track: LocalVideoTrack?
     private(set) var backgroundFailed = false
+    private(set) var isFrontCamera = true
     @ObservationIgnored private var processor: VerbaCallBackgroundProcessor?
     @ObservationIgnored private var isStopped = false
 
-    func start(showing background: VerbaCallBackground) async {
+    func start(showing background: VerbaCallBackground, isFrontCamera: Bool = true) async {
         state = .starting
+        self.isFrontCamera = isFrontCamera
+        if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+            state = .notAsked
+            return
+        }
         guard await Self.mayUseCamera() else {
             state = .blocked
             return
@@ -40,7 +48,7 @@ final class VerbaCameraPreview {
             return
         }
         show(background)
-        let started = await LocalVideoTrack.createCameraTrack(processor: processor)
+        let started = await LocalVideoTrack.createCameraTrack(options: CameraCaptureOptions(position: isFrontCamera ? .front : .back), processor: processor)
         do {
             try await started.start()
         } catch {
@@ -53,6 +61,15 @@ final class VerbaCameraPreview {
         }
         track = started
         state = .on
+    }
+
+    func allowAndStart(showing background: VerbaCallBackground) async {
+        state = .starting
+        guard await AVCaptureDevice.requestAccess(for: .video) else {
+            state = .blocked
+            return
+        }
+        await start(showing: background, isFrontCamera: isFrontCamera)
     }
 
     func show(_ background: VerbaCallBackground) {
@@ -74,6 +91,13 @@ final class VerbaCameraPreview {
             }
         }
         track?.capturer.processor = processor
+    }
+
+    func switchCamera() async {
+        guard let capturer = track?.capturer as? CameraCapturer else { return }
+        if (try? await capturer.switchCameraPosition()) == true {
+            isFrontCamera.toggle()
+        }
     }
 
     func stop() async {

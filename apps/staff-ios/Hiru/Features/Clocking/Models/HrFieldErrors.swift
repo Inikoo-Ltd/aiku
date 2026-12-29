@@ -21,12 +21,6 @@ struct HrFieldErrors: Hashable, Sendable {
         }
     }
 
-    static func isRefusal(_ error: Error) -> Bool {
-        if error is FormValidationError { return true }
-        if case .validation = error as? APIError { return true }
-        return false
-    }
-
     func field(_ names: String...) -> String? {
         fields.sorted { $0.key < $1.key }.first { key, _ in names.contains { Self.matches(key, field: $0) } }?.value
     }

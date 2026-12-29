@@ -8,12 +8,9 @@ struct GoodsOutTodoStateView: View {
 
     var body: some View {
         GoodsOutStateStepper(state: note.state)
-        GoodsOutNoteOverview(
-            note: note,
-            onQuickAction: { GoodsOutMoreActions.perform(.quick($0), note: note, router: router, toasts: toasts, present: present) },
-            onEditAddress: { GoodsOutMoreActions.perform(.editAddress, note: note, router: router, toasts: toasts, present: present) }
-        )
+        GoodsOutPeopleAndEquipment(note: note, present: present)
+        GoodsOutNoteDetails(note: note, present: present)
         GoodsOutSectionTitle(title: "Items by location")
-        GoodsOutLinesCard(lines: note.linesByLocation)
+        GoodsOutLinesCard(lines: note.linesInPickRoute)
     }
 }

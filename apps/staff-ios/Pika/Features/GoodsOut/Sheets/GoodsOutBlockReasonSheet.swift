@@ -9,6 +9,7 @@ struct GoodsOutBlockReasonSheet: View {
     private let store = GoodsOutStore.shared
     @State private var reason: GoodsOutWaitingReason
     @State private var text = ""
+    @State private var quantity: Int
 
     init(note: GoodsOutDeliveryNote, line: GoodsOutLine, initialReason: GoodsOutWaitingReason, present: @escaping (GoodsOutNoteSheet) -> Void, close: @escaping () -> Void) {
         self.note = note
@@ -17,7 +18,10 @@ struct GoodsOutBlockReasonSheet: View {
         self.close = close
         _reason = State(initialValue: initialReason)
         _text = State(initialValue: line.waitingNote ?? "")
+        _quantity = State(initialValue: max(1, line.remaining))
     }
+
+    private var choosesQuantity: Bool { note.isRemote && !line.showsFractions && line.remaining > 1 }
 
     var body: some View {
         SheetScaffold(title: L10n.format("Set %@ as waiting", line.sko), subtitle: line.notFoundText(on: note.reference)) {
@@ -26,12 +30,17 @@ struct GoodsOutBlockReasonSheet: View {
                     reason = option
                 }
             }
+            if choosesQuantity {
+                FieldLabel("How many are waiting")
+                QuantityStepper(value: $quantity, range: 1...max(1, line.remaining))
+            }
             AikuTextArea("Note", text: $text, placeholder: L10n.text("Location empty, check overstock"))
             HelperText("When picking finishes with waiting lines, the delivery note moves to Waiting.")
         } footer: {
             AikuButton("Set as waiting", icon: .pause, isLoading: store.isWorking(on: note.reference)) {
                 if note.isRemote {
-                    guard let action = line.waitingAction(kind: reason == .warehouse ? .warehouse : .crm, note: text) else { return }
+                    let chosen = choosesQuantity ? Double(min(quantity, line.remaining)) : nil
+                    guard let action = line.waitingAction(kind: reason == .warehouse ? .warehouse : .crm, note: text, quantity: chosen) else { return }
                     GoodsOutRun.action(action, on: note.reference, fallback: waitingMessage, toasts: toasts) { close() }
                     return
                 }

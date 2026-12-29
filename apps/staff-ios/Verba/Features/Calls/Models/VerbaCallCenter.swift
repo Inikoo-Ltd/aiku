@@ -1,6 +1,7 @@
 import AVFAudio
 import Foundation
 import Observation
+import UIKit
 
 struct VerbaIncomingCall: Hashable, Sendable {
     let ulid: String
@@ -11,14 +12,37 @@ struct VerbaIncomingCall: Hashable, Sendable {
     var rungAt: String?
 }
 
-enum VerbaCallLayout: Hashable, Sendable {
+enum VerbaCallLayout: String, Hashable, Sendable {
     case grid
     case focus
+
+    private static let key = "verba.call.layout"
+
+    static var remembered: VerbaCallLayout {
+        UserDefaults.standard.string(forKey: key) == VerbaCallLayout.focus.rawValue ? .focus : .grid
+    }
+
+    func remember() {
+        UserDefaults.standard.set(rawValue, forKey: Self.key)
+    }
+
+    static func canChoose(people: Int, hasSharedScreen: Bool) -> Bool {
+        !hasSharedScreen && people >= 3
+    }
 }
 
 enum VerbaRingState: Hashable, Sendable {
     case ringing
+    case declined
     case noAnswer
+
+    static func of(inviteState state: String?) -> VerbaRingState {
+        switch state {
+        case "ringing": .ringing
+        case "declined": .declined
+        default: .noAnswer
+        }
+    }
 }
 
 enum VerbaCallPhase: Hashable, Sendable {
@@ -32,6 +56,8 @@ struct VerbaCallChatLine: Identifiable, Hashable, Sendable {
     let authorName: String
     let isMine: Bool
     let text: String
+    var identity = ""
+    var sentAt = Date()
 }
 
 enum VerbaHostRequest: Hashable, Sendable {
@@ -41,6 +67,40 @@ enum VerbaHostRequest: Hashable, Sendable {
     case stopScreenShare
     case allowScreenShare
     case makeHost
+}
+
+enum VerbaCallPermissionPrompt: Hashable, Sendable {
+    case allowMicrophone
+    case microphoneBlocked
+
+    var title: String {
+        switch self {
+        case .allowMicrophone: "Allow the microphone"
+        case .microphoneBlocked: "The microphone is off for Verba"
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .allowMicrophone: "Verba uses the microphone so the others in the call can hear you. Your iPhone will ask you next."
+        case .microphoneBlocked: "Without the microphone you cannot join calls. Allow it for Verba in your phone's settings."
+        }
+    }
+
+    var confirmTitle: String {
+        switch self {
+        case .allowMicrophone: "Continue"
+        case .microphoneBlocked: "Open settings"
+        }
+    }
+
+    static func before(_ permission: AVAudioApplication.recordPermission) -> VerbaCallPermissionPrompt? {
+        switch permission {
+        case .undetermined: .allowMicrophone
+        case .denied: .microphoneBlocked
+        default: nil
+        }
+    }
 }
 
 struct VerbaCameraCheck: Identifiable {
@@ -81,7 +141,7 @@ struct VerbaActiveCall {
     var isMuted = false
     var isCameraOn = false
     var isSpeakerOn = false
-    var layout: VerbaCallLayout = .focus
+    var layout: VerbaCallLayout = .remembered
     var chat: [VerbaCallChatLine] = []
     var chatError: String?
     var connectedAt: Date?
@@ -90,8 +150,15 @@ struct VerbaActiveCall {
     var screenShareBlocked: Set<String> = []
     var micBlocked: Set<String> = []
     var isMicBlockedByHost = false
+    var isOnMobileData = false
+    var roomRecordingBy: String?
+    var chatUnread = 0
+    var audioOptions: [VerbaAudioOption] = []
+    var audioRoute: VerbaAudioRoute?
 
     var hasHost: Bool { hostUserID != nil }
+    var shownRecordingBy: String? { roomRecordingBy ?? recordingBy }
+    var showsMobileDataNote: Bool { phase == .live && isOnMobileData && (isVideo || isCameraOn) && !isLost }
     var mayLock: Bool { isMeHost }
     var isLost: Bool { lostReason != nil }
 
@@ -108,7 +175,7 @@ struct VerbaActiveCall {
         let everyoneElse = others
         return !everyoneElse.isEmpty && everyoneElse.allSatisfy { micBlocked.contains($0.id) }
     }
-    var isRecording: Bool { recordingBy != nil }
+    var isRecording: Bool { shownRecordingBy != nil }
     var canEndLink: Bool { meetingURL != nil && mayOwnLink }
     var others: [VerbaCallTile] { tiles.filter { !$0.isLocal } }
     var me: VerbaCallTile? { tiles.first { $0.isLocal } }
@@ -134,6 +201,9 @@ final class VerbaCallCenter {
     let background = VerbaCallBackground()
     var cameraProblem: String?
     var cameraCheck: VerbaCameraCheck?
+    var isFrontCamera = true
+    private(set) var permissionPrompt: VerbaCallPermissionPrompt?
+    @ObservationIgnored private var permissionAnswer: CheckedContinuation<Bool, Never>?
     private(set) var live: [String: VerbaAPICall] = [:]
     @ObservationIgnored private var left: Set<String> = []
     @ObservationIgnored private var room: VerbaCallRoom?
@@ -150,6 +220,11 @@ final class VerbaCallCenter {
     @ObservationIgnored private var pingSeconds = 20
     @ObservationIgnored private var ringSeconds = 30
     @ObservationIgnored private var nextChatID = 1
+    @ObservationIgnored private var chatSendLimiter = VerbaCallChat.sendLimiter()
+    @ObservationIgnored private var chatReceiveLimiter = VerbaCallChat.receiveLimiter()
+    @ObservationIgnored private var isChatOpen = false
+    @ObservationIgnored private var network: VerbaCallNetwork?
+    @ObservationIgnored private var routeObserver: (any NSObjectProtocol)?
     private var store: VerbaStore { .shared }
     private let api = VerbaAPI()
 
@@ -243,26 +318,24 @@ final class VerbaCallCenter {
         Task { await connect(callID) { try await $0.startCall(ulid: ulid, isVideo: isVideo) } }
     }
 
-    func startMeeting(title: String, ringing personIDs: [Int]) {
+    func startMeeting(_ meeting: VerbaAPIMeeting, title: String, ringing personIDs: [Int]) {
         guard active == nil else { return }
+        remember(meetingCode: meeting.code)
         let callID = begin(title: title, isVideo: true, isDirect: false)
         active?.isCameraOn = false
+        let code = meeting.code
         Task {
-            await connect(callID) { api in
-                let meeting = try await api.createMeeting(title: title)
-                await self.remember(meetingCode: meeting.code)
-                return try await api.joinMeeting(code: meeting.code)
-            }
+            await connect(callID, isMeetingLink: true) { try await $0.joinMeeting(code: code) }
             if !personIDs.isEmpty, active?.id == callID {
                 invite(personIDs)
             }
         }
     }
 
-    func meetingLink(title: String) async -> String? {
-        guard let meeting = try? await api.createMeeting(title: title) else { return nil }
+    func createMeeting(title: String) async -> VerbaAPIMeeting? {
+        guard let meeting = try? await api.createMeeting(title: title), !meeting.code.isEmpty else { return nil }
         remember(meetingCode: meeting.code)
-        return meeting.url
+        return meeting
     }
 
     private func remember(meetingCode code: String) {
@@ -300,7 +373,7 @@ final class VerbaCallCenter {
         guard active == nil else { return }
         let callID = begin(title: L10n.text("Meeting"), isVideo: true, isDirect: false)
         active?.isCameraOn = false
-        Task { await connect(callID) { try await $0.joinMeeting(code: code) } }
+        Task { await connect(callID, isMeetingLink: true) { try await $0.joinMeeting(code: code) } }
     }
 
     func rejoin(_ entry: VerbaCallEntry) {
@@ -477,13 +550,43 @@ final class VerbaCallCenter {
     }
 
     private func switchMicrophone(of room: VerbaCallRoom, isOn: Bool) async {
-        if isOn, await !AVAudioApplication.requestRecordPermission() {
+        if isOn, await !mayUseMicrophone() {
             microphoneFailed("Verba may not use your microphone. Allow it in the system privacy settings, then try again.")
             return
         }
         if await !room.setMicrophone(isOn: isOn), isOn {
             microphoneFailed(active?.isMicBlockedByHost == true ? "The host muted you." : "Your microphone could not be turned on.")
         }
+    }
+
+    private func mayUseMicrophone() async -> Bool {
+        switch VerbaCallPermissionPrompt.before(AVAudioApplication.shared.recordPermission) {
+        case .allowMicrophone?:
+            guard await ask(.allowMicrophone) else { return false }
+            return await AVAudioApplication.requestRecordPermission()
+        case .microphoneBlocked?:
+            if await ask(.microphoneBlocked), let url = URL(string: UIApplication.openSettingsURLString) {
+                await UIApplication.shared.open(url)
+            }
+            return false
+        case nil:
+            return true
+        }
+    }
+
+    private func ask(_ prompt: VerbaCallPermissionPrompt) async -> Bool {
+        await withCheckedContinuation { continuation in
+            permissionAnswer?.resume(returning: false)
+            permissionAnswer = continuation
+            permissionPrompt = prompt
+        }
+    }
+
+    func answerPermissionPrompt(_ isYes: Bool) {
+        let answer = permissionAnswer
+        permissionAnswer = nil
+        permissionPrompt = nil
+        answer?.resume(returning: isYes)
     }
 
     private func microphoneFailed(_ reason: String) {
@@ -494,8 +597,8 @@ final class VerbaCallCenter {
 
     func toggleCamera() {
         guard let call = active, !call.isLost, call.dataMode != .audio else { return }
-        guard call.isMeeting, !call.isCameraOn else {
-            setCamera(isOn: !call.isCameraOn)
+        guard !call.isCameraOn else {
+            setCamera(isOn: false)
             return
         }
         let callID = call.id
@@ -523,6 +626,7 @@ final class VerbaCallCenter {
     private func startCamera(_ dataMode: VerbaCallDataMode) async {
         guard let room else { return }
         cameraProblem = nil
+        room.isFrontCamera = isFrontCamera
         do {
             room.setBackground(try background.effect())
         } catch {
@@ -562,8 +666,12 @@ final class VerbaCallCenter {
     }
 
     func switchCamera() {
-        guard active?.isCameraOn == true else { return }
-        Task { await room?.switchCamera(); refreshTiles() }
+        guard active?.isCameraOn == true, let room else { return }
+        Task {
+            await room.switchCamera()
+            isFrontCamera = room.isFrontCamera
+            refreshTiles()
+        }
     }
 
     func setDataMode(_ dataMode: VerbaCallDataMode) {
@@ -614,6 +722,7 @@ final class VerbaCallCenter {
     func toggleSpeaker() {
         guard var call = active else { return }
         call.isSpeakerOn.toggle()
+        call.audioRoute = call.isSpeakerOn ? .speaker : .phone
         active = call
         room?.setSpeaker(isOn: call.isSpeakerOn)
     }
@@ -673,7 +782,73 @@ final class VerbaCallCenter {
     }
 
     func setLayout(_ layout: VerbaCallLayout) {
+        layout.remember()
         active?.layout = layout
+    }
+
+    func chooseAudio(_ option: VerbaAudioOption) {
+        VerbaCallAudio.choose(option)
+        active?.isSpeakerOn = option.route == .speaker
+        active?.audioRoute = option.route
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            refreshAudio()
+        }
+    }
+
+    func switchAudio() {
+        guard let call = active else { return }
+        if let option = VerbaCallAudioRules.quickSwitch(call.audioOptions, current: call.audioRoute) {
+            chooseAudio(option)
+        }
+    }
+
+    private func refreshAudio() {
+        guard active != nil else { return }
+        active?.audioOptions = VerbaCallAudio.options()
+        active?.audioRoute = VerbaCallAudio.currentRoute()
+    }
+
+    private func watchAudioRoutes() {
+        guard routeObserver == nil else { return }
+        routeObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.refreshAudio() }
+        }
+    }
+
+    private func stopWatchingAudioRoutes() {
+        if let routeObserver {
+            NotificationCenter.default.removeObserver(routeObserver)
+        }
+        routeObserver = nil
+    }
+
+    private func watchNetwork() {
+        if network == nil {
+            network = VerbaCallNetwork { [weak self] isExpensive in
+                self?.networkChanged(isExpensive: isExpensive)
+            }
+        }
+        network?.start()
+    }
+
+    private func networkChanged(isExpensive: Bool) {
+        guard let call = active, call.isOnMobileData != isExpensive else { return }
+        active?.isOnMobileData = isExpensive
+        guard let room else { return }
+        room.isMetered = isExpensive
+        let dataMode = call.dataMode
+        Task {
+            await room.apply(dataMode)
+            refreshTiles()
+        }
+    }
+
+    func setChatOpen(_ isOpen: Bool) {
+        isChatOpen = isOpen
+        if isOpen {
+            active?.chatUnread = 0
+        }
     }
 
     func admitGuest(_ guest: VerbaAPICallGuest) {
@@ -694,13 +869,18 @@ final class VerbaCallCenter {
     func sendChat(_ text: String) {
         let body = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(VerbaCallRoom.maxChatLength))
         guard !body.isEmpty, active?.isDirect == false, let room else { return }
+        let identity = room.room.localParticipant.identity?.stringValue ?? ""
+        guard chatSendLimiter.allow(identity, now: ProcessInfo.processInfo.systemUptime) else {
+            active?.chatError = L10n.text("You're sending too fast. Wait a moment.")
+            return
+        }
         active?.chatError = nil
         Task {
             guard await room.sendChat(body) else {
                 active?.chatError = L10n.text("The message was not sent. Try again.")
                 return
             }
-            appendChat(name: store.me.name, isMine: true, text: body)
+            appendChat(name: store.me.name, identity: identity, isMine: true, text: body)
         }
     }
 
@@ -833,7 +1013,7 @@ final class VerbaCallCenter {
         var names: [Int: String] = [:]
         for invite in call.invites ?? [] where !(call.presentUserIds ?? []).contains(invite.userId) {
             let id = identity.local(invite.userId)
-            ringing[id] = invite.state == "ringing" ? .ringing : .noAnswer
+            ringing[id] = VerbaRingState.of(inviteState: invite.state)
             names[id] = store.person(id)?.name ?? invite.name
         }
         active.ringing = ringing
@@ -873,10 +1053,15 @@ final class VerbaCallCenter {
         call.isCameraOn = isVideo
         call.isSpeakerOn = isVideo
         active = call
+        chatSendLimiter = VerbaCallChat.sendLimiter()
+        chatReceiveLimiter = VerbaCallChat.receiveLimiter()
+        isChatOpen = false
+        watchNetwork()
+        watchAudioRoutes()
         return call.id
     }
 
-    private func connect(_ callID: UUID, _ request: @escaping @Sendable (VerbaAPI) async throws -> VerbaAPICallJoin) async {
+    private func connect(_ callID: UUID, isMeetingLink: Bool = false, _ request: @escaping @Sendable (VerbaAPI) async throws -> VerbaAPICallJoin) async {
         await closingRoom?.value
         let join: VerbaAPICallJoin
         do {
@@ -886,7 +1071,7 @@ final class VerbaCallCenter {
                 endAsRemoved()
                 return
             }
-            connectionFailed(callID, text: failureText(error))
+            connectionFailed(callID, text: isMeetingLink ? Self.meetingJoinFailure(statusCode: statusCode(of: error)) : failureText(error))
             return
         }
         guard active?.id == callID else {
@@ -907,6 +1092,8 @@ final class VerbaCallCenter {
             backgroundFailed: { [weak self] in self?.backgroundFailed() },
             host: { [weak self] message in self?.receiveHost(message) }
         ))
+        room.isMetered = active?.isOnMobileData ?? false
+        room.isFrontCamera = isFrontCamera
         self.room = room
         roomKey = key
         marks.send = { [weak room] in await room?.sendMark($0) }
@@ -926,6 +1113,7 @@ final class VerbaCallCenter {
         active?.lostReason = nil
         active?.isRejoining = false
         room.setSpeaker(isOn: call.isSpeakerOn)
+        refreshAudio()
         let isWaiting = call.isOutgoing && call.isDirect && !call.hadOthers && !room.hasOthers && call.presentIDs.isEmpty
         active?.phase = isWaiting ? .ringing : .live
         active?.connectedAt = isWaiting ? nil : call.connectedAt ?? .now
@@ -963,6 +1151,10 @@ final class VerbaCallCenter {
         }
     }
 
+    nonisolated static func meetingJoinFailure(statusCode: Int?) -> String {
+        statusCode == 403 || statusCode == 404 ? "This meeting has ended, or you cannot join it." : "Could not join the meeting. Try again."
+    }
+
     private func failureText(_ error: Error) -> String {
         if statusCode(of: error) == 403 {
             return "You can no longer join this call."
@@ -986,6 +1178,7 @@ final class VerbaCallCenter {
     private func roomChanged() {
         guard let room, let dataMode = active?.dataMode else { return }
         active?.isReconnecting = room.isReconnecting
+        active?.roomRecordingBy = room.recordingStarter
         if room.hasOthers {
             active?.hadOthers = true
         }
@@ -1176,12 +1369,15 @@ final class VerbaCallCenter {
     }
 
     private func receiveChat(identity: String, name: String, text: String) {
-        guard active?.isDirect == false else { return }
-        appendChat(name: nickname(of: identity) ?? name, isMine: false, text: text)
+        guard active?.isDirect == false, chatReceiveLimiter.allow(identity, now: ProcessInfo.processInfo.systemUptime) else { return }
+        appendChat(name: nickname(of: identity) ?? name, identity: identity, isMine: false, text: text)
+        if !isChatOpen {
+            active?.chatUnread += 1
+        }
     }
 
-    private func appendChat(name: String, isMine: Bool, text: String) {
-        active?.chat.append(VerbaCallChatLine(id: nextChatID, authorName: name, isMine: isMine, text: text))
+    private func appendChat(name: String, identity: String, isMine: Bool, text: String) {
+        active?.chat.append(VerbaCallChatLine(id: nextChatID, authorName: name, isMine: isMine, text: text, identity: identity, sentAt: Date()))
         nextChatID += 1
         if let count = active?.chat.count, count > 300 {
             active?.chat.removeFirst(count - 300)
@@ -1268,6 +1464,11 @@ final class VerbaCallCenter {
         pingTask?.cancel()
         ringTimeoutTask?.cancel()
         stopWatchingForReturn()
+        network?.stop()
+        stopWatchingAudioRoutes()
+        answerPermissionPrompt(false)
+        isChatOpen = false
+        isFrontCamera = true
         if cameraCheck?.isInCall == true {
             cameraCheck = nil
         }

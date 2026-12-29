@@ -673,7 +673,9 @@ final class PalletReturnLive {
                 event = scanEvent(code: code, result: result.result)
             } else if announce {
                 let nothingChanged = result.result?.status == "nothing_changed"
-                event = .done(result.result?.message ?? "Done", nothingChanged ? .info : .success)
+                let serverMessage = result.result?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let message = serverMessage?.isEmpty == false ? serverMessage : Self.doneMessage(write, palletReturn: result.data)
+                event = .done(message ?? "Done", nothingChanged ? .info : .success)
             }
             return .saved
         } catch {
@@ -690,6 +692,50 @@ final class PalletReturnLive {
             event = .done(message, .danger)
             await reloadQuietly()
             return .refused
+        }
+    }
+
+    static func doneMessage(_ write: MobilePalletReturnWrite, palletReturn: MobilePalletReturnDetail) -> String? {
+        func itemReference(_ lineID: Int) -> String {
+            palletReturn.itemLine(lineID)?.0.storedItem.reference ?? ""
+        }
+        func lineReference(_ lineID: Int) -> String {
+            palletReturn.palletLine(lineID)?.pallet?.reference ?? itemReference(lineID)
+        }
+        switch write {
+        case .startPicking:
+            return L10n.format("Picking started for %@", palletReturn.reference)
+        case .finishPicking:
+            return L10n.format("%@ set as picked", palletReturn.reference)
+        case .dispatch:
+            return L10n.format("%@ dispatched", palletReturn.reference)
+        case .printInserts:
+            return L10n.text("Customer inserts sent to the printer")
+        case .pickPallet(let lineID, _):
+            return L10n.format("%@ picked", palletReturn.palletLine(lineID)?.pallet?.reference ?? "")
+        case .pickItem(let lineID, let quantity, _):
+            if let quantity {
+                return L10n.format("%lld × %@ picked", quantity, itemReference(lineID))
+            }
+            return L10n.format("%@ picked", itemReference(lineID))
+        case .notPicked(let lineID, _):
+            return L10n.format("%@ set as not picked", lineReference(lineID))
+        case .undo(let lineID):
+            return L10n.format("Pick of %@ undone", lineReference(lineID))
+        case .pickFromOtherPallet(_, let quantity, _, _):
+            return L10n.format("%lld picked from another pallet", quantity)
+        case .setParcels:
+            return L10n.text("Parcels saved")
+        case .addShipment:
+            return L10n.text("Shipment added")
+        case .deleteShipment:
+            return L10n.text("Shipment deleted")
+        case .printLabel:
+            return L10n.text("Label sent to the printer")
+        case .setLeaving(let collection, _):
+            return collection ? L10n.format("%@: the customer collects it", palletReturn.reference) : L10n.format("%@ will be shipped", palletReturn.reference)
+        case .scan:
+            return nil
         }
     }
 

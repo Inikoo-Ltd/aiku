@@ -322,6 +322,8 @@ final class VerbaNotesStore {
         } catch APIError.validation(let message, _, let fields) {
             problem = fields["password"]?.first ?? message
         } catch where error.isCancellation {
+        } catch APIError.offline {
+            problem = L10n.text("aiku cannot be reached. Try again.")
         } catch {
             problem = (error as? APIError)?.errorDescription ?? L10n.text("Unexpected server response")
         }
