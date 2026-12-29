@@ -3,7 +3,7 @@ import SupplierProductsShowcaseBox from "@/Components/SupplyChain/SupplierProduc
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@common/Components/Image.vue"
-import ImagePrime from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import ProductCategoryCard from "@/Components/ProductCategoryCard.vue"
 import { ref, computed, inject } from "vue"
 import { faTrash as falTrash, faEdit, faExternalLink, faPuzzlePiece, faShieldAlt, faInfoCircle, faChevronDown, faChevronUp, faBox, faVideo} from "@fal"
@@ -312,7 +312,7 @@ const getTooltips = () => {
 				<!-- Image Preview & Thumbnails -->
 				<ProductCategoryCard subtle :data="data.product.data">
 					<template v-if="props.data?.main_image?.webp" #image>
-						<ImagePrime :src="props.data?.main_image.webp" :alt="props?.data?.product?.data?.name" preview
+						<PreviewableImage :src="props.data?.main_image.webp" :alt="props?.data?.product?.data?.name"
 							class="block w-full" imageClass="w-full aspect-square object-contain" />
 					</template>
 				</ProductCategoryCard>

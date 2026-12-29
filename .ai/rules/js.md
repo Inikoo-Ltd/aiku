@@ -81,3 +81,7 @@ INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI'
 - Order on the page: dialogs start at z-index 1000 and a later one goes over an earlier one; popovers, menus and dropdowns start at 1001; the calendar is at 99999. Escape closes only the innermost layer. A new kind of floating layer is added to `FLOATING_LAYERS` in `@/Composables/overlayLayers`.
 - Code that looks for an open dialog in the page uses `[data-overlay='dialog']`, never a class name. The scroll lock is `@/Composables/pageScrollLock`.
 - Tests: `node --test tests/JavaScript/dialog.test.ts`.
+
+## A picture that opens large is our PreviewableImage, never primevue/image
+INI-774 (29 Dec 2026): `@/Components/Utils/PreviewableImage.vue` takes plain addresses: src, previewSrc (the large one, src when left out), alt and imageClass for the `<img>`. A press opens ProductImageViewerDialog with its `showTools` buttons to rotate and zoom. For a picture from `imageSources()` with a full resolution download use `@/Components/Utils/ZoomableImage.vue`.
+- Tests: `node --test tests/JavaScript/imageViewer.test.ts`.

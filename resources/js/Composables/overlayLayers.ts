@@ -28,7 +28,6 @@ const FLOATING_LAYERS = [
     ".p-autocomplete-overlay",
     ".p-cascadeselect-overlay",
     ".p-treeselect-overlay",
-    ".p-image-mask",
     ".dp--menu-wrapper",
 ]
 

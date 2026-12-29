@@ -22,7 +22,7 @@ import {
 } from "@fal"
 import { faCircle, faPlay, faTrash, faPlus, faBarcode, faThumbtack } from "@fas"
 import { faStarfighter, faStarshipFreighter } from "@far"
-import ImagePrime from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import ProductCategoryCard from "@/Components/ProductCategoryCard.vue"
 import SummaryCard from "@/Components/Goods/SummaryCard.vue"
 import { routeType } from "@/types/route"
@@ -534,7 +534,7 @@ const isModalProductForSale = ref(false)
 						</div>
 					</template>
 					<template v-if="props.data?.main_image?.webp" #image>
-						<ImagePrime :src="props.data?.main_image.webp" :alt="props?.data?.masterProduct?.name" preview
+						<PreviewableImage :src="props.data?.main_image.webp" :alt="props?.data?.masterProduct?.name"
 							class="block w-full" imageClass="w-full aspect-square object-contain" />
 					</template>
 				</ProductCategoryCard>

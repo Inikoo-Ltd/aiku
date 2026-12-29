@@ -6,7 +6,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from "vue"
 import type { Image as ImageProxy } from "@/types/Image"
 import { router } from "@inertiajs/vue3"
 import { Textarea } from "primevue"
-import ImagePrime from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import Select from "primevue/select"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
@@ -604,11 +604,10 @@ onBeforeUnmount(() => {
                             </div>
                             <div class="mt-2 text-base text-gray-900">{{ message || "-" }}</div>
                             <div v-if="reviewImageUrls.length" class="mt-3 grid grid-cols-3 gap-2">
-                                <ImagePrime
+                                <PreviewableImage
                                     v-for="(imageUrl, index) in reviewImageUrls"
                                     :key="`${review?.id ?? 'review'}-detail-image-${index}`"
                                     :src="imageUrl"
-                                    preview
                                     imageClass="h-16 w-full rounded border border-gray-200 object-cover cursor-pointer"
                                     class="w-full"
                                 />

@@ -6,17 +6,23 @@ import {
   faChevronCircleLeft,
   faChevronCircleRight,
   faDownload,
+  faRedo,
+  faSearchMinus,
+  faSearchPlus,
   faTimes,
+  faUndo,
 } from '@fal'
 import { ctrans } from '@/Composables/useTrans'
 import Image from '@common/Components/Image.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
+import { clampZoom, HIGHEST_ZOOM, isSideways, LOWEST_ZOOM, steppedZoom } from '@/Composables/imageViewerTools'
 
 const props = defineProps<{
   images: { source: any; thumbnail?: any; zoom?: any; alt?: string; original_url?: string | null; download_url?: string | null }[]
   video?: string
   showVideo?: boolean
+  showTools?: boolean
 }>()
 
 const visible = defineModel<boolean>('visible', { required: true })
@@ -34,7 +40,8 @@ const onNextNavigation = () => {
 
 const zoom = ref(1)
 const pan = ref({ x: 0, y: 0 })
-const zoomStyle = computed(() => ({ transform: `translate(${pan.value.x}px, ${pan.value.y}px) scale(${zoom.value})` }))
+const rotation = ref(0)
+const zoomStyle = computed(() => ({ transform: `translate(${pan.value.x}px, ${pan.value.y}px) scale(${zoom.value}) rotate(${rotation.value}deg)` }))
 let touchStart: { x: number; y: number; distance: number; zoom: number; pan: { x: number; y: number } } | null = null
 let wasPinched = false
 
@@ -42,8 +49,29 @@ const touchDistance = (touches: TouchList) => Math.hypot(touches[0].clientX - to
 
 watch(selectedIndex, () => {
   zoom.value = 1
+  rotation.value = 0
   pan.value = { x: 0, y: 0 }
 })
+
+function stepZoom(direction: 1 | -1) {
+  zoom.value = steppedZoom(zoom.value, direction)
+  if (zoom.value === LOWEST_ZOOM) pan.value = { x: 0, y: 0 }
+}
+
+function startMousePan(e: PointerEvent) {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || zoom.value === LOWEST_ZOOM) return
+  e.preventDefault()
+  const start = { x: e.clientX - pan.value.x, y: e.clientY - pan.value.y }
+  const move = (moved: PointerEvent) => (pan.value = { x: moved.clientX - start.x, y: moved.clientY - start.y })
+  const stop = () => {
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', stop)
+    window.removeEventListener('pointercancel', stop)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', stop)
+  window.addEventListener('pointercancel', stop)
+}
 
 function onTouchStart(e: TouchEvent) {
   wasPinched ||= e.touches.length > 1
@@ -59,7 +87,7 @@ function onTouchStart(e: TouchEvent) {
 function onTouchMove(e: TouchEvent) {
   if (!touchStart) return
   if (e.touches.length > 1 && touchStart.distance) {
-    zoom.value = Math.min(5, Math.max(1, (touchStart.zoom * touchDistance(e.touches)) / touchStart.distance))
+    zoom.value = clampZoom((touchStart.zoom * touchDistance(e.touches)) / touchStart.distance)
     if (zoom.value === 1) pan.value = { x: 0, y: 0 }
   } else if (zoom.value > 1) {
     pan.value = { x: touchStart.pan.x + e.touches[0].clientX - touchStart.x, y: touchStart.pan.y + e.touches[0].clientY - touchStart.y }
@@ -96,11 +124,19 @@ function isOutsidePicture(box: HTMLElement, touch: Touch) {
   const picture = box.querySelector('img')
   if (!picture?.naturalWidth) return false
   const rect = picture.getBoundingClientRect()
-  const scale = Math.min(rect.width / picture.naturalWidth, rect.height / picture.naturalHeight)
-  const marginX = (rect.width - picture.naturalWidth * scale) / 2
-  const marginY = (rect.height - picture.naturalHeight * scale) / 2
+  const [width, height] = isSideways(rotation.value) ? [picture.naturalHeight, picture.naturalWidth] : [picture.naturalWidth, picture.naturalHeight]
+  const scale = Math.min(rect.width / width, rect.height / height)
+  const marginX = (rect.width - width * scale) / 2
+  const marginY = (rect.height - height * scale) / 2
   return touch.clientX < rect.left + marginX || touch.clientX > rect.right - marginX || touch.clientY < rect.top + marginY || touch.clientY > rect.bottom - marginY
 }
+
+const tools = computed(() => [
+  { label: ctrans('Rotate left'), icon: faUndo, disabled: false, run: () => (rotation.value -= 90) },
+  { label: ctrans('Rotate right'), icon: faRedo, disabled: false, run: () => (rotation.value += 90) },
+  { label: ctrans('Zoom out'), icon: faSearchMinus, disabled: zoom.value <= LOWEST_ZOOM, run: () => stepZoom(-1) },
+  { label: ctrans('Zoom in'), icon: faSearchPlus, disabled: zoom.value >= HIGHEST_ZOOM, run: () => stepZoom(1) },
+])
 
 const isDownloading = ref(false)
 
@@ -151,7 +187,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     :pt="{ content: { class: '!p-0 !bg-transparent' } }"
     class="w-[calc(100vw-3rem)] max-w-6xl !bg-transparent !shadow-none !border-0 !border-transparent">    
     <div class="relative w-full flex flex-col items-center justify-center" @click.self="visible = false">
-      <div class="w-full flex justify-end mb-2" @click.self="visible = false">
+      <div class="w-full flex items-center justify-end mb-2" @click.self="visible = false">
+        <template v-if="showTools && !showVideo">
+          <button v-for="tool in tools" :key="tool.label" type="button" v-tooltip="tool.label" :aria-label="tool.label" :disabled="tool.disabled"
+            class="text-white text-2xl p-2 hover:text-gray-300 disabled:opacity-40 z-50" @click="tool.run">
+            <FontAwesomeIcon :icon="tool.icon" fixed-width />
+          </button>
+        </template>
         <button class="text-white text-4xl p-2 hover:text-gray-300 z-50" :aria-label="ctrans('Close viewer')"
           @click="visible = false">
           <FontAwesomeIcon :icon="faTimes" fixed-width />
@@ -163,7 +205,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         class="relative w-full h-[75vh] flex items-center justify-center overflow-hidden touch-none" @click.self="visible = false"
         @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd" @touchcancel="onTouchCancel">
         <img :src="currentImage.original_url" :alt="currentImage?.alt || `Image ${selectedIndex + 1}`"
-          class="max-h-full max-w-full object-contain" :style="zoomStyle" />
+          class="object-contain" :class="[isSideways(rotation) ? 'max-w-[75vh] max-h-[min(72rem,calc(100vw-3rem))]' : 'max-h-full max-w-full', { 'cursor-move': zoom > LOWEST_ZOOM }]"
+          :style="zoomStyle" @pointerdown="startMousePan" />
       </div>
       <div v-else-if="!showVideo" class="relative w-full h-[75vh] overflow-hidden rounded select-none touch-none"
         @click.self="visible = false" @touchstart="onTouchStart" @touchmove="onTouchMove" @touchend="onTouchEnd" @touchcancel="onTouchCancel">
