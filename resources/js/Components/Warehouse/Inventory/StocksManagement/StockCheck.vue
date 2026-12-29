@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { ctrans } from "@/Composables/useTrans"
-import { acceptAnyDecimalSeparator } from "@/Composables/useAnyDecimalSeparator"
 import { auditedQuantity, roundQuantity, splitQuantity as splitAuditQuantity } from "@/Composables/auditQuantity"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -17,7 +16,8 @@ import { routeType } from '@/types/route'
 import CountWarningDialog from '@/Components/Warehouse/Inventory/CountWarningDialog.vue'
 import { formatDistanceStrict } from 'date-fns'
 import { cloneDeep } from 'lodash-es'
-import { InputNumber, Textarea } from 'primevue'
+import { Textarea } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { StockLocation } from '@/types/Inventory/StocksManagement'
 import Multiselect from '@vueform/multiselect'
@@ -390,7 +390,7 @@ const currentPage = ref(1);
                                     location.quantity = event.value
                                     hydrateModifiedLocationsQuantity(location);
                                 }"
-                                @keypress.capture="acceptAnyDecimalSeparator"
+                                anyDecimalSign
                                 :disabled="isLocationBusy(location.id)"
                                 :min="0"
                                 :step="1"

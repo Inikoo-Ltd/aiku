@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Σύνδεσμος</string>
+    <string name="verba_link_title">Προσθήκη συνδέσμου</string>
+    <string name="verba_link_text">Κείμενο προς εμφάνιση</string>
+    <string name="verba_link_address">Διεύθυνση web</string>
+    <string name="verba_link_invalid">Πληκτρολογήστε μια διεύθυνση web, όπως https://www.example.com</string>
+    <string name="verba_link_add">Προσθήκη συνδέσμου</string>
+</resources>

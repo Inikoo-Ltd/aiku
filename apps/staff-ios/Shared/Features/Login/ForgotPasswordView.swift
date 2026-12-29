@@ -15,6 +15,7 @@ struct ForgotPasswordView: View {
     @State private var isSending = false
     @State private var isResending = false
     @State private var resendSeconds = 0
+    @State private var codeTries = ResetCodeTries()
     @FocusState private var isLoginFocused: Bool
 
     var body: some View {
@@ -98,11 +99,23 @@ struct ForgotPasswordView: View {
         .buttonStyle(AuthPrimaryButtonStyle())
         .disabled(isSending)
         .accessibilityIdentifier("forgot.reset")
-        AuthTextLink(resendSeconds > 0 ? L10n.format("Resend code in %@", String(format: "%d:%02d", resendSeconds / 60, resendSeconds % 60)) : "Resend code") {
-            resend()
+        if resendSeconds > 0 {
+            AuthTextLink(L10n.format("Resend code in %@", String(format: "%d:%02d", resendSeconds / 60, resendSeconds % 60))) {}
+                .disabled(true)
+                .accessibilityIdentifier("forgot.resend")
+        } else if codeTries.isUsedUp {
+            AikuButton(isResending ? "Sending…" : "Send a new code", icon: .email, kind: .tertiary, size: .regular, isLoading: isResending) {
+                resend()
+            }
+            .disabled(isSending)
+            .accessibilityIdentifier("forgot.newCode")
+        } else {
+            AuthTextLink(isResending ? "Sending…" : "Resend code") {
+                resend()
+            }
+            .disabled(isResending || isSending)
+            .accessibilityIdentifier("forgot.resend")
         }
-        .disabled(resendSeconds > 0 || isResending || isSending)
-        .accessibilityIdentifier("forgot.resend")
     }
 
     private func sendCode() {
@@ -130,6 +143,8 @@ struct ForgotPasswordView: View {
                 error = failure
             } else {
                 error = PasswordFormError()
+                code = ""
+                codeTries.newCodeSent()
                 codeNotice = "If an account matches, we’ve emailed a new 6-digit code to its email address."
                 resendSeconds = PasswordRules.resendCooldownSeconds
             }
@@ -143,6 +158,7 @@ struct ForgotPasswordView: View {
         Task {
             if let failure = await authStore.resetPassword(login: login, code: code, password: password, confirmation: confirmation) {
                 error = failure
+                codeTries.rejected(failure)
             } else {
                 onPasswordReset(login.trimmingCharacters(in: .whitespacesAndNewlines))
             }

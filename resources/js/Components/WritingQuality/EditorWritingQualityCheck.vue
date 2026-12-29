@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import type { Editor } from '@tiptap/vue-3'
-import Popover from 'primevue/popover'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faSpellCheck, faSpinnerThird } from '@fal'
 import { ctrans } from '@/Composables/useTrans'

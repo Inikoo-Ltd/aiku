@@ -176,6 +176,23 @@ struct ShellParityTests {
         #expect(store.hasSessionEnded)
     }
 
+    @Test func anAppliedQueueRowWithAnOperationOpensItLikeAndroid() {
+        let result = OfflineResult(status: "applied", operationID: 41, reason: nil, instruction: "none", message: nil, requestedQuantity: nil, appliedQuantity: nil, countedSince: false, taskReference: nil, conflictingUserName: nil)
+        var applied = OfflineTestData.entry(1, state: .applied)
+        applied.result = result
+        var appliedWithoutOperation = OfflineTestData.entry(2, state: .applied)
+        appliedWithoutOperation.result = OfflineResult(status: "applied", operationID: nil, reason: nil, instruction: "none", message: nil, requestedQuantity: nil, appliedQuantity: nil, countedSince: false, taskReference: nil, conflictingUserName: nil)
+        var needsYou = OfflineTestData.entry(3, state: .needsYou)
+        needsYou.result = result
+        let waiting = OfflineTestData.entry(4, state: .waiting)
+
+        #expect(SystemQueueRowTarget.route(for: applied) == .conflict(reference: "41"))
+        #expect(SystemQueueRowTarget.route(for: appliedWithoutOperation) == nil)
+        #expect(SystemQueueRowTarget.route(for: needsYou) == .conflict(reference: "41"))
+        #expect(SystemQueueRowTarget.route(for: OfflineTestData.entry(5, state: .needsYou)) == .conflicts)
+        #expect(SystemQueueRowTarget.route(for: waiting) == nil)
+    }
+
     @Test func logOutWarnsOnlyWhenOfflineWithWorkWaiting() {
         #expect(ShellProfileContent.warnsBeforeSignOut(isOnline: false, waiting: 3))
         #expect(!ShellProfileContent.warnsBeforeSignOut(isOnline: true, waiting: 3))

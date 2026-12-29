@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Létrehozó</string>
+    <string name="verba_desk_created_by">Létrehozta: %1$s</string>
+    <string name="verba_desk_photo_add">Fotó hozzáadása</string>
+    <string name="verba_desk_photo_change">Fotó módosítása</string>
+    <string name="verba_desk_photo_remove">Fotó eltávolítása</string>
+    <string name="verba_desk_photo_failed">A fotó mentése nem sikerült. Próbáljon 2 MB-nál kisebb JPG vagy PNG fájlt.</string>
+    <string name="verba_desk_members_invite">A tagok meghívhatnak embereket</string>
+    <string name="verba_desk_members_invite_on">Bárki, aki benne van, meghívhat embereket és megnyithatja.</string>
+    <string name="verba_desk_members_invite_off">Csak Ön hívhat meg embereket és nyithatja meg.</string>
+    <string name="verba_desk_remove_from">%1$s eltávolítása ebből a V·Deskből</string>
+    <string name="verba_desk_remove_question">Eltávolítod: %1$s?</string>
+    <string name="verba_desk_remove_note">A személy megtartja az eddigi üzeneteket, és csak újabb meghívással térhet vissza.</string>
+    <string name="verba_desk_remove">Eltávolítás</string>
+    <string name="verba_desk_history">Előzmények</string>
+    <string name="verba_desk_history_open">Most nyitott: az aikuban bárki megtalálhatja és csatlakozhat.</string>
+    <string name="verba_desk_history_private">Most privát: csak a meghívottak látják.</string>
+    <string name="verba_desk_history_empty">Még nincs semmi rögzítve.</string>
+    <string name="verba_event_someone">Valaki</string>
+    <string name="verba_event_created">%1$s létrehozta ezt a V·Desket</string>
+    <string name="verba_event_invited">%1$s meghívta: %2$s</string>
+    <string name="verba_event_joined">%1$s csatlakozott</string>
+    <string name="verba_event_left">%1$s kilépett</string>
+    <string name="verba_event_removed">%1$s eltávolította %2$s felhasználót, aki már nem dolgozik itt</string>
+    <string name="verba_event_kicked">%1$s eltávolította %2$s felhasználót</string>
+    <string name="verba_event_opened">%1$s megnyitotta ezt a V·Desket: az aikuban bárki csatlakozhat</string>
+    <string name="verba_event_made_private">%1$s priváttá tette ezt a V·Desket</string>
+    <string name="verba_event_members_invite">%1$s engedélyezte, hogy minden tag meghívhasson embereket</string>
+    <string name="verba_event_creator_invites">%1$s engedélyezte, hogy csak a létrehozó hívhasson meg embereket</string>
+    <string name="verba_event_photo_changed">%1$s megváltoztatta ennek a V·Desknek a fotóját</string>
+    <string name="verba_event_photo_removed">%1$s eltávolította ennek a V·Desknek a fotóját</string>
+</resources>

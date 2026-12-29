@@ -25,7 +25,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { faPauseCircle, faPlayCircle, faCheck, faTimes, faUndo, faBan, faPrint, faArrowUp } from "@fal"
 
@@ -936,8 +936,7 @@ function receiveIntoStock() {
                                 :placeholder="ctrans('Select artisan')" class="w-full" :aria-label="ctrans('Artisan')" />
                             <div v-if="assignment.made" class="mt-0.5 text-xs text-gray-500">{{ ctrans(':made made so far', { made: assignment.made }) }}</div>
                         </div>
-                        <InputNumber v-model="assignment.quantity" :min="assignment.made || 1" :useGrouping="false" inputClass="w-full tabular-nums" :aria-label="ctrans('Target')"
-                            @input="(event: InputNumberInputEvent) => (assignment.quantity = typeof event.value === 'number' ? event.value : null)" />
+                        <InputNumber v-model="assignment.quantity" :min="assignment.made || 1" :useGrouping="false" inputClass="w-full tabular-nums" :aria-label="ctrans('Target')" />
                         <button
                             v-if="assignment.can_remove && assignments.length > 1"
                             type="button"

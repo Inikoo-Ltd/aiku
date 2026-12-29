@@ -291,7 +291,8 @@ test('the SKO label offers only its own fields and its own five sizes', function
     $options = GetOrgStockLabelOptions::run($orgStock);
 
     expect(collect($options['fields']['sko'])->pluck('key')->all())
-        ->toBe(['with_image', 'with_custom_text'])
+        ->toBe(['with_image', 'with_custom_text', 'with_account_signature'])
+        ->and(collect($options['fields']['sko'])->firstWhere('key', 'with_account_signature')['checked'])->toBeFalse()
         ->and(collect($options['fields']['unit'])->pluck('key')->all())
         ->toBe(['with_image', 'with_made_in', 'with_manufactured_by', 'with_weight', 'with_custom_text', 'with_account_signature', 'with_eu_responsible_person', 'with_es_importer'])
         ->and(collect($options['sizes']['sko'])->pluck('key')->all())
@@ -328,13 +329,14 @@ test('a field the SKO label does not carry is ignored even when it is asked for'
 
     $visible = $show->invoke(
         new PdfOrgStockLabel(),
-        ['with_made_in' => '1', 'with_weight' => '1', 'with_account_signature' => '1'],
+        ['with_made_in' => '1', 'with_weight' => '1', 'with_manufactured_by' => '1'],
         GetOrgStockLabelData::run($orgStock, 'sko'),
         'sko'
     );
 
     expect($visible['made_in'])->toBeFalse()
         ->and($visible['weight'])->toBeFalse()
+        ->and($visible['manufactured_by'])->toBeFalse()
         ->and($visible['signature'])->toBeFalse();
 });
 

@@ -159,6 +159,7 @@ enum VerbaRemote {
         chat.badge = conversation.badgeCount ?? (chat.countsEveryMessage ? chat.unread : chat.hasMention ? 1 : 0)
         chat.lastMessageAt = date(conversation.lastMessageAt)
         chat.isInList = conversation.team?.isArchived != true
+        chat.contextType = conversation.contextType
         return chat
     }
 
@@ -175,7 +176,9 @@ enum VerbaRemote {
             isArchived: channel.isArchived ?? false,
             slackChannelID: channel.id,
             badge: channel.unreadMentions ?? 0,
-            isInList: channel.inList != false
+            lastMessageAt: date(channel.lastMessageAt),
+            isInList: channel.inList != false,
+            countsMentions: channel.countsMentions ?? true
         )
     }
 
@@ -253,6 +256,7 @@ enum VerbaRemote {
         mapped.assistant = assistantNote(of: message)
         mapped.translation = mine ? nil : message.translation(into: identity.languageID)
         mapped.isChangeable = message.call == nil && message.voice == nil && message.question == nil && message.isAlertNote != true
+        mapped.isImportant = message.isImportant ?? false
         return mapped
     }
 

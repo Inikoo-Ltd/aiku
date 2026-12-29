@@ -14,16 +14,17 @@ struct GoodsInCloseDeliverySheet: View {
     var body: some View {
         SheetScaffold(title: title, subtitle: delivery.reference) {
             if exceptions.isEmpty {
-                InlineAlert(tone: .success, title: "Every line was received as sent.")
+                GoodsInHelper("Every line was received as sent.")
                     .accessibilityIdentifier("goodsIn.close.allAsSent")
             } else {
                 GoodsInHelper("These lines differ from what was sent. Check them before closing.")
+                    .accessibilityIdentifier("goodsIn.close.differences")
                 Card {
                     ForEach(Array(exceptions.enumerated()), id: \.offset) { index, line in
                         if index > 0 {
                             RowDivider()
                         }
-                        ListRow(line.code ?? "", subtitle: Self.quantities(line), chips: line.issue.isEmpty ? [] : [Chip(line.issue, line.isOver ? .orange : .danger)])
+                        exceptionRow(line)
                     }
                 }
                 .accessibilityIdentifier("goodsIn.close.exceptions")
@@ -41,11 +42,17 @@ struct GoodsInCloseDeliverySheet: View {
         }
     }
 
-    @MainActor
-    static func quantities(_ line: MobileStockDelivery.CloseException) -> String {
-        [
-            L10n.format("Expected %@", GoodsInText.number(line.expected)),
-            L10n.format("Received %@", GoodsInText.number(line.received)),
-        ].joined(separator: " · ")
+    private func exceptionRow(_ line: MobileStockDelivery.CloseException) -> some View {
+        let item = line.code.flatMap(delivery.item(skoCode:))
+        return GoodsInItemRow(
+            code: line.code ?? "",
+            subtitle: item?.name ?? "",
+            chip: line.issue.isEmpty ? nil : Chip(line.issue, line.tone),
+            done: GoodsInText.number(line.received),
+            required: GoodsInText.number(line.expected),
+            quantityTone: line.tone,
+            imageURL: item?.sko?.imageUrl,
+            identifier: "goodsIn.close.exception.\(line.code ?? "")"
+        )
     }
 }

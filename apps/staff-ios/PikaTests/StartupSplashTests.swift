@@ -53,6 +53,22 @@ struct StartupSplashTests {
         #expect(!quick.showsProgress)
     }
 
+    @Test func theLogoTakesFortyTwoPercentOfTheShorterSideAndTheRingSitsUnderIt() {
+        let portrait = StartupSplashLayout.logoSide(screen: CGSize(width: 390, height: 844))
+        let landscape = StartupSplashLayout.logoSide(screen: CGSize(width: 844, height: 390))
+
+        #expect(portrait == 390 * 0.42)
+        #expect(landscape == portrait)
+        #expect(StartupSplashLayout.progressOffset(logoSide: 100) == 50 + 32 + 12)
+        #expect(StartupSplashState.crossfade == 0.25)
+    }
+
+    @Test func hiruAndVerbaDecideWithoutAWarehouseGate() {
+        #expect(StartupDestination.resolve(isUpdateRequired: false, isSignedIn: true, isWaitingForProfile: true, warehouseGate: nil) == .undecided)
+        #expect(StartupDestination.resolve(isUpdateRequired: false, isSignedIn: true, isWaitingForProfile: false, warehouseGate: nil) == .signedIn)
+        #expect(StartupDestination.resolve(isUpdateRequired: true, isSignedIn: false, isWaitingForProfile: false, warehouseGate: nil) == .updateRequired)
+    }
+
     @Test func aDestinationThatTurnsUndecidedAgainBeforeTheMinimumTimeKeepsTheSplash() {
         var splash = StartupSplashState()
         splash.reached(.signedIn)

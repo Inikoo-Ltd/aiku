@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faDownload, faGlobe } from "@fal"
 import { faSkull, faExclamationTriangle } from "@fas"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Checkbox from "primevue/checkbox"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 

@@ -25,8 +25,6 @@ struct ShellHomeModule: Identifiable, Hashable, Sendable {
 }
 
 enum ShellHomeContent {
-    static let staffWorkplace = "Customer services"
-
     static let shortcuts: [ShellShortcut] = [
         ShellShortcut(id: "goodsOut", title: "Goods out", icon: .faArrowFromLeft, requirement: .goodsOut, link: .goodsOut(.backlog)),
         ShellShortcut(id: "goodsIn", title: "Goods in", icon: .faArrowToBottom, requirement: .goodsInModule, link: .goodsIn(.backlog)),
@@ -59,12 +57,10 @@ enum ShellHomeContent {
         L10n.format("%lld need you", needsYou)
     }
 
-    @MainActor
-    static func context(hasWarehouseAccess: Bool, organisation: String, warehouseName: String) -> String? {
-        guard !organisation.isEmpty else { return nil }
-        if hasWarehouseAccess {
-            return warehouseName.isEmpty ? nil : "\(organisation) · \(warehouseName)"
+    static func context(hasWarehouseAccess: Bool, organisation: String, warehouseName: String, username: String = "") -> String? {
+        if hasWarehouseAccess, !organisation.isEmpty, !warehouseName.isEmpty {
+            return "\(organisation) · \(warehouseName)"
         }
-        return "\(organisation) · \(L10n.text(staffWorkplace))"
+        return [organisation, username].first { !$0.isEmpty }
     }
 }

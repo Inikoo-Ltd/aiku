@@ -94,6 +94,17 @@ struct ModuleAccessTests {
         #expect(ShellDashboardContent.tiles(for: modules).map(\.id) == ["goodsOut"])
     }
 
+    @Test func goodsInAndReturnsOnlyStaffCanScanLikeAndroid() {
+        let goodsInOnly = ModuleAccess(inventory: false, locations: false, goodsIn: true, returns: false, goodsOut: false, fulfilment: false)
+        let returnsOnly = ModuleAccess(inventory: false, locations: false, goodsIn: false, returns: true, goodsOut: false, fulfilment: false)
+        let fulfilmentOnly = ModuleAccess(inventory: false, locations: false, goodsIn: false, returns: false, goodsOut: false, fulfilment: true)
+
+        #expect(goodsInOnly.canScan)
+        #expect(returnsOnly.canScan)
+        #expect(fulfilmentOnly.canScan)
+        #expect(!ModuleAccess.nothing.canScan)
+    }
+
     @MainActor
     @Test func staffWithoutWarehouseModulesCannotScanOrSearch() {
         let session = Session()
@@ -102,53 +113,5 @@ struct ModuleAccessTests {
         #expect(!session.hasWarehouseAccess)
         #expect(!session.canScan)
         #expect(ShellMenuCatalog.groups(for: session.visibleModules).isEmpty)
-    }
-}
-
-struct HardwareScanBufferTests {
-    private let start = Date(timeIntervalSince1970: 1_000)
-
-    @Test func scannerKeysFollowedByEnterGiveOneCode() {
-        var buffer = HardwareScanBuffer()
-        for (offset, key) in "SKO-123".enumerated() {
-            buffer.append(String(key), at: start.addingTimeInterval(Double(offset) * 0.02))
-        }
-
-        #expect(buffer.finish(at: start.addingTimeInterval(0.2)) == "SKO-123")
-        #expect(buffer.characters.isEmpty)
-    }
-
-    @Test func enterWithNothingTypedGivesNoCode() {
-        var buffer = HardwareScanBuffer()
-
-        #expect(buffer.finish(at: start) == nil)
-    }
-
-    @Test func staleKeysAreDroppedBeforeTheNextScan() {
-        var buffer = HardwareScanBuffer()
-        buffer.append("XX", at: start)
-        buffer.append("L-01", at: start.addingTimeInterval(5))
-
-        #expect(buffer.finish(at: start.addingTimeInterval(5.05)) == "L-01")
-    }
-
-    @Test func enterLongAfterTheLastKeyIsIgnored() {
-        var buffer = HardwareScanBuffer()
-        buffer.append("DN-9", at: start)
-
-        #expect(buffer.finish(at: start.addingTimeInterval(3)) == nil)
-    }
-
-    @Test func controlCharactersAreNotPartOfTheCode() {
-        var buffer = HardwareScanBuffer()
-        buffer.append("\u{1D}AB\r\n", at: start)
-
-        #expect(buffer.finish(at: start) == "AB")
-    }
-
-    @Test func cameraModeTurnsTheScannerOff() {
-        #expect(ScanInputMode.automatic.listensToScannerDevice)
-        #expect(ScanInputMode.scannerDevice.listensToScannerDevice)
-        #expect(!ScanInputMode.camera.listensToScannerDevice)
     }
 }

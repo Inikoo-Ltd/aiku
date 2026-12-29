@@ -27,8 +27,8 @@ import { reactive, computed, watch, ref, onMounted, nextTick } from "vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faFilter, faTimes, faPlus } from "@fas"
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { InputNumber } from 'primevue'
-import FloatingMenu from '@/Components/Utils/FloatingMenu.vue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import Badge from 'primevue/badge'
 import Dropdown from 'primevue/dropdown'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
@@ -279,7 +279,8 @@ watch(
 }
 
 :deep(.p-calendar-input),
-:deep(.p-inputtext) {
+:deep(.p-inputtext),
+:deep(.app-input-number-input) {
     width: 100% !important;
 }
 </style>

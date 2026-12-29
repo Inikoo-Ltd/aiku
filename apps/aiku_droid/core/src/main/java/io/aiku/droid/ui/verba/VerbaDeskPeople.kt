@@ -187,7 +187,14 @@ fun VerbaBookmarkSheet(channelId: Long, bookmark: VerbaSlackBookmark?, onSaved: 
 }
 
 @Composable
-fun VerbaGroupPeopleCard(conversation: VerbaConversation, onAddPeople: () -> Unit, onOpenChange: (Boolean) -> Unit, onLeave: () -> Unit) {
+fun VerbaGroupPeopleCard(
+    conversation: VerbaConversation,
+    onAddPeople: () -> Unit,
+    onOpenChange: (Boolean) -> Unit,
+    onLeave: () -> Unit,
+    isBusy: Boolean = false,
+    onMembersInviteChange: (Boolean) -> Unit = {},
+) {
     val colors = LocalAikuColors.current
     val canLeave = VerbaGroupRules.canLeave(conversation)
     if (!conversation.canInvite && !canLeave) {
@@ -206,7 +213,21 @@ fun VerbaGroupPeopleCard(conversation: VerbaConversation, onAddPeople: () -> Uni
                     description = stringResource(R.string.verba_open_to_everyone_note),
                     checked = conversation.isOpen,
                     onCheckedChange = onOpenChange,
+                    enabled = !isBusy,
                 )
+            }
+            if (conversation.canManage) {
+                val mayInvite = VerbaDeskCreatorRules.mayMembersInvite(conversation)
+                RowDivider()
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    ToggleRow(
+                        label = stringResource(R.string.verba_desk_members_invite),
+                        description = stringResource(if (mayInvite) R.string.verba_desk_members_invite_on else R.string.verba_desk_members_invite_off),
+                        checked = mayInvite,
+                        onCheckedChange = onMembersInviteChange,
+                        enabled = !isBusy,
+                    )
+                }
             }
         }
         if (canLeave) {

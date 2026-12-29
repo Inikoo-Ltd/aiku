@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Zakladatel</string>
+    <string name="verba_desk_created_by">Vytvořil(a) %1$s</string>
+    <string name="verba_desk_photo_add">Přidat fotku</string>
+    <string name="verba_desk_photo_change">Změnit fotku</string>
+    <string name="verba_desk_photo_remove">Odebrat fotku</string>
+    <string name="verba_desk_photo_failed">Fotku se nepodařilo uložit. Zkuste JPG nebo PNG do 2 MB.</string>
+    <string name="verba_desk_members_invite">Členové mohou zvát lidi</string>
+    <string name="verba_desk_members_invite_on">Kdokoli v něm může zvát lidi a otevřít ho.</string>
+    <string name="verba_desk_members_invite_off">Zvát lidi a otevřít ho můžete jen vy.</string>
+    <string name="verba_desk_remove_from">Odebrat %1$s z tohoto V·Desk</string>
+    <string name="verba_desk_remove_question">Odebrat %1$s?</string>
+    <string name="verba_desk_remove_note">Dosavadní zprávy si ponechá a vrátí se jen po novém pozvání.</string>
+    <string name="verba_desk_remove">Odebrat</string>
+    <string name="verba_desk_history">Historie</string>
+    <string name="verba_desk_history_open">Nyní otevřený: kdokoli v aiku ho může najít a připojit se.</string>
+    <string name="verba_desk_history_private">Nyní soukromý: vidí ho jen pozvaní lidé.</string>
+    <string name="verba_desk_history_empty">Zatím nic nezaznamenáno.</string>
+    <string name="verba_event_someone">Někdo</string>
+    <string name="verba_event_created">%1$s vytvořil(a) tento V·Desk</string>
+    <string name="verba_event_invited">%1$s pozval(a) %2$s</string>
+    <string name="verba_event_joined">%1$s se připojil(a)</string>
+    <string name="verba_event_left">%1$s odešel/odešla</string>
+    <string name="verba_event_removed">%1$s odebral(a) %2$s, který(á) tu už nepracuje</string>
+    <string name="verba_event_kicked">%1$s odebral(a) %2$s</string>
+    <string name="verba_event_opened">%1$s otevřel(a) tento V·Desk: připojit se může kdokoli v aiku</string>
+    <string name="verba_event_made_private">%1$s nastavil(a) tento V·Desk jako soukromý</string>
+    <string name="verba_event_members_invite">%1$s povolil(a) všem členům zvát lidi</string>
+    <string name="verba_event_creator_invites">%1$s povolil(a) zvát lidi jen tvůrci</string>
+    <string name="verba_event_photo_changed">%1$s změnil(a) fotku tohoto V·Desk</string>
+    <string name="verba_event_photo_removed">%1$s odebral(a) fotku tohoto V·Desk</string>
+</resources>

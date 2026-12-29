@@ -11,7 +11,7 @@ import { WarehouseArea } from "@/types/warehouse-area";
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { ref } from "vue"
-import { InputNumber } from "primevue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"

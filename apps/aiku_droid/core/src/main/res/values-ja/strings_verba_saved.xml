@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_saved_offline">オフラインです。保存済みのメッセージを表示しています。Verba が再接続すると新しいメッセージが表示されます。</string>
+</resources>

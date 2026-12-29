@@ -15470,7 +15470,7 @@
     "A pinned note on :supplier: it shows on its next purchase orders and on the goods-in checklist.": "Catatan tersemat pada :supplier: muncul di pesanan pembelian berikutnya dan di daftar periksa penerimaan barang.",
     "AI Suggested Price": "Harga saran AI",
     "AI suggested price: :price": "Harga saran AI: :price",
-    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "Pembeli AW Group membalas di kolom Perencanaan material. Hanya pesanan pembelian yang merupakan komitmen untuk membeli.",
+    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "Pembeli AW Group membalas di kolom Rencana bahan. Hanya pesanan pembelian yang merupakan komitmen untuk membeli.",
     "AW Group does not expect to order from you in the next :days days, so there is nothing to review.": "AW Group tidak memperkirakan akan memesan dari Anda dalam :days hari ke depan, jadi tidak ada yang perlu ditinjau.",
     "About to run out here: the stock will not last until a new order can arrive": "Segera habis di sini: stok tidak akan cukup sampai pesanan baru tiba",
     "Accept the agreement": "Setujui perjanjian",
@@ -15571,7 +15571,7 @@
     "Hide details": "Sembunyikan detail",
     "How did it arrive?": "Bagaimana kondisi saat tiba?",
     "I have read and accept this Supplier Agreement and confirm that I am authorised to accept it on behalf of the supplier.": "Saya telah membaca dan menyetujui Perjanjian Pemasok ini dan menegaskan bahwa saya berwenang menyetujuinya atas nama pemasok.",
-    "If a product needs raw material that takes time to get, click Plan materials to tell AW Group buyers what you will buy or reserve, and until when you can hold it.": "Jika suatu produk memerlukan bahan baku yang butuh waktu untuk didapat, klik Rencanakan material untuk memberi tahu pembeli AW Group apa yang akan Anda beli atau cadangkan, dan sampai kapan Anda dapat menahannya.",
+    "If a product needs raw material that takes time to get, click Plan materials to tell AW Group buyers what you will buy or reserve, and until when you can hold it.": "Jika suatu produk memerlukan bahan baku yang butuh waktu untuk didapat, klik Rencanakan bahan untuk memberi tahu pembeli AW Group apa yang akan Anda beli atau cadangkan, dan sampai kapan Anda dapat menahannya.",
     "Import VAT / Duty paid": "PPN impor / bea masuk dibayar",
     "In stock here but not selling": "Ada stok di sini tetapi tidak terjual",
     "In the plan": "Dalam rencana",
@@ -41160,5 +41160,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Toko Anda memakai jumlahnya sendiri untuk produk ini karena pengelolaan stoknya dimatikan. Nyalakan pengelolaan stok produk di WooCommerce, dan sinkronisasi berikutnya akan mengatur stoknya.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Produk ini ada di tempat sampah toko Anda. Pulihkan di sana, atau cocokkan item ini dengan produk lain di toko Anda.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay tidak menerima jumlah 0 untuk listing ini. Biasanya ini berarti produk sedang tidak memiliki stok untuk dijual.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produk yang sudah ada di toko Shopify Anda: :count. Mengunggah tidak membuatnya lagi, cocokkan untuk menautkannya."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produk yang sudah ada di toko Shopify Anda: :count. Mengunggah tidak membuatnya lagi, cocokkan untuk menautkannya.",
+    ":value visits a month": ":value kunjungan per bulan",
+    ":value AI searches a month": ":value pencarian AI per bulan",
+    ":value answers": ":value jawaban"
 }

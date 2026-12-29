@@ -13,7 +13,7 @@ import { set, get } from 'lodash-es'
 library.add(faExclamationCircle, faCheckCircle, faSpinnerThird, faCopy)
 import { ref, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
-import { InputNumber } from "primevue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
 defineOptions({ inheritAttrs: false })
 

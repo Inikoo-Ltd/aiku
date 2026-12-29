@@ -793,6 +793,12 @@ describe('staff messaging', function () {
         expect($rows()->only([$direct->ulid, $group->ulid, $desk->ulid, $ops->ulid, $muted->ulid])->all())->toEqualCanonicalizing([$direct->ulid => 2, $group->ulid => 2, $desk->ulid => 1, $ops->ulid => 1, $muted->ulid => 0])
             ->and(\App\Actions\Chat\Staff\StaffUnreadNumber::of($reader))->toBe(6)
             ->and($rows()->sum())->toBe(6);
+
+        $write($muted, 'for you', [$reader->id]);
+        $write($muted, 'for you too', [$reader->id]);
+        $mentionCounts = collect(actingAs($reader)->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data'))->pluck('mention_count', 'ulid');
+        expect($mentionCounts[$muted->ulid])->toBe(2)
+            ->and($mentionCounts[$desk->ulid])->toBe(1);
     });
 
     test('reading tells the reader\'s other apps only when something became read, and a background load reads nothing', function () {

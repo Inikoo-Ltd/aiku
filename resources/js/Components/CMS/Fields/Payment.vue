@@ -2,7 +2,7 @@
 import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from 'vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import Popover from 'primevue/popover'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { cloneDeep } from 'lodash-es'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faShieldAlt, faTimes, faTrash } from "@fas"

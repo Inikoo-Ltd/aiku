@@ -173,7 +173,11 @@ struct GoodsInDeliveriesScreen: View {
     @State private var search = ""
 
     var body: some View {
-        AppScreen(title: "Stock deliveries", kicker: L10n.format("Goods in · %@", session.warehouseLabel)) {
+        AppScreen(
+            title: "Stock deliveries",
+            kicker: L10n.format("Goods in · %@", session.warehouseLabel),
+            actions: [HeaderAction(.search, label: "Search and filter", badge: feed.filter.activeFilterCount) { isFiltering = true }]
+        ) {
             ModuleTabs(.goodsIn, current: .stockDeliveries)
         } content: {
             content

@@ -194,7 +194,7 @@
                 @endforeach
             </tr>
         </table>
-        <div class="source">{{ __('Source: Chrome UX Report, real users over 28 days, :date.', ['date' => $performance['mobile']['date'] ?? $performance['desktop']['date'] ?? '-']) }}</div>
+        <div class="source">{{ __('Source: Chrome UX Report, real users over 28 days, :date.', ['date' => $date($performance['mobile']['date'] ?? $performance['desktop']['date'] ?? null)]) }}</div>
     @endif
 
     @php $aiKeys = array_values(array_filter(['ai_overview_keywords', 'ai_mentions', 'chatgpt_mention_rate'], fn ($key) => is_numeric($site[$key] ?? null))); @endphp
@@ -232,7 +232,7 @@
                         <span class="muted">{{ __('Registrar') }}</span> {{ $profile['registrar'] ?? '-' }}<br>
                         <span class="muted">{{ __('Registered') }}</span> {{ $date($profile['registered_at']) }}<br>
                         <span class="muted">{{ __('Expires') }}</span> {{ $date($profile['expires_at']) }}
-                        <div class="source">{{ __('WHOIS from DataForSEO, :date.', ['date' => $profile['whois_date'] ?? '-']) }}</div>
+                        <div class="source">{{ __('WHOIS from DataForSEO, :date.', ['date' => $date($profile['whois_date'] ?? null)]) }}</div>
                     @endif
                 </td>
                 <td class="card">
@@ -242,7 +242,7 @@
                     @empty
                         <span class="muted">{{ __('DataForSEO has not detected the technologies of this site.') }}</span>
                     @endforelse
-                    <div class="source">{{ __('Source: DataForSEO Domain Analytics, :date.', ['date' => $profile['technologies_date'] ?? '-']) }}</div>
+                    <div class="source">{{ __('Source: DataForSEO Domain Analytics, :date.', ['date' => $date($profile['technologies_date'] ?? null)]) }}</div>
                 </td>
             </tr>
         </table>
@@ -301,7 +301,7 @@
             </tr>
         @endforeach
     </table>
-    <div class="source">{{ __('Source: DataForSEO. Keywords from :overview, backlinks from :backlinks, AI mentions from :ai. Figures differ from Semrush, which uses other data.', ['overview' => $site['data_dates']['overview'] ?? '-', 'backlinks' => $site['data_dates']['backlinks'] ?? '-', 'ai' => $site['data_dates']['ai'] ?? '-']) }}</div>
+    <div class="source">{{ __('Source: DataForSEO. Keywords from :overview, backlinks from :backlinks, AI mentions from :ai. Figures differ from Semrush, which uses other data.', ['overview' => $date($site['data_dates']['overview'] ?? null), 'backlinks' => $date($site['data_dates']['backlinks'] ?? null), 'ai' => $date($site['data_dates']['ai'] ?? null)]) }}</div>
 
     @if (!empty($figures['top_keywords']))
         <h2>{{ __('Top organic keywords') }}</h2>
@@ -309,7 +309,7 @@
             <tr><th>{{ __('Keyword') }}</th><th>{{ __('Page') }}</th><th class="num">{{ __('Position') }}</th><th class="num">{{ __('Volume') }}</th><th class="num">{{ __('Est. traffic') }}</th></tr>
             @foreach (array_slice($figures['top_keywords'], 0, $topKeywords) as $keyword)
                 <tr>
-                    <td>{{ $keyword['keyword'] }}@if (in_array('ai_overview', $keyword['serp_features'] ?? [], true)) <span class="muted">(AI)</span>@endif</td>
+                    <td>{{ $keyword['keyword'] }}@if (in_array('ai_overview', $keyword['serp_features'] ?? [], true)) <span class="muted">({{ __('AI') }})</span>@endif</td>
                     <td class="muted">{{ Str::limit(preg_replace('#^https?://(www\.)?#', '', (string) $keyword['url']), 60) }}</td>
                     <td class="num">{{ $keyword['position'] }}</td>
                     <td class="num">{{ $n($keyword['search_volume']) }}</td>

@@ -83,7 +83,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: io.aiku.pika.links
             CFBundleURLSchemes: ["io.aiku.pika$(BUNDLE_ID_SUFFIX)"]
-        LSApplicationQueriesSchemes: ["io.aiku.verba$(BUNDLE_ID_SUFFIX)"]
+        LSApplicationQueriesSchemes: ["io.aiku.verba$(BUNDLE_ID_SUFFIX)", "io.aiku.hiru$(BUNDLE_ID_SUFFIX)"]
     entitlements:
       path: Pika/Resources/Pika.entitlements
       properties:
@@ -96,11 +96,27 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.aiku.pika$(BUNDLE_ID_SUFFIX)
   Hiru:
     templates: [StaffApp]
+    dependencies:
+      - package: Firebase
+        product: FirebaseMessaging
     info:
       path: Hiru/Resources/Info.plist
       properties:
         NSCameraUsageDescription: Hiru uses the camera to scan clocking QR codes.
         NSLocationWhenInUseUsageDescription: Hiru checks you are at your workplace when you clock in with a QR code.
+        UIBackgroundModes: [remote-notification]
+        FirebaseAppDelegateProxyEnabled: false
+        CFBundleURLTypes:
+          - CFBundleURLName: io.aiku.hiru.links
+            CFBundleURLSchemes: ["io.aiku.hiru$(BUNDLE_ID_SUFFIX)"]
+        LSApplicationQueriesSchemes: ["io.aiku.pika$(BUNDLE_ID_SUFFIX)", "io.aiku.verba$(BUNDLE_ID_SUFFIX)"]
+    entitlements:
+      path: Hiru/Resources/Hiru.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
+          - $(AppIdentifierPrefix)io.aiku.staff.shared
+        aps-environment: $(APS_ENVIRONMENT)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.aiku.hiru$(BUNDLE_ID_SUFFIX)
@@ -121,7 +137,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: io.aiku.verba.links
             CFBundleURLSchemes: ["io.aiku.verba$(BUNDLE_ID_SUFFIX)"]
-        LSApplicationQueriesSchemes: ["io.aiku.pika$(BUNDLE_ID_SUFFIX)"]
+        LSApplicationQueriesSchemes: ["io.aiku.pika$(BUNDLE_ID_SUFFIX)", "io.aiku.hiru$(BUNDLE_ID_SUFFIX)"]
     entitlements:
       path: Verba/Resources/Verba.entitlements
       properties:

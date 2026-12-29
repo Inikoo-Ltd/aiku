@@ -14,7 +14,10 @@ struct VerbaChatListView: View {
     @State private var managedCategory: VerbaChatCategory?
     @State private var showsNewChat = false
     @State private var showsBrowseDesks = false
+    @State private var opsFilter: VerbaOpsFilter = .all
     private let store = VerbaStore.shared
+    private static let onlineShown = 12
+    private static let peopleResults = 20
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,10 +35,12 @@ struct VerbaChatListView: View {
                     VerbaIconButton(systemName: "magnifyingglass", label: "Search Verba") {
                         router.open(VerbaRoute.search)
                     }
-                    VerbaIconButton(systemName: "envelope.open", label: "Mark all as read") {
-                        Task {
-                            if let problem = await store.markAllRead(in: section) {
-                                toasts.show(problem, tone: .danger)
+                    if store.hasUnread(in: section) {
+                        VerbaIconButton(systemName: "envelope.open", label: "Mark all as read") {
+                            Task {
+                                if let problem = await store.markAllRead(in: section) {
+                                    toasts.show(problem, tone: .danger)
+                                }
                             }
                         }
                     }
@@ -54,10 +59,22 @@ struct VerbaChatListView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
+                    if section == .ops {
+                        opsChips
+                    }
                     filterField
                         .padding(.bottom, 6)
-                    ForEach(store.groups(in: section, filter: filter), id: \.group) { entry in
-                        groupHeader(entry.group)
+                    if section == .verbs {
+                        peopleBlock
+                    }
+                    let groups = store.groups(in: section, filter: filter, opsFilter: opsFilter)
+                    if store.hasLoaded, groups.allSatisfy({ $0.chats.isEmpty }), filter.trimmingCharacters(in: .whitespaces).isEmpty {
+                        emptyState
+                    }
+                    ForEach(groups, id: \.group) { entry in
+                        if entry.group != .notes {
+                            groupHeader(entry.group)
+                        }
                         if !collapsed.contains(entry.group) || (entry.group == .archived && !filter.trimmingCharacters(in: .whitespaces).isEmpty) {
                             ForEach(entry.chats) { chat in
                                 row(chat)
@@ -74,7 +91,7 @@ struct VerbaChatListView: View {
                             }
                         }
                     }
-                    if let aikuUserID = askAikuUserID, !store.groups(in: section, filter: filter).contains(where: { $0.group == .verbs }) {
+                    if let aikuUserID = askAikuUserID, !groups.contains(where: { $0.group == .verbs }) {
                         askAikuRow(aikuUserID)
                     }
                     loadState
@@ -155,12 +172,120 @@ struct VerbaChatListView: View {
         }
     }
 
+    private var opsChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(VerbaOpsFilter.allCases, id: \.self) { option in
+                    Button {
+                        opsFilter = option
+                    } label: {
+                        Text(L10n.text(option.title))
+                            .font(.system(size: 13, weight: opsFilter == option ? .bold : .regular))
+                            .foregroundStyle(opsFilter == option ? VerbaColor.sidebarActiveText : VerbaColor.sidebarText)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 32)
+                            .background(opsFilter == option ? VerbaColor.sidebarActive : VerbaColor.sidebarChip, in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(opsFilter == option ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 2)
+        }
+        .padding(.bottom, 8)
+    }
+
+    @ViewBuilder
+    private var peopleBlock: some View {
+        let query = filter.trimmingCharacters(in: .whitespaces)
+        if query.isEmpty {
+            let online = store.onlineNow
+            if !online.isEmpty {
+                Text(L10n.format("Online now · %lld", online.count))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.sidebarText)
+                    .padding(.horizontal, 6)
+                    .padding(.top, 4)
+                peopleRow(Array(online.prefix(Self.onlineShown)))
+            }
+        } else {
+            let shownPeople = Set(store.chats(in: .verbs).compactMap { $0.directPersonID ?? ($0.kind == .slackDirect ? $0.otherPersonID : nil) })
+            let found = store.peopleFound(query, excluding: shownPeople)
+            if !found.isEmpty {
+                peopleRow(Array(found.prefix(Self.peopleResults)))
+            }
+        }
+    }
+
+    private func peopleRow(_ people: [VerbaPerson]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(people) { person in
+                    Button {
+                        openDirect(with: person)
+                    } label: {
+                        VStack(spacing: 4) {
+                            VerbaAvatar(person, size: 48, ringColour: VerbaColor.sidebar)
+                            Text(verbatim: person.firstName)
+                                .font(.system(size: 12))
+                                .foregroundStyle(VerbaColor.sidebarText)
+                                .lineLimit(1)
+                        }
+                        .frame(width: 64)
+                        .padding(.vertical, 4)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: person.name))
+                }
+            }
+            .padding(.horizontal, 6)
+        }
+        .padding(.bottom, 4)
+    }
+
+    private func openDirect(with person: VerbaPerson) {
+        Task {
+            let answer = await store.startChat(with: [person.id])
+            if let chatID = answer.chatID {
+                router.open(VerbaRoute.chat(id: chatID))
+            } else if let problem = answer.problem {
+                toasts.show(problem, tone: .danger)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        let copy: (icon: String, title: String, body: String) = switch section {
+        case .ops: ("cart", "No work chats", "Chats on delivery notes, picking sessions, orders, tasks and tickets show here.")
+        case .desks: ("number", "No V·Desks", "Slack channels appear once you connect Slack.")
+        default: ("bubble.left.and.bubble.right", "No direct messages yet", "Start a New Verb to message a coworker.")
+        }
+        VStack(spacing: 8) {
+            Image(systemName: copy.icon)
+                .font(.system(size: 28))
+                .foregroundStyle(VerbaColor.sidebarFaint)
+            Text(L10n.text(copy.title))
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(VerbaColor.sidebarStrong)
+            Text(L10n.text(copy.body))
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.sidebarText)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28)
+        .padding(.horizontal, 16)
+    }
+
     private var filterField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 14))
                 .foregroundStyle(VerbaColor.sidebarFaint)
-            TextField("", text: $filter, prompt: Text(L10n.format("Filter %@", L10n.text(headerTitle))).foregroundStyle(VerbaColor.sidebarFaint))
+            TextField("", text: $filter, prompt: Text(section == .verbs ? L10n.text("Find a coworker") : L10n.format("Filter %@", L10n.text(headerTitle))).foregroundStyle(VerbaColor.sidebarFaint))
                 .font(.system(size: 14))
                 .foregroundStyle(VerbaColor.sidebarStrong)
                 .tint(VerbaColor.sidebarStrong)
@@ -337,6 +462,10 @@ struct VerbaChatListView: View {
             Image(systemName: isPrivate ? "lock" : "number")
                 .font(.system(size: 14))
                 .foregroundStyle(VerbaColor.sidebarFaint)
+        case .slackDirect where chat.isNotes:
+            Image(systemName: "note.text")
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.sidebarFaint)
         case .slackDirect:
             Image(systemName: "bubble.left.and.bubble.right")
                 .font(.system(size: 12))
@@ -486,6 +615,7 @@ extension VerbaListGroup {
     var title: String {
         switch self {
         case .alerts: "Alerts"
+        case .notes: "Personal notes"
         case .teams: "V-Teams"
         case .starred: "Starred"
         case .category(let category): category.name

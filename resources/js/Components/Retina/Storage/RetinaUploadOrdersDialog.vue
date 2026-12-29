@@ -15,6 +15,7 @@ interface UploadedOrder {
     postcode: string
     items: { code: string; name: string | null; quantity: number }[]
     problems: string[]
+    created: string | null
 }
 
 const visible = ref(false)
@@ -95,7 +96,7 @@ const onFileChosen = (event: Event) => {
             <div v-if="isLoading" class="flex justify-center py-4"><LoadingIcon /></div>
             <p v-if="error" class="text-xs text-red-600">{{ error }}</p>
 
-            <p v-if="created" class="text-green-700">
+            <p v-if="created?.length" class="text-green-700">
                 <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
                 {{ ctrans(":count orders created: :references", { count: String(created.length), references: created.join(", ") }) }}
             </p>
@@ -119,9 +120,13 @@ const onFileChosen = (event: Event) => {
                             </div>
                         </td>
                         <td class="py-1">
-                            <span v-if="!order.problems.length" class="text-green-700">
+                            <span v-if="order.created" class="text-green-700">
+                                <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />{{ ctrans("Created") }}: <span class="whitespace-nowrap">{{ order.created }}</span>
+                            </span>
+                            <span v-else-if="!order.problems.length" class="text-green-700">
                                 <FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />{{ ctrans("Ready") }}
                             </span>
+                            <div v-else-if="created" class="text-xs font-medium text-red-600">{{ ctrans("Not created") }}</div>
                             <div v-for="problem in order.problems" :key="problem" class="text-xs text-red-600">{{ problem }}</div>
                         </td>
                     </tr>

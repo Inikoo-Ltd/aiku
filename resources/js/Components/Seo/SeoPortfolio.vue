@@ -299,9 +299,9 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 <FontAwesomeIcon icon="fal fa-search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                 <InputText v-model="search" class="h-10 w-56 !pl-9" :placeholder="ctrans('Search a domain')" />
             </label>
-            <Select v-model="ownership" :options="ownershipOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Ownership')" />
-            <Select v-model="status" :options="statusOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Status')" />
-            <Select v-model="plan" :options="planOptions" optionLabel="label" optionValue="value" class="h-10 w-40 items-center" :aria-label="ctrans('Plan')" />
+            <Select v-model="ownership" :options="ownershipOptions" optionLabel="label" optionValue="value" class="h-10 min-w-40 items-center" :aria-label="ctrans('Ownership')" />
+            <Select v-model="status" :options="statusOptions" optionLabel="label" optionValue="value" class="h-10 min-w-40 items-center" :aria-label="ctrans('Status')" />
+            <Select v-model="plan" :options="planOptions" optionLabel="label" optionValue="value" class="h-10 min-w-40 items-center" :aria-label="ctrans('Plan')" />
             <Button v-if="addSite" class="ml-auto h-10" type="create" :label="ctrans('Add external site')" @click="showAddSite = !showAddSite" />
         </section>
 

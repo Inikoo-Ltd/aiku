@@ -80,7 +80,7 @@ final class APIClient: Sendable {
         return APIClient(
             configuration: .current,
             tokenProvider: { KeychainTokenStore.shared.load() },
-            languageProvider: { LanguageStore.savedLanguageID() },
+            languageProvider: { LanguageStore.acceptLanguageID() },
             clientIdentity: .current,
             responseObserver: OfflineNetworkObserver.shared,
             supportReferences: .shared
@@ -139,6 +139,7 @@ final class APIClient: Sendable {
             request.setValue(clientIdentity.deviceID(), forHTTPHeaderField: APIClientIdentity.deviceHeader)
             request.setValue(APIClientIdentity.platform, forHTTPHeaderField: APIClientIdentity.platformHeader)
             request.setValue(clientIdentity.appVersion, forHTTPHeaderField: APIClientIdentity.appVersionHeader)
+            request.setValue(clientIdentity.operatingSystem, forHTTPHeaderField: APIClientIdentity.operatingSystemHeader)
         }
         if let app = AikuStaffApp.current {
             request.setValue(app.rawValue, forHTTPHeaderField: APIClientIdentity.appHeader)
@@ -231,17 +232,25 @@ final class APIClient: Sendable {
 struct APIClientIdentity: Sendable {
     let deviceID: @Sendable () -> String
     let appVersion: String
+    var operatingSystem = APIClientIdentity.installedOperatingSystem()
 
     static let deviceHeader = "X-Aiku-Device"
     static let platformHeader = "X-Aiku-Platform"
     static let appVersionHeader = "X-Aiku-App-Version"
     static let appHeader = "X-Aiku-App"
+    static let operatingSystemHeader = "X-Aiku-Os"
     static let platform = "ios"
 
     static let current: APIClientIdentity = {
         let installed = InstalledAppVersion.current()
         return APIClientIdentity(deviceID: { OfflineDevice.shared.deviceID }, appVersion: "\(installed.name) (\(installed.code))")
     }()
+
+    static func installedOperatingSystem(_ version: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> String {
+        let parts = [version.majorVersion, version.minorVersion, version.patchVersion]
+        let shown = version.patchVersion == 0 ? Array(parts.prefix(2)) : parts
+        return "iOS " + shown.map(String.init).joined(separator: ".")
+    }
 }
 
 extension APIError {
