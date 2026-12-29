@@ -74,9 +74,9 @@ If you have a day of orders, put them in one spreadsheet instead of entering the
 Before anything is created, you see each order with its address and items:
 
 - <b>Ready</b>: the order is fine.
-- In red: what is wrong, for example an item code that is not one of yours, a quantity that is not a whole number, not enough stock for all the orders in the file, or an order number you have already sent us.
+- In red: what is wrong, for example an item code that is not one of yours, a quantity that is not a whole number, not enough stock for all the orders in the file, or an order number you have already sent us, with our reference of that order.
 
-Press <b>Create N orders</b> to create the orders that are ready. The ones in red are left out: fix them in the file and upload it again. Orders already created are recognised by their order number and are not created twice.
+Press <b>Create N orders</b> to create the orders that are ready. Each order then shows <b>Created</b> with our reference, or <b>Not created</b> with the reason. The ones in red are left out: fix them in the file and upload it again. Orders already created are recognised by their order number and are not created twice.
 
 Uploaded orders go straight to <b>Confirmed</b>: you do not need to submit them, and we choose the pallets for them.
 

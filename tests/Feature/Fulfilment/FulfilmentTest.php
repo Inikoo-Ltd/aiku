@@ -4325,7 +4325,66 @@ test('a portal upload of orders is checked line by line and only orders without 
         ->and($palletReturn->customer_notes)->toContain('EX1 1AA')
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
         ->and($fulfilmentCustomer->palletReturns()->count())->toBe($before + 1)
-        ->and(UploadRetinaFulfilmentOrders::make()->action($fulfilmentCustomer, $file(), true)['orders'][0]['problems'])->toContain('Already in your orders');
+        ->and($result['orders'][0]['created'])->toBe($palletReturn->reference)
+        ->and($result['orders'][1]['created'])->toBeNull()
+        ->and(UploadRetinaFulfilmentOrders::make()->action($fulfilmentCustomer, $file(), true)['orders'][0]['problems'])->toBe(["Already in your orders: $palletReturn->reference"]);
+})->depends('set pallet delivery as booked in');
+
+test('a portal upload recognises an order already entered however it is written, and creates the other orders of the file', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+    $storedItem = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'HELP5052-BAG']);
+    SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 6]]]);
+
+    $upload = function (array $lines, bool $confirm = true) use ($fulfilmentCustomer) {
+        $csv = "order,sku,quantity,name\n".implode("\n", array_map(fn (array $line) => "$line[0],HELP5052-BAG,$line[1],$line[2]", $lines))."\n";
+
+        return UploadRetinaFulfilmentOrders::make()->action($fulfilmentCustomer, UploadedFile::fake()->createWithContent('orders.csv', $csv), $confirm);
+    };
+    $already = fn (string $reference) => ["Already in your orders: $reference"];
+    $before  = $fulfilmentCustomer->palletReturns()->count();
+
+    $first = $upload([['PO 905201', 3, 'Jo Example']])['created'][0];
+
+    expect($upload([['PO 905201', 3, 'Jo Example']], false)['orders'][0]['problems'])->toBe($already($first))
+        ->and($upload([['po  905201', 1, 'Jo Example-Smith']])['orders'][0]['problems'])->toBe($already($first))
+        ->and($fulfilmentCustomer->palletReturns()->count())->toBe($before + 1);
+
+    $mixed = $upload([['PO 905202', 1, 'Al Other'], ['PO 905201', 3, 'Jo Example'], ['PO 905203', 9, 'Max Many'], ['PO 905204', 2, 'Di Last']]);
+
+    expect(array_map(fn (array $order) => $order['created'] !== null, $mixed['orders']))->toBe([true, false, false, true])
+        ->and($mixed['created'])->toHaveCount(2)
+        ->and($mixed['orders'][1]['problems'])->toBe($already($first))
+        ->and($mixed['orders'][2]['problems'])->toBe(['Not enough HELP5052-BAG in stock for this order'])
+        ->and($fulfilmentCustomer->palletReturns()->count())->toBe($before + 3);
+
+    $byHand = $fulfilmentCustomer->palletReturns()->where('reference', $first)->sole();
+    UpdatePalletReturn::make()->action($byHand, ['customer_reference' => 'Claire 905209']);
+
+    expect($upload([['905209', 1, 'Claire Sims']], false)['orders'][0]['problems'])->toBe($already($first))
+        ->and($upload([['PO 905201', 1, 'Jo Example']], false)['orders'][0]['problems'])->toBe($already($first));
+})->depends('set pallet delivery as booked in');
+
+test('a portal upload says which order failed and still creates the ones after it', function (PalletDelivery $palletDelivery) {
+    SendPalletReturnNotification::shouldRun()->andReturn();
+
+    $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
+    $pallet             = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
+    $pallet->update(['state' => PalletStateEnum::STORING, 'status' => PalletStatusEnum::STORING]);
+    $storedItem = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'HELP5052-TIE']);
+    SyncStoredItemToPallet::make()->action($pallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 5]]]);
+
+    $csv    = "order,sku,quantity,name\n905301,HELP5052-TIE,1,Jo Smith\n905301 smith,HELP5052-TIE,1,\n905302,HELP5052-TIE,1,Al Other\n";
+    $before = $fulfilmentCustomer->palletReturns()->count();
+    $result = UploadRetinaFulfilmentOrders::make()->action($fulfilmentCustomer, UploadedFile::fake()->createWithContent('orders.csv', $csv), true);
+
+    expect(array_map(fn (array $order) => $order['created'] !== null, $result['orders']))->toBe([true, false, true])
+        ->and($result['orders'][1]['problems'])->toHaveCount(1)
+        ->and($result['created'])->toHaveCount(2)
+        ->and($fulfilmentCustomer->palletReturns()->count())->toBe($before + 2);
 })->depends('set pallet delivery as booked in');
 
 test('staff switch orders by email on and off for a fulfilment customer from its edit page', function (PalletDelivery $palletDelivery) {
