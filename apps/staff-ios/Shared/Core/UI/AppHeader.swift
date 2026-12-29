@@ -141,43 +141,40 @@ struct PillTabs: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(tabs) { tab in
-                        let isSelected = tab.id == selectedID
-                        Button {
-                            onSelect(tab)
-                        } label: {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(tabs) { tab in
+                    let isSelected = tab.id == selectedID
+                    Button {
+                        onSelect(tab)
+                    } label: {
+                        VStack(spacing: 0) {
                             HStack(spacing: 6) {
                                 Text(L10n.text(tab.title))
-                                    .font(.aiku(13, .semibold))
+                                    .font(.aiku(14, .semibold))
                                 if let badge = tab.badge, badge > 0 {
                                     CountBadge(count: badge)
                                 }
                             }
-                            .foregroundStyle(isSelected ? AikuColor.navAccent : AikuColor.onNav)
+                            .foregroundStyle(isSelected ? AikuColor.navAccent : AikuColor.onNav2)
                             .padding(.horizontal, 12)
-                            .frame(height: 36)
-                            .background(isSelected ? AikuColor.navAct : AikuColor.navPill, in: Capsule())
-                            .overlay(Capsule().strokeBorder(isSelected ? AikuColor.navRing : .clear))
-                            .contentShape(Capsule())
+                            .frame(maxHeight: .infinity)
+                            UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3)
+                                .fill(isSelected ? AikuColor.navAccent : Color.clear)
+                                .frame(height: 3)
+                                .padding(.horizontal, 8)
                         }
-                        .buttonStyle(.plain)
-                        .id(tab.id)
-                        .accessibilityAddTraits(isSelected ? .isSelected : [])
-                        .accessibilityIdentifier("section.\(tab.id)")
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
-                }
-                .padding(.horizontal, 16)
-            }
-            .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
-            .padding(.horizontal, -16)
-            .onAppear {
-                if let selectedID {
-                    proxy.scrollTo(selectedID, anchor: .center)
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier("section.\(tab.id)")
                 }
             }
+            .padding(.horizontal, 8)
         }
+        .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
+        .padding(.horizontal, -16)
     }
 }

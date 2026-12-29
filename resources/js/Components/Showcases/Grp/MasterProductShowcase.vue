@@ -33,7 +33,7 @@ import TradeUnitMasterProductSummary from "@/Components/Goods/TradeUnitMasterPro
 import AttachmentCard from "@/Components/AttachmentCard.vue"
 import { ctrans } from "@/Composables/useTrans"
 import Modal from "@/Components/Utils/Modal.vue"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { Link, router } from "@inertiajs/vue3"
 import axios from "axios"
 import { useLayoutStore } from "@/Stores/layout"

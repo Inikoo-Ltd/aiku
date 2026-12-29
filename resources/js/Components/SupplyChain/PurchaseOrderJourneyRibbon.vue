@@ -444,7 +444,7 @@ function isMarkable(segment: JourneySegment): boolean {
             <td class="whitespace-nowrap py-2 pl-3 pr-3 align-middle">
                 <div class="text-sm font-semibold" :class="statusClass[ribbon.status]">
                     {{ statusLabel }}
-                    <span v-if="ribbon.status === 'overdue'" class="font-normal">+{{ ribbon.days_overdue }}d</span>
+                    <span v-if="ribbon.status === 'overdue'" class="font-normal">+{{ ctrans(":days d", { days: ribbon.days_overdue }) }}</span>
                 </div>
                 <div class="text-xs text-gray-500">
                     {{ ribbon.status === "completed" ? (ribbon.eta ? `${ctrans("Finished")} ${shortDate(ribbon.eta)}` : "") : `${ctrans("ETA")} ${shortDate(ribbon.eta)}` }}

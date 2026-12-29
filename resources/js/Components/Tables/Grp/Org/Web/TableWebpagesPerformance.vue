@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link, router, usePage } from "@inertiajs/vue3"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { route } from "ziggy-js"
 import Table from "@/Components/Table/Table.vue"
 import Icon from "@/Components/Icon.vue"

@@ -22,6 +22,8 @@ trait WithAllegroApiServices
 {
     use WithAllegroOAuth;
 
+    public const string RECONNECT_MESSAGE = 'The connection to Allegro has expired. Reconnect the channel to Allegro.';
+
     public string $allegroApiVersion = 'application/vnd.allegro.public.v1+json';
 
     public function restApi(string $method = 'GET', array $params = []): PendingRequest
@@ -83,13 +85,22 @@ trait WithAllegroApiServices
                     ?? Arr::get($firstError, 'message')
                     ?? 'Unknown Allegro API error';
 
-                return ['message' => $errorMessage];
+                return ['message' => $this->withoutAccessToken($errorMessage)];
             }
 
             return $response->json() ?? [];
         } catch (\Exception $e) {
             return ['message' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Allegro answers an expired connection with the access token itself in the text. What this
+     * returns is stored and shown to the customer, so the token never leaves this trait.
+     */
+    private function withoutAccessToken(string $message): string
+    {
+        return preg_match('/access token expired|\beyJ[\w-]{10,}/i', $message) ? self::RECONNECT_MESSAGE : $message;
     }
 
     /**

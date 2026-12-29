@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Ersteller</string>
+    <string name="verba_desk_created_by">Erstellt von %1$s</string>
+    <string name="verba_desk_photo_add">Foto hinzufügen</string>
+    <string name="verba_desk_photo_change">Foto ändern</string>
+    <string name="verba_desk_photo_remove">Foto entfernen</string>
+    <string name="verba_desk_photo_failed">Das Foto konnte nicht gespeichert werden. Versuchen Sie ein JPG oder PNG unter 2 MB.</string>
+    <string name="verba_desk_members_invite">Mitglieder können Personen einladen</string>
+    <string name="verba_desk_members_invite_on">Alle darin können Personen einladen und ihn öffnen.</string>
+    <string name="verba_desk_members_invite_off">Nur Sie können Personen einladen und ihn öffnen.</string>
+    <string name="verba_desk_remove_from">%1$s aus diesem V·Desk entfernen</string>
+    <string name="verba_desk_remove_question">%1$s entfernen?</string>
+    <string name="verba_desk_remove_note">Die Person behält die bisherigen Nachrichten und kommt nur mit einer neuen Einladung wieder hinein.</string>
+    <string name="verba_desk_remove">Entfernen</string>
+    <string name="verba_desk_history">Verlauf</string>
+    <string name="verba_desk_history_open">Jetzt offen: Alle in aiku können ihn finden und beitreten.</string>
+    <string name="verba_desk_history_private">Jetzt privat: Nur eingeladene Personen können ihn sehen.</string>
+    <string name="verba_desk_history_empty">Noch nichts aufgezeichnet.</string>
+    <string name="verba_event_someone">Jemand</string>
+    <string name="verba_event_created">%1$s hat diesen V·Desk erstellt</string>
+    <string name="verba_event_invited">%1$s hat %2$s eingeladen</string>
+    <string name="verba_event_joined">%1$s ist beigetreten</string>
+    <string name="verba_event_left">%1$s hat den V·Desk verlassen</string>
+    <string name="verba_event_removed">%1$s hat %2$s entfernt, die nicht mehr hier arbeitet</string>
+    <string name="verba_event_kicked">%1$s hat %2$s entfernt</string>
+    <string name="verba_event_opened">%1$s hat diesen V·Desk geöffnet: Alle in aiku können beitreten</string>
+    <string name="verba_event_made_private">%1$s hat diesen V·Desk privat gemacht</string>
+    <string name="verba_event_members_invite">%1$s hat allen Mitgliedern erlaubt, Personen einzuladen</string>
+    <string name="verba_event_creator_invites">%1$s hat nur dem Ersteller erlaubt, Personen einzuladen</string>
+    <string name="verba_event_photo_changed">%1$s hat das Foto dieses V·Desks geändert</string>
+    <string name="verba_event_photo_removed">%1$s hat das Foto dieses V·Desks entfernt</string>
+</resources>

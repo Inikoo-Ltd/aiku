@@ -11,14 +11,10 @@ export const DIALOG_BASE_Z_INDEX = 1000
 
 export const DIALOG_SELECTOR = "[data-overlay='dialog'], .p-dialog"
 
-const FLOATING_LAYERS = [
+export const DROPDOWN_LAYERS = [
     "[data-overlay='popover']",
     "[data-overlay='menu']",
     "[data-overlay='list']",
-    ".p-dialog-mask",
-    ".p-drawer-mask",
-    ".p-drawer",
-    ".p-popover",
     ".p-confirmpopup",
     ".p-menu-overlay",
     ".p-tieredmenu-overlay",
@@ -31,10 +27,17 @@ const FLOATING_LAYERS = [
     ".dp--menu-wrapper",
 ]
 
-const FLOATING_SELECTOR = FLOATING_LAYERS.join(", ")
-const INLINE_DROPDOWN_SELECTOR = ".multiselect.is-open"
+export const MODAL_LAYERS = [
+    ".p-dialog-mask",
+    ".p-drawer-mask",
+    ".p-drawer",
+    ".p-image-mask",
+]
+
+const FLOATING_SELECTOR = [...DROPDOWN_LAYERS, ...MODAL_LAYERS].join(", ")
+export const INLINE_DROPDOWN_SELECTOR = ".multiselect.is-open"
 const FOCUS_OWNER_SELECTOR = `[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], ${FLOATING_SELECTOR}`
-const CLOSING_SELECTOR = "[class*='-leave-active']"
+export const CLOSING_SELECTOR = "[class*='-leave-active']"
 const HEADLESS_PORTAL_SELECTOR = "#headlessui-portal-root"
 
 export interface OpenDialog {

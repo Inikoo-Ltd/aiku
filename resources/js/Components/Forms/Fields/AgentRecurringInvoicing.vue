@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import Select from "primevue/select"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheckCircle, faCheckSquare } from "@fas"
@@ -99,7 +99,7 @@ const cardClass = (selected: boolean) => [
 					<td class="px-4 py-3"><button type="button" class="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]" :disabled="fieldData.readonly" :aria-pressed="value.charges_retainer" :aria-label="ctrans('Retainer')" @click="value.charges_retainer = !value.charges_retainer"><FontAwesomeIcon :icon="tick(value.charges_retainer)" :class="tickClass(value.charges_retainer)" class="text-lg" fixed-width aria-hidden="true" /></button></td>
 					<td class="whitespace-nowrap px-4 py-3 font-medium text-gray-800"><button type="button" class="focus:outline-none" :disabled="fieldData.readonly" @click="value.charges_retainer = !value.charges_retainer">{{ ctrans("Retainer") }}</button></td>
 					<td class="px-4 py-3"><div class="flex items-center gap-2">
-						<InputNumber v-model="value.monthly_retainer_amount" @input="form.clearErrors()" mode="currency" :currency="currencyCode" :min="0" :minFractionDigits="2" :maxFractionDigits="2" :disabled="fieldData.readonly || !value.charges_retainer" :class="value.charges_retainer ? '' : 'opacity-40'" :pt="{ root: { class: '!w-36' }, pcInputText: { root: { class: '!w-36' } } }" />
+						<InputNumber v-model="value.monthly_retainer_amount" @input="form.clearErrors()" mode="currency" :currency="currencyCode" :min="0" :minFractionDigits="2" :maxFractionDigits="2" :disabled="fieldData.readonly || !value.charges_retainer" :class="value.charges_retainer ? '' : 'opacity-40'" class="!w-36" inputClass="!w-36" />
 						<p v-if="error('monthly_retainer_amount')" class="text-xs leading-tight text-red-600">{{ error("monthly_retainer_amount") }}</p>
 					</div></td>
 					<td class="px-4 py-3 text-xs text-gray-500">{{ ctrans("A fixed fee each month, never in a container or its costing.") }}</td>
@@ -138,7 +138,7 @@ const cardClass = (selected: boolean) => [
 				<div class="mb-2 text-sm text-gray-500">{{ ctrans("Invoice day") }}</div>
 				<div class="flex flex-wrap items-center gap-2 text-sm text-gray-700">
 					<span>{{ ctrans("On day") }}</span>
-					<InputNumber :modelValue="value.monthly_invoice_day" @input="setInvoiceDay($event.value)" @update:modelValue="setInvoiceDay" :min="1" :max="28" :useGrouping="false" :disabled="fieldData.readonly" :pt="{ root: { class: '!w-16 shrink-0' }, pcInputText: { root: { class: '!w-16 text-center' } } }" />
+					<InputNumber :modelValue="value.monthly_invoice_day" @input="setInvoiceDay($event.value)" @update:modelValue="setInvoiceDay" :min="1" :max="28" :useGrouping="false" :disabled="fieldData.readonly" class="!w-16 shrink-0" inputClass="!w-16 text-center" />
 					<span>{{ ctrans("of each month (1 to 28)") }}</span>
 				</div>
 				<p class="mt-1 text-xs text-gray-500">

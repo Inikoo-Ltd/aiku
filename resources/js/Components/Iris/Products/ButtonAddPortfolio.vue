@@ -4,7 +4,7 @@ import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
 import { inject, ref, toRaw, watch, computed } from 'vue'
 import { Image as ImageTS } from '@/types/Image'
-import { Popover } from 'primevue'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 
 import { faCheck } from '@far'
 import { faPlus } from '@fal'

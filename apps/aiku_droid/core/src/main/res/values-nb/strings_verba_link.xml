@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Lenke</string>
+    <string name="verba_link_title">Legg til en lenke</string>
+    <string name="verba_link_text">Tekst som skal vises</string>
+    <string name="verba_link_address">Nettadresse</string>
+    <string name="verba_link_invalid">Skriv inn en nettadresse, for eksempel https://www.example.com</string>
+    <string name="verba_link_add">Legg til lenke</string>
+</resources>

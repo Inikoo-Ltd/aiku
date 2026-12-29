@@ -344,6 +344,13 @@ const barcodeLevelLabels = computed<Record<string, string>>(() => ({
     carton: ctrans("Carton"),
 }))
 
+const barcodeRules = computed(() => [
+    ctrans("Unit: the EAN13 of the product (13 digits)."),
+    ctrans("SKO: the unit EAN13 + N, e.g. :example. Not needed when the SKO holds only one unit.", { example: "5056368317972N" }),
+    ctrans("Carton: the unit EAN13 + C, e.g. :example.", { example: "5056368317972C" }),
+    ctrans("Another barcode, such as the one printed on the supplier's carton, can also be used."),
+].join("\n\n"))
+
 const formatWeight = (grams: number | null) => {
     if (!grams || grams <= 0) {
         return null
@@ -923,6 +930,7 @@ const [DefineProductExtras, ReuseProductExtras] = createReusableTemplate()
                 <h3 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
                     <Icon :data="{ icon: 'fal fa-barcode' }" />
                     {{ ctrans("Barcodes") }}
+                    <InformationIcon :information="barcodeRules" multiline class="text-gray-700" />
                 </h3>
                 <div v-if="labelOrgStocks.length > 1" class="ml-auto flex flex-wrap items-center gap-2 text-sm">
                     <span class="text-gray-500" v-tooltip="ctrans('The SKO and unit labels print the name and address of the organisation that owns the SKO')">

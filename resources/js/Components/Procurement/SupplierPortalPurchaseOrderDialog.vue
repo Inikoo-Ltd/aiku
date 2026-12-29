@@ -15,7 +15,7 @@ import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import Select from "primevue/select"
 import FileUpload from "primevue/fileupload"
 import Textarea from "primevue/textarea"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
 import type { PDRNotes } from "@/types/Pallet"
@@ -948,7 +948,7 @@ const stateClass = (order: PurchaseOrderDetail["order"]) => (order.open ? "text-
 
 			<section v-if="detail.order.labels" class="flex flex-wrap items-center gap-2">
 				<span class="text-xs font-semibold uppercase tracking-wide text-gray-400">{{ ctrans("Labels") }}</span>
-				<a v-for="(label, level) in { carton: ctrans('Cartons'), sko: ctrans('SKOs'), unit: ctrans('Units') }" :key="level" :href="detail.order.labels[level]" target="_blank">
+				<a v-for="(label, level) in { unit: ctrans('Units'), sko: ctrans('SKOs'), carton: ctrans('Cartons') }" :key="level" :href="detail.order.labels[level]" target="_blank">
 					<Button type="tertiary" size="xs" :label="label">
 						<template #icon><FontAwesomeIcon icon="fal fa-tag" fixed-width aria-hidden="true" /></template>
 					</Button>
@@ -965,7 +965,7 @@ const stateClass = (order: PurchaseOrderDetail["order"]) => (order.open ? "text-
 			<label v-if="depositChoice === 'request'" class="block">
 				<span class="text-xs font-semibold text-gray-500">{{ ctrans("Deposit (% of the order)") }}</span>
 				<div class="mt-1 flex items-center gap-2">
-					<InputNumber v-model="requestPercentage" @input="(event: InputNumberInputEvent) => (requestPercentage = typeof event.value === 'number' ? event.value : null)" suffix="%" :min="1" :max="100" :minFractionDigits="0" :maxFractionDigits="2" class="w-32" :pt="{ pcInputText: { root: { class: '!w-full focus:!border-[var(--app-accent)]' } } }" />
+					<InputNumber v-model="requestPercentage" suffix="%" :min="1" :max="100" :minFractionDigits="0" :maxFractionDigits="2" class="w-32" inputClass="!w-full focus:!border-[var(--app-accent)]" />
 					<span class="tabular-nums text-gray-700">{{ money(requestAmount) }}</span>
 				</div>
 			</label>

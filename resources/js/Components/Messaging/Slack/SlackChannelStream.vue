@@ -18,7 +18,8 @@ const channelSearch: SearchMemory & { channelId: number | null } = { channelId: 
 import { computed, nextTick, onMounted, onUnmounted, ref, watch, type FunctionalComponent } from "vue"
 import axios from "axios"
 import { Deferred, InfiniteScroll, router, usePage } from "@inertiajs/vue3"
-import { InputText, Popover } from "primevue"
+import { InputText } from "primevue";
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import { library } from "@fortawesome/fontawesome-svg-core"

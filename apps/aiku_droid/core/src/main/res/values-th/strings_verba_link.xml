@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">ลิงก์</string>
+    <string name="verba_link_title">เพิ่มลิงก์</string>
+    <string name="verba_link_text">ข้อความที่จะแสดง</string>
+    <string name="verba_link_address">ที่อยู่เว็บ</string>
+    <string name="verba_link_invalid">ป้อนที่อยู่เว็บ เช่น https://www.example.com</string>
+    <string name="verba_link_add">เพิ่มลิงก์</string>
+</resources>

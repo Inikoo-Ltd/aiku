@@ -28,6 +28,10 @@ class KeystoreCipher(private val keyAlias: String) : ByteCipher {
         return cipher.doFinal(encryptedBytes, IV_LENGTH_BYTES, encryptedBytes.size - IV_LENGTH_BYTES)
     }
 
+    fun deleteKey() {
+        KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }.deleteEntry(keyAlias)
+    }
+
     private fun secretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (keyStore.getKey(keyAlias, null) as? SecretKey)?.let { return it }

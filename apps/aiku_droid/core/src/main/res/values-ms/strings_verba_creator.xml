@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Pencipta</string>
+    <string name="verba_desk_created_by">Dicipta oleh %1$s</string>
+    <string name="verba_desk_photo_add">Tambah foto</string>
+    <string name="verba_desk_photo_change">Tukar foto</string>
+    <string name="verba_desk_photo_remove">Alih keluar foto</string>
+    <string name="verba_desk_photo_failed">Gagal menyimpan foto. Cuba JPG atau PNG di bawah 2 MB.</string>
+    <string name="verba_desk_members_invite">Ahli boleh menjemput orang</string>
+    <string name="verba_desk_members_invite_on">Sesiapa di dalamnya boleh menjemput orang dan membukanya.</string>
+    <string name="verba_desk_members_invite_off">Hanya anda menjemput orang dan membukanya.</string>
+    <string name="verba_desk_remove_from">Alih keluar %1$s daripada V·Desk ini</string>
+    <string name="verba_desk_remove_question">Alih keluar %1$s?</string>
+    <string name="verba_desk_remove_note">Dia masih menyimpan mesej sehingga sekarang dan hanya boleh masuk semula jika dijemput lagi.</string>
+    <string name="verba_desk_remove">Alih keluar</string>
+    <string name="verba_desk_history">Sejarah</string>
+    <string name="verba_desk_history_open">Kini terbuka: sesiapa dalam aiku boleh menemuinya dan menyertai.</string>
+    <string name="verba_desk_history_private">Kini peribadi: hanya orang yang dijemput boleh melihatnya.</string>
+    <string name="verba_desk_history_empty">Belum ada apa-apa direkodkan.</string>
+    <string name="verba_event_someone">Seseorang</string>
+    <string name="verba_event_created">%1$s mencipta V·Desk ini</string>
+    <string name="verba_event_invited">%1$s menjemput %2$s</string>
+    <string name="verba_event_joined">%1$s turut serta</string>
+    <string name="verba_event_left">%1$s keluar</string>
+    <string name="verba_event_removed">%1$s mengalih keluar %2$s, yang tidak lagi bekerja di sini</string>
+    <string name="verba_event_kicked">%1$s mengalih keluar %2$s</string>
+    <string name="verba_event_opened">%1$s menjadikan V·Desk ini terbuka: sesiapa dalam aiku boleh menyertai</string>
+    <string name="verba_event_made_private">%1$s menjadikan V·Desk ini peribadi</string>
+    <string name="verba_event_members_invite">%1$s membenarkan setiap ahli menjemput orang</string>
+    <string name="verba_event_creator_invites">%1$s hanya membenarkan pencipta menjemput orang</string>
+    <string name="verba_event_photo_changed">%1$s menukar foto V·Desk ini</string>
+    <string name="verba_event_photo_removed">%1$s mengalih keluar foto V·Desk ini</string>
+</resources>

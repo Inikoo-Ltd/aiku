@@ -8,8 +8,8 @@
 <script setup lang="ts">
 import { nextTick, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Popover from "primevue/popover"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ProductDevelopmentRemoteSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRemoteSelect.vue"

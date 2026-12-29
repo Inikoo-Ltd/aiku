@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Link</string>
+    <string name="verba_link_title">Adaugă un link</string>
+    <string name="verba_link_text">Text afișat</string>
+    <string name="verba_link_address">Adresă web</string>
+    <string name="verba_link_invalid">Introdu o adresă web, de exemplu https://www.example.com</string>
+    <string name="verba_link_add">Adaugă linkul</string>
+</resources>

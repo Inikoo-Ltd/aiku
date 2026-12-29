@@ -40010,5 +40010,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Din butik behåller sitt eget antal för den här produkten eftersom lagerhantering är avstängd för den. Slå på lagerhantering för produkten i WooCommerce, så sätter nästa synkronisering dess lager.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Den här produkten ligger i papperskorgen i din butik. Återställ den där, eller matcha den här artikeln med en annan produkt i din butik.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay godtar inte antalet 0 för den här annonsen. Det betyder oftast att produkten inte har något lager att sälja just nu.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkter som redan finns i din Shopify-butik: :count. Uppladdning skapar dem inte igen, matcha dem för att länka dem."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkter som redan finns i din Shopify-butik: :count. Uppladdning skapar dem inte igen, matcha dem för att länka dem.",
+    ":value visits a month": ":value besök per månad",
+    ":value AI searches a month": ":value AI-sökningar per månad",
+    ":value answers": ":value svar"
 }

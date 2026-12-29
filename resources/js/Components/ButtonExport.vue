@@ -2,7 +2,7 @@
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core";
-import { Popover } from "primevue";
+import Popover from "@/Components/Utils/AnchoredPopover.vue";
 import { ref, computed } from "vue";
 import { route } from "ziggy-js";
 

@@ -3,11 +3,12 @@ import UIKit
 
 final class HardwareScanCaptureView: UIView {
     var onCode: (String) -> Void = { _ in }
+    var onCutShort: () -> Void = {}
     var isListening = false {
         didSet { isListening ? claimKeyboardSoon(takingOver: true) : releaseKeyboard() }
     }
 
-    private var buffer = HardwareScanBuffer()
+    private var detector = HardwareScanDetector()
     nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
 
     override init(frame: CGRect) {
@@ -55,17 +56,37 @@ final class HardwareScanCaptureView: UIView {
                 unhandled.insert(press)
                 continue
             }
-            switch key.keyCode {
-            case .keyboardReturnOrEnter, .keypadEnter, .keyboardTab:
-                if let code = buffer.finish(at: .now) {
-                    onCode(code)
-                }
-            default:
-                buffer.append(key.characters, at: .now)
+            let result = detector.onKey(Self.scanKey(of: key), atMillis: Int(press.timestamp * 1000))
+            if let code = result.code {
+                onCode(code)
+            }
+            if result.isCutShort {
+                onCutShort()
+            }
+            if !result.isConsumed {
+                unhandled.insert(press)
             }
         }
         if !unhandled.isEmpty {
             super.pressesBegan(unhandled, with: event)
+        }
+    }
+
+    private static let modifierKeys: Set<UIKeyboardHIDUsage> = [
+        .keyboardLeftShift, .keyboardRightShift, .keyboardLeftControl, .keyboardRightControl,
+        .keyboardLeftAlt, .keyboardRightAlt, .keyboardLeftGUI, .keyboardRightGUI, .keyboardCapsLock
+    ]
+
+    static func scanKey(of key: UIKey) -> ScanKey {
+        switch key.keyCode {
+        case .keyboardReturnOrEnter, .keypadEnter, .keyboardTab:
+            return .enter
+        case let code where modifierKeys.contains(code):
+            return .modifier
+        default:
+            let typed = key.characters.filter { !$0.unicodeScalars.allSatisfy(CharacterSet.controlCharacters.contains) }
+            guard typed.count == 1, let character = typed.first else { return typed.isEmpty ? .modifier : .other }
+            return .typed(character)
         }
     }
 
@@ -84,7 +105,7 @@ final class HardwareScanCaptureView: UIView {
     }
 
     private func releaseKeyboard() {
-        buffer.clear()
+        detector.reset()
         if isFirstResponder {
             resignFirstResponder()
             NotificationCenter.default.post(name: Self.didStopListening, object: nil)
@@ -107,16 +128,19 @@ private extension UIView {
 private struct HardwareScanCapture: UIViewRepresentable {
     let isListening: Bool
     let onCode: (String) -> Void
+    let onCutShort: () -> Void
 
     func makeUIView(context: Context) -> HardwareScanCaptureView {
         let view = HardwareScanCaptureView()
         view.onCode = onCode
+        view.onCutShort = onCutShort
         view.isListening = isListening
         return view
     }
 
     func updateUIView(_ view: HardwareScanCaptureView, context: Context) {
         view.onCode = onCode
+        view.onCutShort = onCutShort
         if view.isListening != isListening {
             view.isListening = isListening
         }
@@ -124,18 +148,23 @@ private struct HardwareScanCapture: UIViewRepresentable {
 }
 
 private struct HardwareScanner: ViewModifier {
+    static let cutShortText = "The scan was cut short. Scan again."
+
     let isEnabled: Bool
     let onCode: (String) -> Void
-    @AppStorage(ScanSettingsKey.inputMode) private var inputMode = ScanInputMode.automatic
+    @Environment(ToastCenter.self) private var toasts: ToastCenter?
     @State private var isVisible = false
 
     func body(content: Content) -> some View {
         content
             .background {
-                HardwareScanCapture(isListening: isVisible && isEnabled && inputMode.listensToScannerDevice) { code in
+                HardwareScanCapture(isListening: isVisible && isEnabled, onCode: { code in
                     ScanFeedback.shared.accepted()
                     onCode(code)
-                }
+                }, onCutShort: {
+                    ScanFeedback.shared.rejected()
+                    toasts?.show(L10n.text(Self.cutShortText), tone: .danger)
+                })
                     .frame(width: 0, height: 0)
                     .accessibilityHidden(true)
             }

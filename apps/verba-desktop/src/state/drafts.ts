@@ -28,6 +28,8 @@ const chatsWithDraft = computed(() => new Set([...texts.keys()].map((chatKey) =>
 
 export const hasDraftIn = (chatKey: string) => chatsWithDraft.value.has(chatKey)
 
+export const hasUnsentWriting = () => !areDraftsLoaded.value || !!(texts.size || heldFiles.size || heldVoices.size || heldReplies.size)
+
 export function keepDraftText(chatKey: string, text: string) {
     if (isSignedOut || !chatKey || text === draftTextOf(chatKey)) {
         return

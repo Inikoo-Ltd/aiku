@@ -12,7 +12,7 @@ import { inject, onMounted, ref } from "vue";
     import Textarea from 'primevue/textarea';
     import { useForm } from "@inertiajs/vue3";
     import InputText from 'primevue/inputtext';
-    import InputNumber from 'primevue/inputnumber';
+    import InputNumber from "@/Components/Pure/InputNumber.vue";
     import ToggleSwitch from 'primevue/toggleswitch';
     import PureInput from "@/Components/Pure/PureInput.vue";
     import { library } from "@fortawesome/fontawesome-svg-core";

@@ -7,7 +7,7 @@
 
 {{--
     One outer packing label: what the box is, how many are in it, and the barcode that identifies
-    the box itself. It carries no origin, manufacturer, weight or signature, because the SKO label
+    the box itself. It carries no origin, manufacturer or weight, because the SKO label
     is read across a warehouse rather than by a customer holding the product.
 
     Four parts of six go to the wording and two to the picture, with the barcode run across the full
@@ -47,6 +47,12 @@
                         <td align="center" style="font-size: {{ $scale['name'] }}pt; line-height: 1.3; padding-top: {{ $scale['gap'] }}mm;">{{ $customText }}</td>
                     </tr>
                 @endif
+
+                @if ($show['signature'])
+                    <tr>
+                        <td align="center" style="font-size: {{ $scale['name'] }}pt; line-height: 1.3; padding-top: {{ $scale['gap'] }}mm;">{{ str_replace("\n", ', ', $label['signature']) }}</td>
+                    </tr>
+                @endif
             </table>
         </td>
 
@@ -66,7 +72,7 @@
             </td>
         </tr>
         <tr>
-            <td colspan="{{ $columns }}" align="center" style="font-size: {{ $scale['name'] }}pt; line-height: 1;">{{ $label['barcode']['number'] }}</td>
+            <td colspan="{{ $columns }}" align="center" style="font-size: {{ $scale['number'] }}pt; line-height: 1;">{{ $label['barcode']['number'] }}</td>
         </tr>
     @endif
 </table>

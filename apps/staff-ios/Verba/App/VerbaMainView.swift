@@ -119,7 +119,7 @@ struct VerbaMainView: View {
             guard case .conversation(let ulid)? = appLinks.pending else { return }
             await openLinkedConversation(ulid)
         }
-        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list) {
+        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list, matching: { store.needsListReload(for: $0) }) {
             await store.refreshAfterChange()
         }
         .verbaReconnect {

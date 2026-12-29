@@ -90,6 +90,7 @@ fun VerbaMessageBox(
     }
     val place = { formatted: VerbaFormatted -> change(TextFieldValue(formatted.text, TextRange(formatted.start, formatted.end))) }
     var isFormatting by rememberSaveable { mutableStateOf(false) }
+    var linkDraft by remember { mutableStateOf<VerbaLinkDraft?>(null) }
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
     val focusProgress = animateFocusProgress(isFocused)
@@ -105,7 +106,14 @@ fun VerbaMessageBox(
             .border(1.dp, lerp(colors.border, colors.focus, focusProgress), shape),
     ) {
         if (isFormatting) {
-            VerbaFormatBar(onFormat = { format -> place(VerbaFormatting.apply(format, flavour, field.text, field.selection.start, field.selection.end)) })
+            VerbaFormatBar(
+                onFormat = { format -> place(VerbaFormatting.apply(format, flavour, field.text, field.selection.start, field.selection.end)) },
+                onLink = if (flavour == VerbaFormatFlavour.Verba) {
+                    { linkDraft = VerbaLinkMarkup.draftOf(field.text, field.selection.start, field.selection.end) }
+                } else {
+                    null
+                },
+            )
         }
         BasicTextField(
             value = field,
@@ -143,6 +151,16 @@ fun VerbaMessageBox(
             trailing()
         }
     }
+    linkDraft?.let { link ->
+        VerbaLinkSheet(
+            draft = link,
+            onAdd = { markup ->
+                place(VerbaFormatting.insert(field.text, link.start, link.end, "$markup "))
+                linkDraft = null
+            },
+            onDismiss = { linkDraft = null },
+        )
+    }
 }
 
 @Composable
@@ -174,7 +192,7 @@ private fun VerbaFormattingToggle(isOn: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun VerbaFormatBar(onFormat: (VerbaFormat) -> Unit) {
+private fun VerbaFormatBar(onFormat: (VerbaFormat) -> Unit, onLink: (() -> Unit)?) {
     val colors = LocalAikuColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -185,18 +203,25 @@ private fun VerbaFormatBar(onFormat: (VerbaFormat) -> Unit) {
                 Box(modifier = Modifier.padding(horizontal = 4.dp).width(1.dp).height(18.dp).background(colors.border))
             }
             group.forEach { format ->
-                val label = stringResource(format.label)
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Button, onClickLabel = label) { onFormat(format) },
-                ) {
-                    Icon(painter = painterResource(format.icon), contentDescription = label, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
+                VerbaFormatButton(icon = format.icon, label = stringResource(format.label), onClick = { onFormat(format) })
+                if (format == VerbaFormat.Strike && onLink != null) {
+                    VerbaFormatButton(icon = R.drawable.ic_verba_link, label = stringResource(R.string.verba_format_link), onClick = onLink)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun VerbaFormatButton(icon: Int, label: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+    ) {
+        Icon(painter = painterResource(icon), contentDescription = label, tint = LocalAikuColors.current.textSecondary, modifier = Modifier.size(20.dp))
     }
 }
 

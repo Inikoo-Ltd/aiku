@@ -7,7 +7,7 @@ import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { ProductResource } from "@/types/Iris/Products"
 
 library.add(faCube, faLink, faFilePdf, faFileDownload)

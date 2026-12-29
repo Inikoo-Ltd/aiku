@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Автор</string>
+    <string name="verba_desk_created_by">Створив(-ла) %1$s</string>
+    <string name="verba_desk_photo_add">Додати фото</string>
+    <string name="verba_desk_photo_change">Змінити фото</string>
+    <string name="verba_desk_photo_remove">Видалити фото</string>
+    <string name="verba_desk_photo_failed">Не вдалося зберегти фото. Спробуйте JPG або PNG до 2 МБ.</string>
+    <string name="verba_desk_members_invite">Учасники можуть запрошувати людей</string>
+    <string name="verba_desk_members_invite_on">Будь-хто в ньому може запрошувати людей і відкрити його.</string>
+    <string name="verba_desk_members_invite_off">Лише ви запрошуєте людей і відкриваєте його.</string>
+    <string name="verba_desk_remove_from">Вилучити %1$s з цього V·Desk</string>
+    <string name="verba_desk_remove_question">Вилучити %1$s?</string>
+    <string name="verba_desk_remove_note">Повідомлення до цього моменту залишаються в них, а повернутися вони зможуть, лише якщо їх запросять знову.</string>
+    <string name="verba_desk_remove">Вилучити</string>
+    <string name="verba_desk_history">Історія</string>
+    <string name="verba_desk_history_open">Зараз відкритий: будь-хто в aiku може знайти його й приєднатися.</string>
+    <string name="verba_desk_history_private">Зараз приватний: його бачать лише запрошені люди.</string>
+    <string name="verba_desk_history_empty">Поки нічого не записано.</string>
+    <string name="verba_event_someone">Хтось</string>
+    <string name="verba_event_created">%1$s створив(-ла) цей V·Desk</string>
+    <string name="verba_event_invited">%1$s запросив(-ла) %2$s</string>
+    <string name="verba_event_joined">%1$s приєднується</string>
+    <string name="verba_event_left">%1$s вийшов(-ла)</string>
+    <string name="verba_event_removed">%1$s вилучив(-ла) %2$s, який(-а) більше тут не працює</string>
+    <string name="verba_event_kicked">%1$s вилучив(-ла) %2$s</string>
+    <string name="verba_event_opened">%1$s відкрив(-ла) цей V·Desk: будь-хто в aiku може приєднатися</string>
+    <string name="verba_event_made_private">%1$s зробив(-ла) цей V·Desk приватним</string>
+    <string name="verba_event_members_invite">%1$s дозволив(-ла) усім учасникам запрошувати людей</string>
+    <string name="verba_event_creator_invites">%1$s дозволив(-ла) запрошувати людей лише творцеві</string>
+    <string name="verba_event_photo_changed">%1$s змінив(-ла) фото цього V·Desk</string>
+    <string name="verba_event_photo_removed">%1$s видалив(-ла) фото цього V·Desk</string>
+</resources>
