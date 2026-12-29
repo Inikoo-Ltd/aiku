@@ -132,10 +132,10 @@ function isOutsidePicture(box: HTMLElement, touch: Touch) {
 }
 
 const tools = computed(() => [
-  { label: ctrans('Rotate left'), icon: faUndo, disabled: false, run: () => (rotation.value -= 90) },
-  { label: ctrans('Rotate right'), icon: faRedo, disabled: false, run: () => (rotation.value += 90) },
-  { label: ctrans('Zoom out'), icon: faSearchMinus, disabled: zoom.value <= LOWEST_ZOOM, run: () => stepZoom(-1) },
-  { label: ctrans('Zoom in'), icon: faSearchPlus, disabled: zoom.value >= HIGHEST_ZOOM, run: () => stepZoom(1) },
+  { label: ctrans('Rotate left'), icon: faUndo, disabled: false, run: () => { rotation.value -= 90 } },
+  { label: ctrans('Rotate right'), icon: faRedo, disabled: false, run: () => { rotation.value += 90 } },
+  { label: ctrans('Zoom out'), icon: faSearchMinus, disabled: zoom.value <= LOWEST_ZOOM, run: () => { stepZoom(-1) } },
+  { label: ctrans('Zoom in'), icon: faSearchPlus, disabled: zoom.value >= HIGHEST_ZOOM, run: () => { stepZoom(1) } },
 ])
 
 const isDownloading = ref(false)
@@ -187,14 +187,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     :pt="{ content: { class: '!p-0 !bg-transparent' } }"
     class="w-[calc(100vw-3rem)] max-w-6xl !bg-transparent !shadow-none !border-0 !border-transparent">    
     <div class="relative w-full flex flex-col items-center justify-center" @click.self="visible = false">
-      <div class="w-full flex items-center justify-end mb-2" @click.self="visible = false">
+      <div class="pointer-events-none w-full flex items-center justify-end mb-2">
         <template v-if="showTools && !showVideo">
           <button v-for="tool in tools" :key="tool.label" type="button" v-tooltip="tool.label" :aria-label="tool.label" :disabled="tool.disabled"
-            class="text-white text-2xl p-2 hover:text-gray-300 disabled:opacity-40 z-50" @click="tool.run">
+            class="pointer-events-auto text-white text-2xl p-2 hover:text-gray-300 disabled:opacity-40 z-50" @click="tool.run">
             <FontAwesomeIcon :icon="tool.icon" fixed-width />
           </button>
         </template>
-        <button class="text-white text-4xl p-2 hover:text-gray-300 z-50" :aria-label="ctrans('Close viewer')"
+        <button class="pointer-events-auto text-white text-4xl p-2 hover:text-gray-300 z-50" :aria-label="ctrans('Close viewer')"
           @click="visible = false">
           <FontAwesomeIcon :icon="faTimes" fixed-width />
         </button>
