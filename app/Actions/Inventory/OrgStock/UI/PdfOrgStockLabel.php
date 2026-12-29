@@ -70,11 +70,12 @@ class PdfOrgStockLabel
 
     /**
      * Only the unit label names the goods to whoever ends up holding them, so only it carries the
-     * origin, the manufacturer, the weight and the account signature. The SKO label is a box label.
+     * origin, the manufacturer and the weight. The SKO label is a box label, which can carry the account
+     * signature when it is asked for.
      */
     public const LEVEL_FIELDS = [
         'unit' => ['with_image', 'with_made_in', 'with_manufactured_by', 'with_weight', 'with_custom_text', 'with_account_signature', 'with_eu_responsible_person', 'with_es_importer'],
-        'sko'    => ['with_image', 'with_custom_text'],
+        'sko'    => ['with_image', 'with_custom_text', 'with_account_signature'],
         'carton' => ['with_image', 'with_ingredients', 'with_custom_text'],
     ];
 
@@ -506,6 +507,7 @@ class PdfOrgStockLabel
     {
         return array_values(array_filter([
             $show['custom_text'] ? preg_replace('/\s+/u', ' ', (string) $this->getCustomText($options)) : null,
+            $show['signature'] ? str_replace("\n", ', ', $label['signature']) : null,
         ], filled(...)));
     }
 
@@ -670,7 +672,7 @@ class PdfOrgStockLabel
     }
 
     /**
-     * The name and the custom text are set smaller until they fit above the barcode,
+     * The name, the custom text and the signature are set smaller until they fit above the barcode,
      * because a long text otherwise pushes the number under the bars off the label.
      *
      * @param  array<int, string>  $texts
