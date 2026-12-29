@@ -13420,7 +13420,7 @@
     ":count view|:count views": ":count vue|:count vues",
     ":currentDays \/ :totalDays days": ":currentDays \/ :totalDays jours",
     ":days Days later": ":days Jours après",
-    ":days d": ":days d",
+    ":days d": ":days j",
     ":days days": ":days jours",
     ":days days left": "Il reste :days jours",
     ":days days overdue": ":days jours de retard",
