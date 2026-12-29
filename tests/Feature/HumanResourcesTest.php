@@ -1483,6 +1483,37 @@ test('can clock in via kiosk pin', function () {
     return [$clockingMachine, $employee];
 });
 
+test('clocking out on a kiosk is not marked late, only the late clock in is', function (array $context) {
+    [$clockingMachine] = $context;
+    $employee = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->group->id,
+        'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
+        'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
+        'email'           => 'kiosk-late-'.uniqid().'@example.com',
+        'worker_number'   => 'KL'.uniqid(),
+    ]);
+    UpdateEmployee::make()->action($employee, ['working_hours' => ['data' => array_fill_keys(range(1, 7), ['s' => '09:00', 'e' => '17:00'])]]);
+    $pin = 'L'.rand(10000, 99999);
+    $employee->update(['pin' => $this->organisation->id.':'.$pin]);
+    $employee->workplaces()->attach($clockingMachine->workplace_id);
+
+    $clockAt = function (string $time) use ($clockingMachine, $pin) {
+        $timezone = $this->organisation->timezone->name ?? config('app.timezone');
+        $this->travelTo(\Illuminate\Support\Carbon::today($timezone)->setTimeFromTimeString($time));
+
+        return \App\Actions\HumanResources\ClockingMachine\ValidateClockingKioskPin::make()->handle($clockingMachine, $pin);
+    };
+
+    $clockIn  = $clockAt('11:00');
+    $clockOut = $clockAt('15:00');
+    $this->travelBack();
+
+    expect($clockIn['clocking']->is_late)->toBeTrue()
+        ->and($clockOut['action_type'])->toBe(\App\Enums\HumanResources\Clocking\ClockingActionEnum::CLOCK_OUT)
+        ->and($clockOut['clocking']->is_late)->toBeFalse();
+})->depends('can clock in via kiosk pin');
+
 test('wrong kiosk pin is rejected', function (array $context) {
     [$clockingMachine] = $context;
 

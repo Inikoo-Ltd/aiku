@@ -331,10 +331,10 @@ private fun PickingDefaults(item: StockDeliveryItem, onPickingLocationsChanged: 
             title = stringResource(R.string.goodsin_picking_location),
             subtitle = lines.joinToString(LIST_SEPARATOR),
             tone = ActionTone.Primary,
-            onClick = if (can.moveStock && sko != null) ({ isChanging = true }) else null,
+            onClick = if (can.moveStock && sko?.id != null) ({ isChanging = true }) else null,
         )
     }
-    if (isChanging && sko != null) {
+    if (isChanging && sko?.id != null) {
         SetPickingLocationSheet(
             orgStockId = sko.id,
             code = sko.code,

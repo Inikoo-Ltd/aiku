@@ -10,7 +10,9 @@
 namespace App\Actions\Api\Group\GoodsOut;
 
 use App\Actions\Dispatching\DeliveryNote\SaveDeliveryNoteShippingFieldsAndRetryStoreShipping;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Models\Dispatching\DeliveryNote;
+use App\Models\Dispatching\Shipper;
 use App\Models\Helpers\Country;
 use App\Models\SysAdmin\User;
 use App\Rules\ValidAddress;
@@ -45,6 +47,9 @@ class RetryMobileShipmentWithAddress
         /** @var User $user */
         $user = $request->user();
         $this->ensureCanShip($deliveryNote, $user);
+        if ($this->isShipmentAddedByThisRequest($deliveryNote, $user, $request)) {
+            return $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.'));
+        }
         $this->ensureActionAvailable($deliveryNote, $user, 'add_shipment');
 
         $data = Validator::make($request->all(), [
@@ -63,6 +68,7 @@ class RetryMobileShipmentWithAddress
             'address.dependent_locality'  => ['sometimes', 'nullable', 'string', 'max:255'],
             'address.administrative_area' => ['sometimes', 'nullable', 'string', 'max:255'],
             'override_lock'               => ['sometimes', 'nullable', 'boolean'],
+            'client_request_id'           => ['sometimes', 'nullable', 'uuid'],
         ])->validate();
 
         $shipper   = $this->storableShipper($deliveryNote, (int) $data['shipper_id'], (bool) ($data['override_lock'] ?? false));
@@ -72,11 +78,27 @@ class RetryMobileShipmentWithAddress
             $modelData['address'] = $this->address($data['address']);
         }
 
+        return $this->underShippingLock($deliveryNote, fn () => MobileClientRequest::once(
+            $user,
+            $data['client_request_id'] ?? null,
+            fn () => $this->saveAddressAndStoreShipment($deliveryNote, $shipper, $modelData),
+            fn () => $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.')),
+            fn (DeliveryNoteStateEnum $stateBefore) => $this->respondWith($deliveryNote, $user, 'done', $this->shipmentAddedMessage($deliveryNote, $stateBefore))
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $modelData
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function saveAddressAndStoreShipment(DeliveryNote $deliveryNote, Shipper $shipper, array $modelData): DeliveryNoteStateEnum
+    {
         $stateBefore = $deliveryNote->state;
 
         $this->passingShipmentRefusals(fn () => SaveDeliveryNoteShippingFieldsAndRetryStoreShipping::make()->handle($deliveryNote, $shipper, $modelData));
 
-        return $this->respondWith($deliveryNote, $user, 'done', $this->shipmentAddedMessage($deliveryNote, $stateBefore));
+        return $stateBefore;
     }
 
     /**

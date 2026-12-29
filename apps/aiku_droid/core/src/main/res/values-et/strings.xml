@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Teie tööaja parandus (%1$s) võetakse tagasi.</string>
     <string name="clocking_adjustments_cancel_title">Kas tühistada see taotlus?</string>
     <string name="clocking_adjustments_cancelled">Taotlus tühistatud</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku ei vastanud. Taotlus võib olla juba tühistatud. Kontrollige loendit.</string>
     <string name="clocking_adjustments_empty_body">Siin kuvatakse taotlused, mille saadate puuduvate registreeringutega päevade kohta.</string>
     <string name="clocking_adjustments_empty_title">Tööaja parandusi pole</string>
     <string name="clocking_adjustments_intro">Päeva kohta, millel pole ühtegi tööaja registreeringut, taotlege puuduvat saabumist, lahkumist või mõlemat siin. Juba registreeringutega päeva parandamiseks kasutage vahekaardil Tööajatabelid nuppu \"Taotle parandust\". Taotlusi saab esitada kuni ühe kuu tagasiulatuvalt ja need rakenduvad pärast heakskiitmist.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Sõnum</string>
     <string name="clocking_error_no_pin_body">Teile pole veel PIN-koodi loodud. Palun võtke ühendust personaliosakonnaga.</string>
     <string name="clocking_error_no_pin_title">PIN-koodi veel pole</string>
-    <string name="clocking_error_offline_body">Aiku kontrollib terminali QR-koodi skannimise ajal, seega on registreerimiseks vaja ühendust. Midagi ei salvestatud.</string>
+    <string name="clocking_error_offline_body">Aiku kontrollib terminali QR-koodi skannimise ajal, seega on registreerimiseks vaja ühendust. See võis siiski salvestuda. Kontrollige enne uuesti proovimist.</string>
     <string name="clocking_error_offline_title">Ühendus puudub</string>
     <string name="clocking_error_open_camera_again">Ava kaamera uuesti</string>
     <string name="clocking_error_open_camera_anyway">Ava kaamera siiski</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Valige kuupäev</string>
     <string name="clocking_form_choose_time">Vali aeg</string>
     <string name="clocking_form_choose_type">Valige tüüp</string>
-    <string name="clocking_form_failed_offline">Ühendus puudub. Midagi ei saadetud.</string>
-    <string name="clocking_form_failed_server">Aiku ei vastanud. Midagi ei saadetud. Proovige hetke pärast uuesti.</string>
+    <string name="clocking_form_failed_offline">Ühendus puudub. See võis siiski salvestuda. Kontrollige enne uuesti proovimist.</string>
+    <string name="clocking_form_failed_server">Aiku ei vastanud. See võis siiski salvestuda. Kontrollige enne uuesti proovimist.</string>
     <string name="clocking_form_refused_fallback">Aiku ei aktsepteerinud seda taotlust.</string>
     <string name="clocking_form_save">Salvesta muudatused</string>
     <string name="clocking_form_submit">Esita taotlus</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Terve päev</string>
     <string name="clocking_leave_half_day">Pool päeva</string>
     <string name="clocking_leave_half_day_toggle">Pool päeva</string>
-    <string name="clocking_leave_holidays_hint">Möödunud päevi ja riigipühi ei saa valida.</string>
+    <string name="clocking_leave_holidays_hint">Möödunud päevi, nädalavahetusi ja riigipühi ei saa valida.</string>
     <string name="clocking_leave_medical">Tervisepuhkus</string>
     <string name="clocking_leave_morning">Hommik</string>
     <string name="clocking_leave_no_types">Teie organisatsioonis pole puhkuse liike seadistatud.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Registreering salvestatud</string>
     <string name="clocking_scan_refused_fallback">Aiku ei aktsepteerinud seda QR-koodi.</string>
     <string name="clocking_scan_save_note">Salvesta märkus</string>
-    <string name="clocking_scan_server_error">Aiku ei vastanud (viga %1$d). Midagi ei salvestatud.</string>
+    <string name="clocking_scan_server_error">Aiku ei vastanud (viga %1$d). See võis siiski salvestuda. Kontrollige enne uuesti proovimist.</string>
     <string name="clocking_scan_title">Skanni QR-kood</string>
     <string name="clocking_scan_visiting">Hei, olete vales kontoris — aga meil pole selle vastu midagi!</string>
     <string name="clocking_scan_working_hours">Tööaeg: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Lisa asukoht</string>
     <string name="inventory_show_barcode">Näita vöötkoodi</string>
     <string name="inventory_barcode_sko_title">SKO vöötkood</string>
+    <string name="inventory_count_warning_title">Kontrollige seda loendust enne salvestamist</string>
     <string name="inventory_barcode_unit_title">Ühiku vöötkood</string>
     <string name="inventory_barcode_description">Vöötkood %1$s</string>
     <string name="inventory_barcode_unreadable">Seda koodi ei saa vöötkoodina joonistada. Sisestage see hoopis käsitsi.</string>

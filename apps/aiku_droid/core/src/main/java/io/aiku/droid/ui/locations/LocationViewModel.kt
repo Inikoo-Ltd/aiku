@@ -16,6 +16,7 @@ import io.aiku.droid.data.api.PickingChannel
 import io.aiku.droid.data.api.ScanMatch
 import io.aiku.droid.data.api.StockLevel
 import io.aiku.droid.data.api.StockMovementReasons
+import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.WarehouseAbilities
 import io.aiku.droid.data.offline.NoOfflineWork
 import io.aiku.droid.data.offline.OfflineRecordKey
@@ -26,6 +27,7 @@ import io.aiku.droid.data.offline.QueuedActionState
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.problem
+import io.aiku.droid.ui.inventory.CountWarning
 import io.aiku.droid.ui.inventory.LocationFinder
 import io.aiku.droid.ui.inventory.MovementReasonsMemory
 import io.aiku.droid.ui.inventory.QueuedStockWrite
@@ -33,11 +35,13 @@ import io.aiku.droid.ui.inventory.StockEvent
 import io.aiku.droid.ui.inventory.StockOfflinePayloads
 import io.aiku.droid.ui.inventory.canEditLocations
 import io.aiku.droid.ui.inventory.canEditStocks
+import io.aiku.droid.ui.inventory.clientRequestId
+import io.aiku.droid.ui.inventory.countWarningText
 import io.aiku.droid.ui.inventory.stockOperations
 import io.aiku.droid.ui.inventory.stockRefusal
 import io.aiku.droid.ui.inventory.versions
+import io.aiku.droid.ui.inventory.withClientRequestId
 import io.aiku.droid.ui.inventory.withQueued
-import io.aiku.droid.ui.inventory.withRequestId
 import io.aiku.droid.ui.sync.QueueEvent
 import io.aiku.droid.ui.sync.RecordQueue
 import io.aiku.droid.ui.sync.StatusGate
@@ -81,6 +85,7 @@ data class LocationUiState(
     val event: StockEvent? = null,
     val writeErrors: Map<String, List<String>> = emptyMap(),
     val pending: List<QueuedAction> = emptyList(),
+    val countWarning: CountWarning<LocationWrite>? = null,
     val copyAt: Instant? = null,
     val queueEvent: QueueEvent? = null,
     val findingSko: String? = null,
@@ -110,6 +115,8 @@ class LocationViewModel(
     private val queue = RecordQueue(offlineWork, warehouseId, OfflineRecordKey(OfflineRecordType.LOCATION, locationId))
 
     val isOnline: StateFlow<Boolean> = queue.online
+
+    private val unsureWrites = UnsureWrites(queue::newClientRequestId)
 
     private var base: LocationDetail? = null
 
@@ -186,23 +193,27 @@ class LocationViewModel(
 
     fun write(requested: LocationWrite) {
         val token = token() ?: return
-        val write = requested.withRequestId(queue::newClientRequestId)
+        val unnumbered = requested.withClientRequestId(null)
+        val write = requested.withClientRequestId(requested.clientRequestId ?: unsureWrites.requestIdFor(unnumbered))
         val shown = mutableState.value.location ?: return
         if (!startWorking(write)) {
             return
         }
         viewModelScope.launch {
-            val queued = queuedWrites(write, shown)
+            val queued = queuedWrites(write, shown).takeUnless { it.size > 1 && unsureWrites.isUnsure(unnumbered) }.orEmpty()
             if (queued.isEmpty()) {
                 if (!passesStatusGate()) {
                     return@launch
                 }
             } else if (queue.shouldQueue() && enqueue(queued)) {
+                unsureWrites.settled(unnumbered)
                 return@launch
             }
-            when (val result = api.writeLocation(token, locationId, write)) {
+            val result = api.writeLocation(token, locationId, write)
+            unsureWrites.answered(unnumbered, write.clientRequestId, result, base?.stockSeen())
+            when (result) {
                 is GoodsOutResult.Loaded -> {
-                    base = result.value.location
+                    showLive(result.value.location)
                     mutableState.update {
                         it.copy(
                             location = result.value.location.withQueued(queue.pending.value),
@@ -213,8 +224,8 @@ class LocationViewModel(
                         )
                     }
                 }
-                GoodsOutResult.Unreachable -> if (queued.size != 1 || !enqueue(queued)) refuse(result)
-                else -> refuse(result)
+                GoodsOutResult.Unreachable -> if (queued.size == 1 && enqueue(queued)) unsureWrites.settled(unnumbered) else refuse(result)
+                else -> refuseWrite(result, unnumbered)
             }
         }
     }
@@ -230,7 +241,7 @@ class LocationViewModel(
             }
             when (val result = api.updateLocationOrgStock(token, locationOrgStockId, update)) {
                 is GoodsOutResult.Loaded -> {
-                    base = result.value
+                    showLive(result.value)
                     mutableState.update {
                         it.copy(
                             location = result.value.withQueued(queue.pending.value),
@@ -303,9 +314,33 @@ class LocationViewModel(
             return false
         }
         loadJob?.cancel()
-        mutableState.update { it.copy(working = action, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap()) }
+        mutableState.update { it.copy(working = action, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap(), countWarning = null) }
         return true
     }
+
+    fun confirmCountWarning() {
+        mutableState.value.countWarning?.let { write(it.confirmed) }
+    }
+
+    fun dismissCountWarning() {
+        mutableState.update { it.copy(countWarning = null) }
+    }
+
+    private fun refuseWrite(result: GoodsOutResult<*>, requested: LocationWrite) {
+        val warning = result.countWarningText()
+        if (warning != null && requested is LocationWrite.Audit) {
+            mutableState.update { it.copy(working = null, countWarning = CountWarning(warning, requested.copy(isWarningConfirmed = true))) }
+        } else {
+            refuse(result)
+        }
+    }
+
+    private fun showLive(location: LocationDetail) {
+        base = location
+        unsureWrites.nowSeen(location.stockSeen())
+    }
+
+    private fun LocationDetail.stockSeen(): Any = orgStocks.map { listOf(it.locationOrgStockId, it.stock, it.version, it.auditedAt) }
 
     private fun refuse(result: GoodsOutResult<*>) {
         if (result == GoodsOutResult.SessionExpired) {
@@ -328,7 +363,11 @@ class LocationViewModel(
             )
             when (val result = loaded.result) {
                 is GoodsOutResult.Loaded -> {
-                    base = result.value
+                    if (loaded.copyAt == null) {
+                        showLive(result.value)
+                    } else {
+                        base = result.value
+                    }
                     mutableState.update {
                         it.copy(location = result.value.withQueued(queue.pending.value), copyAt = loaded.copyAt, isLoading = false, isRefreshing = false)
                     }
@@ -375,7 +414,7 @@ class LocationViewModel(
         when (val added = api.writeOrgStock(token, warehouseId, orgStockId, OrgStockWrite.AddLocation(locationId = locationId, type = LocationStockType.Storing))) {
             is GoodsOutResult.Loaded -> when (val reloaded = api.location(token, locationId)) {
                 is GoodsOutResult.Loaded -> {
-                    base = reloaded.value
+                    showLive(reloaded.value)
                     mutableState.update { it.copy(location = reloaded.value.withQueued(queue.pending.value)) }
                     reloaded.value.orgStocks.firstOrNull { it.id == orgStockId }?.let { FoundSko.Here(it.locationOrgStockId) }
                         ?: FoundSko.Refused("", GoodsOutProblem.ServerError)

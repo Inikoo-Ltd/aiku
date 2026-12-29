@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Din justering af stempling for %1$s trækkes tilbage.</string>
     <string name="clocking_adjustments_cancel_title">Vil du annullere anmodningen?</string>
     <string name="clocking_adjustments_cancelled">Anmodningen er annulleret</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku svarede ikke. Anmodningen kan allerede være annulleret. Kontroller listen.</string>
     <string name="clocking_adjustments_empty_body">Anmodninger, du sender for dage med manglende stemplinger, vises her.</string>
     <string name="clocking_adjustments_empty_title">Ingen justeringer af stemplinger</string>
     <string name="clocking_adjustments_intro">For en dag helt uden stemplinger kan du her anmode om den manglende indstempling, udstempling eller begge. Vil du rette en dag, der allerede har stemplinger, skal du bruge Anmod om rettelse på fanen Timesedler. Anmodninger kan gå en måned tilbage og gælder, når de er godkendt.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Besked</string>
     <string name="clocking_error_no_pin_body">Der er endnu ikke genereret en PIN til dig. Kontakt HR.</string>
     <string name="clocking_error_no_pin_title">Ingen PIN-kode endnu</string>
-    <string name="clocking_error_offline_body">Aiku kontrollerer stempelurets QR-kode, når du scanner, så stempling kræver forbindelse. Intet blev gemt.</string>
+    <string name="clocking_error_offline_body">Aiku kontrollerer stempelurets QR-kode, når du scanner, så stempling kræver forbindelse. Det kan alligevel være gemt. Kontroller det, før du prøver igen.</string>
     <string name="clocking_error_offline_title">Ingen forbindelse</string>
     <string name="clocking_error_open_camera_again">Åbn kameraet igen</string>
     <string name="clocking_error_open_camera_anyway">Åbn kameraet alligevel</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Vælg en dato</string>
     <string name="clocking_form_choose_time">Vælg et tidspunkt</string>
     <string name="clocking_form_choose_type">Vælg en type</string>
-    <string name="clocking_form_failed_offline">Ingen forbindelse. Intet blev sendt.</string>
-    <string name="clocking_form_failed_server">Aiku svarede ikke. Intet blev sendt. Prøv igen om et øjeblik.</string>
+    <string name="clocking_form_failed_offline">Ingen forbindelse. Det kan alligevel være gemt. Kontroller det, før du prøver igen.</string>
+    <string name="clocking_form_failed_server">Aiku svarede ikke. Det kan alligevel være gemt. Kontroller det, før du prøver igen.</string>
     <string name="clocking_form_refused_fallback">Aiku accepterede ikke denne anmodning.</string>
     <string name="clocking_form_save">Gem ændringer</string>
     <string name="clocking_form_submit">Indsend anmodning</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Hel dag</string>
     <string name="clocking_leave_half_day">Halv dag</string>
     <string name="clocking_leave_half_day_toggle">Halv dag</string>
-    <string name="clocking_leave_holidays_hint">Tidligere dage og helligdage kan ikke vælges.</string>
+    <string name="clocking_leave_holidays_hint">Tidligere dage, weekender og helligdage kan ikke vælges.</string>
     <string name="clocking_leave_medical">Sygefravær</string>
     <string name="clocking_leave_morning">Formiddag</string>
     <string name="clocking_leave_no_types">Der er ikke oprettet fraværstyper for din organisation.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Stempling gemt</string>
     <string name="clocking_scan_refused_fallback">Aiku accepterede ikke denne QR-kode.</string>
     <string name="clocking_scan_save_note">Gem note</string>
-    <string name="clocking_scan_server_error">Aiku svarede ikke (fejl %1$d). Intet blev gemt.</string>
+    <string name="clocking_scan_server_error">Aiku svarede ikke (fejl %1$d). Det kan alligevel være gemt. Kontroller det, før du prøver igen.</string>
     <string name="clocking_scan_title">Scan QR-kode</string>
     <string name="clocking_scan_visiting">Hov, du er på det forkerte kontor — men det gør ikke noget!</string>
     <string name="clocking_scan_working_hours">Arbejdstid: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Tilføj lokation</string>
     <string name="inventory_show_barcode">Vis stregkode</string>
     <string name="inventory_barcode_sko_title">SKO-stregkode</string>
+    <string name="inventory_count_warning_title">Kontroller denne optælling, før du gemmer</string>
     <string name="inventory_barcode_unit_title">Enhedsstregkode</string>
     <string name="inventory_barcode_description">Stregkode %1$s</string>
     <string name="inventory_barcode_unreadable">Denne kode kan ikke tegnes som stregkode. Indtast den i stedet.</string>

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Api\Group\Locations;
 
+use App\Actions\Api\Group\Inventory\WithMobileCountWarnings;
 use App\Actions\Api\Group\Inventory\WithMobileStockWriteRequests;
 use App\Actions\Inventory\LocationOrgStock\AuditLocationOrgStock;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum;
@@ -25,6 +26,7 @@ use Lorisleiva\Actions\Concerns\AsController;
 class AuditMobileLocation
 {
     use AsController;
+    use WithMobileCountWarnings;
     use WithMobileLocationsAccess;
     use WithMobileStockWriteRequests;
 
@@ -35,18 +37,20 @@ class AuditMobileLocation
      *
      * @param array<int, array{location_org_stock_id: int, quantity: float|int, reason: string, note?: string|null}> $counts
      */
-    public function handle(Location $location, array $counts, User $user): Location
+    public function handle(Location $location, array $counts, User $user, ?bool $isCountWarningConfirmed = null): Location
     {
         $links = LocationOrgStock::where('location_id', $location->id)
             ->whereIn('id', Arr::pluck($counts, 'location_org_stock_id'))
             ->get()
             ->keyBy('id');
 
-        DB::transaction(function () use ($counts, $links, $user) {
+        $this->ensureCountWarningsConfirmed($counts, $links, $isCountWarningConfirmed);
+
+        DB::transaction(function () use ($counts, $links, $user, $isCountWarningConfirmed) {
             foreach ($counts as $count) {
                 AuditLocationOrgStock::make()->action(
                     $links->get($count['location_org_stock_id']),
-                    Arr::only($count, ['quantity', 'reason', 'note']),
+                    [...Arr::only($count, ['quantity', 'reason', 'note']), 'confirm_count_warning' => (bool) $isCountWarningConfirmed],
                     $user
                 );
             }
@@ -64,6 +68,7 @@ class AuditMobileLocation
         $clientRequestId = $this->optionalClientRequestId($request->all());
 
         $data = Validator::make($request->all(), [
+            'confirm_count_warning'          => ['sometimes', 'boolean'],
             'counts'                         => ['required', 'array', 'min:1'],
             'counts.*.location_org_stock_id' => ['required', 'integer', 'distinct', Rule::exists('location_org_stocks', 'id')->where('location_id', $location->id)],
             'counts.*.quantity'              => ['required', 'numeric', 'gte:0'],
@@ -74,8 +79,9 @@ class AuditMobileLocation
         return $this->oncePerClientRequest(
             $user,
             $clientRequestId,
-            fn () => response()->json(['data' => (new ShowMobileLocation())->forUser($this->handle($location, $data['counts'], $user), $user)]),
-            fn () => response()->json(['data' => (new ShowMobileLocation())->forUser($location, $user)])
+            fn () => $this->handle($location, $data['counts'], $user, isset($data['confirm_count_warning']) ? (bool) $data['confirm_count_warning'] : null),
+            fn () => response()->json(['data' => (new ShowMobileLocation())->forUser($location, $user)]),
+            fn (Location $counted) => response()->json(['data' => (new ShowMobileLocation())->forUser($counted, $user)])
         );
     }
 }

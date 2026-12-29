@@ -170,7 +170,7 @@ object InventoryResponses {
     }
 
     fun locationWriteBody(write: LocationWrite): JsonObject = when (write) {
-        is LocationWrite.Audit -> countsBody(write.counts, unchangedReason = MovementReasonKey.RECOUNT, clientRequestId = write.clientRequestId)
+        is LocationWrite.Audit -> countsBody(write.counts, unchangedReason = MovementReasonKey.RECOUNT, clientRequestId = write.clientRequestId, isWarningConfirmed = write.isWarningConfirmed)
         is LocationWrite.MoveAll -> buildJsonObject {
             put("location_id", write.targetLocationId)
             put("remove_after_move", write.removeAfterMove)
@@ -212,7 +212,7 @@ object InventoryResponses {
     }
 
     fun orgStockWriteBody(write: OrgStockWrite): JsonObject = when (write) {
-        is OrgStockWrite.Audit -> countsBody(write.counts, unchangedReason = null, clientRequestId = write.clientRequestId)
+        is OrgStockWrite.Audit -> countsBody(write.counts, unchangedReason = null, clientRequestId = write.clientRequestId, isWarningConfirmed = write.isWarningConfirmed)
         is OrgStockWrite.Move -> buildJsonObject {
             putJsonArray("targets") {
                 write.targets.forEach { target ->
@@ -227,6 +227,7 @@ object InventoryResponses {
         is OrgStockWrite.Consume -> buildJsonObject {
             put("quantity", GoodsOutResponses.quantityValue(write.quantity))
             put("note", write.note.trimmedOrNull())
+            write.clientRequestId?.let { put("client_request_id", it) }
         }
         is OrgStockWrite.AddLocation -> buildJsonObject {
             put("location_id", write.locationId)
@@ -237,8 +238,9 @@ object InventoryResponses {
         }
     }
 
-    private fun countsBody(counts: List<AuditCount>, unchangedReason: String?, clientRequestId: String?): JsonObject = buildJsonObject {
+    private fun countsBody(counts: List<AuditCount>, unchangedReason: String?, clientRequestId: String?, isWarningConfirmed: Boolean): JsonObject = buildJsonObject {
         put("counts", countsArray(counts, unchangedReason))
+        put("confirm_count_warning", isWarningConfirmed)
         clientRequestId?.let { put("client_request_id", it) }
     }
 

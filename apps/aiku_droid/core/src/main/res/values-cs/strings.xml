@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Vaše žádost o úpravu docházky za %1$s bude stažena.</string>
     <string name="clocking_adjustments_cancel_title">Zrušit tuto žádost?</string>
     <string name="clocking_adjustments_cancelled">Žádost zrušena</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku neodpovědělo. Žádost už může být zrušená. Zkontrolujte seznam.</string>
     <string name="clocking_adjustments_empty_body">Zobrazí se zde žádosti, které odešlete za dny s chybějícími záznamy docházky.</string>
     <string name="clocking_adjustments_empty_title">Žádné úpravy docházky</string>
     <string name="clocking_adjustments_intro">Pro den, kdy nejsou žádné záznamy, si zde můžete vyžádat chybějící přihlášení, odhlášení nebo obojí. Chcete-li opravit den, který již má záznamy, použijte možnost Požádat o opravu na kartě Výkazy docházky. Žádosti se mohou vrátit o měsíc zpět a uplatnit se po schválení.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Zpráva</string>
     <string name="clocking_error_no_pin_body">Zatím pro vás nebyl vygenerován žádný PIN. Kontaktujte prosím personální oddělení.</string>
     <string name="clocking_error_no_pin_title">Zatím žádný PIN</string>
-    <string name="clocking_error_offline_body">Aiku při skenování ověřuje QR kód terminálu, proto docházka vyžaduje připojení. Nic se neuložilo.</string>
+    <string name="clocking_error_offline_body">Aiku při skenování ověřuje QR kód terminálu, proto docházka vyžaduje připojení. Přesto se to mohlo uložit. Než to zkusíte znovu, zkontrolujte to.</string>
     <string name="clocking_error_offline_title">Bez připojení</string>
     <string name="clocking_error_open_camera_again">Znovu otevřít fotoaparát</string>
     <string name="clocking_error_open_camera_anyway">Přesto otevřít fotoaparát</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Vyberte datum</string>
     <string name="clocking_form_choose_time">Vyberte čas</string>
     <string name="clocking_form_choose_type">Vyberte typ</string>
-    <string name="clocking_form_failed_offline">Bez připojení. Nic se neodeslalo.</string>
-    <string name="clocking_form_failed_server">Aiku neodpovídá. Nic se neodeslalo. Zkuste to znovu za chvíli.</string>
+    <string name="clocking_form_failed_offline">Bez připojení. Přesto se to mohlo uložit. Než to zkusíte znovu, zkontrolujte to.</string>
+    <string name="clocking_form_failed_server">Aiku neodpovídá. Přesto se to mohlo uložit. Než to zkusíte znovu, zkontrolujte to.</string>
     <string name="clocking_form_refused_fallback">Aiku tuto žádost nepřijalo.</string>
     <string name="clocking_form_save">Uložit změny</string>
     <string name="clocking_form_submit">Odeslat žádost</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Celý den</string>
     <string name="clocking_leave_half_day">Půl dne</string>
     <string name="clocking_leave_half_day_toggle">Půl dne</string>
-    <string name="clocking_leave_holidays_hint">Minulé dny a státní svátky nelze vybrat.</string>
+    <string name="clocking_leave_holidays_hint">Minulé dny, víkendy a státní svátky nelze vybrat.</string>
     <string name="clocking_leave_medical">Zdravotní volno</string>
     <string name="clocking_leave_morning">Dopoledne</string>
     <string name="clocking_leave_no_types">Pro vaši organizaci nejsou nastaveny žádné typy dovolené.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Docházka uložena</string>
     <string name="clocking_scan_refused_fallback">Aiku tento QR kód nepřijalo.</string>
     <string name="clocking_scan_save_note">Uložit poznámku</string>
-    <string name="clocking_scan_server_error">Aiku neodpovídá (chyba %1$d). Nic se neuložilo.</string>
+    <string name="clocking_scan_server_error">Aiku neodpovídá (chyba %1$d). Přesto se to mohlo uložit. Než to zkusíte znovu, zkontrolujte to.</string>
     <string name="clocking_scan_title">Naskenujte QR kód</string>
     <string name="clocking_scan_visiting">Hej, jste ve špatné kanceláři – ale nám to nevadí!</string>
     <string name="clocking_scan_working_hours">Pracovní doba: %1$s</string>
@@ -2719,6 +2720,7 @@
     <string name="inventory_add_location_link">+ Přidat lokaci</string>
     <string name="inventory_show_barcode">Zobrazit čárový kód</string>
     <string name="inventory_barcode_sko_title">Čárový kód SKO</string>
+    <string name="inventory_count_warning_title">Před uložením tento počet zkontrolujte</string>
     <string name="inventory_barcode_unit_title">Čárový kód kusu</string>
     <string name="inventory_barcode_description">Čárový kód %1$s</string>
     <string name="inventory_barcode_unreadable">Tento kód nelze vykreslit jako čárový kód. Zadejte ho ručně.</string>

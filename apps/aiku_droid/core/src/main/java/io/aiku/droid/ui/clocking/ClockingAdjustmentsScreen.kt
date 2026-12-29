@@ -37,8 +37,7 @@ fun ClockingAdjustmentsScreen() {
     var cancelling by remember { mutableStateOf<ClockingAdjustment?>(null) }
     val cancelledMessage = stringResource(R.string.clocking_adjustments_cancelled)
     val refusedMessage = stringResource(R.string.clocking_form_refused_fallback)
-    val offlineMessage = stringResource(R.string.clocking_form_failed_offline)
-    val serverMessage = stringResource(R.string.clocking_form_failed_server)
+    val unsureMessage = stringResource(R.string.clocking_adjustments_cancel_unsure)
 
     LaunchedEffect(Unit) { controller.load() }
     LoadMoreOnScroll(scrollState = scrollState, list = state.list, onLoadMore = controller::loadMore)
@@ -50,7 +49,7 @@ fun ClockingAdjustmentsScreen() {
                 ToastKind.Error,
             )
             is HrSubmission.Failed -> toasts.show(
-                if (cancellation.problem == ClockingProblem.Offline) offlineMessage else serverMessage,
+                unsureMessage,
                 if (cancellation.problem == ClockingProblem.Offline) ToastKind.Offline else ToastKind.Error,
             )
             else -> return@LaunchedEffect

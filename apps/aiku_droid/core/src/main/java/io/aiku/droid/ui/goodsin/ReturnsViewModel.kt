@@ -3,6 +3,7 @@ package io.aiku.droid.ui.goodsin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.aiku.droid.data.api.CustomerReturn
+import io.aiku.droid.data.api.CustomerReturnItem
 import io.aiku.droid.data.api.CustomerReturnRow
 import io.aiku.droid.data.api.GoodsInApi
 import io.aiku.droid.data.api.GoodsInResponses
@@ -13,6 +14,10 @@ import io.aiku.droid.data.api.ReturnSort
 import io.aiku.droid.data.api.ReturnStateFilter
 import io.aiku.droid.data.api.ReturnWrite
 import io.aiku.droid.data.api.StateCounts
+import io.aiku.droid.data.api.UnsureWrites
+import io.aiku.droid.data.api.clientRequestId
+import io.aiku.droid.data.api.putItemId
+import io.aiku.droid.data.api.withClientRequestId
 import io.aiku.droid.data.cache.SavedLists
 import io.aiku.droid.data.cache.ScreenCache
 import io.aiku.droid.data.offline.NoOfflineWork
@@ -199,6 +204,8 @@ class ReturnViewModel(
 
     private val queue = RecordQueue(offlineWork, warehouseId, OfflineRecordKey(OfflineRecordType.RETURN, returnId))
 
+    private val unsureWrites = UnsureWrites(queue::newClientRequestId)
+
     private var base: CustomerReturn? = null
 
     private var loadJob: Job? = null
@@ -256,22 +263,23 @@ class ReturnViewModel(
     fun start() = act(ReturnWrite.Start)
 
     fun backToStock(itemId: Long, quantity: Double?, locationOrgStockId: Long) =
-        act(ReturnWrite.Returned(itemId = itemId, quantity = quantity, locationOrgStockId = locationOrgStockId, clientRequestId = queue.newClientRequestId()))
+        act(ReturnWrite.Returned(itemId = itemId, quantity = quantity, locationOrgStockId = locationOrgStockId))
 
-    fun damaged(itemId: Long, quantity: Double?) = act(ReturnWrite.Damaged(itemId = itemId, quantity = quantity, clientRequestId = queue.newClientRequestId()))
+    fun damaged(itemId: Long, quantity: Double?) = act(ReturnWrite.Damaged(itemId = itemId, quantity = quantity))
 
-    fun notReturned(itemId: Long, quantity: Double?) = act(ReturnWrite.NotReturned(itemId = itemId, quantity = quantity, clientRequestId = queue.newClientRequestId()))
+    fun notReturned(itemId: Long, quantity: Double?) = act(ReturnWrite.NotReturned(itemId = itemId, quantity = quantity))
 
     fun undo(putId: Long) = act(ReturnWrite.UndoPut(putId))
 
     fun setAsReturned() = act(ReturnWrite.SetAsReturned)
 
-    private fun act(write: ReturnWrite) {
+    private fun act(requested: ReturnWrite) {
         val token = sessions.session.value?.token ?: return
         val shown = mutableState.value.customerReturn
         if (shown == null || mutableState.value.isWorking) {
             return
         }
+        val write = if (requested.putItemId != null) requested.withClientRequestId(unsureWrites.requestIdFor(requested)) else requested
         loadJob?.cancel()
         mutableState.update { it.copy(working = write, event = null, queueEvent = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap()) }
 
@@ -284,11 +292,14 @@ class ReturnViewModel(
                     StatusGate.Go -> Unit
                 }
             } else if (queue.shouldQueue() && enqueue(queued)) {
+                unsureWrites.settled(requested)
                 return@launch
             }
-            when (val result = api.writeReturn(token, warehouseId, returnId, write)) {
+            val result = api.writeReturn(token, warehouseId, returnId, write)
+            unsureWrites.answered(requested, write.clientRequestId, result, base?.itemOf(requested))
+            when (result) {
                 is GoodsOutResult.Loaded -> {
-                    base = result.value.customerReturn
+                    showLive(result.value.customerReturn)
                     mutableState.update {
                         it.copy(
                             customerReturn = result.value.customerReturn.withQueued(queue.pending.value),
@@ -304,11 +315,18 @@ class ReturnViewModel(
                     }
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(working = null, isSessionExpired = true) }
-                GoodsOutResult.Unreachable -> if (queued == null || !enqueue(queued)) refuse(GoodsOutResult.Unreachable)
+                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued)) unsureWrites.settled(requested) else refuse(result)
                 else -> refuse(result)
             }
         }
     }
+
+    private fun showLive(customerReturn: CustomerReturn) {
+        base = customerReturn
+        unsureWrites.nowSeenBy { customerReturn.itemOf(it) }
+    }
+
+    private fun CustomerReturn.itemOf(write: Any): CustomerReturnItem? = (write as? ReturnWrite)?.putItemId?.let(::item)
 
     private fun queuedWrite(write: ReturnWrite, shown: CustomerReturn): QueuedReturnWrite? =
         GoodsInOfflinePayloads.returnPut(returnId, write) { itemId -> shown.item(itemId)?.remaining }
@@ -337,7 +355,11 @@ class ReturnViewModel(
             )
             when (val result = loaded.result) {
                 is GoodsOutResult.Loaded -> {
-                    base = result.value
+                    if (loaded.copyAt == null) {
+                        showLive(result.value)
+                    } else {
+                        base = result.value
+                    }
                     mutableState.update {
                         it.copy(
                             customerReturn = result.value.withQueued(queue.pending.value),

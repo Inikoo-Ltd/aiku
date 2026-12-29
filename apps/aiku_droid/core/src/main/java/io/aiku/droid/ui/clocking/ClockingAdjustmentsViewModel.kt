@@ -86,8 +86,12 @@ class ClockingAdjustmentsViewModel(
     }
 
     override fun resetSubmission() {
+        val isStopped = mutableState.value.submission == HrSubmission.Sending
         submitJob?.cancel()
         mutableState.update { it.copy(submission = HrSubmission.Idle) }
+        if (isStopped) {
+            loadPage(1)
+        }
     }
 
     override fun requestAdjustment(input: ClockingAdjustmentInput) {
@@ -103,7 +107,7 @@ class ClockingAdjustmentsViewModel(
                 expireSession()
             }
             mutableState.update { it.copy(submission = result.toSubmission()) }
-            if (result is HrWriteResult.Saved) {
+            if (result is HrWriteResult.Saved || result.isUnsure) {
                 loadPage(1)
             }
         }
@@ -122,7 +126,7 @@ class ClockingAdjustmentsViewModel(
                 expireSession()
             }
             mutableState.update { it.copy(cancellation = result.toSubmission(), cancellingId = null) }
-            if (result is HrWriteResult.Saved) {
+            if (result is HrWriteResult.Saved || result.isUnsure) {
                 loadPage(1)
             }
         }

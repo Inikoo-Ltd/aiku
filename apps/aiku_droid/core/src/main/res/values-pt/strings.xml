@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">O seu ajuste do registo de ponto de %1$s será retirado.</string>
     <string name="clocking_adjustments_cancel_title">Cancelar este pedido?</string>
     <string name="clocking_adjustments_cancelled">Pedido cancelado</string>
+    <string name="clocking_adjustments_cancel_unsure">O Aiku não respondeu. O pedido pode já estar cancelado. Verifique a lista.</string>
     <string name="clocking_adjustments_empty_body">Os pedidos que enviar para dias com registos de ponto em falta aparecem aqui.</string>
     <string name="clocking_adjustments_empty_title">Sem ajustes do registo de ponto</string>
     <string name="clocking_adjustments_intro">Para um dia sem nenhum registo de ponto, peça aqui a entrada, a saída ou ambas em falta. Para corrigir um dia que já tem registos, use Pedir correção no separador Folhas de horas. Os pedidos podem recuar um mês e aplicam-se depois de aprovados.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Mensagem</string>
     <string name="clocking_error_no_pin_body">Ainda não foi gerado nenhum PIN para si. Contacte os RH.</string>
     <string name="clocking_error_no_pin_title">Ainda sem PIN</string>
-    <string name="clocking_error_offline_body">O Aiku verifica o código QR da máquina quando o lê, por isso o registo de ponto precisa de ligação. Nada foi guardado.</string>
+    <string name="clocking_error_offline_body">O Aiku verifica o código QR da máquina quando o lê, por isso o registo de ponto precisa de ligação. Pode ter sido guardado mesmo assim. Verifique antes de tentar novamente.</string>
     <string name="clocking_error_offline_title">Sem ligação</string>
     <string name="clocking_error_open_camera_again">Abrir a câmara novamente</string>
     <string name="clocking_error_open_camera_anyway">Abrir a câmara na mesma</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Escolha uma data</string>
     <string name="clocking_form_choose_time">Escolha uma hora</string>
     <string name="clocking_form_choose_type">Escolha um tipo</string>
-    <string name="clocking_form_failed_offline">Sem ligação. Nada foi enviado.</string>
-    <string name="clocking_form_failed_server">O Aiku não respondeu. Nada foi enviado. Tente novamente daqui a pouco.</string>
+    <string name="clocking_form_failed_offline">Sem ligação. Pode ter sido guardado mesmo assim. Verifique antes de tentar novamente.</string>
+    <string name="clocking_form_failed_server">O Aiku não respondeu. Pode ter sido guardado mesmo assim. Verifique antes de tentar novamente.</string>
     <string name="clocking_form_refused_fallback">O Aiku não aceitou este pedido.</string>
     <string name="clocking_form_save">Guardar alterações</string>
     <string name="clocking_form_submit">Submeter pedido</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Dia inteiro</string>
     <string name="clocking_leave_half_day">Meio dia</string>
     <string name="clocking_leave_half_day_toggle">Meio dia</string>
-    <string name="clocking_leave_holidays_hint">Não é possível escolher dias passados nem feriados.</string>
+    <string name="clocking_leave_holidays_hint">Não é possível escolher dias passados, fins de semana nem feriados.</string>
     <string name="clocking_leave_medical">Baixa médica</string>
     <string name="clocking_leave_morning">Manhã</string>
     <string name="clocking_leave_no_types">Não há tipos de licença configurados para a sua organização.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Registo de ponto guardado</string>
     <string name="clocking_scan_refused_fallback">O Aiku não aceitou este código QR.</string>
     <string name="clocking_scan_save_note">Guardar nota</string>
-    <string name="clocking_scan_server_error">O Aiku não respondeu (erro %1$d). Nada foi guardado.</string>
+    <string name="clocking_scan_server_error">O Aiku não respondeu (erro %1$d). Pode ter sido guardado mesmo assim. Verifique antes de tentar novamente.</string>
     <string name="clocking_scan_title">Ler código QR</string>
     <string name="clocking_scan_visiting">Olá, está no escritório errado — mas não faz mal!</string>
     <string name="clocking_scan_working_hours">Horário de trabalho: %1$s</string>
@@ -2609,6 +2610,7 @@
     <string name="inventory_add_location_link">+ Adicionar localização</string>
     <string name="inventory_show_barcode">Mostrar código de barras</string>
     <string name="inventory_barcode_sko_title">Código de barras do SKO</string>
+    <string name="inventory_count_warning_title">Verifique esta contagem antes de guardar</string>
     <string name="inventory_barcode_unit_title">Código de barras da unidade</string>
     <string name="inventory_barcode_description">Código de barras %1$s</string>
     <string name="inventory_barcode_unreadable">Este código não pode ser desenhado como código de barras. Escreva-o à mão.</string>

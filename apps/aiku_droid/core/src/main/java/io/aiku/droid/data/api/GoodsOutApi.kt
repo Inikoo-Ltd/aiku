@@ -227,9 +227,10 @@ data class DeliveryNoteParcel(
     @SerialName("weight_kg") val weightKg: Double? = null,
     @SerialName("dimensions_cm") val dimensionsCm: List<Double?> = emptyList(),
     val boxes: Int? = null,
+    @SerialName("pallet_org_stock_id") val palletOrgStockId: Long? = null,
 )
 
-data class ParcelWrite(val weightKg: Double, val dimensionsCm: List<Double>, val boxes: Int?)
+data class ParcelWrite(val weightKg: Double, val dimensionsCm: List<Double>, val boxes: Int?, val palletOrgStockId: Long? = null)
 
 @Serializable
 data class DeliveryNoteNote(val text: String? = null, val editable: Boolean = false)
@@ -681,16 +682,18 @@ val DeliveryNoteWrite.clientRequestId: String?
         is DeliveryNoteWrite.Waiting -> clientRequestId
         is DeliveryNoteWrite.Pack -> clientRequestId
         is DeliveryNoteWrite.AddShipment -> clientRequestId
+        is DeliveryNoteWrite.RetryShipmentWithAddress -> clientRequestId
         else -> null
     }
 
-fun DeliveryNoteWrite.withClientRequestId(id: String): DeliveryNoteWrite = when (this) {
+fun DeliveryNoteWrite.withClientRequestId(id: String?): DeliveryNoteWrite = when (this) {
     is DeliveryNoteWrite.Pick -> copy(clientRequestId = id)
     is DeliveryNoteWrite.PickAll -> copy(clientRequestId = id)
     is DeliveryNoteWrite.NotPicked -> copy(clientRequestId = id)
     is DeliveryNoteWrite.Waiting -> copy(clientRequestId = id)
     is DeliveryNoteWrite.Pack -> copy(clientRequestId = id)
     is DeliveryNoteWrite.AddShipment -> copy(clientRequestId = id)
+    is DeliveryNoteWrite.RetryShipmentWithAddress -> copy(clientRequestId = id)
     else -> this
 }
 
@@ -727,7 +730,7 @@ sealed interface DeliveryNoteWrite {
     data object Finalise : DeliveryNoteWrite
     data object Dispatch : DeliveryNoteWrite
     data class AddShipment(val shipperId: Long, val tracking: String?, val overrideLock: Boolean = false, val clientRequestId: String? = null) : DeliveryNoteWrite
-    data class RetryShipmentWithAddress(val shipperId: Long, val address: DeliveryAddressFields, val overrideLock: Boolean = false) : DeliveryNoteWrite
+    data class RetryShipmentWithAddress(val shipperId: Long, val address: DeliveryAddressFields, val overrideLock: Boolean = false, val clientRequestId: String? = null) : DeliveryNoteWrite
     data object GetExternalShipment : DeliveryNoteWrite
     data class DeleteShipment(val shipmentId: Long) : DeliveryNoteWrite
     data class PrintLabel(val shipmentId: Long) : DeliveryNoteWrite

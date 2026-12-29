@@ -39,4 +39,13 @@ class SkoStockCardTest {
         assertEquals("33\u202F³⁄₄", countedText(line, 33.75))
         assertEquals("34", countedText(line, 34.0))
     }
+
+    @Test
+    fun `counting in units gives the SKO quantity, and the same units leave the stock as it is`() {
+        val line = AuditLine(locationOrgStockId = 1, title = "W9C2", current = 2.915667, packedIn = 12.0)
+
+        assertEquals(2.915667, countOfUnits(35.0, line), 0.0)
+        assertEquals(3.0, countOfUnits(36.0, line), 0.0)
+        assertEquals(2.833333, countOfUnits(34.0, line), 0.0)
+    }
 }

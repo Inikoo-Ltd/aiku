@@ -10,6 +10,7 @@
 namespace App\Actions\Api\Group\GoodsOut;
 
 use App\Actions\Dispatching\Shipment\StoreShipment;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipper;
 use App\Models\SysAdmin\User;
@@ -33,6 +34,9 @@ class StoreMobileShipment
         /** @var User $user */
         $user = $request->user();
         $this->ensureCanShip($deliveryNote, $user);
+        if ($this->isShipmentAddedByThisRequest($deliveryNote, $user, $request)) {
+            return $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.'));
+        }
         $this->ensureActionAvailable($deliveryNote, $user, 'add_shipment');
 
         $data = Validator::make($request->all(), [
@@ -49,8 +53,9 @@ class StoreMobileShipment
         return $this->underShippingLock($deliveryNote, fn () => MobileClientRequest::once(
             $user,
             $data['client_request_id'] ?? null,
-            fn () => $this->storeShipment($deliveryNote, $user, $shipper, $data),
-            fn () => $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.'))
+            fn () => $this->storeShipment($deliveryNote, $shipper, $data),
+            fn () => $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.')),
+            fn (DeliveryNoteStateEnum $stateBefore) => $this->respondWith($deliveryNote, $user, 'done', $this->shipmentAddedMessage($deliveryNote, $stateBefore))
         ));
     }
 
@@ -58,12 +63,12 @@ class StoreMobileShipment
      * @param array<string, mixed> $data
      * @throws \Illuminate\Validation\ValidationException
      */
-    private function storeShipment(DeliveryNote $deliveryNote, User $user, Shipper $shipper, array $data): JsonResponse
+    private function storeShipment(DeliveryNote $deliveryNote, Shipper $shipper, array $data): DeliveryNoteStateEnum
     {
         $stateBefore = $deliveryNote->state;
 
         $this->passingShipmentRefusals(fn () => StoreShipment::run($deliveryNote, $shipper, Arr::only($data, ['shipper_id', 'tracking', 'cost', 'sender_name'])));
 
-        return $this->respondWith($deliveryNote, $user, 'done', $this->shipmentAddedMessage($deliveryNote, $stateBefore));
+        return $stateBefore;
     }
 }

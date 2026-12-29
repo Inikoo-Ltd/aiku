@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">%1$s의 출퇴근 기록 조정 신청이 철회됩니다.</string>
     <string name="clocking_adjustments_cancel_title">이 신청을 취소하시겠습니까?</string>
     <string name="clocking_adjustments_cancelled">신청이 취소되었습니다</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku가 응답하지 않았습니다. 요청이 이미 취소되었을 수 있습니다. 목록을 확인하세요.</string>
     <string name="clocking_adjustments_empty_body">출퇴근 기록이 누락된 날에 대해 보낸 신청이 여기에 표시됩니다.</string>
     <string name="clocking_adjustments_empty_title">출퇴근 기록 조정 없음</string>
     <string name="clocking_adjustments_intro">출퇴근 기록이 전혀 없는 날은 여기에서 누락된 출근, 퇴근 또는 둘 다를 신청하세요. 이미 기록이 있는 날을 정정하려면 근무 기록표 탭에서 정정 신청을 사용하세요. 신청은 최대 한 달 전까지 가능하며 승인되면 반영됩니다.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">메시지</string>
     <string name="clocking_error_no_pin_body">아직 생성된 PIN 번호가 없습니다. HR에 문의하세요.</string>
     <string name="clocking_error_no_pin_title">아직 PIN 없음</string>
-    <string name="clocking_error_offline_body">스캔할 때 Aiku가 기록기의 QR 코드를 확인하므로 출퇴근을 기록하려면 연결이 필요합니다. 저장된 내용은 없습니다.</string>
+    <string name="clocking_error_offline_body">스캔할 때 Aiku가 기록기의 QR 코드를 확인하므로 출퇴근을 기록하려면 연결이 필요합니다. 그래도 저장되었을 수 있습니다. 다시 시도하기 전에 확인하세요.</string>
     <string name="clocking_error_offline_title">연결 없음</string>
     <string name="clocking_error_open_camera_again">카메라 다시 열기</string>
     <string name="clocking_error_open_camera_anyway">그래도 카메라 열기</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">날짜 선택</string>
     <string name="clocking_form_choose_time">시간 선택</string>
     <string name="clocking_form_choose_type">유형 선택</string>
-    <string name="clocking_form_failed_offline">연결이 없습니다. 아무것도 전송되지 않았습니다.</string>
-    <string name="clocking_form_failed_server">Aiku가 응답하지 않았습니다. 전송된 내용은 없습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="clocking_form_failed_offline">연결이 없습니다. 그래도 저장되었을 수 있습니다. 다시 시도하기 전에 확인하세요.</string>
+    <string name="clocking_form_failed_server">Aiku가 응답하지 않았습니다. 그래도 저장되었을 수 있습니다. 다시 시도하기 전에 확인하세요.</string>
     <string name="clocking_form_refused_fallback">Aiku에서 이 요청을 승인하지 않았습니다.</string>
     <string name="clocking_form_save">변경 사항 저장</string>
     <string name="clocking_form_submit">신청 제출</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">종일</string>
     <string name="clocking_leave_half_day">반차</string>
     <string name="clocking_leave_half_day_toggle">반차</string>
-    <string name="clocking_leave_holidays_hint">지난 날짜와 공휴일은 선택할 수 없습니다.</string>
+    <string name="clocking_leave_holidays_hint">지난 날짜, 주말, 공휴일은 선택할 수 없습니다.</string>
     <string name="clocking_leave_medical">의료 휴가</string>
     <string name="clocking_leave_morning">오전</string>
     <string name="clocking_leave_no_types">조직에 설정된 휴가 유형이 없습니다.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">출퇴근 기록 저장됨</string>
     <string name="clocking_scan_refused_fallback">Aiku에서 이 QR 코드를 승인하지 않았습니다.</string>
     <string name="clocking_scan_save_note">메모 저장</string>
-    <string name="clocking_scan_server_error">Aiku가 응답하지 않았습니다(오류 %1$d). 저장된 내용은 없습니다.</string>
+    <string name="clocking_scan_server_error">Aiku가 응답하지 않았습니다(오류 %1$d). 그래도 저장되었을 수 있습니다. 다시 시도하기 전에 확인하세요.</string>
     <string name="clocking_scan_title">QR 코드 스캔</string>
     <string name="clocking_scan_visiting">다른 사무실에 오셨지만 괜찮습니다!</string>
     <string name="clocking_scan_working_hours">근무 시간: %1$s</string>
@@ -2389,6 +2390,7 @@
     <string name="inventory_add_location_link">+ 로케이션 추가</string>
     <string name="inventory_show_barcode">바코드 보기</string>
     <string name="inventory_barcode_sko_title">SKO 바코드</string>
+    <string name="inventory_count_warning_title">저장하기 전에 실사 수량을 확인하세요</string>
     <string name="inventory_barcode_unit_title">단위 바코드</string>
     <string name="inventory_barcode_description">바코드 %1$s</string>
     <string name="inventory_barcode_unreadable">이 코드는 바코드로 표시할 수 없습니다. 직접 입력하세요.</string>

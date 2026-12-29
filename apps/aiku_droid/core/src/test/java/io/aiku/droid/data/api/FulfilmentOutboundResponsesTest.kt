@@ -229,6 +229,10 @@ class FulfilmentOutboundResponsesTest {
         assertEquals(JsonPrimitive("TRK"), shipment.body?.get("tracking"))
         assertEquals(JsonPrimitive(4), shipment.body?.get("shipper_id"))
         assertEquals(JsonNull, FulfilmentOutboundResponses.palletReturnWriteRequest(PalletReturnWrite.AddShipment(shipperId = 4, tracking = " ")).body?.get("tracking"))
+        assertEquals(
+            JsonPrimitive("req-1"),
+            FulfilmentOutboundResponses.palletReturnWriteRequest(PalletReturnWrite.AddShipment(shipperId = 4, tracking = null, clientRequestId = "req-1")).body?.get("client_request_id"),
+        )
         assertEquals(WriteMethod.Delete, delete.method)
         assertEquals("shipments/91", delete.path)
         assertEquals("shipments/91/print-label", print.path)

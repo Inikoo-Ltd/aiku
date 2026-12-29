@@ -36,29 +36,47 @@ class StoreMobilePalletReturnShipment
         $this->ensureCanWorkPalletReturn($user, $warehouse, $palletReturn);
 
         $data = Validator::make($request->all(), [
-            'shipper_id' => ['required', 'integer', 'min:1', 'max:'.self::MAX_ID],
-            'tracking'   => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'shipper_id'        => ['required', 'integer', 'min:1', 'max:'.self::MAX_ID],
+            'tracking'          => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'client_request_id' => ['sometimes', 'nullable', 'uuid'],
         ])->validate();
 
-        $this->changePalletReturn($palletReturn, function (PalletReturn $palletReturn) use ($data) {
-            $this->ensureShipmentCanBeAdded($palletReturn);
+        $isAdded = $this->changePalletReturn($palletReturn, fn (PalletReturn $palletReturn) => $this->oncePerRequest(
+            $user,
+            $data['client_request_id'] ?? null,
+            fn () => $this->addShipment($palletReturn, $data),
+            fn () => false
+        ), self::CARRIER_LOCK_SECONDS, self::CARRIER_LOCK_WAIT_SECONDS);
 
-            $shipper = Shipper::where('organisation_id', $palletReturn->organisation_id)->where('status', true)->find($data['shipper_id']);
-            if (!$shipper || $shipper->api_shipper === IndexMobilePalletReturnShippers::SHIPPER_TAKING_DELIVERY_NOTES_ONLY) {
-                throw ValidationException::withMessages(['shipper_id' => __('Choose an active shipper of this organisation that can ship pallet returns.')]);
-            }
+        return $isAdded
+            ? $this->respondWithPalletReturn($warehouse, $palletReturn, $user, 'done', __('Shipment added.'))
+            : $this->respondWithPalletReturn($warehouse, $palletReturn, $user, 'nothing_changed', __('Already done.'));
+    }
 
-            if ($shipper->api_shipper && !$this->parcelRows($palletReturn)) {
-                throw ValidationException::withMessages(['parcels' => __('Add the parcels first.')]);
-            }
+    /**
+     * @param array{shipper_id: int, tracking?: string|null} $data
+     *
+     * @throws ValidationException
+     */
+    private function addShipment(PalletReturn $palletReturn, array $data): bool
+    {
+        $this->ensureShipmentCanBeAdded($palletReturn);
 
-            try {
-                StoreShipment::run($palletReturn, $shipper, Arr::only($data, ['shipper_id', 'tracking']));
-            } catch (ValidationException $exception) {
-                throw ValidationException::withMessages(['shipper_id' => collect($exception->errors())->flatten()->filter()->values()->all()]);
-            }
-        });
+        $shipper = Shipper::where('organisation_id', $palletReturn->organisation_id)->where('status', true)->find($data['shipper_id']);
+        if (!$shipper || $shipper->api_shipper === IndexMobilePalletReturnShippers::SHIPPER_TAKING_DELIVERY_NOTES_ONLY) {
+            throw ValidationException::withMessages(['shipper_id' => __('Choose an active shipper of this organisation that can ship pallet returns.')]);
+        }
 
-        return $this->respondWithPalletReturn($warehouse, $palletReturn, $user, 'done', __('Shipment added.'));
+        if ($shipper->api_shipper && !$this->parcelRows($palletReturn)) {
+            throw ValidationException::withMessages(['parcels' => __('Add the parcels first.')]);
+        }
+
+        try {
+            StoreShipment::run($palletReturn, $shipper, Arr::only($data, ['shipper_id', 'tracking']));
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(['shipper_id' => collect($exception->errors())->flatten()->filter()->values()->all()]);
+        }
+
+        return true;
     }
 }

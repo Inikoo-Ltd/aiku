@@ -31,7 +31,7 @@ class OkHttpMobileApi(
     internal val mobileApiUrl = "$apiBaseUrl/app/api/mobile"
     private val hrApiUrl = "$mobileApiUrl/clocking"
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
-    private val platformClient: OkHttpClient by lazy { client.newBuilder().readTimeout(PLATFORM_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS).build() }
+    internal val platformClient: OkHttpClient by lazy { client.newBuilder().readTimeout(PLATFORM_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS).build() }
     internal val uploadClient: OkHttpClient by lazy {
         client.newBuilder().readTimeout(UPLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS).writeTimeout(UPLOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
     }

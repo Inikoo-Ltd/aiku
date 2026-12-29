@@ -32,8 +32,6 @@ internal fun GoodsOutResult<*>.outboundRefusal(action: Any?): OutboundEvent.Refu
     return OutboundEvent.Refused(action = action, message = message, problem = problem())
 }
 
-internal val GoodsOutResult<*>.isUnsure: Boolean get() = this == GoodsOutResult.Unreachable || this is GoodsOutResult.ServerError
-
 internal val OutboundEvent.isScanMiss: Boolean
     get() = when (this) {
         is OutboundEvent.Scanned -> status != PalletReturnScanStatus.PICKED

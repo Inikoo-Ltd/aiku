@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Ваш запит на коригування відміток за %1$s буде відкликано.</string>
     <string name="clocking_adjustments_cancel_title">Скасувати цей запит?</string>
     <string name="clocking_adjustments_cancelled">Запит скасовано</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku не відповів. Запит, можливо, уже скасовано. Перевірте список.</string>
     <string name="clocking_adjustments_empty_body">Тут з\'являться запити, які ви надсилаєте за дні з відсутніми відмітками.</string>
     <string name="clocking_adjustments_empty_title">Немає коригувань відміток</string>
     <string name="clocking_adjustments_intro">Для дня без жодних відміток запросіть тут відсутній прихід, вихід або обидва. Щоб виправити день, у якому вже є відмітки, скористайтеся кнопкою «Запросити виправлення» на вкладці «Табелі». Запити можна подавати до одного місяця назад; вони набувають чинності після схвалення.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Повідомлення</string>
     <string name="clocking_error_no_pin_body">Для вас ще не створено PIN. Зверніться до відділу кадрів.</string>
     <string name="clocking_error_no_pin_title">PIN ще немає</string>
-    <string name="clocking_error_offline_body">Aiku перевіряє QR-код термінала під час сканування, тому для відмітки потрібне з\'єднання. Нічого не збережено.</string>
+    <string name="clocking_error_offline_body">Aiku перевіряє QR-код термінала під час сканування, тому для відмітки потрібне з\'єднання. Можливо, дані все ж збережено. Перевірте, перш ніж спробувати ще раз.</string>
     <string name="clocking_error_offline_title">Немає з\'єднання</string>
     <string name="clocking_error_open_camera_again">Відкрити камеру ще раз</string>
     <string name="clocking_error_open_camera_anyway">Усе одно відкрити камеру</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Виберіть дату</string>
     <string name="clocking_form_choose_time">Виберіть час</string>
     <string name="clocking_form_choose_type">Виберіть тип</string>
-    <string name="clocking_form_failed_offline">Немає з\'єднання. Нічого не надіслано.</string>
-    <string name="clocking_form_failed_server">Aiku не відповів. Нічого не надіслано. Спробуйте ще раз за мить.</string>
+    <string name="clocking_form_failed_offline">Немає з\'єднання. Можливо, дані все ж збережено. Перевірте, перш ніж спробувати ще раз.</string>
+    <string name="clocking_form_failed_server">Aiku не відповів. Можливо, дані все ж збережено. Перевірте, перш ніж спробувати ще раз.</string>
     <string name="clocking_form_refused_fallback">Aiku не прийняв цей запит.</string>
     <string name="clocking_form_save">Зберегти зміни</string>
     <string name="clocking_form_submit">Надіслати запит</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Повний день</string>
     <string name="clocking_leave_half_day">Пів дня</string>
     <string name="clocking_leave_half_day_toggle">Пів дня</string>
-    <string name="clocking_leave_holidays_hint">Минулі дні та державні свята вибрати не можна.</string>
+    <string name="clocking_leave_holidays_hint">Минулі дні, вихідні та державні свята вибрати не можна.</string>
     <string name="clocking_leave_medical">Лікарняний</string>
     <string name="clocking_leave_morning">Ранок</string>
     <string name="clocking_leave_no_types">Для вашої організації не налаштовано жодного типу відпустки.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Відмітку збережено</string>
     <string name="clocking_scan_refused_fallback">Aiku не прийняв цей QR-код.</string>
     <string name="clocking_scan_save_note">Зберегти примітку</string>
-    <string name="clocking_scan_server_error">Aiku не відповів (помилка %1$d). Нічого не збережено.</string>
+    <string name="clocking_scan_server_error">Aiku не відповів (помилка %1$d). Можливо, дані все ж збережено. Перевірте, перш ніж спробувати ще раз.</string>
     <string name="clocking_scan_title">Відскануйте QR-код</string>
     <string name="clocking_scan_visiting">Гей, ви не в тому офісі — але ми не проти!</string>
     <string name="clocking_scan_working_hours">Робочий час: %1$s</string>
@@ -2719,6 +2720,7 @@
     <string name="inventory_add_location_link">+ Додати комірку</string>
     <string name="inventory_show_barcode">Показати штрихкод</string>
     <string name="inventory_barcode_sko_title">Штрихкод SKO</string>
+    <string name="inventory_count_warning_title">Перевірте цей підрахунок перед збереженням</string>
     <string name="inventory_barcode_unit_title">Штрихкод одиниці</string>
     <string name="inventory_barcode_description">Штрихкод %1$s</string>
     <string name="inventory_barcode_unreadable">Цей код не можна намалювати як штрихкод. Введіть його вручну.</string>

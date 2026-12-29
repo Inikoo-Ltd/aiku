@@ -47,15 +47,12 @@ class MoveMobileLocationOrgStock
         return $this->oncePerClientRequest(
             $user,
             $clientRequestId,
-            function () use ($locationOrgStock, $targets, $user, $warehouse, $orgStock) {
-                MoveOrgStockToMultipleLocations::make()->action($locationOrgStock, ['targets' => $targets], $user);
-
-                return $this->respondWithOrgStock($warehouse, $orgStock, $user, 'done', __('Moved :quantity from :location.', [
-                    'quantity' => trimDecimalZeros(collect($targets)->sum(fn (array $target) => (float) $target['quantity'])),
-                    'location' => $locationOrgStock->location->code,
-                ]));
-            },
-            fn () => $this->respondWithOrgStock($warehouse, $orgStock, $user, 'nothing_changed', __('Already done.'))
+            fn () => MoveOrgStockToMultipleLocations::make()->action($locationOrgStock, ['targets' => $targets], $user),
+            fn () => $this->respondWithOrgStock($warehouse, $orgStock, $user, 'nothing_changed', __('Already done.')),
+            fn () => $this->respondWithOrgStock($warehouse, $orgStock, $user, 'done', __('Moved :quantity from :location.', [
+                'quantity' => trimDecimalZeros(collect($targets)->sum(fn (array $target) => (float) $target['quantity'])),
+                'location' => $locationOrgStock->location->code,
+            ]))
         );
     }
 }

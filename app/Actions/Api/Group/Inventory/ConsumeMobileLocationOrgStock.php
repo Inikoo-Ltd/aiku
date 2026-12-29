@@ -15,6 +15,7 @@ use App\Models\Inventory\OrgStockMovement;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsController;
 
@@ -22,6 +23,7 @@ class ConsumeMobileLocationOrgStock
 {
     use AsController;
     use WithMobileOrgStocks;
+    use WithMobileStockWriteRequests;
 
     public function asController(LocationOrgStock $locationOrgStock, ActionRequest $request): JsonResponse
     {
@@ -29,12 +31,15 @@ class ConsumeMobileLocationOrgStock
         $user = $request->user();
         [$warehouse, $orgStock] = $this->ensureCanChangeLink($user, $locationOrgStock);
 
-        /** @var OrgStockMovement $movement */
-        $movement = ConsumeLocationOrgStock::make()->action($locationOrgStock, Arr::only($request->all(), ['quantity', 'note']), $user);
-
-        return $this->respondWithOrgStock($warehouse, $orgStock, $user, 'done', __('Consumed :quantity from :location.', [
-            'quantity' => trimDecimalZeros(abs((float) $movement->quantity)),
-            'location' => $locationOrgStock->location->code,
-        ]));
+        return $this->oncePerClientRequest(
+            $user,
+            $this->optionalClientRequestId($request->all()),
+            fn () => DB::transaction(fn () => ConsumeLocationOrgStock::make()->action($locationOrgStock, Arr::only($request->all(), ['quantity', 'note']), $user)),
+            fn () => $this->respondWithOrgStock($warehouse, $orgStock, $user, 'nothing_changed', __('Already done.')),
+            fn (OrgStockMovement $movement) => $this->respondWithOrgStock($warehouse, $orgStock, $user, 'done', __('Consumed :quantity from :location.', [
+                'quantity' => trimDecimalZeros(abs((float) $movement->quantity)),
+                'location' => $locationOrgStock->location->code,
+            ]))
+        );
     }
 }

@@ -208,6 +208,7 @@
     <string name="inventory_add_location_link">+ Add location</string>
     <string name="inventory_show_barcode">Show barcode</string>
     <string name="inventory_barcode_sko_title">SKO barcode</string>
+    <string name="inventory_count_warning_title">Check this count before saving</string>
     <string name="inventory_barcode_unit_title">Unit barcode</string>
     <string name="inventory_barcode_description">Barcode %1$s</string>
     <string name="inventory_barcode_unreadable">This code can’t be drawn as a barcode. Type it in instead.</string>

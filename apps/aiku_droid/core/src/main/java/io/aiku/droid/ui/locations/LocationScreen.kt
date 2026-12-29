@@ -53,6 +53,7 @@ import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.organisationZone
+import io.aiku.droid.ui.inventory.CountWarningDialog
 import io.aiku.droid.ui.inventory.StockEvent
 import io.aiku.droid.ui.inventory.StockLoadProblem
 import io.aiku.droid.ui.inventory.countText
@@ -143,7 +144,10 @@ private fun LocationContent(state: LocationUiState, location: LocationViewModel,
             QueuedActionsBlock(rows = state.pending.map { QueuedRow(it, locationQueuedText(it, detail, targetCodes)) }, onUndo = location::undoQueued)
         }
         when {
-            detail != null -> LocationBlocks(detail = detail, actions = actions, onAction = { openSheet = it })
+            detail != null -> {
+                state.problem?.let { StockLoadProblem(problem = it, title = stringResource(R.string.locations_location_failed), onRetry = location::retry) }
+                LocationBlocks(detail = detail, actions = actions, onAction = { openSheet = it })
+            }
             state.problem != null -> StockLoadProblem(problem = state.problem, title = stringResource(R.string.locations_location_failed), onRetry = location::retry)
             else -> SkeletonListCard(rows = 4)
         }
@@ -175,6 +179,7 @@ internal fun LocationSheets(
     onlyLinkId: Long? = null,
 ) {
     val errorText = state.writeErrors.values.flatten().firstOrNull()
+    CountWarningDialog(warning = state.countWarning, onConfirm = location::confirmCountWarning, onDismiss = location::dismissCountWarning)
     val isOnline by location.isOnline.collectAsStateWithLifecycle()
 
     when (sheet) {
