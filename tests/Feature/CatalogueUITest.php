@@ -739,7 +739,7 @@ test('departments and sub-departments have the family SEO workflow, with a FAQ o
         ->where('showcase.page_score.areas', fn ($areas) => collect($areas)->flatMap(fn ($area) => $area['checks'])->contains('key', 'faq') === $hasFaq)
         ->etc());
 
-    $step = GetFamilyPageScore::run($productCategory)['steps'][3]['route'];
+    $step = GetFamilyPageScore::run($productCategory->refresh())['steps'][3]['route'];
     get(route($step['name'], $step['parameters']))->assertOk();
 
     $show(['tab' => DepartmentTabsEnum::EDIT_PAGE->value])->assertInertia(fn (AssertableInertia $page) => $page
