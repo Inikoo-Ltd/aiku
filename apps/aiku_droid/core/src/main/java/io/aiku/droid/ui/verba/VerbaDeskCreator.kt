@@ -1,12 +1,9 @@
 package io.aiku.droid.ui.verba
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -95,8 +92,6 @@ object VerbaDeskCreatorRules {
     }
 }
 
-data class VerbaPhotoTurn(val degrees: Float, val isMirrored: Boolean)
-
 object VerbaDeskPhotos {
     const val MAX_SIDE = 1024
     const val MAX_BYTES = 2_000_000
@@ -113,43 +108,20 @@ object VerbaDeskPhotos {
 
     fun shrinkScale(width: Int, height: Int): Float = (MAX_SIDE.toFloat() / max(1, max(width, height))).coerceAtMost(1f)
 
-    fun turnOf(orientation: Int): VerbaPhotoTurn = when (orientation) {
-        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> VerbaPhotoTurn(0f, isMirrored = true)
-        ExifInterface.ORIENTATION_ROTATE_180 -> VerbaPhotoTurn(180f, isMirrored = false)
-        ExifInterface.ORIENTATION_FLIP_VERTICAL -> VerbaPhotoTurn(180f, isMirrored = true)
-        ExifInterface.ORIENTATION_TRANSPOSE -> VerbaPhotoTurn(90f, isMirrored = true)
-        ExifInterface.ORIENTATION_ROTATE_90 -> VerbaPhotoTurn(90f, isMirrored = false)
-        ExifInterface.ORIENTATION_TRANSVERSE -> VerbaPhotoTurn(270f, isMirrored = true)
-        ExifInterface.ORIENTATION_ROTATE_270 -> VerbaPhotoTurn(270f, isMirrored = false)
-        else -> VerbaPhotoTurn(0f, isMirrored = false)
-    }
-
     suspend fun prepare(context: Context, uri: Uri): VerbaUpload? = withContext(Dispatchers.IO) {
         runCatching { uprightPicture(context, uri)?.let(::jpegOf) }.getOrNull()?.let { bytes ->
             VerbaUpload(name = NAME, mimeType = "image/jpeg", sizeBytes = bytes.size.toLong(), open = { bytes.inputStream() })
         }
     }
 
-    @SuppressLint("ExifInterface")
     private fun uprightPicture(context: Context, uri: Uri): Bitmap? {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         val sampled = BitmapFactory.Options().apply { inSampleSize = sampleSizeFor(bounds.outWidth, bounds.outHeight) }
         val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, sampled) } ?: return null
-        val orientation = runCatching {
-            resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
-        }.getOrNull() ?: ExifInterface.ORIENTATION_NORMAL
-        val turn = turnOf(orientation)
-        val scale = shrinkScale(decoded.width, decoded.height)
-        val matrix = Matrix().apply {
-            postScale(scale, scale)
-            postRotate(turn.degrees)
-            if (turn.isMirrored) {
-                postScale(-1f, 1f)
-            }
-        }
-        return onWhite(Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true))
+        val turn = resolver.openInputStream(uri)?.use(VerbaPhotoTurn::storedIn) ?: VerbaPhotoTurn.UPRIGHT
+        return onWhite(decoded.turned(turn, shrinkScale(decoded.width, decoded.height)))
     }
 
     private fun onWhite(picture: Bitmap): Bitmap {

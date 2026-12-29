@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -172,6 +173,7 @@ internal fun PlainTextField(
     isMultiLine: Boolean = false,
     minHeight: Dp = 46.dp,
     focusRequester: FocusRequester? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
     val colors = LocalAikuColors.current
     val fieldInteraction = remember { MutableInteractionSource() }
@@ -183,6 +185,7 @@ internal fun PlainTextField(
         onValueChange = onValueChange,
         singleLine = !isMultiLine,
         minLines = if (isMultiLine) 2 else 1,
+        keyboardOptions = keyboardOptions,
         textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = colors.text),
         cursorBrush = SolidColor(colors.primary),
         interactionSource = fieldInteraction,

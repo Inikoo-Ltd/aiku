@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">링크</string>
+    <string name="verba_link_title">링크 추가</string>
+    <string name="verba_link_text">표시할 텍스트</string>
+    <string name="verba_link_address">웹 주소</string>
+    <string name="verba_link_invalid">https://www.example.com 같은 웹 주소를 입력하세요</string>
+    <string name="verba_link_add">링크 추가</string>
+</resources>
