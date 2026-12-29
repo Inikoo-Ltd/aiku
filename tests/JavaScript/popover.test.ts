@@ -11,6 +11,7 @@ import { join } from "node:path"
 import test, { beforeEach } from "node:test"
 import rtlcss from "rtlcss"
 import { focusEdge } from "../../resources/js/Composables/focusEdge.ts"
+import { DROPDOWN_LAYERS, MODAL_LAYERS } from "../../resources/js/Composables/overlayLayers.ts"
 import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, triggerOf } from "../../resources/js/Composables/popoverLayers.ts"
 
 class FakeElement {
@@ -113,6 +114,25 @@ test("opening a popover leaves the focus alone: Headless UI's FocusTrap gives it
 	const source = readFileSync(join(import.meta.dirname, "../../resources/js/Components/Utils/AnchoredPopover.vue"), "utf8")
 	assert.doesNotMatch(source, /@headlessui\/vue/)
 	assert.equal(source.match(/<span data-focus-guard /g)?.length, 2)
+})
+
+test("a popover knows every layer a dialog knows, and only a dropdown counts as part of it", () => {
+	let layerSelector = ""
+	let dropdownSelector = ""
+	const page = globalThis.document as any
+	const { querySelectorAll } = page
+	page.querySelectorAll = (selector: string) => {
+		layerSelector = selector
+		return []
+	}
+	openLayers()
+	page.querySelectorAll = querySelectorAll
+	isPressOutside(fake(), { closest: (selector: string) => { dropdownSelector = selector; return null } } as any, [])
+	const layers = layerSelector.split(", ")
+	const dropdowns = dropdownSelector.split(", ")
+	assert.deepEqual([...DROPDOWN_LAYERS, ...MODAL_LAYERS].filter((layer) => !layers.includes(layer)), [])
+	assert.deepEqual(DROPDOWN_LAYERS.filter((layer) => !dropdowns.includes(layer)), [])
+	assert.deepEqual(MODAL_LAYERS.filter((layer) => dropdowns.includes(layer)), [])
 })
 
 test("nothing takes Popover from PrimeVue", () => {
