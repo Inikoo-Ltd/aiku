@@ -13,7 +13,7 @@ struct ModuleAccess: Equatable, Sendable {
 
     var hasGoodsInModule: Bool { goodsIn || returns }
     var hasWarehouseModules: Bool { inventory || locations || hasGoodsInModule || goodsOut }
-    var canScan: Bool { inventory || locations || goodsOut || fulfilment }
+    var canScan: Bool { inventory || locations || hasGoodsInModule || goodsOut || fulfilment }
 
     init(inventory: Bool, locations: Bool, goodsIn: Bool, returns: Bool = false, goodsOut: Bool, fulfilment: Bool) {
         self.inventory = inventory

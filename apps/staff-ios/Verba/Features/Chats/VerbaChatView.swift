@@ -25,6 +25,7 @@ struct VerbaChatView: View {
     @State private var sharedFile: VerbaSharedFile?
     @State private var isPolishing = false
     @State private var hasPolishNotice = false
+    @State private var deletingMessage: VerbaMessage?
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
     private let settings = VerbaSettings.shared
@@ -90,6 +91,14 @@ struct VerbaChatView: View {
             confirmTitle: "Archive",
             isDestructive: true,
             onConfirm: archiveDesk
+        )
+        .aikuConfirm(
+            "Delete message",
+            isPresented: Binding(get: { deletingMessage != nil }, set: { if !$0 { deletingMessage = nil } }),
+            message: L10n.text("Delete this message for everyone?"),
+            confirmTitle: "Delete",
+            isDestructive: true,
+            onConfirm: confirmDelete
         )
         .fullScreenCover(item: $preview) { start in
             VerbaFilePreview(files: start.files, index: start.index) { preview = nil }
@@ -189,6 +198,16 @@ struct VerbaChatView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
         } else if let join = store.directClosedUntilJoined(chat) {
             VerbaDirectJoinNotice(join: join)
+        } else if let chat, chat.isSlack, store.deskCanWrite[chatID] == false {
+            Text(verbatim: store.deskWriteReasons[chatID] ?? L10n.text("You cannot write in this chat"))
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(VerbaColor.line).frame(height: 1)
+                }
         } else {
             VerbaComposer(
                 placeholder: L10n.format("Message %@", composerName(chat)),
@@ -544,7 +563,10 @@ struct VerbaChatView: View {
                             recordCards: store.recordCards(for: message, in: chatID),
                             onAsk: { ask in openAsk(ask) },
                             onShareAnswer: { store.shareAnswer(of: message.id, in: chatID) },
-                            repeatsGap: previous?.isGap == true && previous?.day == message.day
+                            repeatsGap: previous?.isGap == true && previous?.day == message.day,
+                            onOpenQuote: { quotedID in store.jumpTargets[chatID] = quotedID },
+                            onSwipeReply: message.isDeleted || message.alert != nil ? nil : { reply(to: message, in: chat) },
+                            onSwipeForward: canForward(message) ? { sheet = .forward(message) } : nil
                         )
                         .background(highlightedID == message.id ? VerbaColor.mentionSoft : Color.clear)
                         .id(message.id)
@@ -706,12 +728,7 @@ struct VerbaChatView: View {
                 },
                 onReply: {
                     sheet = nil
-                    if chat?.isSlack == true {
-                        openThread(message.id)
-                    } else {
-                        work.quote = VerbaQuote(author: authorName(message.authorID), text: message.body, messageID: message.id)
-                        isComposing = true
-                    }
+                    reply(to: message, in: chat)
                 },
                 onCopy: {
                     UIPasteboard.general.string = message.body
@@ -727,7 +744,7 @@ struct VerbaChatView: View {
                     sheet = nil
                     openThread(message.id)
                 },
-                onForward: message.isSlack && !store.canForwardSlack(message, in: chatID) ? nil : { sheet = .forward(message) },
+                onForward: canForward(message) ? { sheet = .forward(message) } : nil,
                 onCreateTask: { sheet = .createTask(message) },
                 onMoreReactions: { sheet = .reactions(message) },
                 onRaiseTicket: { sheet = .raiseTicket(message) },
@@ -735,11 +752,11 @@ struct VerbaChatView: View {
                 onRemind: { date in remind(about: message, at: date) },
                 onRemindAtTime: { sheet = .remindAt(message) },
                 isDesk: chat?.isDesk == true,
-                onTogglePin: {
+                onTogglePin: canPin(chat) ? {
                     store.togglePin(message.id, in: chatID)
                     sheet = nil
                     toasts.show(L10n.text(message.isPinned ? "Unpinned" : chat?.isDesk == true ? "Pinned to this V·Desk" : "Pinned"))
-                },
+                } : nil,
                 onEditedVersions: hasEditedVersions(message) ? { sheet = .editedVersions(message) } : nil,
                 onEdit: store.canEdit(message, in: chatID) ? { openEdit(message) } : nil,
                 onDelete: store.canDelete(message, in: chatID) ? { deleteMessage(message) } : nil,
@@ -799,9 +816,9 @@ struct VerbaChatView: View {
                 sheet = nil
                 tab = .messages
                 store.jumpTargets[chatID] = messageID
-            }, onUnpin: { messageID in
+            }, onUnpin: canPin(chat) ? { messageID in
                 store.togglePin(messageID, in: chatID)
-            }, onClose: { sheet = nil })
+            } : nil, onClose: { sheet = nil })
         case .editMessage(let message):
             VerbaEditMessageSheet(message: message, chatID: chatID, onClose: { sheet = nil })
         case .bookmarks:
@@ -910,6 +927,15 @@ struct VerbaChatView: View {
 
     private func deleteMessage(_ message: VerbaMessage) {
         sheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            deletingMessage = message
+        }
+    }
+
+    private func confirmDelete() {
+        guard let message = deletingMessage else { return }
+        deletingMessage = nil
         Task {
             if let problem = await store.delete(message.id, in: chatID) {
                 toasts.show(problem, tone: .danger)
@@ -917,6 +943,25 @@ struct VerbaChatView: View {
                 toasts.show("Message deleted")
             }
         }
+    }
+
+    private func reply(to message: VerbaMessage, in chat: VerbaChat?) {
+        if chat?.isSlack == true {
+            openThread(message.id)
+        } else {
+            work.quote = VerbaQuote(author: authorName(message.authorID), text: message.body, messageID: message.id)
+            isComposing = true
+        }
+    }
+
+    private func canForward(_ message: VerbaMessage) -> Bool {
+        guard !message.isDeleted, !message.isGap, message.delivery != .sending, message.delivery != .failed else { return false }
+        return message.isSlack ? store.canForwardSlack(message, in: chatID) : true
+    }
+
+    private func canPin(_ chat: VerbaChat?) -> Bool {
+        guard let chat, chat.isSlack else { return true }
+        return store.deskCanWrite[chatID] != false
     }
 
     private func openEdit(_ message: VerbaMessage) {

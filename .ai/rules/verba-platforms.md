@@ -178,7 +178,6 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | 🧘 beside the name of a colleague on do not disturb, as 🌴 is for leave (`StaffStatusEmoji.vue`); the violet dot stays in all four | Verba Desktop, Android, iOS | Raul asked for it on the web on 26 Dec 2026; not built in the apps yet |
 | Typing # in a chat that goes to Slack offers the V·Desks to name (`write.channels`) | Android, iOS | None recorded; found 23 Dec 2026 while adding it to Verba Desktop (INI-651) |
 | Slack messages inside a direct chat can only be copied: no reaction, thread, edit, ticket or reminder | Android, iOS | Chosen for iOS and copied on Android, both say so in their `CLAUDE.md`; why is not recorded |
-| Pictures and "Mute this ticket for me" when raising a ticket from a message | iOS | Left out on 21 Dec 2026; the form has the other fields |
 | An iPhone does not ring for a call while Verba is closed: it shows an alert, which stays after the call is over | iOS | Ringing and taking it off need a VoIP push (CallKit), not built. Found 21 Dec 2026 |
 | Notifications while the app is closed (L2) | iOS | Built on both sides on 21 Dec 2026, but Apple delivers nothing until an APNs key is uploaded to each Firebase project and the push capability is on the App IDs. Needs the Apple developer account |
 
@@ -191,6 +190,5 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Ticks: iPhone draws one tick, a circled tick and a blue circled tick instead of one, two and two blue. The three states mean the same (M12) | iOS | Its own icons, since before the rule |
 | A message that failed: the web, Desktop and iPhone show it in the chat with Try again; Android keeps it in the box with the reason (voice notes and GIFs as a line above the box with Try again). Nothing is lost in either (M4) | Android | Layout |
 | A forwarded file over 25 MB is refused when the chat goes to Slack, with the reason shown | aiku, so all four | `ForwardStaffMessage` sends inside the request; larger files need the queued upload (`UploadSlackLargeFile`) |
-| A new Slack message: Android, the web and Desktop count it on the device; iPhone reloads its lists. The numbers are the same, the iPhone asks aiku more often | iOS | Only Android was changed on 21 Dec 2026 |
 | Changing only the text of your status counts its duration again from now, instead of keeping the end time (L22) | Android, iOS | Both always work out the end time when saving. Found 24 Dec 2026 (INI-654), not changed |
 | Your own status that has ended stays on an open Android app until the app comes to the front again or something else reloads it (L22). A new status still saves | Android | It has no refresh every minute, as the web, Verba Desktop and iPhone have. Found in the code 24 Dec 2026 (INI-654), not changed |

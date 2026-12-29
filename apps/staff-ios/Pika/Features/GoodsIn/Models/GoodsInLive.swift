@@ -280,6 +280,35 @@ extension MobileStockDelivery {
     }
 
     var isBeforeReceiving: Bool { GoodsInDeliveryStateKey.beforeReceiving.contains(state) }
+
+    func offersSoftNextDelivery(in view: GoodsInDeliveryView?) -> Bool {
+        closeAction != nil && view == .done
+    }
+
+    func item(skoCode: String) -> MobileStockDeliveryItem? {
+        items.first { $0.sko?.code == skoCode }
+    }
+}
+
+struct GoodsInDoneLook: Equatable, Sendable {
+    let chip: Chip?
+    let required: String
+    let quantityTone: Tone
+}
+
+extension MobileStockDeliveryItem {
+    var doneLook: GoodsInDoneLook {
+        let isShort = isPlacedShort
+        let chipText = isRestNotReceived ? "Rest not received" : stateLabel
+        let chipTone: Tone = (state == GoodsInDeliveryStateKey.cancelled || isRestNotReceived) ? .danger : (isShort ? .warn : .success)
+        return GoodsInDoneLook(
+            chip: chipText.isEmpty ? nil : Chip(chipText, chipTone),
+            required: isShort
+                ? GoodsInText.quantity(skoExpected, label: skoExpectedLabel)
+                : GoodsInText.quantity(skoChecked ?? skoExpected, label: skoCheckedLabel ?? skoExpectedLabel),
+            quantityTone: isShort ? .warn : .success
+        )
+    }
 }
 
 extension Array where Element == MobileStockDeliveryItem {
@@ -364,6 +393,7 @@ final class GoodsInDeliveryFeed {
     private(set) var lookingUpCode: String?
     var scanOutcome: GoodsInLineScanOutcome?
     private(set) var addable = GoodsInAddableChoices()
+    private(set) var wasCloseOffered = false
     @ObservationIgnored private let service: GoodsInService
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var addableTask: Task<Void, Never>?
@@ -389,6 +419,14 @@ final class GoodsInDeliveryFeed {
         guard let delivery else { return nil }
         if let chosenView, delivery.views.contains(chosenView) { return chosenView }
         return delivery.defaultView
+    }
+
+    var shouldOfferClose: Bool {
+        delivery?.availableActions.can(GoodsInActionKey.close) == true && !wasCloseOffered && !isLoading && !isWorking && event == nil && copyAt == nil
+    }
+
+    func closeOffered() {
+        wasCloseOffered = true
     }
 
     func load() async {

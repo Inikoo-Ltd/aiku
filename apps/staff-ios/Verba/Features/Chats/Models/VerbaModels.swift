@@ -17,6 +17,10 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
         quietUntil.map { $0 > .now } ?? false
     }
 
+    var isActive: Bool {
+        isOnline && !isQuiet
+    }
+
     var leaveEnd: Date? {
         guard let leaveUntil else { return nil }
         let end = leaveUntil.count == 10 ? VerbaRemote.date(leaveUntil + "T23:59:59Z") : VerbaRemote.date(leaveUntil)
@@ -118,6 +122,7 @@ struct VerbaChatCategory: Codable, Hashable, Identifiable, Sendable {
 
 enum VerbaListGroup: Hashable, Sendable {
     case alerts
+    case notes
     case teams
     case starred
     case category(VerbaChatCategory)
@@ -127,6 +132,41 @@ enum VerbaListGroup: Hashable, Sendable {
     case general
     case privateDesks
     case archived
+}
+
+enum VerbaOpsFilter: String, CaseIterable, Hashable, Sendable {
+    case all, unread, deliveryNotes, picking, orders, tasks, tickets
+
+    var title: String {
+        switch self {
+        case .all: "All"
+        case .unread: "Unread"
+        case .deliveryNotes: "Delivery notes"
+        case .picking: "Picking"
+        case .orders: "Orders"
+        case .tasks: "Tasks"
+        case .tickets: "Tickets"
+        }
+    }
+
+    var contextTypes: Set<String>? {
+        switch self {
+        case .all, .unread: nil
+        case .deliveryNotes: ["DeliveryNote"]
+        case .picking: ["PickingSession"]
+        case .orders: ["Order"]
+        case .tasks: ["StaffTask"]
+        case .tickets: ["Ticket"]
+        }
+    }
+
+    func keeps(_ chat: VerbaChat) -> Bool {
+        switch self {
+        case .all: true
+        case .unread: chat.unread > 0 || chat.hasMention
+        default: chat.contextType.map { contextTypes?.contains($0) ?? true } ?? false
+        }
+    }
 }
 
 struct VerbaChat: Identifiable, Hashable, Sendable {
@@ -172,6 +212,8 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var isHidden = false
     var isNotes = false
     var opensFromRecord = false
+    var countsMentions = true
+    var contextType: String?
 
     var canArchive: Bool {
         guard kind != .team, kind != .alerts else { return false }
@@ -304,6 +346,13 @@ enum VerbaAttachment: Hashable, Sendable {
     case voice(seconds: Int)
     case file(name: String, kind: String, size: String)
     case gif(name: String)
+
+    var isPicture: Bool {
+        switch self {
+        case .photo, .gif: true
+        case .voice, .file: false
+        }
+    }
 }
 
 struct VerbaReaction: Hashable, Sendable {
@@ -408,6 +457,9 @@ struct VerbaDeskRoom: Hashable, Sendable {
 }
 
 struct VerbaTicketFields: Sendable {
+    static let fileCountLimit = 5
+    static let fileByteLimit = 50 * 1024 * 1024
+
     var subject: String
     var description: String
     var priority: String?
@@ -415,17 +467,41 @@ struct VerbaTicketFields: Sendable {
     var kind: String?
     var type: String?
     var referenceURL: String?
+    var isMutedForMe = false
     var confirmsCopy = false
+    var files: [VerbaUploadFile] = []
 
-    var body: [String: Any] {
-        var fields: [String: Any] = ["subject": subject, "description": description]
-        if confirmsCopy { fields["confirm_copy"] = true }
-        if let referenceURL { fields["reference_url"] = referenceURL }
-        if let priority { fields["priority"] = priority }
-        if let module { fields["module"] = module }
-        if let kind { fields["kind"] = kind }
-        if let type { fields["type"] = type }
+    var formFields: [(String, String)] {
+        var fields: [(String, String)] = [("subject", subject), ("description", description)]
+        if confirmsCopy { fields.append(("confirm_copy", "1")) }
+        if let referenceURL { fields.append(("reference_url", referenceURL)) }
+        if let priority { fields.append(("priority", priority)) }
+        if let module { fields.append(("module", module)) }
+        if let kind { fields.append(("kind", kind)) }
+        if let type { fields.append(("type", type)) }
+        fields.append(("reporter_muted", isMutedForMe ? "1" : "0"))
         return fields
+    }
+
+    static func attach(_ picked: [VerbaPendingFile], leftOut: Int, unreadable: Int, to files: inout [VerbaPendingFile]) -> String? {
+        var problems: [String] = []
+        var missing = leftOut
+        if unreadable > 0 {
+            problems.append(L10n.format("Not added, could not be read: %lld.", unreadable))
+        }
+        for file in picked {
+            if file.upload.data.count > fileByteLimit {
+                problems.append(L10n.format("%@ is too big. A ticket file can be up to %lld MB.", file.upload.name, fileByteLimit / 1024 / 1024))
+            } else if files.count < fileCountLimit {
+                files.append(file)
+            } else {
+                missing += 1
+            }
+        }
+        if missing > 0 {
+            problems.append(L10n.format("Not added: %lld. A ticket takes up to %lld files.", missing, fileCountLimit))
+        }
+        return problems.isEmpty ? nil : problems.joined(separator: " ")
     }
 }
 
@@ -479,6 +555,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var isGap = false
     var isSystem = false
     var hasAudioFile = false
+    var isImportant = false
 
     var editText: String {
         slackText.map(VerbaRemote.slackBoxText) ?? body

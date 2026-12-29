@@ -288,6 +288,7 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var assistant: VerbaAPIAssistant?
     var translations: VerbaJSON?
     var createdAt: String?
+    var isImportant: Bool?
 
     func translation(into languageID: Int?) -> String? {
         guard let languageID, case .object(let byLanguage) = translations, let text = byLanguage[String(languageID)]?.string else { return nil }
@@ -556,6 +557,8 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
     var isMuted: Bool?
     var isNotes: Bool?
     var workspace: String?
+    var countsMentions: Bool?
+    var lastMessageAt: String?
 }
 
 struct VerbaAPISlackDesks: Decodable, Sendable {
@@ -1306,7 +1309,7 @@ struct VerbaAPI: Sendable {
     }
 
     func registerPushToken(_ token: String, appVersion: String) async throws {
-        _ = try await client.send(Endpoint(path: "mobile/push-token", method: .put, body: json(["token": token, "platform": "ios", "app_version": appVersion])))
+        _ = try await client.send(Endpoint(path: "mobile/push-token", method: .put, body: json(["token": token, "platform": "ios", "app": "verba", "app_version": appVersion])))
     }
 
     func attachSlack(ulid: String, name: String) async throws {
@@ -1590,7 +1593,14 @@ struct VerbaAPI: Sendable {
     }
 
     func raiseTicket(source: String, messageID: Int, fields: VerbaTicketFields) async throws -> String {
-        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket"), method: .post, body: json(fields.body)))
+        var form = MultipartForm()
+        for (name, value) in fields.formFields {
+            form.add(name, value)
+        }
+        form.add(files: fields.files.map { UploadFile(name: $0.name, mimeType: $0.mimeType, data: $0.data) }, as: "images[]")
+        var endpoint = form.endpoint(path("message-records/\(source)/\(messageID)/ticket"))
+        endpoint.timeout = 120
+        let data = try await client.send(endpoint)
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? ""
     }
 

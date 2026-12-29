@@ -17,6 +17,19 @@ enum LeaveStatus: String, Sendable {
 
 struct LeaveFormError: Error, Equatable, Sendable {
     let message: String
+    var fields: [String: String] = [:]
+
+    var errors: HrFieldErrors { HrFieldErrors(message: message, fields: fields) }
+
+    init(message: String, fields: [String: String] = [:]) {
+        self.message = message
+        self.fields = fields
+    }
+
+    init(_ error: Error) {
+        let errors = HrFieldErrors(error)
+        self.init(message: errors.message, fields: errors.fields)
+    }
 }
 
 enum LeaveCalculator {
@@ -41,12 +54,36 @@ enum LeaveCalculator {
         }.count
     }
 
-    static func days(type: LeavesResponse.TypeOption?, start: String, end: String, holidays: Set<String>) -> Double {
-        Double(workingDays(from: start, to: end, holidays: holidays)) * (type?.value ?? 1)
+    static func days(type: LeavesResponse.TypeOption?, start: String, end: String, holidays: Set<String>, isHalfDay: Bool = false) -> Double {
+        if isHalfDay {
+            return Double(workingDays(from: start, to: start, holidays: holidays)) * 0.5
+        }
+        return Double(workingDays(from: start, to: end, holidays: holidays)) * (type?.value ?? 1)
     }
 
     static func isSingleDay(_ type: LeavesResponse.TypeOption?) -> Bool {
         (type?.value ?? 1) < 1
+    }
+
+    static func isWholeNumber(_ days: Double) -> Bool {
+        days.truncatingRemainder(dividingBy: 1) == 0
+    }
+
+    @MainActor
+    static func maxDaysLabel(_ type: LeavesResponse.TypeOption?) -> String? {
+        guard let maximum = type?.maxDaysPerYear else { return nil }
+        if isWholeNumber(maximum) { return L10n.format("Maximum %lld days per year", Int(maximum)) }
+        return L10n.format("Maximum %@ days per year", String(format: "%.1f", maximum))
+    }
+
+    @MainActor
+    static func submittedLabel(submitted: Double, of total: Double) -> String {
+        if isWholeNumber(total) { return L10n.format("%@ of %lld days submitted", daysNumber(submitted), Int(total)) }
+        return L10n.format("%@ of %@ days submitted", daysNumber(submitted), daysNumber(total))
+    }
+
+    static func daysNumber(_ days: Double) -> String {
+        isWholeNumber(days) ? String(Int(days)) : String(format: "%.1f", days)
     }
 
     @MainActor
@@ -189,13 +226,27 @@ final class LeaveStore {
     }
 
     func validate(type: String?, start: String, end: String, reason: String) -> LeaveFormError? {
-        guard let type, typeOptions.contains(where: { $0.code == type }) else { return LeaveFormError(message: "Choose a leave type") }
-        if start < today() { return LeaveFormError(message: "Leave can’t start in the past") }
-        if end < start { return LeaveFormError(message: "The last day must be on or after the first day") }
+        guard let type, typeOptions.contains(where: { $0.code == type }) else { return LeaveFormError(message: "Choose a leave type", fields: ["type": "Choose a leave type"]) }
+        if start < today() { return LeaveFormError(message: "Leave can’t start in the past", fields: ["start_date": "Leave can’t start in the past"]) }
+        if end < start { return LeaveFormError(message: "The last day must be on or after the first day", fields: ["end_date": "The last day must be on or after the first day"]) }
+        if holidayDates.contains(start) || holidayDates.contains(end) {
+            return LeaveFormError(message: "Past days and public holidays can’t be chosen.", fields: [holidayDates.contains(start) ? "start_date" : "end_date": "Past days and public holidays can’t be chosen."])
+        }
         if LeaveCalculator.workingDays(from: start, to: end, holidays: holidayDates) == 0 {
-            return LeaveFormError(message: "These dates are only weekends or holidays")
+            return LeaveFormError(message: "These dates are only weekends or holidays", fields: ["duration_days": "These dates are only weekends or holidays"])
         }
         return nil
+    }
+
+    var hasTypeOptions: Bool { !typeOptions.isEmpty }
+
+    var latestLeaveDate: String {
+        let todayDate = today()
+        guard let parsed = ClockingMapper.parseDay(todayDate) else { return todayDate }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let end = calendar.date(byAdding: .year, value: 2, to: parsed) ?? parsed
+        return ClockingMapper.dayString(end, in: calendar.timeZone)
     }
 
     func isMedical(_ type: String?) -> Bool {
@@ -217,26 +268,31 @@ final class LeaveStore {
         } catch APIError.offline {
             return LeaveFormError(message: "No connection. Nothing was sent.")
         } catch {
-            return LeaveFormError(message: error.localizedDescription)
+            return LeaveFormError(error)
         }
     }
 
-    func request(type: String?, start: String, end: String, reason: String, attachments: [UploadFile] = []) async -> Result<LeaveResponse, LeaveFormError> {
-        if let error = validate(type: type, start: start, end: end, reason: reason) { return .failure(error) }
-        let option = typeOptions.first { $0.code == type }
+    func request(type: String?, start: String, end: String, reason: String, isHalfDay: Bool = false, session: LeaveSession = .full, attachments: [UploadFile] = []) async -> Result<LeaveResponse, LeaveFormError> {
+        let singleDay = isHalfDay || LeaveCalculator.isSingleDay(typeOptions.first { $0.code == type })
+        let lastDay = singleDay ? start : end
+        if let error = validate(type: type, start: start, end: lastDay, reason: reason) { return .failure(error) }
         let body = LeaveRequestBody(
             type: type ?? "",
             startDate: start,
-            endDate: LeaveCalculator.isSingleDay(option) ? start : end,
-            reason: reason.trimmingCharacters(in: .whitespacesAndNewlines)
+            endDate: lastDay,
+            reason: reason.trimmingCharacters(in: .whitespacesAndNewlines),
+            isHalfDay: isHalfDay,
+            session: (isHalfDay ? session : .full).rawValue
         )
         do {
             let leave = try await service.request(body, isMedical(type) ? attachments : [])
             leaves.insert(leave, at: 0)
             await load()
             return .success(leave)
+        } catch APIError.offline {
+            return .failure(LeaveFormError(message: "No connection. Nothing was sent."))
         } catch {
-            return .failure(LeaveFormError(message: error.localizedDescription))
+            return .failure(LeaveFormError(error))
         }
     }
 }
