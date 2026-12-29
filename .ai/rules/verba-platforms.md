@@ -150,6 +150,9 @@ Louis, 21 Dec 2026, section 3 of the review of that day (the numbers are the rev
 
 Who may end a meeting link: `meeting_made_by_user_id` on every call (added 21 Dec 2026) says who made it, and only that person sees "End meeting link".
 
+## Verba Desktop updates itself when nobody is at the computer
+Raul, 29 Dec 2026. People left the update card unanswered for days, so Verba Desktop installs a waiting update by itself after 15 minutes without a touch of the keyboard or mouse in any app. Never during a call or with an unsent message, draft or open work; then the card waits for a click. Linux cannot tell whether someone is there and keeps the card only. The web is always current and the phones update through their stores, so this is Verba Desktop alone. How: `apps/verba-desktop/CLAUDE.md`.
+
 ## Known differences
 Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason says "none recorded", nobody decided it: the four apps are separate code and the feature reached one without the others. Take a row out in the change that fixes it.
 
