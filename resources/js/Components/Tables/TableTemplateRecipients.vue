@@ -588,7 +588,7 @@ watch(
                     </template>
                     <template v-if="key === 'orders_in_basket'">
                         <!-- TIME FRAME -->
-                        <Select v-model="filter.value.mode" :options="[
+                        <Dropdown v-model="filter.value.mode" :options="[
                             { label: '1–3 Days ago', value: 3 },
                             { label: 'Last 7 Days', value: 7 },
                             { label: 'Last 14 Days', value: 14 },
@@ -608,7 +608,7 @@ watch(
                         </label>
 
                         <!-- PRESET SELECT (if exists) -->
-                        <Select v-if="filter.config.options.date_range.presets"
+                        <Dropdown v-if="filter.config.options.date_range.presets"
                             :options="filter.config.options.date_range.presets" v-model="filter.value.date_range_preset"
                             class="w-full mb-2" :placeholder="ctrans('Select time frame')"
                             @change="onPresetChange(filter, $event)" />
@@ -652,7 +652,7 @@ watch(
                 </template>
 
                 <!-- SELECT -->
-                <Select v-else-if="filter.config.type === 'select'" v-model="filter.value"
+                <Dropdown v-else-if="filter.config.type === 'select'" v-model="filter.value"
                     :options="filter.config.options" optionLabel="label" optionValue="value" :placeholder="ctrans('Select')"
                     class="w-full" appendTo="body" />
 
@@ -729,7 +729,7 @@ watch(
                     <div class="space-y-3">
 
                         <!-- MODE -->
-                        <Select v-model="filter.value.mode"
+                        <Dropdown v-model="filter.value.mode"
                             :options="Object.entries(filter.config.fields.mode.options).map(([value, label]) => ({ value, label }))"
                             optionLabel="label" optionValue="value" class="w-full" />
 
@@ -755,7 +755,7 @@ watch(
                             <InputText v-model="filter.value.location"
                                 :placeholder="filter.config.fields.location.placeholder" class="w-full" />
 
-                            <Select v-model="filter.value.radius"
+                            <Dropdown v-model="filter.value.radius"
                                 :options="Object.entries(filter.config.fields.radius.options).map(([value, label]) => ({ value, label }))"
                                 optionLabel="label" optionValue="value" class="w-full" :placeholder="ctrans('Radius in km')" />
 

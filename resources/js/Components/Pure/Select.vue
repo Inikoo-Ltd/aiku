@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch, type StyleValue } from "vue"
+import { computed, useAttrs, type StyleValue } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faChevronDown, faSearch, faTimes } from "@far"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { useFloatingList } from "@/Composables/useFloatingList"
+import { useSelectList } from "@/Composables/useSelectList"
 import {
     allOptionsOf,
     firstSelectableIndex,
@@ -12,16 +12,11 @@ import {
     isOptionGroupRow,
     isOptionSelected,
     lastSelectableIndex,
-    nextSelectableIndex,
+    nestedPassThroughAttributes,
     optionLabelOf,
     optionValueOf,
-    previousSelectableIndex,
-    resolveField,
     selectedIndexOf,
     selectedOptionOf,
-    typeAheadIndex,
-    virtualWindow,
-    visibleOptionsOf,
     type FilterMatchMode,
     type OptionField,
     type SelectChangeEvent,
@@ -107,57 +102,59 @@ const emit = defineEmits<{
 }>()
 
 const attrs = useAttrs()
-const id = useId()
-const listId = `${id}_list`
 
-const root = ref<HTMLElement | null>(null)
-const trigger = ref<HTMLElement | null>(null)
-const overlay = ref<HTMLElement | null>(null)
-const listContainer = ref<HTMLElement | null>(null)
-const filterInput = ref<HTMLInputElement | null>(null)
+const selectedIndex = () => selectedIndexOf(visibleOptions.value, currentValue.value, fields.value)
 
-const currentValue = ref<any>(props.modelValue)
-const overlayVisible = ref(false)
-const focused = ref(false)
-const focusedIndex = ref(-1)
-const filterValue = ref<string | null>(null)
-const scrollTop = ref(0)
-const viewportHeight = ref(0)
+const selectOption = (event: Event | null, option: any, hideAfter = true) => {
+    updateModel(event, optionValueOf(option, fields.value))
+    if (hideAfter) {
+        hide(true)
+    }
+}
 
-let typedText = ""
-let typedTimer: ReturnType<typeof setTimeout> | null = null
-let labelElement: HTMLLabelElement | null = null
+const list = useSelectList(props, emit, () => ({
+    emptyValue: () => null,
+    focusIndexOnShow: selectedIndex,
+    firstFocusIndex: () => {
+        const selected = selectedIndex()
 
-const floating = useFloatingList({
-    anchor: root,
-    overlay,
-    appendTo: () => props.appendTo,
-    onOutsidePress: () => hide(false),
-})
+        return selected === -1 ? firstSelectableIndex(visibleOptions.value, fields.value) : selected
+    },
+    lastFocusIndex: () => {
+        const selected = selectedIndex()
 
-watch(() => props.modelValue, (value) => {
-    currentValue.value = value
-})
-
-const fields = computed(() => ({
-    optionLabel: props.optionLabel,
-    optionValue: props.optionValue,
-    optionDisabled: props.optionDisabled,
-    optionGroupLabel: props.optionGroupLabel,
-    optionGroupChildren: props.optionGroupChildren,
-    dataKey: props.dataKey,
+        return selected === -1 ? lastSelectableIndex(visibleOptions.value, fields.value) : selected
+    },
+    pickFocused: (event, row) => selectOption(event, row),
+    onAltArrowUp: (event, index) => {
+        if (index !== -1) {
+            selectOption(event, visibleOptions.value[index])
+        }
+    },
+    hideOnEnterWithoutFocus: true,
+    onTab: (event) => {
+        if (!overlayVisible.value) {
+            return
+        }
+        if (focusedIndex.value !== -1) {
+            selectOption(event, visibleOptions.value[focusedIndex.value], false)
+        }
+        hide(false)
+    },
 }))
 
-const visibleOptions = computed(() =>
-    visibleOptionsOf({
-        options: props.options,
-        filter: filterValue.value,
-        filterFields: props.filterFields,
-        filterMatchMode: props.filterMatchMode,
-        filterLocale: props.filterLocale,
-        ...fields.value,
-    }),
-)
+const { listId, root, trigger, overlay, listContainer, filterInput } = list
+const { currentValue, overlayVisible, focused, focusedIndex, filterValue, fields, visibleOptions } = list
+const { floating, itemSize, shownWindow, shownRows, sectionAttributes, listContainerAttributes, sizeClass, iconSizeClass } = list
+const { optionId, focusedOptionId, groupLabelOf, optionKeyOf, updateModel, hide } = list
+const { onContainerClick, onClear, onFocus, onBlur, onEscape, onRootKeydown, optionAt, onFilterKeydown, onFilterInput, onOptionHover, onListScroll } = list
+
+const onOverlayClick = (event: MouseEvent) => {
+    const picked = optionAt(event)
+    if (picked) {
+        onOptionClick(event, picked.row)
+    }
+}
 
 const selectedOption = computed(() => selectedOptionOf(allOptionsOf(props.options, fields.value), currentValue.value, fields.value))
 
@@ -167,51 +164,7 @@ const showsPlaceholder = computed(() => selectedOption.value === undefined)
 
 const clearVisible = computed(() => props.showClear && currentValue.value !== null && currentValue.value !== undefined && !props.disabled && !props.loading)
 
-const itemSize = computed(() => props.virtualScrollerOptions?.itemSize ?? null)
-
-const shownWindow = computed(() =>
-    itemSize.value ? virtualWindow(visibleOptions.value.length, itemSize.value, scrollTop.value, viewportHeight.value || 400) : null,
-)
-
-const shownRows = computed(() => {
-    const window = shownWindow.value
-    const rows = window ? visibleOptions.value.slice(window.first, window.last) : visibleOptions.value
-
-    return rows.map((row, position) => ({ row, index: (window?.first ?? 0) + position }))
-})
-
-const sectionAttributes = (section: keyof SelectPassThrough, context?: Record<string, unknown>): Record<string, unknown> => {
-    const value = props.pt?.[section]
-    const resolved = typeof value === "function" ? value({ context }) : value
-
-    return typeof resolved === "string" ? { class: resolved } : (resolved as Record<string, unknown> | undefined) ?? {}
-}
-
-const filterAttributes = computed(() => {
-    const value = props.pt?.pcFilter
-    const rootSection = value && typeof value === "object" && "root" in value ? value.root : value
-
-    return typeof rootSection === "string" ? { class: rootSection } : (rootSection as Record<string, unknown> | undefined) ?? {}
-})
-
-const listContainerAttributes = computed(() => {
-    const { onScroll, ...rest } = sectionAttributes("listContainer") as { onScroll?: (event: Event) => void }
-
-    return { rest, onScroll }
-})
-
-const sizeClass = computed(() => {
-    if (props.size === "small") {
-        return "px-2.5 py-1.5 text-sm"
-    }
-    if (props.size === "large") {
-        return "px-3.5 py-2.5 text-lg"
-    }
-
-    return "px-3 py-2 text-base"
-})
-
-const iconSizeClass = computed(() => (props.size === "small" ? "text-sm" : props.size === "large" ? "text-lg" : "text-base"))
+const filterAttributes = computed(() => nestedPassThroughAttributes(props.pt?.pcFilter))
 
 const rootClasses = computed(() => [
     "app-select relative select-none rounded-md border shadow-sm transition-colors duration-200",
@@ -261,10 +214,6 @@ const optionClasses = (row: any, index: number) => {
     ]
 }
 
-const optionId = (index: number) => `${id}_${index}`
-
-const focusedOptionId = computed(() => (focusedIndex.value === -1 ? undefined : optionId(focusedIndex.value)))
-
 const optionContext = (row: any, index: number) => ({
     option: row,
     index,
@@ -273,303 +222,7 @@ const optionContext = (row: any, index: number) => ({
     disabled: isOptionDisabled(row, fields.value),
 })
 
-const groupLabelOf = (group: any) => resolveField(group, props.optionGroupLabel)
-
-const optionKeyOf = (row: any, index: number) => `${props.dataKey ? resolveField(row, props.dataKey) : isOptionGroupRow(row) ? groupLabelOf(row.optionGroup) : optionLabelOf(row, fields.value)}_${index}`
-
 const ariaSetSize = computed(() => visibleOptions.value.filter((row) => !isOptionGroupRow(row)).length)
-
-const updateModel = (event: Event | null, value: any) => {
-    currentValue.value = value
-    emit("update:modelValue", value)
-    emit("change", { originalEvent: event, value })
-}
-
-const focusTrigger = () => trigger.value?.focus({ preventScroll: true })
-
-const scrollToIndex = (index: number) => {
-    nextTick(() => {
-        const container = listContainer.value
-        if (!container || index < 0) {
-            return
-        }
-        if (itemSize.value) {
-            const top = index * itemSize.value
-            if (top < container.scrollTop) {
-                container.scrollTop = top
-            } else if (top + itemSize.value > container.scrollTop + container.clientHeight) {
-                container.scrollTop = top + itemSize.value - container.clientHeight
-            }
-
-            return
-        }
-        container.querySelector(`[id="${optionId(index)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" })
-    })
-}
-
-const moveFocus = (index: number) => {
-    if (index === -1 || index === focusedIndex.value) {
-        return
-    }
-    focusedIndex.value = index
-    scrollToIndex(index)
-}
-
-const firstFocusIndex = () => {
-    const selected = selectedIndexOf(visibleOptions.value, currentValue.value, fields.value)
-
-    return selected === -1 ? firstSelectableIndex(visibleOptions.value, fields.value) : selected
-}
-
-const lastFocusIndex = () => {
-    const selected = selectedIndexOf(visibleOptions.value, currentValue.value, fields.value)
-
-    return selected === -1 ? lastSelectableIndex(visibleOptions.value, fields.value) : selected
-}
-
-const show = (focusAfter = false) => {
-    if (overlayVisible.value) {
-        return
-    }
-    emit("before-show")
-    floating.raise()
-    overlayVisible.value = true
-    focusedIndex.value = props.autoOptionFocus ? firstFocusIndex() : selectedIndexOf(visibleOptions.value, currentValue.value, fields.value)
-    if (focusAfter) {
-        focusTrigger()
-    }
-    nextTick(() => {
-        floating.follow()
-        viewportHeight.value = listContainer.value?.clientHeight ?? 0
-        scrollToIndex(focusedIndex.value === -1 ? selectedIndexOf(visibleOptions.value, currentValue.value, fields.value) : focusedIndex.value)
-        if (props.filter && props.autoFilterFocus) {
-            filterInput.value?.focus({ preventScroll: true })
-        }
-        emit("show")
-    })
-}
-
-const hide = (focusAfter = false) => {
-    if (!overlayVisible.value) {
-        return
-    }
-    emit("before-hide")
-    floating.release()
-    overlayVisible.value = false
-    focusedIndex.value = -1
-    typedText = ""
-    scrollTop.value = 0
-    if (props.resetFilterOnHide) {
-        filterValue.value = null
-    }
-    if (focusAfter) {
-        focusTrigger()
-    }
-    emit("hide")
-}
-
-const selectOption = (event: Event | null, option: any, hideAfter = true) => {
-    updateModel(event, optionValueOf(option, fields.value))
-    if (hideAfter) {
-        hide(true)
-    }
-}
-
-const onContainerClick = (event: MouseEvent) => {
-    if (props.disabled || props.loading) {
-        return
-    }
-    const target = event.target as Element | null
-    if (target?.closest("[data-select-clear]") || (overlay.value && overlay.value.contains(target))) {
-        return
-    }
-    if (overlayVisible.value) {
-        hide(true)
-    } else {
-        show(true)
-    }
-}
-
-const onClear = (event: Event) => {
-    event.stopPropagation()
-    updateModel(event, null)
-    if (props.resetFilterOnClear) {
-        filterValue.value = null
-    }
-}
-
-const onFocus = (event: FocusEvent) => {
-    if (props.disabled) {
-        return
-    }
-    focused.value = true
-    emit("focus", event)
-}
-
-const onBlur = (event: FocusEvent) => {
-    focused.value = false
-    emit("blur", event)
-}
-
-const searchByTyping = (key: string) => {
-    typedText += key
-    const index = typeAheadIndex(visibleOptions.value, typedText, fields.value, props.filterLocale)
-    moveFocus(index === -1 && focusedIndex.value === -1 ? firstFocusIndex() : index)
-    if (typedTimer) {
-        clearTimeout(typedTimer)
-    }
-    typedTimer = setTimeout(() => {
-        typedText = ""
-        typedTimer = null
-    }, 500)
-}
-
-const isPrintable = (event: KeyboardEvent) => event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey
-
-const setFilter = (event: Event, value: string) => {
-    filterValue.value = value
-    focusedIndex.value = -1
-    scrollTop.value = 0
-    if (listContainer.value) {
-        listContainer.value.scrollTop = 0
-    }
-    emit("filter", { originalEvent: event, value })
-}
-
-const onArrowDown = (event: KeyboardEvent) => {
-    event.preventDefault()
-    if (!overlayVisible.value) {
-        show()
-
-        return
-    }
-    moveFocus(focusedIndex.value === -1 ? firstFocusIndex() : nextSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
-}
-
-const onArrowUp = (event: KeyboardEvent, insideFilter: boolean) => {
-    event.preventDefault()
-    if (event.altKey && !insideFilter) {
-        if (focusedIndex.value !== -1) {
-            selectOption(event, visibleOptions.value[focusedIndex.value])
-        }
-        hide(true)
-
-        return
-    }
-    moveFocus(focusedIndex.value === -1 ? lastFocusIndex() : previousSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
-    show()
-}
-
-const onEnter = (event: KeyboardEvent) => {
-    event.preventDefault()
-    if (!overlayVisible.value) {
-        show()
-
-        return
-    }
-    if (focusedIndex.value !== -1) {
-        selectOption(event, visibleOptions.value[focusedIndex.value])
-
-        return
-    }
-    hide(true)
-}
-
-const onEscape = (event: KeyboardEvent) => {
-    if (!overlayVisible.value) {
-        return
-    }
-    event.preventDefault()
-    event.stopPropagation()
-    hide(true)
-}
-
-const onTriggerKeydown = (event: KeyboardEvent) => {
-    if (props.disabled) {
-        event.preventDefault()
-
-        return
-    }
-    switch (event.key) {
-        case "ArrowDown":
-            onArrowDown(event)
-            break
-        case "ArrowUp":
-            onArrowUp(event, false)
-            break
-        case "Home":
-            event.preventDefault()
-            moveFocus(firstSelectableIndex(visibleOptions.value, fields.value))
-            show()
-            break
-        case "End":
-            event.preventDefault()
-            moveFocus(lastSelectableIndex(visibleOptions.value, fields.value))
-            show()
-            break
-        case "PageUp":
-            event.preventDefault()
-            scrollToIndex(0)
-            break
-        case "PageDown":
-            event.preventDefault()
-            scrollToIndex(visibleOptions.value.length - 1)
-            break
-        case "Enter":
-        case " ":
-            onEnter(event)
-            break
-        case "Escape":
-            onEscape(event)
-            break
-        case "Tab":
-            if (overlayVisible.value) {
-                if (focusedIndex.value !== -1) {
-                    selectOption(event, visibleOptions.value[focusedIndex.value], false)
-                }
-                hide(false)
-            }
-            break
-        default:
-            if (!isPrintable(event)) {
-                break
-            }
-            if (props.filter) {
-                event.preventDefault()
-                show()
-                setFilter(event, event.key)
-                nextTick(() => filterInput.value?.focus({ preventScroll: true }))
-                break
-            }
-            show()
-            searchByTyping(event.key)
-    }
-}
-
-const onFilterKeydown = (event: KeyboardEvent) => {
-    if (event.isComposing) {
-        return
-    }
-    switch (event.key) {
-        case "ArrowDown":
-            onArrowDown(event)
-            break
-        case "ArrowUp":
-            onArrowUp(event, true)
-            break
-        case "Enter":
-            onEnter(event)
-            break
-        case "Escape":
-            onEscape(event)
-            break
-        case "Tab":
-            hide(true)
-            break
-    }
-}
-
-const onFilterInput = (event: Event) => setFilter(event, (event.target as HTMLInputElement).value)
 
 const onOptionClick = (event: MouseEvent, row: any) => {
     if (isOptionDisabled(row, fields.value)) {
@@ -577,53 +230,10 @@ const onOptionClick = (event: MouseEvent, row: any) => {
     }
     selectOption(event, row)
 }
-
-const onOptionHover = (index: number) => {
-    if (props.focusOnHover && focusedIndex.value !== index) {
-        focusedIndex.value = index
-    }
-}
-
-const onListScroll = (event: Event) => {
-    scrollTop.value = (event.target as HTMLElement).scrollTop
-    viewportHeight.value = (event.target as HTMLElement).clientHeight
-    listContainerAttributes.value.onScroll?.(event)
-}
-
-const focusFromLabel = () => focusTrigger()
-
-const bindLabel = () => {
-    labelElement?.removeEventListener("click", focusFromLabel)
-    labelElement = props.inputId ? document.querySelector<HTMLLabelElement>(`label[for="${CSS.escape(props.inputId)}"]`) : null
-    labelElement?.addEventListener("click", focusFromLabel)
-}
-
-watch(() => props.inputId, () => nextTick(bindLabel))
-
-watch(() => props.disabled, (disabled) => {
-    if (disabled) {
-        hide(false)
-    }
-})
-
-watch(visibleOptions, () => {
-    if (overlayVisible.value) {
-        nextTick(floating.place)
-    }
-})
-
-onMounted(bindLabel)
-
-onBeforeUnmount(() => {
-    labelElement?.removeEventListener("click", focusFromLabel)
-    if (typedTimer) {
-        clearTimeout(typedTimer)
-    }
-})
 </script>
 
 <template>
-    <div ref="root" v-bind="{ ...attrs, ...sectionAttributes('root') }" :class="rootClasses" :data-p-disabled="disabled || undefined" @click="onContainerClick">
+    <div ref="root" v-bind="{ ...attrs, ...sectionAttributes('root') }" :class="rootClasses" :data-p-disabled="disabled || undefined" @click="onContainerClick" @keydown="onRootKeydown">
         <span
             ref="trigger"
             :id="inputId ?? undefined"
@@ -642,14 +252,13 @@ onBeforeUnmount(() => {
             v-bind="sectionAttributes('label')"
             @focus="onFocus"
             @blur="onBlur"
-            @keydown="onTriggerKeydown"
         >
             <slot name="value" :value="currentValue" :placeholder="placeholder">{{ showsPlaceholder ? placeholder || "\u00A0" : selectedLabel ?? "\u00A0" }}</slot>
         </span>
         <slot v-if="clearVisible" name="clearicon" class="app-select-clear-icon" :clearCallback="onClear">
-            <span data-select-clear class="app-select-clear-icon flex items-center self-center text-slate-400 hover:text-slate-500" v-bind="sectionAttributes('clearIcon')" @click="onClear">
+            <button type="button" tabindex="-1" data-select-clear class="app-select-clear-icon flex items-center self-center text-slate-400 hover:text-slate-500" :aria-label="ctrans('Clear')" v-bind="sectionAttributes('clearIcon')" @click="onClear">
                 <FontAwesomeIcon :icon="faTimes" :class="iconSizeClass" fixed-width aria-hidden="true" />
-            </span>
+            </button>
         </slot>
         <div class="app-select-dropdown flex w-10 shrink-0 items-center justify-center rounded-r-md text-slate-400" v-bind="sectionAttributes('dropdown')">
             <slot v-if="loading" name="loadingicon" class="app-select-loading-icon">
@@ -668,7 +277,7 @@ onBeforeUnmount(() => {
                 :style="[floating.overlayStyle.value, panelStyle, overlayStyle]"
                 class="flex flex-col"
                 v-bind="sectionAttributes('overlay')"
-                @click.stop
+                @click.stop="onOverlayClick"
                 @keydown.esc="onEscape"
             >
                 <slot name="header" :value="currentValue" :options="visibleOptions" />
@@ -676,11 +285,13 @@ onBeforeUnmount(() => {
                     <div class="relative">
                         <input
                             ref="filterInput"
+                            :id="`${listId}_filter`"
                             type="text"
                             role="searchbox"
                             autocomplete="off"
                             :value="filterValue ?? ''"
                             :placeholder="filterPlaceholder ?? undefined"
+                            :aria-label="filterPlaceholder || ctrans('Search')"
                             :aria-controls="listId"
                             :aria-activedescendant="focusedOptionId"
                             class="app-select-filter w-full rounded-md border border-slate-300 bg-white px-3 py-2 pr-10 text-base text-slate-700 shadow-sm outline-none transition-colors duration-200 placeholder:text-slate-500 hover:border-slate-400 focus:border-[var(--app-accent,var(--theme-color-0,#6b7280))]"
@@ -714,7 +325,7 @@ onBeforeUnmount(() => {
                                 <li
                                     v-if="isOptionGroupRow(row)"
                                     :id="optionId(index)"
-                                    role="option"
+                                    role="presentation"
                                     class="app-select-option-group m-0 cursor-auto bg-transparent px-3 py-2 font-semibold text-slate-500"
                                     :style="itemSize ? { height: `${itemSize}px` } : undefined"
                                     v-bind="sectionAttributes('optionGroup')"
@@ -727,6 +338,7 @@ onBeforeUnmount(() => {
                                     v-else
                                     :id="optionId(index)"
                                     role="option"
+                                    :data-option-index="index"
                                     :class="optionClasses(row, index)"
                                     :style="itemSize ? { height: `${itemSize}px` } : undefined"
                                     :aria-label="String(optionLabelOf(row, fields) ?? '')"
@@ -738,7 +350,6 @@ onBeforeUnmount(() => {
                                     :data-p-disabled="isOptionDisabled(row, fields)"
                                     v-bind="sectionAttributes('option', optionContext(row, index))"
                                     @mousedown.prevent
-                                    @click.stop="onOptionClick($event, row)"
                                     @mousemove="onOptionHover(index)"
                                 >
                                     <template v-if="checkmark">
@@ -750,10 +361,10 @@ onBeforeUnmount(() => {
                                     </slot>
                                 </li>
                             </template>
-                            <li v-if="filterValue && visibleOptions.length === 0" role="option" class="app-select-empty-message px-3 py-2" v-bind="sectionAttributes('emptyMessage')">
+                            <li v-if="filterValue && visibleOptions.length === 0" role="option" aria-selected="false" aria-disabled="true" class="app-select-empty-message px-3 py-2" v-bind="sectionAttributes('emptyMessage')">
                                 <slot name="emptyfilter">{{ emptyFilterMessage || ctrans("No results found") }}</slot>
                             </li>
-                            <li v-else-if="!options || options.length === 0" role="option" class="app-select-empty-message px-3 py-2" v-bind="sectionAttributes('emptyMessage')">
+                            <li v-else-if="!options || options.length === 0" role="option" aria-selected="false" aria-disabled="true" class="app-select-empty-message px-3 py-2" v-bind="sectionAttributes('emptyMessage')">
                                 <slot name="empty">{{ emptyMessage || ctrans("No available options") }}</slot>
                             </li>
                         </ul>

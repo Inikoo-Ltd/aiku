@@ -222,7 +222,9 @@ const listClasses = computed(() => [
                         v-bind="section('chip', { index })"
                     >
                         <span class="app-inputchips-chip-label">{{ value }}</span>
-                        <span
+                        <button
+                            type="button"
+                            tabindex="-1"
                             class="app-inputchips-chip-icon flex cursor-pointer items-center"
                             :aria-label="ctrans('Remove')"
                             v-bind="section('chipIcon', { index })"
@@ -231,11 +233,11 @@ const listClasses = computed(() => [
                             <slot name="chipicon" :index="index" :removeCallback="(event: Event) => removeChip(event, index)">
                                 <FontAwesomeIcon :icon="faTimesCircle" class="text-sm" fixed-width aria-hidden="true" />
                             </slot>
-                        </span>
+                        </button>
                     </span>
                 </slot>
             </li>
-            <li class="app-inputchips-input-item inline-flex min-w-16 flex-auto py-1" role="option" v-bind="section('inputItem')">
+            <li class="app-inputchips-input-item inline-flex min-w-16 flex-auto py-1" role="option" aria-selected="false" v-bind="section('inputItem')">
                 <input
                     ref="input"
                     :id="inputId ?? undefined"

@@ -203,7 +203,7 @@ watch(
                         </label>
 
                         <!-- PRESET SELECT (if exists) -->
-                        <Select v-if="filter.config.options.date_range.presets"
+                        <Dropdown v-if="filter.config.options.date_range.presets"
                             :options="filter.config.options.date_range.presets" v-model="filter.value.date_range_preset"
                             class="w-full mb-2" :placeholder="ctrans('Select time frame')" />
 
@@ -228,7 +228,7 @@ watch(
                         <label class="block text-xs font-medium text-gray-500 mb-1">
                             {{ filter.config.options.weeks.label }}
                         </label>
-                        <Select v-model="filter.value.mode" :options="filter.config.options.weeks.presets"
+                        <Dropdown v-model="filter.value.mode" :options="filter.config.options.weeks.presets"
                             optionLabel="label" optionValue="value" :placeholder="ctrans('Select time period')" class="w-full mb-2"
                             appendTo="body"
                             @update:modelValue="(newMode) => handleLastContactedModeChange(key, newMode)" />
@@ -245,7 +245,7 @@ watch(
                 </template>
 
                 <!-- SELECT -->
-                <Select v-else-if="filter.config.type === 'select'" v-model="filter.value"
+                <Dropdown v-else-if="filter.config.type === 'select'" v-model="filter.value"
                     :options="filter.config.options" optionLabel="label" optionValue="value" :placeholder="ctrans('Select')"
                     class="w-full" appendTo="body" />
             </div>

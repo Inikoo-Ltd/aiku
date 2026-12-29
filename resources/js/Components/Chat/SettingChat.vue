@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, inject, watch } from "vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import Select from "@/Components/Pure/Select.vue"
+import Dropdown from "@/Components/Pure/Select.vue"
 import InputSwitch from "primevue/inputswitch"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import axios from "axios"
@@ -151,13 +151,13 @@ onMounted(async () => {
 
             <div class="flex flex-col gap-1">
                 <label class="text-xs text-gray-500">{{ ctrans("Specialization") }}</label>
-                <Select v-model="specializationValue" :options="specializations" optionLabel="label" optionValue="value"
+                <Dropdown v-model="specializationValue" :options="specializations" optionLabel="label" optionValue="value"
                     :placeholder="ctrans('Select specialization')" class="w-full" @change="saveSettings" />
             </div>
 
             <div class="flex flex-col gap-1">
                 <label class="text-xs text-gray-500">{{ ctrans("Default Language") }}</label>
-                <Select v-model="form.language_id" :options="languages" optionLabel="name" optionValue="id"
+                <Dropdown v-model="form.language_id" :options="languages" optionLabel="name" optionValue="id"
                     :placeholder="ctrans('Select language')" class="w-full" @change="saveSettings" />
             </div>
 

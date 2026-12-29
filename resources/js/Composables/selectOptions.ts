@@ -328,7 +328,7 @@ export const labelOfValue = (value: unknown, options: any[], fields: SelectField
 export const selectedItemsLabelOf = (pattern: string | null | undefined, count: number): string => {
     const text = pattern || "{0} items selected"
 
-    return text.replace(/{(.*?)}/, String(count))
+    return text.replace(/\{[^}]*\}/, String(count))
 }
 
 export const isOverSelectedLabels = (values: unknown, maxSelectedLabels: number | null | undefined): boolean =>

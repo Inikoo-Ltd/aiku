@@ -3,6 +3,7 @@ import { computed, nextTick, ref, useId, watch } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faSearch } from "@far"
 import { ctrans } from "@/Composables/useTrans"
+import { useVisibleOptions } from "@/Composables/useSelectList"
 import {
     firstSelectableIndex,
     isOptionDisabled,
@@ -17,7 +18,6 @@ import {
     resolveField,
     selectedIndexOf,
     toggleOptionValue,
-    visibleOptionsOf,
     type FilterMatchMode,
     type OptionField,
     type SelectChangeEvent,
@@ -87,25 +87,7 @@ watch(() => props.modelValue, (value) => {
     currentValue.value = value
 })
 
-const fields = computed(() => ({
-    optionLabel: props.optionLabel,
-    optionValue: props.optionValue,
-    optionDisabled: props.optionDisabled,
-    optionGroupLabel: props.optionGroupLabel,
-    optionGroupChildren: props.optionGroupChildren,
-    dataKey: props.dataKey,
-}))
-
-const visibleOptions = computed(() =>
-    visibleOptionsOf({
-        options: props.options,
-        filter: filterValue.value,
-        filterFields: props.filterFields,
-        filterMatchMode: props.filterMatchMode,
-        filterLocale: props.filterLocale,
-        ...fields.value,
-    }),
-)
+const { fields, visibleOptions } = useVisibleOptions(props, filterValue)
 
 const isSelected = (row: any) => (props.multiple ? isOptionInSelection(row, currentValue.value, fields.value) : isOptionSelected(row, currentValue.value, fields.value))
 
@@ -252,6 +234,15 @@ const onFilterBlur = () => {
     focusedIndex.value = -1
 }
 
+const onListClick = (event: MouseEvent) => {
+    const index = Number((event.target as Element | null)?.closest?.("[data-option-index]")?.getAttribute("data-option-index") ?? -1)
+    const row = visibleOptions.value[index]
+    if (index !== -1 && row !== undefined && !isOptionGroupRow(row)) {
+        selectOption(event, row)
+        focusedIndex.value = index
+    }
+}
+
 const onOptionHover = (index: number) => {
     if (props.focusOnHover && focused.value) {
         focusedIndex.value = index
@@ -264,12 +255,14 @@ const onOptionHover = (index: number) => {
         <div v-if="filter" class="app-listbox-header px-2 pb-1 pt-2">
             <div class="relative">
                 <input
+                    :id="`${listId}_filter`"
                     type="text"
                     role="searchbox"
                     autocomplete="off"
                     :value="filterValue ?? ''"
                     :placeholder="filterPlaceholder ?? undefined"
                     :disabled="disabled"
+                    :aria-label="filterPlaceholder || ctrans('Search')"
                     :aria-controls="listId"
                     :aria-activedescendant="focusedOptionId"
                     class="app-listbox-filter w-full rounded-md border border-slate-300 bg-white px-3 py-2 pr-10 text-base text-slate-700 shadow-sm outline-none transition-colors duration-200 placeholder:text-slate-500 hover:border-slate-400 focus:border-[var(--app-accent,var(--theme-color-0,#6b7280))]"
@@ -299,15 +292,17 @@ const onOptionHover = (index: number) => {
                 @focus="onListFocus"
                 @blur="onListBlur"
                 @keydown="onKeydown"
+                @click="onListClick"
             >
                 <template v-for="(row, index) in visibleOptions" :key="optionKeyOf(row, index)">
-                    <li v-if="isOptionGroupRow(row)" :id="optionId(index)" role="option" class="app-listbox-option-group m-0 cursor-auto px-3 py-2 font-semibold text-slate-500">
+                    <li v-if="isOptionGroupRow(row)" :id="optionId(index)" role="presentation" class="app-listbox-option-group m-0 cursor-auto px-3 py-2 font-semibold text-slate-500">
                         <slot name="optiongroup" :option="row.optionGroup" :index="index">{{ groupLabelOf(row.optionGroup) }}</slot>
                     </li>
                     <li
                         v-else
                         :id="optionId(index)"
                         role="option"
+                        :data-option-index="index"
                         :class="optionClasses(row, index)"
                         :aria-label="String(optionLabelOf(row, fields) ?? '')"
                         :aria-selected="isSelected(row)"
@@ -315,7 +310,6 @@ const onOptionHover = (index: number) => {
                         :data-p-selected="isSelected(row)"
                         :data-p-focused="focused && focusedIndex === index"
                         @mousedown.prevent
-                        @click="selectOption($event, row); focusedIndex = index"
                         @mousemove="onOptionHover(index)"
                     >
                         <template v-if="checkmark">
@@ -325,10 +319,10 @@ const onOptionHover = (index: number) => {
                         <slot name="option" :option="row" :selected="isSelected(row)" :index="index">{{ optionLabelOf(row, fields) }}</slot>
                     </li>
                 </template>
-                <li v-if="filterValue && visibleOptions.length === 0" role="option" class="app-listbox-empty-message px-3 py-2">
+                <li v-if="filterValue && visibleOptions.length === 0" role="option" aria-selected="false" aria-disabled="true" class="app-listbox-empty-message px-3 py-2">
                     <slot name="emptyfilter">{{ emptyFilterMessage || ctrans("No results found") }}</slot>
                 </li>
-                <li v-else-if="!options || options.length === 0" role="option" class="app-listbox-empty-message px-3 py-2">
+                <li v-else-if="!options || options.length === 0" role="option" aria-selected="false" aria-disabled="true" class="app-listbox-empty-message px-3 py-2">
                     <slot name="empty">{{ emptyMessage || ctrans("No available options") }}</slot>
                 </li>
             </ul>

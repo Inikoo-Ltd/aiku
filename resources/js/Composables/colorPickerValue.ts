@@ -32,7 +32,7 @@ export const hexToRgb = (hex: string): Rgb | null => {
     if (!/^[0-9a-f]{1,6}$/i.test(digits)) {
         return null
     }
-    const value = parseInt(digits, 16)
+    const value = Number.parseInt(digits, 16)
 
     return { r: value >> 16, g: (value & 0x00ff00) >> 8, b: value & 0x0000ff }
 }

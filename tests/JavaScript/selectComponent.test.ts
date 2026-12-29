@@ -27,8 +27,8 @@ const replaceImports = (code: string, stubs: Record<string, string>, modules: Re
     return code
 }
 
-const compileModule = (path: string, name: string, stubs: Record<string, string>) => {
-    writeFileSync(join(folder, name), replaceImports(readFileSync(new URL(`../../resources/js/${path}`, import.meta.url), "utf8"), stubs, {}))
+const compileModule = (path: string, name: string, stubs: Record<string, string>, modules: Record<string, string> = {}) => {
+    writeFileSync(join(folder, name), replaceImports(readFileSync(new URL(`../../resources/js/${path}`, import.meta.url), "utf8"), stubs, modules))
 
     return pathToFileURL(join(folder, name)).href
 }
@@ -56,6 +56,10 @@ const sharedModules = {
         "@/Composables/overlayLayers": "const visibleFloatingLayers = () => [], zIndexAbove = () => 1000",
     }),
 }
+sharedModules["@/Composables/useSelectList"] = compileModule("Composables/useSelectList.ts", "useSelectList.mts", {}, {
+    "@/Composables/useFloatingList": sharedModules["@/Composables/useFloatingList"],
+    "@/Composables/selectOptions": sharedModules["@/Composables/selectOptions"],
+})
 
 const Select = await compileComponent("Components/Pure/Select.vue", "Select.mts", sharedStubs, sharedModules)
 const MultiSelect = await compileComponent("Components/Pure/MultiSelect.vue", "MultiSelect.mts", sharedStubs, sharedModules)
@@ -80,7 +84,8 @@ const element = (tag: string): Node => ({
     __v_skip: true, tag, props: {}, children: [], parent: null, style: {}, offsetWidth: 200, clientHeight: 224, scrollTop: 0,
     focus() { if (fakeDocument.activeElement !== this) { fakeDocument.activeElement?.props.onBlur?.({ type: "blur" }); fakeDocument.activeElement = this; this.props.onFocus?.({ type: "focus" }) } },
     contains(other: Node | null): boolean { return other === this || this.children.some((child: Node) => child.contains?.(other)) },
-    closest(selector: string) { let node: Node | null = this; while (node) { if (selector === "[data-select-clear]" && node.props?.["data-select-clear"] !== undefined) { return node } node = node.parent } return null },
+    closest(selector: string) { const name = /^\[([\w-]+)\]$/.exec(selector)?.[1]; let node: Node | null = this; while (node && name) { if (node.props?.[name] !== undefined) { return node } node = node.parent } return null },
+    getAttribute(name: string) { return this.props?.[name] === undefined ? null : String(this.props[name]) },
     querySelector: () => null,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 150, height: 150 }),
 })
@@ -124,6 +129,19 @@ const event = (extra: Record<string, unknown> = {}) => {
 
 const key = (name: string, extra: Record<string, unknown> = {}) => event({ key: name, ...extra })
 
+const bubble = (target: Node, handler: string, fired: Record<string, any>) => {
+    fired.target ??= target
+    let node: Node | null = target
+    while (node && !fired.stopped) {
+        node.props?.[handler]?.(fired)
+        node = node.parent
+    }
+
+    return fired
+}
+
+const click = (target: Node) => bubble(target, "onClick", event({ target }))
+
 const mount = (props: Record<string, any>, slots: Record<string, (scope: any) => unknown> = {}, component: unknown = Select) => {
     const model = ref(props.modelValue ?? null)
     const events: [string, any][] = []
@@ -159,12 +177,12 @@ const mount = (props: Record<string, any>, slots: Record<string, (scope: any) =>
     const pick = async (label: string) => {
         const option = options().find((each) => textOf(each).trim() === label)
         assert.ok(option, `no option ${label}`)
-        option.props.onClick(event({ target: option }))
+        click(option)
         await nextTick()
     }
     const press = async (target: Node, name: string, extra: Record<string, unknown> = {}) => {
         const pressed = key(name, extra)
-        target.props.onKeydown(pressed)
+        bubble(target, "onKeydown", pressed)
         await nextTick()
         await nextTick()
 
@@ -603,14 +621,14 @@ test("a listbox picks an option's value, sets null when the picked one is clicke
     const list = mount({ options: priorities, optionLabel: "label", optionValue: "value", optionDisabled: "off", modelValue: "low" }, {}, Listbox)
     const options = () => findAll(list.root, (node) => node.props.role === "option" && node.props["aria-selected"] !== undefined)
     assert.deepEqual(options().map((option) => option.props["aria-selected"]), [true, false, false])
-    options()[1].props.onClick(event({ target: options()[1] }))
+    click(options()[1])
     await nextTick()
     assert.equal(list.model.value, "high")
     assert.equal(list.events.find(([name]) => name === "change")![1].value, "high")
-    options()[1].props.onClick(event({ target: options()[1] }))
+    click(options()[1])
     await nextTick()
     assert.equal(list.model.value, null)
-    options()[2].props.onClick(event({ target: options()[2] }))
+    click(options()[2])
     await nextTick()
     assert.equal(list.model.value, null)
     list.unmount()

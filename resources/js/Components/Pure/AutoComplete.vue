@@ -565,6 +565,20 @@ const onOptionClick = (event: MouseEvent, row: any) => {
     selectOption(event, row)
 }
 
+const onOverlayClick = (event: MouseEvent) => {
+    const index = Number((event.target as Element | null)?.closest?.("[data-option-index]")?.getAttribute("data-option-index") ?? -1)
+    const row = visibleOptions.value[index]
+    if (index !== -1 && row !== undefined && !isOptionGroupRow(row)) {
+        onOptionClick(event, row)
+    }
+}
+
+const onRootKeydown = (event: KeyboardEvent) => {
+    if (event.target === input.value) {
+        onKeydown(event)
+    }
+}
+
 const onOptionHover = (index: number) => {
     if (props.focusOnHover && focusedIndex.value !== index) {
         focusedIndex.value = index
@@ -581,7 +595,7 @@ onBeforeUnmount(cancelSearch)
 </script>
 
 <template>
-    <div ref="root" v-bind="{ ...attrs, ...sectionAttributes('root') }" :class="rootClasses" @click="onContainerClick">
+    <div ref="root" v-bind="{ ...attrs, ...sectionAttributes('root') }" :class="rootClasses" @click="onContainerClick" @keydown="onRootKeydown">
         <input
             v-if="!multiple"
             ref="input"
@@ -607,7 +621,6 @@ onBeforeUnmount(cancelSearch)
             v-bind="nestedPassThroughAttributes(pt?.pcInputText)"
             @focus="onFocus"
             @blur="onBlur"
-            @keydown="onKeydown"
             @input="onInput"
             @change="onChange"
         />
@@ -622,9 +635,9 @@ onBeforeUnmount(cancelSearch)
                 <slot name="chip" :value="option" :index="index" :removeCallback="(event: Event) => removeChip(event, index)">
                     <span :class="['app-autocomplete-chip inline-flex items-center gap-2 rounded py-1 pl-3 pr-2', focusedChipIndex === index ? 'bg-slate-200 text-slate-800' : 'bg-slate-100 text-slate-800']">
                         <span class="app-autocomplete-chip-label">{{ labelOf(option) }}</span>
-                        <span class="app-autocomplete-chip-remove flex cursor-pointer items-center" :aria-label="ctrans('Remove')" @click="removeChip($event, index)">
+                        <button type="button" tabindex="-1" class="app-autocomplete-chip-remove flex cursor-pointer items-center" :aria-label="ctrans('Remove')" @click="removeChip($event, index)">
                             <FontAwesomeIcon :icon="faTimesCircle" class="text-sm" fixed-width aria-hidden="true" />
-                        </span>
+                        </button>
                     </span>
                 </slot>
             </li>
@@ -650,14 +663,13 @@ onBeforeUnmount(cancelSearch)
                     :style="inputStyle"
                     @focus="onFocus"
                     @blur="onBlur"
-                    @keydown="onKeydown"
                     @input="onInput"
                 />
             </li>
         </ul>
-        <span v-if="clearVisible" class="app-autocomplete-clear-icon absolute inset-y-0 flex items-center text-slate-400 hover:text-slate-500" :class="dropdown ? 'right-12' : 'right-3'" @click="onClear">
+        <button v-if="clearVisible" type="button" tabindex="-1" class="app-autocomplete-clear-icon absolute inset-y-0 flex items-center text-slate-400 hover:text-slate-500" :class="dropdown ? 'right-12' : 'right-3'" :aria-label="ctrans('Clear')" @click="onClear">
             <FontAwesomeIcon :icon="faTimes" class="text-sm" fixed-width aria-hidden="true" />
-        </span>
+        </button>
         <span v-if="loading" class="app-autocomplete-loader pointer-events-none absolute inset-y-0 flex items-center text-slate-400" :class="dropdown ? 'right-12' : 'right-3'">
             <LoadingIcon />
         </span>
@@ -689,7 +701,7 @@ onBeforeUnmount(cancelSearch)
                 :class="overlayClasses"
                 :style="[floating.overlayStyle.value, panelStyle, overlayStyle]"
                 v-bind="sectionAttributes('overlay')"
-                @click.stop
+                @click.stop="onOverlayClick"
                 @keydown.esc="onEscape"
             >
                 <slot name="header" :value="currentValue" :suggestions="visibleOptions" />
@@ -699,7 +711,7 @@ onBeforeUnmount(cancelSearch)
                             <li
                                 v-if="isOptionGroupRow(row)"
                                 :id="optionId(index)"
-                                role="option"
+                                role="presentation"
                                 class="app-autocomplete-option-group m-0 cursor-auto bg-transparent px-3 py-2 font-semibold text-slate-500"
                                 v-bind="sectionAttributes('optionGroup')"
                             >
@@ -709,6 +721,7 @@ onBeforeUnmount(cancelSearch)
                                 v-else
                                 :id="optionId(index)"
                                 role="option"
+                                :data-option-index="index"
                                 :class="optionClasses(row, index)"
                                 :aria-label="labelOf(row)"
                                 :aria-selected="isSelected(row)"
@@ -718,13 +731,12 @@ onBeforeUnmount(cancelSearch)
                                 :data-p-disabled="isOptionDisabled(row, fields)"
                                 v-bind="sectionAttributes('option', { option: row, index, selected: isSelected(row), focused: focusedIndex === index })"
                                 @mousedown.prevent
-                                @click.stop="onOptionClick($event, row)"
                                 @mousemove="onOptionHover(index)"
                             >
                                 <slot name="option" :option="row" :index="index">{{ labelOf(row) }}</slot>
                             </li>
                         </template>
-                        <li v-if="showEmptyMessage && visibleOptions.length === 0" role="option" class="app-autocomplete-empty-message px-3 py-2" v-bind="sectionAttributes('emptyMessage')">
+                        <li v-if="showEmptyMessage && visibleOptions.length === 0" role="option" aria-selected="false" aria-disabled="true" class="app-autocomplete-empty-message px-3 py-2" v-bind="sectionAttributes('emptyMessage')">
                             <slot name="empty">{{ emptySearchMessage || ctrans("No results found") }}</slot>
                         </li>
                     </ul>
