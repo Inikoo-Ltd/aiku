@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">連結</string>
+    <string name="verba_link_title">新增連結</string>
+    <string name="verba_link_text">顯示文字</string>
+    <string name="verba_link_address">網址</string>
+    <string name="verba_link_invalid">輸入網址，例如 https://www.example.com</string>
+    <string name="verba_link_add">新增連結</string>
+</resources>

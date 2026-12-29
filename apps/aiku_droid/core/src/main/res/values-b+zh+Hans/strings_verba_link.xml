@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">链接</string>
+    <string name="verba_link_title">添加链接</string>
+    <string name="verba_link_text">显示的文字</string>
+    <string name="verba_link_address">网址</string>
+    <string name="verba_link_invalid">请输入网址,例如 https://www.example.com</string>
+    <string name="verba_link_add">添加链接</string>
+</resources>

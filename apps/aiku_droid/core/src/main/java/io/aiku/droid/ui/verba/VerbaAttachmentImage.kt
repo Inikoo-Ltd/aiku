@@ -46,7 +46,9 @@ private suspend fun decodeScaled(file: File): Bitmap? = withContext(Dispatchers.
     while (bounds.outWidth / (sample * 2) >= MAX_EDGE_PIXELS && bounds.outHeight / (sample * 2) >= MAX_EDGE_PIXELS) {
         sample *= 2
     }
-    BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.let { picture ->
+        picture.turned(file.inputStream().use(VerbaPhotoTurn::storedIn))
+    }
 }
 
 internal fun clearVerbaAttachmentImages() = attachmentImages.evictAll()
