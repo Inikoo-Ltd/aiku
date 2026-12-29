@@ -2206,7 +2206,7 @@ test('a TikTok channel whose authorisation check fails is marked as not connecte
     $everyoneFails = false;
     $probe         = function (Request $request) use (&$everyoneFails, $otherUser) {
         return $everyoneFails || $request->header('x-tts-access-token')[0] === 'dead-token'
-            ? tiktokError(105002, 'Access token is invalid')
+            ? tiktokError(105002, "Expired credentials. The 'access_token' or 'x-tts-access-token' credential has expired. Refresh the access token or reauthorize the app, then retry.")
             : tiktokShopFixtures($otherUser)['/authorization/'];
     };
     $failingForFourDays = function () use ($channel) {
@@ -2221,7 +2221,7 @@ test('a TikTok channel whose authorisation check fails is marked as not connecte
     $channel->refresh();
 
     expect($channel->platform_status)->toBeTrue()
-        ->and(Arr::get($channel->settings, 'stock_update.connection_failing.reason'))->toBe('Access token is invalid');
+        ->and(Arr::get($channel->settings, 'stock_update.connection_failing.reason'))->toBe(UpdateInventoryTiktokProducts::RECONNECT_MESSAGE);
 
     $failingForFourDays();
     UpdateInventoryTiktokProducts::run($channel);
@@ -2239,7 +2239,7 @@ test('a TikTok channel whose authorisation check fails is marked as not connecte
 
     expect($channel->platform_status)->toBeFalse()
         ->and($channel->state)->toBe(CustomerSalesChannelStateEnum::READY)
-        ->and(Arr::get($channel->settings, 'tiktok.not_ready_reason'))->toBe('Access token is invalid');
+        ->and(Arr::get($channel->settings, 'tiktok.not_ready_reason'))->toBe(UpdateInventoryTiktokProducts::RECONNECT_MESSAGE);
     UpdateTiktokInventory::assertNotPushed(fn (UpdateTiktokInventory $job, array $arguments) => $arguments[0]->customer_sales_channel_id === $channel->id);
 });
 
