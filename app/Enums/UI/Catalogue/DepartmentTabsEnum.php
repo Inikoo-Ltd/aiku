@@ -17,6 +17,7 @@ enum DepartmentTabsEnum: string
     use HasTabs;
 
     case SHOWCASE = 'showcase';
+    case EDIT_PAGE = 'edit_page';
     case SALES_ANALYSIS = 'sales_analysis';
     case IMAGES = 'images';
     case SALES = 'sales';
@@ -68,6 +69,10 @@ enum DepartmentTabsEnum: string
             DepartmentTabsEnum::SHOWCASE => [
                 'title' => __('Overview'),
                 'icon'  => 'fal fa-tachometer-alt-fast',
+            ],
+            DepartmentTabsEnum::EDIT_PAGE => [
+                'title' => __('Edit Page'),
+                'icon'  => 'fal fa-browser',
             ],
             DepartmentTabsEnum::RELATED_PRODUCT_CATEGORY => [
                 'title' => __('Related Product Category'),

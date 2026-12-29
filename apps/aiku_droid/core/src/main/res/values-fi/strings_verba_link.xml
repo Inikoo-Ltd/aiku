@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Linkki</string>
+    <string name="verba_link_title">Lisää linkki</string>
+    <string name="verba_link_text">Näytettävä teksti</string>
+    <string name="verba_link_address">Verkko-osoite</string>
+    <string name="verba_link_invalid">Kirjoita verkko-osoite, esimerkiksi https://www.example.com</string>
+    <string name="verba_link_add">Lisää linkki</string>
+</resources>

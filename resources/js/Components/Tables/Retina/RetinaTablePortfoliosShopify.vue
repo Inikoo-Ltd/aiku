@@ -55,7 +55,8 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import axios from "axios"
 import PureProgressBar from "@/Components/PureProgressBar.vue"
-import {Message, Popover} from "primevue"
+import { Message } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 
 library.add(

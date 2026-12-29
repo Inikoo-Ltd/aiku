@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { ctrans } from "@/Composables/useTrans"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import TicketPersonChip from "@/Components/Tickets/TicketPersonChip.vue"

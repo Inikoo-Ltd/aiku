@@ -74,7 +74,8 @@ struct HomeView: View {
                 if let context = ShellHomeContent.context(
                     hasWarehouseAccess: session.hasWarehouseAccess,
                     organisation: session.profile.organisation,
-                    warehouseName: session.profile.warehouseName
+                    warehouseName: session.profile.warehouseName,
+                    username: session.profile.username
                 ) {
                     Text(context)
                         .font(.aiku(12))
@@ -197,17 +198,19 @@ struct HomeView: View {
         .accessibilityIdentifier("shell.home.conflicts")
     }
 
-    @ViewBuilder
     private var modules: some View {
-        if session.hasWarehouseAccess {
-            ForEach(ShellHomeContent.modules(hasWarehouseAccess: true, warehouseLabel: session.warehouseLabel)) { module in
-                moduleRow(module)
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeading("Your modules")
+            if session.hasWarehouseAccess {
+                ForEach(ShellHomeContent.modules(hasWarehouseAccess: true, warehouseLabel: session.warehouseLabel)) { module in
+                    moduleRow(module)
+                }
+            } else {
+                Text("Warehouse appears here when your account has access to it.")
+                    .font(.aiku(13))
+                    .foregroundStyle(AikuColor.text3)
+                    .padding(.horizontal, 4)
             }
-        } else {
-            Text("Warehouse appears here when your account has access to it.")
-                .font(.aiku(13))
-                .foregroundStyle(AikuColor.text3)
-                .padding(.horizontal, 4)
         }
     }
 

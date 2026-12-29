@@ -11,8 +11,9 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { ref } from 'vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { InputNumber, Popover } from 'primevue'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from '@/Components/Utils/Dialog.vue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import StockCheck from './StockCheck.vue'
 import MoveStock from './MoveStock.vue'
 import { Icon as IconTS } from '@/types/Utils/Icon'

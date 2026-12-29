@@ -56,7 +56,7 @@ struct ShellAppearanceView: View {
                 ToggleRow("Colour per organisation", subtitle: colourPerOrganisationCaption, isOn: $themeStore.colourPerOrganisation)
                     .padding(.vertical, 4)
             }
-            Text("Saved to your profile — matches Appearance in the Aiku web app.")
+            Text("Saved on this phone only. The Aiku web app keeps its own appearance.")
                 .font(.aiku(12))
                 .foregroundStyle(AikuColor.text4)
                 .multilineTextAlignment(.center)

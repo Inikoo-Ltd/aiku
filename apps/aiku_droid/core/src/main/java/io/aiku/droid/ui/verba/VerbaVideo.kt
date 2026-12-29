@@ -56,10 +56,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaFile
 import io.aiku.droid.ui.components.rememberFileOpener
+import io.aiku.droid.ui.components.LocalOfflineIndicator
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -139,7 +141,8 @@ fun VerbaVideoTile(file: VerbaFile, modifier: Modifier = Modifier) {
 @Composable
 private fun rememberVerbaVideoPreview(file: VerbaFile): VerbaVideoPreview? {
     val client = LocalVerbaClient.current
-    return produceState(initialValue = VerbaVideoPreviews.cache.get(file.id), file.id) {
+    val isOnline by LocalOfflineIndicator.current.isOnline.collectAsStateWithLifecycle()
+    return produceState(initialValue = VerbaVideoPreviews.cache.get(file.id), file.id, isOnline) {
         if (value == null) {
             value = withContext(Dispatchers.IO) { previewOf(client, file) }?.also { VerbaVideoPreviews.cache.put(file.id, it) }
         }

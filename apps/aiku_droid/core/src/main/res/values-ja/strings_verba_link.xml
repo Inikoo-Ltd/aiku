@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">リンク</string>
+    <string name="verba_link_title">リンクを追加</string>
+    <string name="verba_link_text">表示するテキスト</string>
+    <string name="verba_link_address">ウェブアドレス</string>
+    <string name="verba_link_invalid">ウェブアドレスを入力してください(例: https://www.example.com)</string>
+    <string name="verba_link_add">リンクを追加</string>
+</resources>

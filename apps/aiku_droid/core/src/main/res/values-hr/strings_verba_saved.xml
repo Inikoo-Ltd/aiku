@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_saved_offline">Izvan mreže. Prikazuju se spremljene poruke; nove će se pojaviti kad se Verba ponovno poveže.</string>
+</resources>

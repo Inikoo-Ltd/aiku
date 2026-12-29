@@ -310,7 +310,7 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
                             when {
                                 conversation.isOps -> VerbaContextBadge(contextType = conversation.contextType)
                                 conversation.isDirect -> VerbaConversationAvatar(conversation = conversation, myId = myId, hub = hub)
-                                else -> VerbaChannelBadge(isPrivate = !conversation.isOpen)
+                                else -> VerbaDeskPhoto(url = conversation.image?.url, whenMissing = { VerbaChannelBadge(isPrivate = !conversation.isOpen) })
                             }
                         },
                     )

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import Select from "primevue/select"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
+import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faArrowUp, faPlus, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"

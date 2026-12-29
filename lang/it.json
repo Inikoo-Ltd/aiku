@@ -1506,7 +1506,7 @@
     ":products products · :cartons cartons": "Prodotti: :products · Cartoni: :cartons",
     ":units already ordered": ":units già ordinate",
     "A compliance document expires soon, has expired or was sent back to you": "Un documento di conformità è in scadenza, è scaduto o le è stato restituito",
-    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "Gli acquirenti di AW Group rispondono nella colonna Pianificazione materiali. Solo un ordine di acquisto costituisce un impegno di acquisto.",
+    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "Gli acquirenti di AW Group rispondono nella colonna Pianificazione dei materiali. Solo un ordine di acquisto costituisce un impegno di acquisto.",
     "Busiest month": "Mese di picco",
     "Buyer: :feedback": "Acquirente: :feedback",
     "Calculated :date.": "Calcolato il :date.",
@@ -40189,5 +40189,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Il tuo negozio mantiene la propria quantità per questo prodotto perché la gestione del magazzino è disattivata. Attiva la gestione del magazzino del prodotto in WooCommerce e la prossima sincronizzazione ne imposterà la giacenza.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Questo prodotto è nel cestino del tuo negozio. Ripristinalo lì, oppure abbina questo articolo a un altro prodotto del tuo negozio.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay non accetta una quantità pari a 0 per questa inserzione. Di solito significa che il prodotto al momento non ha scorte da vendere.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Prodotti già presenti nel tuo negozio Shopify: :count. Il caricamento non li crea di nuovo, abbinali per collegarli."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Prodotti già presenti nel tuo negozio Shopify: :count. Il caricamento non li crea di nuovo, abbinali per collegarli.",
+    ":value visits a month": ":value visite al mese",
+    ":value AI searches a month": ":value ricerche IA al mese",
+    ":value answers": ":value risposte"
 }

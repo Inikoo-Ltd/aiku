@@ -46,9 +46,10 @@ data class VerbaAlertActions(val isBusy: Boolean, val onTake: () -> Unit, val on
 fun VerbaAlertsSection(feed: VerbaConversation) {
     val client = LocalVerbaClient.current
     val drafts = LocalVerbaDrafts.current
+    val saved = LocalVerbaSavedChats.current
     val chat: VerbaChatViewModel = viewModel(
         key = "verba-chat-${feed.ulid}",
-        factory = viewModelFactory { initializer { VerbaChatViewModel(client, drafts, feed.ulid) } },
+        factory = viewModelFactory { initializer { VerbaChatViewModel(client, drafts, feed.ulid, saved = saved) } },
     )
     WithVerbaLinks { VerbaChatScreen(chat = chat, fallbackTitle = stringResource(R.string.verba_section_alerts), tab = MainTab.VerbaAlerts) }
 }

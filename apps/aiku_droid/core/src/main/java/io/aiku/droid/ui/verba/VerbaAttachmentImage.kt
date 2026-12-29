@@ -9,8 +9,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.data.api.AttachmentDownload
 import io.aiku.droid.data.api.VerbaFile
+import io.aiku.droid.ui.components.LocalOfflineIndicator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -23,7 +25,8 @@ private val attachmentImages = object : LruCache<String, Bitmap>(ATTACHMENT_CACH
 fun rememberVerbaAttachmentImage(file: VerbaFile): ImageBitmap? {
     val client = LocalVerbaClient.current
     val cacheDir = LocalContext.current.cacheDir
-    val image by produceState(initialValue = attachmentImages.get(file.url)?.asImageBitmap(), file.url) {
+    val isOnline by LocalOfflineIndicator.current.isOnline.collectAsStateWithLifecycle()
+    val image by produceState(initialValue = attachmentImages.get(file.url)?.asImageBitmap(), file.url, isOnline) {
         if (value != null) {
             return@produceState
         }
@@ -46,7 +49,9 @@ private suspend fun decodeScaled(file: File): Bitmap? = withContext(Dispatchers.
     while (bounds.outWidth / (sample * 2) >= MAX_EDGE_PIXELS && bounds.outHeight / (sample * 2) >= MAX_EDGE_PIXELS) {
         sample *= 2
     }
-    BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
+    BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.let { picture ->
+        picture.turned(file.inputStream().use(VerbaPhotoTurn::storedIn))
+    }
 }
 
 internal fun clearVerbaAttachmentImages() = attachmentImages.evictAll()

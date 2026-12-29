@@ -126,6 +126,7 @@ final class VerbaStore {
     private var participants: [String: [VerbaAPIParticipant]] = [:]
     private var starredKeys: [String] = []
     private var mutedDeskIDs: [Int] = []
+    private var countedSlackMessageKeys: [String] = []
     private var deskMuteTask: Task<Void, Never>?
     private var waitingDeskMuteSaves = 0
     private var deskMuteChanges = 0
@@ -931,6 +932,25 @@ final class VerbaStore {
         return (VerbaLiveEvent.payload(event)["channel_id"] as? Int) == channelID
     }
 
+    func needsListReload(for event: LiveEvent) -> Bool {
+        guard event.event == VerbaLiveEvent.slackMessage else { return true }
+        guard let myUserID = identity?.myUserID, let message = VerbaLiveSlackMessage(payload: VerbaLiveEvent.payload(event), myUserID: myUserID) else { return true }
+        guard message.movesCounts else { return false }
+        guard message.isNew, let index = chats.firstIndex(where: { $0.isDesk && $0.slackChannelID == message.channelID }) else { return true }
+        guard !countedSlackMessageKeys.contains(message.key) else { return false }
+        countedSlackMessageKeys.append(message.key)
+        if countedSlackMessageKeys.count > VerbaLiveSlackCount.rememberedKeys {
+            countedSlackMessageKeys.removeFirst(countedSlackMessageKeys.count - VerbaLiveSlackCount.rememberedKeys)
+        }
+        let chat = chats[index]
+        let isBeingRead = isLookedAt(chat.id) && keptUnreadChatID != chat.id
+        let counted = VerbaLiveSlackCount.counted(chat, message: message, myUserID: myUserID, isBeingRead: isBeingRead)
+        if counted != chat {
+            chats[index] = counted
+        }
+        return false
+    }
+
     func recordChips(for messageID: Int, in chatID: String) -> [VerbaRecordChip] {
         recordChips[recordKey(messageID, in: chatID)] ?? []
     }
@@ -1561,9 +1581,11 @@ final class VerbaStore {
         }
     }
 
-    func groups(in section: VerbaSection, filter: String) -> [(group: VerbaListGroup, chats: [VerbaChat])] {
+    func groups(in section: VerbaSection, filter: String, opsFilter: VerbaOpsFilter = .all) -> [(group: VerbaListGroup, chats: [VerbaChat])] {
         let query = filter.trimmingCharacters(in: .whitespaces)
-        let shown = chats(in: section).filter { query.isEmpty || title(of: $0).localizedCaseInsensitiveContains(query) }
+        let shown = chats(in: section).filter { chat in
+            (query.isEmpty || title(of: chat).localizedCaseInsensitiveContains(query)) && (section != .ops || opsFilter.keeps(chat))
+        }
         let sectionCategories = categories(in: section)
         let categoryByKey = Dictionary(sectionCategories.flatMap { category in category.items.map { ($0, category.id) } }, uniquingKeysWith: { first, _ in first })
         let categoryID: (VerbaChat) -> String? = { chat in
@@ -1582,9 +1604,10 @@ final class VerbaStore {
         case .verbs:
             result = [
                 (.alerts, rest.filter { $0.kind == .alerts }),
-                (.starred, starred),
+                (.notes, shown.filter(\.isNotes)),
+                (.starred, starred.filter { !$0.isNotes }),
             ] + categorised + [
-                (.verbs, rest.filter { $0.directPersonID != nil || $0.kind == .slackDirect }),
+                (.verbs, rest.filter { ($0.directPersonID != nil || $0.kind == .slackDirect) && !$0.isNotes }),
                 (.groups, rest.filter { $0.kind == .group }),
             ]
         case .desks:
@@ -1611,8 +1634,28 @@ final class VerbaStore {
         }.map { (group: $0.0, chats: $0.1) }
     }
 
+    func peopleFound(_ query: String, excluding shownPersonIDs: Set<Int>) -> [VerbaPerson] {
+        let wanted = query.trimmingCharacters(in: .whitespaces)
+        guard !wanted.isEmpty else { return [] }
+        return coworkers.filter { person in
+            !shownPersonIDs.contains(person.id) && person.id != Self.meID
+                && (person.name.localizedCaseInsensitiveContains(wanted) || (ownNames[person.id] ?? "").localizedCaseInsensitiveContains(wanted))
+        }
+    }
+
+    var onlineNow: [VerbaPerson] {
+        coworkers.filter { $0.id != Self.meID && $0.isActive }
+    }
+
+    func hasUnread(in section: VerbaSection) -> Bool {
+        let listed = Set(chats(in: section).map(\.id))
+        return chats.contains { chat in
+            (chat.unread > 0 || chat.hasMention) && (listed.contains(chat.id) || self.section(of: chat) == section)
+        }
+    }
+
     func categoryKey(of chat: VerbaChat) -> String? {
-        guard chat.kind != .alerts, chat.kind != .team else { return nil }
+        guard chat.kind != .alerts, chat.kind != .team, !chat.isNotes else { return nil }
         return chat.slackChannelID.map { "slack-\($0)" } ?? chat.ulid.map(VerbaRemote.starKey(ulid:))
     }
 
@@ -1741,6 +1784,9 @@ final class VerbaStore {
     func title(of chat: VerbaChat) -> String {
         if let personID = chat.directPersonID, let person = person(personID) {
             return person.name
+        }
+        if chat.isNotes {
+            return L10n.text("Personal notes")
         }
         if chat.kind == .slackDirect {
             return chat.otherPersonID.flatMap(person)?.name ?? shownNames(in: chat.title)

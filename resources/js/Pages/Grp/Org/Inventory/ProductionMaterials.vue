@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { ref } from "vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"

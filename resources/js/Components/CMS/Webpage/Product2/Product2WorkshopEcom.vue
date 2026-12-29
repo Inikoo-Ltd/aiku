@@ -45,7 +45,7 @@ import StockInfoPopover from "@/Components/Iris/Products/StockInfoPopover.vue"
 import { getStyles } from "@/Composables/styles"
 import { ulid } from "ulid"
 import ProfitCalculationList from "@/Components/Utils/Iris/ProfitCalculationList.vue"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 
 library.add(
     faCube,

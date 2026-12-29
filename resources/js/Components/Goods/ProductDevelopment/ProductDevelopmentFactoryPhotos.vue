@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TicketAttachmentPreview, { type TicketAttachment } from "@/Components/Tickets/TicketAttachmentPreview.vue"
@@ -50,12 +50,7 @@ function pick(angle: Angle, event: Event) {
         return
     }
     pendingAngle.value = angle
-    const menu = sourceMenu.value as (InstanceType<typeof Popover> & { visible?: boolean, alignOverlay?: () => void }) | null
-    const wasOpen = !!menu?.visible
-    menu?.show(event, event.currentTarget as HTMLElement)
-    if (wasOpen) {
-        nextTick(() => menu?.alignOverlay?.())
-    }
+    sourceMenu.value?.show(event, event.currentTarget)
 }
 
 /** The same full-screen preview as the Files tab, stepping through the angles that have a photo */

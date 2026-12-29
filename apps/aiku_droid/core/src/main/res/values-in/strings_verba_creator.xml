@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Pembuat</string>
+    <string name="verba_desk_created_by">Dibuat oleh %1$s</string>
+    <string name="verba_desk_photo_add">Tambah foto</string>
+    <string name="verba_desk_photo_change">Ganti foto</string>
+    <string name="verba_desk_photo_remove">Hapus foto</string>
+    <string name="verba_desk_photo_failed">Tidak dapat menyimpan foto. Coba JPG atau PNG di bawah 2 MB.</string>
+    <string name="verba_desk_members_invite">Anggota dapat mengundang orang</string>
+    <string name="verba_desk_members_invite_on">Siapa pun di dalamnya dapat mengundang orang dan membukanya.</string>
+    <string name="verba_desk_members_invite_off">Hanya Anda yang dapat mengundang orang dan membukanya.</string>
+    <string name="verba_desk_remove_from">Keluarkan %1$s dari V·Desk ini</string>
+    <string name="verba_desk_remove_question">Keluarkan %1$s?</string>
+    <string name="verba_desk_remove_note">Mereka tetap memiliki pesan sampai sekarang dan hanya bisa masuk lagi jika diundang kembali.</string>
+    <string name="verba_desk_remove">Keluarkan</string>
+    <string name="verba_desk_history">Riwayat</string>
+    <string name="verba_desk_history_open">Sekarang terbuka: siapa pun di aiku dapat menemukannya dan bergabung.</string>
+    <string name="verba_desk_history_private">Sekarang privat: hanya orang yang diundang yang dapat melihatnya.</string>
+    <string name="verba_desk_history_empty">Belum ada yang tercatat.</string>
+    <string name="verba_event_someone">Seseorang</string>
+    <string name="verba_event_created">%1$s membuat V·Desk ini</string>
+    <string name="verba_event_invited">%1$s mengundang %2$s</string>
+    <string name="verba_event_joined">%1$s bergabung</string>
+    <string name="verba_event_left">%1$s keluar</string>
+    <string name="verba_event_removed">%1$s mengeluarkan %2$s, yang sudah tidak bekerja di sini</string>
+    <string name="verba_event_kicked">%1$s mengeluarkan %2$s</string>
+    <string name="verba_event_opened">%1$s membuka V·Desk ini: siapa pun di aiku dapat bergabung</string>
+    <string name="verba_event_made_private">%1$s menjadikan V·Desk ini privat</string>
+    <string name="verba_event_members_invite">%1$s mengizinkan semua anggota mengundang orang</string>
+    <string name="verba_event_creator_invites">%1$s mengizinkan hanya pembuat yang mengundang orang</string>
+    <string name="verba_event_photo_changed">%1$s mengganti foto V·Desk ini</string>
+    <string name="verba_event_photo_removed">%1$s menghapus foto V·Desk ini</string>
+</resources>

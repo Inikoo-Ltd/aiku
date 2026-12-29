@@ -10,8 +10,11 @@ use Closure;
 use App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydratePortfolios;
 use App\Enums\Dropshipping\CustomerSalesChannelStateEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
+use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
+use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsTypeEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\CustomerSalesChannel;
+use App\Models\Dropshipping\PlatformPortfolioLogs;
 use App\Models\Dropshipping\Portfolio;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -29,6 +32,8 @@ trait WithStockUpdateFailures
 
     public const int SHORT_BAN_SECONDS = 10;
 
+    public const int LASTING_REFUSAL_HOURS = 12;
+
     private int $connectionsThatWorked = 0;
 
     /**
@@ -40,7 +45,9 @@ trait WithStockUpdateFailures
      * A push that failed is tried again a day later, or as soon as the stock changes. It never
      * waits when the push would lower what the listing advertises, or when nobody knows what the
      * listing advertises and we would send nothing: leaving that for a day is how a passing fault
-     * turns into an oversold order.
+     * turns into an oversold order. That exception ends once the listing has been refused for
+     * LASTING_REFUSAL_HOURS, because what it advertises only changes on a push that succeeds: a
+     * listing that is always refused would otherwise be sent in every sweep for ever.
      */
     protected function isWaitingAfterFailedPush(Portfolio $portfolio, ?Product $product, Closure $quantityToSend): bool
     {
@@ -61,7 +68,23 @@ trait WithStockUpdateFailures
 
         $quantity = (int) $quantityToSend();
 
-        return $portfolio->last_stock_value === null ? $quantity > 0 : $quantity >= (int) $portfolio->last_stock_value;
+        $wouldLowerTheListing = $portfolio->last_stock_value === null ? $quantity <= 0 : $quantity < (int) $portfolio->last_stock_value;
+
+        return !$wouldLowerTheListing || $this->isRefusedForLong($portfolio);
+    }
+
+    /**
+     * Refused for LASTING_REFUSAL_HOURS or more between two failed pushes, with no success since the
+     * first. The stock logs are kept for two days, enough to still hold the previous daily try.
+     */
+    private function isRefusedForLong(Portfolio $portfolio): bool
+    {
+        return PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)
+            ->where('type', PlatformPortfolioLogsTypeEnum::UPDATE_STOCK)
+            ->where('status', PlatformPortfolioLogsStatusEnum::FAIL)
+            ->where('created_at', '<=', $portfolio->stock_last_fail_updated_at->copy()->subHours(self::LASTING_REFUSAL_HOURS))
+            ->when($portfolio->stock_last_updated_at, fn ($query, $lastSuccessAt) => $query->where('created_at', '>', $lastSuccessAt))
+            ->exists();
     }
 
     protected function markListingGone(Portfolio $portfolio, string $reason, bool $existsInPlatform = false): void

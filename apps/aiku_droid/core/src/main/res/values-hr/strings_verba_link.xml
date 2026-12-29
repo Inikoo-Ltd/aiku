@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Poveznica</string>
+    <string name="verba_link_title">Dodaj poveznicu</string>
+    <string name="verba_link_text">Tekst za prikaz</string>
+    <string name="verba_link_address">Web-adresa</string>
+    <string name="verba_link_invalid">Unesite web-adresu, na primjer https://www.example.com</string>
+    <string name="verba_link_add">Dodaj poveznicu</string>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Perustaja</string>
+    <string name="verba_desk_created_by">Tekijä: %1$s</string>
+    <string name="verba_desk_photo_add">Lisää kuva</string>
+    <string name="verba_desk_photo_change">Vaihda kuva</string>
+    <string name="verba_desk_photo_remove">Poista kuva</string>
+    <string name="verba_desk_photo_failed">Kuvaa ei voitu tallentaa. Kokeile alle 2 MB:n JPG- tai PNG-tiedostoa.</string>
+    <string name="verba_desk_members_invite">Jäsenet voivat kutsua ihmisiä</string>
+    <string name="verba_desk_members_invite_on">Kuka tahansa siihen kuuluva voi kutsua ihmisiä ja avata sen.</string>
+    <string name="verba_desk_members_invite_off">Vain sinä kutsut ihmisiä ja avaat sen.</string>
+    <string name="verba_desk_remove_from">Poista %1$s tästä V·Deskistä</string>
+    <string name="verba_desk_remove_question">Poistetaanko %1$s?</string>
+    <string name="verba_desk_remove_note">Hän säilyttää tähänastiset viestit ja pääsee takaisin vain, jos hänet kutsutaan uudelleen.</string>
+    <string name="verba_desk_remove">Poista</string>
+    <string name="verba_desk_history">Historia</string>
+    <string name="verba_desk_history_open">Nyt avoin: kuka tahansa Aikussa voi löytää sen ja liittyä.</string>
+    <string name="verba_desk_history_private">Nyt yksityinen: vain kutsutut näkevät sen.</string>
+    <string name="verba_desk_history_empty">Vielä ei ole kirjattu mitään.</string>
+    <string name="verba_event_someone">Joku</string>
+    <string name="verba_event_created">%1$s loi tämän V·Deskin</string>
+    <string name="verba_event_invited">%1$s kutsui käyttäjän %2$s</string>
+    <string name="verba_event_joined">%1$s liittyi</string>
+    <string name="verba_event_left">%1$s poistui</string>
+    <string name="verba_event_removed">%1$s poisti käyttäjän %2$s, joka ei enää työskentele täällä</string>
+    <string name="verba_event_kicked">%1$s poisti käyttäjän %2$s</string>
+    <string name="verba_event_opened">%1$s teki tästä V·Deskistä avoimen: kuka tahansa aikussa voi liittyä</string>
+    <string name="verba_event_made_private">%1$s teki tästä V·Deskistä yksityisen</string>
+    <string name="verba_event_members_invite">%1$s antoi kaikkien jäsenten kutsua ihmisiä</string>
+    <string name="verba_event_creator_invites">%1$s salli kutsumisen vain luojalle</string>
+    <string name="verba_event_photo_changed">%1$s vaihtoi tämän V·Deskin kuvan</string>
+    <string name="verba_event_photo_removed">%1$s poisti tämän V·Deskin kuvan</string>
+</resources>

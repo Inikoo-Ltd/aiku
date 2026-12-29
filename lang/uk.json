@@ -39862,5 +39862,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Ваш магазин зберігає власну кількість для цього товару, бо керування запасами для нього вимкнено. Увімкніть керування запасами для товару у WooCommerce, і наступна синхронізація встановить його залишок.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Цей товар лежить у кошику вашого магазину. Відновіть його там або зіставте цю позицію з іншим товаром вашого магазину.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay не приймає кількість 0 для цього оголошення. Зазвичай це означає, що товар зараз не має запасу для продажу.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Товари, які вже є у вашому магазині Shopify: :count. Завантаження не створює їх знову, зіставте їх, щоб пов'язати."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Товари, які вже є у вашому магазині Shopify: :count. Завантаження не створює їх знову, зіставте їх, щоб пов'язати.",
+    ":value visits a month": ":value візитів на місяць",
+    ":value AI searches a month": ":value ШІ-запитів на місяць",
+    ":value answers": ":value відповідей"
 }

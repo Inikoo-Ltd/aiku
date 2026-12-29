@@ -43,6 +43,7 @@ struct StaffRootView<Main: View>: View {
                 AuthFlowView(offersSharedSignIn: offersSharedSignIn)
             }
         }
+        .startupSplash(destination: startupDestination)
         .environment(\.locale, languages.locale)
         .preferredColorScheme(theme.mode.colorScheme)
         .onChange(of: colorScheme, initial: true) { _, scheme in
@@ -94,6 +95,20 @@ struct StaffRootView<Main: View>: View {
                 await sendPendingLanguage()
             }
         }
+    }
+
+    private var startupDestination: StartupDestination {
+        let userID = authStore.userID.flatMap { $0 > 0 ? $0 : nil }
+        var isUpdateRequired = false
+        if case .required = appVersions.update {
+            isUpdateRequired = true
+        }
+        return StartupDestination.resolve(
+            isUpdateRequired: isUpdateRequired,
+            isSignedIn: authStore.isSignedIn,
+            isWaitingForProfile: userID == nil && authStore.isRefreshingProfile,
+            warehouseGate: nil
+        )
     }
 
     private func sendPendingLanguage() async {

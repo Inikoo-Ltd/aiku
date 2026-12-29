@@ -39467,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "이 상품은 재고 관리가 꺼져 있어 스토어가 자체 수량을 유지합니다. WooCommerce에서 상품의 재고 관리를 켜면 다음 동기화 때 재고가 설정됩니다.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "이 상품은 스토어의 휴지통에 있습니다. 휴지통에서 복원하거나 이 항목을 스토어의 다른 상품과 연결하세요.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay는 이 리스팅에 수량 0을 허용하지 않습니다. 보통 이 상품에 현재 판매할 재고가 없다는 뜻입니다.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Shopify 스토어에 이미 있는 상품: :count. 업로드해도 다시 생성되지 않으니, 매칭하여 연결하세요."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Shopify 스토어에 이미 있는 상품: :count. 업로드해도 다시 생성되지 않으니, 매칭하여 연결하세요.",
+    ":value visits a month": "월 방문 :value회",
+    ":value AI searches a month": "월 AI 검색 :value회",
+    ":value answers": "답변 :value개"
 }

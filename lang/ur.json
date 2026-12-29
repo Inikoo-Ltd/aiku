@@ -2731,7 +2731,7 @@
     ":products products · :cartons cartons": "پروڈکٹس: :products · کارٹنز: :cartons",
     ":units already ordered": "پہلے سے آرڈر شدہ: :units",
     "A compliance document expires soon, has expired or was sent back to you": "ایک کمپلائنس دستاویز کی میعاد جلد ختم ہو رہی ہے، ختم ہو چکی ہے یا آپ کو واپس بھیجی گئی ہے",
-    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "AW Group کے خریداری افسران \"مٹیریل پلاننگ\" کالم میں جواب دیتے ہیں۔ خریدنے کا وعدہ صرف پرچیز آرڈر ہے۔",
+    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "AW Group کے خریداری افسران \"مٹیریل کی منصوبہ بندی\" کالم میں جواب دیتے ہیں۔ خریدنے کا وعدہ صرف پرچیز آرڈر ہے۔",
     "Busiest month": "مصروف ترین مہینہ",
     "Buyer: :feedback": "خریداری افسر: :feedback",
     "Calculated :date.": "حساب کی تاریخ: :date۔",
@@ -39467,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "آپ کا اسٹور اس پروڈکٹ کے لیے اپنی ہی مقدار رکھتا ہے، کیونکہ اس کا اسٹاک مینجمنٹ بند ہے۔ WooCommerce میں پروڈکٹ کا اسٹاک مینجمنٹ آن کریں، اگلی ہم آہنگی اس کا اسٹاک سیٹ کر دے گی۔",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "یہ پروڈکٹ آپ کے اسٹور کے ٹریش میں ہے۔ اسے وہاں سے بحال کریں، یا اس آئٹم کو اپنے اسٹور کے کسی اور پروڈکٹ سے ملائیں۔",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay اس لسٹنگ کے لیے 0 مقدار قبول نہیں کرتا۔ عام طور پر اس کا مطلب ہے کہ پروڈکٹ کا ابھی فروخت کے لیے کوئی اسٹاک نہیں ہے۔",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "آپ کے Shopify اسٹور میں پہلے سے موجود مصنوعات: :count۔ اپ لوڈ کرنے سے یہ دوبارہ نہیں بنتیں، انہیں لنک کرنے کے لیے ملا لیں۔"
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "آپ کے Shopify اسٹور میں پہلے سے موجود مصنوعات: :count۔ اپ لوڈ کرنے سے یہ دوبارہ نہیں بنتیں، انہیں لنک کرنے کے لیے ملا لیں۔",
+    ":value visits a month": "ماہانہ :value وزٹس",
+    ":value AI searches a month": "ماہانہ :value AI تلاشیں",
+    ":value answers": ":value جوابات"
 }
