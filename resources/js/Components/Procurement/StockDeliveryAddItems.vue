@@ -61,8 +61,8 @@ const isSubmitting = ref(false)
 const isListingRulesOpen = ref(false)
 
 const modeOptions = computed(() => [
-	{ label: ctrans("SKO"), value: "sko" as QuantityMode, icon: faBox },
 	{ label: ctrans("Units"), value: "units" as QuantityMode, icon: faCube },
+	{ label: ctrans("SKO"), value: "sko" as QuantityMode, icon: faBox },
 ])
 
 watch(visible, (isVisible) => {

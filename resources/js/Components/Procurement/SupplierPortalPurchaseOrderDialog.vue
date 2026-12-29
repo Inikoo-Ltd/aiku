@@ -948,7 +948,7 @@ const stateClass = (order: PurchaseOrderDetail["order"]) => (order.open ? "text-
 
 			<section v-if="detail.order.labels" class="flex flex-wrap items-center gap-2">
 				<span class="text-xs font-semibold uppercase tracking-wide text-gray-400">{{ ctrans("Labels") }}</span>
-				<a v-for="(label, level) in { carton: ctrans('Cartons'), sko: ctrans('SKOs'), unit: ctrans('Units') }" :key="level" :href="detail.order.labels[level]" target="_blank">
+				<a v-for="(label, level) in { unit: ctrans('Units'), sko: ctrans('SKOs'), carton: ctrans('Cartons') }" :key="level" :href="detail.order.labels[level]" target="_blank">
 					<Button type="tertiary" size="xs" :label="label">
 						<template #icon><FontAwesomeIcon icon="fal fa-tag" fixed-width aria-hidden="true" /></template>
 					</Button>
