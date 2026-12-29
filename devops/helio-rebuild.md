@@ -89,3 +89,24 @@ the Cloudflare DNS records of the sites above at the new IP.
 8. **The rest:** `etc/cron.d/` (disk-alert, actions-runner-watchdog,
    nightowl-recycle-connections), `devops/systemd/aiku-server-metrics.service`, typesense,
    varnish, haproxy. NightOwl starts with an empty database.
+
+## Reconnect Remote Control from a phone
+
+helio is up but no longer listed in the Claude app: it rebooted (tmux does not survive one), or
+Remote Control lost the network for about 10 minutes. From any SSH app, as a login with sudo, one
+line at a time:
+
+    sudo nft list table inet claude_fence     # an error means no fence: stop, start no session
+    sudo su - claude-dev                      # one user per claude.ai account
+    tmux attach -t claude || tmux new -s claude
+    cd ~/aiku                                 # this and the next only if Remote Control is not running
+    claude remote-control
+
+It is back when the screen says `Connected`; helio is then an environment in the Code section of
+the app, on the claude.ai account of that Linux user. Leave with Ctrl+B, then D: Ctrl+C stops
+Remote Control. If it asks for a login, run `claude auth login` as the same user.
+
+In `same-dir` mode every session shares one checkout; `w` on that screen changes the mode.
+
+The address, the login name and a copy of the SSH key belong in a password manager that opens on
+the phone, so that a broken computer does not lock you out.
