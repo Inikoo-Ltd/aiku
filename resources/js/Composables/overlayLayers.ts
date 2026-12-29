@@ -16,8 +16,6 @@ const FLOATING_LAYERS = [
     "[data-overlay='menu']",
     "[data-overlay='list']",
     ".p-dialog-mask",
-    ".p-drawer-mask",
-    ".p-drawer",
     ".p-popover",
     ".p-confirmpopup",
     ".p-menu-overlay",
