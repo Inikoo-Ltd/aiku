@@ -78,6 +78,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Http\RedirectResponse;
 use App\Helpers\PlatformResponseFormatter;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -1339,6 +1340,47 @@ test('picking a shop tiktok holds no warehouse for keeps the channel incomplete 
         ->and($tiktokUser->customerSalesChannel->refresh()->platform_status)->toBeFalse()
         ->and($channelResource()['tiktok_shop_has_no_warehouse'])->toBeTrue()
         ->and($channelResource()['platform_completion'])->toBeFalsy();
+});
+
+test('tiktok answer to the warehouse list is kept and logged when it gives no default, and a refusal never wipes the listed warehouses, PRE-235', function () {
+    $tiktokUser = tiktokChannel($this->customer, ['tiktok_warehouse_id' => null]);
+    Log::spy();
+
+    $emptyAnswer = tiktokOk([]);
+    fakeTiktok(array_merge(tiktokShopFixtures($tiktokUser), ['/logistics/' => $emptyAnswer]));
+    CheckTiktokChannel::run($tiktokUser);
+
+    expect($tiktokUser->refresh()->tiktok_warehouse_id)->toBeNull()
+        ->and(Arr::get($tiktokUser->data, 'warehouses_answer'))->toMatchArray([
+            'code'       => 0,
+            'message'    => 'Success',
+            'request_id' => $emptyAnswer['request_id'],
+            'warehouses' => 0,
+        ]);
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $message === 'TikTok listed no default warehouse for the shop'
+        && $context['tiktok_user_id'] === $tiktokUser->id
+        && $context['answer']['request_id'] === $emptyAnswer['request_id'])->once();
+
+    fakeTiktok(tiktokShopFixtures($tiktokUser));
+    CheckTiktokChannel::run($tiktokUser->refresh());
+    $listedWarehouses = Arr::get($tiktokUser->refresh()->data, 'warehouse');
+
+    expect($tiktokUser->tiktok_warehouse_id)->toBe('WH-DEFAULT')
+        ->and($listedWarehouses)->toHaveCount(2)
+        ->and(Arr::get($tiktokUser->data, 'warehouses_answer.warehouses'))->toBe(2);
+
+    $refusal = tiktokError(36009004, 'The shop is not authorised for this API');
+    fakeTiktok(array_merge(tiktokShopFixtures($tiktokUser), ['/logistics/' => $refusal]));
+    CheckTiktokChannel::run($tiktokUser);
+
+    expect($tiktokUser->refresh()->tiktok_warehouse_id)->toBe('WH-DEFAULT')
+        ->and(Arr::get($tiktokUser->data, 'warehouse'))->toBe($listedWarehouses)
+        ->and(Arr::get($tiktokUser->data, 'warehouses_answer'))->toMatchArray([
+            'code'       => 36009004,
+            'message'    => 'The shop is not authorised for this API',
+            'request_id' => $refusal['request_id'],
+            'warehouses' => null,
+        ]);
 });
 
 test('an expired access token is refreshed before the call and a failed refresh keeps the current tokens', function () {
