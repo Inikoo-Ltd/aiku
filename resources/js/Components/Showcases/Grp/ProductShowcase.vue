@@ -4,10 +4,12 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@common/Components/Image.vue"
 import ImagePrime from "primevue/image"
+import { Message } from "primevue"
 import ProductCategoryCard from "@/Components/ProductCategoryCard.vue"
 import { ref, computed, inject } from "vue"
 import { faTrash as falTrash, faEdit, faExternalLink, faPuzzlePiece, faShieldAlt, faInfoCircle, faChevronDown, faChevronUp, faBox, faVideo} from "@fal"
 import { faCircle, faPlay, faTrash, faPlus, faBarcode, faCheckCircle, faTimesCircle } from "@fas"
+import { faExternalLink as farExternalLink } from "@far"
 import { ctrans } from "@/Composables/useTrans"
 import { useProductAvailabilityLive } from "@/Composables/useProductAvailabilityLive"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -155,6 +157,15 @@ const props = defineProps<{
 
 
 
+const missingDescriptions = computed(() => {
+	const product = props.data.product?.data
+
+	return [
+		!product?.description && ctrans("Description is missing"),
+		!product?.description_extra && ctrans("Extra description is missing"),
+	].filter((text): text is string => !!text)
+})
+
 const showLocations = ref(false)
 
 const partsOutOfStock = computed(() =>
@@ -236,6 +247,34 @@ const getTooltips = () => {
 </script>
 
 <template>
+	<div v-if="data.completeness && data.webpage_url" class="w-full border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-4 py-3 shadow-sm">
+		<div class="flex items-center gap-2 text-sm text-[var(--app-accent-strong)]">
+			<FontAwesomeIcon :icon="farExternalLink" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+			<a :href="data.webpage_url" target="_blank" rel="noopener noreferrer" class="break-all font-medium transition-colors duration-200 hover:text-[var(--app-accent-deep)] hover:underline">
+				{{ data.webpage_url }}
+			</a>
+		</div>
+	</div>
+
+	<div v-if="data.completeness" class="mx-3 mt-4 space-y-4 lg:ml-5">
+		<Message v-if="missingDescriptions.length" severity="error" closable>
+			<template #icon>
+				<FontAwesomeIcon :icon="faInfoCircle" fixed-width aria-hidden="true" />
+			</template>
+			<div class="ml-2">
+				<div class="flex flex-wrap gap-2">
+					<span v-for="missingDescription in missingDescriptions" :key="missingDescription">{{ missingDescription }}.</span>
+				</div>
+				{{ ctrans("Please") }}
+				<Link :href="route(data.completeness.setting_route.name, data.completeness.setting_route.parameters)" class="font-bold underline">
+					{{ ctrans("add missing description fields") }}
+				</Link>.
+			</div>
+		</Message>
+
+		<ProductCompleteness :completeness="data.completeness" />
+	</div>
+
 	<div class="w-full px-4 py-3 mb-3 shadow-sm grid grid-cols-2">
 		<div class="text-xl font-semibold text-gray-800 whitespace-pre-wrap justify-self-start">
 			<!-- Units box -->
@@ -469,8 +508,6 @@ const getTooltips = () => {
 		</div>
 
 	</div>
-
-	<ProductCompleteness v-if="data.completeness" :completeness="data.completeness" class="mx-3 mt-6 lg:ml-5" />
 </template>
 
 <style scoped>
