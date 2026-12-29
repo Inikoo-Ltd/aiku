@@ -682,3 +682,32 @@ function submittedPartnerShoppingListItem(\App\Models\Procurement\OrgPartner $or
     return \App\Models\Procurement\PartnerShoppingListItem::find($draft->id)
         ?? \App\Models\Procurement\PartnerShoppingListItem::openPartnerLineFor($orgPartner->id, $draft->org_stock_id)->firstOrFail();
 }
+
+/**
+ * How often four days of stock sweeps send a listing the platform always refuses, with the stock
+ * logs deleted as the schedule deletes them.
+ *
+ * @param Closure(\App\Models\Dropshipping\Portfolio): bool $isDue
+ * @param Closure(\App\Models\Dropshipping\Portfolio): mixed $push
+ *
+ * @return array{0: int, 1: int, 2: int, 3: int} pushes in each day
+ */
+function pushesPerDayOfRefusedListing(\App\Models\Dropshipping\Portfolio $portfolio, int $hoursBetweenSweeps, Closure $isDue, Closure $push): array
+{
+    $start  = now();
+    $pushes = [0, 0, 0, 0];
+
+    for ($hour = 0; $hour < 96; $hour += $hoursBetweenSweeps) {
+        \Illuminate\Support\Carbon::setTestNow($start->copy()->addHours($hour));
+        \App\Actions\Maintenance\Dropshipping\DeleteUnusedPortfolioLogs::make()->asCommand();
+
+        if ($isDue($portfolio->fresh())) {
+            $push($portfolio->fresh());
+            $pushes[intdiv($hour, 24)]++;
+        }
+    }
+
+    \Illuminate\Support\Carbon::setTestNow();
+
+    return $pushes;
+}

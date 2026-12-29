@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Zakladateľ</string>
+    <string name="verba_desk_created_by">Vytvoril(a) %1$s</string>
+    <string name="verba_desk_photo_add">Pridať fotografiu</string>
+    <string name="verba_desk_photo_change">Zmeniť fotografiu</string>
+    <string name="verba_desk_photo_remove">Odstrániť fotografiu</string>
+    <string name="verba_desk_photo_failed">Fotografiu sa nepodarilo uložiť. Skúste JPG alebo PNG do 2 MB.</string>
+    <string name="verba_desk_members_invite">Členovia môžu pozývať ľudí</string>
+    <string name="verba_desk_members_invite_on">Ktokoľvek v ňom môže pozývať ľudí a otvoriť ho.</string>
+    <string name="verba_desk_members_invite_off">Ľudí môžete pozývať a otvoriť ho iba vy.</string>
+    <string name="verba_desk_remove_from">Odstrániť %1$s z tohto V·Desku</string>
+    <string name="verba_desk_remove_question">Odstrániť %1$s?</string>
+    <string name="verba_desk_remove_note">Správy doteraz si ponechajú a späť sa dostanú, iba ak ich znova pozvú.</string>
+    <string name="verba_desk_remove">Odstrániť</string>
+    <string name="verba_desk_history">História</string>
+    <string name="verba_desk_history_open">Teraz otvorený: ktokoľvek v aiku ho môže nájsť a pripojiť sa.</string>
+    <string name="verba_desk_history_private">Teraz súkromný: vidia ho len pozvaní ľudia.</string>
+    <string name="verba_desk_history_empty">Zatiaľ nič nezaznamenané.</string>
+    <string name="verba_event_someone">Niekto</string>
+    <string name="verba_event_created">%1$s vytvoril(a) tento V·Desk</string>
+    <string name="verba_event_invited">%1$s pozval(a) %2$s</string>
+    <string name="verba_event_joined">%1$s sa pripojil(a)</string>
+    <string name="verba_event_left">%1$s odišiel/odišla</string>
+    <string name="verba_event_removed">%1$s odobral(a) %2$s, ktorý(á) tu už nepracuje</string>
+    <string name="verba_event_kicked">%1$s odobral(a) %2$s</string>
+    <string name="verba_event_opened">%1$s otvoril(a) tento V·Desk: pripojiť sa môže ktokoľvek v aiku</string>
+    <string name="verba_event_made_private">%1$s nastavil(a) tento V·Desk ako súkromný</string>
+    <string name="verba_event_members_invite">%1$s povolil(a) všetkým členom pozývať ľudí</string>
+    <string name="verba_event_creator_invites">%1$s povolil(a) pozývať ľudí iba tvorcovi</string>
+    <string name="verba_event_photo_changed">%1$s zmenil(a) fotografiu tohto V·Desku</string>
+    <string name="verba_event_photo_removed">%1$s odstránil(a) fotografiu tohto V·Desku</string>
+</resources>

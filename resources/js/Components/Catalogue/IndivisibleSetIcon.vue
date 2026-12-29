@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Link } from "@inertiajs/vue3"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { FontAwesomeIcon, FontAwesomeLayers } from "@fortawesome/vue-fontawesome"
 import { faCubes } from "@fal"
 import { faLink, faCircle } from "@fas"

@@ -30,6 +30,7 @@ final class OfflineWork {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var backgroundRun: Task<SyncRunOutcome, Never>?
     @ObservationIgnored private var retryTask: Task<Void, Never>?
+    @ObservationIgnored private var retryAttempts = 0
     @ObservationIgnored private var periodicTask: Task<Void, Never>?
     @ObservationIgnored private var prefetchTask: Task<Void, Never>?
     @ObservationIgnored private var noticesTask: Task<Void, Never>?
@@ -196,12 +197,24 @@ final class OfflineWork {
     func syncNow(_ reason: SyncReason) {
         switch reason {
         case .manual, .queued, .clockOut:
+            resetRetries()
             run(maxBatches: Self.foregroundBatches)
-        case .foreground, .reconnected, .periodic:
+        case .foreground, .reconnected:
+            resetRetries()
+            if hasWorkToSettle {
+                run(maxBatches: Self.foregroundBatches)
+            }
+        case .periodic:
             if hasWorkToSettle {
                 run(maxBatches: Self.foregroundBatches)
             }
         }
+    }
+
+    private func resetRetries() {
+        retryAttempts = 0
+        retryTask?.cancel()
+        retryTask = nil
     }
 
     func flush(_ record: OfflineRecordKey) async -> Bool {
@@ -298,13 +311,22 @@ final class OfflineWork {
         }
         if outcome.status == .retry {
             scheduleRetry()
+        } else {
+            retryAttempts = 0
         }
+    }
+
+    static func retryDelay(afterAttempts attempts: Int) -> Duration? {
+        guard attempts < maxRetryAttempts else { return nil }
+        return .seconds(firstRetrySeconds << attempts)
     }
 
     private func scheduleRetry() {
         retryTask?.cancel()
+        guard let delay = Self.retryDelay(afterAttempts: retryAttempts) else { return }
+        retryAttempts += 1
         retryTask = Task {
-            try? await Task.sleep(for: Self.retryDelay)
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             OfflineWork.shared.syncNow(.periodic)
         }
@@ -385,7 +407,8 @@ final class OfflineWork {
     private static let foregroundBatches = 20
     private static let backgroundBatches = 4
     private static let flushBatches = 20
-    private static let retryDelay: Duration = .seconds(30)
+    static let firstRetrySeconds = 60
+    static let maxRetryAttempts = 5
     private static let periodicInterval: Duration = .seconds(120)
     private static let freshFor: TimeInterval = 60
 }

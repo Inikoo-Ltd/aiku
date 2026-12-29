@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_saved_offline">Võrguühendus puudub. Näidatakse salvestatud sõnumeid; uued ilmuvad, kui Verba uuesti ühendub.</string>
+</resources>

@@ -38,7 +38,7 @@ import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceSca
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { faExclamationCircle, faSpinner, faMinusCircle } from '@fas'
 import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
-import Popover from 'primevue/popover'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Checkbox from 'primevue/checkbox'
 import Textarea from 'primevue/textarea'
 import { useConfirm } from "@/Composables/useConfirm"

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Oppretter</string>
+    <string name="verba_desk_created_by">Opprettet av %1$s</string>
+    <string name="verba_desk_photo_add">Legg til et bilde</string>
+    <string name="verba_desk_photo_change">Bytt bildet</string>
+    <string name="verba_desk_photo_remove">Fjern bildet</string>
+    <string name="verba_desk_photo_failed">Kunne ikke lagre bildet. Prøv en JPG eller PNG under 2 MB.</string>
+    <string name="verba_desk_members_invite">Medlemmer kan invitere folk</string>
+    <string name="verba_desk_members_invite_on">Alle i den kan invitere folk og åpne den.</string>
+    <string name="verba_desk_members_invite_off">Bare du inviterer folk og åpner den.</string>
+    <string name="verba_desk_remove_from">Fjern %1$s fra denne V·Desk-en</string>
+    <string name="verba_desk_remove_question">Fjerne %1$s?</string>
+    <string name="verba_desk_remove_note">De beholder meldingene frem til nå og kommer bare inn igjen hvis de inviteres på nytt.</string>
+    <string name="verba_desk_remove">Fjern</string>
+    <string name="verba_desk_history">Historikk</string>
+    <string name="verba_desk_history_open">Åpen nå: alle i aiku kan finne den og bli med.</string>
+    <string name="verba_desk_history_private">Privat nå: bare inviterte kan se den.</string>
+    <string name="verba_desk_history_empty">Ingenting registrert ennå.</string>
+    <string name="verba_event_someone">Noen</string>
+    <string name="verba_event_created">%1$s opprettet denne V·Desk-en</string>
+    <string name="verba_event_invited">%1$s inviterte %2$s</string>
+    <string name="verba_event_joined">%1$s ble med</string>
+    <string name="verba_event_left">%1$s forlot V·Desk-en</string>
+    <string name="verba_event_removed">%1$s fjernet %2$s, som ikke lenger jobber her</string>
+    <string name="verba_event_kicked">%1$s fjernet %2$s</string>
+    <string name="verba_event_opened">%1$s gjorde denne V·Desk-en åpen: alle i aiku kan bli med</string>
+    <string name="verba_event_made_private">%1$s gjorde denne V·Desk-en privat</string>
+    <string name="verba_event_members_invite">%1$s lot alle medlemmer invitere andre</string>
+    <string name="verba_event_creator_invites">%1$s lot bare oppretteren invitere andre</string>
+    <string name="verba_event_photo_changed">%1$s endret bildet til denne V·Desk-en</string>
+    <string name="verba_event_photo_removed">%1$s fjernet bildet til denne V·Desk-en</string>
+</resources>

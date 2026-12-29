@@ -44,7 +44,8 @@ import { useStaffTaskMembers } from "@/Composables/useStaffTaskMembers"
 import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
-import { Drawer, Popover } from "primevue"
+import { Drawer } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import StaffTaskSubtaskProgress from "@/Components/Tasks/StaffTaskSubtaskProgress.vue"
 import StaffTaskChatMembers from "@/Components/Tasks/StaffTaskChatMembers.vue"
@@ -91,7 +92,6 @@ import { loadDraft, saveDraft, loadChatDraft, saveChatDraft, unsentChatVoices, w
 import { quickReplyKind, textOfSlackNodes } from "@/Components/Messaging/quickReplySuggestions"
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from "@/Composables/useDirectSlackMessages"
-import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
 import { useStickToBottom } from "@/Composables/useStickToBottom"
 import { useStaffHandles } from "@/Composables/useStaffHandles"
 
@@ -2054,7 +2054,7 @@ const onReactionPick = (emoji: string) => {
             <SlackThreadPanel :key="openSlackThreadTs" :channel-id="slack.channel.value.id" :channel="slack.channel.value" :ts="openSlackThreadTs" :channel-links="{}" :write="slack.channel.value.write" @close="openSlackThreadTs = null" @sent="slack.load()" />
         </div>
 
-        <Popover v-if="isDesk" ref="reactionPicker" @show="keepPopoverInPanel(reactionPicker)" @hide="reactionPickerFor = null">
+        <Popover v-if="isDesk" ref="reactionPicker" boundary="[data-chat-drop]" @hide="reactionPickerFor = null">
             <EmojiPicker with-custom @pick="onReactionPick" />
         </Popover>
 

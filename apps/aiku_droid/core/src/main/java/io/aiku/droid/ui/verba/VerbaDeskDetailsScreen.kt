@@ -37,6 +37,7 @@ import io.aiku.droid.data.api.VerbaSlackChannelHeader
 import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.VerbaSlackBookmark
 import io.aiku.droid.data.api.VerbaSlackMember
+import io.aiku.droid.data.api.deskCreatorId
 import io.aiku.droid.data.api.slackMembers
 import io.aiku.droid.data.api.slackMessages
 import io.aiku.droid.ui.components.ButtonLook
@@ -86,7 +87,10 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
     var isLeaving by remember { mutableStateOf(false) }
     var isPinnedOpen by remember { mutableStateOf(false) }
     var isConnectingSlack by remember { mutableStateOf(false) }
+    var fetchedCreatorId by remember { mutableStateOf<Long?>(null) }
+    var removing by remember { mutableStateOf<VerbaParticipant?>(null) }
     val controls = rememberConversationControls()
+    val deskManager = rememberDeskManager(controls)
     val openLink = rememberWebOpener()
     val conversation = conversationUlid?.let { ulid -> hub.conversations.firstOrNull { it.ulid == ulid } }
     val starKey = conversation?.starKey ?: slackChannelId?.let { "slack-$it" }
@@ -111,6 +115,14 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
         (client.sharedInChat(conversationUlid, slackChannelId) as? GoodsOutResult.Loaded)?.let { shared = it.value }
         isLoading = false
     }
+
+    val asksForCreator = conversation?.isNamedDesk == true && conversation.creatorId == null
+    LaunchedEffect(conversationUlid, asksForCreator, attempt) {
+        if (asksForCreator && conversationUlid != null) {
+            (client.deskCreatorId(conversationUlid) as? GoodsOutResult.Loaded)?.let { fetchedCreatorId = it.value }
+        }
+    }
+    val creatorId = conversation?.creatorId ?: fetchedCreatorId
 
     val name = header?.name ?: conversation?.name ?: title.removePrefix("#")
     val isPrivate = header?.isPrivate ?: (conversation?.isOpen == false)
@@ -154,13 +166,21 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
             isFromSlack && header == null -> SkeletonListCard()
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    VerbaChannelBadge(isPrivate = isPrivate, size = 64.dp)
+                    VerbaDeskDetailsPhoto(
+                        conversation = conversation,
+                        isPrivate = isPrivate,
+                        isBusy = deskManager.isBusy,
+                        onPick = { uri -> conversation?.let { deskManager.setPhoto(it, uri) } },
+                    )
                     Text(text = if (isPrivate) name else "#$name", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.text)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         VerbaTag(text = stringResource(if (isPrivate) R.string.verba_desks_private_tag else R.string.verba_desk_public))
                         if (isFromSlack) {
                             VerbaTag(text = stringResource(R.string.verba_desks_slack_tag))
                         }
+                    }
+                    if (conversation != null) {
+                        VerbaDeskCreatorLine(conversation = conversation, creatorId = creatorId, hub = hub, isBusy = deskManager.isBusy, onRemovePhoto = { deskManager.removePhoto(conversation) })
                     }
                 }
                 val topic = header?.topic
@@ -188,6 +208,14 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                         title = stringResource(R.string.verba_team_votes_title),
                         summary = null,
                         onClick = { navigator.open(VerbaTeamVotesRoute(conversationUlid = conversation.ulid, title = title)) },
+                    )
+                }
+                if (conversation?.isNamedDesk == true) {
+                    VerbaDetailsEntry(
+                        icon = R.drawable.ic_fa_history,
+                        title = stringResource(R.string.verba_desk_history),
+                        summary = null,
+                        onClick = { navigator.open(VerbaDeskHistoryRoute(conversationUlid = conversation.ulid, title = title)) },
                     )
                 }
                 val shownHeader = header
@@ -241,6 +269,8 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                         onAddPeople = { isAddingPeople = true },
                         onOpenChange = { isOpen -> controls.setOpen(conversation, isOpen) },
                         onLeave = { isLeaving = true },
+                        isBusy = deskManager.isBusy,
+                        onMembersInviteChange = { isAllowed -> deskManager.setMembersCanInvite(conversation, isAllowed) },
                     )
                 }
                 GroupLabel(text = stringResource(R.string.verba_desk_members, slackMembers?.size ?: memberCount))
@@ -276,7 +306,15 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                     val shown = members
                         .filter { hub.isCalled(it.id, it.name, memberQuery) }
                         .let { if (showAllMembers) it else it.take(MEMBERS_SHOWN) }
-                    MemberList(members = shown, hub = hub, onOpen = { navigator.open(VerbaProfileRoute(userId = it.id, conversationUlid = null)) })
+                    MemberList(
+                        members = shown,
+                        hub = hub,
+                        creatorId = creatorId,
+                        canRemove = { member -> conversation != null && VerbaDeskCreatorRules.canRemove(conversation, member.id, hub.myId) },
+                        isBusy = deskManager.isBusy,
+                        onRemove = { removing = it },
+                        onOpen = { navigator.open(VerbaProfileRoute(userId = it.id, conversationUlid = null)) },
+                    )
                     if (!showAllMembers && members.size > MEMBERS_SHOWN) {
                         Text(
                             text = stringResource(R.string.verba_desk_see_all, members.size),
@@ -305,6 +343,17 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                 controls.leave(conversation) { navigator.switchSection(VerbaRoute(VerbaGroupRules.sectionOf(conversation))) }
             },
             onDismiss = { isLeaving = false },
+        )
+    }
+    val memberToRemove = removing
+    if (memberToRemove != null && conversation != null) {
+        VerbaRemoveMemberDialog(
+            name = hub.nameOf(memberToRemove.id, memberToRemove.name),
+            onConfirm = {
+                removing = null
+                deskManager.removeMember(conversation, memberToRemove.id)
+            },
+            onDismiss = { removing = null },
         )
     }
     if (isPinnedOpen && slackChannelId != null) {
@@ -349,7 +398,15 @@ private fun DeskCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MemberList(members: List<VerbaParticipant>, hub: VerbaHubState, onOpen: (VerbaParticipant) -> Unit) {
+private fun MemberList(
+    members: List<VerbaParticipant>,
+    hub: VerbaHubState,
+    creatorId: Long?,
+    canRemove: (VerbaParticipant) -> Boolean,
+    isBusy: Boolean,
+    onRemove: (VerbaParticipant) -> Unit,
+    onOpen: (VerbaParticipant) -> Unit,
+) {
     val colors = LocalAikuColors.current
     val now = remember { Instant.now().epochSecond }
     val shape = RoundedCornerShape(12.dp)
@@ -368,6 +425,19 @@ private fun MemberList(members: List<VerbaParticipant>, hub: VerbaHubState, onOp
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     member.handle?.let { Text(text = "@$it", fontSize = 12.sp, color = colors.textSecondary, maxLines = 1) }
+                }
+                if (member.id == creatorId) {
+                    VerbaTag(text = stringResource(R.string.verba_desk_creator))
+                } else if (canRemove(member)) {
+                    HeaderlessIcon(
+                        icon = R.drawable.ic_verba_person_remove,
+                        description = stringResource(R.string.verba_desk_remove_from, name),
+                        onClick = {
+                            if (!isBusy) {
+                                onRemove(member)
+                            }
+                        },
+                    )
                 }
             }
         }

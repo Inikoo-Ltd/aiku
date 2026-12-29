@@ -49,6 +49,26 @@ struct LeaveResponse: Decodable, Equatable, Identifiable, Sendable {
     let approvalCompletedSteps: Int?
     let approverName: String?
     var attachments: [ClockingAttachment]? = nil
+    var typeColorHex: String? = nil
+    var isHalfDay: Bool? = nil
+    var leaveTypeValue: Double? = nil
+
+    var isHalfDayDuration: Bool { leaveTypeValue == 0.5 }
+}
+
+enum LeaveSession: String, CaseIterable, Hashable, Sendable {
+    case full = "Full"
+    case morning = "Morning"
+    case afternoon = "Afternoon"
+
+    @MainActor
+    var title: String {
+        switch self {
+        case .full: L10n.text("Full Day")
+        case .morning: L10n.text("Morning")
+        case .afternoon: L10n.text("Afternoon")
+        }
+    }
 }
 
 struct LeaveRequestBody: Encodable, Sendable {
@@ -56,6 +76,8 @@ struct LeaveRequestBody: Encodable, Sendable {
     let startDate: String
     let endDate: String
     let reason: String
+    var isHalfDay = false
+    var session = LeaveSession.full.rawValue
 }
 
 extension APIClient {
@@ -71,6 +93,8 @@ extension APIClient {
         form.add("type", body.type)
         form.add("start_date", body.startDate)
         form.add("end_date", body.endDate)
+        form.add("is_half_day", body.isHalfDay ? "1" : "0")
+        form.add("session", body.session)
         form.add("reason", body.reason)
         form.add(files: attachments, as: "attachments[]")
         return try await send(form.endpoint("mobile/clocking/leaves"), as: DataEnvelope<LeaveResponse>.self).value

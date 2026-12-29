@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "ממתין לכם",
+    "Waiting on others": "ממתין לאחרים",
+    "Comment (required to ask for changes), type @ to tag someone": "תגובה (חובה כשמבקשים שינויים), הקלידו @ כדי לתייג מישהו",
+    ":name mentioned you on :subject": "אזכור שלכם ב-:subject מאת :name",
+    ":name replied on :subject": "תשובה ב-:subject מאת :name",
+    ":name commented on :subject": "תגובה ב-:subject מאת :name",
+    ":item of :code": ":item של :code",
+    "Sent an attachment": "נשלח קובץ מצורף",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "תשובה אליי בפיתוח מוצר, או תגובה על עבודה שהגשתי או על פיתוח שבבעלותי",
     "Download without these lines": "הורדה ללא השורות האלה",
     "That text is too long to search. Type a product code or a few words.": "הטקסט ארוך מדי לחיפוש. הקלידו קוד מוצר או כמה מילים.",
     "Same colour for all organisations": "אותו צבע לכל הארגונים",
@@ -2722,7 +2731,7 @@
     ":products products · :cartons cartons": "מוצרים: :products · קרטונים: :cartons",
     ":units already ordered": "יחידות שכבר הוזמנו: :units",
     "A compliance document expires soon, has expired or was sent back to you": "תוקף של מסמך תאימות עומד לפוג, פג, או שהמסמך הוחזר אליכם",
-    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "מחלקת הרכש של AW Group עונה בעמודת תכנון החומרים. רק הזמנת רכש מהווה התחייבות לקנייה.",
+    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "מחלקת הרכש של AW Group עונה בעמודת תכנון חומרים. רק הזמנת רכש מהווה התחייבות לקנייה.",
     "Busiest month": "החודש העמוס ביותר",
     "Buyer: :feedback": "קניין: :feedback",
     "Calculated :date.": "חושב בתאריך :date.",
@@ -39458,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "החנות שלך שומרת כמות משלה למוצר הזה, כי ניהול המלאי כבוי עבורו. הפעילו את ניהול המלאי למוצר ב-WooCommerce, והסנכרון הבא יקבע את המלאי שלו.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "המוצר הזה נמצא בפח של החנות שלך. שחזרו אותו שם, או התאימו את הפריט הזה למוצר אחר בחנות שלך.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay אינה מקבלת כמות 0 עבור המודעה הזו. בדרך כלל פירוש הדבר שלמוצר אין כרגע מלאי למכירה.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "מוצרים שכבר קיימים בחנות ה-Shopify שלך: :count. ההעלאה לא יוצרת אותם שוב, התאם אותם כדי לקשר אותם."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "מוצרים שכבר קיימים בחנות ה-Shopify שלך: :count. ההעלאה לא יוצרת אותם שוב, התאם אותם כדי לקשר אותם.",
+    ":value visits a month": ":value ביקורים בחודש",
+    ":value AI searches a month": ":value חיפושי AI בחודש",
+    ":value answers": ":value תשובות"
 }

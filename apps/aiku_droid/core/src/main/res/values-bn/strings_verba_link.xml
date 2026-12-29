@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">লিংক</string>
+    <string name="verba_link_title">একটি লিংক যোগ করুন</string>
+    <string name="verba_link_text">যে টেক্সট দেখাবে</string>
+    <string name="verba_link_address">ওয়েব ঠিকানা</string>
+    <string name="verba_link_invalid">একটি ওয়েব ঠিকানা লিখুন, যেমন https://www.example.com</string>
+    <string name="verba_link_add">লিংক যোগ করুন</string>
+</resources>

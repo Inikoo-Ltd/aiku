@@ -7,7 +7,7 @@ import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
 import InputText from 'primevue/inputtext'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import Checkbox from 'primevue/checkbox'

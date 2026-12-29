@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Создатель</string>
+    <string name="verba_desk_created_by">Создано пользователем %1$s</string>
+    <string name="verba_desk_photo_add">Добавить фото</string>
+    <string name="verba_desk_photo_change">Изменить фото</string>
+    <string name="verba_desk_photo_remove">Убрать фото</string>
+    <string name="verba_desk_photo_failed">Не удалось сохранить фото. Попробуйте JPG или PNG меньше 2 МБ.</string>
+    <string name="verba_desk_members_invite">Участники могут приглашать людей</string>
+    <string name="verba_desk_members_invite_on">Любой участник может приглашать людей и открывать его.</string>
+    <string name="verba_desk_members_invite_off">Приглашать людей и открывать его можете только вы.</string>
+    <string name="verba_desk_remove_from">Убрать участника %1$s из этого V·Desk</string>
+    <string name="verba_desk_remove_question">Убрать: %1$s?</string>
+    <string name="verba_desk_remove_note">Им останутся сообщения до этого момента, а вернуться они смогут только по новому приглашению.</string>
+    <string name="verba_desk_remove">Убрать</string>
+    <string name="verba_desk_history">История</string>
+    <string name="verba_desk_history_open">Сейчас канал открытый: любой пользователь aiku может найти его и присоединиться.</string>
+    <string name="verba_desk_history_private">Сейчас канал закрытый: его видят только приглашенные.</string>
+    <string name="verba_desk_history_empty">Пока ничего не записано.</string>
+    <string name="verba_event_someone">Кто-то</string>
+    <string name="verba_event_created">%1$s создает этот V·Desk</string>
+    <string name="verba_event_invited">%1$s приглашает: %2$s</string>
+    <string name="verba_event_joined">%1$s присоединяется</string>
+    <string name="verba_event_left">%1$s выходит</string>
+    <string name="verba_event_removed">%1$s убирает участника: %2$s, этот человек здесь больше не работает</string>
+    <string name="verba_event_kicked">%1$s убирает участника: %2$s</string>
+    <string name="verba_event_opened">%1$s открывает этот V·Desk: присоединиться может любой в aiku</string>
+    <string name="verba_event_made_private">%1$s делает этот V·Desk закрытым</string>
+    <string name="verba_event_members_invite">%1$s разрешает всем участникам приглашать людей</string>
+    <string name="verba_event_creator_invites">%1$s разрешает приглашать людей только создателю</string>
+    <string name="verba_event_photo_changed">%1$s меняет фото этого V·Desk</string>
+    <string name="verba_event_photo_removed">%1$s удаляет фото этого V·Desk</string>
+</resources>

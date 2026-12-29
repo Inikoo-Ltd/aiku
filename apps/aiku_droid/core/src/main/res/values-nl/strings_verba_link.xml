@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Link</string>
+    <string name="verba_link_title">Link toevoegen</string>
+    <string name="verba_link_text">Weer te geven tekst</string>
+    <string name="verba_link_address">Webadres</string>
+    <string name="verba_link_invalid">Voer een webadres in, bijvoorbeeld https://www.example.com</string>
+    <string name="verba_link_add">Link toevoegen</string>
+</resources>

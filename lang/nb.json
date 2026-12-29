@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Venter på deg",
+    "Waiting on others": "Venter på andre",
+    "Comment (required to ask for changes), type @ to tag someone": "Kommentar (påkrevd for å be om endringer), skriv @ for å tagge noen",
+    ":name mentioned you on :subject": ":name nevnte deg på :subject",
+    ":name replied on :subject": ":name svarte på :subject",
+    ":name commented on :subject": ":name kommenterte på :subject",
+    ":item of :code": ":item av :code",
+    "Sent an attachment": "Sendte et vedlegg",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Noen svarer meg på en produktutvikling, eller kommenterer arbeid jeg har sendt inn eller en utvikling jeg eier",
     "Download without these lines": "Last ned uten disse linjene",
     "That text is too long to search. Type a product code or a few words.": "Teksten er for lang til å søke med. Skriv en produktkode eller noen få ord.",
     "Same colour for all organisations": "Samme farge for alle organisasjoner",
@@ -39458,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Butikken din beholder sitt eget antall for dette produktet fordi lagerstyring er slått av for det. Slå på lagerstyring for produktet i WooCommerce, så setter neste synkronisering lageret.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Dette produktet ligger i papirkurven i butikken din. Gjenopprett det der, eller koble denne varen til et annet produkt i butikken din.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay godtar ikke antall 0 for denne annonsen. Det betyr vanligvis at produktet ikke har varer på lager akkurat nå.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkter som allerede finnes i Shopify-butikken din: :count. Opplasting oppretter dem ikke på nytt, match dem for å koble dem."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkter som allerede finnes i Shopify-butikken din: :count. Opplasting oppretter dem ikke på nytt, match dem for å koble dem.",
+    ":value visits a month": ":value besøk i måneden",
+    ":value AI searches a month": ":value AI-søk i måneden",
+    ":value answers": ":value svar"
 }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AssistantIcon from "@/Iris/Components/AssistantIcon.vue"
-import { ref, computed, watch, onBeforeMount, defineAsyncComponent, nextTick, inject } from "vue"
+import { ref, computed, watch, onBeforeMount, defineAsyncComponent, inject } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
@@ -9,7 +9,7 @@ import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSearch } from "@far"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { searchRoute } from "@/Iris/Composables/useSearchRoute"
 import { useSearchFeaturedItems } from "@/Iris/Composables/useSearchFeaturedItems"
@@ -86,30 +86,14 @@ const closePopover = () => {
     popoverRef.value?.hide()
 }
 
-// Point the popover caret at the horizontal center of the input, even though the
-// panel itself spans the full viewport width (PrimeVue can no longer shift it to align)
-const updateCaretPosition = () => {
-    if (!inputRef.value) {
-        return
-    }
-    const rect = inputRef.value.getBoundingClientRect()
-    const panel = document.querySelector('.iris-search-popover') as HTMLElement | null
-    panel?.style.setProperty('--caret-left', `${rect.left + rect.width / 2}px`)
-}
-
 const onPopoverShow = () => {
     isPopoverVisible.value = true
     showDropdown.value = true
-    nextTick(updateCaretPosition)
-    window.addEventListener('resize', updateCaretPosition)
-    window.addEventListener('scroll', updateCaretPosition, true)
 }
 
 const onPopoverHide = () => {
     isPopoverVisible.value = false
     showDropdown.value = false
-    window.removeEventListener('resize', updateCaretPosition)
-    window.removeEventListener('scroll', updateCaretPosition, true)
 }
 
 // A slow typist starts a search per letter; aborting the previous one meant nothing showed
@@ -286,10 +270,8 @@ const visitSearchPage = () => {
         <!-- Catalogue results in a centered popover with an arrow to the input -->
         <Popover
             ref="popoverRef"
-            appendTo="body"
-            :dismissable="true"
-            class="iris-search-popover !w-[90vw] -translate-x-1/2"
-            style="left: 50%"
+            placement="bottom"
+            class="iris-search-popover w-[90vw]"
             @show="onPopoverShow"
             @hide="onPopoverHide"
         >
@@ -436,32 +418,14 @@ const visitSearchPage = () => {
     }
 }
 
-/* Search popover: full-width panel pinned to the viewport */
-.iris-search-popover.p-popover {
-    max-width: none !important;
+/* Search popover: nearly as wide as the viewport, with an accent caret under the input */
+.iris-search-popover > .aiku-popover-arrow {
+    background: var(--theme-color-0);
+    border: none;
+    border-radius: 2px 0 0 0;
 }
 
-/* Caret: an accent diamond aimed at the input center (--caret-left is set in JS on show) */
-.iris-search-popover.p-popover::before {
-    display: none !important;
-}
-
-.iris-search-popover.p-popover::after {
-    content: "" !important;
-    position: absolute !important;
-    top: -5px !important;
-    left: var(--caret-left, 50%) !important;
-    width: 12px !important;
-    height: 12px !important;
-    margin-left: -6px !important;
-    background: var(--theme-color-0) !important;
-    border: none !important;
-    border-radius: 2px 0 0 0 !important;
-    box-shadow: none !important;
-    transform: rotate(45deg) !important;
-}
-
-.iris-search-popover .p-popover-content {
+.iris-search-popover .aiku-popover-content {
     padding: 0 !important;
     overflow: hidden !important;
     border-radius: inherit;

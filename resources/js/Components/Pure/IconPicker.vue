@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import Popover from "primevue/popover";
+import Popover from "@/Components/Utils/AnchoredPopover.vue";
 import { library, icon } from "@fortawesome/fontawesome-svg-core";
 import { faGalaxy, faTimesCircle } from "@fas";
 import { faBaby, faCactus, faCircle, faObjectGroup, faUser, faHouse, faTruck, faTag, faPhone, faBars, faHeart, faPlus } from "@fal";

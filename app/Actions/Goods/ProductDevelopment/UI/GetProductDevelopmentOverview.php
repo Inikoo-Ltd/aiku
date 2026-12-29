@@ -30,6 +30,7 @@ use App\Models\Goods\ProductDevelopment;
 use App\Models\Goods\ProductDevelopmentChecklistItem;
 use App\Models\Goods\ProductDevelopmentItem;
 use App\Models\Goods\ProductDevelopmentStage;
+use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -46,8 +47,6 @@ class GetProductDevelopmentOverview
         ProductDevelopmentMemberRoleEnum::DESIGNER,
     ];
 
-    public const int WAITING_ON_LIMIT = 8;
-
     private bool $canSeeCosts = true;
 
     private function isHiddenCost(ProductDevelopmentChecklistItem $item): bool
@@ -58,7 +57,7 @@ class GetProductDevelopmentOverview
     /**
      * @return array<string, mixed>
      */
-    public function handle(ProductDevelopment $productDevelopment, bool $canSeeCosts = true): array
+    public function handle(ProductDevelopment $productDevelopment, bool $canSeeCosts = true, ?User $viewer = null): array
     {
         $this->canSeeCosts = $canSeeCosts;
         $productDevelopment->loadMissing(['stages', 'items.tradeUnit', 'items.supplierProduct']);
@@ -69,7 +68,7 @@ class GetProductDevelopmentOverview
             'strip'      => $this->strip($productDevelopment, $required),
             'roles'      => $this->roleCards($productDevelopment, $required),
             'products'   => $this->products($productDevelopment, $required),
-            'waiting_on' => $productDevelopment->status === ProductDevelopmentStatusEnum::CANCELLED ? [] : $this->waitingOn($productDevelopment, $required),
+            'waiting_on' => $productDevelopment->status === ProductDevelopmentStatusEnum::CANCELLED ? [] : $this->waitingOn($productDevelopment, $required, $viewer),
         ];
     }
 
@@ -400,25 +399,30 @@ class GetProductDevelopmentOverview
     }
 
     /**
+     * What waits on the viewer first, then what waits on others, each by due date.
+     *
      * @return array<int, array<string, mixed>>
      */
-    private function waitingOn(ProductDevelopment $productDevelopment, Collection $required): array
+    private function waitingOn(ProductDevelopment $productDevelopment, Collection $required, ?User $viewer): array
     {
+        $waitingOn    = new ProductDevelopmentWaitingOn();
+        $isMine       = $waitingOn->minePicker($productDevelopment, $viewer);
         $roleLabels   = ProductDevelopmentMemberRoleEnum::labels();
         $lastReminder = $this->lastReminder($productDevelopment);
         $roleDueAt    = $productDevelopment->stages
             ->groupBy(fn (ProductDevelopmentStage $stage) => $stage->role->value)
             ->map(fn (Collection $stages) => $stages->sortBy('position')->first()?->due_at);
 
-        $workRows = collect((new ProductDevelopmentWaitingOn())->byRole($productDevelopment))
+        $workRows = collect($waitingOn->byRole($productDevelopment))
             ->flatMap(fn (array $roleRows, string $role) => collect($roleRows)
                 ->reject(fn (array $row) => $row['kind'] === ProductDevelopmentWaitingOn::KIND_CHECKLIST)
-                ->map(function (array $row) use ($role, $roleLabels, $roleDueAt, $lastReminder) {
+                ->map(function (array $row) use ($role, $roleLabels, $roleDueAt, $lastReminder, $isMine) {
                     $dueAt = $roleDueAt->get($role);
 
                     return [
                         'label'    => $row['label'],
                         'role'     => $roleLabels[$role] ?? $role,
+                        'is_mine'  => $isMine($role, $row['kind']),
                         'skus'     => $row['detail'] ?? '',
                         'due_at'   => $dueAt?->toDateString(),
                         'is_late'  => $dueAt?->isPast() && !$dueAt->isToday(),
@@ -431,7 +435,7 @@ class GetProductDevelopmentOverview
         return $required
             ->filter(fn (ProductDevelopmentChecklistItem $item) => $item->state === ProductDevelopmentChecklistItemStateEnum::MISSING && !$this->isHiddenCost($item))
             ->groupBy(fn (ProductDevelopmentChecklistItem $item) => $item->role->value.'|'.$item->key)
-            ->map(function (Collection $items) use ($roleLabels, $roleDueAt, $lastReminder) {
+            ->map(function (Collection $items) use ($roleLabels, $roleDueAt, $lastReminder, $isMine) {
                 /** @var ProductDevelopmentChecklistItem $first */
                 $first = $items->first();
                 $dueAt = $roleDueAt->get($first->role->value);
@@ -440,6 +444,7 @@ class GetProductDevelopmentOverview
                 return [
                     'label'   => $first->label,
                     'role'    => $roleLabels[$first->role->value],
+                    'is_mine' => $isMine($first->role->value, ProductDevelopmentWaitingOn::KIND_CHECKLIST),
                     'skus'    => $skus->count() > 3 ? __(':count SKUs', ['count' => $skus->count()]) : $skus->implode(', '),
                     'due_at'  => $dueAt?->toDateString(),
                     'is_late' => $dueAt?->isPast() && !$dueAt->isToday(),
@@ -451,7 +456,7 @@ class GetProductDevelopmentOverview
             ->values()
             ->concat($workRows)
             ->sortBy(fn (array $row) => $row['due_at'] ?? '9999-12-31')
-            ->take(self::WAITING_ON_LIMIT)
+            ->sortByDesc('is_mine')
             ->values()
             ->all();
     }

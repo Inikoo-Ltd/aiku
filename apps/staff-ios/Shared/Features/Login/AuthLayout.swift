@@ -245,7 +245,7 @@ struct LanguageSheet: View {
     private let languages = LanguageStore.shared
 
     var body: some View {
-        SheetScaffold(title: "Language", subtitle: "Changes the app language for you only.") {
+        SheetScaffold(title: "Language", subtitle: "The sign-in screens change at once. After you sign in, this becomes your account language.") {
             ScrollView {
                 VStack(spacing: 8) {
                     ForEach(AppLanguages.all, id: \.id) { language in

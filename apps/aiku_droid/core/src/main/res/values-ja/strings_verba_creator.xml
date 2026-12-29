@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">作成者</string>
+    <string name="verba_desk_created_by">作成者: %1$s</string>
+    <string name="verba_desk_photo_add">写真を追加</string>
+    <string name="verba_desk_photo_change">写真を変更</string>
+    <string name="verba_desk_photo_remove">写真を削除</string>
+    <string name="verba_desk_photo_failed">写真を保存できませんでした。2 MB 未満の JPG または PNG をお試しください。</string>
+    <string name="verba_desk_members_invite">メンバーも招待できる</string>
+    <string name="verba_desk_members_invite_on">メンバーなら誰でも招待や公開ができます。</string>
+    <string name="verba_desk_members_invite_off">招待と公開ができるのはあなただけです。</string>
+    <string name="verba_desk_remove_from">%1$s をこの V·Desk から外す</string>
+    <string name="verba_desk_remove_question">%1$sを外しますか？</string>
+    <string name="verba_desk_remove_note">これまでのメッセージは残ります。再度招待された場合のみ戻れます。</string>
+    <string name="verba_desk_remove">外す</string>
+    <string name="verba_desk_history">履歴</string>
+    <string name="verba_desk_history_open">現在公開中：aiku の誰でも見つけて参加できます。</string>
+    <string name="verba_desk_history_private">現在非公開：招待された人だけが見られます。</string>
+    <string name="verba_desk_history_empty">まだ記録はありません。</string>
+    <string name="verba_event_someone">誰か</string>
+    <string name="verba_event_created">%1$s がこの V·Desk を作成しました</string>
+    <string name="verba_event_invited">%1$s が %2$s を招待しました</string>
+    <string name="verba_event_joined">%1$s が参加しました</string>
+    <string name="verba_event_left">%1$s が退出しました</string>
+    <string name="verba_event_removed">%1$sが%2$sを外しました（退職済み）</string>
+    <string name="verba_event_kicked">%1$s が %2$s を外しました</string>
+    <string name="verba_event_opened">%1$s がこの V·Desk を公開しました：aiku の誰でも参加できます</string>
+    <string name="verba_event_made_private">%1$s がこの V·Desk を非公開にしました</string>
+    <string name="verba_event_members_invite">%1$s がメンバー全員に招待を許可しました</string>
+    <string name="verba_event_creator_invites">%1$s が招待を作成者のみに制限しました</string>
+    <string name="verba_event_photo_changed">%1$s がこの V·Desk の写真を変更しました</string>
+    <string name="verba_event_photo_removed">%1$s がこの V·Desk の写真を削除しました</string>
+</resources>

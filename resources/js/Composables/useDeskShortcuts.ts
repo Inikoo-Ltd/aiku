@@ -20,7 +20,6 @@ interface DeskShortcutHandlers {
 
 const OVERLAYS = [
     "[data-overlay]",
-    ".p-popover",
     ".p-overlay-mask",
     ".p-menu-overlay",
     ".p-tieredmenu-overlay",

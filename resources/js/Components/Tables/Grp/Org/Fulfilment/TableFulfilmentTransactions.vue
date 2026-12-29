@@ -14,7 +14,7 @@ import { useLocaleStore } from '@/Stores/locale'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { inject, ref } from "vue"
-import InputNumber from 'primevue/inputnumber';
+import InputNumber from "@/Components/Pure/InputNumber.vue";
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { routeType } from '@/types/route'
 import Tag from '@/Components/Tag.vue'
@@ -169,11 +169,11 @@ const userCanEdit = (item) => {
 </template>
 
 <style scoped>
-:deep(.p-inputnumber) {
+:deep(.app-input-number) {
     border-bottom: 2px solid transparent;
     transition: border-color 0.3s;
 }
-:deep(.p-inputnumber:focus-within) {
+:deep(.app-input-number:focus-within) {
     border-bottom: 2px solid #4b5563; /* gray-500 */
 }
 
@@ -222,8 +222,8 @@ const userCanEdit = (item) => {
 	}
 }
 
-.custom-input-number :deep(.p-inputnumber) {
-	--p-inputnumber-button-width: 35px;
+.custom-input-number :deep(.app-input-number) {
+	--app-input-number-button-width: 35px;
 	height: 35px;
 }
 </style>

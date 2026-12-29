@@ -7,9 +7,10 @@
 
 namespace App\Actions\Web\Seo;
 
+use App\Actions\Catalogue\ProductCategory\UI\GetFamilyPageScore;
 use App\Actions\OrgAction;
 use App\Actions\Web\Webpage\UpdateWebpage;
-use App\Enums\UI\Catalogue\FamilyTabsEnum;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Web\Seo\SeoContentSuggestionStateEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
 use App\Models\Catalogue\ProductCategory;
@@ -25,8 +26,8 @@ use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * The SEO team's review of a family webpage: the keywords it targets, and a suggestion per value
- * the webmaster should change. Sending again replaces the suggestions still waiting; sending only
+ * The SEO team's review of a family, department or sub-department webpage: the keywords it targets,
+ * and a suggestion per value the webmaster should change. Sending again replaces the suggestions still waiting; sending only
  * structured data saves it to the page and leaves the suggestions as they are.
  */
 class StoreFamilySeoReview extends OrgAction
@@ -38,6 +39,11 @@ class StoreFamilySeoReview extends OrgAction
     public const string FIELD_STRUCTURED_DATA = 'structured_data';
 
     private ProductCategory $family;
+
+    public static function hasFaq(ProductCategory $productCategory): bool
+    {
+        return $productCategory->type !== ProductCategoryTypeEnum::SUB_DEPARTMENT;
+    }
 
     /**
      * The values a suggestion can be written for, keyed by the suggestion field, which the
@@ -106,12 +112,8 @@ class StoreFamilySeoReview extends OrgAction
         });
 
         if ($user) {
-            AskWebmastersToImplementSeoReview::run($webpage, $user, $suggestionsCount, route('grp.org.shops.show.catalogue.families.show', [
-                'organisation' => $family->organisation->slug,
-                'shop'         => $family->shop->slug,
-                'family'       => $family->slug,
-                'tab'          => FamilyTabsEnum::EDIT_PAGE->value,
-            ]), webmasterId: Arr::get($modelData, 'webmaster_id'));
+            $editPageRoute = GetFamilyPageScore::editPageRoute($family);
+            AskWebmastersToImplementSeoReview::run($webpage, $user, $suggestionsCount, route($editPageRoute['name'], $editPageRoute['parameters']), webmasterId: Arr::get($modelData, 'webmaster_id'));
         }
 
         return $suggestionsCount;
@@ -215,7 +217,7 @@ class StoreFamilySeoReview extends OrgAction
             'keywords'             => ['sometimes', 'nullable', 'string', 'max:1000'],
             'suggestions'          => ['sometimes', 'array:'.implode(',', array_keys(self::currentValues($this->family, $this->family->webpage)))],
             'suggestions.*'        => ['nullable', 'string', 'max:65500'],
-            'faq'                  => ['sometimes', 'array'],
+            'faq'                  => self::hasFaq($this->family) ? ['sometimes', 'array'] : ['prohibited'],
             'faq.items'            => ['sometimes', 'array'],
             'faq.items.*.question' => ['nullable', 'string', 'max:65500'],
             'faq.items.*.answer'   => ['nullable', 'string', 'max:65500'],

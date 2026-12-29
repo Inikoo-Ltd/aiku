@@ -90,9 +90,9 @@ const stateClass = (order: PurchaseOrderRow) => (order.open ? "text-amber-700" :
 						</dl>
 						<div v-if="order.labels" class="flex flex-wrap items-center gap-2 pt-1 text-sm">
 							<span class="text-gray-400">{{ ctrans("Labels") }}</span>
-							<a :href="order.labels.carton" target="_blank" class="rounded border border-gray-300 px-2.5 py-1 text-gray-700">{{ ctrans("Cartons") }}</a>
-							<a :href="order.labels.sko" target="_blank" class="rounded border border-gray-300 px-2.5 py-1 text-gray-700">{{ ctrans("SKOs") }}</a>
 							<a :href="order.labels.unit" target="_blank" class="rounded border border-gray-300 px-2.5 py-1 text-gray-700">{{ ctrans("Units") }}</a>
+							<a :href="order.labels.sko" target="_blank" class="rounded border border-gray-300 px-2.5 py-1 text-gray-700">{{ ctrans("SKOs") }}</a>
+							<a :href="order.labels.carton" target="_blank" class="rounded border border-gray-300 px-2.5 py-1 text-gray-700">{{ ctrans("Cartons") }}</a>
 						</div>
 					</li>
 				</ul>
@@ -122,11 +122,11 @@ const stateClass = (order: PurchaseOrderRow) => (order.open ? "text-amber-700" :
 			</template>
 			<template #cell(labels)="{ item }: { item: PurchaseOrderRow }">
 				<span v-if="item.labels" class="whitespace-nowrap text-xs">
-					<a :href="item.labels.carton" target="_blank" class="text-gray-600 underline hover:text-gray-900">{{ ctrans("Cartons") }}</a>
+					<a :href="item.labels.unit" target="_blank" class="text-gray-600 underline hover:text-gray-900">{{ ctrans("Units") }}</a>
 					<span class="text-gray-300"> · </span>
 					<a :href="item.labels.sko" target="_blank" class="text-gray-600 underline hover:text-gray-900">{{ ctrans("SKOs") }}</a>
 					<span class="text-gray-300"> · </span>
-					<a :href="item.labels.unit" target="_blank" class="text-gray-600 underline hover:text-gray-900">{{ ctrans("Units") }}</a>
+					<a :href="item.labels.carton" target="_blank" class="text-gray-600 underline hover:text-gray-900">{{ ctrans("Cartons") }}</a>
 				</span>
 			</template>
 		</Table>

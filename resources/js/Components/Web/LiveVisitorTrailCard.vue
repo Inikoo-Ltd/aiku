@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { nextTick, ref } from "vue"
 import axios from "axios"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { pagePath, shortDuration } from "@/Composables/useLiveVisitors"
 

@@ -37,6 +37,22 @@ struct LoginFormTests {
         #expect(LoginState.signingIn.isSigningIn)
     }
 
+    @Test func fiveWrongResetCodesOfferANewCodeUntilOneIsSent() {
+        var tries = ResetCodeTries()
+        let wrongCode = PasswordFormError(fields: [PasswordField.code: "The code is wrong."])
+        let wrongPassword = PasswordFormError(fields: [PasswordField.password: "Too short."])
+
+        #expect(ResetCodeTries.maximum == 5)
+        for _ in 1...4 { tries.rejected(wrongCode) }
+        tries.rejected(wrongPassword)
+        #expect(!tries.isUsedUp)
+        tries.rejected(wrongCode)
+        #expect(tries.isUsedUp)
+        tries.newCodeSent()
+        #expect(!tries.isUsedUp)
+        #expect(tries.wrongCodes == 0)
+    }
+
     @Test func quoteIsStableWithinADay() {
         let calendar = Calendar(identifier: .gregorian)
         let date = Date(timeIntervalSince1970: 1_800_000_000)

@@ -6,13 +6,15 @@
   -->
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
-import { Head, router } from "@inertiajs/vue3"
+import { computed, onMounted, provide, ref, watch } from "vue"
+import { Head, router, usePage } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import ProductDevelopmentTabs from "@/Components/Goods/ProductDevelopment/ProductDevelopmentTabs.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useTabChange } from "@/Composables/tab-change"
+import { revealElement } from "@/Composables/useRevealElement"
+import { productDevelopmentMentionables } from "@/Components/Goods/ProductDevelopment/productDevelopmentMentionables"
 import { ctrans } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
@@ -87,40 +89,46 @@ const props = defineProps<{
 const currentTab = ref(props.tabs.current)
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
-const JUMP_WAIT_MS = 8000
-const JUMP_HIGHLIGHT = ["rounded-md", "ring-2", "ring-[var(--app-accent)]", "ring-offset-4"]
-
-/**
- * From "Waiting on": opens the tab the field lives on, waits for it to load, then brings the field into
- * view and outlines it for a moment. The field's box takes focus, not its input, so no phone keyboard opens.
- */
+/** From "Waiting on": opens the tab the field lives on and brings the field into view. */
 function jumpTo({ tab, target }: { tab: string, target: string }) {
     if (currentTab.value !== tab) {
         handleTabUpdate(tab)
     }
-    const startedAt = Date.now()
-    const reveal = () => {
-        const element = document.getElementById(target)
-        if (!element || element.offsetParent === null) {
-            if (Date.now() - startedAt < JUMP_WAIT_MS) {
-                requestAnimationFrame(reveal)
-            }
-            return
-        }
-        element.scrollIntoView({ behavior: "smooth", block: "center" })
-        element.focus({ preventScroll: true })
-        element.classList.add(...JUMP_HIGHLIGHT)
-        setTimeout(() => element.classList.remove(...JUMP_HIGHLIGHT), 2000)
-    }
-    requestAnimationFrame(reveal)
+    revealElement(target)
 }
 
-/** A link from a reminder can name the field to bring into view, e.g. ?tab=products&focus=pd-check-12 */
+/**
+ * A notification can name what to bring into view: a field (?tab=products&focus=pd-check-12) or a comment, with the
+ * artwork or trial run whose discussion holds it (?tab=design&artwork=3&comment=12).
+ */
+const linkParameters = new URLSearchParams(window.location.search)
+const linkedId = (name: string) => Number(linkParameters.get(name)) || null
+const linked = ref({ artwork: linkedId("artwork"), sample: linkedId("sample") })
+
+watch(currentTab, () => linked.value = { artwork: null, sample: null })
+
 onMounted(() => {
-    const focus = new URLSearchParams(window.location.search).get("focus")
+    const focus = linkParameters.get("focus")
+    const comment = linkedId("comment")
     if (focus && /^pd-check-\d+$/.test(focus)) {
-        jumpTo({ tab: currentTab.value, target: focus })
+        revealElement(focus)
+    } else if (comment) {
+        revealElement(`pd-comment-${comment}`)
     }
+})
+
+const myId = (usePage().props.auth as { user?: { id: number } } | undefined)?.user?.id
+
+provide(productDevelopmentMentionables, computed(() => (props.comments?.mentionables ?? []).filter((person) => person.id !== myId)))
+
+const tabExtras = computed<Record<string, unknown>>(() => {
+    const extras: Record<string, Record<string, unknown>> = {
+        brief: { editor: props.editor },
+        design: { linkedArtworkId: linked.value.artwork },
+        formulation: { linkedSampleId: linked.value.sample },
+    }
+
+    return extras[currentTab.value] ?? {}
 })
 
 const component = computed(() => {
@@ -199,7 +207,7 @@ function moveToNextStage() {
         <div class="min-w-0 space-y-3">
             <ProductDevelopmentTabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
             <div :class="['products', 'compliance', 'brief', 'design', 'costing'].includes(currentTab) ? '' : 'overflow-hidden rounded-lg border border-gray-200 bg-white'">
-                <component :is="component" :data="props[currentTab as keyof typeof props]" :tab="currentTab" v-bind="currentTab === 'brief' ? { editor } : {}" />
+                <component :is="component" :data="props[currentTab as keyof typeof props]" :tab="currentTab" v-bind="tabExtras" />
             </div>
         </div>
 

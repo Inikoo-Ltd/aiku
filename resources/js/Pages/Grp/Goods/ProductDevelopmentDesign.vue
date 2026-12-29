@@ -6,7 +6,7 @@
   -->
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
@@ -20,6 +20,7 @@ import DesignComments, { type DesignComment } from "@/Components/Goods/ProductDe
 import { productDevelopmentColor } from "@/Components/Goods/ProductDevelopment/productDevelopmentColors"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
+import { revealElement } from "@/Composables/useRevealElement"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
@@ -140,6 +141,15 @@ type PendingMarkup = { type: "pin", x: number, y: number, page?: number } | { ty
 
 const pendingMarkup = ref<PendingMarkup | null>(null)
 const activeCommentId = ref<number | null>(null)
+
+onMounted(() => {
+    const linkedCommentId = Number(new URLSearchParams(window.location.search).get("comment")) || null
+    const thread = props.comments?.threads.find((candidate) => candidate.id === linkedCommentId || candidate.replies?.some((reply) => reply.id === linkedCommentId))
+    if (thread && linkedCommentId) {
+        activeCommentId.value = thread.id
+        revealElement(`pd-comment-${linkedCommentId}`)
+    }
+})
 const tool = ref<"pin" | "draw">("pin")
 
 const threadsOfVersion = computed(() => (props.comments?.threads ?? []).filter((thread) => thread.version === props.version?.version))

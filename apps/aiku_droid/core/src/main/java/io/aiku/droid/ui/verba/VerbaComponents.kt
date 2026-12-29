@@ -426,7 +426,7 @@ fun VerbaConversationAvatar(conversation: VerbaConversation, myId: Long, hub: Ve
             presence = hub.presenceOf(other.id, java.time.Instant.now().epochSecond),
         )
         team != null -> VerbaTeamCrest(name = conversation.name.orEmpty(), team = team, modifier = modifier, size = size)
-        else -> VerbaGroupBadge(isOpen = conversation.isOpen, modifier = modifier, size = size)
+        else -> VerbaDeskPhoto(url = conversation.image?.url, modifier = modifier, size = size, whenMissing = { VerbaGroupBadge(isOpen = conversation.isOpen, size = size) })
     }
 }
 

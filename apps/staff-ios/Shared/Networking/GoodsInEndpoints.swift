@@ -511,6 +511,7 @@ struct MobileStockDeliveryItem: Decodable, Sendable, Equatable {
     }
 
     var isDone: Bool { state == GoodsInDeliveryStateKey.placed || state == GoodsInDeliveryStateKey.cancelled }
+    var isPlacedShort: Bool { state == GoodsInDeliveryStateKey.placed && skoPlaced < skoExpected }
     var isNotReceived: Bool { state == GoodsInDeliveryStateKey.notReceived || skoChecked == 0 }
     var needsCheck: Bool { !isDone && (skoChecked == nil || (skoToPlace <= 0 && skoOutstanding > 0)) }
     var canBePlaced: Bool { state != GoodsInDeliveryStateKey.cancelled && skoToPlace > 0 }
@@ -663,6 +664,7 @@ struct MobileStockDelivery: Decodable, Sendable, Equatable {
         }
 
         var isOver: Bool { received > expected }
+        var tone: Tone { isOver ? .orange : .danger }
     }
 
     let id: Int

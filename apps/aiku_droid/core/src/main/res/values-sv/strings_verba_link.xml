@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Länk</string>
+    <string name="verba_link_title">Lägg till en länk</string>
+    <string name="verba_link_text">Text som visas</string>
+    <string name="verba_link_address">Webbadress</string>
+    <string name="verba_link_invalid">Ange en webbadress, till exempel https://www.example.com</string>
+    <string name="verba_link_add">Lägg till länk</string>
+</resources>

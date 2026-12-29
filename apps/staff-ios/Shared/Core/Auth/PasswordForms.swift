@@ -33,6 +33,24 @@ enum PasswordField {
     static let confirmation = "password_confirmation"
 }
 
+struct ResetCodeTries: Equatable, Sendable {
+    static let maximum = 5
+
+    private(set) var wrongCodes = 0
+
+    var isUsedUp: Bool { wrongCodes >= Self.maximum }
+
+    mutating func rejected(_ failure: PasswordFormError) {
+        if failure.field(PasswordField.code) != nil {
+            wrongCodes += 1
+        }
+    }
+
+    mutating func newCodeSent() {
+        wrongCodes = 0
+    }
+}
+
 enum PasswordRules {
     static let resendCooldownSeconds = 30
 

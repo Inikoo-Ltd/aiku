@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Czeka na Ciebie",
+    "Waiting on others": "Czeka na innych",
+    "Comment (required to ask for changes), type @ to tag someone": "Komentarz (wymagany, aby poprosić o zmiany), wpisz @, aby kogoś oznaczyć",
+    ":name mentioned you on :subject": "Użytkownik :name oznaczył Cię w :subject",
+    ":name replied on :subject": "Użytkownik :name odpowiedział w :subject",
+    ":name commented on :subject": "Użytkownik :name skomentował :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Wysłano załącznik",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Ktoś odpowiada mi w projekcie rozwojowym albo komentuje przesłaną przeze mnie pracę lub projekt, którego jestem właścicielem",
     "Download without these lines": "Pobierz bez tych pozycji",
     "That text is too long to search. Type a product code or a few words.": "Ten tekst jest za długi, aby go wyszukać. Wpisz kod produktu lub kilka słów.",
     "Same colour for all organisations": "Ten sam kolor dla wszystkich organizacji",

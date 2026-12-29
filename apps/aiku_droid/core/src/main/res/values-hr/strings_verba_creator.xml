@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Autor</string>
+    <string name="verba_desk_created_by">Stvorio/la %1$s</string>
+    <string name="verba_desk_photo_add">Dodaj fotografiju</string>
+    <string name="verba_desk_photo_change">Promijeni fotografiju</string>
+    <string name="verba_desk_photo_remove">Ukloni fotografiju</string>
+    <string name="verba_desk_photo_failed">Nije moguće spremiti fotografiju. Pokušajte s JPG ili PNG datotekom manjom od 2 MB.</string>
+    <string name="verba_desk_members_invite">Članovi mogu pozivati ljude</string>
+    <string name="verba_desk_members_invite_on">Svatko u njemu može pozivati ljude i otvoriti ga.</string>
+    <string name="verba_desk_members_invite_off">Samo vi možete pozivati ljude i otvoriti ga.</string>
+    <string name="verba_desk_remove_from">Ukloni %1$s iz ovog V·Desk</string>
+    <string name="verba_desk_remove_question">Ukloniti %1$s?</string>
+    <string name="verba_desk_remove_note">Zadržava dosadašnje poruke i vraća se samo ako ponovno bude pozvan/a.</string>
+    <string name="verba_desk_remove">Ukloni</string>
+    <string name="verba_desk_history">Povijest</string>
+    <string name="verba_desk_history_open">Sada otvoren: svatko u aiku ga može pronaći i pridružiti se.</string>
+    <string name="verba_desk_history_private">Sada privatan: vide ga samo pozvani ljudi.</string>
+    <string name="verba_desk_history_empty">Još ništa nije zabilježeno.</string>
+    <string name="verba_event_someone">Netko</string>
+    <string name="verba_event_created">%1$s je stvorio/la ovaj V·Desk</string>
+    <string name="verba_event_invited">%1$s je pozvao/la %2$s</string>
+    <string name="verba_event_joined">%1$s se pridružio/la</string>
+    <string name="verba_event_left">%1$s je otišao/la</string>
+    <string name="verba_event_removed">%1$s je uklonio/la %2$s, koji/a više ne radi ovdje</string>
+    <string name="verba_event_kicked">%1$s je uklonio/la %2$s</string>
+    <string name="verba_event_opened">%1$s je otvorio/la ovaj V·Desk: svatko u aiku se može pridružiti</string>
+    <string name="verba_event_made_private">%1$s je ovaj V·Desk učinio/la privatnim</string>
+    <string name="verba_event_members_invite">%1$s je svim članovima dopustio/la da pozivaju ljude</string>
+    <string name="verba_event_creator_invites">%1$s je samo tvorcu dopustio/la da poziva ljude</string>
+    <string name="verba_event_photo_changed">%1$s je promijenio/la fotografiju ovog V·Desk</string>
+    <string name="verba_event_photo_removed">%1$s je uklonio/la fotografiju ovog V·Desk</string>
+</resources>

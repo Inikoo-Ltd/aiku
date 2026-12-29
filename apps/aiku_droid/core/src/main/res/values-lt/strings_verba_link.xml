@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Nuoroda</string>
+    <string name="verba_link_title">Pridėti nuorodą</string>
+    <string name="verba_link_text">Rodomas tekstas</string>
+    <string name="verba_link_address">Žiniatinklio adresas</string>
+    <string name="verba_link_invalid">Įveskite žiniatinklio adresą, pvz., https://www.example.com</string>
+    <string name="verba_link_add">Pridėti nuorodą</string>
+</resources>

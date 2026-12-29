@@ -1,5 +1,45 @@
 [
     {
+        "version": "0.2.45",
+        "date": "2026-12-29",
+        "title": "Verba now updates itself while you are away",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Updates by themselves",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "No click needed.",
+                        "text": "From the next version on, Verba installs an update by itself when nobody has touched the computer for 15 minutes. It opens again the way you left it."
+                    },
+                    {
+                        "lead": "Never in the middle of something.",
+                        "text": "Verba waits while you are in a call or have an unsent message, or when you have opened My notes. The Restart button is still there if you want the update at once. On Linux, updates still need the button."
+                    }
+                ]
+            },
+            {
+                "heading": "Fixed",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "No missing messages.",
+                        "text": "When Verba reconnects and a new message arrives at the same moment, older messages no longer go missing from the chat."
+                    },
+                    {
+                        "lead": "Chats you are looking at.",
+                        "text": "After a reconnect, the chat on your screen is marked as read, and the Offline notice goes away once the chat is up to date."
+                    },
+                    {
+                        "lead": "Hidden notes keep your last words.",
+                        "text": "What you typed in a hidden note is kept when the folder locks by itself or the computer sleeps. If a note is not saved yet, Verba asks before it quits."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.44",
         "date": "2026-12-28",
         "title": "Verba in 13 more languages, and a theme that follows your computer",

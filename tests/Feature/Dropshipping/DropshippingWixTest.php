@@ -548,3 +548,28 @@ test('a Wix channel whose connection check fails is skipped, and marked as not c
         ->and(Arr::get($channel->settings, 'wix.not_ready_reason'))->toBe('App is not installed on this site')
         ->and(Arr::has($channel->settings, 'stock_update.connection_failing'))->toBeFalse();
 });
+
+test('a Wix listing that is always refused while its stock is below the last accepted quantity is sent once a day, and a live one is sent at once after a passing fault (INI-793)', function () {
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'                     => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*/stores/v3/provision/version'      => Http::response(['catalogVersion' => 'V3_CATALOG']),
+        '*/stores/v3/inventory-items/search' => Http::response(['message' => 'Permission denied'], 403),
+        '*'                                  => Http::response([]),
+    ]);
+
+    $portfolio = StorePortfolio::make()->action(wixChannel($this->customer)->customerSalesChannel, $this->product, []);
+    Portfolio::whereKey($portfolio->id)->update(['platform_product_id' => 'wix-refused', 'platform_status' => true, 'last_stock_value' => 902, 'stock_last_updated_at' => now()->subDays(50)]);
+    Product::whereKey($this->product->id)->update(['available_quantity' => 18, 'is_for_sale' => true, 'available_quantity_updated_at' => now()->subDay()]);
+
+    $pushes = pushesPerDayOfRefusedListing(
+        $portfolio,
+        2,
+        fn (Portfolio $portfolio) => UpdateInventoryInWixPortfolio::make()->checkIfApplicable($portfolio),
+        fn (Portfolio $portfolio) => UpdateInventoryWix::run($portfolio)
+    );
+
+    expect($pushes[0])->toBeGreaterThan(3)->toBeLessThan(12)
+        ->and(max(array_slice($pushes, 1)))->toBeLessThanOrEqual(2)
+        ->and(array_sum(array_slice($pushes, 1)))->toBeLessThanOrEqual(5);
+});

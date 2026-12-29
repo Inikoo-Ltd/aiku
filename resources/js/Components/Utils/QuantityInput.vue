@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch } from "vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputGroup from "primevue/inputgroup"
 import InputGroupAddon from "primevue/inputgroupaddon"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -43,10 +43,6 @@ const onUndo = () => {
 	emits("update", props.data)
 }
 
-const onValueChange = () => {
-	emits("update", props.data)
-}
-
 const onManualInputChange = (value) => {
 	props.data.quantity_ordered = value
 	emits("update", props.data)
@@ -71,9 +67,8 @@ watch(
 				showButtons
 				buttonLayout="horizontal"
 				:min="0"
-				:incrementButtonClass="loading ? 'p-disabled' : ''"
-				:decrementButtonClass="loading ? 'p-disabled' : ''"
-				@change="onValueChange"
+				:incrementButtonClass="loading ? 'pointer-events-none opacity-60' : ''"
+				:decrementButtonClass="loading ? 'pointer-events-none opacity-60' : ''"
 				@blur="triggerInput">
 				<!-- Increment Button -->
 				<template #incrementicon>
@@ -134,8 +129,9 @@ watch(
 					v-model="data.quantity_ordered"
 					buttonLayout="horizontal"
 					:style="{ width: '49px' }"
+					inputClass="w-full rounded-none"
 					:min="0"
-					@update:modelValue="onManualInputChange" />
+					@change="onManualInputChange" />
 				<InputGroupAddon @click="onSubmit('save')">
 					<FontAwesomeIcon
 						icon="fas fa-save"
@@ -150,8 +146,8 @@ watch(
 </template>
 
 <style scoped>
-.custom-input-number :deep(.p-inputnumber) {
-	--p-inputnumber-button-width: 35px;
+.custom-input-number :deep(.app-input-number) {
+	--app-input-number-button-width: 35px;
 	height: 35px;
 }
 
