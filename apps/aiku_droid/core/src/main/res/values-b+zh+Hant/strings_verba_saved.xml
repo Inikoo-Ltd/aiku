@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_saved_offline">離線中。目前顯示已儲存的訊息，Verba 重新連線後會顯示新訊息。</string>
+</resources>

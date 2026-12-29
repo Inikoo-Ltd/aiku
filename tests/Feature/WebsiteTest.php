@@ -1162,7 +1162,8 @@ test('UI index websites shows the visitors of the last 30 whole days, and says s
             'total'    => 12,
         ])
             ->and($rows[$fulfilmentWebsite->slug]['unique_visitors'])->toBeNull()
-            ->and($rows[$website->slug])->not->toHaveKey('routeUniqueVisitor');
+            ->and($rows[$website->slug])->not->toHaveKey('routeUniqueVisitor')
+            ->and(collect($page->toArray()['props']['queryBuilderProps']['default']['columns'])->firstWhere('key', 'unique_visitors')['label'])->toBe('Visitors, last 30 days');
     });
 })->depends('create b2b website', 'create fulfilment website');
 

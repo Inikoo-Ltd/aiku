@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, ref } from "vue"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 import { faClock } from "@fal"

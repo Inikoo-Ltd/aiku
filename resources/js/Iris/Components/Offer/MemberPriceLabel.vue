@@ -3,7 +3,7 @@ import { ctrans } from "@/Composables/useTrans";
 import { computed, inject, ref } from "vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 import { getGoldenProductTriggerLabel } from "@/Composables/useOffers"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faInfoCircle } from "@far"

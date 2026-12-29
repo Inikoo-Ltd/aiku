@@ -27,6 +27,7 @@ import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTa
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { searchInChat, ui } from "./state/ui"
 import { goBack, goForward } from "./state/navigation"
+import { startAutomaticUpdates } from "./desktop/automaticUpdate"
 import { startUpdateChecks } from "./desktop/updates"
 import UpdateCard from "./components/UpdateCard.vue"
 import DownloadCard from "./components/DownloadCard.vue"
@@ -73,6 +74,7 @@ watch(
         if (userId) {
             void startVerba(userId)
             startUpdateChecks()
+            startAutomaticUpdates()
             void showWhatsNewAfterUpdate()
         }
     },

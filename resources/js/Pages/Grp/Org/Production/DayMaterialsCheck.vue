@@ -8,7 +8,7 @@
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, reactive, ref } from "vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from "primevue/checkbox"
 import Select from "primevue/select"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -290,7 +290,7 @@ const dayPlanRoute = computed(() => route("grp.org.productions.show.operations.d
                     :maxFractionDigits="3"
                     :disabled="!can_check"
                     :placeholder="item.suggested_missing ? locale.number(item.suggested_missing) : ''"
-                    :pt="{ pcInputText: { root: { class: '!w-24 !py-0.5 !text-xs !text-right' } } }"
+                    inputClass="!w-24 !py-0.5 !text-xs !text-right"
                     :aria-label="ctrans('Missing :code', { code: item.code })"
                     @update:modelValue="(missing: number | null) => setMissing(item, missing)" />
                 <span v-if="answerFor(item).missing && boxesLabel(answerFor(item).missing ?? 0, item.box_units)" class="tabular-nums text-gray-700">

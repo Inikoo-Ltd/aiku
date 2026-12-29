@@ -50,6 +50,15 @@ Problems show in the terminal and in `verba.log` in Verba Local's log folder; ai
 - Never use emoji anywhere in What's new. The check rejects them.
 - Describe what people can now do, in plain words. Never name other chat products or services.
 
+## Updates install by themselves when nobody is there
+
+Raul, 29 Dec 2026: people ignored the update card for days, so a waiting update no longer needs a click.
+
+- `src/desktop/automaticUpdate.ts` looks every minute and installs only when nobody touched the computer, in any app, for 15 minutes (`computer_unused_ms`), and asks again after the download. The whole computer counts, not only Verba: a restarting Verba takes the keyboard from the app someone types in, and the Windows installer shows a window.
+- Never during a call or while one rings, with unsent text, files, voice notes or replies, a message still sending or failed, an open dialog, text in any field, a recording, a running download, a floating video, or My notes opened since Verba started. Anything new that a restart would lose must be added to `mayRestart`. In those cases the card waits for a click, as before.
+- One automatic try per version a day, so a failing installer cannot restart Verba over and over.
+- Verba comes back shown or hidden as it was. Linux does not say when the computer is unused, so it keeps the card only.
+
 ## Every visible text is translated
 
 - Verba Desktop speaks the 37 languages of aiku's `lang/` folder that are written left to right (not Arabic, Hebrew or Urdu: it has no mirrored layout). Text people read goes through `t("English text", { placeholder })` or `tp("1 thing", ":count things", count)` from `src/i18n`; constants defined once at module level hold `phrase("…")` and are shown with `t(label)`, so the language can change without a restart.

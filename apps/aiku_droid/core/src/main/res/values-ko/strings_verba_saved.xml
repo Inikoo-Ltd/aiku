@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_saved_offline">오프라인입니다. 저장된 메시지를 표시합니다. 새 메시지는 Verba가 다시 연결되면 나타납니다.</string>
+</resources>

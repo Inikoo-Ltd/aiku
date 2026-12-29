@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from "vue"
 import axios from "axios"
 import Checkbox from "primevue/checkbox"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import SelectButton from "primevue/selectbutton"
 import Textarea from "primevue/textarea"

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from "vue"
+import { ref } from "vue"
 import axios from "axios"
 import Select from "primevue/select"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -82,39 +82,10 @@ const showDocumentsOffer = (code: string, texts: DocumentsOffer) => {
     alsoDocuments.value = false
     documentsError.value = null
     documentsOffer.value = { code, texts }
-    documentsPopover.value?.show({ currentTarget: switchAnchor.value } as unknown as Event, switchAnchor.value)
+    documentsPopover.value?.show(null, switchAnchor.value)
 }
-
-let documentsOfferListeners: AbortController | null = null
-
-const closeOnPressOutside = (event: MouseEvent) => {
-    const isInsideOffer = event.target instanceof Element && event.target.closest(".p-popover")
-    if (!isInsideOffer && !isSavingDocuments.value) {
-        documentsPopover.value?.hide()
-    }
-}
-
-const onDocumentsOfferShown = () => {
-    const popover = documentsPopover.value as unknown as {
-        alignOverlay: () => void
-        unbindScrollListener: () => void
-        unbindResizeListener: () => void
-    }
-    popover.unbindScrollListener()
-    popover.unbindResizeListener()
-
-    documentsOfferListeners?.abort()
-    documentsOfferListeners = new AbortController()
-    const { signal } = documentsOfferListeners
-    document.addEventListener("mousedown", closeOnPressOutside, { capture: true, signal })
-    document.addEventListener("scroll", () => popover.alignOverlay(), { capture: true, passive: true, signal })
-    window.addEventListener("resize", () => popover.alignOverlay(), { signal })
-}
-
-onBeforeUnmount(() => documentsOfferListeners?.abort())
 
 const onDocumentsOfferHidden = () => {
-    documentsOfferListeners?.abort()
     if (documentsOffer.value && !isSavingDocuments.value) {
         backFromDocumentsOffer()
     }
@@ -250,7 +221,7 @@ const continueFromDocumentsOffer = async () => {
         </div>
         <div v-if="errorMessage" class="text-red-500 text-xs mt-1">{{ errorMessage }}</div>
 
-        <Popover ref="documentsPopover" :dismissable="false" :closeOnEscape="!isSavingDocuments" @show="onDocumentsOfferShown" @hide="onDocumentsOfferHidden">
+        <Popover ref="documentsPopover" :dismissable="!isSavingDocuments" :closeOnEscape="!isSavingDocuments" @hide="onDocumentsOfferHidden">
             <div v-if="documentsOffer" class="w-80 max-w-[calc(100vw-2rem)] space-y-3 text-sm text-gray-700">
                 <div class="font-semibold text-gray-900">{{ documentsOffer.texts.title }}</div>
                 <p>{{ documentsOffer.texts.body }}</p>

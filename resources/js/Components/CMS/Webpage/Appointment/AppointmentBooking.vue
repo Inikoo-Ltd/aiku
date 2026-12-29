@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import Checkbox from "primevue/checkbox"
 import { VueTelInput } from "vue-tel-input"
@@ -325,7 +325,7 @@ const fieldPt = { root: { class: "w-full" } }
                 </div>
                 <div v-if="selectedType.meeting_mode === 'store_visit'" class="text-sm">
                     <label for="appointment-visitors" class="mb-1.5 block font-bold text-slate-800">{{ ctrans("People coming") }}</label>
-                    <InputNumber v-model="form.number_visitors" inputId="appointment-visitors" :min="1" :max="20" :pt="{ pcInputText: { root: { class: 'w-24' } } }" />
+                    <InputNumber v-model="form.number_visitors" inputId="appointment-visitors" :min="1" :max="20" inputClass="w-24" />
                 </div>
                 <div class="text-sm">
                     <label for="appointment-notes" class="mb-1.5 block font-bold text-slate-800">{{ ctrans("Please share anything that will help prepare for our meeting.") }}</label>
