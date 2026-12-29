@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue"
 import { arrow, autoUpdate, computePosition, flip, hide as hideWithTarget, offset, shift, type ComputePositionReturn, type Placement } from "@floating-ui/dom"
-import { anchorOf, type Anchor } from "../../Composables/floatingAnchor"
+import { anchorOf, toElement, type Anchor } from "../../Composables/floatingAnchor"
 import { focusEdge } from "@/Composables/focusEdge"
 import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, triggerOf, POPOVER_BASE_Z_INDEX } from "@/Composables/popoverLayers"
 
@@ -70,8 +70,6 @@ const anchorOfVirtual = ({ contextElement, getBoundingClientRect }: VirtualTarge
 
 const isVirtualTarget = (target: EventTarget | VirtualTarget | null | undefined): target is VirtualTarget =>
     !!target && "getBoundingClientRect" in target && !(target instanceof Element)
-
-const toElement = (target: unknown): HTMLElement | null => target instanceof HTMLElement ? target : null
 
 const fitHeight = (panel: HTMLElement) => {
     if (!content.value) {

@@ -5,14 +5,19 @@
     * Copyright: 2026
 */
 
+type PageElement = HTMLElement | SVGElement
+
 export interface Anchor {
-    element: HTMLElement | null
+    element: PageElement | null
     contextElement?: Element
     getBoundingClientRect: () => DOMRect
 }
 
+export const toElement = (target: unknown): PageElement | null =>
+    typeof target === "object" && target !== null && "getClientRects" in target ? target as PageElement : null
+
 export const anchorOf = (target: EventTarget | null | undefined): Anchor => {
-    const element = target instanceof HTMLElement ? target : null
+    const element = toElement(target)
     const shownElement = () => element?.isConnected && element.getClientRects().length > 0 ? element : null
     let lastBox = shownElement()?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 3, 0, 0)
 

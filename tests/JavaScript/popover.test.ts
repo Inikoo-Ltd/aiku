@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import test, { beforeEach } from "node:test"
 import rtlcss from "rtlcss"
+import { anchorOf, toElement } from "../../resources/js/Composables/floatingAnchor.ts"
 import { focusEdge } from "../../resources/js/Composables/focusEdge.ts"
 import { DROPDOWN_LAYERS, MODAL_LAYERS } from "../../resources/js/Composables/overlayLayers.ts"
 import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, triggerOf } from "../../resources/js/Composables/popoverLayers.ts"
@@ -86,6 +87,16 @@ test("the trigger is still known when the popover is shown after the click has f
 	assert.equal(triggerOf({ currentTarget: button }, other), button)
 	assert.equal(triggerOf({ currentTarget: null }, button), button)
 	assert.equal(triggerOf(null, button), null)
+})
+
+test("a popover opens beside whatever element opened it, an SVG icon included", () => {
+	const box = { left: 200, top: 100 }
+	const icon = { isConnected: true, getClientRects: () => [box], getBoundingClientRect: () => box } as any
+	assert.equal(anchorOf(icon).getBoundingClientRect(), box)
+	assert.equal(anchorOf(icon).element, icon)
+	assert.equal(toElement(icon), icon)
+	assert.equal(toElement(null), null)
+	assert.equal(toElement({}), null)
 })
 
 test("the script overrides the side that the right-to-left stylesheet pins", () => {
