@@ -5,16 +5,17 @@
     * Copyright: 2026
 */
 
-import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue"
+import type { IconProp } from "@fortawesome/fontawesome-svg-core"
+import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from "vue"
 
-type ConfirmationButton = { label?: string, severity?: string, [key: string]: unknown }
+interface ConfirmationButton { label?: string, severity?: string, [key: string]: unknown }
 
-export type ConfirmationOptions = {
+export interface ConfirmationOptions {
     group?: string
     target?: EventTarget | null
     header?: string
     message?: string
-    icon?: any
+    icon?: IconProp
     acceptLabel?: string
     rejectLabel?: string
     acceptProps?: ConfirmationButton
@@ -22,17 +23,25 @@ export type ConfirmationOptions = {
     accept?: () => void
     reject?: () => void
     onHide?: () => void
-    [key: string]: any
+    data?: { type?: string, [key: string]: unknown }
+    [key: string]: unknown
 }
 
 type ConfirmationKind = "dialog" | "popup"
 
-type ConfirmationHost = {
-    kind: ConfirmationKind
-    group: () => string | undefined
-    open: (options: ConfirmationOptions) => void
-    close: () => void
-}
+const createHost = (kind: ConfirmationKind, group: () => string | undefined, options: Ref<ConfirmationOptions>, isVisible: Ref<boolean>) => ({
+    kind,
+    group,
+    open: (requested: ConfirmationOptions): void => {
+        options.value = requested
+        isVisible.value = true
+    },
+    close: (): void => {
+        isVisible.value = false
+    },
+})
+
+type ConfirmationHost = ReturnType<typeof createHost>
 
 const hosts: ConfirmationHost[] = []
 
@@ -40,12 +49,16 @@ const hostOf = (options: ConfirmationOptions): ConfirmationHost | undefined => {
     const sameGroup = hosts.filter((host) => host.group() === options.group)
     const kind: ConfirmationKind = options.target ? "popup" : "dialog"
 
-    return sameGroup.filter((host) => host.kind === kind).at(-1) ?? sameGroup.at(-1)
+    return sameGroup.findLast((host) => host.kind === kind) ?? sameGroup.at(-1)
 }
 
 const confirmation = {
-    require: (options: ConfirmationOptions): void => hostOf(options)?.open(options),
-    close: (): void => hosts.forEach((host) => host.close()),
+    require: (options: ConfirmationOptions): void => {
+        hostOf(options)?.open(options)
+    },
+    close: (): void => {
+        hosts.forEach((host) => { host.close() })
+    },
 }
 
 export const useConfirm = () => confirmation
@@ -54,32 +67,22 @@ export const createConfirmationHost = (kind: ConfirmationKind, group: () => stri
     const options = shallowRef<ConfirmationOptions>({})
     const isVisible = ref(false)
 
-    const host: ConfirmationHost = {
-        kind,
-        group,
-        open: (requested) => {
-            options.value = requested
-            isVisible.value = true
-        },
-        close: () => {
-            isVisible.value = false
-        },
-    }
+    const host = createHost(kind, group, options, isVisible)
 
-    const answer = (callback: "accept" | "reject" | "onHide") => (): void => {
+    const answer = (runCallback: () => void) => (): void => {
         if (!isVisible.value) {
             return
         }
         isVisible.value = false
-        options.value[callback]?.()
+        runCallback()
     }
 
     return {
         options,
         isVisible,
-        accept: answer("accept"),
-        reject: answer("reject"),
-        dismiss: answer("onHide"),
+        accept: answer(() => { options.value.accept?.() }),
+        reject: answer(() => { options.value.reject?.() }),
+        dismiss: answer(() => { options.value.onHide?.() }),
         register: () => {
             hosts.push(host)
         },

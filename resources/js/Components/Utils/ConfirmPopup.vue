@@ -14,7 +14,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faExclamationTriangle } from "@fal"
 import ConfirmationButtons from "@/Components/Utils/ConfirmationButtons.vue"
 import { useConfirmationHost } from "@/Composables/useConfirm"
-import { anchorOf, type Anchor } from "@/Composables/floatingAnchor"
+import { anchorOf, type Anchor } from "../../Composables/floatingAnchor"
 import { popupZIndexAbove } from "@/Composables/overlayLayers"
 
 library.add(faExclamationTriangle)
@@ -37,7 +37,7 @@ const hasOpened = ref(false)
 let anchor: Anchor | null = null
 let stopFollowing: (() => void) | null = null
 
-const { InitialFocus, TabLock } = FocusTrap.features
+const focusTrapFeatures = FocusTrap.features.InitialFocus | FocusTrap.features.TabLock
 
 const initialFocus = {
     get $el() {
@@ -48,20 +48,22 @@ const initialFocus = {
 const focusableArea = () => [document.body]
 
 const place = async () => {
-    if (!panel.value || !arrowElement.value || !anchor) {
+    const panelBox = panel.value
+    const arrowBox = arrowElement.value
+    if (!panelBox || !arrowBox || !anchor) {
         return
     }
-    const { x, y, placement, middlewareData } = await computePosition(anchor, panel.value, {
+    const { x, y, placement, middlewareData } = await computePosition(anchor, panelBox, {
         strategy: "fixed",
         placement: "bottom-start",
-        middleware: [offset(10), flip({ padding: 8, crossAxis: false }), shift({ padding: 8 }), arrow({ element: arrowElement.value, padding: 12 })],
+        middleware: [offset(10), flip({ padding: 8, crossAxis: false }), shift({ padding: 8 }), arrow({ element: arrowBox, padding: 12 })],
     })
-    if (!panel.value || !arrowElement.value) {
+    if (panel.value !== panelBox) {
         return
     }
-    Object.assign(panel.value.style, { left: `${x}px`, top: `${y}px`, right: "auto" })
-    arrowElement.value.style.left = `${middlewareData.arrow?.x ?? 20}px`
-    panel.value.dataset.side = placement.startsWith("top") ? "top" : "bottom"
+    Object.assign(panelBox.style, { left: `${x}px`, top: `${y}px`, right: "auto" })
+    arrowBox.style.left = `${middlewareData.arrow?.x ?? 20}px`
+    panelBox.dataset.side = placement.startsWith("top") ? "top" : "bottom"
 }
 
 const returnFocus = () => {
@@ -78,6 +80,10 @@ const accept = () => {
 const reject = () => {
     returnFocus()
     host.reject()
+}
+
+const keepClickInside = (event: MouseEvent) => {
+    event.stopPropagation()
 }
 
 const onPress = (event: PointerEvent) => {
@@ -109,6 +115,7 @@ const startListening = () => {
     if (!panel.value || !anchor) {
         return
     }
+    panel.value.addEventListener("click", keepClickInside)
     zIndex.value = popupZIndexAbove(anchor.element, panel.value)
     stopFollowing = autoUpdate(anchor, panel.value, place)
     document.addEventListener("pointerdown", onPress, true)
@@ -130,9 +137,9 @@ onBeforeUnmount(stopListening)
     <Teleport v-if="hasOpened" to="body">
         <Transition name="aiku-confirm-popup" appear @enter="startListening" @leave="stopListening">
             <div v-if="isVisible" ref="panel" role="alertdialog" data-overlay="popover" class="aiku-confirm-popup" v-bind="$attrs" :style="{ zIndex }"
-                :aria-describedby="$slots.container ? undefined : messageId" @click.stop>
+                :aria-describedby="$slots.container ? undefined : messageId">
                 <div ref="arrowElement" class="aiku-confirm-popup-arrow" />
-                <FocusTrap as="div" class="relative" :features="InitialFocus | TabLock" :initial-focus="(initialFocus as any)"
+                <FocusTrap as="div" class="relative" :features="focusTrapFeatures" :initial-focus="(initialFocus as any)"
                     :containers="focusableArea">
                     <slot v-if="$slots.container" name="container" :message="options" :acceptCallback="accept" :rejectCallback="reject" />
                     <div v-else class="aiku-confirm-popup-question">

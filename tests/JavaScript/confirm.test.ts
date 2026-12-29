@@ -119,5 +119,5 @@ test("nothing takes confirmations from PrimeVue", () => {
 
 test("a popup clears right, which the right-to-left stylesheet sets from left: 0", () => {
 	const popup = readFileSync(join(import.meta.dirname, "../../resources/js/Components/Utils/ConfirmPopup.vue"), "utf8")
-	assert.match(popup, /Object\.assign\(panel\.value\.style,.*right: "auto"/)
+	assert.match(popup, /Object\.assign\(panelBox\.style,.*right: "auto"/)
 })
