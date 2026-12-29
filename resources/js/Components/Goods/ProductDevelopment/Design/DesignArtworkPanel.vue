@@ -10,14 +10,15 @@ import { computed, ref, watch } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import axios from "axios"
 import Drawer from "primevue/drawer"
-import Textarea from "primevue/textarea"
 import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@common/Components/Image.vue"
 import TicketUserHoverCard from "@/Components/Tickets/TicketUserHoverCard.vue"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import TicketBody from "@/Components/Tickets/TicketBody.vue"
 import ProductDevelopmentPhotoStrip, { type ProductDevelopmentPhoto } from "@/Components/Goods/ProductDevelopment/ProductDevelopmentPhotoStrip.vue"
+import ProductDevelopmentReviewNote from "@/Components/Goods/ProductDevelopment/ProductDevelopmentReviewNote.vue"
 import DesignArtworkComplianceOk from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkComplianceOk.vue"
 import DesignArtworkAiCheck, { type ArtworkAiCheck } from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkAiCheck.vue"
 import ProductDevelopmentCommentComposer, { type Mentionable } from "@/Components/Goods/ProductDevelopment/ProductDevelopmentCommentComposer.vue"
@@ -28,8 +29,8 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faFilePdf, faEye, faDownload, faPencilRuler, faCloudUpload, faCheck, faUndo, faExclamationCircle, faSpinner, faImage, faColumns, faComments, faTimes, faBoxOpen, faCube, faPlus } from "@fal"
-library.add(faFilePdf, faEye, faDownload, faPencilRuler, faCloudUpload, faCheck, faUndo, faExclamationCircle, faSpinner, faImage, faColumns, faComments, faTimes, faBoxOpen, faCube, faPlus)
+import { faFilePdf, faEye, faDownload, faPencilRuler, faCloudUpload, faCheck, faUndo, faExclamationCircle, faImage, faColumns, faComments, faTimes, faBoxOpen, faCube, faPlus } from "@fal"
+library.add(faFilePdf, faEye, faDownload, faPencilRuler, faCloudUpload, faCheck, faUndo, faExclamationCircle, faImage, faColumns, faComments, faTimes, faBoxOpen, faCube, faPlus)
 
 export interface ArtworkStatus {
     value: string
@@ -138,6 +139,7 @@ interface ThreadComment {
     created_at: string | null
     images?: Record<string, string>[]
     attachments?: any[]
+    mentions?: { name: string | null, handles: string[] }[]
     version: number | null
     review: "approve" | "request_changes" | null
     packaging_sample: "approved" | "changes_required" | null
@@ -251,7 +253,7 @@ function checkPackagingSample(status: "approved" | "changes_required") {
 
 /* Discussion */
 
-const thread = ref<{ threads: ThreadComment[], mentionables: Mentionable[], route: routeType } | null>(null)
+const thread = ref<{ threads: ThreadComment[], mentionables: Mentionable[], route: routeType | null } | null>(null)
 const loadingThread = ref(false)
 const replyingTo = ref<number | null>(null)
 
@@ -426,7 +428,7 @@ watch(() => artwork.value?.comments, (count, previous) => {
                         <FontAwesomeIcon icon="fal fa-exclamation-circle" class="mt-0.5 shrink-0" fixed-width aria-hidden="true" />
                         {{ ctrans(":reason. You can still ask for changes.", { reason: artwork.approval_blocked }) }}
                     </p>
-                    <Textarea v-model="comment" rows="2" autoResize class="w-full text-sm" :invalid="!!reviewError" :placeholder="ctrans('Comment (required to ask for changes)')" />
+                    <ProductDevelopmentReviewNote v-model="comment" :invalid="!!reviewError" />
                     <p v-if="reviewError" class="text-xs text-red-600">{{ reviewError }}</p>
                     <Button v-if="artwork.pdf_route" type="tertiary" size="xs" :label="ctrans('Check against the label information')" @click="emit('compare')">
                         <template #icon><FontAwesomeIcon icon="fal fa-columns" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
@@ -472,7 +474,7 @@ watch(() => artwork.value?.comments, (count, previous) => {
                 </p>
 
                 <div v-if="artwork.packaging_sample.can_check" class="space-y-2 rounded-md border border-gray-200 bg-white p-3">
-                    <Textarea v-model="packagingComment" rows="2" autoResize class="w-full text-sm" :invalid="!!packagingError" :placeholder="ctrans('Comment (required to ask for changes)')" />
+                    <ProductDevelopmentReviewNote v-model="packagingComment" :invalid="!!packagingError" />
                     <p v-if="packagingError" class="text-xs text-red-600">{{ packagingError }}</p>
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <Button type="tertiary" size="xs" :label="ctrans('Changes needed')" :loading="checkingPackaging === 'changes_required'" @click="checkPackagingSample('changes_required')">
@@ -493,12 +495,12 @@ watch(() => artwork.value?.comments, (count, previous) => {
 
                 <p v-if="!artwork" class="text-xs text-gray-400">{{ ctrans("The discussion opens once this SKU has artwork.") }}</p>
                 <p v-else-if="!thread && loadingThread" class="flex items-center gap-2 text-xs text-gray-400">
-                    <FontAwesomeIcon icon="fal fa-spinner" spin fixed-width aria-hidden="true" /> {{ ctrans("Loading…") }}
+                    <LoadingIcon /> {{ ctrans("Loading…") }}
                 </p>
                 <template v-else-if="thread">
                     <ol class="space-y-3">
                         <li v-for="item in comments" :key="item.id" class="space-y-2">
-                            <div v-for="entry in [item, ...(item.replies ?? [])]" :key="entry.id" class="flex items-start gap-2" :class="entry.id !== item.id ? 'ml-8' : ''">
+                            <div v-for="entry in [item, ...(item.replies ?? [])]" :id="`pd-comment-${entry.id}`" :key="entry.id" tabindex="-1" class="flex items-start gap-2" :class="entry.id !== item.id ? 'ml-8' : ''">
                                 <TicketUserHoverCard
                                     class="mt-0.5 shrink-0"
                                     :name="entry.user"
@@ -522,10 +524,10 @@ watch(() => artwork.value?.comments, (count, previous) => {
                                             {{ entry.review === "approve" ? ctrans("Approved V:version", { version: String(entry.version ?? "") }) : ctrans("Changes required on V:version", { version: String(entry.version ?? "") }) }}
                                         </span>
                                     </div>
-                                    <TicketBody :text="entry.body" :images="entry.images" :attachments="entry.attachments" class="text-sm" />
+                                    <TicketBody :text="entry.body" :images="entry.images" :attachments="entry.attachments" :mentions="entry.mentions" class="text-sm" />
                                 </div>
                             </div>
-                            <div class="ml-8">
+                            <div v-if="thread.route" class="ml-8">
                                 <button v-if="replyingTo !== item.id" type="button" class="text-xs text-gray-500 hover:text-[var(--app-accent)]" @click="replyingTo = item.id">
                                     {{ ctrans("Reply") }}
                                 </button>
@@ -544,6 +546,7 @@ watch(() => artwork.value?.comments, (count, previous) => {
                     </ol>
                     <p v-if="!comments.length" class="text-xs text-gray-400">{{ ctrans("No comments yet") }}</p>
                     <ProductDevelopmentCommentComposer
+                        v-if="thread.route"
                         :route="thread.route"
                         :mentionables="thread.mentionables"
                         :extra="{ artwork_id: artwork.id }"

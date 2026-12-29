@@ -9,7 +9,7 @@ import {
     Legend,
     ArcElement,
 } from "chart.js";
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { faExpand, faDesktop, faMobile } from "@fal";
 import EmptyState from "@/Components/Utils/EmptyState.vue";
 import { library } from "@fortawesome/fontawesome-svg-core";

@@ -427,6 +427,14 @@ class NotesController(
         return (dataKey?.contentEquals(key) == true).also { key.fill(0) }
     }
 
+    fun isOpenedByDevice(confirmed: Cipher): Boolean {
+        if (state.value.isUnlocked) {
+            return isConfirmedByDevice(confirmed)
+        }
+        unlockWithDevice(confirmed)
+        return state.value.isUnlocked
+    }
+
     fun canSetUpWithDevice() = vault.canBeTheOnlyPlace()
 
     fun setUpCipher(new: NewKey): Cipher? = personId?.let { vault.keeping(it, new.locked.keyId) }

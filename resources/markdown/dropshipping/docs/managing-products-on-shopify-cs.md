@@ -72,7 +72,7 @@ Pokud už naše produkty ve Shopify prodáváte, dejte před přiřazením každ
 
 Pokud prodáváte několik našich produktů jako varianty jednoho produktu ve Shopify, například jeden produkt s variantou pro každou barvu, dejte každé variantě SKU jejího produktu. Nic se nezapíná: přiřazení propojí každý produkt s variantou s jeho SKU a cenu, SKU ani čárový kód vašich variant nikdy neměníme. Každá z těchto variant musí být skladována jen v místě <b>aiku-</b>. Odeberte z ní ve Shopify všechna ostatní místa, i to, které ukazuje 0, jinak bude přiřazení odmítnuto, protože by Shopify mohl posílat objednávky tam a ty by se k nám nikdy nedostaly.
 
-Produkt Shopify s jedinou variantou se takto nepropojuje: přiřazení jeho variantu nahradí naší. Viz [Co se stane s popisy vašich produktů](/docs/product-descriptions-after-connecting).
+Produkt Shopify s jedinou variantou se takto nepropojuje: přiřazení jeho variantu nahradí naší. Pokud má tato varianta vlastní možnosti, například velikost, možnosti i jejich hodnoty zachováme. Viz [Co se stane s popisy vašich produktů](/docs/product-descriptions-after-connecting).
 
 ## Vyhledání produktů v seznamu
 
@@ -108,6 +108,8 @@ Co se u každého nahrávání stalo, zjistíte na kartě <b>Protokoly</b> v č�
 **"No variant on Shopify matches this sku".** Produkt je propojen, ale jeho SKU už ve Shopify nenacházíme. SKU bylo změněno, nebo byl produkt či varianta ve Shopify smazán. Vraťte SKU zpět nebo produkt znovu propojte pomocí <b>Propojení s jiným produktem</b>.
 
 **"None of the variants of this Shopify product has the SKU ..."**. Přiřadili jste produkt Shopify, který má možnosti, například barvy, a žádná z jeho variant nenese naše SKU. Dejte variantě SKU našeho produktu a přiřaďte znovu, nebo přiřaďte k produktu bez možností.
+
+**"Shopify did not accept our variant because this product has options ...".** Shopify nám nedovolil nahradit variantu produktu s vlastními možnostmi, například velikostí. Odeberte ve Shopify možnosti produktu a přiřaďte znovu. Pokud má produkt více variant, dejte místo toho té správné SKU našeho produktu.
 
 **"This Shopify variant is also stocked at your location ...".** Varianta je skladována také v jednom z vašich vlastních míst, takže by Shopify mohl posílat její objednávky tam a my bychom je nikdy nedostali. Odeberte toto místo z varianty ve Shopify, i když ukazuje 0, a přiřaďte znovu.
 

@@ -12,7 +12,7 @@ import SalesAnalysisTeaser from '@/Components/SalesAnalysis/SalesAnalysisTeaser.
 import SalesAnalysisMovers from '@/Components/SalesAnalysis/SalesAnalysisMovers.vue';
 import ProductCategoryStats from '@/Components/Product/ProductCategoryStats.vue';
 import { ctrans } from "@/Composables/useTrans"
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import { ref, inject } from 'vue';
 import Button from '@/Components/Elements/Buttons/Button.vue';
 import InputVolDiscount from '@/Components/Forms/Fields/InputVolDiscount.vue';

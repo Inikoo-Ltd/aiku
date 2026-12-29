@@ -21,6 +21,7 @@ use App\Models\Goods\ProductDevelopmentDesignSection;
 use App\Models\Goods\ProductDevelopmentItem;
 use App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentLabelContent;
 use App\Models\SysAdmin\User;
+use Illuminate\Support\Collection;
 
 /**
  * Every design section holds one artwork per SKU of the development. A SKU without a row has nothing
@@ -268,14 +269,18 @@ class ProductDevelopmentArtworks
         );
     }
 
-    public static function notifyDesigners(ProductDevelopmentArtwork $artwork, User $actor): void
+    /**
+     * @return Collection<int, User|null> who this tells, the actor included
+     */
+    public static function notifyDesigners(ProductDevelopmentArtwork $artwork, User $actor): Collection
     {
         $productDevelopment = $artwork->productDevelopment;
+        $designers          = NotifyProductDevelopmentUsers::make()->usersWithRole($productDevelopment, ProductDevelopmentMemberRoleEnum::DESIGNER)->push($artwork->updatedBy);
         $approved           = $artwork->status === ProductDevelopmentArtworkStatusEnum::APPROVED;
 
         NotifyProductDevelopmentUsers::run(
             $productDevelopment,
-            NotifyProductDevelopmentUsers::make()->usersWithRole($productDevelopment, ProductDevelopmentMemberRoleEnum::DESIGNER)->push($artwork->updatedBy),
+            $designers,
             UserNotificationEnum::PRODUCT_DEVELOPMENT_TASK,
             $approved
                 ? __(':artwork of :code is approved', ['artwork' => self::label($artwork), 'code' => $productDevelopment->code])
@@ -284,5 +289,7 @@ class ProductDevelopmentArtworks
             tab: 'design',
             except: $actor,
         );
+
+        return $designers;
     }
 }

@@ -9,7 +9,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Popover from "primevue/popover"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TicketAttachmentPreview, { type TicketAttachment } from "@/Components/Tickets/TicketAttachmentPreview.vue"
 import { ctrans } from "@/Composables/useTrans"

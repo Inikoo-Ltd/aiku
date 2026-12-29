@@ -19,7 +19,7 @@ import { ref, inject, computed, reactive } from "vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure";
 import { routeType } from '@/types/route'
 import { ctrans } from '@/Composables/useTrans'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from 'primevue/select'
 
 library.add(faLayerGroup, faTags, faTasksAlt, faChartPie, faPaperPlane, faHourglassHalf, faUserCheck, faHandPaper, faBoxCheck, faBoxOpen, faCheckDouble, faTasks)

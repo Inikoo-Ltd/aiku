@@ -2,7 +2,7 @@
 import { ref, computed, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { Dialog } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Dropdown from "primevue/dropdown"
 import RadioButton from "primevue/radiobutton"
 import axios from "axios"
@@ -73,8 +73,7 @@ watch(
 		v-model:visible="localVisible"
 		modal
 		:closable="false"
-		class="w-[95vw] max-w-[95vw] sm:w-[560px] sm:max-w-[560px]"
-		appendTo="body">
+		class="w-[95vw] max-w-[95vw] sm:w-[560px] sm:max-w-[560px]">
 		<div class="space-y-6 py-4">
 			<div>
 				<h3 class="text-xl font-semibold text-gray-800 mb-2">

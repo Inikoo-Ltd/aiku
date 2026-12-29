@@ -189,6 +189,13 @@ enum VerbaClearAfter: String, CaseIterable, Sendable {
         self = match
     }
 
+    func statusUntil(isDurationPicked: Bool, currentUntil: Date?, pickedUntil: Date?, now: Date = .now) -> Date? {
+        if self == .never { return nil }
+        if self == .pick { return pickedUntil }
+        if !isDurationPicked, let currentUntil, currentUntil > now { return currentUntil }
+        return until(from: now)
+    }
+
     func until(from now: Date = .now) -> Date? {
         switch self {
         case .never, .pick: nil

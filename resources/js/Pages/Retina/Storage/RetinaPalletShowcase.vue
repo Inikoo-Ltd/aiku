@@ -13,7 +13,7 @@ import { faPencil, faPrint } from '@fal'
 import { printBarcode } from '@/Composables/printBarcode'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faEmptySet } from '@fas'
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import PureInput from '@/Components/Pure/PureInput.vue'
 
 const props = defineProps<{

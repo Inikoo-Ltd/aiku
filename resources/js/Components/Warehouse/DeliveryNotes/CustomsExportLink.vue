@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

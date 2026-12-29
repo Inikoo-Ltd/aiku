@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import Checkbox from "primevue/checkbox"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import ToggleSwitch from "primevue/toggleswitch"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

@@ -239,8 +239,7 @@ class ProductDevelopmentWaitingOn
 
             foreach ($this->byRole($productDevelopment) as $role => $roleRows) {
                 foreach ($roleRows as $row) {
-                    $mine = in_array($role, $roles, true) || ($isOwner && $row['kind'] === self::KIND_REVIEW);
-                    if (!$mine) {
+                    if (!$this->isMine($productDevelopment, $role, $row['kind'], $roles, $isOwner)) {
                         continue;
                     }
                     $rows->push([
@@ -260,6 +259,42 @@ class ProductDevelopmentWaitingOn
             ->take($limit)
             ->values()
             ->all();
+    }
+
+    /**
+     * Whether one person has to act on something waiting: they hold its role, or they own the development and it is a
+     * review or a sign-off that nobody holds the role for.
+     *
+     * @param array<int, string> $roles the roles the person holds on the development
+     */
+    private function isMine(ProductDevelopment $productDevelopment, string $role, string $kind, array $roles, bool $isOwner): bool
+    {
+        if (in_array($role, $roles, true)) {
+            return true;
+        }
+
+        return $isOwner && match ($kind) {
+            self::KIND_REVIEW   => true,
+            self::KIND_SIGN_OFF => !SignOffProductDevelopment::isRoleHeld($productDevelopment, ProductDevelopmentMemberRoleEnum::from($role)),
+            default             => false,
+        };
+    }
+
+    /**
+     * Tells which rows of one development wait on this person.
+     *
+     * @return callable(string, string): bool given a row's role and kind
+     */
+    public function minePicker(ProductDevelopment $productDevelopment, ?User $user): callable
+    {
+        if (!$user) {
+            return fn () => false;
+        }
+
+        $roles   = array_map(fn (ProductDevelopmentMemberRoleEnum $role) => $role->value, $this->access->memberRoles($user, $productDevelopment));
+        $isOwner = $productDevelopment->owner_id === $user->id;
+
+        return fn (string $role, string $kind) => $this->isMine($productDevelopment, $role, $kind, $roles, $isOwner);
     }
 
     /**

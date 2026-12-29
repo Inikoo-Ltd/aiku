@@ -268,7 +268,14 @@ private fun Unlock(notes: NotesController, onRecovered: (NoteSecret) -> Unit) {
 }
 
 @Composable
-internal fun NotesFlowScreen(notes: NotesController, state: NotesState, clipboard: NoteClipboard, flow: NotesFlow, onClose: () -> Unit) {
+internal fun NotesFlowScreen(
+    notes: NotesController,
+    state: NotesState,
+    clipboard: NoteClipboard,
+    confirm: (Cipher, (Cipher?) -> Unit) -> Unit,
+    flow: NotesFlow,
+    onClose: () -> Unit,
+) {
     BackHandler(onBack = onClose)
     val title = when (flow) {
         is NotesFlow.Setup -> stringResource(if (flow.isReset) R.string.notes_reset else R.string.notes_hidden)
@@ -292,7 +299,7 @@ internal fun NotesFlowScreen(notes: NotesController, state: NotesState, clipboar
                 Primary(text = stringResource(R.string.notes_try_again), onClick = { hasAskedForKey = false }, style = ButtonStyle.Outline)
             }
             (!isSavingWords && !state.info.isOpen) || (state.info.exists && state.info.key == null) -> PasswordStep(notes)
-            flow is NotesFlow.Setup -> SetupSteps(notes = notes, clipboard = clipboard, isReset = flow.isReset, given = flow.secret, onClose = onClose)
+            flow is NotesFlow.Setup -> SetupSteps(notes = notes, state = state, clipboard = clipboard, confirm = confirm, isReset = flow.isReset, given = flow.secret, onClose = onClose)
             isSavingWords -> SaveWordsStep(notes = notes, state = state, clipboard = clipboard, onClose = onClose)
             flow is NotesFlow.ChangePassphrase -> ChangeSteps(notes = notes, given = flow.secret, onClose = onClose)
             else -> StartOverStep(notes = notes, onClose = onClose)
@@ -387,7 +394,15 @@ private fun ChoosePassphrase(notes: NotesController, isBusy: Boolean, title: Int
 }
 
 @Composable
-private fun SetupSteps(notes: NotesController, clipboard: NoteClipboard, isReset: Boolean, given: NoteSecret?, onClose: () -> Unit) {
+private fun SetupSteps(
+    notes: NotesController,
+    state: NotesState,
+    clipboard: NoteClipboard,
+    confirm: (Cipher, (Cipher?) -> Unit) -> Unit,
+    isReset: Boolean,
+    given: NoteSecret?,
+    onClose: () -> Unit,
+) {
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     var current by remember { mutableStateOf<NoteSecret?>(null) }
@@ -413,11 +428,22 @@ private fun SetupSteps(notes: NotesController, clipboard: NoteClipboard, isReset
                     }
                 }
             }
-            if (given == null) {
+            val confirmOnThisPhone: () -> Unit = {
+                notes.deviceUnlockCipher()?.let { cipher ->
+                    confirm(cipher) { confirmed ->
+                        if (confirmed != null && notes.isOpenedByDevice(confirmed)) check(NoteSecret.OnThisPhone)
+                    }
+                }
+            }
+            if (!state.canUseDevice) {
                 CurrentSecret(notes, result, isBusy, check)
             } else {
                 Problem(messageOf(result))
-                Primary(text = stringResource(R.string.notes_continue), onClick = { check(given) }, isBusy = isBusy)
+                Primary(
+                    text = stringResource(R.string.notes_continue),
+                    onClick = { if (given == NoteSecret.OnThisPhone && state.isUnlocked) check(given) else confirmOnThisPhone() },
+                    isBusy = isBusy,
+                )
             }
         }
         new == null -> ChoosePassphrase(notes, isBusy, title = if (isReset) R.string.notes_choose_new else R.string.notes_passphrase_title) { passphrase ->

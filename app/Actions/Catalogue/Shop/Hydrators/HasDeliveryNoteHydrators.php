@@ -9,7 +9,6 @@
 namespace App\Actions\Catalogue\Shop\Hydrators;
 
 use App\Actions\Accounting\Reports\IntrastatExportTimeSeries\ProcessIntrastatExportTimeSeriesRecords;
-use App\Actions\Accounting\Reports\IntrastatImportTimeSeries\ProcessIntrastatImportTimeSeriesRecords;
 use App\Actions\CRM\Customer\Hydrators\CustomerHydrateDeliveryNotes;
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateDeliveryNotes;
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateDeliveryNotesState;
@@ -56,7 +55,6 @@ trait HasDeliveryNoteHydrators
 
         foreach (TimeSeriesFrequencyEnum::cases() as $frequency) {
             ProcessIntrastatExportTimeSeriesRecords::dispatch($deliveryNote->organisation_id, $frequency, $dispatchedDate, $dispatchedDate)->delay(max($this->hydratorsDelay, ProcessIntrastatExportTimeSeriesRecords::DEBOUNCE_SECONDS));
-            ProcessIntrastatImportTimeSeriesRecords::dispatch($deliveryNote->organisation_id, $frequency, $dispatchedDate, $dispatchedDate)->delay(max($this->hydratorsDelay, ProcessIntrastatImportTimeSeriesRecords::DEBOUNCE_SECONDS));
         }
     }
 

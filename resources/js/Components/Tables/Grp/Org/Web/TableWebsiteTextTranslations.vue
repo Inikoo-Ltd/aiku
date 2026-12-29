@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPencil, faTimes, faCheck } from "@fal"

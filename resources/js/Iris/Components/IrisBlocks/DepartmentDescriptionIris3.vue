@@ -16,7 +16,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { getStyles } from "@/Composables/styles"
 import LinkIris from "@/Iris/Components/LinkIris.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Image from "@/Common/Components/Image.vue"
 
 library.add(

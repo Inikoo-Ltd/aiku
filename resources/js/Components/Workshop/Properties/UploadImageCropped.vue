@@ -11,7 +11,7 @@ import { routeType } from "@/types/route"
 import ImageUploadRecommendationHint from "@/Components/Workshop/ImageUploadRecommendationHint.vue"
 import type { ImageUploadRecommendation } from "@/Composables/imageUploadRecommendations"
 import { cloneDeep } from "lodash-es"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { Cropper } from "vue-advanced-cropper"
 import "vue-advanced-cropper/dist/style.css"
 

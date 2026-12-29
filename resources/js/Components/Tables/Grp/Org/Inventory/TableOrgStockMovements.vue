@@ -17,7 +17,7 @@ import Icon from "@/Components/Icon.vue";
 import FractionDisplay from "@/Components/DataDisplay/FractionDisplay.vue";
 import { faNoteSticky } from "@fortawesome/free-solid-svg-icons";
 import { ref, inject } from 'vue';
-import { Dialog } from "primevue";
+import Dialog from "@/Components/Utils/Dialog.vue";
 import { useBasicColor } from "@/Composables/useColors";
 import { faTimes } from "@far";
 import { useFormatTime } from "@/Composables/useFormatTime";

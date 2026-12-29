@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Popover from "primevue/popover"
 import InputText from "primevue/inputtext"
 import Checkbox from "primevue/checkbox"
@@ -65,6 +65,7 @@ const props = defineProps<{
         max_mb: number
         routes: { section_store: routeType }
     }
+    linkedArtworkId?: number | null
 }>()
 
 const formatDate = (date: string | null) => date ? useFormatTime(date, { formatTime: "d MMM yyyy" }) : ""
@@ -226,6 +227,22 @@ const panelVisible = computed({
 function openPanel(section: Section, row: Row) {
     rowMenu.value?.hide()
     panel.value = { sectionId: section.id, itemId: row.item_id }
+}
+
+/* A notification about a comment names its artwork: its side panel, with the whole discussion, opens */
+
+function openLinkedArtwork(artworkId: number) {
+    for (const section of props.data?.sections ?? []) {
+        const row = section.rows.find((candidate) => candidate.artwork?.id === artworkId)
+        if (row) {
+            openPanel(section, row)
+            return
+        }
+    }
+}
+
+if (props.linkedArtworkId) {
+    openLinkedArtwork(props.linkedArtworkId)
 }
 
 /* Versions: every version sent for review, newest first */

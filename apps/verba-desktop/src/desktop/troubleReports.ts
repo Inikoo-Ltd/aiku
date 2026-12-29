@@ -1,4 +1,5 @@
 import { captureMessage } from "@sentry/browser"
+import { hasJustWoken } from "./computerSleep"
 
 const HOUR_MS = 3_600_000
 const MOST_KINDS_AN_HOUR = 5
@@ -20,8 +21,8 @@ function mayReport(kind: string) {
     return true
 }
 
-export function reportTrouble(kind: string, tags: Record<string, string | number> = {}) {
-    if (mayReport(kind)) {
+export async function reportTrouble(kind: string, tags: Record<string, string | number> = {}) {
+    if (!(await hasJustWoken()) && mayReport(kind)) {
         captureMessage(kind, { level: "warning", fingerprint: [kind], tags })
     }
 }

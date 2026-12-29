@@ -10,7 +10,7 @@ import "vue-advanced-cropper/dist/style.css";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 
 // ✅ PrimeVue Dialog
-import Dialog from "primevue/dialog";
+import Dialog from "@/Components/Utils/Dialog.vue";
 
 library.add(faSpinnerThird, faExclamationCircle, faCheckCircle, faUndoAlt);
 

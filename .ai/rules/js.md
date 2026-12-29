@@ -14,7 +14,7 @@ PrimeVue ConfirmDialog renders its own buttons: give it a `#container` slot that
 Product codes, SKO codes and PO/delivery references never break across lines in tables or lists: render them with `whitespace-nowrap` (a `#cell(code)` slot when the standard Table would otherwise wrap them). A code split at its hyphen, like "ACEBL-BOX-" / "01", reads as two codes. Let the name or description column wrap instead.
 
 ## Dialog headers are compact; table headers never wrap
-Raul, 16 Oct 2026: PrimeVue Dialog never uses its default big title and big circled (x): small grey semibold title (text-sm), tight header padding and a small borderless close button (h-7 w-7, grey icon, light grey hover). This is global, in the dialog `css` of `MyPreset` (`resources/js/app-grp.js`): the selector must be `.p-dialog .p-dialog-header .p-dialog-close-button.p-button` with `padding: 0` and no outline or ring on `:focus-visible`, because PrimeVue's button rules otherwise win (a 28x40 oval) and the dialog focuses the close button on open (the dark ring). Do not add per-page `pt` for it.
+Raul, 16 Oct 2026 (since INI-774 built into our Dialog; the preset below only serves PrimeVue's ConfirmDialog until that is replaced): PrimeVue Dialog never uses its default big title and big circled (x): small grey semibold title (text-sm), tight header padding and a small borderless close button (h-7 w-7, grey icon, light grey hover). This is global, in the dialog `css` of `MyPreset` (`resources/js/app-grp.js`): the selector must be `.p-dialog .p-dialog-header .p-dialog-close-button.p-button` with `padding: 0` and no outline or ring on `:focus-visible`, because PrimeVue's button rules otherwise win (a 28x40 oval) and the dialog focuses the close button on open (the dark ring). Do not add per-page `pt` for it.
 Table column headers stay on one line: `whitespace-nowrap` on the `<thead>` of hand-built tables ("UNIT / COST" split over two lines is wrong). Let the name/description column wrap instead.
 
 ## No toast notifications: errors show where the user saved
@@ -74,6 +74,13 @@ INI-791, Dec 2026. The back office builds with `tailwind.grp.config.js`, which g
 
 ## Page labels are translated in PHP and sent as props
 Raul, 25 Dec 2026, for performance: when a page has its own action, its labels, tabs, dropdown options and table headers are translated there with `__()` and passed as props (example: `labels()` in ShowTicketsReports). Use `ctrans` only where no page action can send the text: shared components, and messages that arise in the browser. Never do both for one text: a label already translated in PHP is shown as it is.
+
+## Dialogs are our Dialog, never primevue/dialog
+INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI's FocusTrap underneath). It takes the PrimeVue Dialog props we used (visible, header, breakpoints, dismissableMask, closable, closeOnEscape, showHeader, contentClass, contentStyle, position, maximizable, pt), the slots header, footer and container, and emits update:visible, show and hide. It differs in one way: `modal` is on by default. The header can be dragged unless the tag says `:draggable="false"`. The compact header is in the component and is the same in every app, shops and Pupil included.
+- A click outside takes the focus, as with PrimeVue: only Tab is kept inside a modal dialog. Never switch Headless UI's `FocusLock` on: it pulls typing back from the page behind a non-modal dialog and from panels floating above a modal one.
+- Order on the page: dialogs start at z-index 1000 and a later one goes over an earlier one; popovers, menus and dropdowns start at 1001; the calendar is at 99999. Escape closes only the innermost layer. A new kind of floating layer is added to `FLOATING_LAYERS` in `@/Composables/overlayLayers`.
+- Code that looks for an open dialog in the page uses `[data-overlay='dialog']`, never a class name. The scroll lock is `@/Composables/pageScrollLock`.
+- Tests: `node --test tests/JavaScript/dialog.test.ts`.
 
 ## Menus are our FloatingMenu, never primevue/menu, contextmenu or tieredmenu
 INI-774 (28 Dec 2026): `import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"`. A ref on it has `toggle(event, target?)`, `show(event, target?)`, `hide()` and `visible`. `model` is a list of `{ label, icon, disabled, separator, command, items }`, typed as `MenuItem` in `@/Composables/menuRows`; `icon` is a Font Awesome icon.

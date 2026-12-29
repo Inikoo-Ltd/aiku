@@ -569,6 +569,9 @@ export async function enter(keyId: string) {
             forgetSaver(id)
         }
     }
+    const typedBeforeTheLock = [...savers].filter(([, saver]) => saver.isHidden && saver.dirty && !saver.sealingCount)
+    typedBeforeTheLock.forEach(([id, saver]) => seal(id, saver))
+    await Promise.all(typedBeforeTheLock.map(([, saver]) => saver.sealing))
     await flushAll()
     if (held === mine) {
         await refreshList(true)
@@ -606,7 +609,7 @@ export function forgetHiddenSavers() {
     }
 }
 
-/** Seals what was still being typed, then drops the key and every readable hidden note. Normal notes stay. */
+/** Seals what was still being typed, then drops the key and every readable hidden note. Normal notes stay. Typing that could not be sealed, because Rust had already dropped the key, waits for the next unlock. */
 export async function lock() {
     const waiting: Promise<unknown>[] = []
     for (const [id, saver] of savers) {
@@ -624,7 +627,7 @@ export async function lock() {
         if (saver.isHidden) {
             if (saver.queue.length) {
                 void flush(id)
-            } else {
+            } else if (!saver.dirty) {
                 forgetSaver(id)
             }
         }

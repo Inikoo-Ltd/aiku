@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import CustomerClaimForm from "@/Components/Chat/Customer/CustomerClaimForm.vue"
 import { ctrans } from "@/Composables/useTrans"
