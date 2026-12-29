@@ -21,7 +21,7 @@ import { FontAwesomeLayers, FontAwesomeIcon } from "@fortawesome/vue-fontawesome
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { Invoice } from "@/types/invoice"
 import { RouteParams } from "@/types/route-params"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { faPlus } from "@far"
 import { faWarning, faXmark } from "@fortawesome/free-solid-svg-icons"
 import PureInput from "@/Components/Pure/PureInput.vue"

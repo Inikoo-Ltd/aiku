@@ -2,7 +2,8 @@
 import ConditionIcon from '@/Components/Utils/ConditionIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { debounce, get, set } from 'lodash-es'
-import {  Column, DataTable, IconField, InputIcon, InputNumber, InputText } from 'primevue'
+import { Column, DataTable, IconField, InputIcon, InputText } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { inject, onMounted, ref, watch } from 'vue'
 
 import Editor from '@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue'
@@ -215,7 +216,7 @@ const debounceUpdateName = debounce((description: string) => {
                 <div class="whitespace-nowrap relative pr-2">
                     <InputNumber
                         v-model="data.customer_price"
-                        @update:model-value="() => emits('updateSelectedProducts', data, {customer_price: data.customer_price}, 'customer_price')"
+                        @change="() => emits('updateSelectedProducts', data, {customer_price: data.customer_price}, 'customer_price')"
                         mode="currency"
                         :placeholder="data.customer_price"
                         :currency="data.currency_code"

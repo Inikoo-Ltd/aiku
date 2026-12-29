@@ -18,7 +18,8 @@ import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { Fieldset, InputNumber, ToggleSwitch } from "primevue"
+import { Fieldset, ToggleSwitch } from "primevue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { faMoneyBill1Wave } from "@fortawesome/free-solid-svg-icons"
 import ChangePickedBays from "@/Components/DeliveryNote/ChangePickedBays.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
@@ -721,7 +722,7 @@ const replacementRoute = (replacement) => {
                                     <InputNumber
                                         :min="0.001"
                                         v-model="parcel.dimensions[0]"
-                                        class="!w-14 !text-xs sm:!text-sm [&_.p-inputnumber-input]:text-center"
+                                        class="!w-14 !text-xs sm:!text-sm [&_.app-input-number-input]:text-center"
                                         size="small"
                                         placeholder="0"
                                         fluid
@@ -732,7 +733,7 @@ const replacementRoute = (replacement) => {
                                     <InputNumber
                                         :min="0.001"
                                         v-model="parcel.dimensions[1]"
-                                        class="!w-14 !text-xs sm:!text-sm [&_.p-inputnumber-input]:text-center"
+                                        class="!w-14 !text-xs sm:!text-sm [&_.app-input-number-input]:text-center"
                                         size="small"
                                         placeholder="0"
                                         fluid
@@ -743,7 +744,7 @@ const replacementRoute = (replacement) => {
                                     <InputNumber
                                         :min="0.001"
                                         v-model="parcel.dimensions[2]"
-                                        class="!w-14 !text-xs sm:!text-sm [&_.p-inputnumber-input]:text-center"
+                                        class="!w-14 !text-xs sm:!text-sm [&_.app-input-number-input]:text-center"
                                         size="small"
                                         placeholder="0"
                                         fluid

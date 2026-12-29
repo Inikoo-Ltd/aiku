@@ -70,7 +70,7 @@ import ModalAfterConfirmationDelete from "@/Components/Utils/ModalAfterConfirmat
 import ModalSupervisorList from "@/Components/Utils/ModalSupervisorList.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Fieldset from "primevue/fieldset"
 import Icon from "@/Components/Icon.vue"
 

@@ -2,7 +2,7 @@
 import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from "vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputSwitch from "primevue/inputswitch"
 import Button from "primevue/button"
 

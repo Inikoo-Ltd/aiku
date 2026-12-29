@@ -17,7 +17,7 @@ import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfi
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
 import PureInput from "@/Components/Pure/PureInput.vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Fieldset from "primevue/fieldset"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import LabelPalletStoredItemLocation from "@/Components/Fulfilment/PalletReturns/LabelPalletStoredItemLocation.vue"

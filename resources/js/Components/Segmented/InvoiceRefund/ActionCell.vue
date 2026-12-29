@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from "@inertiajs/vue3";
-import InputNumber from "primevue/inputnumber";
+import InputNumber from "@/Components/Pure/InputNumber.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faArrowAltCircleLeft } from "@fas";
 import { faSave } from "@fad";
