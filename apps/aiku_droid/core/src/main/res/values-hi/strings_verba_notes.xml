@@ -26,6 +26,9 @@
     <string name="notes_lost_both">मैंने दोनों खो दिए</string>
     <string name="notes_not_now">अभी नहीं</string>
     <string name="notes_search">नोट खोजें</string>
+    <string name="notes_other">अन्य नोट</string>
+    <string name="notes_category_delete_note">इसके नोट सूची में वापस चले जाते हैं। वे मिटाए नहीं जाते।</string>
+    <string name="notes_category_empty">किसी नोट को यहाँ लाने के लिए उसे दबाकर रखें।</string>
     <string name="notes_new_note">नया नोट</string>
     <string name="notes_new_checklist">नई चेकलिस्ट</string>
     <string name="notes_empty">अभी यहाँ कुछ नहीं है।</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">मैंने इन्हें सहेज लिया है</string>
     <string name="notes_only_here">ये नोट सिर्फ़ इसी फ़ोन पर खुल सकते हैं। अगर आप फ़ोन खो दें, उसे मिटा दें, उसका स्क्रीन लॉक हटा दें या Verba डिलीट कर दें, तो इन्हें कोई वापस नहीं ला सकता। ये नए फ़ोन पर नहीं जाते।</string>
     <string name="notes_words_on_phone">क्या आपने \"छिपा हुआ\" अपने फ़ोन पर सेट किया था? उसे वहाँ खोलें और \"मेरे 7 शब्द सहेजें\" पर टैप करें।</string>
+    <string name="notes_categories_not_saved">आपकी श्रेणियाँ सहेजी नहीं जा सकीं। फिर से कोशिश करें।</string>
 </resources>

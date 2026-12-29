@@ -536,7 +536,6 @@
     "Leave": "Išeiti",
     "Leave :name?": "Išeiti: :name?",
     "Leave this V·Desk": "Išeiti iš šio V·Desk",
-    "Leave this V·Desk?": "Išeiti iš šio V·Desk?",
     "Left": "Kairėje",
     "Let everyone speak": "Leisti visiems kalbėti",
     "Let speak": "Leisti kalbėti",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "Siūlyti nepriklausomybę organizacijai :organisation",
     "proposed by :name": "pasiūlė :name",
     "Public channels": "Vieši kanalai",
+    "Joined channels": "Kanalai, kuriuose dalyvauju",
     "Quick filters": "Greitieji filtrai",
     "Quiet hours end": "Ramybės valandų pabaiga",
     "Quiet hours every day": "Tylos valandos kasdien",
@@ -1484,5 +1484,10 @@
         "many": "Vienoje žinutėje failų riba – :max, todėl :count failų neįtraukta.",
         "other": "Vienoje žinutėje failų riba – :max, todėl :count failų neįtraukta."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ar aplanką „Paslėpta“ nustatėte telefone? Atidarykite jį ten ir palieskite „Išsaugoti mano 7 žodžius“."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ar aplanką „Paslėpta“ nustatėte telefone? Atidarykite jį ten ir palieskite „Išsaugoti mano 7 žodžius“.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Nebegausite jo žinučių „Verba“, bet liksite jame „Slack“. Norėdami grįžti, parašykite jame iš „Slack“.",
+    "Other notes": "Kiti užrašai",
+    "Its notes go back to the list. They are not deleted.": "Jos užrašai grįžta į sąrašą. Jie neištrinami.",
+    "Drag notes here, or right-click a note to move it.": "Nuvilkite užrašus čia arba dešiniuoju pelės mygtuku spustelėkite užrašą, kad jį perkeltumėte.",
+    "Your categories could not be saved. Try again.": "Nepavyko išsaugoti jūsų skilčių. Bandykite dar kartą."
 }

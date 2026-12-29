@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Le-am pierdut pe amândouă</string>
     <string name="notes_not_now">Nu acum</string>
     <string name="notes_search">Caută notițe</string>
+    <string name="notes_other">Alte notițe</string>
+    <string name="notes_category_delete_note">Notițele ei revin în listă. Nu sunt șterse.</string>
+    <string name="notes_category_empty">Atingeți lung o notiță pentru a o muta aici.</string>
     <string name="notes_new_note">Notiță nouă</string>
     <string name="notes_new_checklist">Listă nouă</string>
     <string name="notes_empty">Nimic aici încă.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Le-am salvat</string>
     <string name="notes_only_here">Numai acest telefon poate deschide aceste note. Dacă îl pierdeți, îl ștergeți, îi eliminați blocarea ecranului sau ștergeți Verba, nimeni nu le poate recupera. Nu se transferă pe un telefon nou.</string>
     <string name="notes_words_on_phone">Ați configurat Ascuns pe telefon? Deschideți-l acolo și atingeți „Salvează cele 7 cuvinte ale mele”.</string>
+    <string name="notes_categories_not_saved">Categoriile dumneavoastră nu au putut fi salvate. Încercați din nou.</string>
 </resources>

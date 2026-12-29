@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">ऊपर ले जाएं</string>
     <string name="verba_chat_category_move_down">नीचे ले जाएं</string>
     <string name="verba_chat_category_delete">श्रेणी हटाएँ</string>
+    <string name="verba_chat_category_delete_title">“%1$s” हटाएँ?</string>
+    <string name="verba_desks_joined">शामिल हुए चैनल</string>
+    <string name="verba_desks_public">सार्वजनिक चैनल</string>
     <string name="verba_chat_category_delete_note">इसकी चैट सूची में वापस चली जाती हैं। वे हटाई नहीं जातीं।</string>
     <string name="verba_chat_category_options">श्रेणी %1$s</string>
     <string name="verba_chat_category_empty">किसी चैट को उसके मेन्यू से यहाँ ले जाएँ।</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">शांत सार्वजनिक V·Desks</string>
     <string name="verba_release_quiet_desks_body">जिस सार्वजनिक V·Desk को आप फ़ॉलो नहीं करते, उसमें नए संदेश आने पर एक छोटा बिंदु दिखता है और वह अब मोटे अक्षरों में नहीं दिखता।</string>
     <string name="verba_release_notes_body">केवल आपके लिए निजी नोट और सूचियाँ, एक लॉक किए हुए छिपे फ़ोल्डर के साथ।</string>
+    <string name="verba_desks_archived">संग्रहित (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

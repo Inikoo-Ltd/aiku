@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Ich habe beides verloren</string>
     <string name="notes_not_now">Nicht jetzt</string>
     <string name="notes_search">Notizen suchen</string>
+    <string name="notes_other">Andere Notizen</string>
+    <string name="notes_category_delete_note">Die Notizen darin kommen zurück in die Liste. Sie werden nicht gelöscht.</string>
+    <string name="notes_category_empty">Halten Sie eine Notiz gedrückt, um sie hierher zu verschieben.</string>
     <string name="notes_new_note">Neue Notiz</string>
     <string name="notes_new_checklist">Neue Checkliste</string>
     <string name="notes_empty">Noch nichts da.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Ich habe sie gesichert</string>
     <string name="notes_only_here">Nur dieses Telefon kann diese Notizen öffnen. Wenn Sie es verlieren, zurücksetzen, seine Displaysperre entfernen oder Verba löschen, kann niemand sie zurückholen. Auf ein neues Telefon werden sie nicht übertragen.</string>
     <string name="notes_words_on_phone">Haben Sie „Versteckt“ auf Ihrem Telefon eingerichtet? Öffnen Sie es dort und tippen Sie auf „Meine 7 Wörter sichern“.</string>
+    <string name="notes_categories_not_saved">Ihre Kategorien konnten nicht gespeichert werden. Versuchen Sie es erneut.</string>
 </resources>

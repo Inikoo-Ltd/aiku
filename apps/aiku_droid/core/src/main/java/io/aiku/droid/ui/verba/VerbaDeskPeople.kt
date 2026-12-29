@@ -235,7 +235,7 @@ fun VerbaGroupPeopleCard(
                 RowDivider()
             }
             Column(modifier = Modifier.padding(horizontal = 6.dp)) {
-                VerbaSheetAction(icon = R.drawable.ic_fa_sign_out, label = stringResource(R.string.verba_leave_chat), onClick = onLeave, tint = colors.danger)
+                VerbaSheetAction(icon = R.drawable.ic_fa_sign_out, label = stringResource(R.string.verba_desk_leave), onClick = onLeave, tint = colors.danger)
             }
         }
     }

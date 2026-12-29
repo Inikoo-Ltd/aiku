@@ -191,6 +191,7 @@
     <string name="verba_browse_ask_label">Soukromé V·Desks, o které můžete požádat</string>
     <string name="verba_browse_desks">Procházet V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks se nepodařilo načíst</string>
     <string name="verba_browse_groups">Otevřené skupiny</string>
     <string name="verba_browse_none">Žádné V·Desks neodpovídají.</string>
     <string name="verba_browse_search">Název nebo téma</string>
@@ -215,12 +216,13 @@
     <string name="verba_join">Připojit se</string>
     <string name="verba_join_failed">Nelze se připojit, zkuste to později</string>
     <string name="verba_leave_failed">Nelze odejít, zkuste to později</string>
-    <string name="verba_leave_chat">Opustit tento chat</string>
+    <string name="verba_leave_title">Opustit %1$s?</string>
     <string name="verba_leave_note_record">Přestanete dostávat jeho zprávy. Vrátíte se otevřením chatu přímo ze záznamu.</string>
     <string name="verba_leave_note">Přestanete dostávat jeho zprávy.</string>
     <string name="verba_leave_note_group">Přestanete dostávat jeho zprávy. Nikdo vás nemůže přidat zpět.</string>
     <string name="verba_leave_note_open">Dosavadní zprávy si ponecháte a znovu se můžete připojit kdykoli.</string>
     <string name="verba_leave_note_invite">Dosavadní zprávy si ponecháte a vrátíte se jen po novém pozvání.</string>
+    <string name="verba_leave_note_slack">Přestanete dostávat jeho zprávy ve Verbě, ale ve Slacku v něm zůstanete. Vrátíte se tím, že do něj napíšete ze Slacku.</string>
     <string name="verba_left_group">Opustili jste skupinu</string>
     <string name="verba_mute">Ztlumit</string>
     <string name="verba_muted_label">Ztlumeno</string>

@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Изгубих и двете</string>
     <string name="notes_not_now">Не сега</string>
     <string name="notes_search">Търсене в бележките</string>
+    <string name="notes_other">Други бележки</string>
+    <string name="notes_category_delete_note">Бележките ѝ се връщат в списъка. Те не се изтриват.</string>
+    <string name="notes_category_empty">Докоснете и задръжте бележка, за да я преместите тук.</string>
     <string name="notes_new_note">Нова бележка</string>
     <string name="notes_new_checklist">Нов списък</string>
     <string name="notes_empty">Още няма нищо.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Запазих ги</string>
     <string name="notes_only_here">Само този телефон може да отвори тези бележки. Ако го загубите, изтриете, премахнете заключването на екрана му или изтриете Verba, никой не може да ги върне. Те не се прехвърлят на нов телефон.</string>
     <string name="notes_words_on_phone">Настроихте ли „Скрито“ на телефона си? Отворете го там и докоснете „Запазване на моите 7 думи“.</string>
+    <string name="notes_categories_not_saved">Категориите ви не можаха да бъдат запазени. Опитайте отново.</string>
 </resources>

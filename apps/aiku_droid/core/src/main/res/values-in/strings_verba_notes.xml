@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Saya kehilangan keduanya</string>
     <string name="notes_not_now">Nanti saja</string>
     <string name="notes_search">Cari catatan</string>
+    <string name="notes_other">Catatan lain</string>
+    <string name="notes_category_delete_note">Catatannya kembali ke daftar. Catatan tidak dihapus.</string>
+    <string name="notes_category_empty">Sentuh dan tahan catatan untuk memindahkannya ke sini.</string>
     <string name="notes_new_note">Catatan baru</string>
     <string name="notes_new_checklist">Daftar periksa baru</string>
     <string name="notes_empty">Belum ada apa-apa.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Sudah saya simpan</string>
     <string name="notes_only_here">Hanya ponsel ini yang dapat membuka catatan ini. Jika Anda kehilangan ponsel, menghapus isinya, menghapus kunci layarnya atau menghapus Verba, tidak ada yang bisa mengembalikannya. Catatan ini tidak ikut pindah ke ponsel baru.</string>
     <string name="notes_words_on_phone">Apakah Anda menyiapkan Tersembunyi di ponsel? Buka di sana lalu ketuk “Simpan 7 kata saya”.</string>
+    <string name="notes_categories_not_saved">Kategori Anda tidak dapat disimpan. Coba lagi.</string>
 </resources>

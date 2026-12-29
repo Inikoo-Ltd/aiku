@@ -1,5 +1,7 @@
 package io.aiku.droid.data.notes
 
+import io.aiku.droid.data.api.VerbaChatCategory
+import io.aiku.droid.ui.verba.VerbaChatCategoryRules
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +41,15 @@ data class NotesKeyInfo(
 
 data class NoteItem(val id: String, val note: JsonObject?, val updatedAt: String?, val isHidden: Boolean)
 
+@Serializable
+private data class NoteCategoryBody(val id: String, val name: String, val items: List<String> = emptyList())
+
+@Serializable
+private data class NoteCategoriesAnswer(val data: List<NoteCategoryBody>)
+
+@Serializable
+private data class NoteCategoriesSave(val categories: List<NoteCategoryBody>)
+
 enum class SaveState { NONE, SAVING, SAVED, FAILED, REFUSED }
 
 data class OpenNote(
@@ -65,6 +76,7 @@ data class NotesState(
     val moved: NotesResult? = null,
     val items: List<NoteItem>? = null,
     val hiddenItems: List<NoteItem>? = null,
+    val categories: List<VerbaChatCategory>? = null,
     val open: OpenNote? = null,
     val generation: Int = 0,
 ) {
@@ -148,6 +160,12 @@ class NotesController(
     private var changes = 0
     private val drafts = LinkedHashMap<String, Draft>()
     private var openId: String? = null
+    private var savedCategories = emptyList<VerbaChatCategory>()
+    private var categoryOwner = Any()
+    private var categorySaves = 0
+    private var categoryAsks = 0
+    private var hasNewerCategories = false
+    private val categoryQueue = Mutex()
     private var lastUse = 0L
     private var idle: Job? = null
     private var isWritingKey = false
@@ -173,6 +191,11 @@ class NotesController(
         drafts.values.forEach { it.waiting?.cancel() }
         drafts.clear()
         openId = null
+        categoryOwner = Any()
+        savedCategories = emptyList()
+        categorySaves = 0
+        categoryAsks++
+        hasNewerCategories = false
         mutableState.value = NotesState(generation = state.value.generation + 1)
     }
 
@@ -308,15 +331,70 @@ class NotesController(
     private suspend fun fetchKey(proof: String? = this.proof): NotesKeyInfo? = call("GET", "key", proof = proof)?.takeIf { it.status == 200 }?.let { read<NotesKeyInfo>(it.body) }
 
     suspend fun comeBack() {
-        refresh(normal)
+        refreshNormal()
         if (state.value.isInHidden) {
             load()
         }
     }
 
     suspend fun refreshAll() {
-        refresh(normal)
+        refreshNormal()
         refresh(hidden)
+    }
+
+    private suspend fun refreshNormal() {
+        scope.launch { refreshCategories() }
+        refresh(normal)
+    }
+
+    private suspend fun refreshCategories() {
+        if (categorySaves > 0) {
+            hasNewerCategories = true
+            return
+        }
+        val ask = ++categoryAsks
+        val categories = categoriesIn(call("GET", CATEGORIES)) ?: return
+        if (ask == categoryAsks) {
+            savedCategories = categories
+            mutableState.update { it.copy(categories = categories) }
+        }
+    }
+
+    private fun categoriesIn(answer: NotesAnswer?): List<VerbaChatCategory>? =
+        answer?.takeIf { it.status == 200 }?.let { read<NoteCategoriesAnswer>(it.body) }?.data?.map { VerbaChatCategory(it.id, VerbaChatCategoryRules.NOTES, it.name, it.items) }
+
+    fun saveCategories(next: List<VerbaChatCategory>, onRefused: (reason: String?) -> Unit) {
+        if (state.value.categories == null) {
+            return
+        }
+        val owner = categoryOwner
+        val signIn = token()
+        categoryAsks++
+        categorySaves++
+        mutableState.update { it.copy(categories = next) }
+        scope.launch {
+            val body = json.encodeToJsonElement(NoteCategoriesSave(next.map { NoteCategoryBody(it.id, it.name, it.items) })) as JsonObject
+            val saved = categoryQueue.withLock {
+                if (categoryOwner === owner && token() == signIn) categoriesIn(call("PUT", CATEGORIES, body)) else null
+            }
+            if (categoryOwner !== owner) {
+                return@launch
+            }
+            if (saved != null) {
+                savedCategories = saved
+            } else {
+                hasNewerCategories = true
+                onRefused(null)
+            }
+            categorySaves--
+            if (categorySaves == 0) {
+                mutableState.update { it.copy(categories = savedCategories) }
+                if (hasNewerCategories) {
+                    hasNewerCategories = false
+                    refreshCategories()
+                }
+            }
+        }
     }
 
     suspend fun load() {
@@ -1116,6 +1194,10 @@ class NotesController(
             if (!isWritingKey && state.value.info != null) load()
             return
         }
+        if ((event["categories"] as? JsonPrimitive)?.booleanOrNull == true) {
+            refreshCategories()
+            return
+        }
         val isHidden = (event["plain"] as? JsonPrimitive)?.booleanOrNull != true
         val key = dataKey
         val person = personId
@@ -1155,6 +1237,7 @@ class NotesController(
     }
 
     companion object {
+        private const val CATEGORIES = "categories"
         const val IDLE_MILLIS = 5 * 60_000L
         const val HAND_OFF_MILLIS = 60_000L
         const val SAVE_AFTER_MILLIS = 1_000L

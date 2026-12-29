@@ -121,6 +121,20 @@ enum VerbaChatKind: Hashable, Sendable {
 
 struct VerbaChatCategory: Codable, Hashable, Identifiable, Sendable {
     static let nameLength = 40
+
+    static func cleanName(_ name: String) -> String {
+        shortened(name.trimmingCharacters(in: .whitespacesAndNewlines)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// aiku counts code points, and one letter on screen can be several of them.
+    static func shortened(_ name: String) -> String {
+        var length = 0
+        return String(name.prefix { letter in
+            length += letter.unicodeScalars.count
+            return length <= nameLength
+        })
+    }
+
     static let perSection = 30
 
     let id: String
@@ -141,6 +155,7 @@ enum VerbaListGroup: Hashable, Sendable {
     case work
     case verbs
     case groups
+    case joined
     case general
     case privateDesks
     case archived
@@ -186,6 +201,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var slackUnread = 0
     var lastMessageAt: Date?
     var isInList = true
+    var isJoined: Bool?
     var isHidden = false
     var isNotes = false
     var opensFromRecord = false
@@ -195,7 +211,15 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
         return ulid != nil || (kind == .slackDirect && !isNotes)
     }
 
+    var isSlackDesk: Bool { slackChannelID != nil && ulid == nil && isDesk }
+
     @MainActor var leaveNote: String {
+        if isSlackDesk {
+            return L10n.text("You leave it in Slack too.")
+        }
+        if kind == .slackDirect {
+            return L10n.text("You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.")
+        }
         if opensFromRecord {
             return L10n.text("You stop getting its messages. Open the chat from the record itself to come back.")
         }
@@ -205,13 +229,19 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
         if kind == .group && !isNamedGroup {
             return L10n.text("You stop getting its messages. Nobody can add you back.")
         }
-        return isOpenChannel
+        return isOpenChannel || kind == .team
             ? L10n.text("You keep the messages up to now and can join again at any time.")
             : L10n.text("You keep the messages up to now and get back in only if invited again.")
     }
 
     var badgeCount: Int {
-        isMuted || !isMember || (isArchived && !isSlack) ? 0 : badge
+        isMuted || isQuiet || !isMember || (isArchived && !isSlack) ? 0 : badge
+    }
+
+    /// A public V-Desk the person neither joined nor starred is there to be read: it shows only what is for them alone,
+    /// a mention or a reply in their thread.
+    var isQuiet: Bool {
+        isJoined == false && !hasMention && isSlack && isDesk && !isPrivateDesk && !isStarred
     }
 
     var isFollowed: Bool {
@@ -224,7 +254,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     }
 
     var hasFaintNew: Bool {
-        !isFollowed && !isMuted && unread > 0 && !hasMention
+        !isFollowed && !isQuiet && !isMuted && unread > 0 && !hasMention
     }
 
     var isNamedGroup: Bool {

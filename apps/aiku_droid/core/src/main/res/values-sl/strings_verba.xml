@@ -191,6 +191,7 @@
     <string name="verba_browse_ask_label">Zasebni V·Deski, v katere lahko prosite za pridružitev</string>
     <string name="verba_browse_desks">Brskaj po V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks ni bilo mogoče naložiti</string>
     <string name="verba_browse_groups">Odprte skupine</string>
     <string name="verba_browse_none">Noben V·Desk se ne ujema.</string>
     <string name="verba_browse_search">Ime ali tema</string>
@@ -215,12 +216,13 @@
     <string name="verba_join">Pridruži se</string>
     <string name="verba_join_failed">Pridružitev ni uspela, poskusite pozneje</string>
     <string name="verba_leave_failed">Zapustitev ni uspela, poskusite pozneje</string>
-    <string name="verba_leave_chat">Zapusti ta klepet</string>
+    <string name="verba_leave_title">Zapustiti %1$s?</string>
     <string name="verba_leave_note_record">Njegovih sporočil ne boste več prejemali. Za vrnitev odprite klepet iz samega zapisa.</string>
     <string name="verba_leave_note">Njegovih sporočil ne boste več prejemali.</string>
     <string name="verba_leave_note_group">Njegovih sporočil ne boste več prejemali. Nihče vas ne more znova dodati.</string>
     <string name="verba_leave_note_open">Sporočila do zdaj obdržite in se lahko kadar koli znova pridružite.</string>
     <string name="verba_leave_note_invite">Sporočila do zdaj obdržite, nazaj pa pridete le, če vas znova povabijo.</string>
+    <string name="verba_leave_note_slack">Njegovih sporočil v Verbi ne boste več prejemali, v Slacku pa ostanete v njem. Za vrnitev pišite vanj iz Slacka.</string>
     <string name="verba_left_group">Zapustili ste skupino</string>
     <string name="verba_mute">Utišaj</string>
     <string name="verba_muted_label">Utišano</string>

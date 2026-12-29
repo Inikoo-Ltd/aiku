@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Kaotasin mõlemad</string>
     <string name="notes_not_now">Mitte praegu</string>
     <string name="notes_search">Otsi märkmeid</string>
+    <string name="notes_other">Muud märkmed</string>
+    <string name="notes_category_delete_note">Selle märkmed lähevad loendisse tagasi. Neid ei kustutata.</string>
+    <string name="notes_category_empty">Märkme siia teisaldamiseks hoia seda all.</string>
     <string name="notes_new_note">Uus märge</string>
     <string name="notes_new_checklist">Uus kontrollnimekiri</string>
     <string name="notes_empty">Siin pole veel midagi.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Olen need salvestanud</string>
     <string name="notes_only_here">Neid märkmeid saab avada ainult selles telefonis. Kui te telefoni kaotate, selle tühjendate, eemaldate ekraaniluku või kustutate Verba, ei saa keegi neid tagasi. Uude telefoni need üle ei kandu.</string>
     <string name="notes_words_on_phone">Kas seadistasite kausta Peidetud telefonis? Avage see seal ja puudutage „Salvesta minu 7 sõna“.</string>
+    <string name="notes_categories_not_saved">Teie kategooriaid ei õnnestunud salvestada. Proovige uuesti.</string>
 </resources>

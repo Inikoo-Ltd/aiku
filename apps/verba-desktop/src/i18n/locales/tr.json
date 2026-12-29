@@ -425,7 +425,6 @@
     "Later": "Sonra",
     "Layout": "Düzen",
     "Leave": "Ayrıl",
-    "Leave this V·Desk?": "Bu V·Desk'ten ayrılınsın mı?",
     "Left": "Sol",
     "Light": "Açık",
     "Light mode": "Açık mod",
@@ -664,6 +663,7 @@
     "Priority": "Öncelik",
     "Private channels": "Özel kanallar",
     "Public channels": "Herkese açık kanallar",
+    "Joined channels": "Katıldığım kanallar",
     "Private V·Desk": "Özel V·Desk",
     "Product": "Ürün",
     "Profile": "Profil",
@@ -1444,5 +1444,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Bu not parola cümleniz olmadan açılacak ve aiku onu okuyabilecek.",
     "Unhide": "Göster",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "aiku şimdiye kadar bu notu okuyabiliyordu. İçinde bir parola varsa notu gizledikten sonra o parolayı değiştirin.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Gizli klasörünü telefonunuzda mı kurdunuz? Orada açın ve “7 kelimemi kaydet” seçeneğine dokunun."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Gizli klasörünü telefonunuzda mı kurdunuz? Orada açın ve “7 kelimemi kaydet” seçeneğine dokunun.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Verba'da artık mesajlarını almazsınız, ancak Slack'te içinde kalırsınız. Geri dönmek için Slack'ten buraya yazın.",
+    "Other notes": "Diğer notlar",
+    "Its notes go back to the list. They are not deleted.": "İçindeki notlar listeye geri döner. Silinmezler.",
+    "Drag notes here, or right-click a note to move it.": "Notları buraya sürükleyin veya taşımak için bir nota sağ tıklayın.",
+    "Your categories could not be saved. Try again.": "Kategorileriniz kaydedilemedi. Tekrar deneyin."
 }

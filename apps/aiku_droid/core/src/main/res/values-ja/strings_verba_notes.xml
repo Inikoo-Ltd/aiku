@@ -26,6 +26,9 @@
     <string name="notes_lost_both">両方なくしました</string>
     <string name="notes_not_now">今はしない</string>
     <string name="notes_search">ノートを検索</string>
+    <string name="notes_other">その他のメモ</string>
+    <string name="notes_category_delete_note">中のメモは一覧に戻ります。削除はされません。</string>
+    <string name="notes_category_empty">メモを長押しすると、ここに移動できます。</string>
     <string name="notes_new_note">新しいメモ</string>
     <string name="notes_new_checklist">新しいチェックリスト</string>
     <string name="notes_empty">まだ何もありません。</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">保存しました</string>
     <string name="notes_only_here">このメモを開けるのはこのスマートフォンだけです。紛失、初期化、画面ロックの解除、Verbaの削除をすると、誰にも元に戻せません。新しいスマートフォンには引き継がれません。</string>
     <string name="notes_words_on_phone">スマートフォンで「非表示」を設定しましたか？そちらで開いて「7つの単語を保存」をタップしてください。</string>
+    <string name="notes_categories_not_saved">カテゴリを保存できませんでした。もう一度お試しください。</string>
 </resources>

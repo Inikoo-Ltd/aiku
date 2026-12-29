@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">Feljebb</string>
     <string name="verba_chat_category_move_down">Lejjebb</string>
     <string name="verba_chat_category_delete">Kategória törlése</string>
+    <string name="verba_chat_category_delete_title">Törlöd ezt: „%1$s”?</string>
+    <string name="verba_desks_joined">Csatornáim</string>
+    <string name="verba_desks_public">Nyilvános csatornák</string>
     <string name="verba_chat_category_delete_note">A csevegései visszakerülnek a listába. Nem törlődnek.</string>
     <string name="verba_chat_category_options">Kategória: %1$s</string>
     <string name="verba_chat_category_empty">Helyezz át ide egy csevegést a menüjéből.</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">Csendes nyilvános V·Desks</string>
     <string name="verba_release_quiet_desks_body">A nem követett nyilvános V·Desk kis pontot mutat, ha új üzenet van benne, és már nem félkövér.</string>
     <string name="verba_release_notes_body">Privát jegyzetek és listák csak Önnek, zárolt Rejtett mappával.</string>
+    <string name="verba_desks_archived">Archivált (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

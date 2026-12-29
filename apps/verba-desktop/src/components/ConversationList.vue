@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, reactive, ref, type Directive } from "vue"
+import { computed, reactive, ref, watch, type Directive } from "vue"
 import { keyName } from "../desktop/platform"
 import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow, type SidebarSection } from "../state/sidebar"
 import type { IconDefinition } from "../icons"
 import type { ChatCategorySection, Conversation, SlackDesk } from "../api/types"
-import { allDesks, archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, CATEGORY_NAME_LENGTH, createCategory, deleteCategory, isDoNotDisturb, archiveDirectDesk, isDirectDesk, isNamedDesk, isSameTarget, isStarred, leaveChat, leaveSlackDesk, startChatWith, markEverythingRead, markTargetRead, markTargetUnread, moveCategory, moveToCategory, openTarget, reloadEverything, renameCategory, isDeskMuted, toggleDeskMute, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import { allDesks, archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, createCategory, deleteCategory, isDoNotDisturb, archiveDirectDesk, isDirectDesk, isSameTarget, isStarred, leaveChat, leaveSlackDesk, startChatWith, markEverythingRead, markTargetRead, markTargetUnread, moveCategory, moveToCategory, openTarget, reloadEverything, renameCategory, isDeskMuted, toggleDeskMute, toggleMute, toggleStar, toggleWatch, verba, withinCategoryLimit } from "../state/verba"
 import { faPhone, faVideo } from "../icons"
 import { startCallIn } from "../state/calls"
+import { canLeave, leaveNoteOf } from "../state/leaving"
 import { faNotes, faSignOut } from "../icons"
 import { faArrowDown, faArrowUp, faCheck, faFolder, faFolderPlus, faPencil, faTrashAlt } from "../icons"
 import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelope, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
@@ -37,7 +38,7 @@ function openRowMenu(row: SidebarRow, event: MouseEvent, point: { x: number, y: 
 }
 
 const PARTS: ChatCategorySection[] = ["verbs", "desks", "ops"]
-const BACK_TO_NORMAL = new Set(["groups", "verbs", "ops-chats", "desks-general", "desks-private"])
+const BACK_TO_NORMAL = new Set(["groups", "verbs", "ops-chats", "desks-joined", "desks-general", "desks-private"])
 const currentPart = computed<ChatCategorySection | null>(() => PARTS.find((part) => part === verba.section) ?? null)
 function deskOfRow(row: SidebarRow): SlackDesk | null {
     const target = row.target
@@ -83,6 +84,7 @@ const deletingCategory = ref<{ id: string, name: string, count: number } | null>
 const headingMenu = ref<{ section: SidebarSection, anchor: HTMLElement } | null>(null)
 const renamingId = ref<string | null>(null)
 const renameText = ref("")
+watch(renameText, (typed) => (renameText.value = withinCategoryLimit(typed)))
 const draggingRow = ref<SidebarRow | null>(null)
 const dropKey = ref<string | null>(null)
 const vFocus: Directive<HTMLInputElement> = { mounted: (element) => element.select() }
@@ -243,10 +245,9 @@ function toggleSection(title: string, startsClosed?: boolean) {
     closedSections[title] = !isClosed(title, startsClosed)
 }
 
-const RECORDS_THAT_OPEN_THEIR_CHAT = ["Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote"]
 const leavingRow = ref<SidebarRow | null>(null)
 
-const canLeaveRow = (row: SidebarRow) => (row.conversation ? !!row.conversation.can_leave && !row.conversation.my_left_at : !!deskOfRow(row)?.can_leave)
+const canLeaveRow = (row: SidebarRow) => (row.conversation ? canLeave(row.conversation) : !!deskOfRow(row)?.can_leave || !!deskOfRow(row)?.can_leave_group)
 
 const canArchive = (conversation: Conversation) => !conversation.team && !conversation.is_alerts_feed
 
@@ -255,18 +256,11 @@ function askLeave(row: SidebarRow) {
     leavingRow.value = row
 }
 
-function leaveNoteOf(row: SidebarRow): string {
-    const conversation = row.conversation
-    if (!conversation) {
-        return t("You leave it in Slack too.")
+function leaveNoteOfRow(row: SidebarRow): string {
+    if (row.conversation) {
+        return leaveNoteOf(row.conversation)
     }
-    if (conversation.context_type) {
-        return RECORDS_THAT_OPEN_THEIR_CHAT.includes(conversation.context_type) ? t("You stop getting its messages. Open the chat from the record itself to come back.") : t("You stop getting its messages.")
-    }
-    if (!isNamedDesk(conversation)) {
-        return t("You stop getting its messages. Nobody can add you back.")
-    }
-    return conversation.is_open ? t("You keep the messages up to now and can join again at any time.") : t("You keep the messages up to now and get back in only if invited again.")
+    return deskOfRow(row)?.can_leave_group ? t("You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.") : t("You leave it in Slack too.")
 }
 
 function confirmLeave() {
@@ -335,7 +329,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             <p v-if="problem" class="notice problem-line">{{ problem }}</p>
             <section v-for="section in sidebarSections" :key="section.key" class="list-section" :class="{ 'drop-target': dropKey === section.key }" @dragover="dragOver(section, $event)" @dragleave="dragLeave(section, $event)" @drop.prevent="dropOn(section)">
                 <div v-if="section.title" class="section-head">
-                    <input v-if="section.categoryId && renamingId === section.categoryId" v-model="renameText" v-focus class="rename-input" :maxlength="CATEGORY_NAME_LENGTH" :aria-label="t('Category name')" @keydown.enter.prevent="finishRename(true)" @keydown.esc.stop.prevent="finishRename(false)" @blur="finishRename(true)">
+                    <input v-if="section.categoryId && renamingId === section.categoryId" v-model="renameText" v-focus class="rename-input" :aria-label="t('Category name')" @keydown.enter.prevent="finishRename(true)" @keydown.esc.stop.prevent="finishRename(false)" @blur="finishRename(true)">
                     <button v-else type="button" class="section-title" :aria-expanded="!isClosed(section.key, section.startsClosed)" @click.stop="toggleSection(section.key, section.startsClosed)">
                         <Icon :icon="faChevronRight" class="chevron" :class="{ open: !isClosed(section.key, section.startsClosed) }" />
                         <span class="section-name">{{ section.title }}</span>
@@ -394,8 +388,8 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
         <FloatingLayer v-if="menuFor" :anchor="menuFor.point ? null : menuFor.anchor" :point="menuFor.point" @close="menuFor = null">
             <div class="menu row-menu" role="menu" @mouseover="closeCategoryListFrom">
                 <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> {{ t("Open") }}</button>
-                <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention || menuFor.row.hasNew" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
-                <button v-else type="button" @click="act(menuFor.row, (row) => markTargetUnread(row.target))"><Icon :icon="faEnvelope" /> {{ t("Mark as unread") }}</button>
+                <button v-if="!menuFor.row.isQuietDesk && (menuFor.row.unread > 0 || menuFor.row.hasMention || menuFor.row.hasNew)" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
+                <button v-else-if="!menuFor.row.isQuietDesk" type="button" @click="act(menuFor.row, (row) => markTargetUnread(row.target))"><Icon :icon="faEnvelope" /> {{ t("Mark as unread") }}</button>
                 <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? t("Remove from Starred") : t("Add to Starred") }}</button>
                 <div v-if="currentPart && canCategorise(menuFor.row)" class="submenu-anchor">
                     <button type="button" class="move-to-category" :class="{ open: isCategoryListOpen }" aria-haspopup="menu" :aria-expanded="isCategoryListOpen" @mouseenter="openCategoryList" @click.stop="openCategoryList"><Icon :icon="faFolder" /> {{ t("Move to category") }} <Icon :icon="faChevronRight" class="menu-end" /></button>
@@ -468,7 +462,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             danger
             :title="t('Leave :name?', { name: leavingRow.title })"
             :action-label="t('Leave')"
-            :note="leaveNoteOf(leavingRow)"
+            :note="leaveNoteOfRow(leavingRow)"
             :fields="[]"
             @close="leavingRow = null"
             @submit="confirmLeave"

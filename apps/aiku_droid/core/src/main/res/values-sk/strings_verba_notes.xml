@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Stratil som oboje</string>
     <string name="notes_not_now">Teraz nie</string>
     <string name="notes_search">Hľadať v poznámkach</string>
+    <string name="notes_other">Ostatné poznámky</string>
+    <string name="notes_category_delete_note">Jej poznámky sa vrátia do zoznamu. Neodstránia sa.</string>
+    <string name="notes_category_empty">Podržte poznámku a presuňte ju sem.</string>
     <string name="notes_new_note">Nová poznámka</string>
     <string name="notes_new_checklist">Nový zoznam</string>
     <string name="notes_empty">Zatiaľ tu nič nie je.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Mám ich uložené</string>
     <string name="notes_only_here">Tieto poznámky otvorí len tento telefón. Ak ho stratíte, vymažete, zrušíte jeho zámok obrazovky alebo odstránite Verbu, nikto ich nevráti. Na nový telefón sa neprenesú.</string>
     <string name="notes_words_on_phone">Nastavili ste priečinok Skryté v telefóne? Otvorte ho tam a ťuknite na „Uložiť mojich 7 slov“.</string>
+    <string name="notes_categories_not_saved">Vaše kategórie sa nepodarilo uložiť. Skúste to znova.</string>
 </resources>

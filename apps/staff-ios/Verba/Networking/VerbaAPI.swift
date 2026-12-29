@@ -235,6 +235,7 @@ struct VerbaAPIOpenChannel: Decodable, Sendable {
     var name: String?
     var purpose: String?
     var memberCount: Int?
+    var isTeam: Bool?
 }
 
 struct VerbaAPIOpenChannels: Decodable, Sendable {
@@ -548,6 +549,7 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
     var isArchived: Bool?
     var isMember: Bool?
     var inList: Bool?
+    var isJoined: Bool?
     var unreadCount: Int?
     var unreadMentions: Int?
     var otherUserId: Int?
@@ -555,6 +557,7 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
     var isHidden: Bool?
     var isMuted: Bool?
     var isNotes: Bool?
+    var canLeaveGroup: Bool?
     var workspace: String?
 }
 
@@ -1520,6 +1523,10 @@ struct VerbaAPI: Sendable {
 
     func removeDeskPhoto(ulid: String) async throws {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/image"), method: .delete))
+    }
+
+    func leaveSlackGroup(channelID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/leave"), method: .post))
     }
 
     func archiveSlackDirect(channelID: Int) async throws {

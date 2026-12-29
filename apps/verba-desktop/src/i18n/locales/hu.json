@@ -425,7 +425,6 @@
     "Later": "Később",
     "Layout": "Elrendezés",
     "Leave": "Kilépés",
-    "Leave this V·Desk?": "Kilép ebből a V·Deskből?",
     "Left": "Bal",
     "Light": "Világos",
     "Light mode": "Világos mód",
@@ -664,6 +663,7 @@
     "Priority": "Prioritás",
     "Private channels": "Privát csatornák",
     "Public channels": "Nyilvános csatornák",
+    "Joined channels": "Csatornáim",
     "Private V·Desk": "Privát V·Desk",
     "Product": "Termék",
     "Profile": "Profil",
@@ -1444,5 +1444,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Ez a jegyzet a jelmondata nélkül is megnyílik majd, és az aiku el tudja olvasni.",
     "Unhide": "Megjelenít",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Az aiku eddig el tudta olvasni ezt a jegyzetet. Ha jelszó van benne, a jegyzet elrejtése után változtassa meg.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "A telefonján állította be a Rejtett mappát? Nyissa meg ott, és koppintson erre: „A 7 szavam mentése”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "A telefonján állította be a Rejtett mappát? Nyissa meg ott, és koppintson erre: „A 7 szavam mentése”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "A Verbában nem kapja meg többé az üzeneteit, de a Slackben benne marad. A visszatéréshez írjon bele a Slackből.",
+    "Other notes": "Egyéb jegyzetek",
+    "Its notes go back to the list. They are not deleted.": "A jegyzetei visszakerülnek a listába. Nem törlődnek.",
+    "Drag notes here, or right-click a note to move it.": "Húzzon ide jegyzeteket, vagy kattintson jobb gombbal egy jegyzetre az áthelyezéséhez.",
+    "Your categories could not be saved. Try again.": "A kategóriáidat nem sikerült menteni. Próbáld újra."
 }

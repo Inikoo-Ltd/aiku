@@ -371,6 +371,7 @@ data class VerbaSlackChannel(
     @SerialName("is_archived") val isArchived: Boolean = false,
     @SerialName("is_member") val isMember: Boolean = false,
     @SerialName("in_list") val isInList: Boolean = true,
+    @SerialName("is_joined") val isJoined: Boolean? = null,
     val workspace: String? = null,
     @SerialName("unread_count") val unread: Int = 0,
     @SerialName("unread_mentions") val mentions: Int = 0,
@@ -383,12 +384,15 @@ data class VerbaSlackChannel(
     @SerialName("is_hidden") val isHidden: Boolean = false,
     @SerialName("is_muted") val isMuted: Boolean = false,
     @SerialName("counts_mentions") val countsMentions: Boolean = true,
+    @SerialName("can_leave_group") val canLeaveGroup: Boolean = false,
 ) {
     val starKey: String get() = "slack-$id"
 
     val isUnread: Boolean get() = unread > 0 || mentions > 0
 
     val badge: Int get() = if (directType != null) unread else mentions
+
+    fun isQuiet(starred: Set<String>): Boolean = isJoined == false && mentions == 0 && !isPrivate && directType == null && starKey !in starred
 
     fun asRead(): VerbaSlackChannel = copy(unread = 0, mentions = 0)
 }

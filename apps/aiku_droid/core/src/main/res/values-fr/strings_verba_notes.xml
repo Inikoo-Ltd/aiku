@@ -26,6 +26,9 @@
     <string name="notes_lost_both">J’ai perdu les deux</string>
     <string name="notes_not_now">Pas maintenant</string>
     <string name="notes_search">Rechercher des notes</string>
+    <string name="notes_other">Autres notes</string>
+    <string name="notes_category_delete_note">Ses notes reviennent dans la liste. Elles ne sont pas supprimées.</string>
+    <string name="notes_category_empty">Maintenez le doigt sur une note pour la déplacer ici.</string>
     <string name="notes_new_note">Nouvelle note</string>
     <string name="notes_new_checklist">Nouvelle liste</string>
     <string name="notes_empty">Rien pour l’instant.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Je les ai enregistrés</string>
     <string name="notes_only_here">Seul ce téléphone peut ouvrir ces notes. Si vous le perdez, l’effacez, supprimez son verrouillage d’écran ou supprimez Verba, personne ne pourra les récupérer. Elles ne passent pas sur un nouveau téléphone.</string>
     <string name="notes_words_on_phone">Avez-vous configuré Masqué sur votre téléphone ? Ouvrez-le là-bas et touchez « Enregistrer mes 7 mots ».</string>
+    <string name="notes_categories_not_saved">Vos catégories n’ont pas pu être enregistrées. Réessayez.</string>
 </resources>

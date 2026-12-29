@@ -334,9 +334,9 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
     }
     if (isLeaving && conversation != null) {
         ConfirmDialog(
-            title = stringResource(R.string.verba_leave_chat),
+            title = stringResource(R.string.verba_leave_title, title),
             body = stringResource(VerbaGroupRules.leaveNoteOf(conversation)),
-            confirmLabel = stringResource(R.string.verba_leave_chat),
+            confirmLabel = stringResource(R.string.verba_desk_leave),
             confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_fa_sign_out),
             onConfirm = {
                 isLeaving = false

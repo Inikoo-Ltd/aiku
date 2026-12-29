@@ -433,7 +433,6 @@
     "Later": "Neskôr",
     "Layout": "Rozloženie",
     "Leave": "Opustiť",
-    "Leave this V·Desk?": "Opustiť tento V·Desk?",
     "Left": "Vľavo",
     "Light": "Svetlý",
     "Light mode": "Svetlý režim",
@@ -672,6 +671,7 @@
     "Priority": "Priorita",
     "Private channels": "Súkromné kanály",
     "Public channels": "Verejné kanály",
+    "Joined channels": "Kanály, v ktorých som",
     "Private V·Desk": "Súkromný V·Desk",
     "Product": "Produkt",
     "Profile": "Profil",
@@ -1484,5 +1484,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Táto poznámka sa bude otvárať bez prístupovej frázy a aiku ju bude môcť čítať.",
     "Unhide": "Zobraziť",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Doteraz mohlo aiku túto poznámku čítať. Ak obsahuje heslo, po skrytí poznámky ho zmeňte.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Nastavili ste priečinok Skryté v telefóne? Otvorte ho tam a ťuknite na „Uložiť mojich 7 slov“."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Nastavili ste priečinok Skryté v telefóne? Otvorte ho tam a ťuknite na „Uložiť mojich 7 slov“.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Prestanete dostávať jeho správy vo Verbe, ale v Slacku v ňom zostanete. Vrátite sa tým, že doň napíšete zo Slacku.",
+    "Other notes": "Ostatné poznámky",
+    "Its notes go back to the list. They are not deleted.": "Jej poznámky sa vrátia do zoznamu. Neodstránia sa.",
+    "Drag notes here, or right-click a note to move it.": "Presuňte poznámky sem alebo na poznámku kliknite pravým tlačidlom a presuňte ju.",
+    "Your categories could not be saved. Try again.": "Vaše kategórie sa nepodarilo uložiť. Skúste to znova."
 }

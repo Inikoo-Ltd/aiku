@@ -110,6 +110,9 @@
     <string name="verba_chat_category_move_up">Перемістити вгору</string>
     <string name="verba_chat_category_move_down">Перемістити вниз</string>
     <string name="verba_chat_category_delete">Видалити категорію</string>
+    <string name="verba_chat_category_delete_title">Видалити «%1$s»?</string>
+    <string name="verba_desks_joined">Канали, у яких я є</string>
+    <string name="verba_desks_public">Публічні канали</string>
     <string name="verba_chat_category_delete_note">Її чати повернуться до списку. Їх не буде видалено.</string>
     <string name="verba_chat_category_options">Категорія %1$s</string>
     <string name="verba_chat_category_empty">Перемістіть сюди чат з його меню.</string>
@@ -284,4 +287,6 @@
     <string name="verba_release_quiet_desks">Тихі публічні V·Desks</string>
     <string name="verba_release_quiet_desks_body">Публічний V·Desk, за яким ви не стежите, показує маленьку крапку, коли в ньому є нові повідомлення, і більше не виділяється жирним.</string>
     <string name="verba_release_notes_body">Приватні нотатки та списки лише для вас, із заблокованою папкою Приховані.</string>
+    <string name="verba_desks_archived">В архіві (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

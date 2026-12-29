@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Privaatsed V·Deskid, millega saate liitumist taotleda</string>
     <string name="verba_browse_desks">Sirvi V·Deske</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks\'e laadimine ebaõnnestus</string>
     <string name="verba_browse_groups">Avatud grupid</string>
     <string name="verba_browse_none">Sobivaid V·Deske pole.</string>
     <string name="verba_browse_search">Nimi või teema</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Liitu</string>
     <string name="verba_join_failed">Liitumine ebaõnnestus, proovige hiljem uuesti</string>
     <string name="verba_leave_failed">Lahkumine ebaõnnestus, proovige hiljem uuesti</string>
-    <string name="verba_leave_chat">Lahku sellest vestlusest</string>
+    <string name="verba_leave_title">Kas lahkuda: %1$s?</string>
     <string name="verba_leave_note_record">Te ei saa enam selle sõnumeid. Tagasi tulemiseks avage vestlus kirjest endast.</string>
     <string name="verba_leave_note">Te ei saa enam selle sõnumeid.</string>
     <string name="verba_leave_note_group">Te ei saa enam selle sõnumeid. Keegi ei saa teid tagasi lisada.</string>
     <string name="verba_leave_note_open">Senised sõnumid jäävad teile alles ja saate igal ajal uuesti liituda.</string>
     <string name="verba_leave_note_invite">Senised sõnumid jäävad teile alles ja tagasi saate ainult uue kutsega.</string>
+    <string name="verba_leave_note_slack">Te ei saa enam selle sõnumeid Verbas, kuid jääte sellesse Slackis. Tagasi tulemiseks kirjutage sinna Slackist.</string>
     <string name="verba_left_group">Lahkusite grupist</string>
     <string name="verba_mute">Vaigista</string>
     <string name="verba_muted_label">Vaigistatud</string>

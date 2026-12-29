@@ -189,6 +189,7 @@
     <string name="verba_browse_ask_label">V·Desks private la care poți cere să intri</string>
     <string name="verba_browse_desks">Răsfoiește V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks nu au putut fi încărcate</string>
     <string name="verba_browse_groups">Grupuri deschise</string>
     <string name="verba_browse_none">Niciun V·Desk nu se potrivește.</string>
     <string name="verba_browse_search">Nume sau subiect</string>
@@ -213,12 +214,13 @@
     <string name="verba_join">Intră</string>
     <string name="verba_join_failed">Nu s-a putut intra, încearcă mai târziu</string>
     <string name="verba_leave_failed">Nu s-a putut ieși, încearcă mai târziu</string>
-    <string name="verba_leave_chat">Părăsește acest chat</string>
+    <string name="verba_leave_title">Părăsiți %1$s?</string>
     <string name="verba_leave_note_record">Nu mai primești mesajele lui. Ca să revii, deschide chatul chiar din înregistrare.</string>
     <string name="verba_leave_note">Nu mai primești mesajele lui.</string>
     <string name="verba_leave_note_group">Nu mai primești mesajele lui. Nimeni nu te poate adăuga din nou.</string>
     <string name="verba_leave_note_open">Păstrați mesajele de până acum și vă puteți alătura din nou oricând.</string>
     <string name="verba_leave_note_invite">Păstrați mesajele de până acum și puteți reveni doar dacă sunteți invitat din nou.</string>
+    <string name="verba_leave_note_slack">Nu mai primiți mesajele sale în Verba, dar rămâneți în el în Slack. Pentru a reveni, scrieți în el din Slack.</string>
     <string name="verba_left_group">Ai ieșit din grup</string>
     <string name="verba_mute">Dezactivează sunetul</string>
     <string name="verba_muted_label">Fără sunet</string>
