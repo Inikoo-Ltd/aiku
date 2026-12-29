@@ -145,7 +145,7 @@ const component = computed(() => {
 
 const showDialog = ref(false);
 
-const addMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const addMenu = ref<InstanceType<typeof FloatingMenu>>()
 
 type PageHeadAction = { key?: string, route: routeType } | false
 

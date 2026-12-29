@@ -195,7 +195,7 @@ const exportHref = computed(() => route(props.routes.export.name, {
 
 const downloadExport = () => window.location.assign(exportHref.value)
 
-const reportMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const reportMenu = ref<InstanceType<typeof FloatingMenu>>()
 
 const downloadReport = (report: string) => window.location.assign(route(props.routes.report.name, { ...(props.routes.report.parameters as object), report }))
 

@@ -137,7 +137,7 @@ const startDrag = (event: PointerEvent, { ulid, title, unread, isPinned }: { uli
     window.addEventListener("keydown", endDrag)
 }
 
-const menu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const menu = ref<InstanceType<typeof FloatingMenu>>()
 const menuTab = ref<{ ulid: string; unread: number; isPinned: boolean } | null>(null)
 const menuItems = computed(() => {
     const tab = menuTab.value

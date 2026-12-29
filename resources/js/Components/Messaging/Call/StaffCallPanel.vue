@@ -156,7 +156,7 @@ const confirmingRemove = ref<{ key: string; name: string } | null>(null)
 const actAsHost = async (action: "mute" | "mute-all" | "remove" | "screen-share" | "host", body: Record<string, unknown>) => {
     hostError.value = await store.actAsHost(call.value, action, body)
 }
-const hostMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const hostMenu = ref<InstanceType<typeof FloatingMenu>>()
 const hostMenuItems = ref<{ label: string; command: () => void }[]>([])
 const openHostMenu = (event: MouseEvent, tile: { key: string; name: string; isLocal: boolean; isGuest: boolean; isSharing?: boolean; isHostMuted?: boolean }) => {
     if (!isHost.value || tile.isLocal) return

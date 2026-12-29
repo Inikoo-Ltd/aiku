@@ -144,7 +144,7 @@ const bulkTagIds = ref<number[]>([])
 const isTagging = ref(false)
 const tagError = ref<string | null>(null)
 const isRemoving = ref(false)
-const actionsMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const actionsMenu = ref<InstanceType<typeof FloatingMenu>>()
 
 const removeSelected = () => {
     if (!window.confirm(ctrans("Stop tracking :count keywords in every country?", { count: selectedKeywords.value.length }))) {

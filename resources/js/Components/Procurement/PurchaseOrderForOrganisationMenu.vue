@@ -19,7 +19,7 @@ const props = defineProps<{
     }
 }>()
 
-const menu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const menu = ref<InstanceType<typeof FloatingMenu>>()
 const isCreating = ref(false)
 const menuId = computed(() => `purchase-order-for-organisation-${props.action.key}`)
 

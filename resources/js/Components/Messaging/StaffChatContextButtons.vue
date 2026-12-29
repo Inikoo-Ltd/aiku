@@ -39,7 +39,7 @@ const isWaitingOnThem = (ulid: string) => {
     return !conversation.participants.some((participant: any) => participant.id !== myId.value && (Date.parse(participant.last_read_at ?? "") || 0) >= sentAt)
 }
 const isWaiting = computed(() => chats.value.some((chat) => isWaitingOnThem(chat.ulid)))
-const menu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const menu = ref<InstanceType<typeof FloatingMenu>>()
 const menuItems = computed(() => [
     ...chats.value.map((chat) => ({ label: ctrans(":who chat", { who: AUDIENCE_NAMES[chat.audience] ?? chat.audience }), icon: "fal fa-comments", command: () => open(chat.audience) })),
     ...props.context.audiences.filter((audience) => !chats.value.some((chat) => chat.audience === audience.key)).map((audience) => ({ label: audience.label, command: () => open(audience.key) })),

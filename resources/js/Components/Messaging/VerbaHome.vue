@@ -89,7 +89,7 @@ const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups
 
 const emit = defineEmits<{ newVerb: []; newVerbration: []; newPublicDesk: []; privateOptIn: [] }>()
 
-const deskMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const deskMenu = ref<InstanceType<typeof FloatingMenu>>()
 const deskMenuItems = computed(() => [
     { label: ctrans("Private V·Desk"), icon: "fal fa-lock", command: () => emit("newVerbration") },
     ...(props.canCreatePublic ? [{ label: ctrans("Public V·Desk"), icon: "fal fa-hashtag", command: () => emit("newPublicDesk") }] : []),

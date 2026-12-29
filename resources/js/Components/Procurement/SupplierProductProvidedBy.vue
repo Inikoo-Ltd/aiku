@@ -70,7 +70,7 @@ const preferredBadgeClass = "mt-1 inline-flex items-center gap-1 rounded-full bg
 
 const archivedBadgeClass = "shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-xxs font-medium text-gray-500"
 
-const preferredMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
+const preferredMenu = ref<InstanceType<typeof FloatingMenu>>()
 const preferredMenuItems = ref<MenuItem[]>([])
 const savingId = ref<number | null>(null)
 const result = ref<{ id: number; message: string; tone: "done" | "skipped" | "error" } | null>(null)
