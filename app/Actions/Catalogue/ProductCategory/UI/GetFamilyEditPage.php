@@ -16,6 +16,7 @@ use App\Actions\Web\Seo\UndoFamilySeoSuggestion;
 use App\Actions\Web\Webpage\GetWebpageStructuredDataSource;
 use App\Actions\Web\Webpage\UI\WithWebpageSeoImageField;
 use App\Actions\Web\Webpage\WithWebpageSeoData;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Web\Seo\SeoContentSuggestionStateEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Http\Resources\Helpers\LanguageResource;
@@ -41,6 +42,8 @@ class GetFamilyEditPage
     {
         $webpage        = $family->webpage;
         $canEditWebpage = ImplementFamilySeoSuggestion::isWebmaster($user, $family);
+        $isFamily       = $family->type === ProductCategoryTypeEnum::FAMILY;
+        $hasFaq         = StoreFamilySeoReview::hasFaq($family);
 
         $keywords = $webpage
             ? SeoTrackedKeyword::where('target_webpage_id', $webpage->id)->where('is_active', true)->distinct()->orderBy('keyword')->pluck('keyword')->all()
@@ -61,7 +64,7 @@ class GetFamilyEditPage
         $webpageRoute   = $webpage ? ['name' => 'grp.models.webpage.update', 'parameters' => ['webpage' => $webpage->id]] : null;
         $languages      = [$family->shop->language_id => LanguageResource::make($family->shop->language)->resolve()];
         $showsIndexing  = $webpage && !$webpage->sub_type?->isHiddenFromSearchEngines();
-        $followsPricing = data_get($family->shop->settings, 'catalog.follow_master_pricing', true);
+        $followsPricing = $isFamily && data_get($family->shop->settings, 'catalog.follow_master_pricing', true);
 
         $sections = [];
 
@@ -164,12 +167,21 @@ class GetFamilyEditPage
             ], !$canEditWebpage, key: 'indexing') : null,
         ])));
 
-        $sections[] = $this->section(__('FAQ'), __('Master text on the left, translated version on the right'), [
-            $this->card(__('FAQ'), $byWebmaster, $familyRoute, ['faq' => $this->faqField($family, $languages)], !$canEdit, $faqCheck, 'faq'),
-        ]);
+        if ($hasFaq) {
+            $sections[] = $this->section(__('FAQ'), __('Master text on the left, translated version on the right'), [
+                $this->card(__('FAQ'), $byWebmaster, $familyRoute, ['faq' => $this->faqField($family, $languages)], !$canEdit, $faqCheck, 'faq'),
+            ]);
+        }
+
+        $noWebpageNotice = $isFamily
+            ? __('This family has no webpage yet, so only its content can be edited here.')
+            : __('There is no webpage yet, so only the content can be edited here.');
 
         return [
-            'notice'         => $webpage ? null : __('This family has no webpage yet, so only its content can be edited here.'),
+            'notice'         => $webpage ? null : $noWebpageNotice,
+            'page_setting_help' => $isFamily
+                ? __("Edit the family's webpage content and the fields search engines read, such as the meta title and description. The preview beside it shows how search engines and social media show the page.")
+                : __('Edit the webpage content and the fields search engines read, such as the meta title and description. The preview beside it shows how search engines and social media show the page.'),
             'workshop_route' => $webpage ? [
                 'name'       => 'grp.org.shops.show.web.webpages.workshop',
                 'parameters' => [
@@ -192,7 +204,7 @@ class GetFamilyEditPage
                 'breadcrumb_label' => $crumbCheck,
                 'top_desc'         => $topCheck,
                 'extra_desc'       => $extraCheck,
-                'faq'              => $faqCheck,
+                ...($hasFaq ? ['faq' => $faqCheck] : []),
             ], $this->canEditSeo($user, $family->shop), $user) : null,
             'webmaster_validation' => $webpage ? $this->webmasterValidation($family, $webpage, $user) : null,
             'seo_issues'           => GetFamilySeoIssues::run($family),
@@ -289,7 +301,7 @@ class GetFamilyEditPage
             'is_validated'   => $validatedAt !== null,
             'tasks'          => $tasks,
             'activity'       => collect([
-                [__('Webmaster'), $webpage->created_at, __('Created the family page.')],
+                [__('Webmaster'), $webpage->created_at, $family->type === ProductCategoryTypeEnum::FAMILY ? __('Created the family page.') : __('Created the page.')],
                 [__('Webmaster'), $webpage->live_at, __('Published the page.')],
                 [__('SEO team'), $suggestions->min('created_at'), trans_choice('Sent :count suggestion to the webmaster.|Sent :count suggestions to the webmaster.', count($tasks))],
                 [__('Webmaster'), $doneCount ? $suggestions->max('decided_at') : null, __('Implemented :done of :total suggestions.', ['done' => $doneCount, 'total' => count($tasks)])],
@@ -342,6 +354,7 @@ class GetFamilyEditPage
                 ])
                 ->values()
                 ->all(),
+            'has_faq'                    => StoreFamilySeoReview::hasFaq($family),
             'faq'                        => collect($family->faq)->values()->map(fn ($item, int $index) => [
                 'question'           => (string) Arr::get($item, 'question'),
                 'answer'             => (string) Arr::get($item, 'answer'),
