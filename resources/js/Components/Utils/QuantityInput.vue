@@ -43,10 +43,6 @@ const onUndo = () => {
 	emits("update", props.data)
 }
 
-const onValueChange = () => {
-	emits("update", props.data)
-}
-
 const onManualInputChange = (value) => {
 	props.data.quantity_ordered = value
 	emits("update", props.data)
@@ -73,7 +69,6 @@ watch(
 				:min="0"
 				:incrementButtonClass="loading ? 'pointer-events-none opacity-60' : ''"
 				:decrementButtonClass="loading ? 'pointer-events-none opacity-60' : ''"
-				@change="onValueChange"
 				@blur="triggerInput">
 				<!-- Increment Button -->
 				<template #incrementicon>
