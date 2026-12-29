@@ -217,6 +217,29 @@ test("a field without a minimum that is emptied keeps the parent's 0", async () 
 	assert.equal(field.model.value, 0)
 })
 
+test("a product not yet added, at 0 with a minimum of 1, that is emptied stays empty and sends nothing, as with PrimeVue", async () => {
+	const field = mount({ min: 1, modelValue: 0 }, (value) => (typeof value === "number" ? value : 0))
+	await field.focus()
+	field.select()
+	await field.enter("")
+	await field.blur()
+
+	assert.equal(field.model.value, 0)
+	assert.equal(field.input.value, "")
+	assert.equal(field.events.some(([name, value]) => (name === "update" || name === "change") && value === 1), false)
+})
+
+test("a field at 0 without a minimum that is emptied, whose parent keeps its 0, stays empty", async () => {
+	const field = mount({ min: 0, modelValue: 0 }, (value) => (typeof value === "number" ? value : 0))
+	await field.focus()
+	field.select()
+	await field.enter("")
+	await field.blur()
+
+	assert.equal(field.model.value, 0)
+	assert.equal(field.input.value, "")
+})
+
 test("the blur event comes after the value has been clamped", async () => {
 	const field = mount({ min: 10 })
 	await field.focus()

@@ -105,6 +105,7 @@ const text = ref("")
 let valueAtFocus: number | null = null
 let repeatTimer: ReturnType<typeof setTimeout> | null = null
 let typedText = ""
+let parentReplacedEmpty = false
 let shownAffixes = { prefix: "", suffix: "" }
 
 const options = computed<NumberInputOptions>(() => ({
@@ -143,6 +144,7 @@ const showText = () => {
 }
 
 watch(() => toNumberOrNull(props.modelValue), (value) => {
+	parentReplacedEmpty = current.value === null && value !== null
 	current.value = value
 })
 
@@ -186,6 +188,9 @@ const writeNumber = (number: string, caret: number) => {
 
 const emitValue = (value: number | null, event: Event, formattedValue: string) => {
 	const changed = value !== current.value
+	if (value !== null) {
+		parentReplacedEmpty = false
+	}
 	current.value = value
 	emit("update:modelValue", value)
 	emit("value-change", value)
@@ -258,9 +263,10 @@ const onPaste = (event: ClipboardEvent) => {
 
 const settleParentValueWhenEmptied = (event: Event) => {
 	const parentValue = toNumberOrNull(props.modelValue)
-	if (current.value !== null || parentValue === null) {
+	if (current.value !== null || parentValue === null || !parentReplacedEmpty) {
 		return
 	}
+	parentReplacedEmpty = false
 	const allowedValue = clampNumber(parentValue, bounds.value)
 	if (allowedValue !== parentValue) {
 		emitValue(allowedValue, event, text.value)
