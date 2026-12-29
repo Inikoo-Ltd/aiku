@@ -92,10 +92,10 @@ class ShowSeoSiteOverview extends OrgAction
             ->table(function (InertiaTable $table) use ($audit, $comparison) {
                 $table->name('all_figures')
                     ->column(key: 'figure', label: __('Figure'), canBeHidden: false)
-                    ->column(key: 'current', label: $audit?->finished_at?->toDateString() ?? __('This audit'), align: 'right', canBeHidden: false);
+                    ->column(key: 'current', label: $audit?->finished_at ? GetSeoAuditSummary::date($audit->finished_at->toDateString()) : __('This audit'), align: 'right', canBeHidden: false);
 
                 if ($comparison) {
-                    $table->column(key: 'previous', label: $comparison['previous_date'] ?? __('Previous'), align: 'right', canBeHidden: false)
+                    $table->column(key: 'previous', label: $comparison['previous_date'] ? GetSeoAuditSummary::date($comparison['previous_date']) : __('Previous'), align: 'right', canBeHidden: false)
                         ->column(key: 'change', label: __('Change'), align: 'right', canBeHidden: false);
                 }
             });
