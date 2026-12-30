@@ -32,7 +32,10 @@ export const isOutside = (inner: Box, outer: Box): boolean =>
 	|| inner.top < outer.top - TOLERANCE
 	|| inner.bottom > outer.bottom + TOLERANCE
 
-const isTransparent = (color: string) => color === "transparent" || /[,/]\s*0(\.0+)?%?\s*\)$/.test(color) && /^rgba|\//.test(color)
+export const isTransparent = (color: string): boolean => {
+	const alphaSign = color.startsWith("rgba(") ? "," : "/"
+	return color === "transparent" || (color.includes(alphaSign) && parseFloat(color.slice(color.lastIndexOf(alphaSign) + 1)) === 0)
+}
 
 const looksLikeBox = (style: CSSStyleDeclaration) =>
 	style.display !== "inline"
@@ -44,8 +47,18 @@ const looksLikeBox = (style: CSSStyleDeclaration) =>
 
 const MEDIA_TAGS = ["IMG", "VIDEO", "IFRAME", "CANVAS", "PICTURE"]
 
+const isMedia = (element: Element) => MEDIA_TAGS.includes(element.tagName)
+
 /* A closed <details> still gives its content a size, so display alone does not tell that it is hidden. */
-const isRendered = (element: Element) => element.checkVisibility?.() ?? element.getClientRects().length > 0
+const isRendered = (element: Element) => element.checkVisibility()
+
+const isHidden = (element: Element, style: CSSStyleDeclaration) =>
+	(style.display !== "contents" && !isRendered(element))
+	|| style.visibility === "hidden"
+	|| style.opacity === "0"
+	|| style.position === "fixed"
+
+const clipsContent = (style: CSSStyleDeclaration) => style.overflowX !== "visible" || style.overflowY !== "visible"
 
 const textBox = (element: Element): Box | null => {
 	const textNodes = [...element.childNodes].filter((node) => node.nodeType === 3 && node.textContent?.trim())
@@ -70,42 +83,49 @@ const textBox = (element: Element): Box | null => {
 	}
 }
 
+const visibleTextBox = (element: Element, clip: Box | null): Box | null => {
+	const text = textBox(element)
+	return text && intersect(text, clip)
+}
+
+const isTextOutsideBox = (text: Box | null, surroundingBox: Box | null): boolean =>
+	text !== null && surroundingBox !== null && !isEmpty(text) && isOutside(text, surroundingBox)
+
 const issuesOfBlock = (block: HTMLElement, pageWidth: number, isPageTooWide: boolean, hasNextBlock: boolean): Set<MobileLayoutIssueKind> => {
 	const kinds = new Set<MobileLayoutIssueKind>()
-	const blockBox = block.getBoundingClientRect()
-	const view = block.ownerDocument.defaultView!
+	const lowestBottom = block.getBoundingClientRect().bottom + TOLERANCE
+
+	const inspectPainted = (box: Box | null) => {
+		if (!box || isEmpty(box)) {
+			return
+		}
+		if (isPageTooWide && box.right > pageWidth + 1) {
+			kinds.add("too_wide")
+		}
+		if (hasNextBlock && box.bottom > lowestBottom) {
+			kinds.add("overlaps_next")
+		}
+	}
 
 	const inspect = (element: Element, clip: Box | null, surroundingBox: Box | null) => {
-		const style = view.getComputedStyle(element)
-		if ((style.display !== "contents" && !isRendered(element)) || style.visibility === "hidden" || style.opacity === "0" || style.position === "fixed") {
+		const style = getComputedStyle(element)
+		if (isHidden(element, style)) {
 			return
 		}
 
 		const elementBox = element.getBoundingClientRect()
 		const isBox = looksLikeBox(style)
-		const text = textBox(element)
 		const nearestBox = isBox ? elementBox : surroundingBox
-		const innerClip = style.overflowX !== "visible" || style.overflowY !== "visible" ? intersect(elementBox, clip) : clip
+		const innerClip = clipsContent(style) ? intersect(elementBox, clip) : clip
+		const visibleText = visibleTextBox(element, innerClip)
 
-		const painted = [
-			isBox || MEDIA_TAGS.includes(element.tagName) ? intersect(elementBox, clip) : null,
-			text ? intersect(text, innerClip) : null,
-		].filter((box): box is Box => box !== null && !isEmpty(box))
-
-		for (const box of painted) {
-			if (isPageTooWide && box.right > pageWidth + 1) {
-				kinds.add("too_wide")
-			}
-			if (hasNextBlock && box.bottom > blockBox.bottom + TOLERANCE) {
-				kinds.add("overlaps_next")
-			}
+		if (isBox || isMedia(element)) {
+			inspectPainted(intersect(elementBox, clip))
 		}
+		inspectPainted(visibleText)
 
-		if (text && nearestBox) {
-			const visibleText = intersect(text, innerClip)
-			if (!isEmpty(visibleText) && isOutside(visibleText, nearestBox)) {
-				kinds.add("text_outside_box")
-			}
+		if (isTextOutsideBox(visibleText, nearestBox)) {
+			kinds.add("text_outside_box")
 		}
 
 		for (const child of element.children) {
@@ -129,7 +149,7 @@ export const findMobileLayoutIssues = (page: Document): MobileLayoutIssue[] => {
 
 	const issues = blocks.flatMap((block, index) =>
 		[...issuesOfBlock(block, pageWidth, isPageTooWide, index < blocks.length - 1)].map((kind) => ({
-			block: block.dataset.mobileCheckBlock || null,
+			block: block.dataset.mobileCheckBlock ?? null,
 			kind,
 		}))
 	)

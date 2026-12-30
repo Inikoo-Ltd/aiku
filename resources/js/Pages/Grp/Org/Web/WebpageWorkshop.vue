@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
-import type { MobileCheck, MobileCheckPayload } from "@/types/MobileCheck"
+import type { MobileCheck, MobileCheckPayload, PublishPopover } from "@/types/MobileCheck"
 import WebpageLockBanner from '@/Components/CMS/Webpage/WebpageLockBanner.vue'
 import WebpageLockButton from '@/Components/CMS/Webpage/WebpageLockButton.vue'
 import {
@@ -17,7 +17,7 @@ import { Head, router } from "@inertiajs/vue3";
 import * as Sentry from "@sentry/vue"
 import { capitalize } from "@/Composables/capitalize";
 import axios from "axios";
-import { get, set } from 'lodash-es';
+import { get, omit, set } from 'lodash-es';
 import { notify } from "@kyvg/vue3-notification";
 import { ctrans } from "@/Composables/useTrans";
 import {
@@ -152,7 +152,7 @@ const isRepairBase64DialogVisible = ref(false);
 const base64Files = ref<ScriptBase64File[]>([]);
 const isMobileCheckOpen = ref(false);
 const mobileCheckError = ref<string | null>(null);
-const checkedPublish = ref<{ route: routeType, popover: any } | null>(null);
+const checkedPublish = ref<{ route: routeType, popover?: PublishPopover } | null>(null);
 const hasUnsavedChanges = computed(() => isSavingBlock.value || Object.keys(debounceTimers.value).length > 0);
 const pendingPublish = ref<{ route: routeType, popover: any } | null>(null);
 const COPIED_BLOCK_STORAGE_KEY = "webpageWorkshop.copiedBlock";
@@ -298,7 +298,7 @@ const debounceSaveWorkshop = (block, reload = false, reloadIframe = false) => {
   }
 
   debounceTimers.value[block.id] = setTimeout(async () => {
-    delete debounceTimers.value[block.id];
+    debounceTimers.value = omit(debounceTimers.value, block.id);
     const url = route(props.webpage.update_model_has_web_blocks_route.name, {
       modelHasWebBlocks: block.id,
     });

@@ -2,7 +2,7 @@
 import { ref, watch, computed, toRaw, onMounted, onBeforeUnmount, IframeHTMLAttributes, provide, nextTick } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
-import type { MobileCheck, MobileCheckPayload } from "@/types/MobileCheck"
+import type { MobileCheck, MobileCheckPayload, PublishPopover } from "@/types/MobileCheck"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { capitalize } from "@/Composables/capitalize"
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -127,10 +127,10 @@ const onSelectBlock = async (selectedBlock: object) => {
 const publishCancelToken = ref<{ cancel: Function } | null>(null)
 const isMobileCheckOpen = ref(false)
 const mobileCheckError = ref<string | null>(null)
-const publishAction = ref<routeType | null>(null)
-const publishPopover = ref<{ close: Function } | null>(null)
+const publishAction = ref<routeType>()
+const publishPopover = ref<PublishPopover>()
 
-const openMobileCheck = (action: routeType, popover: { close: Function }) => {
+const openMobileCheck = (action: routeType, popover: PublishPopover) => {
     debouncedSendUpdate.flush()
     publishAction.value = action
     publishPopover.value = popover

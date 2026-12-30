@@ -35,7 +35,7 @@ const frameKey = ref(0)
 const isReady = ref(false)
 const currentView = ref<MobileCheckView>("logged_out")
 const seenViews = ref<MobileCheckView[]>([])
-const issuesByView = ref<Partial<Record<MobileCheckView, MobileLayoutIssue[]>>>({})
+const foundIssues = ref<Array<MobileLayoutIssue & { view: MobileCheckView }>>([])
 const isConfirmed = ref(false)
 const isSkipping = ref(false)
 const skipReason = ref("")
@@ -71,7 +71,9 @@ const issueLabel = (issue: MobileLayoutIssue) => {
 
 const issues = computed(() =>
     props.check.views.flatMap((view) =>
-        (issuesByView.value[view] ?? []).map((issue) => ({ key: `${view}-${issue.block}-${issue.kind}`, view, text: issueLabel(issue) }))
+        foundIssues.value
+            .filter((issue) => issue.view === view)
+            .map((issue) => ({ key: `${view}-${issue.block}-${issue.kind}`, view, text: issueLabel(issue) }))
     )
 )
 
@@ -88,24 +90,17 @@ const showView = (view: MobileCheckView) => {
     frame.value?.contentWindow?.scrollTo(0, 0)
 }
 
-const followFrame = () => {
-    const page = frame.value?.contentDocument
-    const root = page?.querySelector<HTMLElement>("[data-mobile-check-ready]")
-    if (!page || !root) {
-        return
+const startPreview = (page: Document, root: HTMLElement) => {
+    checksum = JSON.parse(root.dataset.draftChecksums ?? "{}")[props.check.subject] ?? null
+    page.documentElement.style.scrollbarWidth = "none"
+    isReady.value = true
+    if (props.previewData !== undefined) {
+        postToFrame("previewData", props.previewData)
     }
+    showView(props.check.views[0])
+}
 
-    if (!isReady.value) {
-        checksum = JSON.parse(root.dataset.draftChecksums || "{}")[props.check.subject] ?? null
-        page.documentElement.style.scrollbarWidth = "none"
-        isReady.value = true
-        if (props.previewData !== undefined) {
-            postToFrame("previewData", props.previewData)
-        }
-        showView(props.check.views[0])
-        return
-    }
-
+const markViewSeenAtEnd = (page: Document) => {
     const scroller = page.scrollingElement
     if (!scroller || Date.now() < settledAt || seenViews.value.includes(currentView.value)) {
         return
@@ -113,7 +108,21 @@ const followFrame = () => {
 
     if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8) {
         seenViews.value.push(currentView.value)
-        issuesByView.value[currentView.value] = findMobileLayoutIssues(page)
+        foundIssues.value.push(...findMobileLayoutIssues(page).map((issue) => ({ ...issue, view: currentView.value })))
+    }
+}
+
+const followFrame = () => {
+    const page = frame.value?.contentDocument
+    const root = page?.querySelector<HTMLElement>("[data-mobile-check-ready]")
+    if (!page || !root) {
+        return
+    }
+
+    if (isReady.value) {
+        markViewSeenAtEnd(page)
+    } else {
+        startPreview(page, root)
     }
 }
 
@@ -128,7 +137,7 @@ const restart = () => {
     stopFollowing()
     isReady.value = false
     seenViews.value = []
-    issuesByView.value = {}
+    foundIssues.value = []
     isConfirmed.value = false
     checksum = null
     settledAt = Infinity

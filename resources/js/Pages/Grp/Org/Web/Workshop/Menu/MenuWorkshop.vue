@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, IframeHTMLAttributes, watch, provide, inject, computed, toRaw } from "vue"
 import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
-import type { MobileCheck, MobileCheckPayload } from "@/types/MobileCheck"
+import type { MobileCheck, MobileCheckPayload, PublishPopover } from "@/types/MobileCheck"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
 import Publish from "@/Components/Publish.vue"
@@ -84,19 +84,18 @@ const readErrorMessage = (error: any): string =>
 
 const isMobileCheckOpen = ref(false)
 const mobileCheckError = ref<string | null>(null)
-const publishAction = ref<routeType | null>(null)
-const publishPopover = ref<{ close: Function } | null>(null)
+const publishAction = ref<routeType>()
+const publishPopover = ref<PublishPopover>()
 
-const openMobileCheck = (action: routeType, popover: { close: Function }) => {
+const openMobileCheck = async (action: routeType, popover: PublishPopover) => {
 	publishAction.value = action
 	publishPopover.value = popover
 	mobileCheckError.value = null
 	isMobileCheckOpen.value = true
-	autoSave(Navigation.value).then((isSaved) => {
-		if (!isSaved) {
-			mobileCheckError.value = errorMessage.value
-		}
-	})
+	const isSaved = await autoSave(Navigation.value)
+	if (!isSaved) {
+		mobileCheckError.value = errorMessage.value
+	}
 }
 
 const onPublish = async (mobileCheck: MobileCheckPayload) => {

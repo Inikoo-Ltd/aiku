@@ -15,8 +15,8 @@ const props = defineProps<{
     layout: { color?: string[] } | null
 }>()
 
-const layout: any = inject("layout", {})
-const banner = ref<BannerWorkshop | null>(null)
+const layout = inject<{ app: { theme: string[] } }>("layout", { app: { theme: [] } })
+const banner = ref<BannerWorkshop>()
 
 const visibleSlides = computed(() => (banner.value?.components ?? []).filter((slide) => slide.ulid && slide.visibility))
 
@@ -42,7 +42,9 @@ onMounted(() => {
         irisStyleVariables(props.layout.color)
     }
 })
-onBeforeUnmount(() => window.removeEventListener("message", onMessage))
+onBeforeUnmount(() => {
+    window.removeEventListener("message", onMessage)
+})
 </script>
 
 <template>

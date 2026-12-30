@@ -20,7 +20,7 @@ const props = defineProps<{
     draft_checksums: Record<string, string>
 }>()
 
-const layout: any = inject("layout", {})
+const layout = inject<{ app: { theme: string[] } }>("layout", { app: { theme: [] } })
 
 onMounted(() => {
     if (props.layout?.color) {

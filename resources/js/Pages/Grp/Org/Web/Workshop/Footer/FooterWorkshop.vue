@@ -2,7 +2,7 @@
 import { ref, watch, computed, IframeHTMLAttributes, onMounted, provide, inject, nextTick } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
-import type { MobileCheck, MobileCheckPayload } from "@/types/MobileCheck"
+import type { MobileCheck, MobileCheckPayload, PublishPopover } from "@/types/MobileCheck"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { capitalize } from "@/Composables/capitalize"
 import Button from '@/Components/Elements/Buttons/Button.vue';
@@ -26,6 +26,7 @@ import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import Drawer from '@/Components/Utils/Drawer.vue';
 import { getTranslationComponent } from '@/Composables/getWorkshopComponents'
 
+import { route } from "ziggy-js"
 import { routeType } from "@/types/route"
 import { PageHeadingTypes } from '@/types/PageHeading'
 
@@ -84,10 +85,10 @@ const onPickTemplate = (footer: Object) => {
 
 const isMobileCheckOpen = ref(false)
 const mobileCheckError = ref<string | null>(null)
-const publishAction = ref<routeType | null>(null)
-const publishPopover = ref<{ close: Function } | null>(null)
+const publishAction = ref<routeType>()
+const publishPopover = ref<PublishPopover>()
 
-const openMobileCheck = (action: routeType, popover: { close: Function }) => {
+const openMobileCheck = (action: routeType, popover: PublishPopover) => {
     debouncedSendUpdate.flush()
     publishAction.value = action
     publishPopover.value = popover

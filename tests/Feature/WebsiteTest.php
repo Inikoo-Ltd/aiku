@@ -5063,7 +5063,7 @@ test('publishing a page from the workshop needs a mobile check of the draft that
     actingAs($this->user);
     $webpage  = $webpage->fresh();
     $publish  = fn (array $data = []) => $this->postJson(route('grp.models.webpage.publish', $webpage->id), $data);
-    $checksum = md5(json_encode($webpage->unpublishedSnapshot->layout));
+    $checksum = hash('sha256', json_encode($webpage->unpublishedSnapshot->layout));
     $check    = fn (array $overrides = []) => ['mobile_check' => ['confirmed' => true, 'views' => ['logged_out', 'logged_in'], 'checksum' => $checksum, ...$overrides]];
     $liveId   = $webpage->live_snapshot_id;
 
@@ -5101,7 +5101,7 @@ test('only a supervisor publishes a page without the mobile check, and the reaso
 test('publishing the header from the workshop puts the checked draft live, not what the browser sent', function (Website $website) {
     actingAs($this->user);
     AutosaveWebsiteMarginal::make()->action($website, 'header', ['layout' => ['header' => ['code' => 'checked-header']]]);
-    $checksum = md5(json_encode($website->fresh()->unpublishedHeaderSnapshot->layout));
+    $checksum = hash('sha256', json_encode($website->fresh()->unpublishedHeaderSnapshot->layout));
     $url      = route('grp.models.website.publish.header', $website->id);
 
     $this->postJson($url, ['layout' => ['header' => ['code' => 'stale-tab']]])->assertStatus(422)->assertJsonValidationErrors('mobile_check');

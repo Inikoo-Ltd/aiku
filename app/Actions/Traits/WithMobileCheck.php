@@ -83,7 +83,7 @@ trait WithMobileCheck
 
     protected function draftChecksum(?Snapshot $draft): string
     {
-        return md5(json_encode($draft?->layout));
+        return hash('sha256', json_encode($draft?->layout));
     }
 
     /**

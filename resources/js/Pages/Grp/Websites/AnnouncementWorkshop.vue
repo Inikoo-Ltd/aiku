@@ -153,7 +153,7 @@ const publishBody = ref<Record<string, unknown>>({})
 
 const openMobileCheck = ({ bodyToSend }: { bodyToSend: Record<string, unknown> }) => {
     xxx.flush()
-    publishBody.value = bodyToSend || {}
+    publishBody.value = bodyToSend
     mobileCheckError.value = null
     isMobileCheckOpen.value = true
 }
