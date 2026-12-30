@@ -4684,7 +4684,7 @@
     "Source: DataForSEO Labs (AI Overview citations) and LLM Mentions, ChatGPT answers to our prompts over 28 days.": "出典: DataForSEO Labs（AI Overview の引用）および LLM Mentions（当社のプロンプトに対する ChatGPT の回答、28日間）。",
     "Source: DataForSEO Labs, Backlinks, AI mentions and AI Overview citations.": "出典: DataForSEO Labs、Backlinks、AI での言及、AI Overview の引用。",
     "Source: ranked keywords of our domains in the same language, DataForSEO Labs.": "出典: 同じ言語の当社ドメインのランキングキーワード、DataForSEO Labs。",
-    "The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.": "推定トラフィックが最も多いキーワード:count件。(AI): 検索結果ページに AI Overview が表示されます。出典: DataForSEO Labs。",
+    "The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.": "推定トラフィックが最も多いキーワード:count件。(:ai): 検索結果ページに AI Overview が表示されます。出典: DataForSEO Labs。",
     "The two audits use different score formulas.": "2つの監査ではスコアの計算式が異なります。",
     "median": "中央値",
     "Bill to": "請求先",

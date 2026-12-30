@@ -5553,7 +5553,7 @@
     "Source: DataForSEO Labs (AI Overview citations) and LLM Mentions, ChatGPT answers to our prompts over 28 days.": "출처: DataForSEO Labs (AI 개요 인용) 및 LLM Mentions, 28일간 자사 프롬프트에 대한 ChatGPT 답변.",
     "Source: DataForSEO Labs, Backlinks, AI mentions and AI Overview citations.": "출처: DataForSEO Labs, 백링크, AI 언급 및 AI 개요 인용.",
     "Source: ranked keywords of our domains in the same language, DataForSEO Labs.": "출처: 같은 언어를 쓰는 자사 도메인의 순위 키워드, DataForSEO Labs.",
-    "The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.": "추정 트래픽이 가장 많은 키워드 :count개. (AI): 검색 결과 페이지에 AI 개요 표시. 출처: DataForSEO Labs.",
+    "The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.": "추정 트래픽이 가장 많은 키워드 :count개. (:ai): 검색 결과 페이지에 AI 개요 표시. 출처: DataForSEO Labs.",
     "The two audits use different score formulas.": "두 감사는 서로 다른 점수 산식을 사용합니다.",
     "median": "중앙값",
     "Bill to": "청구 대상",

@@ -5553,7 +5553,7 @@
     "Source: DataForSEO Labs (AI Overview citations) and LLM Mentions, ChatGPT answers to our prompts over 28 days.": "Источник: DataForSEO Labs (цитаты в AI Overview) и LLM Mentions, ответы ChatGPT на наши промпты за 28 дней.",
     "Source: DataForSEO Labs, Backlinks, AI mentions and AI Overview citations.": "Источник: DataForSEO Labs, обратные ссылки, упоминания в ИИ и цитаты в AI Overview.",
     "Source: ranked keywords of our domains in the same language, DataForSEO Labs.": "Источник: ранжируемые ключевые слова наших доменов на том же языке, DataForSEO Labs.",
-    "The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.": "Ключевые слова, приносящие больше всего расчетного трафика (количество: :count); (AI): на странице результатов показывается AI Overview. Источник: DataForSEO Labs.",
+    "The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.": "Ключевые слова, приносящие больше всего расчетного трафика (количество: :count); (:ai): на странице результатов показывается AI Overview. Источник: DataForSEO Labs.",
     "The two audits use different score formulas.": "В этих двух аудитах используются разные формулы оценки.",
     "median": "медиана",
     "Bill to": "Плательщик",

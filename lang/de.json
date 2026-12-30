@@ -1896,7 +1896,7 @@
     "Source: DataForSEO Labs (AI Overview citations) and LLM Mentions, ChatGPT answers to our prompts over 28 days.": "Quelle: DataForSEO Labs (Zitate in KI-Übersichten) und LLM Mentions, ChatGPT-Antworten auf unsere Prompts über 28 Tage.",
     "Source: DataForSEO Labs, Backlinks, AI mentions and AI Overview citations.": "Quelle: DataForSEO Labs, Backlinks, KI-Erwähnungen und Zitate in KI-Übersichten.",
     "Source: ranked keywords of our domains in the same language, DataForSEO Labs.": "Quelle: rankende Keywords unserer Domains in derselben Sprache, DataForSEO Labs.",
-    "The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.": "Die Keywords mit dem meisten geschätzten Traffic (Anzahl: :count); (AI): Die Ergebnisseite zeigt eine KI-Übersicht. Quelle: DataForSEO Labs.",
+    "The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.": "Die Keywords mit dem meisten geschätzten Traffic (Anzahl: :count); (:ai): Die Ergebnisseite zeigt eine KI-Übersicht. Quelle: DataForSEO Labs.",
     "The two audits use different score formulas.": "Die beiden Audits verwenden unterschiedliche Punktzahlformeln.",
     "median": "Median",
     "Exchange rate": "Wechselkurs",

@@ -5553,7 +5553,7 @@
     "Source: DataForSEO Labs (AI Overview citations) and LLM Mentions, ChatGPT answers to our prompts over 28 days.": "แหล่งที่มา: DataForSEO Labs (การอ้างอิงใน AI Overview) และ LLM Mentions คำตอบของ ChatGPT ต่อพรอมต์ของเราในช่วง 28 วัน",
     "Source: DataForSEO Labs, Backlinks, AI mentions and AI Overview citations.": "แหล่งที่มา: DataForSEO Labs, แบ็กลิงก์ การกล่าวถึงใน AI และการอ้างอิงใน AI Overview",
     "Source: ranked keywords of our domains in the same language, DataForSEO Labs.": "แหล่งที่มา: คีย์เวิร์ดที่โดเมนของเราติดอันดับในภาษาเดียวกัน จาก DataForSEO Labs",
-    "The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.": "คีย์เวิร์ด :count คำที่สร้างการเข้าชมโดยประมาณมากที่สุด (AI): หน้าผลการค้นหาแสดง AI Overview แหล่งที่มา: DataForSEO Labs",
+    "The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.": "คีย์เวิร์ด :count คำที่สร้างการเข้าชมโดยประมาณมากที่สุด (:ai): หน้าผลการค้นหาแสดง AI Overview แหล่งที่มา: DataForSEO Labs",
     "The two audits use different score formulas.": "การตรวจสอบทั้งสองครั้งใช้สูตรคะแนนต่างกัน",
     "median": "ค่ามัธยฐาน",
     "Bill to": "เรียกเก็บเงินจาก",
