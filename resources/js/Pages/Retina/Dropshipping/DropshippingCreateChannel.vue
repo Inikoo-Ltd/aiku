@@ -135,6 +135,8 @@ const confirmCancel = (onAccept: () => void) => {
 	})
 }
 
+const refreshChannels = () => router.reload({ only: ["total_channels", "auth"] })
+
 const isModalOpen = ref<string | boolean>(false)
 
 const channelLanguageId = ref<number | undefined>(props.channelLanguage?.value)
@@ -164,9 +166,7 @@ const onCreateStoreShopify = async () => {
 			)
 			isModalOpen.value = false
 			websiteInput.value = null
-			router.reload({
-				only: ["total_channels"],
-			})
+			refreshChannels()
 			return data.data
 		})
 	} catch (error) {
@@ -373,11 +373,13 @@ const closeCreateEbayModal = () => {
 const closeCreateWooModal = () => {
 	resetStepper()
 	isModalWooCommerce.value = false
+	refreshChannels()
 }
 
 const closeCreateTiktokModal = () => {
 	resetStepper()
 	isModalTiktok.value = false
+	refreshChannels()
 }
 
 const cancelCreateEbayModal = () => confirmCancel(closeCreateEbayModal)

@@ -46,7 +46,7 @@ class HandleRetinaInertiaRequests extends Middleware
         $webUser            = $request->user();
         $firstLoadOnlyProps = [];
 
-        if (!$request->inertia() || Session::get('reloadLayout')) {
+        if (!$request->inertia() || Session::get('reloadLayout') || $request->header('X-Reload-Layout')) {
             $firstLoadOnlyProps          = GetRetinaFirstLoadProps::run($request, $webUser);
             $firstLoadOnlyProps['ziggy'] = function () use ($request) {
                 return array_merge((new Ziggy('retina'))->toArray(), [
@@ -62,7 +62,7 @@ class HandleRetinaInertiaRequests extends Middleware
         if ($webUser) {
             $channels = DB::table('customer_sales_channels')
                 ->leftJoin('platforms', 'customer_sales_channels.platform_id', '=', 'platforms.id')
-                ->select('customer_sales_channels.id', 'customer_sales_channels.name as customer_sales_channel_name', 'platform_id', 'platforms.slug', 'platforms.code', 'platforms.name')
+                ->select('customer_sales_channels.id', 'customer_sales_channels.name as customer_sales_channel_name', 'customer_sales_channels.can_connect_to_platform', 'platform_id', 'platforms.slug', 'platforms.code', 'platforms.name')
                 ->where('customer_id', $webUser->customer_id)
                 ->where('status', CustomerSalesChannelStatusEnum::OPEN->value)
                 ->get();
@@ -75,6 +75,7 @@ class HandleRetinaInertiaRequests extends Middleware
                     'platform_slug'             => $channel->slug,
                     'platform_code'             => $channel->code,
                     'platform_name'             => $channel->name,
+                    'can_connect_to_platform'   => $channel->can_connect_to_platform,
                 ];
             }
         }

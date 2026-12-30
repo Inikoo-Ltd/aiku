@@ -1784,6 +1784,42 @@ test('retina closes a sales channel only when the customer types its name', func
     expect($channel->refresh()->status)->toBe(CustomerSalesChannelStatusEnum::CLOSED);
 });
 
+test('retina sends the side menu again when the page asks for it after the sales channels changed', function () {
+    $website = createWebsite($this->shop);
+    if ($website->state != WebsiteStateEnum::LIVE) {
+        LaunchWebsite::make()->action($website);
+    }
+    $customer = createCustomer($this->shop);
+    $customer->update(['status' => CustomerStatusEnum::APPROVED]);
+    $webUser = createWebUser($customer);
+
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->with('localhost')->andReturn($website);
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Retina')]);
+
+    actingAs($webUser, 'retina');
+
+    $platform = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->firstOrFail();
+    $channel  = StoreCustomerSalesChannel::make()->action($customer, $platform, ['reference' => 'menu_'.Str::random(4), 'name' => 'Menu Channel']);
+    $url      = route('retina.dropshipping.customer_sales_channels.index');
+    $visit    = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) (new App\Http\Middleware\HandleRetinaInertiaRequests())->version(request())];
+
+    $page = $this->get($url, $visit)->assertOk()->json();
+    expect($page['props'])->not->toHaveKey('layout')
+        ->and($page['props']['auth']['customerSalesChannels'][$channel->id])->toMatchArray([
+            'customer_sales_channel_name' => 'Menu Channel',
+            'can_connect_to_platform'     => true,
+        ]);
+
+    $menu = $this->get($url, [
+        ...$visit,
+        'X-Inertia-Partial-Component' => $page['component'],
+        'X-Inertia-Partial-Data'      => 'layout',
+        'X-Reload-Layout'             => '1',
+    ])->assertOk()->json('props.layout.navigation.platforms_navigation.horizontal_navigations');
+
+    expect(collect($menu)->pluck('label', 'id')->get($channel->id))->toBe('Menu Channel');
+});
+
 test('packaging preferences list only active packagings and never preselect a retired one the customer had saved', function () {
     $website = createWebsite($this->shop);
     if ($website->state != WebsiteStateEnum::LIVE) {

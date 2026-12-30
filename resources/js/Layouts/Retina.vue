@@ -18,7 +18,7 @@ const RetinaLayoutFulfilment = defineAsyncComponent(() => import("./RetinaLayout
 const RetinaLayoutDs = defineAsyncComponent(() => import("./RetinaLayoutDs.vue"))
 const RetinaLayoutEcom = defineAsyncComponent(() => import("./RetinaLayoutEcom.vue"))
 import { notify } from "@kyvg/vue3-notification"
-import { usePage } from "@inertiajs/vue3"
+import { router, usePage } from "@inertiajs/vue3"
 import IrisHeader from "@/Layouts/Iris/Header.vue"
 import IrisFooter from "@/Layouts/Iris/Footer.vue"
 
@@ -58,6 +58,30 @@ provide('layout', useLayoutStore())
 provide('locale', useLocaleStore())
 initialiseRetinaApp()
 const layout = useLayoutStore()
+
+const reloadMenuWhenSalesChannelsChange = () => {
+    const page = usePage()
+    const currentChannels = () => JSON.stringify(page.props.auth?.customerSalesChannels ?? {})
+    let menuChannels = currentChannels()
+
+    watch([currentChannels, () => page.props.layout, () => page.url], ([channels, sentLayout], [, previousLayout]) => {
+        if (sentLayout && sentLayout !== previousLayout) {
+            menuChannels = channels
+        } else if (channels !== menuChannels) {
+            router.reload({
+                only: ["layout"],
+                headers: { "X-Reload-Layout": "1" },
+                preserveErrors: true,
+                onSuccess: (reloadedPage) => {
+                    if (reloadedPage.props.layout) {
+                        menuChannels = channels
+                    }
+                },
+            })
+        }
+    })
+}
+reloadMenuWhenSalesChannelsChange()
 
 onBeforeMount(() => {
     initialiseIrisVarnish(useLayoutStore)
