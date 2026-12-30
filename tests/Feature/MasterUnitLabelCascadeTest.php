@@ -2270,6 +2270,33 @@ test('a master text whose translation fails is not saved over the shop text, and
         ->and($this->product->data['needs_local_check'] ?? [])->toBe([]);
 });
 
+test('the title of a page follows the translated name while it is still the english of the master, and a title written for the page stays', function (string $language, string $title, string $expected) {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', $language)->first()->id]);
+    $family = $this->product->family;
+    $this->masterFamily->updateQuietly(['name' => 'Shot Glasses']);
+    $this->masterAsset->updateQuietly(['name' => 'Shot Glasses']);
+    $family->updateQuietly(['name' => 'Shot Glasses', 'master_product_category_id' => $this->masterFamily->id]);
+    $this->product->updateQuietly(['name' => 'Shot Glasses']);
+
+    createWebsite($this->shop);
+    $familyPage  = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family->refresh());
+    $productPage = $this->product->webpage ?? StoreProductWebpage::make()->action($this->product->refresh());
+    $familyPage->updateQuietly(['title' => $title]);
+    $productPage->updateQuietly(['title' => $title]);
+    Translate::mock()->shouldReceive('handle')->andReturn('Poháriky');
+
+    TranslateModel::run($family->refresh(), ['name' => 'Shot Glasses'], true);
+    TranslateModel::run($this->product->refresh(), ['name' => 'Shot Glasses'], true);
+
+    expect($family->refresh()->name)->toBe('Poháriky')
+        ->and($familyPage->fresh()->title)->toBe($expected)
+        ->and($productPage->fresh()->title)->toBe($expected);
+})->with([
+    'still the english of the master' => ['sk', 'Shot Glasses', 'Poháriky'],
+    'written for the page'            => ['sk', 'Poháriky na darček', 'Poháriky na darček'],
+    'a shop in english'               => ['en', 'Shot Glasses', 'Shot Glasses'],
+]);
+
 test('a shop that follows the master fetches the FAQ and meta description it lacks, translated, and keeps an FAQ of its own', function () {
     $this->shop->updateQuietly([
         'language_id' => Language::where('code', 'de')->first()->id,
