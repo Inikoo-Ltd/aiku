@@ -7,6 +7,8 @@ struct HiruMainView: View {
     @Environment(\.scenePhase) private var scenePhase
     private let inbox = ShellInboxStore.shared
     private let push = HiruPushCenter.shared
+    private let live = LiveUpdates.shared
+    private let clocking = ClockingStore.shared
 
     var body: some View {
         NavigationStack(path: $router.path) {
@@ -22,6 +24,7 @@ struct HiruMainView: View {
         }
         .environment(router)
         .environment(toasts)
+        .onChange(of: router.path.count) { toasts.pageChanged() }
         .environment(tabs)
         .environment(\.appTabBar, AppTabBar { AnyView(HiruTabBar()) })
         .environment(\.accountProfileWork, AccountProfileSection(make: { AnyView(HiruProfileWorkSection()) }, refresh: { await ClockingStore.shared.load() }))
@@ -39,6 +42,18 @@ struct HiruMainView: View {
             Task { await inbox.refreshUnread() }
         }
         .reloadOnReturnToApp { await ClockingStore.shared.load() }
+        .liveReload(on: LiveChannelName.employeeClocking(employeeID: clocking.employeeID), events: LiveEventName.clocking) {
+            await clocking.load()
+        }
+        .onAppear { live.setSignedIn(true) }
+        .onDisappear { live.setSignedIn(false) }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            switch phase {
+            case .active: live.setForeground(true)
+            case .background: live.setForeground(false)
+            default: break
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await inbox.refreshUnread() }

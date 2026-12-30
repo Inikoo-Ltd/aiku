@@ -278,7 +278,8 @@ final class OvertimeStore {
             await load()
             return .success(saved)
         } catch APIError.offline {
-            return .failure(OvertimeFormError(message: "No connection. Nothing was sent."))
+            await load()
+            return .failure(OvertimeFormError(message: HrText.noAnswer))
         } catch {
             return .failure(OvertimeFormError(error))
         }

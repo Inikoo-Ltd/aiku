@@ -271,7 +271,11 @@ struct LiveUpdatesTests {
         #expect(await until { await sleeper.isWaiting(for: .seconds(120)) })
         await sleeper.wake(.seconds(120))
         #expect(await until { socket.sentEvents("pusher:ping").count == 1 })
+        #expect(await until { await sleeper.isWaiting(for: LiveUpdates.pongPause) })
+        socket.onMessage(#"{"event":"pusher:pong","data":{}}"#)
+        await sleeper.wake(LiveUpdates.pongPause)
         #expect(await until { await sleeper.isWaiting(for: .seconds(120)) })
+        #expect(!socket.isClosed)
 
         live.setForeground(false)
         #expect(socket.isClosed)
@@ -279,6 +283,30 @@ struct LiveUpdatesTests {
         await sleeper.wakeAll()
         await Task.yield()
         #expect(socket.sentEvents("pusher:ping").count == 1)
+    }
+
+    @Test func aConnectionThatStopsAnsweringIsClosedAndComesBackAsAGap() async throws {
+        let calls = LiveCalls(servers: [.success(server)])
+        let opener = FakeLiveSocketOpener()
+        let sleeper = ManualSleeper()
+        let live = makeLive(calls, opener: opener, sleeper: sleeper)
+        live.setSignedIn(true)
+        live.setForeground(true)
+        #expect(await until { opener.sockets.count == 1 })
+        opener.sockets[0].onMessage(established)
+        #expect(live.gaps == 0)
+
+        #expect(await until { await sleeper.isWaiting(for: .seconds(30)) })
+        await sleeper.wake(.seconds(30))
+        #expect(await until { await sleeper.isWaiting(for: LiveUpdates.pongPause) })
+        await sleeper.wake(LiveUpdates.pongPause)
+        #expect(await until { opener.sockets[0].isClosed })
+        #expect(await until { await sleeper.isWaiting(for: .seconds(1)) })
+        await sleeper.wake(.seconds(1))
+        #expect(await until { opener.sockets.count == 2 })
+        opener.sockets[1].onMessage(established)
+
+        #expect(live.gaps == 1)
     }
 
     @Test func theReconnectPauseDoublesUpToAMinute() {

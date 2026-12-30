@@ -40,7 +40,7 @@ struct GoodsInChecklistView: View {
                 GoodsInItemRow(
                     code: item.code,
                     subtitle: item.name,
-                    chip: GoodsInDifference.of(checked: item.skoChecked ?? 0, expected: item.skoExpected).chip,
+                    chip: GoodsInDifference.of(checked: item.skoChecked ?? 0, expected: item.skoExpected, packedIn: item.sko?.packedIn).chip,
                     imageURL: item.sko?.imageUrl
                 )
             }

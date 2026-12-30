@@ -226,6 +226,16 @@ struct ClockingScanSuccessView: View {
                                 .frame(height: 48)
                                 .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
                                 .accessibilityLabel("Note")
+                                .onChange(of: note) { _, text in
+                                    if text.count > ClockingNoteOutcome.maxLength { note = String(text.prefix(ClockingNoteOutcome.maxLength)) }
+                                }
+                            if note.count > ClockingNoteOutcome.maxLength * 4 / 5 {
+                                Text(verbatim: "\(note.count) / \(ClockingNoteOutcome.maxLength)")
+                                    .font(.aiku(12))
+                                    .monospacedDigit()
+                                    .foregroundStyle(paleGreen)
+                                    .frame(maxWidth: .infinity, alignment: .trailing)
+                            }
                         }
                         HStack(spacing: 10) {
                             Button(action: onClose) {

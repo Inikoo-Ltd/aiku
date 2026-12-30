@@ -133,7 +133,7 @@ struct InventoryAuditSheet: View {
                     StatusChip(InventoryStockMovement.signed(change), tone: change < 0 ? .warn : .success)
                 }
             }
-            DecimalQuantityStepper(value: countBinding(location), valueText: StockConfirmText.quantityLabel(counted(location), packedIn: sko.packedIn))
+            DecimalQuantityStepper(value: countBinding(location), valueText: StockConfirmText.quantityLabel(counted(location), packedIn: sko.packedIn), packedIn: sko.packedIn)
                 .accessibilityLabel(L10n.format("Counted in %@", location.code))
         }
         .padding(.horizontal, 14)

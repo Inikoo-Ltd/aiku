@@ -279,4 +279,15 @@ struct FulfilmentInboundAPITests {
     @Test func somethingNotInTheWarehouseIsNotCalledADeliveryLikeAndroid() {
         #expect(PalletDeliveryText.message(for: APIError.http(statusCode: 404)) == "It doesn’t exist, or it belongs to another warehouse.")
     }
+
+    @Test func aWriteWithoutAnAnswerReadsTheDeliveryAgain() async {
+        let (live, transport) = await loadedLive()
+        let before = transport.requests.filter { $0.url?.path.hasSuffix("/pallet-deliveries/392") == true }.count
+        transport.fail("mobile/warehouses/1/pallet-deliveries/392/finish-booking", status: 502)
+
+        await live.finishBooking()
+
+        #expect(live.done?.tone == .danger)
+        #expect(transport.requests.filter { $0.url?.path.hasSuffix("/pallet-deliveries/392") == true }.count == before + 1)
+    }
 }

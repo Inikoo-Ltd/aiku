@@ -322,7 +322,7 @@ struct InventoryQuantityField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             FieldLabel(title)
-            DecimalQuantityStepper(value: $value, valueText: StockConfirmText.quantityLabel(value, packedIn: packedIn), range: range)
+            DecimalQuantityStepper(value: $value, valueText: StockConfirmText.quantityLabel(value, packedIn: packedIn), range: range, packedIn: packedIn)
         }
     }
 }

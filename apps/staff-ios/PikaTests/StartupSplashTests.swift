@@ -59,7 +59,7 @@ struct StartupSplashTests {
 
         #expect(portrait == 390 * 0.42)
         #expect(landscape == portrait)
-        #expect(StartupSplashLayout.progressOffset(logoSide: 100) == 50 + 32 + 12)
+        #expect(StartupSplashLayout.progressOffset(logoSide: 100) == 94.0)
         #expect(StartupSplashState.crossfade == 0.25)
     }
 

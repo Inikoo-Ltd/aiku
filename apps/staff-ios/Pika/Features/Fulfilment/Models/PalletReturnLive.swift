@@ -536,6 +536,15 @@ final class PalletReturnLive {
     func scan(_ code: String) async {
         let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !scanned.isEmpty, let detail else { return }
+        if let unsure {
+            if case .scan(let barcode, _) = unsure, barcode.caseInsensitiveCompare(scanned) == .orderedSame {
+                await retryUnsure()
+            } else {
+                scanMissed()
+                event = .done(PalletReturnText.unsureMessage(unsure), .warn)
+            }
+            return
+        }
         if detail.canScan {
             await enqueue(.scan(barcode: scanned, requestID: makeRequestID()), announce: true)
         } else {
@@ -619,6 +628,18 @@ final class PalletReturnLive {
     @discardableResult
     private func act(_ write: MobilePalletReturnWrite, announce: Bool = true) async -> Bool {
         guard detail != nil, !isWorking else { return false }
+        if let unsure, let waiting = pending.first, unsure.isSameAction(as: write) {
+            awaited.insert(waiting.id)
+            await retryUnsure()
+            awaited.remove(waiting.id)
+            return outcomes.removeValue(forKey: waiting.id) == .saved
+        }
+        if let unsure {
+            let message = PalletReturnText.unsureMessage(unsure)
+            sheetError = message
+            event = .done(message, .warn)
+            return false
+        }
         return await enqueue(write, announce: announce) == .saved
     }
 

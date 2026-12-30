@@ -106,7 +106,7 @@ struct GoodsOutNoteScanPanel: View {
     private var isWorking: Bool { store.queuedScanCount(on: note.reference) > 0 }
 
     private func pickPanel(_ line: GoodsOutLine) -> some View {
-        let remaining = line.remainingQuantity
+        let location = line.stockLocations.first { $0.locationOrgStockID != nil && $0.locationOrgStockID == target.locationOrgStockID } ?? line.defaultStockLocation
         return GoodsOutScanPanel(
             code: line.sko,
             subtitle: [target.locationCode ?? line.defaultStockLocation?.code, line.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
@@ -115,7 +115,7 @@ struct GoodsOutNoteScanPanel: View {
             remainingLabel: line.leftText,
             allLabel: L10n.format("Pick all %@", line.remainingText),
             amountLabel: { L10n.format("Pick %lld", $0) },
-            maximum: max(1, Int(remaining.rounded(.down))),
+            maximum: line.wholePickLimit(at: location),
             isWorking: isWorking,
             onAll: { pick(nil) },
             onAmount: { pick($0) },

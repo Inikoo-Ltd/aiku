@@ -34,6 +34,7 @@ private struct GoodsOutRemotePickingLocationSheet: View {
         SkoPickingLocationSheet(
             code: line.sko,
             name: line.name,
+            imageURL: line.imageURL,
             identifierPrefix: "goodsOut",
             loadLocations: { await store.pickingLocations(for: line) },
             saveLocations: { locations, chosen in await store.savePickingLocations(locations, chosen: chosen, on: note.reference) },
@@ -46,6 +47,7 @@ struct SkoPickingLocationSheet: View {
     @Environment(ToastCenter.self) private var toasts
     let code: String
     let name: String
+    var imageURL: String?
     let identifierPrefix: String
     let loadLocations: () async -> Result<GoodsOutPickingLocations, GoodsOutProblem>
     let saveLocations: (GoodsOutPickingLocations, GoodsOutPickingDefaults) async -> GoodsOutPickingLocationsOutcome
@@ -58,7 +60,7 @@ struct SkoPickingLocationSheet: View {
 
     var body: some View {
         SheetScaffold(title: L10n.format("Picking location · %@", locations?.code ?? code), subtitle: L10n.format("%@ · one per channel", locations?.name ?? name)) {
-            GoodsOutPickingLocationIntro(sko: locations?.code ?? code, imageURL: line.imageURL)
+            GoodsOutPickingLocationIntro(sko: locations?.code ?? code, imageURL: imageURL)
             if let saveProblem {
                 InlineAlert(tone: .danger, title: "Picking locations not saved", message: saveProblem)
             }

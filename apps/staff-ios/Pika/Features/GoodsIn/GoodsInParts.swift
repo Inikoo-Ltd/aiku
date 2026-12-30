@@ -294,21 +294,31 @@ struct GoodsInQuantityStepper: View {
     let value: Double
     var minimum: Double = 0
     var maximum: Double = .greatestFiniteMagnitude
+    var packedIn: Double?
     let onChange: (Double) -> Void
 
+    private var valueText: String { GoodsInText.quantity(value, label: StockFraction.label(value, packedIn: packedIn)) }
+
     var body: some View {
+        VStack(spacing: 8) {
+            wholes
+            PartQuantityStepper(value: value, packedIn: packedIn, range: min(minimum, maximum)...maximum, onChange: onChange)
+        }
+    }
+
+    private var wholes: some View {
         HStack(spacing: 12) {
             button(.minus, label: "Less", isEnabled: value > minimum) {
                 onChange(Swift.min(Swift.max(value - 1, minimum), maximum))
             }
-            Text(GoodsInText.number(value))
+            Text(valueText)
                 .font(.aiku(26, .bold))
                 .foregroundStyle(AikuColor.text)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity)
-                .accessibilityLabel("Quantity \(GoodsInText.number(value))")
+                .accessibilityLabel(L10n.format("Quantity %@", valueText))
                 .accessibilityIdentifier("goodsIn.stepper.value")
             button(.plus, label: "More", isEnabled: value < maximum) {
                 onChange(Swift.min(Swift.max(value + 1, minimum), maximum))

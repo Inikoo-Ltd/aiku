@@ -295,6 +295,8 @@ struct ToastMessage: Identifiable, Equatable {
     var tone: Tone
     var actionTitle: String?
     var isSticky: Bool
+    var shownAt = Date.now
+    var canBeDismissed: Bool { isSticky || tone == .danger }
 
     static func == (lhs: ToastMessage, rhs: ToastMessage) -> Bool {
         lhs.id == rhs.id
@@ -310,16 +312,30 @@ final class ToastCenter {
 
     func show(_ text: String, tone: Tone = .success, actionTitle: String? = nil, sticky: Bool? = nil, action: (() -> Void)? = nil) {
         hideTask?.cancel()
-        let isSticky = sticky ?? (tone == .danger)
+        let isSticky = sticky ?? false
+        let seconds = sticky == nil ? Self.secondsShown(tone) : 4
         let message = ToastMessage(text: text, tone: tone, actionTitle: actionTitle, isSticky: isSticky)
         self.action = action
         current = message
         guard !isSticky else { return }
         hideTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled, self?.current?.id == message.id else { return }
             self?.dismiss()
         }
+    }
+
+    static func secondsShown(_ tone: Tone) -> Int {
+        switch tone {
+        case .danger, .warn, .orange: 10
+        default: 4
+        }
+    }
+
+    /// A problem belongs to the page it happened on. One shown while the page is changing is about the next page and stays.
+    func pageChanged(at now: Date = .now) {
+        guard let current, current.tone == .danger, now.timeIntervalSince(current.shownAt) > 1 else { return }
+        dismiss()
     }
 
     func performAction() {
@@ -360,7 +376,7 @@ struct ToastView: View {
                         .frame(minHeight: 32)
                 }
                 .buttonStyle(.plain)
-            } else if message.isSticky {
+            } else if message.canBeDismissed {
                 Button(action: onDismiss) {
                     AppIcon.close.image
                         .font(.system(size: 12, weight: .bold))

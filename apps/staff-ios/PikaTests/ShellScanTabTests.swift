@@ -8,12 +8,13 @@ struct ShellScanTabTests {
 
     @Test func theSameCodeWithinTwoSecondsIsIgnoredLikeAndroid() {
         var filter = RepeatedScanFilter()
+        func accepts(_ code: String, at date: Date) -> Bool { filter.accepts(code, at: date) }
 
-        #expect(filter.accepts("SKO-1", at: start))
-        #expect(!filter.accepts("SKO-1", at: start.addingTimeInterval(1.5)))
-        #expect(!filter.accepts("SKO-1", at: start.addingTimeInterval(3)))
-        #expect(filter.accepts("SKO-1", at: start.addingTimeInterval(5.5)))
-        #expect(filter.accepts("L-01", at: start.addingTimeInterval(5.6)))
+        #expect(accepts("SKO-1", at: start))
+        #expect(!accepts("SKO-1", at: start.addingTimeInterval(1.5)))
+        #expect(!accepts("SKO-1", at: start.addingTimeInterval(3)))
+        #expect(accepts("SKO-1", at: start.addingTimeInterval(5.5)))
+        #expect(accepts("L-01", at: start.addingTimeInterval(5.6)))
     }
 
     @Test func theStatusPillListensLooksUpAndSaysWhyALookupFailed() {
@@ -32,6 +33,6 @@ struct ShellScanTabTests {
     @Test func theViewfinderSitsAboveTheMiddleLikeAndroid() {
         #expect(ShellScanBrackets.width == 280)
         #expect(ShellScanBrackets.height == 200)
-        #expect(ShellScanBrackets.centreY(in: 600) == 300 - 40)
+        #expect(ShellScanBrackets.centreY(in: 600) == 260.0)
     }
 }

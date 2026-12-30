@@ -43,6 +43,7 @@ struct MainView: View {
         }
         .environment(router)
         .environment(toasts)
+        .onChange(of: router.path.count) { toasts.pageChanged() }
         .environment(\.appTabBar, AppTabBar { AnyView(MainTabBar()) })
         .environment(\.appOfflineIndicator, AppOfflineIndicator { AnyView(ShellOfflineIndicator(showsNeedYou: $0)) })
         .onChange(of: OfflineWork.shared.opensConflicts, initial: true) { _, opens in

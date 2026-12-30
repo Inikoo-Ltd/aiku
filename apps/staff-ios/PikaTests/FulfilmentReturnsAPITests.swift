@@ -295,8 +295,11 @@ struct FulfilmentReturnsAPITests {
         #expect(PalletReturnText.unsureMessage(try #require(live.unsure)) == "The pick didn’t get an answer. Try again; it is not picked twice.")
         #expect(!live.isWorking)
 
+        #expect(await live.pickItem(900, quantity: 1) == false)
+        #expect(try requestIDs(transport, endingWith: "/lines/900/pick").count == 1)
+
         transport.heal(Self.pickPath)
-        await live.retryUnsure()
+        #expect(await live.pickItem(900, quantity: 3))
 
         #expect(try requestIDs(transport, endingWith: "/lines/900/pick") == [RequestIDSequence.id(1), RequestIDSequence.id(1)])
         #expect(live.unsure == nil)
@@ -319,7 +322,7 @@ struct FulfilmentReturnsAPITests {
         #expect(live.unsure == nil)
     }
 
-    @Test func anUnansweredScanIsResentFirstWhenTheNextScanComes() async throws {
+    @Test func anUnansweredScanIsSentAgainOnceByTheSameScan() async throws {
         let ids = RequestIDSequence()
         let (live, transport) = await live(6385, makeRequestID: { ids.next() })
         transport.fail(Self.scanPath, status: 502)
@@ -331,7 +334,7 @@ struct FulfilmentReturnsAPITests {
         transport.heal(Self.scanPath)
         await live.scan("5055")
 
-        #expect(try requestIDs(transport, endingWith: "/scan") == [RequestIDSequence.id(1), RequestIDSequence.id(1), RequestIDSequence.id(2)])
+        #expect(try requestIDs(transport, endingWith: "/scan") == [RequestIDSequence.id(1), RequestIDSequence.id(1)])
         #expect(live.unsure == nil)
         #expect(live.queuedScans == 0)
     }

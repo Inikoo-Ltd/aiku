@@ -79,7 +79,8 @@ struct GoodsInTests {
     @Test func checkedQuantitiesShowTheirDifference() {
         #expect(GoodsInDifference.of(checked: 0, expected: 4).chip == Chip("Not received −4", .danger))
         #expect(GoodsInDifference.of(checked: 3, expected: 4).chip == Chip("Under −1", .warn))
-        #expect(GoodsInDifference.of(checked: 5.5, expected: 4).chip == Chip("Over +1.5", .orange))
+        #expect(GoodsInDifference.of(checked: 5.5, expected: 4).chip == Chip("Over +\(FractionGlyphs.apply("1 1/2"))", .orange))
+        #expect(GoodsInDifference.of(checked: 32.916667, expected: 33, packedIn: 12).chip == Chip("Under −\(FractionGlyphs.apply("1/12"))", .warn))
         #expect(GoodsInDifference.of(checked: 4, expected: 4).description == "Matches the expected quantity")
     }
 
@@ -179,11 +180,52 @@ struct GoodsInTests {
         let waiting = MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 12, skoPlaced: 7, skoToPlace: 5, skoOutstanding: 23)
         let fresh = MobileStockDeliveryItem(id: 1, state: "received", sko: nil, skoExpected: 30)
 
-        #expect(partly.countStart == 23)
+        #expect(partly.countStart == 0)
         #expect(waiting.countStart == 5)
         #expect(fresh.countStart == 30)
         #expect(partly.checkedTotal(count: 10) == 17)
         #expect(fresh.checkedTotal(count: 12) == 12)
+    }
+
+    @Test func partsOfAPackedSkoAddUpToWholeOnes() {
+        var value = 2.0
+        for _ in 0..<3 { value = PartQuantityStepper.stepped(value, by: 1, parts: 3) }
+
+        #expect(value == 3)
+        #expect(PartQuantityStepper.stepped(0.3333, by: -1, parts: 3) == 0)
+        #expect(PartQuantityStepper.smallest(packedIn: 12) == 0.083333)
+        #expect(PartQuantityStepper.smallest(packedIn: 1) == 1)
+    }
+
+    @Test func partsOfAPartlyPlacedLineAddUpToTheWholeQuantity() {
+        for (packedIn, placed) in [(12.0, 0.0833), (12, 0.1667), (3, 0.3333)] {
+            let item = MobileStockDeliveryItem(id: 1, state: "checked", sko: MobileGoodsInSko(id: 1, code: "A", packedIn: packedIn), skoExpected: 1, skoPlaced: placed, skoToPlace: 1 - placed)
+            let parts = Int(packedIn)
+            let down = PartQuantityStepper.stepped(item.countStart, by: -1, parts: parts)
+
+            #expect(item.checkedTotal(count: PartQuantityStepper.stepped(down, by: 1, parts: parts)) == 1)
+        }
+    }
+
+    @Test func pickingLocationIsTickedAsOnTheWebsite() {
+        let fresh = MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 5)
+
+        #expect(fresh.placesAsPicking(choice: .another))
+        #expect(!fresh.placesAsPicking(choice: .link(locationOrgStockID: 3)))
+    }
+
+    @Test func placingTheLastItemAsksWhenLinesAreOverOrUnder() {
+        func delivery(_ items: [MobileStockDeliveryItem]) -> MobileStockDelivery {
+            MobileStockDelivery(id: 1, reference: "SD-1", state: "booking_in", items: items)
+        }
+        let short = MobileStockDeliveryItem(id: 1, state: "placed", sko: nil, skoExpected: 10, skoChecked: 8, skoPlaced: 8)
+        let last = MobileStockDeliveryItem(id: 2, state: "checked", sko: nil, skoExpected: 5, skoChecked: 5, skoToPlace: 5)
+        let exact = MobileStockDeliveryItem(id: 3, state: "placed", sko: nil, skoExpected: 4, skoChecked: 4, skoPlaced: 4)
+
+        #expect(delivery([short, last]).linesOffWhenFinished(placing: 5, of: 2) == 1)
+        #expect(delivery([short, last]).linesOffWhenFinished(placing: 3, of: 2) == nil)
+        #expect(delivery([exact, last]).linesOffWhenFinished(placing: 5, of: 2) == nil)
+        #expect(delivery([short, last, MobileStockDeliveryItem(id: 4, state: "received", sko: nil, skoExpected: 1)]).linesOffWhenFinished(placing: 5, of: 2) == nil)
     }
 
     @Test func restNotReceivedSendsNoQuantity() {

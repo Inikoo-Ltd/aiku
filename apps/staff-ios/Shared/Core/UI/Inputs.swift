@@ -258,8 +258,16 @@ struct DecimalQuantityStepper: View {
     @Binding var value: Double
     let valueText: String
     var range: ClosedRange<Double> = 0...99999
+    var packedIn: Double?
 
     var body: some View {
+        VStack(spacing: 8) {
+            wholes
+            PartQuantityStepper(value: value, packedIn: packedIn, range: range) { value = $0 }
+        }
+    }
+
+    private var wholes: some View {
         FieldBox {
             stepButton("−", label: "Decrease", isEnabled: value > range.lowerBound) {
                 value = Self.clean(min(range.upperBound, max(range.lowerBound, value - 1)))
@@ -295,6 +303,63 @@ struct DecimalQuantityStepper: View {
         .buttonStyle(.plain)
         .disabled(!isEnabled)
         .accessibilityLabel(L10n.text(label))
+    }
+}
+
+struct PartQuantityStepper: View {
+    let value: Double
+    let packedIn: Double?
+    var range: ClosedRange<Double> = 0...99999
+    let onChange: (Double) -> Void
+
+    private var parts: Int? {
+        guard let packedIn, packedIn > 1, packedIn <= 100_000, packedIn == packedIn.rounded() else { return nil }
+        return Int(packedIn)
+    }
+
+    var body: some View {
+        if let parts {
+            let part = "1/\(parts)"
+            HStack(spacing: 0) {
+                button("−", label: L10n.format("Decrease %@", part), isEnabled: value > range.lowerBound) { step(-1, parts) }
+                Text(part)
+                    .font(.aiku(15, .semibold))
+                    .foregroundStyle(AikuColor.text2)
+                    .monospacedDigit()
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+                button("+", label: L10n.format("Increase %@", part), isEnabled: value < range.upperBound) { step(1, parts) }
+            }
+            .frame(height: 44)
+            .background(AikuColor.surface, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AikuColor.borderStrong))
+        }
+    }
+
+    private func step(_ change: Int, _ parts: Int) {
+        onChange(min(range.upperBound, max(range.lowerBound, Self.stepped(value, by: change, parts: parts))))
+    }
+
+    static func smallest(packedIn: Double?) -> Double {
+        guard let packedIn, packedIn > 1 else { return 1 }
+        return DecimalQuantityStepper.clean(1 / packedIn)
+    }
+
+    static func stepped(_ value: Double, by change: Int, parts: Int) -> Double {
+        DecimalQuantityStepper.clean(((value * Double(parts)).rounded() + Double(change)) / Double(parts))
+    }
+
+    private func button(_ symbol: String, label: String, isEnabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(symbol)
+                .font(.aiku(20))
+                .foregroundStyle(isEnabled ? AikuColor.text2 : AikuColor.faint)
+                .frame(width: 56, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .accessibilityLabel(label)
     }
 }
 

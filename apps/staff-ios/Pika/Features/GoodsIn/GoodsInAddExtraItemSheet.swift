@@ -33,7 +33,7 @@ struct GoodsInAddExtraItemSheet: View {
             choices
             if chosen != nil {
                 SheetSectionLabel("How many SKOs came")
-                GoodsInQuantityStepper(value: quantity, minimum: Self.firstQuantity) { quantity = $0 }
+                GoodsInQuantityStepper(value: quantity, minimum: PartQuantityStepper.smallest(packedIn: chosen?.sko?.packedIn), packedIn: chosen?.sko?.packedIn) { quantity = $0 }
                 GoodsInHelper("Added as received and counted. Place it like the other items.")
             }
         } footer: {

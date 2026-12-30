@@ -53,6 +53,8 @@ struct LeaveResponse: Decodable, Equatable, Identifiable, Sendable {
     var isHalfDay: Bool? = nil
     var leaveTypeValue: Double? = nil
 
+    var isEditableByEmployee: Bool? = nil
+
     var isHalfDayDuration: Bool { leaveTypeValue == 0.5 }
 }
 

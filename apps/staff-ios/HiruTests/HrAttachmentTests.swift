@@ -88,6 +88,9 @@ struct HrAttachmentTests {
         #expect(store.canReplaceCertificate(store.leaves.first { $0.id == 1 }!))
         #expect(store.canReplaceCertificate(leave(2, type: "holiday", status: "pending")) == false)
         #expect(store.canReplaceCertificate(leave(3, type: "sick", status: "approved")) == false)
+        var editable = leave(3, type: "sick", status: "approved")
+        editable.isEditableByEmployee = true
+        #expect(store.canReplaceCertificate(editable))
         #expect(await store.replaceCertificate(of: leave(1, type: "sick", status: "pending"), with: [])?.message == "Choose at least one file.")
         #expect(await store.replaceCertificate(of: leave(1, type: "sick", status: "pending"), with: [pdf(), pdf()]) == nil)
         #expect(await calls.replaced.first?.0 == 1)

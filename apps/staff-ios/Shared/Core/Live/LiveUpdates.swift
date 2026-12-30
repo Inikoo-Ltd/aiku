@@ -29,8 +29,11 @@ final class LiveUpdates {
     static let maxDoublings = 6
     static let settle: Duration = .milliseconds(600)
     static let eventBuffer = 64
+    static let pongPause: Duration = .seconds(10)
 
     private(set) var isConnected = false
+    /// Counts the times changes may have been missed, so an open screen loads again.
+    private(set) var gaps = 0
 
     @ObservationIgnored private let service: LiveService
     @ObservationIgnored private let opener: LiveSocketOpening
@@ -48,6 +51,8 @@ final class LiveUpdates {
     @ObservationIgnored private var pingTask: Task<Void, Never>?
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private(set) var attempt = 0
+    @ObservationIgnored private var hasBeenConnected = false
+    @ObservationIgnored private var framesReceived = 0
 
     private struct Listener {
         let channel: String
@@ -141,6 +146,7 @@ final class LiveUpdates {
     }
 
     func receive(_ text: String) {
+        framesReceived += 1
         switch LiveFrame.parse(text) {
         case .established(let socketID, let activityTimeout):
             established(socketID: socketID, activityTimeout: activityTimeout)
@@ -253,6 +259,8 @@ final class LiveUpdates {
         self.socketID = socketID
         attempt = 0
         isConnected = true
+        if hasBeenConnected { gaps += 1 }
+        hasBeenConnected = true
         for channel in wanted.keys.sorted() {
             subscribe(channel)
         }
@@ -267,7 +275,19 @@ final class LiveUpdates {
                     return
                 }
                 guard let self, self.generation == current, !Task.isCancelled else { return }
+                let received = self.framesReceived
                 self.socket?.send(LiveMessage.ping)
+                do {
+                    try await sleep(Self.pongPause)
+                } catch {
+                    return
+                }
+                guard self.generation == current, !Task.isCancelled else { return }
+                if self.framesReceived == received {
+                    self.socket?.close()
+                    self.dropped()
+                    return
+                }
             }
         }
     }
@@ -276,10 +296,39 @@ final class LiveUpdates {
         guard let socketID else { return }
         let current = generation
         let service = service
+        let sleep = sleep
         Task { [weak self] in
-            let auth = try? await service.authorize(socketID, channel)
-            guard let self, let auth, self.generation == current, self.socketID == socketID, self.wanted[channel] != nil else { return }
-            self.socket?.send(LiveMessage.subscribe(channel: channel, auth: auth))
+            var tries = 0
+            while true {
+                do {
+                    let auth = try await service.authorize(socketID, channel)
+                    guard let self, let auth, self.isWaiting(for: channel, socketID: socketID, generation: current) else { return }
+                    self.socket?.send(LiveMessage.subscribe(channel: channel, auth: auth))
+                    if tries > 0 { self.gaps += 1 }
+                    return
+                } catch {
+                    guard Self.isWorthAnotherTry(error), self?.isWaiting(for: channel, socketID: socketID, generation: current) == true else { return }
+                }
+                do {
+                    try await sleep(Self.reconnectPause(attempt: tries))
+                } catch {
+                    return
+                }
+                tries += 1
+                guard self?.isWaiting(for: channel, socketID: socketID, generation: current) == true else { return }
+            }
+        }
+    }
+
+    private func isWaiting(for channel: String, socketID: String, generation: Int) -> Bool {
+        self.generation == generation && self.socketID == socketID && wanted[channel] != nil
+    }
+
+    private static func isWorthAnotherTry(_ error: Error) -> Bool {
+        switch error as? APIError {
+        case .offline, .tooManyAttempts: true
+        case .http(let statusCode): statusCode >= 500
+        default: false
         }
     }
 

@@ -18,6 +18,10 @@ private struct LiveReloadModifier: ViewModifier {
                 await action()
             }
         }
+        .onChange(of: live.gaps) {
+            guard channel != nil else { return }
+            Task { await action() }
+        }
     }
 }
 

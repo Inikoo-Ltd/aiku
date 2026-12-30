@@ -33,6 +33,10 @@ enum LiveChannelName {
         return record(type, id: id)
     }
 
+    static func employeeClocking(employeeID: Int?) -> String? {
+        employeeID.map { "private-grp.employee.\($0).clocking" }
+    }
+
     static func dispatchingBacklog(organisationID: Int) -> String {
         "private-grp.org.\(organisationID).dispatching-backlog"
     }
@@ -50,6 +54,7 @@ enum LiveEventName {
     static let ticketBadges = "ticket-badges-update"
     static let dispatchingBacklog = "dispatching-backlog-changed"
 
+    static let clocking: Set<String> = ["clocking-updated"]
     static let record: Set<String> = [recordChanged]
     static let backlog: Set<String> = [dispatchingBacklog]
     static let badges: Set<String> = [personalNotification, taskBadges, ticketBadges]

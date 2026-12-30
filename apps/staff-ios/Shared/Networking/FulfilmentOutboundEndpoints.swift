@@ -286,6 +286,18 @@ enum MobilePalletReturnWrite: Equatable, Sendable {
     case deleteShipment(id: Int)
     case printLabel(shipmentID: Int)
     case setLeaving(collection: Bool, addressID: Int?)
+
+    func isSameAction(as other: MobilePalletReturnWrite) -> Bool { withoutRequestID == other.withoutRequestID }
+
+    private var withoutRequestID: MobilePalletReturnWrite {
+        switch self {
+        case .pickPallet(let line, _): .pickPallet(lineID: line, requestID: "")
+        case .pickItem(let line, let quantity, _): .pickItem(lineID: line, quantity: quantity, requestID: "")
+        case .pickFromOtherPallet(let item, let quantity, let line, _): .pickFromOtherPallet(palletStoredItemID: item, quantity: quantity, fromLineID: line, requestID: "")
+        case .scan(let barcode, _): .scan(barcode: barcode, requestID: "")
+        default: self
+        }
+    }
 }
 
 private struct LeavingBody: Encodable, Sendable {

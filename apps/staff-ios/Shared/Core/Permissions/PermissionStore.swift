@@ -13,6 +13,7 @@ final class PermissionStore {
     @ObservationIgnored private let updateSource: PermissionUpdateSource
     @ObservationIgnored private var listeningTask: Task<Void, Never>?
     @ObservationIgnored private var listeningUserID: Int?
+    @ObservationIgnored private var signOuts = 0
 
     init(
         fetch: @escaping @Sendable () async throws -> UserPermissions,
@@ -36,10 +37,12 @@ final class PermissionStore {
     func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
-        defer { isRefreshing = false }
+        let startedAt = signOuts
+        defer { if startedAt == signOuts { isRefreshing = false } }
 
         do {
             let fetched = try await fetch()
+            guard startedAt == signOuts else { return }
             current = fetched
             lastRefreshError = nil
             try? cache.save(fetched)
@@ -47,11 +50,15 @@ final class PermissionStore {
         } catch where error.isCancellation {
             return
         } catch {
+            guard startedAt == signOuts else { return }
             lastRefreshError = error.localizedDescription
         }
     }
 
+    /// An answer that arrives after this belongs to the person who signed out, so it is dropped.
     func clear() {
+        signOuts += 1
+        isRefreshing = false
         listeningTask?.cancel()
         listeningTask = nil
         listeningUserID = nil

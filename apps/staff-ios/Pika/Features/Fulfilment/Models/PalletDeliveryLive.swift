@@ -614,11 +614,14 @@ final class PalletDeliveryLive {
             let message = serverMessage?.isEmpty == false ? serverMessage : Self.doneMessage(write, delivery: result.data)
             done = PalletDeliveryDone(message: message ?? "Done", tone: nothingChanged ? .info : .success)
         } catch {
-            working = nil
+            defer { working = nil }
             if case .bookIn = write, case .validation(_, _, let fields) = error as? APIError {
                 fieldError = (fields["location_id"] ?? fields["location_code"])?.first
             }
             done = PalletDeliveryDone(message: PalletDeliveryText.message(for: error), tone: .danger)
+            if GoodsInText.isUnsure(error), let fresh = try? await apiClient.fetchPalletDelivery(warehouseID: warehouseID, id: deliveryID) {
+                delivery = fresh
+            }
         }
     }
 }

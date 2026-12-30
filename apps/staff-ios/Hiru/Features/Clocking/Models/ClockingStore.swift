@@ -13,6 +13,7 @@ final class ClockingStore {
     var selectedMethod: ClockingMethod?
     private(set) var pin: String?
     private(set) var employeeCode: String?
+    private(set) var employeeID: Int?
     private(set) var employeeName: String?
     private(set) var organisationName: String?
     private(set) var canEditNotes = false
@@ -50,6 +51,22 @@ final class ClockingStore {
     @ObservationIgnored private let cache: ScreenCache?
     @ObservationIgnored private let publishTimeZone: @Sendable (TimeZone?) -> Void
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var unansweredScan: UnansweredScan?
+
+    private struct UnansweredScan {
+        let request: ClockingQrRequest
+        let knownClockings: Set<Int>
+        let sentAt: Date
+    }
+
+    static let unansweredScanKeptFor: TimeInterval = 300
+    static let clockDifference = 60
+
+    private func isFrom(_ scan: UnansweredScan, _ event: ClockingEvent) -> Bool {
+        if let id = event.clockingID, scan.knownClockings.contains(id) { return false }
+        let sent = ClockingMapper.secondsSinceMidnight(ISO8601DateFormatter().string(from: scan.sentAt), in: timeZone) ?? 0
+        return event.time >= sent - Self.clockDifference
+    }
 
     init(service: ClockingService, clock: @escaping @Sendable () -> Date = { .now }, cache: ScreenCache? = nil, publishTimeZone: @escaping @Sendable (TimeZone?) -> Void = { _ in }) {
         self.service = service
@@ -302,6 +319,7 @@ final class ClockingStore {
         enabledMethods = status.methods.compactMap(ClockingMapper.method)
         pin = status.code
         employeeCode = status.code
+        employeeID = status.employee?.id
         employeeName = status.employee?.name
         organisationName = status.employee?.organisation?.name
         canEditNotes = status.canEditNotes
@@ -323,6 +341,8 @@ final class ClockingStore {
         enabledMethods = []
         pin = nil
         employeeCode = nil
+        employeeID = nil
+        unansweredScan = nil
         employeeName = nil
         organisationName = nil
         canEditNotes = false
@@ -378,7 +398,18 @@ final class ClockingStore {
 
     func clock(code: String) async -> ClockingScanOutcome {
         let scheduleID: Int? = if case .shift(let name) = schedule { shifts.first { $0.name == name }?.scheduleID } else { nil }
-        let request = ClockingQrRequest(qrCode: code, latitude: coordinate?.latitude, longitude: coordinate?.longitude, workScheduleId: scheduleID)
+        var request = ClockingQrRequest(qrCode: code, latitude: coordinate?.latitude, longitude: coordinate?.longitude, workScheduleId: scheduleID)
+        if let unanswered = unansweredScan, clock().timeIntervalSince(unanswered.sentAt) < Self.unansweredScanKeptFor {
+            guard await reloadStatus() else { return .offline }
+            if let saved = today.events.max(by: { $0.time < $1.time }), isFrom(unanswered, saved) {
+                unansweredScan = nil
+                return .success(saved)
+            }
+            if unanswered.request.qrCode == code {
+                request.requestID = unanswered.request.requestID
+            }
+        }
+        unansweredScan = UnansweredScan(request: request, knownClockings: Set(today.events.compactMap(\.clockingID)), sentAt: clock())
         do {
             let response = try await service.clockByQr(request)
             var workingHours: String?
@@ -386,6 +417,7 @@ final class ClockingStore {
                 workingHoursLabel = "\(start) - \(end)"
                 workingHours = "\(start) – \(end)"
             }
+            unansweredScan = nil
             let kind: ClockingEventKind = response.clocking?.type == "clock_out" ? .clockOut : .clockIn
             let time = ClockingMapper.secondsSinceMidnight(response.clocking?.clockedAt, in: timeZone) ?? now
             let event = ClockingEvent(
@@ -403,6 +435,9 @@ final class ClockingStore {
         } catch APIError.offline {
             return .offline
         } catch {
+            if !Self.isUnanswered(error) {
+                unansweredScan = nil
+            }
             if Self.isRefusal(error) {
                 ScanFeedback.shared.rejected()
             }
@@ -414,6 +449,18 @@ final class ClockingStore {
             }
             return .rejected
         }
+    }
+
+    static func isUnanswered(_ error: Error) -> Bool {
+        if error.isCancellation || error is DecodingError { return true }
+        if case .http(let statusCode)? = error as? APIError { return statusCode >= 500 }
+        return error as? APIError == .offline
+    }
+
+    private func reloadStatus() async -> Bool {
+        guard let sessionToken = service.sessionToken(), let status = try? await service.status(), isCurrent(sessionToken) else { return false }
+        apply(status)
+        return true
     }
 
     static func isRefusal(_ error: Error) -> Bool {
@@ -432,6 +479,10 @@ final class ClockingStore {
             return .saved
         } catch APIError.offline {
             return .offline
+        } catch APIError.validation(let message, _, _) {
+            return .refused(message)
+        } catch APIError.rejected(let message, _) {
+            return .refused(message)
         } catch {
             return .failed
         }
@@ -463,7 +514,8 @@ final class ClockingStore {
             adjustmentRequests.insert(created, at: 0)
             return .success(created)
         } catch APIError.offline {
-            return .failure(.server("No connection. Nothing was sent."))
+            await loadAdjustments()
+            return .failure(.server(HrText.noAnswer))
         } catch {
             let errors = HrFieldErrors(error)
             return .failure(errors.fields.isEmpty ? .server(errors.message) : .refused(errors))
@@ -509,12 +561,15 @@ final class ClockingStore {
             adjustmentRequests.removeAll { $0.id == adjustment.id }
             await loadAdjustments()
             return nil
-        } catch APIError.offline {
-            return "No connection. Nothing was sent."
-        } catch let error as FormValidationError {
-            return error.message
         } catch {
-            return error.localizedDescription
+            await loadAdjustments()
+            if adjustmentsError == nil {
+                let current = adjustmentRequests.first { $0.id == adjustment.id }
+                if current?.status == ClockingAdjustmentStatus.cancelled.rawValue { return nil }
+                if current == nil, Self.isUnanswered(error) { return nil }
+            }
+            if error as? APIError == .offline { return HrText.noAnswer }
+            return (error as? FormValidationError)?.message ?? error.localizedDescription
         }
     }
 
@@ -551,6 +606,10 @@ struct ClockingSavedCopy: Codable, Equatable, Sendable {
             thisWeek: timesheets.filter { $0.date >= weekStart && $0.date <= today }
         )
     }
+}
+
+enum HrText {
+    static let noAnswer = "Aiku did not answer, so this may already be saved. Check the list before you send it again."
 }
 
 enum ClockingText {

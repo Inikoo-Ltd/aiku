@@ -46,8 +46,9 @@ struct ClockingLeaveView: View {
         .aikuSheet(isPresented: $isRequesting) {
             ClockingLeaveRequestSheet(store: store) { leave in
                 isRequesting = false
-                if leave != nil {
-                    toasts.show("Leave requested · your manager will check it")
+                if let leave {
+                    let isApproved = leave.status == LeaveStatus.approved.rawValue
+                    toasts.show(isApproved ? "\(leave.typeLabel ?? L10n.text("Leave")) · \(L10n.text("Approved"))" : "Leave requested · your manager will check it")
                 }
             }
         }
@@ -161,7 +162,11 @@ struct ClockingLeaveView: View {
             }
             requestLine("Dates", LeaveCalculator.rangeLabel(start: leave.startDate, end: leave.endDate))
             requestLine("Duration", L10n.text(leave.isHalfDayDuration ? "Half Day" : "Full Day"))
-            requestLine("Approval", L10n.format("%lld of %lld", leave.approvalCompletedSteps ?? 0, leave.approvalTotalSteps ?? 0))
+            if status == .approved {
+                requestLine("Approval", L10n.text("Approved"))
+            } else if let steps = leave.approvalTotalSteps, steps > 0 {
+                requestLine("Approval", L10n.format("%lld of %lld", leave.approvalCompletedSteps ?? 0, steps))
+            }
             if let reason = leave.reason, !reason.isEmpty {
                 Text(reason)
                     .font(.aiku(13))
@@ -214,7 +219,7 @@ struct ClockingLeaveRequestSheet: View {
     @State private var type: String?
     @State private var start = Calendar.current.startOfDay(for: .now)
     @State private var end = Calendar.current.startOfDay(for: .now)
-    @State private var isHalfDay = false
+    @State private var wantsHalfDay = false
     @State private var session = LeaveSession.morning
     @State private var reason = ""
     @State private var files: [UploadFile] = []
@@ -222,6 +227,7 @@ struct ClockingLeaveRequestSheet: View {
     @State private var isSending = false
 
     private var option: LeavesResponse.TypeOption? { store.typeOptions.first { $0.code == type } }
+    private var isHalfDay: Bool { wantsHalfDay && store.offersHalfDay(option) }
     private var isSingleDay: Bool { isHalfDay || LeaveCalculator.isSingleDay(option) }
     private var startText: String { ClockingMapper.dayString(start, in: .current) }
     private var endText: String { isSingleDay ? startText : ClockingMapper.dayString(end, in: .current) }
@@ -245,9 +251,11 @@ struct ClockingLeaveRequestSheet: View {
                 HelperText(maximum)
             }
             fieldError("type")
-            ToggleRow("Half day", isOn: $isHalfDay)
-                .cardSurface()
-                .accessibilityIdentifier("leave.halfDay")
+            if store.offersHalfDay(option) {
+                ToggleRow("Half day", isOn: $wantsHalfDay)
+                    .cardSurface()
+                    .accessibilityIdentifier("leave.halfDay")
+            }
             if isHalfDay {
                 SegmentedControl(options: [LeaveSession.morning, LeaveSession.afternoon], selection: $session) { $0.title }
                     .accessibilityIdentifier("leave.session")

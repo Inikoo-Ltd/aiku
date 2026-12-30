@@ -250,12 +250,16 @@ final class LeaveStore {
         return ClockingMapper.dayString(end, in: calendar.timeZone)
     }
 
+    func offersHalfDay(_ type: LeavesResponse.TypeOption?) -> Bool {
+        type?.value == 1
+    }
+
     func isMedical(_ type: String?) -> Bool {
         typeOptions.first { $0.code == type }?.category == "medical"
     }
 
     func canReplaceCertificate(_ leave: LeaveResponse) -> Bool {
-        leave.status == LeaveStatus.pending.rawValue && isMedical(leave.type)
+        leave.isEditableByEmployee ?? (leave.status == LeaveStatus.pending.rawValue && isMedical(leave.type))
     }
 
     func replaceCertificate(of leave: LeaveResponse, with files: [UploadFile]) async -> LeaveFormError? {
@@ -267,7 +271,8 @@ final class LeaveStore {
             }
             return nil
         } catch APIError.offline {
-            return LeaveFormError(message: "No connection. Nothing was sent.")
+            await load()
+            return LeaveFormError(message: HrText.noAnswer)
         } catch {
             return LeaveFormError(error)
         }
@@ -291,7 +296,8 @@ final class LeaveStore {
             await load()
             return .success(leave)
         } catch APIError.offline {
-            return .failure(LeaveFormError(message: "No connection. Nothing was sent."))
+            await load()
+            return .failure(LeaveFormError(message: HrText.noAnswer))
         } catch {
             return .failure(LeaveFormError(error))
         }

@@ -604,6 +604,13 @@ extension GoodsOutLine {
 
     var remainingQuantity: Double { quantityToPick ?? Double(remaining) }
 
+    func pickLimit(at location: GoodsOutStockLocation?) -> Double {
+        guard let location, !location.isEmpty else { return remainingQuantity }
+        return min(remainingQuantity, location.exactStock ?? Double(location.stock))
+    }
+
+    func wholePickLimit(at location: GoodsOutStockLocation?) -> Int { max(1, Int(pickLimit(at: location).rounded(.down))) }
+
     func pickAction(adding amount: Double, from location: GoodsOutStockLocation) -> GoodsOutNoteAction? {
         guard let apiID, let locationOrgStockID = location.locationOrgStockID else { return nil }
         return .pick(line: apiID, locationOrgStockID: locationOrgStockID, quantity: location.quantityPicked + amount)

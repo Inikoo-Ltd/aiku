@@ -430,9 +430,13 @@ enum ClockingNoteOutcome: Hashable, Sendable {
     case saved
     case offline
     case failed
+    case refused(String)
+
+    static let maxLength = 500
 
     var message: String {
         switch self {
+        case .refused(let reason): reason
         case .saved: "Note saved"
         case .offline: "No connection. The note was not saved."
         case .failed: "The note was not saved. Try again."

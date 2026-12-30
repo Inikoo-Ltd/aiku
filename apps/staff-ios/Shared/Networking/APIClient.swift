@@ -83,7 +83,8 @@ final class APIClient: Sendable {
             languageProvider: { LanguageStore.acceptLanguageID() },
             clientIdentity: .current,
             responseObserver: OfflineNetworkObserver.shared,
-            supportReferences: .shared
+            supportReferences: .shared,
+            requestCodes: AikuStaffApp.current == .verba ? nil : WriteRequestCodes()
         )
     }()
 
@@ -94,6 +95,7 @@ final class APIClient: Sendable {
     private let clientIdentity: APIClientIdentity?
     private let responseObserver: (any APIResponseObserving)?
     private let supportReferences: SupportReferences?
+    private let requestCodes: WriteRequestCodes?
 
     init(
         configuration: AppConfiguration,
@@ -102,7 +104,8 @@ final class APIClient: Sendable {
         languageProvider: @escaping @Sendable () -> String? = { nil },
         clientIdentity: APIClientIdentity? = nil,
         responseObserver: (any APIResponseObserving)? = nil,
-        supportReferences: SupportReferences? = nil
+        supportReferences: SupportReferences? = nil,
+        requestCodes: WriteRequestCodes? = nil
     ) {
         self.configuration = configuration
         self.transport = transport
@@ -111,6 +114,7 @@ final class APIClient: Sendable {
         self.clientIdentity = clientIdentity
         self.responseObserver = responseObserver
         self.supportReferences = supportReferences
+        self.requestCodes = requestCodes
     }
 
     func makeRequest(for endpoint: Endpoint) -> URLRequest {
@@ -140,6 +144,9 @@ final class APIClient: Sendable {
             request.setValue(APIClientIdentity.platform, forHTTPHeaderField: APIClientIdentity.platformHeader)
             request.setValue(clientIdentity.appVersion, forHTTPHeaderField: APIClientIdentity.appVersionHeader)
             request.setValue(clientIdentity.operatingSystem, forHTTPHeaderField: APIClientIdentity.operatingSystemHeader)
+            if let phoneID = clientIdentity.phoneID() {
+                request.setValue(phoneID, forHTTPHeaderField: APIClientIdentity.phoneHeader)
+            }
         }
         if let app = AikuStaffApp.current {
             request.setValue(app.rawValue, forHTTPHeaderField: APIClientIdentity.appHeader)
@@ -170,7 +177,10 @@ final class APIClient: Sendable {
     func perform(_ endpoint: Endpoint) async throws -> (Data, HTTPURLResponse) {
         let data: Data
         let response: URLResponse
-        let request = makeRequest(for: endpoint)
+        var request = makeRequest(for: endpoint)
+        if let requestCodes, endpoint.method != .get, endpoint.headers[WriteRequestCodes.header] == nil {
+            request.setValue(requestCodes.code(for: endpoint, user: request.value(forHTTPHeaderField: "Authorization")), forHTTPHeaderField: WriteRequestCodes.header)
+        }
         do {
             (data, response) = try await transport.data(for: request)
         } catch let error as URLError {
@@ -181,6 +191,9 @@ final class APIClient: Sendable {
         }
         if httpResponse.statusCode == 401, request.value(forHTTPHeaderField: "Authorization") != authorization() {
             throw CancellationError()
+        }
+        if endpoint.method != .get, endpoint.headers[WriteRequestCodes.header] == nil {
+            requestCodes?.answered(endpoint, statusCode: httpResponse.statusCode, user: request.value(forHTTPHeaderField: "Authorization"))
         }
         responseObserver?.observe(request: request, response: httpResponse, data: data)
         supportReferences?.observe(statusCode: httpResponse.statusCode, data: data)
@@ -233,8 +246,10 @@ struct APIClientIdentity: Sendable {
     let deviceID: @Sendable () -> String
     let appVersion: String
     var operatingSystem = APIClientIdentity.installedOperatingSystem()
+    var phoneID: @Sendable () -> String? = { nil }
 
     static let deviceHeader = "X-Aiku-Device"
+    static let phoneHeader = "X-Aiku-Phone"
     static let platformHeader = "X-Aiku-Platform"
     static let appVersionHeader = "X-Aiku-App-Version"
     static let appHeader = "X-Aiku-App"
@@ -243,7 +258,7 @@ struct APIClientIdentity: Sendable {
 
     static let current: APIClientIdentity = {
         let installed = InstalledAppVersion.current()
-        return APIClientIdentity(deviceID: { OfflineDevice.shared.deviceID }, appVersion: "\(installed.name) (\(installed.code))")
+        return APIClientIdentity(deviceID: { OfflineDevice.shared.deviceID }, appVersion: "\(installed.name) (\(installed.code))", phoneID: { SharedPhoneID.shared.value })
     }()
 
     static func installedOperatingSystem(_ version: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> String {

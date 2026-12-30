@@ -768,7 +768,17 @@ private struct ItemLineSheet: View {
     let onNotPicked: () -> Void
     let onOtherPallet: () -> Void
     let onClose: () -> Void
-    @State private var amount = 1
+    @State private var amount: Int
+
+    init(live: PalletReturnLive, item: MobileReturnStoredItem, line: MobileReturnItemLine, onNotPicked: @escaping () -> Void, onOtherPallet: @escaping () -> Void, onClose: @escaping () -> Void) {
+        self.live = live
+        self.item = item
+        self.line = line
+        self.onNotPicked = onNotPicked
+        self.onOtherPallet = onOtherPallet
+        self.onClose = onClose
+        _amount = State(initialValue: max(line.maxPick, 1))
+    }
 
     var body: some View {
         let canPick = line.can("pick") && line.maxPick > 0

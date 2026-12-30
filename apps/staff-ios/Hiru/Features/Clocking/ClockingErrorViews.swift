@@ -120,7 +120,7 @@ struct ClockingNoConnectionView: View {
             kicker: "Clocking · QR Code",
             icon: SystemStateIcon(icon: .wifi, foreground: AikuColor.warn, background: AikuColor.warnSoft, size: 72, glyph: 34),
             title: "No connection",
-            message: "Aiku checks the machine’s QR code when you scan, so clocking needs a connection. Nothing was saved.",
+            message: "Aiku checks the machine’s QR code when you scan, so clocking needs a connection. Scan again: if your clocking was already saved, Aiku shows it.",
             code: .unreachable
         ) {
             EmptyView()

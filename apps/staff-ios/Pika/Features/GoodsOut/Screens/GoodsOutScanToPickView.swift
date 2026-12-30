@@ -79,8 +79,11 @@ struct GoodsOutScanToPickView: View {
     @ViewBuilder
     private func panel(_ note: GoodsOutDeliveryNote) -> some View {
         if note.state == .picking, let line = currentLine(note) {
-            let pickAmount = min(max(1, amount), max(1, line.remaining))
-            let picksTheRest = Double(pickAmount) > line.remainingQuantity
+            let mostToPick = min(max(1, line.remaining), max(1, Int(line.pickLimit(at: line.defaultStockLocation).rounded(.up))))
+            let pickAmount = min(max(1, amount), mostToPick)
+            let sentAmount = min(Double(pickAmount), line.pickLimit(at: line.defaultStockLocation))
+            let picksTheRest = Double(pickAmount) > line.remainingQuantity && sentAmount == line.remainingQuantity
+            let sentText = FractionGlyphs.apply(StockFraction.label(sentAmount, packedIn: nil))
             HStack(spacing: 12) {
                 ProductThumb(size: 56, label: L10n.format("Product photo of %@", line.sko), url: line.imageURL)
                 VStack(alignment: .leading, spacing: 2) {
@@ -116,11 +119,11 @@ struct GoodsOutScanToPickView: View {
                     .monospacedDigit()
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Amount \(pickAmount)")
-                stepButton("+", label: "More", isEnabled: pickAmount < line.remaining) { amount = pickAmount + 1 }
-                AikuButton(picksTheRest ? L10n.format("Pick %@", line.remainingText) : L10n.format("Pick %lld", pickAmount), kind: .primary, size: .regular) {
+                stepButton("+", label: "More", isEnabled: pickAmount < mostToPick) { amount = pickAmount + 1 }
+                AikuButton(L10n.format("Pick %@", picksTheRest ? line.remainingText : sentText), kind: .primary, size: .regular) {
                     amount = 1
                     guard line.apiID != nil else { return }
-                    guard let action = line.defaultStockLocation.flatMap({ line.pickAction(adding: min(Double(pickAmount), line.remainingQuantity), from: $0) }) else {
+                    guard let action = line.defaultStockLocation.flatMap({ line.pickAction(adding: sentAmount, from: $0) }) else {
                         toasts.show(L10n.format("No location of %@ holds stock", line.sko), tone: .warn)
                         return
                     }

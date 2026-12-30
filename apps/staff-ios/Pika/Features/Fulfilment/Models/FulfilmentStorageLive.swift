@@ -600,6 +600,15 @@ final class StoredItemAuditLive {
     func scan(_ code: String) async {
         let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !scanned.isEmpty, audit?.can("count") == true else { return }
+        if let code = unsure?.scannedCode {
+            if code.caseInsensitiveCompare(scanned) == .orderedSame {
+                await retryUnsure()
+            } else {
+                scanMissed()
+                done = FulfilmentDone(message: StoredItemAuditText.unsureMessage(code), tone: .warn)
+            }
+            return
+        }
         await enqueue(.count(MobileAuditCountBody(barcode: scanned, add: 1, clientRequestId: makeRequestID())))
     }
 
@@ -640,6 +649,11 @@ final class StoredItemAuditLive {
     @discardableResult
     private func act(_ write: MobileStoredItemAuditWrite) async -> Bool {
         guard audit != nil, !isWorking else { return false }
+        if let code = unsure?.scannedCode {
+            sheetError = StoredItemAuditText.unsureMessage(code)
+            done = FulfilmentDone(message: StoredItemAuditText.unsureMessage(code), tone: .warn)
+            return false
+        }
         return await enqueue(write) == .saved
     }
 

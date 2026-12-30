@@ -22,6 +22,7 @@ struct GoodsOutItemActionsSheet: View {
         return line.stockLocations.count > 1
     }
     private var isWorking: Bool { store.isWorking(on: note.reference) }
+    private var mostToPick: Int { max(1, min(line.remaining - 1, line.wholePickLimit(at: line.defaultStockLocation))) }
 
     var body: some View {
         SheetScaffold(title: line.pickedTitle, subtitle: "\(line.pickLocation) · \(line.name)") {
@@ -118,9 +119,9 @@ struct GoodsOutItemActionsSheet: View {
         }
         if line.remaining > 1 {
             HStack(spacing: 8) {
-                QuantityStepper(value: $amount, range: 1...max(1, line.remaining - 1))
-                AikuButton(L10n.format("Pick %lld", amount), kind: .tertiary, size: .regular, fullWidth: false) {
-                    pick(amount)
+                QuantityStepper(value: $amount, range: 1...mostToPick)
+                AikuButton(L10n.format("Pick %lld", min(amount, mostToPick)), kind: .tertiary, size: .regular, fullWidth: false) {
+                    pick(min(amount, mostToPick))
                 }
             }
         }

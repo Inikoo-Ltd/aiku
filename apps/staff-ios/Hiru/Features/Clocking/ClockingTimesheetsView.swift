@@ -72,6 +72,9 @@ struct ClockingTimesheetsView: View {
         }
         .task { if !store.hasLoaded { await store.load() } }
         .task(id: key) { await store.loadPeriod(key) }
+        .liveReload(on: LiveChannelName.employeeClocking(employeeID: store.employeeID), events: LiveEventName.clocking) {
+            await store.loadPeriod(key)
+        }
         .screenRefreshable {
             await store.load()
             await store.loadPeriod(key)

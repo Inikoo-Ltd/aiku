@@ -271,6 +271,16 @@ extension MobileStockDelivery {
         }
     }
 
+    func linesOffWhenFinished(placing quantity: Double, of itemID: Int) -> Int? {
+        let settled = [GoodsInDeliveryStateKey.cancelled, GoodsInDeliveryStateKey.notReceived]
+        let lines = items.filter { !settled.contains($0.state) }
+        let open = lines.filter { $0.state != GoodsInDeliveryStateKey.placed }
+        guard closeAction == nil, open.count == 1, let last = open.first, last.id == itemID, last.skoToPlace > 0, quantity >= last.skoToPlace - 0.00005,
+              last.isRestNotReceived || (last.skoChecked ?? 0) >= last.skoExpected else { return nil }
+        let off = lines.filter { ($0.skoChecked ?? 0) != $0.skoExpected }.count
+        return off > 0 ? off : nil
+    }
+
     var nextToPlace: MobileStockDeliveryItem? {
         items(for: .place).first(where: \.canBePlaced)
     }
@@ -1335,18 +1345,19 @@ struct GoodsInDifference: Equatable, Sendable {
     let description: String
 
     @MainActor
-    static func of(checked: Double, expected: Double) -> GoodsInDifference {
+    static func of(checked: Double, expected: Double, packedIn: Double? = nil) -> GoodsInDifference {
         let gap = checked - expected
+        let text = { (value: Double) in GoodsInText.quantity(value, label: StockFraction.label(value, packedIn: packedIn)) }
         if checked == 0, expected > 0 {
-            let missing = GoodsInText.number(expected)
+            let missing = text(expected)
             return GoodsInDifference(chip: Chip(L10n.format("Not received −%@", missing), .danger), description: L10n.format("%@ under the expected quantity", missing))
         }
         if gap < 0 {
-            let under = GoodsInText.number(-gap)
+            let under = text(-gap)
             return GoodsInDifference(chip: Chip(L10n.format("Under −%@", under), .warn), description: L10n.format("%@ under the expected quantity", under))
         }
         if gap > 0 {
-            let over = GoodsInText.number(gap)
+            let over = text(gap)
             return GoodsInDifference(chip: Chip(L10n.format("Over +%@", over), .orange), description: L10n.format("%@ over the expected quantity", over))
         }
         return GoodsInDifference(chip: Chip("Matches", .success), description: L10n.text("Matches the expected quantity"))
@@ -1360,11 +1371,21 @@ extension MobileStockDeliveryItem {
     }
 
     var countStart: Double {
-        guard skoPlaced > 0 else { return skoChecked ?? skoExpected }
-        return skoToPlace > 0 ? skoToPlace : skoOutstanding
+        skoPlaced > 0 ? skoToPlace : (skoChecked ?? skoExpected)
     }
 
-    func checkedTotal(count: Double) -> Double { skoPlaced + count }
+    func placesAsPicking(choice: GoodsInPlaceChoice) -> Bool {
+        guard !hasPickingLocation else { return false }
+        return choice == .another ? locations.isEmpty : locations.count == 1
+    }
+
+    /// aiku sends what is placed with 4 decimals and a part is counted with 6, so the sum is put back on a whole part.
+    func checkedTotal(count: Double) -> Double {
+        let total = skoPlaced + count
+        guard let packedIn = sko?.packedIn, packedIn > 1 else { return total }
+        let whole = DecimalQuantityStepper.clean((total * packedIn).rounded() / packedIn)
+        return abs(whole - total) < 0.0002 ? whole : total
+    }
 
     @MainActor
     var putAwayLine: String {

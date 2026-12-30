@@ -74,7 +74,7 @@ struct ShellTests {
     }
 
     @Test func languageListMatchesTheWebAndFallsBackToEnglish() {
-        #expect(AppLanguages.all.count == 23)
+        #expect(AppLanguages.all.count == 37)
         #expect(AppLanguages.language(id: "xx").id == "en")
         #expect(AppLanguages.language(id: "sk").nativeName == "Slovenčina")
     }

@@ -108,7 +108,7 @@ private struct GoodsInDeliveryContent: View {
             .aikuConfirm(
                 "Check all items?",
                 isPresented: $isConfirmingCheckAll,
-                message: "Every item’s checked quantity is set to its expected quantity.",
+                message: "Every item not checked yet is checked as its expected quantity.",
                 confirmTitle: "Check all items"
             ) {
                 Task { await feed.checkAll() }
@@ -749,6 +749,7 @@ struct GoodsInCheckedQuantitySheet: View {
     let onRestNotReceived: () -> Void
     let onDismiss: () -> Void
     @State private var checked: Double
+    @State private var confirming: GoodsInCheckConfirm?
 
     init(
         item: MobileStockDeliveryItem,
@@ -771,10 +772,10 @@ struct GoodsInCheckedQuantitySheet: View {
 
     var body: some View {
         let total = item.checkedTotal(count: checked)
-        let difference = GoodsInDifference.of(checked: total, expected: item.skoExpected)
+        let difference = GoodsInDifference.of(checked: total, expected: item.skoExpected, packedIn: item.sko?.packedIn)
         SheetScaffold(title: L10n.format("%@ · checked quantity", item.code), subtitle: item.skoPlaced > 0 ? item.putAwayLine : item.expectedLine) {
             SheetSectionLabel(item.skoPlaced > 0 ? "Counted now (SKOs)" : "Checked (SKOs)")
-            GoodsInQuantityStepper(value: checked, minimum: 0) { checked = $0 }
+            GoodsInQuantityStepper(value: checked, minimum: 0, packedIn: item.sko?.packedIn) { checked = $0 }
             Card {
                 ListRow("Difference", subtitle: difference.description) {
                     StatusChip(difference.chip)
@@ -784,8 +785,12 @@ struct GoodsInCheckedQuantitySheet: View {
             GoodsInHelper("Count in SKOs (outers). Purchasing resolves differences: recount, unit error, supplier claim or surplus accepted.")
         } footer: {
             GoodsInSheetProblem(problem: problem)
-            AikuButton(L10n.format("Save %@ checked", GoodsInText.number(total)), icon: .check, isLoading: isWorking) {
-                onSave(total)
+            AikuButton(L10n.format("Save %@ checked", GoodsInText.quantity(total, label: StockFraction.label(total, packedIn: item.sko?.packedIn))), icon: .check, isLoading: isWorking) {
+                if total == 0, item.skoExpected > 0 {
+                    confirming = .notReceived
+                } else {
+                    onSave(total)
+                }
             }
             .accessibilityIdentifier("goodsIn.check.save")
             AikuButton(L10n.format("Check all %@", GoodsInText.quantity(item.skoExpected, label: item.skoExpectedLabel)), icon: .checkDouble, kind: .secondary) {
@@ -795,18 +800,32 @@ struct GoodsInCheckedQuantitySheet: View {
             .accessibilityIdentifier("goodsIn.check.all")
             if item.skoPlaced == 0 {
                 AikuButton("Check as 0 · not received", kind: .danger) {
-                    onNotReceived()
+                    confirming = .notReceived
                 }
                 .disabled(isWorking)
                 .accessibilityIdentifier("goodsIn.check.zero")
             }
             if item.canSetRestNotReceived {
                 AikuButton("Rest not received", kind: .danger) {
-                    onRestNotReceived()
+                    confirming = .restNotReceived
                 }
                 .disabled(isWorking)
                 .accessibilityIdentifier("goodsIn.check.restNotReceived")
             }
         }
+        .aikuConfirm(
+            L10n.format("Set %@ as not received?", item.code),
+            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+            message: confirming == .restNotReceived ? item.putAwayLine : item.expectedLine,
+            confirmTitle: confirming == .restNotReceived ? "Rest not received" : "Not received",
+            isDestructive: true
+        ) { [confirming] in
+            if confirming == .restNotReceived { onRestNotReceived() } else { onNotReceived() }
+        }
     }
+}
+
+private enum GoodsInCheckConfirm {
+    case notReceived
+    case restNotReceived
 }

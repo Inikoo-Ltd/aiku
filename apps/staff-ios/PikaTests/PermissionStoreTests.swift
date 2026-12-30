@@ -58,6 +58,25 @@ private func permissions(_ names: [String], userID: Int = 7) -> UserPermissions 
 
 @MainActor
 struct PermissionStoreTests {
+    @Test @MainActor func permissionsThatArriveAfterSigningOutAreDropped() async {
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        let cache = InMemoryPermissionCache()
+        let store = PermissionStore(fetch: {
+            for await _ in gate { break }
+            return UserPermissions(userID: 5, permissions: ["old"], roles: [], fetchedAt: .now)
+        }, cache: cache)
+        let refresh = Task { await store.refresh() }
+        while !store.isRefreshing { await Task.yield() }
+
+        store.clear()
+        #expect(!store.isRefreshing)
+        open.yield()
+        await refresh.value
+
+        #expect(store.current == nil)
+        #expect(cache.load() == nil)
+    }
+
     @Test func startsFromCachedPermissions() {
         let store = PermissionStore(fetch: { throw APIError.unauthorized }, cache: InMemoryPermissionCache(permissions(["inventory.1.view"])))
 

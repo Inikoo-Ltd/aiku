@@ -439,7 +439,7 @@ struct GoodsInReturnItemSheet: View {
             }
             if remaining > 0 {
                 SheetSectionLabel("Quantity")
-                GoodsInQuantityStepper(value: shownQuantity, minimum: min(1, remaining), maximum: remaining) { quantity = $0 }
+                GoodsInQuantityStepper(value: shownQuantity, minimum: min(PartQuantityStepper.smallest(packedIn: item.sko?.packedIn), remaining), maximum: remaining, packedIn: item.sko?.packedIn) { quantity = $0 }
                 GoodsInHelper(L10n.format("up to %@", GoodsInText.quantity(remaining, label: item.remainingLabel)))
             }
         } footer: {

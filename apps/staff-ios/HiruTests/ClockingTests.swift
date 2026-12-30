@@ -349,6 +349,61 @@ struct ClockingTests {
         #expect(await store.clock(code: "abc") == .offline)
     }
 
+    private let lostSession = ClockingSessionResponse(id: 9, sequence: 2, isOpen: true, startsAt: nil, endsAt: nil, duration: nil, clockIn: record(12, "2026-11-11T14:15:01+00:00"), clockOut: nil)
+
+    @Test("An older clocking the app had not loaded is not taken for the lost scan")
+    func olderClockingIsNotTheLostScan() async {
+        let calls = ClockingCalls()
+        let store = ClockingStore(service: service(calls: calls, qr: .failure(.offline)), clock: { nowAt1415 })
+
+        _ = await store.clock(code: "abc")
+        #expect(await store.clock(code: "abc") == .offline)
+
+        #expect(await calls.qrRequests.count == 2)
+    }
+
+    private func scanningTwice(savedAnyway: Bool) async -> (ClockingScanOutcome, [ClockingQrRequest], ClockingStore) {
+        let calls = ClockingCalls()
+        let answer = OSAllocatedUnfairLock(initialState: status(sessions: [todaySessions[0]]))
+        let store = ClockingStore(service: ClockingService(
+            status: { answer.withLock { $0 } },
+            timesheets: { _, _ in pastTimesheets },
+            shifts: { [] },
+            clockByQr: { request in
+                await calls.recordQr(request)
+                throw APIError.offline
+            },
+            requestAdjustment: { _, _ in throw APIError.offline },
+            updateNotes: { _, _ in }
+        ), clock: { nowAt1415 })
+        await store.load()
+        _ = await store.clock(code: "abc")
+        if savedAnyway { answer.withLock { $0 = status(sessions: [todaySessions[0], lostSession]) } }
+        return (await store.clock(code: "abc"), await calls.qrRequests, store)
+    }
+
+    @Test("A scan after a lost answer shows the clocking that was saved and does not clock again")
+    func lostAnswerThatWasSaved() async {
+        let (outcome, requests, _) = await scanningTwice(savedAnyway: true)
+
+        guard case .success(let event) = outcome else {
+            Issue.record("Expected the saved clocking")
+            return
+        }
+        #expect(event.clockingID == 12)
+        #expect(event.kind == .clockIn)
+        #expect(requests.count == 1)
+    }
+
+    @Test("A scan after a lost answer that was not saved is sent again with the same code")
+    func lostAnswerThatWasNotSaved() async {
+        let (outcome, requests, _) = await scanningTwice(savedAnyway: false)
+
+        #expect(outcome == .offline)
+        #expect(requests.count == 2)
+        #expect(requests.first?.requestID == requests.last?.requestID)
+    }
+
     @Test("An adjustment checks the date, the times and the reason like the web")
     func adjustmentIsValidated() async {
         let store = ClockingStore(service: service(), clock: { nowAt1415 })

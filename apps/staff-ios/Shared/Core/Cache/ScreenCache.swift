@@ -184,6 +184,7 @@ final class ScreenCache: @unchecked Sendable {
 
     func save<Value: Encodable>(_ value: Value, key: String) {
         lock.withLock {
+            sweepIfDue()
             guard var current = snapshot, let data = try? JSONEncoder().encode(value) else { return }
             let savedAt = now()
             current.entries[key] = Entry(data: data, savedAt: savedAt, openedAt: savedAt)

@@ -9,7 +9,7 @@ struct SessionExpiredView: View {
             SystemStateBody(
                 icon: SystemStateIcon(icon: .lock, foreground: AikuColor.link, background: AikuColor.soft),
                 title: "Session expired",
-                message: Text("For security you were signed out after a long time without activity. Sign in again to continue. Nothing you saved is lost.")
+                message: Text("Your session has ended. Sign in again.")
             ) {
                 ErrorHelp(code: .sessionExpired, alignment: .center)
             }

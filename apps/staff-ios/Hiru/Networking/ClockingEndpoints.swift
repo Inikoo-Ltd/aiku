@@ -159,6 +159,11 @@ struct ClockingQrRequest: Encodable, Sendable {
     let latitude: Double?
     let longitude: Double?
     var workScheduleId: Int?
+    var requestID = UUID().uuidString.lowercased()
+
+    private enum CodingKeys: String, CodingKey {
+        case qrCode, latitude, longitude, workScheduleId
+    }
 }
 
 struct ClockingAdjustmentRequestBody: Encodable, Sendable {
@@ -216,7 +221,9 @@ extension APIClient {
     }
 
     func clockByQr(_ request: ClockingQrRequest) async throws -> ClockingQrResponse {
-        try await send(.jsonBody("mobile/clocking/qr", method: .post, request), as: ClockingQrResponse.self)
+        var endpoint = Endpoint.jsonBody("mobile/clocking/qr", method: .post, request)
+        endpoint.headers[WriteRequestCodes.header] = request.requestID
+        return try await send(endpoint, as: ClockingQrResponse.self)
     }
 
     func requestClockingAdjustment(_ body: ClockingAdjustmentRequestBody, attachments: [UploadFile] = []) async throws -> ClockingAdjustmentResponse {

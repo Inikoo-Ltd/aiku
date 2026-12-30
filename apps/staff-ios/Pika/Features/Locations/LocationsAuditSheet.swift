@@ -184,7 +184,7 @@ private struct LocationsBlindAuditSheet: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("locations.audit.row.\(slot.skoReference)")
             if isEditing {
-                DecimalQuantityStepper(value: countBinding(slot), valueText: quantityText(value ?? 0, slot: slot))
+                DecimalQuantityStepper(value: countBinding(slot), valueText: quantityText(value ?? 0, slot: slot), packedIn: slot.packedIn)
                     .accessibilityLabel(L10n.format("Counted in %@", slot.skoReference))
                 AikuButton(L10n.format("Done: %@", quantityText(value ?? 0, slot: slot)), icon: .check, kind: .secondary) {
                     counted[slot.skoReference] = value ?? 0
@@ -376,6 +376,7 @@ private struct LocationsAuditReviewSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 counter(slot)
             }
+            PartQuantityStepper(value: countedValue(slot), packedIn: slot.packedIn) { counted[slot.skoReference] = $0 }
             if !options.isEmpty {
                 FlowLayout(spacing: 8, lineSpacing: 8) {
                     ForEach(options) { reason in

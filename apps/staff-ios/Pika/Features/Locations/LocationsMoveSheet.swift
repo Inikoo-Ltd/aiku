@@ -279,7 +279,8 @@ struct LocationsMoveSheet: View {
                         set: { quantities[slot.skoReference] = $0 }
                     ),
                     valueText: FractionGlyphs.apply(StockFraction.label(moving, packedIn: slot.packedIn)),
-                    range: 0...max(slot.quantity, 0)
+                    range: 0...max(slot.quantity, 0),
+                    packedIn: slot.packedIn
                 )
                 if offersRemoval {
                     CheckboxRow(

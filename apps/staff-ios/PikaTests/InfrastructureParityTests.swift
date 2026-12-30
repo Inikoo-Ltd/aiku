@@ -1,10 +1,11 @@
 import Foundation
+import os
 import Testing
 @testable import Pika
 
 @Suite struct InfrastructureParityTests {
     @Test("A failed sync is retried after 1, 2, 4, 8 and 16 minutes and then left to the next trigger, as on Android")
-    func retryBackoff() {
+    @MainActor func retryBackoff() {
         #expect(OfflineWork.retryDelay(afterAttempts: 0) == .seconds(60))
         #expect(OfflineWork.retryDelay(afterAttempts: 1) == .seconds(120))
         #expect(OfflineWork.retryDelay(afterAttempts: 2) == .seconds(240))
@@ -38,12 +39,12 @@ import Testing
 
     @Test("Rows not opened for 7 days are swept once a day, also without a new sign-in")
     func dailySweep() {
-        var now = Date(timeIntervalSince1970: 1_000_000)
-        let clock: @Sendable () -> Date = { now }
+        let now = OSAllocatedUnfairLock(initialState: Date(timeIntervalSince1970: 1_000_000))
+        let clock: @Sendable () -> Date = { now.withLock { $0 } }
         let cache = ScreenCache(fileURL: FileManager.default.temporaryDirectory.appending(path: "screen-cache-\(UUID().uuidString).json"), now: clock)
         cache.signedIn(userID: 3)
         cache.save(["ok"], key: "stale")
-        now = now.addingTimeInterval(8 * 86_400)
+        now.withLock { $0 += 8 * 86_400 }
         cache.save(["ok"], key: "fresh")
         #expect(cache.read([String].self, key: "stale") == nil)
         #expect(cache.read([String].self, key: "fresh")?.value == ["ok"])

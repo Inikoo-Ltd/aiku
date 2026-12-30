@@ -7024,6 +7024,227 @@
         }
       }
     },
+    "Aiku checks the machine’s QR code when you scan, so clocking needs a connection. Scan again: if your clocking was already saved, Aiku shows it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku проверява QR кода на машината, когато сканирате, затова е нужна връзка. Сканирайте отново: ако отчитането вече е запазено, Aiku ще го покаже."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "স্ক্যান করলে Aiku মেশিনের QR কোড যাচাই করে, তাই সংযোগ দরকার। আবার স্ক্যান করুন: আপনার ক্লকিং আগেই সংরক্ষিত হয়ে থাকলে Aiku তা দেখাবে।"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku při skenování ověřuje QR kód zařízení, proto je potřeba připojení. Naskenujte znovu: pokud už je váš záznam uložený, Aiku ho ukáže."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku tjekker maskinens QR-kode, når du scanner, så det kræver forbindelse. Scan igen: Hvis din stempling allerede er gemt, viser Aiku den."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku prüft beim Scannen den QR-Code des Geräts, daher ist eine Verbindung nötig. Scannen Sie erneut: Wenn Ihre Buchung schon gespeichert ist, zeigt Aiku sie an."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Το Aiku ελέγχει τον κωδικό QR του μηχανήματος όταν σαρώνετε, γι’ αυτό χρειάζεται σύνδεση. Σαρώστε ξανά: αν η καταγραφή σας έχει ήδη αποθηκευτεί, το Aiku θα τη δείξει."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku comprueba el código QR de la máquina al escanear, por eso hace falta conexión. Escanea de nuevo: si tu fichaje ya se guardó, Aiku lo muestra."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku kontrollib skannimisel seadme QR-koodi, seega on vaja ühendust. Skannige uuesti: kui teie registreering on juba salvestatud, näitab Aiku seda."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku tarkistaa laitteen QR-koodin skannatessa, joten yhteys tarvitaan. Skannaa uudelleen: jos leimauksesi on jo tallennettu, Aiku näyttää sen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku vérifie le code QR de la machine quand vous scannez, il faut donc une connexion. Scannez à nouveau : si votre pointage est déjà enregistré, Aiku l’affiche."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "स्कैन करने पर Aiku मशीन का QR कोड जाँचता है, इसलिए कनेक्शन ज़रूरी है। दोबारा स्कैन करें: अगर आपकी क्लॉकिंग पहले ही सहेजी गई है, तो Aiku उसे दिखाएगा।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku provjerava QR kod uređaja pri skeniranju, pa je potrebna veza. Skenirajte ponovno: ako je vaša prijava već spremljena, Aiku će je prikazati."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Az Aiku beolvasáskor ellenőrzi a készülék QR-kódját, ezért kapcsolat szükséges. Olvassa be újra: ha a bejegyzése már mentve van, az Aiku megmutatja."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku memeriksa kode QR mesin saat Anda memindai, jadi perlu koneksi. Pindai lagi: jika absensi Anda sudah tersimpan, Aiku menampilkannya."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku controlla il codice QR della macchina quando scansioni, quindi serve una connessione. Scansiona di nuovo: se la timbratura è già salvata, Aiku la mostra."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スキャン時にAikuが打刻機のQRコードを確認するため、接続が必要です。もう一度スキャンしてください。打刻がすでに保存されていれば、Aikuが表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "스캔할 때 Aiku가 기기의 QR 코드를 확인하므로 연결이 필요합니다. 다시 스캔하세요. 출퇴근 기록이 이미 저장되었다면 Aiku가 보여 줍니다."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skenuojant Aiku tikrina įrenginio QR kodą, todėl reikia ryšio. Nuskenuokite dar kartą: jei jūsų registracija jau išsaugota, Aiku ją parodys."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skenējot Aiku pārbauda ierīces QR kodu, tāpēc vajadzīgs savienojums. Skenējiet vēlreiz: ja jūsu reģistrācija jau ir saglabāta, Aiku to parādīs."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku menyemak kod QR mesin semasa anda mengimbas, jadi sambungan diperlukan. Imbas semula: jika rekod masa anda sudah disimpan, Aiku memaparkannya."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku sjekker maskinens QR-kode når du skanner, så det krever tilkobling. Skann på nytt: Hvis stemplingen din allerede er lagret, viser Aiku den."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "स्क्यान गर्दा Aiku ले मेसिनको QR कोड जाँच्छ, त्यसैले जडान चाहिन्छ। फेरि स्क्यान गर्नुहोस्: तपाईंको हाजिरी पहिले नै सुरक्षित भएको भए Aiku ले देखाउँछ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku controleert de QR-code van het apparaat wanneer je scant, dus er is verbinding nodig. Scan opnieuw: als je registratie al is opgeslagen, laat Aiku die zien."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku sprawdza kod QR urządzenia podczas skanowania, dlatego potrzebne jest połączenie. Zeskanuj ponownie: jeśli rejestracja jest już zapisana, Aiku ją pokaże."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O Aiku verifica o código QR da máquina quando lê o código, por isso é precisa ligação. Leia de novo: se o seu registo já foi guardado, o Aiku mostra-o."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku verifică codul QR al aparatului când scanați, deci este nevoie de conexiune. Scanați din nou: dacă pontajul este deja salvat, Aiku îl afișează."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "При сканировании Aiku проверяет QR-код устройства, поэтому нужно соединение. Отсканируйте ещё раз: если ваша отметка уже сохранена, Aiku её покажет."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku pri skenovaní overuje QR kód zariadenia, preto je potrebné pripojenie. Naskenujte znova: ak je váš záznam už uložený, Aiku ho ukáže."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku ob skeniranju preveri kodo QR naprave, zato je potrebna povezava. Skenirajte znova: če je vaš vnos že shranjen, ga Aiku pokaže."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku kontrollerar maskinens QR-kod när du skannar, så det krävs anslutning. Skanna igen: om din stämpling redan är sparad visar Aiku den."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku ตรวจสอบคิวอาร์โค้ดของเครื่องเมื่อคุณสแกน จึงต้องมีการเชื่อมต่อ สแกนอีกครั้ง หากบันทึกเวลาของคุณบันทึกไว้แล้ว Aiku จะแสดงให้เห็น"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku, taradığınızda cihazın QR kodunu denetler, bu yüzden bağlantı gerekir. Yeniden tarayın: kaydınız zaten kaydedildiyse Aiku onu gösterir."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Під час сканування Aiku перевіряє QR-код пристрою, тому потрібне з’єднання. Відскануйте ще раз: якщо вашу позначку вже збережено, Aiku її покаже."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku kiểm tra mã QR của máy khi bạn quét nên cần có kết nối. Hãy quét lại: nếu lượt chấm công của bạn đã được lưu, Aiku sẽ hiển thị."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "扫描时 Aiku 会核对打卡机的二维码，因此需要网络连接。请再扫一次：如果您的打卡已保存，Aiku 会显示出来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "掃描時 Aiku 會核對打卡機的 QR 碼，因此需要網路連線。請再掃描一次：如果您的打卡已儲存，Aiku 會顯示出來。"
+          }
+        }
+      }
+    },
     "Aiku did not accept this request.": {
       "extractionState": "manual",
       "localizations": {
@@ -48530,6 +48751,227 @@
         }
       }
     },
+    "This is the last item to put away. Lines over or under delivered: %lld. Is the delivery done?": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Това е последният артикул за прибиране. Редове с повече или по-малко доставено: %lld. Приключена ли е доставката?"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "এটি তুলে রাখার শেষ আইটেম। বেশি বা কম সরবরাহ হওয়া লাইন: %lld। ডেলিভারি কি শেষ?"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Toto je poslední položka k uložení. Řádky dodané navíc nebo v menším množství: %lld. Je dodávka hotová?"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dette er den sidste vare, der skal lægges på plads. Linjer leveret med for meget eller for lidt: %lld. Er leveringen færdig?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dies ist der letzte Artikel zum Einlagern. Über- oder unterlieferte Positionen: %lld. Ist die Lieferung abgeschlossen?"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Αυτό είναι το τελευταίο είδος για τοποθέτηση. Γραμμές με περισσότερη ή λιγότερη παράδοση: %lld. Ολοκληρώθηκε η παράδοση;"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Este es el último artículo por ubicar. Líneas entregadas de más o de menos: %lld. ¿Está terminada la entrega?"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "See on viimane paigutatav kaup. Üle- või alatarnitud ridu: %lld. Kas tarne on valmis?"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tämä on viimeinen hyllytettävä tuote. Yli- tai alitoimitettuja rivejä: %lld. Onko toimitus valmis?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "C’est le dernier article à ranger. Lignes livrées en plus ou en moins : %lld. La livraison est-elle terminée ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यह रखने के लिए आख़िरी आइटम है। ज़्यादा या कम डिलीवर हुई लाइनें: %lld। क्या डिलीवरी पूरी हो गई है?"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ovo je zadnji artikl za spremanje. Stavke s viškom ili manjkom u isporuci: %lld. Je li isporuka gotova?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ez az utolsó elrakandó tétel. Túl- vagy alulszállított sorok: %lld. Kész a szállítmány?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ini barang terakhir yang harus disimpan. Baris yang terkirim lebih atau kurang: %lld. Apakah pengiriman sudah selesai?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Questo è l’ultimo articolo da sistemare. Righe consegnate in più o in meno: %lld. La consegna è terminata?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "これが最後に棚入れする商品です。過不足のある明細: %lld。この納品は完了ですか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "마지막으로 보관할 품목입니다. 초과 또는 부족하게 입고된 항목: %lld. 입고가 완료되었습니까?"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tai paskutinė padėtina prekė. Eilutės, kuriose pristatyta per daug arba per mažai: %lld. Ar pristatymas baigtas?"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Šī ir pēdējā novietojamā prece. Rindas ar piegādes pārpalikumu vai iztrūkumu: %lld. Vai piegāde ir pabeigta?"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ini item terakhir untuk disimpan. Baris yang dihantar lebih atau kurang: %lld. Adakah penghantaran selesai?"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dette er den siste varen som skal legges på plass. Linjer levert med for mye eller for lite: %lld. Er leveringen ferdig?"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यो राख्न बाँकी अन्तिम वस्तु हो। बढी वा कम डेलिभर भएका लाइनहरू: %lld। डेलिभरी सकियो?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dit is het laatste artikel om weg te leggen. Regels met te veel of te weinig geleverd: %lld. Is de levering klaar?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "To ostatni towar do odłożenia. Pozycje dostarczone w nadmiarze lub z brakiem: %lld. Czy dostawa jest zakończona?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Este é o último artigo a arrumar. Linhas entregues a mais ou a menos: %lld. A entrega está concluída?"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Acesta este ultimul articol de depozitat. Linii livrate în plus sau în minus: %lld. Livrarea este finalizată?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Это последний товар для размещения. Строк с излишком или недостачей: %lld. Поставка завершена?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Toto je posledná položka na uloženie. Riadky dodané navyše alebo v menšom množstve: %lld. Je dodávka hotová?"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "To je zadnji artikel za shranjevanje. Vrstice s presežkom ali primanjkljajem: %lld. Je dobava končana?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det här är den sista artikeln att lägga undan. Rader med för mycket eller för lite levererat: %lld. Är leveransen klar?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "นี่คือสินค้าชิ้นสุดท้ายที่ต้องจัดเก็บ รายการที่ส่งเกินหรือขาด: %lld การจัดส่งเสร็จแล้วหรือไม่"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bu, yerleştirilecek son ürün. Fazla veya eksik teslim edilen satırlar: %lld. Teslimat tamamlandı mı?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Це останній товар для розміщення. Рядків із надлишком або нестачею: %lld. Поставку завершено?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Đây là mặt hàng cuối cùng cần cất. Số dòng giao thừa hoặc thiếu: %lld. Lần giao hàng đã xong chưa?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "这是最后一件待上架的商品。多送或少送的明细：%lld。这次到货是否已完成？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "這是最後一件待上架的商品。多送或少送的明細：%lld。這次到貨是否已完成？"
+          }
+        }
+      }
+    },
     "This meeting has ended, or you cannot join it.": {
       "extractionState": "manual",
       "localizations": {
@@ -63824,6 +64266,227 @@
           "stringUnit": {
             "state": "translated",
             "value": "加強包裝"
+          }
+        }
+      }
+    },
+    "Finish booking in?": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Да се завърши ли заприходяването?"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "স্টকে বুক করা শেষ করবেন?"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dokončit naskladnění?"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vil du afslutte registreringen på lager?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Einbuchen abschließen?"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ολοκλήρωση της καταχώρισης στο απόθεμα;"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "¿Finalizar el registro de entrada?"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kas lõpetada arvelevõtmine?"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Viimeistellänkö varastoon kirjaus?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Terminer la réception ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "बुक इन समाप्त करें?"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dovršiti uknjižavanje na zalihu?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Befejezi a bevételezést?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Selesaikan proses masuk stok?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vuole completare la registrazione?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "入庫を完了しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "입고 처리를 마치시겠습니까?"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Baigti pajamavimą?"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vai pabeigt pieņemšanu krājumos?"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Selesaikan kemasukan ke stok?"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vil du fullføre innføringen på lager?"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "स्टकमा दर्ता समाप्त गर्ने?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inboeken afronden?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zakończyć przyjmowanie na stan?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Concluir a receção?"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Finalizați recepția?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Завершить оприходование?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ukončiť bookovanie?"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zaključiti vknjiževanje v zalogo?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Slutför inleveransen?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ต้องการเสร็จสิ้นการรับเข้าสต็อกหรือไม่?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stoğa alma bitirilsin mi?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Завершити оприбуткування?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hoàn tất nhập kho?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "完成入库？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "要完成入庫嗎？"
           }
         }
       }
@@ -228233,227 +228896,6 @@
         }
       }
     },
-    "Aiku checks the machine’s QR code when you scan, so clocking needs a connection. Nothing was saved.": {
-      "extractionState": "manual",
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku проверява QR кода на машината при сканиране, затова отчитането изисква връзка. Нищо не е запазено."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "আপনি স্ক্যান করলে Aiku মেশিনের QR কোড যাচাই করে, তাই হাজিরার জন্য সংযোগ লাগে। কিছুই সংরক্ষণ করা হয়নি।"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku při skenování ověřuje QR kód zařízení, takže docházka vyžaduje připojení. Nic nebylo uloženo."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku kontrollerer stempelurets QR-kode, når du scanner, så stempling kræver forbindelse. Intet blev gemt."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku prüft beim Scannen den QR-Code des Geräts, daher braucht die Zeiterfassung eine Verbindung. Es wurde nichts gespeichert."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Το Aiku ελέγχει τον κωδικό QR της συσκευής κατά τη σάρωση, γι' αυτό η καταγραφή παρουσίας χρειάζεται σύνδεση. Δεν αποθηκεύτηκε τίποτα."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku comprueba el código QR de la máquina al escanear, así que el fichaje necesita conexión. No se ha guardado nada."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku kontrollib terminali QR-koodi skannimise ajal, seega on registreerimiseks vaja ühendust. Midagi ei salvestatud."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku tarkistaa laitteen QR-koodin skannatessasi, joten leimaus vaatii yhteyden. Mitään ei tallennettu."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku vérifie le code QR de la pointeuse lors du scan : le pointage nécessite donc une connexion. Rien n’a été enregistré."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "स्कैन करते समय Aiku मशीन का QR कोड जाँचता है, इसलिए हाज़िरी के लिए कनेक्शन चाहिए। कुछ भी सहेजा नहीं गया।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku provjerava QR kôd uređaja kada skenirate, pa evidentiranje zahtijeva vezu. Ništa nije spremljeno."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Az Aiku szkenneléskor ellenőrzi a gép QR-kódját, ezért a blokkoláshoz kapcsolat szükséges. Semmi sem lett mentve."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku memeriksa kode QR mesin saat Anda memindai, jadi absensi memerlukan koneksi. Tidak ada yang disimpan."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku verifica il codice QR del terminale durante la scansione, quindi la timbratura richiede una connessione. Non è stato salvato nulla."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "スキャン時にAikuが打刻機のQRコードを確認するため、打刻には接続が必要です。何も保存されていません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "스캔할 때 Aiku가 기록기의 QR 코드를 확인하므로 출퇴근을 기록하려면 연결이 필요합니다. 저장된 내용은 없습니다."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku patikrina terminalo QR kodą, kai jį nuskaitote, todėl registracijai reikia ryšio. Nieko neišsaugota."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku skenēšanas brīdī pārbauda iekārtas QR kodu, tāpēc pierakstam nepieciešams savienojums. Nekas netika saglabāts."
-          }
-        },
-        "ms": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku menyemak kod QR mesin semasa anda mengimbas, jadi rekod kehadiran memerlukan sambungan. Tiada apa-apa disimpan."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku kontrollerer stemplingsurets QR-kode når du skanner, så stempling krever tilkobling. Ingenting ble lagret."
-          }
-        },
-        "ne": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "स्क्यान गर्दा Aiku ले मेसिनको QR कोड जाँच्छ, त्यसैले क्लकिङका लागि जडान चाहिन्छ। केही पनि सुरक्षित भएन।"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku controleert de QR-code van de machine wanneer je scant, dus klokken vereist een verbinding. Er is niets opgeslagen."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku sprawdza kod QR urządzenia podczas skanowania, więc rejestracja czasu pracy wymaga połączenia. Nic nie zostało zapisane."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "O Aiku verifica o código QR da máquina quando faz a leitura, por isso o registo de ponto precisa de ligação. Nada foi guardado."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku verifică codul QR al terminalului când scanezi, așa că pontajul necesită conexiune. Nu s-a salvat nimic."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku проверяет QR-код терминала при сканировании, поэтому для отметки времени нужно подключение. Ничего не сохранено."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku pri skenovaní overuje QR kód terminálu, preto záznam dochádzky vyžaduje pripojenie. Nič sa neuložilo."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku ob skeniranju preveri QR kodo na napravi, zato evidentiranje potrebuje povezavo. Nič ni bilo shranjeno."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku kontrollerar maskinens QR-kod när du skannar, så stämpling kräver en anslutning. Inget sparades."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku ตรวจสอบคิวอาร์โค้ดของเครื่องเมื่อคุณสแกน การลงเวลาจึงต้องมีการเชื่อมต่อ ยังไม่มีการบันทึกข้อมูล"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku tarama sırasında cihazın QR kodunu kontrol eder, bu yüzden puantaj için bağlantı gerekir. Hiçbir şey kaydedilmedi."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku перевіряє QR-код пристрою під час сканування, тому для відмітки потрібне з’єднання. Нічого не збережено."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku kiểm tra mã QR của máy khi bạn quét, nên chấm công cần có kết nối. Chưa lưu gì cả."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "扫描时 Aiku 会核验考勤机的二维码，因此打卡需要联网。未保存任何内容。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Aiku 會在您掃描時核對打卡機的 QR Code，因此打卡需要網路連線。資料未儲存。"
-          }
-        }
-      }
-    },
     "Aiku could not read this action": {
       "extractionState": "manual",
       "localizations": {
@@ -228892,6 +229334,227 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "Aiku 無法完全按照您的操作記錄這些項目。請逐一開啟查看處理方式。"
+          }
+        }
+      }
+    },
+    "Aiku did not answer, so this may already be saved. Check the list before you send it again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku не отговори, така че това може вече да е запазено. Проверете списъка, преди да го изпратите отново."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku উত্তর দেয়নি, তাই এটি হয়তো ইতিমধ্যে সংরক্ষিত হয়েছে। আবার পাঠানোর আগে তালিকাটি দেখুন।"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku neodpovědělo, takže to už může být uložené. Než to pošlete znovu, zkontrolujte seznam."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku svarede ikke, så dette kan allerede være gemt. Tjek listen, før du sender det igen."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku hat nicht geantwortet, daher ist dies vielleicht schon gespeichert. Prüfen Sie die Liste, bevor Sie es erneut senden."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Το Aiku δεν απάντησε, οπότε αυτό ίσως έχει ήδη αποθηκευτεί. Ελέγξτε τη λίστα πριν το στείλετε ξανά."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku no ha respondido, así que puede que esto ya esté guardado. Revisa la lista antes de enviarlo de nuevo."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku ei vastanud, seega võib see juba salvestatud olla. Enne uuesti saatmist vaadake loendit."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku ei vastannut, joten tämä on ehkä jo tallennettu. Tarkista luettelo ennen kuin lähetät sen uudelleen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku n’a pas répondu, il se peut donc que ce soit déjà enregistré. Vérifiez la liste avant de l’envoyer à nouveau."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku ने जवाब नहीं दिया, इसलिए यह शायद पहले ही सहेजा जा चुका है। दोबारा भेजने से पहले सूची देखें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku nije odgovorio, pa je ovo možda već spremljeno. Provjerite popis prije nego što ponovno pošaljete."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Az Aiku nem válaszolt, ezért ez lehet, hogy már mentve van. Nézze meg a listát, mielőtt újra elküldi."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku tidak menjawab, jadi ini mungkin sudah tersimpan. Periksa daftar sebelum mengirimnya lagi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku non ha risposto, quindi potrebbe essere già salvato. Controlla l’elenco prima di inviarlo di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aikuから応答がなかったため、すでに保存されている可能性があります。もう一度送信する前に一覧を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku가 응답하지 않아 이미 저장되었을 수 있습니다. 다시 보내기 전에 목록을 확인하세요."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku neatsakė, todėl tai jau gali būti išsaugota. Prieš siųsdami dar kartą, patikrinkite sąrašą."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku neatbildēja, tāpēc tas, iespējams, jau ir saglabāts. Pirms sūtāt vēlreiz, pārbaudiet sarakstu."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku tidak menjawab, jadi ini mungkin sudah disimpan. Semak senarai sebelum menghantarnya semula."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku svarte ikke, så dette kan allerede være lagret. Sjekk listen før du sender det på nytt."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku ले जवाफ दिएन, त्यसैले यो पहिले नै सुरक्षित भएको हुन सक्छ। फेरि पठाउनुअघि सूची हेर्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku gaf geen antwoord, dus dit is misschien al opgeslagen. Controleer de lijst voordat je het opnieuw verstuurt."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku nie odpowiedziało, więc to mogło już zostać zapisane. Sprawdź listę, zanim wyślesz ponownie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O Aiku não respondeu, por isso isto pode já estar guardado. Verifique a lista antes de enviar de novo."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku nu a răspuns, așa că este posibil să fie deja salvat. Verificați lista înainte de a trimite din nou."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku не ответил, поэтому это, возможно, уже сохранено. Проверьте список, прежде чем отправлять снова."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku neodpovedalo, takže to už môže byť uložené. Skôr než to pošlete znova, skontrolujte zoznam."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku ni odgovoril, zato je to morda že shranjeno. Preden pošljete znova, preverite seznam."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku svarade inte, så detta kan redan vara sparat. Kontrollera listan innan du skickar det igen."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku ไม่ตอบกลับ รายการนี้จึงอาจบันทึกไปแล้ว ตรวจสอบรายการก่อนส่งอีกครั้ง"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku yanıt vermedi, bu yüzden bu zaten kaydedilmiş olabilir. Yeniden göndermeden önce listeyi kontrol edin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku не відповів, тому це, можливо, вже збережено. Перевірте список, перш ніж надсилати знову."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku không trả lời, nên mục này có thể đã được lưu. Hãy kiểm tra danh sách trước khi gửi lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku 没有响应，因此可能已经保存。再次发送前请先查看列表。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aiku 沒有回應，因此可能已經儲存。再次傳送前請先查看清單。"
           }
         }
       }
@@ -410066,227 +410729,6 @@
         }
       }
     },
-    "Every item’s checked quantity is set to its expected quantity.": {
-      "extractionState": "manual",
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Провереното количество на всеки артикул се задава равно на очакваното."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "প্রতিটি আইটেমের যাচাইকৃত পরিমাণ তার প্রত্যাশিত পরিমাণে নির্ধারণ করা হবে।"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Zkontrolované množství každé položky se nastaví na očekávané množství."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Det kontrollerede antal for hver vare sættes til det forventede antal."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Die geprüfte Menge jedes Artikels wird auf die erwartete Menge gesetzt."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Η ελεγμένη ποσότητα κάθε είδους ορίζεται ίση με την αναμενόμενη."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "La cantidad comprobada de cada artículo se fija en su cantidad prevista."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Iga artikli kontrollitud koguseks määratakse selle eeldatav kogus."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Jokaisen tuotteen tarkistetuksi määräksi asetetaan sen odotettu määrä."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "La quantité vérifiée de chaque article est réglée sur sa quantité attendue."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "हर आइटम की जाँची गई मात्रा उसकी अपेक्षित मात्रा पर सेट हो जाती है।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Provjerena količina svake stavke postavlja se na očekivanu količinu."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Minden tétel ellenőrzött mennyisége a várható mennyiségre lesz beállítva."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Kuantitas yang diperiksa untuk setiap item akan disamakan dengan kuantitas yang diharapkan."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "La quantità verificata di ogni articolo viene impostata sulla quantità prevista."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "各品目の検品数量が予定数量に設定されます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "모든 품목의 확인 수량이 예상 수량으로 설정됩니다."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Kiekvienos prekės patikrintas kiekis nustatomas lygus laukiamam kiekiui."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Katras pozīcijas pārbaudītais daudzums tiek iestatīts vienāds ar paredzēto daudzumu."
-          }
-        },
-        "ms": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Kuantiti disemak bagi setiap item ditetapkan kepada kuantiti dijangkanya."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Kontrollert antall for hver vare settes til forventet antall."
-          }
-        },
-        "ne": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "प्रत्येक वस्तुको जाँच गरिएको परिमाण त्यसको अपेक्षित परिमाणमा सेट हुन्छ।"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Het gecontroleerde aantal van elk item wordt ingesteld op het verwachte aantal."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Sprawdzona ilość każdego przedmiotu zostanie ustawiona na oczekiwaną."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "A quantidade verificada de cada item é definida como a quantidade prevista."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Cantitatea verificată a fiecărui articol este setată la cantitatea așteptată."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Для каждой позиции проверенное количество станет равным ожидаемому."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Skontrolované množstvo každej položky sa nastaví na očakávané množstvo."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Preverjena količina vsakega artikla se nastavi na pričakovano količino."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Varje artikels kontrollerade antal sätts till det förväntade antalet."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "จำนวนที่ตรวจสอบของทุกรายการจะตั้งเป็นจำนวนที่คาดไว้"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Her kalemin kontrol edilen miktarı beklenen miktara ayarlanır."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Для кожного товару перевірену кількість буде встановлено рівною очікуваній."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Số lượng đã kiểm tra của mọi mặt hàng được đặt bằng số lượng dự kiến."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "每件货品的检查数量将设为其预期数量。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "每個品項的點收數量都會設為預期數量。"
-          }
-        }
-      }
-    },
     "Every line handled": {
       "extractionState": "manual",
       "localizations": {
@@ -546695,227 +547137,6 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "沒有網路連線"
-          }
-        }
-      }
-    },
-    "No connection. Nothing was sent.": {
-      "extractionState": "manual",
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Няма връзка. Нищо не е изпратено."
-          }
-        },
-        "bn": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "সংযোগ নেই। কিছুই পাঠানো হয়নি।"
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Bez připojení. Nic nebylo odesláno."
-          }
-        },
-        "da": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ingen forbindelse. Intet blev sendt."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Keine Verbindung. Es wurde nichts gesendet."
-          }
-        },
-        "el": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Χωρίς σύνδεση. Δεν στάλθηκε τίποτα."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Sin conexión. No se ha enviado nada."
-          }
-        },
-        "et": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ühendus puudub. Midagi ei saadetud."
-          }
-        },
-        "fi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ei yhteyttä. Mitään ei lähetetty."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Pas de connexion. Rien n’a été envoyé."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "कोई कनेक्शन नहीं। कुछ भी नहीं भेजा गया।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Nema veze. Ništa nije poslano."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Nincs kapcsolat. Semmi sem lett elküldve."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Tidak ada koneksi. Tidak ada yang dikirim."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Nessuna connessione. Non è stato inviato nulla."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "接続がありません。何も送信されていません。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "연결이 없습니다. 아무것도 전송되지 않았습니다."
-          }
-        },
-        "lt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Nėra ryšio. Nieko neišsiųsta."
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Nav savienojuma. Nekas netika nosūtīts."
-          }
-        },
-        "ms": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Tiada sambungan. Tiada apa-apa dihantar."
-          }
-        },
-        "nb": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ingen tilkobling. Ingenting ble sendt."
-          }
-        },
-        "ne": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "जडान छैन। केही पनि पठाइएन।"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Geen verbinding. Er is niets verzonden."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Brak połączenia. Nic nie zostało wysłane."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Sem ligação. Nada foi enviado."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Fără conexiune. Nu s-a trimis nimic."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Нет подключения. Ничего не отправлено."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Bez pripojenia. Nič sa neodoslalo."
-          }
-        },
-        "sl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ni povezave. Nič ni bilo poslano."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ingen anslutning. Inget skickades."
-          }
-        },
-        "th": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "ไม่มีการเชื่อมต่อ ไม่มีข้อมูลถูกส่ง"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Bağlantı yok. Hiçbir şey gönderilmedi."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Немає з’єднання. Нічого не надіслано."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Không có kết nối. Chưa gửi gì cả."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "无网络连接。未发送任何内容。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "沒有網路連線，未傳送任何資料。"
           }
         }
       }
@@ -934261,6 +934482,227 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "錯誤重量"
+          }
+        }
+      }
+    },
+    "Yes, delivery is done": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Да, доставката е приключена"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "হ্যাঁ, ডেলিভারি শেষ"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ano, dodávka je kompletní"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, leveringen er færdig"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, Lieferung ist abgeschlossen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ναι, η παράδοση ολοκληρώθηκε"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sí, la entrega está terminada"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jah, tarne on valmis"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kyllä, toimitus on valmis"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Oui, la livraison est terminée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "हाँ, डिलीवरी पूरी हो गई"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Da, isporuka je gotova"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Igen, a szállítmány kész"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ya, penerimaan selesai"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sì, la consegna è completata"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "はい、納品は完了です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "예, 입고가 끝났습니다"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taip, siunta baigta"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jā, piegāde ir pabeigta"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ya, penerimaan sudah selesai"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, leveringen er ferdig"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "हो, डेलिभरी सकियो"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, levering is klaar"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tak, dostawa jest zakończona"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sim, a entrega está concluída"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Da, livrarea este încheiată"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Да, поставка завершена"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Áno, zásielka je hotová"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Da, dobava je zaključena"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, leveransen är klar"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ใช่ การส่งเข้าคลังเสร็จแล้ว"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Evet, teslimat tamamlandı"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Так, поставку завершено"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Có, đợt nhập hàng đã xong"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "是，到货已完成"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "是，進貨已完成"
           }
         }
       }

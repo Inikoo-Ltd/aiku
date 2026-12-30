@@ -397,7 +397,7 @@ struct FulfilmentStorageAPITests {
         #expect(live.lastScanned == "SI-5")
     }
 
-    @Test func aScanAfterAnUnansweredOneResendsThatOneFirst() async throws {
+    @Test func aScanAfterAnUnansweredOneWaitsUntilThatOneIsSettled() async throws {
         let (transport, client) = client()
         let ids = RequestIDSequence()
         let live = StoredItemAuditLive(warehouseID: 1, auditID: 70, apiClient: client, makeRequestID: { ids.next() })
@@ -406,6 +406,12 @@ struct FulfilmentStorageAPITests {
         await live.scan("501")
         transport.heal(Self.countPath)
 
+        await live.scan("502")
+
+        #expect(try countRequests(transport).map(\.code) == ["501"])
+        #expect(live.unsure?.scannedCode == "501")
+
+        await live.scan("501")
         await live.scan("502")
 
         let sent = try countRequests(transport)

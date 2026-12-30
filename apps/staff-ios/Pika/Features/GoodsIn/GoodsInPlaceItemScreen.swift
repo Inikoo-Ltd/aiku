@@ -36,6 +36,11 @@ struct GoodsInPlaceItemScreen: View {
     }
 }
 
+private struct GoodsInFinishing {
+    let isAll: Bool
+    let linesOff: Int
+}
+
 private struct GoodsInPlaceItemContent: View {
     let feed: GoodsInDeliveryFeed
     let finder: GoodsInLocationFinder
@@ -44,7 +49,8 @@ private struct GoodsInPlaceItemContent: View {
     @Environment(AppRouter.self) private var router
     @State private var choice: GoodsInPlaceChoice
     @State private var quantity: Double
-    @State private var setAsPicking: Bool
+    @State private var pickingTick: Bool?
+    @State private var finishing: GoodsInFinishing?
     @State private var isLocationMissing = false
     @State private var isChangingPickingLocation = false
     @State private var warehouseStore = WarehouseStore.shared
@@ -57,10 +63,10 @@ private struct GoodsInPlaceItemContent: View {
         self.item = item
         _choice = State(initialValue: item.preferredChoice)
         _quantity = State(initialValue: item.skoToPlace)
-        _setAsPicking = State(initialValue: item.locations.isEmpty)
     }
 
     private var remaining: Double { item.skoToPlace }
+    private var setAsPicking: Bool { pickingTick ?? item.placesAsPicking(choice: choice) }
     private var shownQuantity: Double { min(max(quantity, 0), max(remaining, 0)) }
     private var place: MobileGoodsInAction? { delivery.availableActions.action(GoodsInActionKey.place) }
 
@@ -88,6 +94,14 @@ private struct GoodsInPlaceItemContent: View {
                 doneText: placedText,
                 onDone: afterDone
             )
+            .aikuConfirm(
+                "Finish booking in?",
+                isPresented: Binding(get: { finishing != nil }, set: { if !$0 { finishing = nil } }),
+                message: L10n.format("This is the last item to put away. Lines over or under delivered: %lld. Is the delivery done?", finishing?.linesOff ?? 0),
+                confirmTitle: "Yes, delivery is done"
+            ) { [finishing] in
+                run(isAll: finishing?.isAll ?? false, isConfirmed: true)
+            }
             .aikuSheet(isPresented: $isChangingPickingLocation, onDismiss: { Task { await feed.load() } }) {
                 if let sko = item.sko {
                     pickingLocationSheet(sko)
@@ -106,6 +120,7 @@ private struct GoodsInPlaceItemContent: View {
         return SkoPickingLocationSheet(
             code: sko.code,
             name: sko.name,
+            imageURL: sko.imageUrl,
             identifierPrefix: "goodsIn.place",
             loadLocations: {
                 do {
@@ -237,7 +252,7 @@ private struct GoodsInPlaceItemContent: View {
         }
         if remaining > 0 {
             GoodsOutSectionTitle(title: "Quantity", detail: L10n.format("up to %@", GoodsInText.quantity(remaining, label: item.skoToPlaceLabel)))
-            GoodsInQuantityStepper(value: shownQuantity, minimum: min(1, remaining), maximum: remaining) { quantity = $0 }
+            GoodsInQuantityStepper(value: shownQuantity, minimum: min(PartQuantityStepper.smallest(packedIn: item.sko?.packedIn), remaining), maximum: remaining, packedIn: item.sko?.packedIn) { quantity = $0 }
         }
         if let fieldError {
             Text(fieldError)
@@ -278,7 +293,7 @@ private struct GoodsInPlaceItemContent: View {
 
     private var setAsPickingRow: some View {
         Button {
-            setAsPicking.toggle()
+            pickingTick = !setAsPicking
         } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -349,9 +364,13 @@ private struct GoodsInPlaceItemContent: View {
         }
     }
 
-    private func run(isAll: Bool) {
+    private func run(isAll: Bool, isConfirmed: Bool = false) {
         guard let target else {
             isLocationMissing = true
+            return
+        }
+        if !isConfirmed, let linesOff = delivery.linesOffWhenFinished(placing: isAll ? remaining : shownQuantity, of: item.id) {
+            finishing = GoodsInFinishing(isAll: isAll, linesOff: linesOff)
             return
         }
         let picking = setAsPicking && !item.hasPickingLocation
