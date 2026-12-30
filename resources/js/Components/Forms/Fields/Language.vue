@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck } from "@fas"
 import { faTimes } from "@fal"
@@ -59,8 +59,8 @@ const pick = (language: LanguageOption) => {
             <PureInput v-model="search" class="max-w-60" classInput="!py-1.5" clear autocomplete="off"
                 :placeholder="ctrans('Search language…')" @keydown.enter.prevent />
         </div>
-        <DataTable :value="shownLanguages" :selection="selected" selectionMode="single" dataKey="id" size="small"
-            class="w-full text-sm" :pt="{ thead: { class: 'whitespace-nowrap' } }"
+        <DataTable :value="shownLanguages" :selection="selected" selectionMode="single" dataKey="id"
+            class="w-full"
             @row-click="(event) => pick(event.data)">
             <template #empty>{{ ctrans("No results found") }}</template>
             <Column :header="ctrans('Language')">
@@ -73,7 +73,7 @@ const pick = (language: LanguageOption) => {
                 </template>
             </Column>
             <Column field="name" :header="ctrans('In English')" bodyClass="whitespace-nowrap text-gray-500" />
-            <Column bodyClass="w-8 text-right">
+            <Column align="right" bodyClass="w-8">
                 <template #body="{ data }">
                     <template v-if="selected?.id === data.id">
                         <LoadingIcon v-if="form.processing" />

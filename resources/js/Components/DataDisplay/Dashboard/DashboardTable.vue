@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import { ref, computed, inject, watch } from "vue"
 import Tabs from "@/Components/Pure/Tabs/Tabs.vue"
 import TabList from "@/Components/Pure/Tabs/TabList.vue"
@@ -362,36 +362,22 @@ const showsPartnersNote = computed(() => !!props.settings.partners_type && props
 	@apply py-2.5 px-3 md:py-4 md:px-4;
 }
 
-:deep(.p-datatable-tbody > tr > td){
+:deep(.app-datatable-tbody > tr > td){
 	padding: 0.25em !important;
 	color: #7c7c7c !important;
 }
-:deep(.p-datatable-header-cell){
+:deep(.app-datatable-header-cell){
 	padding: 0.25em !important;
 	color: #7c7c7c !important;
 }
-:deep(.p-datatable-tfoot > tr > td){
+:deep(.app-datatable-tfoot > tr > td){
 	padding: 0.25em !important;
 	color: #7c7c7c !important;
 	border-top: 1px solid rgba(59, 59, 59, 0.5) !important;
 }
 
-:deep(.p-datatable-column-footer){
+:deep(.app-datatable-tfoot td){
 	font-weight: 400 !important;
 	color: #474545 !important;
-}
-
-:deep(.p-datatable-scrollable .p-datatable-frozen-column) {
-    position: sticky;
-    background: var(--p-datatable-header-cell-background);
-    z-index: 3;
-}
-
-:deep(.p-datatable-scrollable .p-datatable-tbody > tr > td) {
-    z-index: 1;
-}
-
-:deep(.p-datatable-footer){
-	display: none;
 }
 </style>

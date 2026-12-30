@@ -16,8 +16,8 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import TableStoredItemsAudits from "@/Components/Tables/Grp/Org/Fulfilment/TableStoredItemsAudits.vue"
 
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import Tag from "@/Components/Tag.vue"
 
 import { Pallet, PalletDelivery } from '@/types/Pallet'

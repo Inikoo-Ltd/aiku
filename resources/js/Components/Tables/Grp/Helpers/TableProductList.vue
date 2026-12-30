@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import Modal from "@/Components/Utils/Modal.vue";
 import { onMounted, ref } from "vue";
-import DataTable from "primevue/datatable";
-import Column from "primevue/column";
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue";
+import Column from "@/Components/Pure/DataTable/Column.vue";
 import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
 import InputNumber from "@/Components/Pure/InputNumber.vue";
@@ -348,17 +348,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.p-datatable .p-datatable-loading-overlay {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.p-datatable .p-datatable-loading-overlay .p-datatable-loading {
-  background: none !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
 .custom-input-number :deep(.app-input-number) {
   --app-input-number-button-width: 35px;
   height: 35px;

@@ -7,7 +7,9 @@ import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import { ctrans } from '@/Composables/useTrans'
 import { get, set } from 'lodash-es'
-import { Column, DataTable, IconField, InputIcon } from 'primevue'
+import { IconField, InputIcon } from 'primevue'
+import DataTable from '@/Components/Pure/DataTable/DataTable.vue'
+import Column from '@/Components/Pure/DataTable/Column.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import { inject, onMounted, ref } from 'vue'
 
@@ -71,7 +73,6 @@ const emits = defineEmits<{
 const locale = inject('locale', aikuLocaleStructure)
 const layout = inject('layout', layoutStructure)
 
-const disabledRowId = ref([])
 onMounted(() => {
     emits('mounted')
     props.portfolios.forEach(porto => {
@@ -86,7 +87,6 @@ onMounted(() => {
 
                 } else {
                     set(props.progressToUploadToShopify, [porto.id], 'success')
-                    disabledRowId.value.push(porto.id)
                 }
             }
         );
@@ -101,13 +101,8 @@ const valueTableFilter = ref({})
 
 <template>
     <DataTable
-        v-model:selection="model"
         :value="portfolios"
         tableStyle="min-width: 50rem"
-        :rowClass="(data) => disabledRowId.includes(data.id) ? 'p-disabled-checkbox' : ''"
-        xselect-all="isSelectedAll"
-        aselect-all-change="selectAllChangeHook"
-        arow-unselect="rowUnselectHook"
     >
         <template #header>
             <div class="flex justify-between items-center">
@@ -130,7 +125,7 @@ const valueTableFilter = ref({})
 
         <Column field="code"  style="max-width: 125px;">
              <template #header>
-                <div v-tooltip="ctrans('Code')" class="whitespace-nowrap truncate font-semibold">
+                <div v-tooltip="ctrans('Code')" class="whitespace-nowrap truncate">
                 {{ ctrans("Code") }}
                 </div>
             </template>
@@ -147,7 +142,7 @@ const valueTableFilter = ref({})
 
         <Column field="name" >
             <template #header>
-                <div v-tooltip="ctrans('Name')" class="whitespace-nowrap truncate font-semibold">
+                <div v-tooltip="ctrans('Name')" class="whitespace-nowrap truncate">
                     {{ ctrans("Name") }}
                 </div>
             </template>
@@ -171,7 +166,7 @@ const valueTableFilter = ref({})
 
         <Column field="price"  style="max-width: 125px; text-align: right;">
               <template #header>
-                <div v-tooltip="ctrans('Price')" class="whitespace-nowrap truncate font-semibold text-right w-full">
+                <div v-tooltip="ctrans('Price')" class="whitespace-nowrap truncate text-right w-full">
                 {{ ctrans("Price") }}
                 </div>
             </template>
@@ -187,7 +182,7 @@ const valueTableFilter = ref({})
                 <template #header>
                     <div
                     v-tooltip="ctrans('Recommended retail price')"
-                    class="whitespace-nowrap truncate font-semibold text-right w-full"
+                    class="whitespace-nowrap truncate text-right w-full"
                     >
                     RRP
                     </div>
@@ -223,11 +218,3 @@ const valueTableFilter = ref({})
         </Column>
     </DataTable>
 </template>
-
-<style scoped>
-:deep(.p-disabled-checkbox .p-checkbox) {
-    cursor: default !important;
-    pointer-events: none;
-    user-select: none;
-}
-</style>

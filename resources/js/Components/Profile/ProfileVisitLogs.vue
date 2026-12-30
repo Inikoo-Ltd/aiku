@@ -1,6 +1,6 @@
 <script setup lang='ts'>
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
+import DataTable from '@/Components/Pure/DataTable/DataTable.vue'
+import Column from '@/Components/Pure/DataTable/Column.vue'
 
 
 import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
@@ -24,9 +24,7 @@ const props = defineProps<{
             :rows="15"
             scrollable
             removableSort
-            paginatorTemplate="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport RowsPerPageDropdown"
             :rowsPerPageOptions="[15, 25, 40]"
-            currentPageReportTemplate="Showing {first} to {last} of {totalRecords} products"
         >
             <Column field="username" header="Username" sortable class="overflow-hidden transition-all">
             </Column>

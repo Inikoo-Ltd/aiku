@@ -9,8 +9,8 @@ import { router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import Tag from "primevue/tag"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
@@ -197,20 +197,6 @@ const competitionLabels = computed<Record<string, string>>(() => ({
     HIGH: ctrans("High"),
 }))
 
-const tablePt = {
-    pcPaginator: { root: { class: "border-t border-gray-100" } },
-}
-
-const numericColumnPt = {
-    columnHeaderContent: { class: "justify-end" },
-    bodyCell: { class: "!text-right tabular-nums" },
-}
-
-const centeredColumnPt = {
-    columnHeaderContent: { class: "justify-center" },
-    bodyCell: { class: "!text-center" },
-}
-
 const competitionSeverities: Record<string, string> = {
     LOW: "success",
     MEDIUM: "warn",
@@ -332,12 +318,9 @@ const trendBars = (idea: KeywordIdea) => {
                     paginator
                     :rows="25"
                     :rowsPerPageOptions="[25, 50, 100]"
-                    removableSort
-                    size="small"
-                    class="text-sm"
-                    :pt="tablePt">
+                    removableSort>
                     <Column field="keyword" :header="ctrans('Keyword')" sortable />
-                    <Column field="words" sortable :pt="numericColumnPt">
+                    <Column field="words" sortable align="right">
                         <template #header>
                             <span v-tooltip="ctrans('Number of words in the keyword')">{{ ctrans("Words") }}</span>
                         </template>
@@ -350,7 +333,7 @@ const trendBars = (idea: KeywordIdea) => {
                             <span v-else>-</span>
                         </template>
                     </Column>
-                    <Column field="avg_monthly_searches" sortable :pt="numericColumnPt">
+                    <Column field="avg_monthly_searches" sortable align="right">
                         <template #header>
                             <span v-tooltip="ctrans('Average monthly Google searches over the last 12 months, from Google Ads data')">{{ ctrans("Monthly searches") }}</span>
                         </template>
@@ -365,7 +348,7 @@ const trendBars = (idea: KeywordIdea) => {
                             </div>
                         </template>
                     </Column>
-                    <Column field="keyword_difficulty" sortable :pt="numericColumnPt">
+                    <Column field="keyword_difficulty" sortable align="right">
                         <template #header>
                             <span v-tooltip="ctrans('How hard it is to reach the top 10 organically, 1 to 100, estimated by DataForSEO from the pages that rank now. A dash means DataForSEO has no estimate')">{{ ctrans("Difficulty") }}</span>
                         </template>
@@ -374,7 +357,7 @@ const trendBars = (idea: KeywordIdea) => {
                             <span v-else>-</span>
                         </template>
                     </Column>
-                    <Column field="cpc" sortable :pt="numericColumnPt">
+                    <Column field="cpc" sortable align="right">
                         <template #header>
                             <span v-tooltip="ctrans('Average cost per click advertisers paid, in USD')">{{ ctrans("CPC") }}</span>
                         </template>
@@ -393,7 +376,7 @@ const trendBars = (idea: KeywordIdea) => {
                             <span v-else>-</span>
                         </template>
                     </Column>
-                    <Column field="competition" :pt="centeredColumnPt">
+                    <Column field="competition" align="center">
                         <template #header>
                             <span v-tooltip="ctrans('How many advertisers bid on the keyword. Not the same as how hard it is to rank organically')">{{ ctrans("Ad competition") }}</span>
                         </template>
@@ -402,7 +385,7 @@ const trendBars = (idea: KeywordIdea) => {
                             <span v-else>-</span>
                         </template>
                     </Column>
-                    <Column :pt="{ bodyCell: { class: '!text-right' } }">
+                    <Column align="right">
                         <template #body="{ data: idea }">
                             <span v-if="idea.is_tracked" class="text-xs text-gray-500">{{ ctrans("Tracked") }}</span>
                             <Button v-else-if="canEdit" type="tertiary" size="xs" :label="ctrans('Track')" :loading="trackingKeyword === idea.keyword" @click="track(idea.keyword)" />

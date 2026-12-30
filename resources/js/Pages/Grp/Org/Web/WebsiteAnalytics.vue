@@ -18,8 +18,8 @@ import {
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Chart from "@/Components/Utils/Chart.vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import { onMounted, Ref, ref, watch } from "vue"
 import { Deferred, Head, router } from "@inertiajs/vue3";
 import OverviewCard from "../../../../Components/DataDisplay/OverviewCard.vue"

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import ConditionIcon from '@/Components/Utils/ConditionIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
-import { debounce, get, set } from 'lodash-es'
-import { Column, DataTable, IconField, InputIcon } from 'primevue'
+import { debounce, get } from 'lodash-es'
+import { IconField, InputIcon } from 'primevue'
+import DataTable from '@/Components/Pure/DataTable/DataTable.vue'
+import Column from '@/Components/Pure/DataTable/Column.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import { inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 
 import Editor from '@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue'
 import { EditorContent } from '@tiptap/vue-3'
@@ -68,7 +70,15 @@ watch(() => props.recentlyUpdatedProduct, (newPorto) => {
 })
 
 
-const valueTableFilter = ref({})
+const searchText = ref('')
+const searchedFields = ['code', 'name', 'category', 'price', 'description'] as const
+const foundPortfolios = computed(() => {
+    const search = searchText.value.trim().toLowerCase()
+
+    return search
+        ? props.portfolios.filter((portfolio) => searchedFields.some((field) => String(portfolio[field] ?? '').toLowerCase().includes(search)))
+        : props.portfolios
+})
 
 const isIncludeVat = ref(false)
 
@@ -131,9 +141,7 @@ const debounceUpdateName = debounce((description: string) => {
 </script>
 
 <template>
-    <DataTable :value="portfolios" tableStyle="min-width: 50rem"
-        :globalFilterFields="['code', 'name', 'category', 'price', 'description']"
-        v-model:filters="valueTableFilter"
+    <DataTable :value="foundPortfolios" tableStyle="min-width: 50rem"
         removableSort
     >
         <template #header>
@@ -146,8 +154,7 @@ const debounceUpdateName = debounce((description: string) => {
                         <FontAwesomeIcon icon="fal fa-search" class="" fixed-width aria-hidden="true" />
                     </InputIcon>
                     <InputText
-                        :modelValue="get(valueTableFilter, 'global.value', '')"
-                        @update:model-value="(e) => set(valueTableFilter, ['global', 'value'], e)"
+                        v-model="searchText"
                         :placeholder="ctrans('Search in table')"
                     />
                 </IconField>
@@ -172,7 +179,7 @@ const debounceUpdateName = debounce((description: string) => {
 
 
 
-        <Column field="name" :header="ctrans('Name')" sortable removeableSort style="max-width: 250px;">
+        <Column field="name" :header="ctrans('Name')" sortable style="max-width: 250px;">
             <template #body="{ data }">
                 <div class="relative pr-2 ">
                     <div
@@ -197,9 +204,9 @@ const debounceUpdateName = debounce((description: string) => {
 
         <!-- Column: Exc VAT -->
         <Column field="price"  style="max-width: 120px;">
-            <template #header="{ column }">
+            <template #header>
                 <div>
-                    <div class="font-semibold">
+                    <div>
                         {{ ctrans("Price") }}
                     </div>
                 </div>

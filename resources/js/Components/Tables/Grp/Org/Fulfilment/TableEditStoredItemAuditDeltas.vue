@@ -15,8 +15,8 @@ import CreateStoredItems from "@/Components/CreateStoredItems.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Icon from "@/Components/Icon.vue"
 import { routeType } from "@/types/route"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import { faEdit } from "@far"
 import { faCheckCircle as fasCheckCircle } from "@fas"
 import { RouteParams } from "@/types/route-params"
@@ -267,7 +267,7 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
 
             <DataTable v-if="proxyItem.stored_items?.length || proxyItem.new_stored_items?.length"
                        :value="[...proxyItem.stored_items, ...proxyItem.new_stored_items]">
-                <Column field="reference" :header="ctrans('SKO')" class="">
+                <Column field="reference" :header="ctrans('SKO')">
                     <template #body="{ data }">
                         <div class="whitespace-nowrap">{{ data.reference }}
                             <FontAwesomeIcon v-if="data.type === 'new_item'" v-tooltip="ctrans(`New added Customer's SKO`)" icon="fas fa-star" size="xs" class="text-indigo-500" fixed-width aria-hidden="true" />
@@ -275,13 +275,13 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
                     </template>
                 </Column>
 
-                <Column field="quantity" header="Current qty" class="">
+                <Column field="quantity" header="Current qty">
                     <template #body="{ data }">
                         <div class="text-right">{{ data.quantity || "" }}</div>
                     </template>
                 </Column>
 
-                <Column field="quantity" header="Actions" class="">
+                <Column field="quantity" header="Actions">
 
 
                     <template #body="{ data }">

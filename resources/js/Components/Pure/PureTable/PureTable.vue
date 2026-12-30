@@ -3,14 +3,13 @@ import { routeType } from "@/types/route"
 import { onMounted, ref } from "vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import axios from "axios"
 
 const props = defineProps<{
 	blueprint: Array<{ key: string; header: string }>
 	route: routeType
-	tableProps: any
 }>()
 
 const loading = ref(false)
@@ -70,15 +69,14 @@ defineExpose({
 	<!-- Slot Header -->
 	<slot name="header"></slot>
 
-	<DataTable :value="data" v-bind="tableProps" :paginator="meta.last_page != 1" :rows="meta.per_page"
-		:totalRecords="meta.total" lazy :loading="loading" paginatorPosition="bottom" class="custom-paginator"
-		@page="onPage">
+	<DataTable :value="data" :paginator="meta.last_page != 1" :rows="meta.per_page"
+		:first="(meta.from ?? 1) - 1" :totalRecords="meta.total" lazy :loading="loading" @page="onPage">
 
 		<template v-for="(col, index) in blueprint" :key="col.key">
 			<Column :field="col.key" :style="{ width: col.width || 'auto' }">
 				<template #header>
 					<slot :name="`${col.key}-header`" :index="index">
-						<span class="font-bold">{{ ctrans(col.header) }}</span>
+						<span>{{ ctrans(col.header) }}</span>
 					</slot>
 				</template>
 				<template #body="slotProps">

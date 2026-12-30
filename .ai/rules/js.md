@@ -147,6 +147,14 @@ INI-778 (30 Dec 2026): `Tabs`, `TabList`, `Tab`, `TabPanels` and `TabPanel` are 
 - Page numbers are `@/Components/Table/Pagination.vue`, with `:hasData="true"` written out (a bare `hasData` reads as false). `:onClick` gets a link: read the page with `pageOfLink` from `@/Composables/pageLinks`; when the server sends only page, per page and total, build `:meta` with `pageLinksFor`.
 - Tests: `node --experimental-strip-types --test tests/JavaScript/tabsAccordionPages.test.ts`.
 
+## Small tables built from an array are our DataTable, never primevue/datatable
+INI-778 (30 Dec 2026): a list of records from the server is `@/Components/Table/Table.vue`. Only a table whose rows the page already has (in a dialog, a form, a report computed in PHP) is `@/Components/Pure/DataTable/DataTable.vue` with `Column.vue` beside it. It has the look of the main Table: do not restyle it.
+- Used as in PrimeVue: `value`, `dataKey`, `loading`, `removableSort`, `sortField` and `sortOrder`, `paginator` with `rows` and `rowsPerPageOptions`, `v-model:first`, `lazy` with `totalRecords` and `@page`, `v-model:selection` with a `<Column selectionMode="multiple">`, `selectionMode="single"` with `@row-click`, `rowClass`, `scrollHeight`, slots header, footer, empty and loading; on Column `field`, `header`, `sortable`, `sortField`, `frozen`, `headerClass`, `bodyClass`, slots header, body (`{ data, index }`) and footer.
+- Numbers get `align="right"` on the Column, which moves the header too. There is no `pt`, `size`, `stripedRows` or `filters`: filter the array in the page.
+- To load more on scroll listen to `@scroll` on the DataTable, never search its markup by class.
+- `index` is the place on screen, not in your array: once sorted they differ, so remove or change a row through `data`.
+- Tests: `node --experimental-strip-types --test tests/JavaScript/dataTable.test.ts`.
+
 ## Text fields are our InputText and Textarea, never PrimeVue's
 INI-773 (30 Dec 2026): text fields are `@/Components/Pure/InputText.vue` and `@/Components/Pure/Textarea.vue`, never `primevue/inputtext` or `primevue/textarea`. The root is the native element, so attributes, listeners and `ref.value.$el.focus()` reach it directly. Props: modelValue, defaultValue, size (small, large), fluid, invalid, unstyled, and autoResize on Textarea; there is no `pt`, use `class`. A cleared field gives `""`, never null.
 - The look is in `resources/css/text-field.css`, whose rules win over plain utilities as PrimeVue's did: write `!text-sm` or `!py-1` to change font, padding, border, radius, background or shadow. Scoped CSS targets `.app-input-text` and `.app-textarea` (both carry `.app-text-field`).

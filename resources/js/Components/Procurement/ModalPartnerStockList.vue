@@ -6,9 +6,9 @@
 
 <script setup lang="ts">
 import Dialog from "@/Components/Utils/Dialog.vue"
-import { nextTick, onUnmounted, ref, watch } from "vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import { ref, watch } from "vue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import InputText from "@/Components/Pure/InputText.vue"
@@ -44,7 +44,6 @@ const searchQuery = ref("")
 const overBudgetMessage = ref<string | null>(null)
 const currency = ref<string>("")
 const locale = useLocaleStore()
-const contentRef = ref<HTMLElement | null>(null)
 const isTableReady = ref(false)
 
 const getUrlFetch = (additionalParams: {}) => {
@@ -163,50 +162,21 @@ const onFetchNext = async (event: Event) => {
 
 const debouncedFetchNext = debounce(onFetchNext, 200)
 
-const getScrollContainer = (): Element | null => {
-    return contentRef.value?.querySelector(".p-datatable-table-container")
-        ?? contentRef.value?.querySelector(".p-datatable-scrollable-body")
-        ?? null
-}
-
-const attachScrollListener = () => {
-    const scrollContainer = getScrollContainer()
-    if (scrollContainer) {
-        scrollContainer.removeEventListener("scroll", debouncedFetchNext)
-        scrollContainer.addEventListener("scroll", debouncedFetchNext)
-    }
-}
-
-const detachScrollListener = () => {
-    getScrollContainer()?.removeEventListener("scroll", debouncedFetchNext)
-}
-
 watch(searchQuery, (newValue) => {
     debouncedFetch(newValue)
 })
 
-onUnmounted(() => {
-    detachScrollListener()
-})
-
 const onDialogShow = () => {
-    requestAnimationFrame(async () => {
-        isTableReady.value = true
-        await nextTick()
-        attachScrollListener()
-    })
+    requestAnimationFrame(() => (isTableReady.value = true))
 }
 
 const onDialogHide = () => {
-    detachScrollListener()
     isTableReady.value = false
 }
 
 watch(() => model.value, async (newValue) => {
     if (newValue === true) {
         await fetchRows(getUrlFetch({ "filter[global]": searchQuery.value.trim() || undefined }))
-        await nextTick()
-        attachScrollListener()
     }
 }, { immediate: true })
 </script>
@@ -221,7 +191,7 @@ watch(() => model.value, async (newValue) => {
         :breakpoints="{ '768px': '95vw' }"
         @show="onDialogShow"
         @hide="onDialogHide">
-        <div ref="contentRef" class="flex flex-col justify-between h-[600px] overflow-y-auto pb-4">
+        <div class="flex flex-col justify-between h-[600px] overflow-y-auto pb-4">
             <div>
                 <div v-if="overBudgetMessage" class="mb-3 flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm text-red-800">
                     <FontAwesomeIcon icon="fas fa-exclamation-triangle" class="mt-0.5 text-red-600" fixed-width aria-hidden="true" />
@@ -235,7 +205,7 @@ watch(() => model.value, async (newValue) => {
                     <LoadingIcon />
                 </div>
                 <div v-else class="card w-full">
-                    <DataTable :value="rows" scrollable scrollHeight="400px">
+                    <DataTable :value="rows" scrollable scrollHeight="400px" @scroll="debouncedFetchNext">
                         <template #header>
                             <div class="flex items-center justify-end gap-3">
                                 <span v-if="isLoading" class="flex items-center gap-2 text-sm text-gray-500">

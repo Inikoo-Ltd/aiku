@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { reactive, ref, computed, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
@@ -270,7 +270,7 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
             </Select>
         </div>
         <div class="w-0 min-w-full overflow-x-auto">
-        <DataTable :value="rowsForScope(scope.value)" size="small" class="text-sm" removableSort>
+        <DataTable :value="rowsForScope(scope.value)" removableSort>
             <Column field="shop_id" :header="ctrans('Shop')">
                 <template #body="{ data }">
                     <Select
@@ -303,7 +303,7 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
 
             <Column field="postcode" style="min-width: 8rem">
                 <template #header>
-                    <span class="inline-flex items-center gap-1 font-semibold">
+                    <span class="inline-flex items-center gap-1">
                         {{ ctrans('Postcode starts with') }}
                         <FontAwesomeIcon
                             :icon="faInfoCircle"
@@ -332,7 +332,7 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
 
             <Column field="min_weight" style="min-width: 11rem">
                 <template #header>
-                    <span class="inline-flex items-center gap-1 whitespace-nowrap font-semibold">
+                    <span class="inline-flex items-center gap-1 whitespace-nowrap">
                         {{ ctrans('Weight (kg)') }}
                         <FontAwesomeIcon
                             :icon="faInfoCircle"
