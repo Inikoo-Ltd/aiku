@@ -9,7 +9,7 @@
 import { ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faClipboardCheck, faBan, faTimes, faTrashAlt, faDownload, faExclamationTriangle, faCamera } from "@fal"
@@ -64,7 +64,6 @@ const locale = useLocaleStore()
 
 const formatQuantity = (value: number) => locale.number(Math.round(Number(value) * 1000) / 1000)
 
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const photoUploader = ref<InstanceType<typeof FileUpload> | null>(null)
 const isUploading = ref(false)
@@ -190,13 +189,10 @@ const cancelReceipt = () => {
 					v-if="upload_route"
 					ref="photoUploader"
 					mode="basic"
-					:auto="false"
-					customUpload
 					multiple
 					accept="image/*,.pdf"
 					:disabled="isUploading"
 					:chooseLabel="ctrans('Add photo')"
-					:pt="chooseFilePt"
 					@select="(event: { files: File[] }) => uploadPhotos(addPhotos([], event.files))"
 				/>
 			</div>

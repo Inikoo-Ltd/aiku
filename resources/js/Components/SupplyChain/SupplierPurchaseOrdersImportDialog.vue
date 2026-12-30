@@ -10,7 +10,7 @@ import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Checkbox from "primevue/checkbox"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -269,10 +269,7 @@ const needClass = (need: string) => ({
 			<div class="flex flex-wrap items-center gap-3">
 				<FileUpload
 					mode="basic"
-					:auto="false"
-					customUpload
 					accept=".xlsx,.xls"
-					:chooseButtonProps="{ severity: 'secondary', outlined: true, size: 'small' }"
 					:chooseLabel="file ? ctrans('Choose another file') : ctrans('Choose Excel file')"
 					:disabled="isLoading || isImporting"
 					@select="(event) => onSelectFile(event.files?.[0])"

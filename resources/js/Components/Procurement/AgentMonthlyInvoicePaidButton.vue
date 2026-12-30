@@ -9,7 +9,7 @@ import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faPaperclip, faTimes } from "@fal"
@@ -25,7 +25,6 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const isOpen = ref(false)
 const paidAt = ref<Date>(new Date())
@@ -75,7 +74,7 @@ const save = () => {
 				<div class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Payment proof (optional)") }}</span>
 					<div class="mt-1">
-						<FileUpload mode="basic" :auto="false" customUpload accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (proof = event.files[0] ?? null)">
+						<FileUpload mode="basic" accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" @select="(event: { files: File[] }) => (proof = event.files[0] ?? null)">
 							<template #chooseicon>
 								<FontAwesomeIcon icon="fal fa-paperclip" class="text-gray-500" fixed-width aria-hidden="true" />
 							</template>

@@ -12,7 +12,7 @@ import Select from "@/Components/Pure/Select.vue"
 import Checkbox from "primevue/checkbox"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faFileSearch, faCheck, faTimes, faRedo, faExclamationTriangle, faCheckCircle, faPaperclip, faPencil } from "@fal"
@@ -228,12 +228,10 @@ const apply = (row: ServiceInvoiceReading) =>
 					<FileUpload
 						mode="basic"
 						auto
-						customUpload
 						accept=".pdf,.xlsx,.xls,.csv,image/*"
 						:maxFileSize="50000000"
 						:disabled="busy === 'upload'"
 						:chooseLabel="ctrans('Choose the invoice')"
-						:pt="{ pcChooseButton: { root: { class: '!border !border-gray-300 !bg-white !px-3 !py-1.5 !text-sm !text-gray-700 hover:!bg-gray-50' } } }"
 						@uploader="upload"
 					>
 						<template #chooseicon>

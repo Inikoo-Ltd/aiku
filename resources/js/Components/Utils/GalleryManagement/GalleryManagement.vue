@@ -98,10 +98,7 @@ const onSubmitUpload = async (files: File[]) => {
 
         emits('onSuccessUpload', response.data);
         uploadProgress.value = null
-        if (galleryUploadRef.value) {
-            galleryUploadRef.value.fileUploadRef.uploadedFiles = files
-            galleryUploadRef.value.fileUploadRef.files = []
-        }
+        galleryUploadRef.value?.showUploaded(files)
         notify({
             title: ctrans('Success'),
             text: ctrans('New image added'),

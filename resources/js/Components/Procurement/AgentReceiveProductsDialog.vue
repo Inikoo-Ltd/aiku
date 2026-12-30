@@ -11,7 +11,7 @@ import axios from "axios"
 import { router } from "@inertiajs/vue3"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import Select from "@/Components/Pure/Select.vue"
@@ -206,7 +206,6 @@ const totalUnits = computed(() => selectedLines.value.reduce((sum, line) => sum 
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const dateFormat = computed(() => {
 	const parts = new Intl.DateTimeFormat(locale.locale_iso || locale.language.code, { day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(new Date(2000, 10, 22))
@@ -382,12 +381,9 @@ const submit = () => {
 					<FileUpload
 						ref="photoUploader"
 						mode="basic"
-						:auto="false"
-						customUpload
 						multiple
 						accept="image/*,.pdf"
 						:chooseLabel="ctrans('Add photo')"
-						:pt="chooseFilePt"
 						@select="(event: { files: File[] }) => { photos = addPhotos(photos, event.files); photoUploader?.clear() }"
 					/>
 					<span v-for="(photo, index) in photos" :key="photo.name + index" class="inline-flex items-center gap-1 rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs text-gray-700">

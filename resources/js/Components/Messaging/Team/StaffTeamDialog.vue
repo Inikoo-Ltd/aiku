@@ -12,7 +12,7 @@ import InputText from "primevue/inputtext"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
 import ColorPicker from "@/Components/Pure/ColorPicker.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
@@ -213,7 +213,7 @@ const submit = () => {
             <div v-if="!team" class="flex flex-col gap-1">
                 <span class="font-medium text-gray-700">{{ ctrans("Logo (optional)") }}</span>
                 <div class="flex items-center gap-3">
-                    <FileUpload :key="fileKey" mode="basic" accept="image/*" :max-file-size="2097152" :auto="false" custom-upload :choose-label="ctrans('Upload a logo instead')" @select="(event) => (form.logo = event.files[0] ?? null)" />
+                    <FileUpload :key="fileKey" mode="basic" accept="image/*" :max-file-size="2097152" :choose-label="ctrans('Upload a logo instead')" @select="(event) => (form.logo = event.files[0] ?? null)" />
                 </div>
                 <span v-if="form.errors.logo" class="text-xs text-red-600">{{ form.errors.logo }}</span>
             </div>

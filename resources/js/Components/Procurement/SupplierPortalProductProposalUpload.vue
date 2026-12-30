@@ -12,7 +12,7 @@ import { router, usePage } from "@inertiajs/vue3"
 import InputText from "primevue/inputtext"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
@@ -36,7 +36,6 @@ interface PreviewRow {
 	values: Record<string, any>
 	errors: Record<string, string>
 	files: File[]
-	fileKey: number
 	sent: boolean
 }
 
@@ -95,7 +94,6 @@ const readSpreadsheet = async (file: File | undefined) => {
 			values: { ...row.values, proposed_price: row.values.proposed_price === null ? null : Number(row.values.proposed_price), lead_time_days: row.values.lead_time_days === null ? null : Number(row.values.lead_time_days) },
 			errors: Array.isArray(row.errors) ? {} : row.errors,
 			files: [],
-			fileKey: 0,
 			sent: false,
 		}))
 	} catch (error) {
@@ -117,7 +115,6 @@ const typedNumber = (value: string | number | undefined) => (typeof value === "n
 const choosePictures = (row: PreviewRow, files: File[]) => {
 	const tooBig = files.filter((file) => file.size > props.maxFileMb * 1024 * 1024)
 	row.files = [...row.files, ...files.filter((file) => !tooBig.includes(file))].slice(0, props.maxFiles)
-	row.fileKey++
 	if (tooBig.length) {
 		row.errors.files = ctrans("Larger than :mb MB: :names", { mb: String(props.maxFileMb), names: tooBig.map((file) => file.name).join(", ") })
 	} else {
@@ -296,7 +293,7 @@ const caption = "font-medium text-gray-700"
 						<template #icon><FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" /></template>
 					</Button>
 				</a>
-				<FileUpload :key="spreadsheetKey" mode="basic" :auto="false" customUpload accept=".xlsx,.xls,.csv" :disabled="isReading" :chooseLabel="isReading ? ctrans('Reading…') : ctrans('Upload filled file')" @select="(event) => readSpreadsheet(event.files[0])" />
+				<FileUpload :key="spreadsheetKey" mode="basic" accept=".xlsx,.xls,.csv" :disabled="isReading" :chooseLabel="isReading ? ctrans('Reading…') : ctrans('Upload filled file')" @select="(event) => readSpreadsheet(event.files[0])" />
 			</div>
 			<p v-if="finishedCount" class="rounded border border-green-200 bg-green-50 p-2 text-xs text-green-800">
 				{{ ctrans("Thank you, we received :count products. You can follow them in the list below.", { count: String(finishedCount) }) }}
@@ -384,7 +381,9 @@ const caption = "font-medium text-gray-700"
 										<FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
 									</button>
 								</div>
-								<FileUpload v-if="row.files.length < maxFiles" :key="row.fileKey" mode="basic" :auto="false" customUpload multiple accept="image/jpeg,image/png,image/webp,application/pdf" :chooseLabel="ctrans('Add pictures')" @select="(event) => choosePictures(row, event.files)" />
+								<FileUpload v-if="row.files.length < maxFiles" mode="basic" multiple accept="image/jpeg,image/png,image/webp,application/pdf" :chooseLabel="ctrans('Add pictures')" @select="(event) => choosePictures(row, event.files)">
+									<template #filelabel><span /></template>
+								</FileUpload>
 							</div>
 							<span v-if="row.errors.files" class="text-red-600">{{ row.errors.files }}</span>
 						</div>

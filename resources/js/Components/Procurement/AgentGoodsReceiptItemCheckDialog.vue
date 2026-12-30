@@ -9,7 +9,7 @@
 import { ref, watch } from "vue"
 import { useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -41,7 +41,6 @@ const emit = defineEmits<{ close: [] }>()
 const locale = useLocaleStore()
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const formatQuantity = (value: number | null) => locale.number(Math.round(Number(value ?? 0) * 1000) / 1000)
 
@@ -121,7 +120,7 @@ function submit() {
 						{{ photo.name }}
 					</a>
 				</div>
-				<FileUpload ref="photoUploader" mode="basic" multiple accept="image/*" :auto="false" customUpload :chooseLabel="ctrans('Add photos')" :pt="chooseFilePt" @select="(event: { files: File[] }) => { form.photos = addPhotos(form.photos, event.files); photoUploader?.clear() }" />
+				<FileUpload ref="photoUploader" mode="basic" multiple accept="image/*" :chooseLabel="ctrans('Add photos')" @select="(event: { files: File[] }) => { form.photos = addPhotos(form.photos, event.files); photoUploader?.clear() }" />
 			</div>
 			<div v-for="(photo, index) in form.photos" :key="photo.name + index" class="flex items-center justify-between gap-2 rounded border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs text-gray-700">
 				<span class="truncate">{{ photo.name }}</span>

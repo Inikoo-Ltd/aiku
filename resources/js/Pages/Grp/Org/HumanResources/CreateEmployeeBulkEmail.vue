@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import InputText from 'primevue/inputtext'
 import Select from '@/Components/Pure/Select.vue'
 import Checkbox from 'primevue/checkbox'
-import FileUpload from 'primevue/fileupload'
+import FileUpload from '@/Components/Pure/FileUpload.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -185,11 +185,6 @@ const confirmSend = () => {
     })
 }
 
-const fileUploadPt = {
-    root: { class: '!border-0 !bg-transparent' },
-    header: { class: '!p-0 !border-0 !bg-transparent' },
-    content: { class: '!p-0 !pt-2 !border-0 !bg-transparent' },
-}
 const checkboxAccentClass =
     '[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]'
 </script>
@@ -240,10 +235,8 @@ const checkboxAccentClass =
                 <span class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans('Attachments') }}</span>
                 <FileUpload
                     multiple
-                    customUpload
                     :maxFileSize="maxAttachmentSize"
                     :fileLimit="attachmentLimits.max_files"
-                    :pt="fileUploadPt"
                     @select="onAttachmentsChanged"
                     @remove="onAttachmentsChanged"
                 >
@@ -254,8 +247,7 @@ const checkboxAccentClass =
                             </template>
                         </Button>
                     </template>
-                    <template #content="{ files, removeFileCallback, messages }">
-                        <p v-for="message in messages" :key="message" class="mb-2 text-sm text-red-500">{{ message }}</p>
+                    <template #content="{ files, removeFileCallback }">
                         <ul v-if="files.length" class="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
                             <li v-for="(file, index) in files" :key="file.name + file.size" class="flex items-center gap-2 px-3 py-2 text-sm">
                                 <FontAwesomeIcon icon="fal fa-file-alt" class="text-gray-400" fixed-width aria-hidden="true" />

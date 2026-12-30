@@ -15,7 +15,7 @@ import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Textarea from "primevue/textarea"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -265,7 +265,7 @@ async function send() {
 						<p class="font-medium text-gray-700">{{ ctrans("Send a new file") }}</p>
 						<label class="flex flex-col gap-1">
 							<span class="text-xs font-medium text-gray-600">{{ ctrans("Files") }} <span class="text-red-500">*</span></span>
-							<FileUpload :key="fileKey" mode="basic" :auto="false" customUpload multiple accept=".pdf,image/jpeg,image/png" :chooseLabel="ctrans('Choose files')" @select="(event) => (files = event.files)" />
+							<FileUpload :key="fileKey" mode="basic" multiple accept=".pdf,image/jpeg,image/png" :chooseLabel="ctrans('Choose files')" @select="(event) => (files = event.files)" />
 						</label>
 						<label class="flex flex-col gap-1">
 							<span class="text-xs font-medium text-gray-600">{{ ctrans("Expires on") }}</span>

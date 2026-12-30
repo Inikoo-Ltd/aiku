@@ -22,9 +22,6 @@ import { Head } from '@inertiajs/vue3'
 import { PageHeadingTypes } from "@/types/PageHeading"
 import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
-import Row from "primevue/row"
 import { routeType } from '@/types/route'
 
 import '@/Composables/Icon/PalletStateEnum'

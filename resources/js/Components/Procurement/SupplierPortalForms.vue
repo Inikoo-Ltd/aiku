@@ -7,7 +7,7 @@ import Textarea from "primevue/textarea"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -478,7 +478,7 @@ const caption = "font-medium text-gray-700"
 
 			<div v-if="fieldsFor[type].includes('files')" class="flex flex-col gap-1 text-sm md:col-span-2">
 				<span :class="caption">{{ type === "photos" ? ctrans("Pictures") : type === "compliance_document" ? ctrans("Files") : type === "material_planning" ? ctrans("Sourcing documents") : ctrans("Pictures and documents") }} <span v-if="(type === 'compliance_document' || type === 'photos') && !editing" class="text-red-500">*</span></span>
-				<FileUpload :key="fileKey" mode="basic" :auto="false" customUpload multiple :chooseLabel="ctrans('Choose files')" @select="(event) => (form.files = event.files)" />
+				<FileUpload :key="fileKey" mode="basic" multiple :chooseLabel="ctrans('Choose files')" @select="(event) => (form.files = event.files)" />
 				<span class="text-xs text-gray-400">{{ ctrans("Up to :count files, :mb MB each. JPG, PNG or PDF.", { count: String(forms.max_files), mb: String(forms.max_file_mb) }) }}</span>
 				<progress v-if="form.progress" :value="form.progress.percentage" max="100" class="w-full">{{ form.progress.percentage }}%</progress>
 			</div>

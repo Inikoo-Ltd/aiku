@@ -12,7 +12,7 @@ import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Textarea from "primevue/textarea"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -43,7 +43,6 @@ const locale = useLocaleStore()
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 const fullWidthInput = { pcInputText: { root: { class: "!w-full" } } }
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const emptyCharge = () => ({
 	type: "container_supplies",
@@ -138,7 +137,7 @@ const save = () => {
 				<span v-if="!selectedType?.needs_receipt" class="text-gray-600">{{ ctrans("Receipt (optional)") }}</span>
 				<span v-else class="text-gray-600">{{ ctrans("Receipt") }} <span class="text-red-500">*</span></span>
 				<div class="mt-1">
-					<FileUpload mode="basic" :auto="false" customUpload accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (charge.receipt = event.files[0] ?? null)">
+					<FileUpload mode="basic" accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" @select="(event: { files: File[] }) => (charge.receipt = event.files[0] ?? null)">
 						<template #chooseicon>
 							<FontAwesomeIcon icon="fal fa-paperclip" class="text-gray-500" fixed-width aria-hidden="true" />
 						</template>

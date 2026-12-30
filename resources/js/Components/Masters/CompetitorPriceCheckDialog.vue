@@ -10,7 +10,7 @@ import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes, faImage } from "@fal"
@@ -130,7 +130,7 @@ function submit() {
                 <div class="mb-1 text-xs text-gray-500">{{ ctrans("Screenshot of their listing showing the price") }} <span class="text-red-500">*</span></div>
                 <div class="flex items-center gap-3">
                     <img v-if="preview" :src="preview" alt="" class="h-16 w-28 shrink-0 rounded border border-gray-200 object-cover object-top" />
-                    <FileUpload mode="basic" accept="image/png,image/jpeg,image/webp" :maxFileSize="10485760" customUpload :auto="false" :chooseLabel="preview ? ctrans('Change') : ctrans('Choose file')" @select="(event) => setScreenshot(event.files?.[0])">
+                    <FileUpload mode="basic" accept="image/png,image/jpeg,image/webp" :maxFileSize="10485760" :chooseLabel="preview ? ctrans('Change') : ctrans('Choose file')" @select="(event) => setScreenshot(event.files?.[0])">
                         <template #chooseicon><FontAwesomeIcon :icon="faImage" fixed-width aria-hidden="true" /></template>
                     </FileUpload>
                     <span class="text-xs text-gray-500">{{ ctrans("or paste it here with Ctrl+V / Cmd+V") }}</span>

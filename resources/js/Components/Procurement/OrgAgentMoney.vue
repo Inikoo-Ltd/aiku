@@ -9,7 +9,7 @@ import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -87,7 +87,6 @@ const toPayCurrency = computed(() => props.data.to_pay.currency_code ?? props.da
 const isBreakdownOpen = ref(false)
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 const fullWidthInput = { pcInputText: { root: { class: "!w-full" } } }
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const isOpen = ref(false)
 const saving = ref(false)
@@ -438,7 +437,7 @@ const pay = () => {
 			<div class="block text-sm">
 				<span class="text-gray-600">{{ ctrans("Bank statement") }} <span class="text-red-500">*</span></span>
 				<div class="mt-1">
-					<FileUpload mode="basic" :auto="false" customUpload accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (form.receipt = event.files[0] ?? null)">
+					<FileUpload mode="basic" accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" @select="(event: { files: File[] }) => (form.receipt = event.files[0] ?? null)">
 						<template #chooseicon>
 							<FontAwesomeIcon icon="fal fa-paperclip" class="text-gray-500" fixed-width aria-hidden="true" />
 						</template>
