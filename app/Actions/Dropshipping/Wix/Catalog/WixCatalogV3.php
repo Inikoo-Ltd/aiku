@@ -205,7 +205,7 @@ class WixCatalogV3 implements WixCatalog
         $inventoryItemId = Arr::get($inventoryItem, 'id');
 
         if (!$inventoryItemId) {
-            return ['message' => 'Wix inventory item not found for product '.$productId, 'inventory_item_missing' => true];
+            return $this->createInventoryItem($productId, $quantity);
         }
 
         return $this->wixUser->makeApiRequest('PATCH', "/stores/v3/inventory-items/$inventoryItemId", [
@@ -215,6 +215,35 @@ class WixCatalogV3 implements WixCatalog
                 'quantity' => $quantity,
             ],
             'reason'        => 'MANUAL',
+        ]);
+    }
+
+    /**
+     * Wix does not create an inventory item with a product, so one the merchant made may have none
+     * and stays out of stock until it gets one.
+     *
+     * @return array{message?: string, inventory_item_missing?: bool}
+     */
+    private function createInventoryItem(string $productId, int $quantity): array
+    {
+        $product = $this->rawProduct($productId);
+
+        if (!$product) {
+            return ['message' => 'Wix inventory item not found for product '.$productId, 'inventory_item_missing' => true];
+        }
+
+        $variantIds = Arr::pluck(Arr::get($product, 'variantsInfo.variants', []), 'id');
+
+        if (count($variantIds) !== 1) {
+            return ['message' => 'Wix product '.$productId.' has no inventory item and '.count($variantIds).' variants, so the one to stock is not known'];
+        }
+
+        return $this->wixUser->makeApiRequest('POST', '/stores/v3/inventory-items', [
+            'inventoryItem' => [
+                'productId' => $productId,
+                'variantId' => $variantIds[0],
+                'quantity'  => $quantity,
+            ],
         ]);
     }
 

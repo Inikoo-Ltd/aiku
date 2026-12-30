@@ -482,6 +482,44 @@ test('a refused Wix stock push says why, waits a day, and only a product Wix ans
         ->and($portfolio->fresh()->errors_response)->toBe(['message' => UpdateInventoryWix::GONE_MESSAGE]);
 });
 
+test('a Wix product without an inventory item gets one with our stock, unless it has several variants (PRE-240)', function () {
+    $variants = [];
+
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'                     => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*/stores/v3/provision/version'      => Http::response(['catalogVersion' => 'V3_CATALOG']),
+        '*/stores/v3/inventory-items/search' => Http::response(['inventoryItems' => []]),
+        '*/stores/v3/inventory-items'        => Http::response(['inventoryItem' => ['id' => 'wix-inventory']]),
+        '*/stores/v3/products/*'             => function () use (&$variants) {
+            return Http::response(['product' => ['id' => 'wix-hidden', 'visible' => false, 'variantsInfo' => ['variants' => $variants]]]);
+        },
+    ]);
+    Http::preventStrayRequests();
+
+    $channel   = wixChannel($this->customer)->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    Portfolio::whereKey($portfolio->id)->update(['platform_product_id' => 'wix-hidden', 'platform_status' => true, 'exist_in_platform' => true]);
+    Product::whereKey($this->product->id)->update(['available_quantity' => 10, 'is_for_sale' => true]);
+
+    $created = fn () => Http::recorded(fn ($request) => $request->method() === 'POST' && str_ends_with($request->url(), '/stores/v3/inventory-items'));
+
+    $variants = [['id' => 'wix-small'], ['id' => 'wix-large']];
+    UpdateInventoryWix::run($portfolio->fresh());
+
+    expect($created())->toHaveCount(0)
+        ->and($portfolio->fresh()->last_stock_value)->toBeNull()
+        ->and($portfolio->fresh()->platform_status)->toBeTrue();
+
+    $variants = [['id' => 'wix-variant']];
+    UpdateInventoryWix::run($portfolio->fresh());
+
+    expect($created())->toHaveCount(1)
+        ->and($created()->first()[0]->data())->toBe(['inventoryItem' => ['productId' => 'wix-hidden', 'variantId' => 'wix-variant', 'quantity' => 10]])
+        ->and((int) $portfolio->fresh()->last_stock_value)->toBe(10)
+        ->and($portfolio->fresh()->stock_last_updated_at)->not->toBeNull();
+});
+
 test('a Wix channel whose connection check fails is skipped, and marked as not connected only after three days of failures while other channels answer (INI-793)', function () {
     Queue::fake();
     $failing = [];
