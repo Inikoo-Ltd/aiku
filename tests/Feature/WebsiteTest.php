@@ -5113,6 +5113,10 @@ test('publishing the header from the workshop puts the checked draft live, not w
     $snapshot = $website->fresh()->liveHeaderSnapshot;
     expect(data_get($snapshot->layout, 'header.code'))->toBe('checked-header')
         ->and($snapshot->mobile_checked_at)->not->toBeNull();
+
+    $row = \App\Http\Resources\Web\SnapshotsResource::make($snapshot)->resolve();
+    expect($row['mobile_checked_at'])->toEqual($snapshot->mobile_checked_at)
+        ->and($row)->toHaveKey('mobile_check_skip_reason', null);
 })->depends('launch website');
 
 test('locked webpage edit access can be requested, allowed temporarily and declined', function (Webpage $webpage) {

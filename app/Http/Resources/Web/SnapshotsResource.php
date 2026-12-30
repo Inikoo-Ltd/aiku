@@ -12,6 +12,10 @@ namespace App\Http\Resources\Web;
 use App\Http\Resources\HasSelfCall;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @property \Illuminate\Support\Carbon|null $mobile_checked_at
+ * @property string|null $mobile_check_skip_reason
+ */
 class SnapshotsResource extends JsonResource
 {
     use HasSelfCall;
@@ -28,6 +32,8 @@ class SnapshotsResource extends JsonResource
             'published_at' => $this->published_at,
             'published_until' => $this->published_until,
             'recyclable' => $this->recyclable,
+            'mobile_checked_at' => $this->mobile_checked_at,
+            'mobile_check_skip_reason' => $this->mobile_check_skip_reason,
             'comment' => $this->comment,
             'publisher' => $this->publisher->contact_name ?? null,
         ];
