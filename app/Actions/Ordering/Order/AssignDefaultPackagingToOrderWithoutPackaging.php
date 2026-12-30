@@ -8,6 +8,7 @@
 namespace App\Actions\Ordering\Order;
 
 use App\Actions\Dispatching\DeliveryNote\SyncDeliveryNotePackagingItem;
+use App\Actions\Dispatching\DeliveryNoteLeaflet\SyncDeliveryNoteLeafletsFromOrder;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
@@ -45,6 +46,7 @@ class AssignDefaultPackagingToOrderWithoutPackaging
             if ($deliveryNote) {
                 $deliveryNote->update(['packaging_id' => $defaultPackaging->id]);
                 SyncDeliveryNotePackagingItem::run($deliveryNote);
+                SyncDeliveryNoteLeafletsFromOrder::make()->switchFilesToBoxOfOrder($deliveryNote, $order->refresh());
             }
 
             CalculateOrderTotalAmounts::run($order->refresh());
