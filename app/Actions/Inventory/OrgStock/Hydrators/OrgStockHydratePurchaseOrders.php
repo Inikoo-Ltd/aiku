@@ -3,8 +3,9 @@
 namespace App\Actions\Inventory\OrgStock\Hydrators;
 
 use App\Actions\Traits\Hydrators\WithHydrateCommand;
-use App\Enums\Procurement\PurchaseOrder\PurchaseOrderDeliveryStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
+use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionDeliveryStateEnum;
+use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
 use App\Models\Inventory\OrgStock;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Facades\DB;
@@ -30,9 +31,13 @@ class OrgStockHydratePurchaseOrders implements ShouldBeUnique
         $baseQuery = fn () => DB::table('purchase_order_transactions')
             ->join('purchase_orders', 'purchase_order_transactions.purchase_order_id', '=', 'purchase_orders.id')
             ->where('purchase_order_transactions.org_stock_id', $orgStock->id)
-            ->whereIn('purchase_orders.delivery_state', [
-                PurchaseOrderDeliveryStateEnum::READY_TO_SHIP->value,
-                PurchaseOrderDeliveryStateEnum::DISPATCHED->value,
+            ->whereIn('purchase_order_transactions.delivery_state', [
+                PurchaseOrderTransactionDeliveryStateEnum::READY_TO_SHIP->value,
+                PurchaseOrderTransactionDeliveryStateEnum::DISPATCHED->value,
+            ])
+            ->whereNotIn('purchase_order_transactions.state', [
+                PurchaseOrderTransactionStateEnum::CANCELLED->value,
+                PurchaseOrderTransactionStateEnum::NOT_RECEIVED->value,
             ])
             ->whereNotIn('purchase_orders.state', [
                 PurchaseOrderStateEnum::CANCELLED->value,

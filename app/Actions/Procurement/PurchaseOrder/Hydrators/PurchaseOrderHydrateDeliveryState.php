@@ -109,6 +109,7 @@ class PurchaseOrderHydrateDeliveryState implements ShouldBeUnique
 
         if ($linesChanged) {
             PurchaseOrderHydrateTransactions::dispatch($purchaseOrder);
+            $this->hydrateOrgStocksOnTheWay($purchaseOrder);
         }
 
         if ($slowestRank === null) {

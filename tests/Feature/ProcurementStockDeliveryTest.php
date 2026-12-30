@@ -6068,3 +6068,32 @@ test('INI-812 the on the way counters of a SKO and its family follow its purchas
         ->and($onTheWay())->toBe([0, 0])
         ->and((float) $orgStock->stats()->value('on_the_way_po_value'))->toBe(0.0);
 });
+
+test('INI-813 a SKO dispatched on a part-shipped purchase order is on the way until its own line arrives', function () {
+    $this->orgStocks = [createUnlinkedOrgStock($this), createUnlinkedOrgStock($this)];
+    $stockFamily     = StoreStockFamily::make()->action($this->group, StockFamily::factory()->definition());
+    $orgStockFamily  = \App\Actions\Inventory\OrgStockFamily\StoreOrgStockFamily::make()->action($this->organisation, $stockFamily, []);
+    collect($this->orgStocks)->each->update(['org_stock_family_id' => $orgStockFamily->id]);
+
+    [$orgSupplier, , $orgSupplierProduct] = independentOrgSupplierFixture($this);
+    $purchaseOrder                        = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+    foreach ($this->orgStocks as $orgStock) {
+        StorePurchaseOrderTransaction::make()->action($purchaseOrder, $orgSupplierProduct->supplierProduct->historicSupplierProduct, $orgStock, array_merge(PurchaseOrderTransaction::factory()->definition(), ['quantity_ordered' => 10]));
+    }
+    $purchaseOrder = UpdatePurchaseOrderStateToSubmitted::make()->action($purchaseOrder->refresh());
+    $purchaseOrder = \App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToConfirmed::make()->action($purchaseOrder->refresh());
+    $shippedLine   = $purchaseOrder->purchaseOrderTransactions()->where('org_stock_id', $this->orgStocks[0]->id)->first();
+    $onTheWay      = fn () => [...array_map(fn (OrgStock $orgStock) => (int) $orgStock->stats()->value('on_the_way_po_count'), $this->orgStocks), (int) $orgStockFamily->stats()->value('on_the_way_po_count')];
+
+    $stockDelivery = StoreStockDeliveryFromPurchaseOrder::make()->action($purchaseOrder->refresh(), ['purchase_order_transaction_ids' => [$shippedLine->id]]);
+    expect($onTheWay())->toBe([0, 0, 0]);
+
+    $stockDelivery = DispatchStockDelivery::make()->action($stockDelivery->refresh());
+    expect($purchaseOrder->fresh()->delivery_state)->toBe(PurchaseOrderDeliveryStateEnum::IN_PROCESS)
+        ->and($onTheWay())->toBe([1, 0, 1])
+        ->and((float) $orgStockFamily->stats()->value('on_the_way_po_value'))->toBe((float) $shippedLine->fresh()->org_net_amount);
+
+    \App\Actions\GoodsIn\StockDelivery\ReceiveStockDelivery::make()->action($stockDelivery->refresh());
+    expect($purchaseOrder->fresh()->delivery_state)->toBe(PurchaseOrderDeliveryStateEnum::IN_PROCESS)
+        ->and($onTheWay())->toBe([0, 0, 0]);
+});
