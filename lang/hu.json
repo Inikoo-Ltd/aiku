@@ -1,4 +1,6 @@
 {
+    "Order status": "Rendelés állapota",
+    "Order from this partner": "Rendelés ettől a partnertől",
     "choose dates inside one month, AEAT takes one declaration per month": "egy hónapon belüli dátumokat válasszon, az AEAT havonta egy bevallást fogad el",
     "commodity code ':code' is not eight digits": "a(z) ':code' árukód nem nyolc számjegyű",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "a(z) ':code' árukód nem szerepel a 2026. évi Kombinált Nómenklatúrában",

@@ -1,4 +1,6 @@
 {
+    "Order status": "订单状态",
+    "Order from this partner": "从此合作伙伴订购",
     "choose dates inside one month, AEAT takes one declaration per month": "请选择同一个月内的日期，AEAT 每月只接收一份申报",
     "commodity code ':code' is not eight digits": "商品编码 ':code' 不是八位数字",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "商品编码 ':code' 不在 2026 年版《合并税则目录》(CN) 中",

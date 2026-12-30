@@ -1,4 +1,6 @@
 {
+    "Order status": "ऑर्डर की स्थिति",
+    "Order from this partner": "इस साझेदार से ऑर्डर करें",
     "choose dates inside one month, AEAT takes one declaration per month": "एक ही महीने के भीतर की तारीखें चुनें, AEAT प्रति माह केवल एक घोषणा स्वीकार करता है",
     "commodity code ':code' is not eight digits": "कमोडिटी कोड ':code' आठ अंकों का नहीं है",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "कमोडिटी कोड ':code' 2026 के संयुक्त नामकरण (Combined Nomenclature) में नहीं है",

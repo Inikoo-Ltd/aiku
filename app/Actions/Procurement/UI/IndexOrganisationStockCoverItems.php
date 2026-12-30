@@ -70,7 +70,7 @@ class IndexOrganisationStockCoverItems extends OrgAction
         }
 
         $queryBuilder = QueryBuilder::for(OrgStock::class);
-        $buckets->scope($queryBuilder->getEloquentBuilder(), $organisation);
+        $buckets->joinPartnerSource($buckets->scope($queryBuilder->getEloquentBuilder(), $organisation));
 
         foreach ($this->getElementGroups($organisation) as $key => $elementGroup) {
             $queryBuilder->whereElementGroup(
@@ -98,14 +98,16 @@ class IndexOrganisationStockCoverItems extends OrgAction
                 'org_stocks.quantity_available',
                 'org_stock_stats.days_of_cover',
                 'org_stock_stats.stock_value',
-                'org_stock_stats.on_the_way_po_count',
                 'org_stock_stats.recommended_order_quantity',
                 'org_stock_stats.projected_lost_revenue',
-                'sp.supplier_code',
+                'partner_source.org_partner_id',
+                'partner_source.partner_is_hub',
                 'sp.supplier_id',
                 'org_suppliers.slug as org_supplier_slug',
                 'org_agents.slug as org_agent_slug',
             ])
+            ->selectRaw('coalesce(sp.supplier_code, partner_source.partner_code) as supplier_code')
+            ->selectRaw($buckets->orderStatusExpression().' as order_status')
             ->selectRaw($buckets->leadTimeExpression().' as lead_time_days')
             ->selectRaw($buckets->bucketExpression().' as bucket')
             ->allowedSorts(['code', 'name', 'family_code', 'health_rank', 'quantity_available', 'days_of_cover', 'lead_time_days', 'supplier_code', 'stock_value', 'projected_lost_revenue'])
@@ -151,6 +153,7 @@ class IndexOrganisationStockCoverItems extends OrgAction
                 ->column(key: 'days_of_cover', label: __('Days of cover'), sortable: true, align: 'right')
                 ->column(key: 'lead_time_days', label: __('Lead time'), sortable: true, align: 'right')
                 ->column(key: 'supplier_code', label: __('Supplier'), sortable: true)
+                ->column(key: 'order_status', label: __('Order status'))
                 ->column(key: 'recommended_quantity', label: __('Suggested order'), align: 'right')
                 ->column(key: 'projected_lost_revenue', label: __('Lost if not ordered'), tooltip: __('Sales lost over the lead time and a month after, if nothing more is ordered'), sortable: true, align: 'right')
                 ->column(key: 'stock_value', label: __('Stock value'), sortable: true, align: 'right');

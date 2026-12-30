@@ -1,4 +1,6 @@
 {
+    "Order status": "Užsakymo būsena",
+    "Order from this partner": "Užsakyti iš šio partnerio",
     "choose dates inside one month, AEAT takes one declaration per month": "pasirinkite vieno mėnesio datas, AEAT priima vieną deklaraciją per mėnesį",
     "commodity code ':code' is not eight digits": "prekės kodą ':code' sudaro ne aštuoni skaitmenys",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "prekės kodo ':code' nėra 2026 m. Kombinuotojoje nomenklatūroje",

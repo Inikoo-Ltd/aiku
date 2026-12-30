@@ -1,4 +1,6 @@
 {
+    "Order status": "Κατάσταση παραγγελίας",
+    "Order from this partner": "Παραγγελία από αυτόν τον συνεργάτη",
     "choose dates inside one month, AEAT takes one declaration per month": "επιλέξτε ημερομηνίες εντός ενός μήνα, η AEAT δέχεται μία δήλωση ανά μήνα",
     "commodity code ':code' is not eight digits": "ο κωδικός εμπορεύματος ':code' δεν έχει οκτώ ψηφία",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "ο κωδικός εμπορεύματος ':code' δεν υπάρχει στη Συνδυασμένη Ονοματολογία 2026",

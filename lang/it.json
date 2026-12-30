@@ -1,4 +1,6 @@
 {
+    "Order status": "Stato dell'ordine",
+    "Order from this partner": "Ordina da questo partner",
     "choose dates inside one month, AEAT takes one declaration per month": "scegliere date all’interno di un solo mese, l’AEAT accetta una dichiarazione al mese",
     "commodity code ':code' is not eight digits": "il codice merce ':code' non è composto da otto cifre",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "il codice merce ':code' non è presente nella nomenclatura combinata 2026",

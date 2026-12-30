@@ -1,4 +1,6 @@
 {
+    "Order status": "Trạng thái đơn hàng",
+    "Order from this partner": "Đặt hàng từ đối tác này",
     "choose dates inside one month, AEAT takes one declaration per month": "chọn ngày trong cùng một tháng, AEAT chỉ nhận một tờ khai mỗi tháng",
     "commodity code ':code' is not eight digits": "mã hàng hóa ':code' không gồm tám chữ số",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "mã hàng hóa ':code' không có trong Danh mục kết hợp (Combined Nomenclature) năm 2026",

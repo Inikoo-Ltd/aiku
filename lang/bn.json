@@ -1,4 +1,6 @@
 {
+    "Order status": "অর্ডারের অবস্থা",
+    "Order from this partner": "এই পার্টনারের কাছে অর্ডার করুন",
     "choose dates inside one month, AEAT takes one declaration per month": "একই মাসের মধ্যে তারিখ নির্বাচন করুন, AEAT প্রতি মাসে একটি ঘোষণাপত্র গ্রহণ করে",
     "commodity code ':code' is not eight digits": "পণ্য শ্রেণিবিন্যাস কোড ':code' আট অঙ্কের নয়",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "পণ্য শ্রেণিবিন্যাস কোড ':code' ২০২৬ সালের Combined Nomenclature-এ নেই",

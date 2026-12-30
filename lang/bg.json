@@ -1,4 +1,6 @@
 {
+    "Order status": "Статус на поръчката",
+    "Order from this partner": "Поръчай от този партньор",
     "choose dates inside one month, AEAT takes one declaration per month": "изберете дати в рамките на един месец, AEAT приема по една декларация на месец",
     "commodity code ':code' is not eight digits": "кодът на стоката ':code' не се състои от осем цифри",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "кодът на стоката ':code' не е в Комбинираната номенклатура за 2026 г.",

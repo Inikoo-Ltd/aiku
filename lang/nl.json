@@ -1,4 +1,6 @@
 {
+    "Order status": "Bestelstatus",
+    "Order from this partner": "Bij deze partner bestellen",
     "choose dates inside one month, AEAT takes one declaration per month": "kies datums binnen één maand, AEAT neemt één aangifte per maand aan",
     "commodity code ':code' is not eight digits": "goederencode ':code' bestaat niet uit acht cijfers",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "goederencode ':code' komt niet voor in de gecombineerde nomenclatuur 2026",

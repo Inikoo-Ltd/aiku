@@ -1,4 +1,6 @@
 {
+    "Order status": "Ordrestatus",
+    "Order from this partner": "Bestill fra denne partneren",
     "choose dates inside one month, AEAT takes one declaration per month": "velg datoer innenfor samme måned, AEAT tar imot én oppgave per måned",
     "commodity code ':code' is not eight digits": "varekoden ':code' har ikke åtte sifre",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "varekoden ':code' finnes ikke i Den kombinerte nomenklaturen 2026",

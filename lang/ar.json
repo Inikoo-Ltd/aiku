@@ -1,4 +1,6 @@
 {
+    "Order status": "حالة الطلب",
+    "Order from this partner": "الطلب من هذا الشريك",
     "choose dates inside one month, AEAT takes one declaration per month": "اختر تواريخ ضمن شهر واحد، إذ تقبل AEAT تصريحًا واحدًا لكل شهر",
     "commodity code ':code' is not eight digits": "رمز السلعة ':code' لا يتكون من ثمانية أرقام",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "رمز السلعة ':code' غير موجود في التسمية المجمعة لعام 2026",

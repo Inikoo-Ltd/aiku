@@ -1,4 +1,6 @@
 {
+    "Order status": "Stav objednávky",
+    "Order from this partner": "Objednať u tohto partnera",
     "choose dates inside one month, AEAT takes one declaration per month": "vyberte dátumy v rámci jedného mesiaca, AEAT prijíma jedno vyhlásenie za mesiac",
     "commodity code ':code' is not eight digits": "kód tovaru ':code' nemá osem číslic",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "kód tovaru ':code' sa nenachádza v Kombinovanej nomenklatúre 2026",

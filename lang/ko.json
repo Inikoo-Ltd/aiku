@@ -1,4 +1,6 @@
 {
+    "Order status": "발주 상태",
+    "Order from this partner": "이 파트너에 발주",
     "choose dates inside one month, AEAT takes one declaration per month": "한 달 이내의 날짜를 선택하십시오. AEAT는 월별로 신고서 한 건만 접수합니다",
     "commodity code ':code' is not eight digits": "품목 코드 ':code' 값이 8자리가 아닙니다",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "품목 코드 ':code' 값이 2026년 결합품목분류표(CN)에 없습니다",

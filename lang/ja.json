@@ -1,4 +1,6 @@
 {
+    "Order status": "発注状況",
+    "Order from this partner": "このパートナーに発注",
     "choose dates inside one month, AEAT takes one declaration per month": "同じ月内の日付を選択してください。AEATが受け付ける申告は月に1件です",
     "commodity code ':code' is not eight digits": "品目コード ':code' が8桁ではありません",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "品目コード ':code' は2026年版の合同関税品目分類表(CN)にありません",

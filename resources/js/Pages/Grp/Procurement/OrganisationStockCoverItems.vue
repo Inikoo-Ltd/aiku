@@ -29,7 +29,9 @@ type StockCoverOrgStock = {
     quantity_available: number
     days_of_cover: number | null
     lead_time_days: number
-    on_the_way: boolean
+    order_status: string | null
+    order_status_label: string | null
+    org_partner_id?: number | null
     supplier_code: string | null
     supplier_id?: number | null
     org_supplier_slug?: string | null
@@ -68,6 +70,12 @@ const toneDot: Record<string, string> = {
     gray: "bg-gray-400",
 }
 
+const orderStatusDot: Record<string, string> = {
+    on_the_way: "bg-green-500",
+    ordered: "bg-blue-500",
+    draft: "bg-gray-400",
+}
+
 const organisationOf = (orgStock: StockCoverOrgStock) => orgStock.organisation_slug ?? route().params["organisation"]
 const warehouseOf = (orgStock: StockCoverOrgStock) => orgStock.warehouse_slug ?? props.warehouseSlug
 const currencyOf = (orgStock: StockCoverOrgStock) => orgStock.currency_code ?? props.currency ?? ""
@@ -97,6 +105,12 @@ const supplierShoppingRoute = (orgStock: StockCoverOrgStock) => orgStock.org_age
         _query: { cover: shoppingCover(orgStock) },
     })
 
+const partnerShoppingRoute = (orgStock: StockCoverOrgStock) => route("grp.org.procurement.org_partners.show.shopping.items.index", {
+    organisation: organisationOf(orgStock),
+    orgPartner: orgStock.org_partner_id,
+    _query: { cover: shoppingCover(orgStock) },
+})
+
 const downloadHref = () => props.exportRoute ? route(props.exportRoute.name, props.exportRoute.parameters) + window.location.search : null
 </script>
 
@@ -117,8 +131,8 @@ const downloadHref = () => props.exportRoute ? route(props.exportRoute.name, pro
         </template>
 
         <template #cell(code)="{ item: orgStock }">
-            <Link v-if="warehouseOf(orgStock)" :href="orgStockRoute(orgStock)" class="primaryLink">{{ orgStock.code }}</Link>
-            <span v-else>{{ orgStock.code }}</span>
+            <Link v-if="warehouseOf(orgStock)" :href="orgStockRoute(orgStock)" class="primaryLink whitespace-nowrap">{{ orgStock.code }}</Link>
+            <span v-else class="whitespace-nowrap">{{ orgStock.code }}</span>
         </template>
 
         <template #cell(bucket_label)="{ item: orgStock }">
@@ -142,8 +156,16 @@ const downloadHref = () => props.exportRoute ? route(props.exportRoute.name, pro
 
         <template #cell(supplier_code)="{ item: orgStock }">
             <Link v-if="orgStock.org_supplier_slug" :href="supplierShoppingRoute(orgStock)" class="primaryLink whitespace-nowrap" v-tooltip="ctrans('Order from this supplier')">{{ orgStock.supplier_code }}</Link>
+            <Link v-else-if="orgStock.org_partner_id" :href="partnerShoppingRoute(orgStock)" class="primaryLink whitespace-nowrap" v-tooltip="ctrans('Order from this partner')">{{ orgStock.supplier_code }}</Link>
             <span v-else class="whitespace-nowrap">{{ orgStock.supplier_code ?? "—" }}</span>
-            <span v-if="orgStock.on_the_way" class="ml-1 whitespace-nowrap text-xs text-[var(--app-accent)]">{{ ctrans("on the way") }}</span>
+        </template>
+
+        <template #cell(order_status)="{ item: orgStock }">
+            <span v-if="orgStock.order_status" class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span class="h-2 w-2 shrink-0 rounded-full" :class="orderStatusDot[orgStock.order_status]" />
+                {{ orgStock.order_status_label }}
+            </span>
+            <span v-else>—</span>
         </template>
 
         <template #cell(recommended_quantity)="{ item: orgStock }">

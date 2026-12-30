@@ -25,7 +25,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property ?int $supplier_id
  * @property ?string $org_supplier_slug
  * @property ?string $org_agent_slug
- * @property ?int $on_the_way_po_count
+ * @property ?int $org_partner_id
+ * @property ?bool $partner_is_hub
+ * @property ?string $order_status
  * @property ?float $recommended_order_quantity
  * @property ?float $stock_value
  * @property ?float $projected_lost_revenue
@@ -54,7 +56,9 @@ class StockCoverOrgStocksResource extends JsonResource
             'supplier_id'          => $this->supplier_id,
             'org_supplier_slug'    => $this->org_supplier_slug,
             'org_agent_slug'       => $this->org_agent_slug,
-            'on_the_way'           => (int) $this->on_the_way_po_count > 0,
+            'org_partner_id'       => $this->partner_is_hub ? $this->org_partner_id : null,
+            'order_status'         => $this->order_status,
+            'order_status_label'   => GetOrganisationStockCoverBuckets::make()->orderStatusLabel($this->order_status),
             'recommended_quantity' => $this->recommended_order_quantity !== null ? (int) ceil((float) $this->recommended_order_quantity) : null,
             'stock_value'          => (float) $this->stock_value,
             'projected_lost_revenue' => $this->projected_lost_revenue !== null ? (float) $this->projected_lost_revenue : null,

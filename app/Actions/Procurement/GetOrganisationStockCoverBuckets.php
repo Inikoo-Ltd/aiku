@@ -16,10 +16,14 @@ use App\Enums\Goods\Stock\StockStateEnum;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementFlowEnum;
 use App\Enums\Procurement\OrgSupplierProduct\OrgSupplierProductStateEnum;
+use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
+use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
+use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockFamily;
+use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -45,6 +49,8 @@ class GetOrganisationStockCoverBuckets
     ];
 
     public const NO_SUPPLIER = 'none';
+
+    public const PARTNER_FILTER_PREFIX = 'partner:';
 
     public const SOURCES = [
         'hub'      => 'Manufacturing hub',
@@ -127,6 +133,115 @@ class GetOrganisationStockCoverBuckets
                 'suppliers.agent_id as supplier_agent_id',
             ])
             ->limit(1);
+    }
+
+    /**
+     * The sister company an org stock without a supplier product is bought from: the one with our open
+     * purchase order for it, else the hub that makes it, else the partner of our latest purchase order. Holding the same stock is not enough, as a
+     * partner may hold it because it buys it from us. Needs the "sp" lateral join.
+     */
+    private function partnerSource(): Builder
+    {
+        $orders = DB::table('purchase_order_transactions')
+            ->join('purchase_orders', 'purchase_orders.id', 'purchase_order_transactions.purchase_order_id')
+            ->whereColumn('purchase_order_transactions.org_stock_id', 'org_stocks.id')
+            ->whereNull('purchase_order_transactions.deleted_at')
+            ->whereNotIn('purchase_order_transactions.state', [PurchaseOrderTransactionStateEnum::CANCELLED->value, PurchaseOrderTransactionStateEnum::NOT_RECEIVED->value])
+            ->whereNull('purchase_orders.deleted_at')
+            ->whereNotIn('purchase_orders.state', [PurchaseOrderStateEnum::CANCELLED->value, PurchaseOrderStateEnum::NOT_RECEIVED->value])
+            ->where('purchase_orders.parent_type', 'OrgPartner')
+            ->whereColumn('purchase_orders.parent_id', 'org_partners.id')
+            ->selectRaw('max(purchase_orders.id) as last_order_id, max(purchase_orders.id) filter (where purchase_orders.state in ('.PurchaseOrderStateEnum::openSql().')) as open_order_id');
+
+        $made = "(partner_organisations.is_manufacturing_hub and exists (select 1 from org_stocks as partner_org_stocks
+            where partner_org_stocks.organisation_id = org_partners.partner_id and partner_org_stocks.stock_id = org_stocks.stock_id
+                and partner_org_stocks.state = '".OrgStockStateEnum::ACTIVE->value."' and ".PartnerShoppingListItem::madeBySellerSql('partner_org_stocks.id').'))';
+
+        $candidates = DB::table('org_partners')
+            ->join('organisations as partner_organisations', 'partner_organisations.id', 'org_partners.partner_id')
+            ->leftJoinLateral($orders, 'orders')
+            ->whereColumn('org_partners.organisation_id', 'org_stocks.organisation_id')
+            ->where('org_partners.status', true)
+            ->whereNull('sp.supplier_id')
+            ->select(['org_partners.id', 'partner_organisations.code', 'partner_organisations.is_manufacturing_hub'])
+            ->selectRaw("$made as made, orders.last_order_id, orders.open_order_id");
+
+        return DB::query()
+            ->fromSub($candidates, 'candidates')
+            ->where(fn ($query) => $query->where('made', true)->orWhereNotNull('last_order_id'))
+            ->orderByRaw('open_order_id desc nulls last')
+            ->orderByDesc('made')
+            ->orderByRaw('last_order_id desc nulls last')
+            ->orderBy('id')
+            ->select(['id as org_partner_id', 'code as partner_code', 'is_manufacturing_hub as partner_is_hub'])
+            ->limit(1);
+    }
+
+    /**
+     * Joins the partner a SKO without supplier is bought from, as "partner_source"; needs scope().
+     */
+    public function joinPartnerSource(Builder|EloquentBuilder $query): Builder|EloquentBuilder
+    {
+        return $query->leftJoinLateral($this->partnerSource(), 'partner_source');
+    }
+
+    /**
+     * How far the ordering of an org stock has got, the most advanced step winning: goods dispatched to
+     * us and not put away yet, then a purchase order or hub basket line sent, then one still a draft.
+     * Whether an item is counted is its own state, as a delivery is checked from its first counted item.
+     * Read from the live orders: org_stock_stats.on_the_way_po_count leaves out part-shipped orders and
+     * knows nothing of drafts or hub baskets.
+     */
+    public function orderStatusExpression(): string
+    {
+        $counted   = "'".StockDeliveryItemStateEnum::CHECKED->value."', '".StockDeliveryItemStateEnum::PLACED->value."'";
+        $deadItems = "'".StockDeliveryItemStateEnum::CANCELLED->value."', '".StockDeliveryItemStateEnum::NOT_RECEIVED->value."'";
+        $deadLines = "'".PurchaseOrderTransactionStateEnum::CANCELLED->value."', '".PurchaseOrderTransactionStateEnum::NOT_RECEIVED->value."'";
+
+        $onDeliveryIn = fn (array $states): string => "exists (select 1 from stock_delivery_items
+            join stock_deliveries on stock_deliveries.id = stock_delivery_items.stock_delivery_id and stock_deliveries.deleted_at is null
+            where stock_delivery_items.org_stock_id = org_stocks.id and stock_delivery_items.deleted_at is null
+                and stock_deliveries.state in ('".implode("', '", array_column($states, 'value'))."')
+                and stock_delivery_items.state not in ($deadItems)
+                and case when stock_delivery_items.state in ($counted) then stock_delivery_items.unit_quantity_checked else stock_delivery_items.unit_quantity end > coalesce(stock_delivery_items.unit_quantity_placed, 0))";
+
+        $onPurchaseOrder = fn (string $states, string $minimum): string => "exists (select 1 from purchase_order_transactions
+            join purchase_orders on purchase_orders.id = purchase_order_transactions.purchase_order_id and purchase_orders.deleted_at is null
+            where purchase_order_transactions.org_stock_id = org_stocks.id and purchase_order_transactions.deleted_at is null
+                and purchase_order_transactions.state not in ($deadLines)
+                and purchase_orders.state in ($states)
+                and purchase_order_transactions.quantity_ordered > $minimum)";
+
+        $onHubBasket = fn (string $states): string => "exists (select 1 from partner_shopping_list_items
+            where partner_shopping_list_items.org_stock_id = org_stocks.id and partner_shopping_list_items.deleted_at is null
+                and partner_shopping_list_items.state in ($states))";
+
+        $onHubOrder = "exists (select 1 from partner_shopping_list_items
+            join transactions on transactions.id = partner_shopping_list_items.transaction_id and transactions.deleted_at is null
+            join orders on orders.id = transactions.order_id
+            where partner_shopping_list_items.org_stock_id = org_stocks.id and partner_shopping_list_items.deleted_at is null
+                and partner_shopping_list_items.state = '".ShoppingListItemStateEnum::ORDERED->value."'
+                and orders.state not in ('".OrderStateEnum::DISPATCHED->value."', '".OrderStateEnum::CANCELLED->value."'))";
+
+        return 'case
+            when '.$onDeliveryIn([StockDeliveryStateEnum::DISPATCHED, StockDeliveryStateEnum::RECEIVED, StockDeliveryStateEnum::CHECKED, StockDeliveryStateEnum::BOOKING_IN])." then 'on_the_way'
+            when ".$onDeliveryIn([StockDeliveryStateEnum::IN_PROCESS, StockDeliveryStateEnum::CONFIRMED, StockDeliveryStateEnum::READY_TO_SHIP]).'
+                or '.$onPurchaseOrder(PurchaseOrderStateEnum::openSql(), '('.StoreStockDeliveryFromPurchaseOrder::quantityOnDelivery()->toRawSql().')').'
+                or '.$onHubBasket("'".ShoppingListItemStateEnum::OPEN->value."', '".ShoppingListItemStateEnum::DISMISS_PROPOSED->value."'")."
+                or $onHubOrder then 'ordered'
+            when ".$onPurchaseOrder("'".PurchaseOrderStateEnum::IN_PROCESS->value."'", '0').'
+                or '.$onHubBasket("'".ShoppingListItemStateEnum::DRAFT->value."'")." then 'draft'
+            end";
+    }
+
+    public function orderStatusLabel(?string $orderStatus): ?string
+    {
+        return match ($orderStatus) {
+            'on_the_way' => __('On the way'),
+            'ordered'    => __('Ordered'),
+            'draft'      => __('Draft'),
+            default      => null,
+        };
     }
 
     /**
@@ -373,21 +488,32 @@ class GetOrganisationStockCoverBuckets
     }
 
     /**
-     * Keeps the SKOs whose primary supplier is the one with this slug, or with "none" those without a supplier.
+     * Keeps the SKOs bought from the supplier with this slug or, as "partner:id", from that partner; with
+     * "none" those we do not know who we buy from. Needs joinPartnerSource().
      */
     public function whereSupplier(Builder|EloquentBuilder $query, ?string $supplier): Builder|EloquentBuilder
     {
-        return $query->when($supplier, fn ($query) => $supplier === self::NO_SUPPLIER
-            ? $query->whereNull('sp.supplier_id')
-            : $query->where('sp.supplier_slug', $supplier));
+        return $query->when($supplier, fn ($query) => match (true) {
+            $supplier === self::NO_SUPPLIER                           => $query->whereNull('sp.supplier_id')->whereNull('partner_source.org_partner_id'),
+            str_starts_with($supplier, self::PARTNER_FILTER_PREFIX) => $query->whereRaw('partner_source.org_partner_id::text = ?', [substr($supplier, strlen(self::PARTNER_FILTER_PREFIX))]),
+            default                                                   => $query->where('sp.supplier_slug', $supplier),
+        });
     }
 
     /**
-     * @return array<string, string> supplier slug => code, of every supplier answering for an SKO of the organisation
+     * @return array<string, string> filter value => code, of every partner and of every supplier answering for an SKO of the organisation
      */
     public function supplierOptions(Organisation $organisation): array
     {
-        return $this->scope(DB::table('org_stocks'), $organisation)
+        $partners = DB::table('org_partners')
+            ->join('organisations', 'organisations.id', 'org_partners.partner_id')
+            ->where('org_partners.organisation_id', $organisation->id)
+            ->where('org_partners.status', true)
+            ->orderBy('organisations.code')
+            ->pluck('organisations.code', 'org_partners.id')
+            ->mapWithKeys(fn (string $code, int $id) => [self::PARTNER_FILTER_PREFIX.$id => $code]);
+
+        return $partners->all() + $this->scope(DB::table('org_stocks'), $organisation)
             ->whereNotNull('sp.supplier_id')
             ->distinct()
             ->orderBy('sp.supplier_code')
@@ -400,7 +526,7 @@ class GetOrganisationStockCoverBuckets
      */
     public function exportQuery(Organisation $organisation, array $buckets, ?string $supplier = null): Builder
     {
-        return $this->whereSupplier($this->whereBuckets($this->scope(DB::table('org_stocks'), $organisation), $buckets), $supplier)
+        return $this->whereSupplier($this->whereBuckets($this->joinPartnerSource($this->scope(DB::table('org_stocks'), $organisation)), $buckets), $supplier)
             ->leftJoin('org_stock_families', 'org_stock_families.id', 'org_stocks.org_stock_family_id')
             ->select([
                 'org_stocks.code',
@@ -410,10 +536,10 @@ class GetOrganisationStockCoverBuckets
                 'org_stocks.quantity_available',
                 'org_stock_stats.days_of_cover',
                 'org_stock_stats.stock_value',
-                'org_stock_stats.on_the_way_po_count',
                 'org_stock_stats.recommended_order_quantity',
-                'sp.supplier_code',
             ])
+            ->selectRaw('coalesce(sp.supplier_code, partner_source.partner_code) as supplier_code')
+            ->selectRaw($this->orderStatusExpression().' as order_status')
             ->selectRaw($this->leadTimeExpression().' as lead_time_days')
             ->selectRaw($this->bucketExpression().' as bucket')
             ->orderBy('org_stocks.code');

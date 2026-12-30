@@ -1,4 +1,6 @@
 {
+    "Order status": "สถานะคำสั่งซื้อ",
+    "Order from this partner": "สั่งซื้อจากพาร์ตเนอร์รายนี้",
     "choose dates inside one month, AEAT takes one declaration per month": "เลือกวันที่ภายในเดือนเดียวกัน AEAT รับใบสำแดงได้เดือนละหนึ่งฉบับ",
     "commodity code ':code' is not eight digits": "พิกัดสินค้า ':code' ไม่ใช่ตัวเลขแปดหลัก",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "พิกัดสินค้า ':code' ไม่อยู่ในพิกัดอัตราศุลกากรรวม (Combined Nomenclature) ปี 2026",

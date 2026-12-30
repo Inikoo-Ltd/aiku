@@ -1,4 +1,6 @@
 {
+    "Order status": "Status pesanan",
+    "Order from this partner": "Pesan daripada rakan niaga ini",
     "choose dates inside one month, AEAT takes one declaration per month": "pilih tarikh dalam satu bulan yang sama, AEAT hanya menerima satu pengisytiharan setiap bulan",
     "commodity code ':code' is not eight digits": "kod komoditi ':code' bukan lapan digit",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "kod komoditi ':code' tiada dalam Tatanama Gabungan 2026",

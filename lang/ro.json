@@ -1,4 +1,6 @@
 {
+    "Order status": "Starea comenzii",
+    "Order from this partner": "Comandați de la acest partener",
     "choose dates inside one month, AEAT takes one declaration per month": "alegeți date din aceeași lună, AEAT acceptă o singură declarație pe lună",
     "commodity code ':code' is not eight digits": "codul mărfii ':code' nu are opt cifre",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "codul mărfii ':code' nu se regăsește în Nomenclatura combinată 2026",

@@ -1,4 +1,6 @@
 {
+    "Order status": "Sipariş durumu",
+    "Order from this partner": "Bu iş ortağından sipariş ver",
     "choose dates inside one month, AEAT takes one declaration per month": "tek bir ay içindeki tarihleri seçin, AEAT ayda bir beyanname kabul eder",
     "commodity code ':code' is not eight digits": "':code' eşya kodu sekiz haneli değil",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "':code' eşya kodu 2026 Kombine Nomanklatüründe yer almıyor",

@@ -40,7 +40,7 @@ class ExportOrganisationStockCoverItems extends OrgAction
                 __('Days of cover'),
                 __('Lead time days'),
                 __('Supplier'),
-                __('On the way'),
+                __('Order status'),
                 __('Suggested order'),
                 __('Stock value').' ('.$organisation->currency->code.')',
             ],
@@ -55,7 +55,7 @@ class ExportOrganisationStockCoverItems extends OrgAction
                 $row->days_of_cover !== null ? (int) $row->days_of_cover : null,
                 (int) $row->lead_time_days,
                 $row->supplier_code,
-                (int) $row->on_the_way_po_count > 0 ? __('Yes') : __('No'),
+                $stockCover->orderStatusLabel($row->order_status),
                 $row->recommended_order_quantity !== null ? (int) ceil((float) $row->recommended_order_quantity) : null,
                 round((float) $row->stock_value, 2),
             ]

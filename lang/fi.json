@@ -1,4 +1,6 @@
 {
+    "Order status": "Tilauksen tila",
+    "Order from this partner": "Tilaa tältä kumppanilta",
     "choose dates inside one month, AEAT takes one declaration per month": "valitse päivämäärät yhden kuukauden sisältä, AEAT ottaa vastaan yhden ilmoituksen kuukaudessa",
     "commodity code ':code' is not eight digits": "tavarakoodi ':code' ei ole kahdeksannumeroinen",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "tavarakoodia ':code' ei ole vuoden 2026 yhdistetyssä nimikkeistössä",

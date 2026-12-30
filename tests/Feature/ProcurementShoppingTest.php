@@ -3351,6 +3351,96 @@ test('organisation stock cover items filter by supplier and link to where that s
     expect($export)->toContain($supplied->code)->not->toContain($unsupplied->code);
 });
 
+test('stock levels show how far the order of a SKO has got and the partner it is bought from (HELP-5407)', function () {
+    $orgStock = orgStockOnSaleAndReceived(createUnlinkedOrgStock($this));
+    $orgStock->update(['state' => OrgStockStateEnum::ACTIVE, 'is_on_demand' => false, 'quantity_available' => 0]);
+    $orgStock->stats->update(['on_the_way_po_count' => 1]);
+
+    $rows = fn (string $supplierFilter = '') => collect($this->get(route('grp.org.procurement.stock_cover.index', array_filter([$this->organisation->slug, 'elements[cover]' => 'out', 'filter[supplier]' => $supplierFilter, 'filter[global]' => $orgStock->code])))
+        ->assertOk()->viewData('page')['props']['data']['data']);
+    $status = fn () => $rows()->firstWhere('id', $orgStock->id)['order_status'];
+
+    expect($status())->toBeNull()
+        ->and($rows()->firstWhere('id', $orgStock->id)['supplier_code'])->toBeNull()
+        ->and($rows('none')->pluck('id'))->toContain($orgStock->id);
+
+    $partnerOrgStock = createOrgStocks($this->orgPartner->partner, [$orgStock->stock])[0];
+    $partnerOrgStock->update(['state' => OrgStockStateEnum::ACTIVE]);
+    expect($rows()->firstWhere('id', $orgStock->id)['supplier_code'])->toBeNull();
+
+    $production = StoreProduction::make()->action($this->orgPartner->partner, ['code' => 'P'.Str::lower(Str::random(5)), 'name' => 'Stock levels']);
+    StoreArtefact::make()->action($production, ['code' => 'A'.Str::random(6), 'name' => 'Made by the hub', 'state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value])
+        ->update(['org_stock_id' => $partnerOrgStock->id]);
+
+    $row = $rows()->firstWhere('id', $orgStock->id);
+    expect($row['supplier_code'])->toBe($this->orgPartner->partner->code)
+        ->and($row['org_partner_id'])->toBe($this->orgPartner->id)
+        ->and($rows('none')->pluck('id'))->not->toContain($orgStock->id)
+        ->and($rows('partner:'.$this->orgPartner->id)->pluck('id'))->toContain($orgStock->id)
+        ->and($rows('partner:99999999')->all())->toBe([]);
+
+    $line = PartnerShoppingListItem::create([
+        'group_id'                => $this->group->id,
+        'organisation_id'         => $this->organisation->id,
+        'org_partner_id'          => $this->orgPartner->id,
+        'partner_organisation_id' => $this->orgPartner->partner_id,
+        'stock_id'                => $orgStock->stock_id,
+        'org_stock_id'            => $orgStock->id,
+        'quantity'                => 5,
+        'state'                   => ShoppingListItemStateEnum::DRAFT,
+    ]);
+    expect($status())->toBe('draft');
+
+    $line->update(['state' => ShoppingListItemStateEnum::OPEN]);
+    expect($status())->toBe('ordered');
+
+    $line->update(['state' => ShoppingListItemStateEnum::DISMISSED]);
+    expect($status())->toBeNull();
+
+    $delivery = createStockDeliveryWithItems($this, 'STATUS-'.uniqid(), [50]);
+    $item     = $delivery->items()->first();
+    $item->update(['org_stock_id' => $orgStock->id]);
+    expect($status())->toBe('ordered');
+
+    $delivery->update(['state' => \App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum::DISPATCHED]);
+    expect($status())->toBe('on_the_way');
+
+    $export = $this->get(route('grp.org.procurement.stock_cover.export', [$this->organisation->slug, 'elements[cover]' => 'out', 'filter[supplier]' => 'partner:'.$this->orgPartner->id]))->assertOk()->streamedContent();
+    expect($export)->toContain('Order status')->toContain($orgStock->code)->toContain('On the way');
+
+    $delivery->update(['state' => \App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum::CHECKED]);
+    $item->update(['state' => \App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum::RECEIVED, 'unit_quantity_checked' => 0]);
+    expect($status())->toBe('on_the_way');
+
+    $item->update(['state' => \App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum::NOT_RECEIVED]);
+    expect($status())->toBeNull();
+
+    $item->update(['state' => \App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum::PLACED, 'unit_quantity_checked' => $item->unit_quantity, 'unit_quantity_placed' => $item->unit_quantity]);
+    expect($status())->toBeNull();
+
+    $sellingOrganisation = Organisation::where('code', 'prc2')->first()
+        ?? StoreOrganisation::make()->action($this->group, array_merge(Organisation::factory()->definition(), ['code' => 'prc2', 'type' => OrganisationTypeEnum::SHOP]));
+    $sellingPartner = OrgPartner::where('organisation_id', $this->organisation->id)->where('partner_id', $sellingOrganisation->id)->first()
+        ?? StoreOrgPartner::make()->action($this->organisation, $sellingOrganisation);
+    $purchaseOrder = StorePurchaseOrder::make()->action($sellingPartner, ['reference' => 'STATUS-'.uniqid()], strict: false);
+    DB::table('purchase_order_transactions')->insert([
+        'group_id'          => $this->group->id,
+        'organisation_id'   => $this->organisation->id,
+        'purchase_order_id' => $purchaseOrder->id,
+        'org_stock_id'      => $orgStock->id,
+        'stock_id'          => $orgStock->stock_id,
+        'quantity_ordered'  => 10,
+        'state'             => PurchaseOrderTransactionStateEnum::IN_PROCESS->value,
+        'data'              => '{}',
+    ]);
+    expect($status())->toBe('draft')
+        ->and($rows()->firstWhere('id', $orgStock->id)['supplier_code'])->toBe($this->orgPartner->partner->code);
+
+    $purchaseOrder->update(['state' => PurchaseOrderStateEnum::SUBMITTED]);
+    expect($status())->toBe('ordered')
+        ->and($rows()->firstWhere('id', $orgStock->id)['supplier_code'])->toBe($sellingOrganisation->code);
+});
+
 test('organisation stock cover export downloads the filtered buckets as csv', function () {
     $orgStock = orgStockOnSaleAndReceived($this->orgStocks[0]);
     $orgStock->update(['state' => OrgStockStateEnum::ACTIVE, 'is_on_demand' => false, 'quantity_available' => 0]);

@@ -1,4 +1,6 @@
 {
+    "Order status": "Status narudžbe",
+    "Order from this partner": "Naruči od ovog partnera",
     "choose dates inside one month, AEAT takes one declaration per month": "odaberite datume unutar jednog mjeseca, AEAT prima jednu prijavu mjesečno",
     "commodity code ':code' is not eight digits": "tarifna oznaka ':code' nema osam znamenki",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "tarifna oznaka ':code' nije u Kombiniranoj nomenklaturi za 2026.",

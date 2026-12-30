@@ -1,4 +1,6 @@
 {
+    "Order status": "Pasūtījuma statuss",
+    "Order from this partner": "Pasūtīt no šī partnera",
     "choose dates inside one month, AEAT takes one declaration per month": "izvēlieties datumus viena mēneša ietvaros, AEAT pieņem vienu deklarāciju mēnesī",
     "commodity code ':code' is not eight digits": "preces kods ':code' nesastāv no astoņiem cipariem",
     "commodity code ':code' is not in the 2026 Combined Nomenclature": "preces kods ':code' nav iekļauts 2026. gada kombinētajā nomenklatūrā",
