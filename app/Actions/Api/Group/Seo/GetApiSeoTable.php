@@ -30,6 +30,9 @@ class GetApiSeoTable extends OrgAction
      */
     public const array TABLES = ['rankings', 'tracked_keywords', 'top_pages', 'missing_pages', 'referring_domains', 'backlinks', 'search_queries', 'search_opportunities', 'ranking_history', 'domain_traffic'];
 
+    /** The tables that need only the shop's SEO site, not its website. */
+    private const array SITE_TABLES = ['rankings', 'tracked_keywords', 'ranking_history'];
+
     /** The tables Looker Studio's date range filters; the others are the latest state. */
     public const array DATED_TABLES = ['top_pages', 'search_queries', 'search_opportunities', 'ranking_history', 'domain_traffic'];
 
@@ -40,6 +43,9 @@ class GetApiSeoTable extends OrgAction
         'referring_domains', 'backlinks', 'ai_prompts_citing_28_days', 'clicks', 'ctr', 'pages', 'hits',
         'rank', 'visits', 'customers', 'orders', 'revenue', 'domain_rank',
         'organic_traffic', 'organic_keywords', 'paid_traffic', 'paid_keywords',
+        'site_health', 'visibility', 'authority_rating', 'keywords', 'top_3', 'top_10', 'estimated_traffic', 'traffic_value',
+        'broken_backlinks', 'spam_score', 'new_keywords', 'lost_keywords', 'up_keywords', 'down_keywords',
+        'ai_overview_keywords', 'ai_mentions',
     ];
 
     private const array DATE_FIELDS = ['date', 'month', 'last_checked', 'added', 'last_seen', 'first_seen', 'lost'];
@@ -64,6 +70,19 @@ class GetApiSeoTable extends OrgAction
     {
         [$headings, $rows] = ExportSeoTable::make()->table($shop, $table, $request);
 
+        return self::typed($headings, $rows);
+    }
+
+    /**
+     * Headings and rows of an export table, with a type per field for Looker Studio.
+     *
+     * @param  array<int, string>  $headings
+     * @param  array<int, array<int, mixed>>  $rows
+     *
+     * @return array{fields: array<int, array{name: string, label: string, type: string}>, rows: array<int, array<int, mixed>>}
+     */
+    public static function typed(array $headings, array $rows): array
+    {
         $fields = array_map(function (string $heading) {
             $name = Str::slug($heading, '_');
 
@@ -94,6 +113,15 @@ class GetApiSeoTable extends OrgAction
         abort_unless(in_array($table, self::TABLES, true), 404);
 
         $this->initialisationFromShop($shop, $request);
+
+        /* A shop without a website in Aiku (a Faire shop, HatiNest) has no data for the website tables,
+           and the keyword tables need its SEO site. Say so, rather than a bare 404 the connector can
+           only report as refused (HELP-5402). */
+        abort_unless(
+            $shop->website || ($shop->seoSite && in_array($table, self::SITE_TABLES, true)),
+            422,
+            __(':shop has no website in Aiku, so this table has no data for it. For a website without a shop, pick its SEO site ("Site: …") in the Shop list.', ['shop' => $shop->name])
+        );
 
         return $this->handle($shop, $table, $request);
     }

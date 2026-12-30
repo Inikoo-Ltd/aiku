@@ -144,3 +144,65 @@ test('organic registrations, orders and revenue per day come weighted by share a
 
     expect(getWithKey(route('grp.api.seo.organic', ['from' => '2026-11-01', 'to' => '2026-11-30']), $key)->assertOk()->json('rows'))->toBe([]);
 });
+
+test('an SEO site without a shop is listed and gives its audits, and empty tables where it has no data, HELP-5402', function () {
+    $site = App\Models\Web\SeoSite::create([
+        'group_id'      => $this->organisation->group_id,
+        'domain'        => 'looker-'.strtolower(Str::random(8)).'.co.uk',
+        'country_code'  => 'GB',
+        'language_code' => 'en',
+        'ownership'     => App\Enums\Web\Seo\SeoSiteOwnershipEnum::EXTERNAL,
+        'status'        => App\Enums\Web\Seo\SeoSiteStatusEnum::RESEARCH,
+        'plan'          => App\Enums\Web\Seo\SeoSitePlanEnum::FREE,
+    ]);
+
+    $sites = getWithKey(route('grp.api.seo.sites.index'), $this->lookerKey)->assertOk()->json();
+    expect(collect($sites)->firstWhere('id', $site->id))->toBe(['id' => $site->id, 'domain' => $site->domain, 'ownership' => 'external'])
+        ->and(collect($sites)->pluck('id'))->not->toContain($this->shop->seoSite->id);
+
+    foreach (['2026-11-10 06:00:00' => 30.5, '2026-12-15 06:00:00' => 44.76] as $finishedAt => $authority) {
+        $audit = App\Models\Web\SeoAudit::create([
+            'seo_site_id' => $site->id,
+            'state'       => App\Enums\Web\Seo\SeoAuditStateEnum::COMPLETED,
+            'started_at'  => $finishedAt,
+            'finished_at' => $finishedAt,
+            'figures'     => ['site' => ['keywords' => 81, 'top_10' => 5, 'estimated_traffic' => 29.53, 'rank' => 16]],
+        ]);
+        $audit->scores()->create(['score_key' => 'authority_rating', 'formula_version' => '1', 'score' => $authority, 'band' => 'fair', 'components' => [], 'missing' => []]);
+        $audit->scores()->create(['score_key' => 'site_health', 'formula_version' => '1', 'score' => null, 'band' => null, 'components' => [], 'missing' => []]);
+    }
+
+    $table  = getWithKey(route('grp.api.seo.sites.table', [$site->id, 'audits', 'from' => '2026-12-01', 'to' => '2026-12-31']), $this->lookerKey)->assertOk()->json();
+    $fields = collect($table['fields'])->pluck('name')->all();
+    $rows   = collect($table['rows'])->map(fn (array $row) => array_combine($fields, $row));
+
+    expect(collect($table['fields'])->pluck('type', 'name')->only(['date', 'authority_rating', 'authority_rating_band', 'keywords'])->all())
+        ->toBe(['date' => 'YEAR_MONTH_DAY', 'authority_rating' => 'NUMBER', 'authority_rating_band' => 'STRING', 'keywords' => 'NUMBER'])
+        ->and($rows->all())->toHaveCount(1)
+        ->and($rows->first())->toMatchArray(['date' => '20261215', 'authority_rating' => 44.76, 'authority_rating_band' => 'fair', 'site_health' => null, 'keywords' => 81.0, 'domain_rank' => 16.0]);
+
+    foreach (['audit_issues', 'backlinks', 'rankings', 'referring_domains'] as $empty) {
+        $table = getWithKey(route('grp.api.seo.sites.table', [$site->id, $empty]), $this->lookerKey)->assertOk()->json();
+        expect($table['fields'])->not->toBeEmpty()->and($table['rows'])->toBe([]);
+    }
+
+    getWithKey(route('grp.api.seo.sites.table', [$site->id, 'top_pages']), $this->lookerKey)->assertNotFound();
+    getWithKey(route('grp.api.seo.sites.table', [$site->id, 'research']), $this->lookerKey)->assertNotFound();
+
+    $guest = StoreGuest::make()->action($this->organisation->group, array_merge(Guest::factory()->definition(), ['positions' => []]));
+    $key   = $guest->getUser()->createToken('looker', ['seo-read'])->plainTextToken;
+
+    getWithKey(route('grp.api.seo.sites.table', [$site->id, 'audits']), $key)->assertForbidden();
+    expect(getWithKey(route('grp.api.seo.sites.index'), $key)->assertOk()->json())->toBe([]);
+});
+
+test('a shop without a website says why it has no SEO tables instead of a bare refusal, HELP-5402', function () {
+    $this->shop->website->delete();
+    $this->shop->refresh();
+
+    getWithKey(route('grp.api.seo.shops.table', [$this->shop->id, 'top_pages']), $this->lookerKey)
+        ->assertUnprocessable()
+        ->assertJsonPath('message', fn (string $message) => str_contains($message, 'has no website in Aiku'));
+
+    getWithKey(route('grp.api.seo.shops.table', [$this->shop->id, 'rankings']), $this->lookerKey)->assertOk();
+});

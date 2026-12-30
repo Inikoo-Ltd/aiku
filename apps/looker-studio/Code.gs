@@ -12,8 +12,13 @@ var TABLES = [
   ['tracked_keywords', 'Tracked keywords (latest)'],
   ['backlinks', 'Backlinks (latest)'],
   ['referring_domains', 'Referring domains (latest)'],
-  ['missing_pages', 'Missing pages (latest)']
+  ['missing_pages', 'Missing pages (latest)'],
+  ['audits', 'Audits: scores and figures (by audit)'],
+  ['audit_issues', 'Site audit issues (latest audit)']
 ];
+
+// The tables an SEO site without a shop ("Site: ...") has
+var SITE_TABLES = ['audits', 'audit_issues', 'ranking_history', 'rankings', 'tracked_keywords', 'backlinks', 'referring_domains'];
 
 function getAuthType() {
   return cc.newAuthTypeResponse()
@@ -47,7 +52,7 @@ function isAdminUser() {
 function getConfig() {
   var config = cc.getConfig();
 
-  config.newInfo().setId('help').setText('Pick a shop and a table. Tables marked "latest" show the last check and ignore the report date range. "All shops of" an organisation works with the organic table only.');
+  config.newInfo().setId('help').setText('Pick a shop or a site and a table. Tables marked "latest" show the last check and ignore the report date range. "All shops of" an organisation works with the organic table only. A "Site:" (a website without a shop) has audits, site audit issues, rankings, tracked keywords, ranking history, backlinks and referring domains.');
 
   var shop = config.newSelectSingle().setId('shop').setName('Shop');
   var shops = requestAiku_('/shops');
@@ -60,6 +65,9 @@ function getConfig() {
   });
   shops.forEach(function (s) {
     shop.addOption(config.newOptionBuilder().setLabel(s.name + ' (' + s.code + ')').setValue(String(s.id)));
+  });
+  requestAiku_('/sites').forEach(function (site) {
+    shop.addOption(config.newOptionBuilder().setLabel('Site: ' + site.domain).setValue('site-' + site.id));
   });
 
   var table = config.newSelectSingle().setId('table').setName('Table');
@@ -114,6 +122,12 @@ function fetchTable_(configParams, dateRange) {
   }
   var isOrganisation = configParams.shop.indexOf('org-') === 0;
   var dates = 'from=' + dateRange.startDate + '&to=' + dateRange.endDate;
+  if (configParams.shop.indexOf('site-') === 0) {
+    if (SITE_TABLES.indexOf(configParams.table) === -1) {
+      cc.newUserError().setText('A site without a shop has no data for this table. Pick one of: ' + TABLES.filter(function (t) { return SITE_TABLES.indexOf(t[0]) !== -1; }).map(function (t) { return t[1]; }).join(', ') + '.').throwException();
+    }
+    return requestAiku_('/sites/' + encodeURIComponent(configParams.shop.substring(5)) + '/' + encodeURIComponent(configParams.table) + '?' + dates);
+  }
   if (configParams.table === 'organic') {
     var scope = isOrganisation ? 'organisation=' + configParams.shop.substring(4) : 'shop=' + configParams.shop;
     return requestAiku_('/organic?' + scope + '&' + dates);
@@ -125,17 +139,35 @@ function fetchTable_(configParams, dateRange) {
 }
 
 function requestAiku_(path) {
-  var data = fetchAiku_(path, PropertiesService.getUserProperties().getProperty('aiku.key'));
-  if (data === null) {
-    cc.newUserError().setText('Aiku refused the request. Check that your key is valid and that you can see SEO for this shop in Aiku.').throwException();
+  var response = callAiku_(path, PropertiesService.getUserProperties().getProperty('aiku.key'));
+  var code = response.getResponseCode();
+  if (code !== 200) {
+    var reasons = {
+      401: 'Your key is not valid any more: make a new one on your Aiku profile page.',
+      403: 'You cannot see SEO for this shop or site in Aiku.',
+      404: 'Aiku has no such shop, site or table.'
+    };
+    var message = reasons[code];
+    if (!message) {
+      try {
+        message = JSON.parse(response.getContentText()).message;
+      } catch (e) {
+        // not JSON, such as a timeout page
+      }
+    }
+    cc.newUserError().setText('Aiku refused the request (' + code + '). ' + (message || 'Try again later.')).throwException();
   }
-  return data;
+  return JSON.parse(response.getContentText());
 }
 
 function fetchAiku_(path, key) {
-  var response = UrlFetchApp.fetch(AIKU_SEO_API + path, {
+  var response = callAiku_(path, key);
+  return response.getResponseCode() === 200 ? JSON.parse(response.getContentText()) : null;
+}
+
+function callAiku_(path, key) {
+  return UrlFetchApp.fetch(AIKU_SEO_API + path, {
     headers: {Authorization: 'Bearer ' + key, Accept: 'application/json'},
     muteHttpExceptions: true
   });
-  return response.getResponseCode() === 200 ? JSON.parse(response.getContentText()) : null;
 }

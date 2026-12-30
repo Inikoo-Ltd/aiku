@@ -29,8 +29,10 @@ use App\Actions\Api\Group\Customer\IndexApiCustomers;
 use App\Actions\Api\Group\Organisation\ShowApiOrganisation;
 use App\Actions\Api\Group\Organisation\IndexApiOrganisations;
 use App\Actions\Api\Group\Seo\GetApiSeoOrganic;
+use App\Actions\Api\Group\Seo\GetApiSeoSiteTable;
 use App\Actions\Api\Group\Seo\GetApiSeoTable;
 use App\Actions\Api\Group\Seo\IndexApiSeoShops;
+use App\Actions\Api\Group\Seo\IndexApiSeoSites;
 
 Route::get('/ping', function () {
     return 'pong';
@@ -80,6 +82,8 @@ Route::middleware(['auth:sanctum', 'ability:seo-read'])->prefix('seo')->as('seo.
     Route::get('shops', IndexApiSeoShops::class)->name('shops.index');
     Route::get('organic', GetApiSeoOrganic::class)->name('organic');
     Route::get('shops/{shop:id}/{table}', GetApiSeoTable::class)->name('shops.table');
+    Route::get('sites', IndexApiSeoSites::class)->name('sites.index');
+    Route::get('sites/{seoSite:id}/{table}', GetApiSeoSiteTable::class)->name('sites.table');
 });
 
 Route::prefix("chats")

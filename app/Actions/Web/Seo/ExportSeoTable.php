@@ -519,9 +519,10 @@ class ExportSeoTable extends OrgAction
 
     private function backlinks(?SeoSite $site): array
     {
-        abort_unless($site?->hasPaidFeatures(), 404);
+        abort_unless((bool) $site, 404);
 
-        $rows = $this->allRows('backlinks', fn () => IndexSeoBacklinks::make()->handle($site, 'backlinks'));
+        // Backlinks are a paid feature: without it the table is there, but empty
+        $rows = $site->hasPaidFeatures() ? $this->allRows('backlinks', fn () => IndexSeoBacklinks::make()->handle($site, 'backlinks')) : collect();
 
         return [
             ['Linking page', 'Title', 'Linking domain', 'Domain rank', 'Our website', 'Anchor', 'Type', 'Dofollow', 'Our page', 'Our webpage', 'Broken', 'Status code', 'First seen', 'Last seen', 'Lost'],
@@ -736,7 +737,20 @@ class ExportSeoTable extends OrgAction
             return $this->handle($seoSite->shop, $table, $request);
         }
 
-        [$headings, $rows] = match ($table) {
+        [$headings, $rows] = $this->siteTable($seoSite, $table, $request);
+
+        return Excel::download(new SeoTableExport($headings, $rows), now()->format('Y-m-d').'-seo-'.str_replace('_', '-', $table).'-'.Str::slug($seoSite->domain).'.xlsx');
+    }
+
+    /**
+     * The headings and rows of a table that needs only the SEO site, not a shop or website: for the
+     * Excel export of an external site and for the Looker Studio API (HELP-5402).
+     *
+     * @return array{0: array<int, string>, 1: array<int, array<int, mixed>>}
+     */
+    public function siteTable(SeoSite $seoSite, string $table, ActionRequest $request): array
+    {
+        return match ($table) {
             'research'         => $this->research($seoSite, $request),
             'tracked_keywords' => $this->trackedKeywords($seoSite),
             'rankings'         => $this->rankings($seoSite),
@@ -748,8 +762,6 @@ class ExportSeoTable extends OrgAction
             'cannibalisation'  => $this->cannibalisation($seoSite),
             default            => abort(404),
         };
-
-        return Excel::download(new SeoTableExport($headings, $rows), now()->format('Y-m-d').'-seo-'.str_replace('_', '-', $table).'-'.Str::slug($seoSite->domain).'.xlsx');
     }
 
     /**
