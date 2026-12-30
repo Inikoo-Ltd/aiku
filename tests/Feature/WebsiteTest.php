@@ -5100,6 +5100,7 @@ test('only a supervisor publishes a page without the mobile check, and the reaso
 
 test('publishing the header from the workshop puts the checked draft live, not what the browser sent', function (Website $website) {
     actingAs($this->user);
+    request()->setUserResolver(fn () => $this->user);
     AutosaveWebsiteMarginal::make()->action($website, 'header', ['layout' => ['header' => ['code' => 'checked-header']]]);
     $checksum = hash('sha256', json_encode($website->fresh()->unpublishedHeaderSnapshot->layout));
     $url      = route('grp.models.website.publish.header', $website->id);
