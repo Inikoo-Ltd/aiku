@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue"
-import Menu from "primevue/menu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -80,7 +80,7 @@ defineExpose({ close: () => (choosing.value = false) })
             <FontAwesomeIcon icon="fal fa-clock" fixed-width aria-hidden="true" />
             <span :class="iconOnly && 'sr-only'">{{ ctrans("Send later") }}</span>
         </button>
-        <Menu ref="menu" :model="model" popup />
+        <FloatingMenu ref="menu" :model="model" />
         <ScheduleTimeDialog v-model:visible="choosing" :header="ctrans('Send later')" :confirm-label="ctrans('Schedule message')" :error="error" :busy="busy" @pick="pick" />
     </span>
 </template>

@@ -10,7 +10,7 @@ import { Head, Link, router, usePoll } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Select from "@/Components/Pure/Select.vue"
 import ProgressBar from "primevue/progressbar"
-import Menu from "primevue/menu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TableCrawlPages, { CrawlTableColumn } from "@/Components/Tables/Grp/Org/Web/TableCrawlPages.vue"
@@ -195,7 +195,7 @@ const exportHref = computed(() => route(props.routes.export.name, {
 
 const downloadExport = () => window.location.assign(exportHref.value)
 
-const reportMenu = ref<InstanceType<typeof Menu> | null>(null)
+const reportMenu = ref<InstanceType<typeof FloatingMenu>>()
 
 const downloadReport = (report: string) => window.location.assign(route(props.routes.report.name, { ...(props.routes.report.parameters as object), report }))
 
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
                         <FontAwesomeIcon :icon="faFileChartLine" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
-                <Menu id="crawl-reports" ref="reportMenu" :model="reportItems" popup class="text-sm" />
+                <FloatingMenu id="crawl-reports" ref="reportMenu" :model="reportItems" class="text-sm" />
                 <Button type="tertiary" :label="ctrans('Export')" @click="downloadExport">
                     <template #icon>
                         <FontAwesomeIcon :icon="faFileExcel" class="text-green-600" fixed-width aria-hidden="true" />

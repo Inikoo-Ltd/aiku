@@ -106,6 +106,15 @@ INI-774 (28 Dec 2026): `import Popover from "@/Components/Utils/AnchoredPopover.
 - `@/Components/Utils/Popover.vue` and `@/Components/Popover.vue` are older Headless UI ones that sit inside the page.
 - Tests: `node --test tests/JavaScript/popover.test.ts`.
 
+## Menus are our FloatingMenu, never primevue/menu, contextmenu or tieredmenu
+INI-774 (28 Dec 2026): `import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"`. A ref on it has `toggle(event, target?)`, `show(event, target?)`, `hide()` and `visible`. `model` is a list of `{ label, icon, disabled, separator, command, items }`, typed as `MenuItem` in `@/Composables/menuRows`; `icon` is a Font Awesome icon.
+- An item with `items` is a heading above them; with the `submenus` prop it opens them beside it, one level deep.
+- `atPointer` is the right-click menu: call `show(event)` from `@contextmenu`.
+- To draw items yourself use the `item` slot (`item`, `props`, `hasSubmenu`) with `v-bind="props.action"` on the one element in it.
+- A command runs after the menu closed and focus went back to the button, and takes nothing; `@choose` gives the chosen item and the event when they are needed.
+- Code that looks for an open menu uses `[data-overlay='menu']` or `[role='menu']`, never a class name.
+- Tests: `node --test tests/JavaScript/menu.test.ts`.
+
 ## Selects, colour pickers and chips are our own components, never PrimeVue's
 INI-775 (29 Dec 2026): single-choice pickers are `@/Components/Pure/Select.vue`, never `primevue/select` or `primevue/dropdown`. It takes PrimeVue Select's props (optionLabel/optionValue as field, dotted path or function, optionDisabled, option groups, filter with filterFields, showClear, loading, size, fluid, invalid, appendTo, virtualScrollerOptions.itemSize, pt), its slots (value, option, optiongroup, header, footer, empty, emptyfilter, dropdownicon, clearicon, loadingicon) and emits the same events: change and filter as `{ originalEvent, value }`, clear sets null, show/hide. Without optionValue the model is the whole option, compared by deep equality (or dataKey).
 - The open list is teleported to body with `data-overlay="list"` and `role="listbox"`, above dialogs through `zIndexAbove` in `@/Composables/overlayLayers`; code that looks for an open list uses those, never a class name.
