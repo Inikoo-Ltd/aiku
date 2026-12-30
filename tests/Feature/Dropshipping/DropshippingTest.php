@@ -2753,6 +2753,38 @@ test('the default flyer of a customer prints in every box, and a flyer set for o
     $expectFileOnEveryScreen($forBoxB->media_id, $boxB);
     expect($noteFiles())->toBe([$forBoxB->media_id]);
 
+    $shop->update(['settings' => array_replace_recursive($shop->settings ?? [], ['packaging_and_inserts' => ['default_packaging_id' => $boxA->id]])]);
+    $deliveryNote->refresh()->update(['state' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::HANDLING, 'packaging_id' => $boxB->id]);
+    $warehouseSwapsTo = fn ($box) => \App\Actions\Dispatching\DeliveryNote\UpdateDeliveryNotePackaging::make()->action($deliveryNote->refresh(), ['packaging_id' => $box->id]);
+    $noteInsert       = fn () => \App\Models\Dispatching\DeliveryNoteLeaflet::where('delivery_note_id', $deliveryNote->id)->sole();
+    $printInsert      = fn () => $noteInsert()->update(['state' => \App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum::PRINTED, 'printed_at' => now()]);
+
+    $warehouseSwapsTo($boxA);
+    $expectFileOnEveryScreen($standard->media_id, $boxA);
+    expect($noteFiles())->toBe([$standard->media_id]);
+
+    $printInsert();
+    $warehouseSwapsTo($boxA);
+    expect($noteInsert()->state)->toBe(\App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum::PRINTED);
+
+    $warehouseSwapsTo($boxB);
+    $expectFileOnEveryScreen($forBoxB->media_id, $boxB);
+    expect($noteFiles())->toBe([$forBoxB->media_id])
+        ->and($noteInsert()->state)->toBe(\App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum::PENDING_PRINT)
+        ->and($noteInsert()->printed_at)->toBeNull();
+
+    $order->refresh()->update(['data' => array_merge($order->data ?? [], ['insert_files' => [$flyer->id => $standard->id]])]);
+    \App\Actions\Dispatching\DeliveryNoteLeaflet\SyncDeliveryNoteLeafletsFromOrder::run($order);
+    $printInsert();
+    $warehouseSwapsTo($boxA);
+    expect($noteFiles())->toBe([$standard->media_id])
+        ->and($noteInsert()->state)->toBe(\App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum::PRINTED);
+
+    $order->refresh()->update(['data' => \Illuminate\Support\Arr::except($order->data, ['insert_files'])]);
+    $noteInsert()->update(['state' => \App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum::PENDING_PRINT]);
+    $deliveryNote->refresh()->update(['state' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::UNASSIGNED]);
+    $chooseBox($boxB);
+
     $files = collect(collect(\App\Actions\CRM\Customer\Inserts\GetCustomerInsertFiles::run($customer))->firstWhere('id', $flyer->id)['files']);
     expect($files->pluck('can_be_picked')->all())->toBe([true, true]);
     $forBoxB->delete();

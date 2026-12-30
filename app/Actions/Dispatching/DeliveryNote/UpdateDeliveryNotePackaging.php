@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\DeliveryNote;
 
+use App\Actions\Dispatching\DeliveryNoteLeaflet\SyncDeliveryNoteLeafletsFromOrder;
 use App\Actions\Ordering\Order\CalculateOrderTotalAmounts;
 use App\Actions\Ordering\Order\UpdateOrderPackaging;
 use App\Actions\OrgAction;
@@ -57,12 +58,18 @@ class UpdateDeliveryNotePackaging extends OrgAction
             ]);
         }
 
+        $previousFamilyCode = $order->packaging?->family_code;
+
         UpdateOrderPackaging::make()->action($order, [
             'packaging_id' => $deliveryNote->packaging_id,
             'leaflet_ids'  => $order->insert_types ?? [],
         ]);
 
         CalculateOrderTotalAmounts::run($order->refresh());
+
+        if ($order->packaging?->family_code !== $previousFamilyCode) {
+            SyncDeliveryNoteLeafletsFromOrder::make()->switchFilesToBoxOfOrder($deliveryNote, $order);
+        }
     }
 
     public function rules(): array

@@ -78,6 +78,33 @@ class SyncDeliveryNoteLeafletsFromOrder
     }
 
     /**
+     * The box of the parcel changed to another type, and a customer can have a file for each. An
+     * insert whose file is another one now gets it, and goes back to waiting to be printed when
+     * the file of the old box was already printed. Never refused: the parcel needs its new box.
+     */
+    public function switchFilesToBoxOfOrder(DeliveryNote $deliveryNote, Order $order): void
+    {
+        foreach (StoreDeliveryNoteLeafletsFromOrder::make()->leafletsForOrder($order) as $modelData) {
+            if (!Arr::get($modelData, 'media_id')) {
+                continue;
+            }
+
+            DeliveryNoteLeaflet::where('delivery_note_id', $deliveryNote->id)
+                ->where('type', $modelData['type'])
+                ->where('name', $modelData['name'])
+                ->where('state', '!=', DeliveryNoteLeafletStateEnum::INCLUDED)
+                ->where(fn ($query) => $query->whereNull('media_id')->orWhere('media_id', '!=', $modelData['media_id']))
+                ->update([
+                    'media_id'             => $modelData['media_id'],
+                    'model_has_leaflet_id' => $modelData['model_has_leaflet_id'],
+                    'state'                => DeliveryNoteLeafletStateEnum::PENDING_PRINT,
+                    'printed_at'           => null,
+                    'printed_by_user_id'   => null,
+                ]);
+        }
+    }
+
+    /**
      * @param array<string, mixed> $modelData
      */
     private function key(array $modelData): string
