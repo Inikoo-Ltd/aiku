@@ -54,7 +54,7 @@ V nabídce pod názvem kanálu najdete:
 - <b>Moje produkty</b>: produkty, které v tomto kanálu prodáváte. Viz [Správa produktů v kanálu Manual/API](/docs/managing-products-on-the-manual-channel).
 - <b>Koncoví zákazníci</b>: vaši kupující. Viz [Správa koncových zákazníků](/docs/managing-clients).
 - <b>Objednávky</b>: vaše zadané objednávky. Viz [Ruční zadávání objednávek](/docs/placing-orders-manually).
-- <b>API</b>: tokeny a dokumentace pro propojení vašeho vlastního systému.
+- <b>API</b>: tokeny a dokumentace pro propojení vašeho vlastního systému. Stejnou stránku otevře tlačítko <b>API</b> nahoře na stránce kanálu vedle <b>Upravit</b>. Když je okno úzké nebo je vedle stránky otevřený chat, menu může zobrazovat jen ikony bez názvů: použijte tlačítko nebo hledejte ikonu zástrčky.
 
 Obvyklý postup je tento:
 

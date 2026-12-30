@@ -54,7 +54,7 @@ In the menu, under the channel name, you find:
 - <b>My Products</b>: the products you sell in this channel. See [Managing products on the Manual/API channel](/docs/managing-products-on-the-manual-channel).
 - <b>Clients</b>: your buyers. See [Managing clients](/docs/managing-clients).
 - <b>Orders</b>: your placed orders. See [Placing orders manually](/docs/placing-orders-manually).
-- <b>API</b>: tokens and documentation for connecting your own system.
+- <b>API</b>: tokens and documentation for connecting your own system. The <b>API</b> button at the top of the channel page, next to <b>Edit</b>, opens the same page. When the window is narrow or the chat is open beside the page, the menu can show only icons, without the names: use the button, or look for the plug icon.
 
 The usual way to work is:
 

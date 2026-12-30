@@ -54,7 +54,7 @@ W menu, pod nazwą kanału, znajdują się:
 - <b>Moje produkty</b>: produkty sprzedawane w tym kanale. Zob. [Zarządzanie produktami w kanale Manual/API](/docs/managing-products-on-the-manual-channel).
 - <b>Klienci</b>: Państwa kupujący. Zob. [Zarządzanie klientami](/docs/managing-clients).
 - <b>Zamówienia</b>: złożone zamówienia. Zob. [Ręczne składanie zamówień](/docs/placing-orders-manually).
-- <b>API</b>: tokeny i dokumentacja do połączenia własnego systemu.
+- <b>API</b>: tokeny i dokumentacja do połączenia własnego systemu. Przycisk <b>API</b> u góry strony kanału, obok <b>Edytuj</b>, otwiera tę samą stronę. Gdy okno jest wąskie lub czat jest otwarty obok strony, menu może pokazywać tylko ikony, bez nazw: użyj przycisku albo poszukaj ikony wtyczki.
 
 Zazwyczaj pracuje się w ten sposób:
 

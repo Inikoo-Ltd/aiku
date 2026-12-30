@@ -53,7 +53,7 @@ No menu, por baixo do nome do canal, encontras:
 - <b>My Products</b>: os produtos que vendes neste canal. Vê [Gerir produtos no canal Manual/API](/docs/managing-products-on-the-manual-channel).
 - <b>Clients</b>: os teus compradores. Vê [Gerir clientes](/docs/managing-clients).
 - <b>Orders</b>: as tuas encomendas colocadas. Vê [Colocar encomendas manualmente](/docs/placing-orders-manually).
-- <b>API</b>: tokens e documentação para ligares o teu próprio sistema.
+- <b>API</b>: tokens e documentação para ligares o teu próprio sistema. O botão <b>API</b> no topo da página do canal, ao lado de <b>Edit</b>, abre a mesma página. Quando a janela é estreita ou o chat está aberto ao lado da página, o menu pode mostrar só ícones, sem os nomes: usa o botão ou procura o ícone da ficha elétrica.
 
 A forma habitual de trabalhar é:
 

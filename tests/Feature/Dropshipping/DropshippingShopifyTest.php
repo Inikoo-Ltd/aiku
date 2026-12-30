@@ -2190,6 +2190,12 @@ test('retina refuses the portfolio, api dashboard and basket line of another cus
         ->assertInertia(fn ($page) => $page->where('showcase.staging_url', 'https://canary.'.$website->domain.'/app'));
     $this->get(route('retina.dropshipping.customer_sales_channels.client.index', $manualChannel($ownChannel->customer)->slug))->assertOk();
     $ownManualChannel = $manualChannel($ownChannel->customer);
+    $this->get(route('retina.dropshipping.customer_sales_channels.show', $ownManualChannel->slug))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('pageHead.actions.0.key', 'api')
+            ->where('pageHead.actions.0.route.name', 'retina.dropshipping.customer_sales_channels.api.dashboard')
+            ->where('pageHead.actions.0.route.parameters.customerSalesChannel', $ownManualChannel->slug));
+    $this->get(route('retina.dropshipping.customer_sales_channels.show', $ownChannel->slug))->assertOk()
+        ->assertInertia(fn ($page) => $page->where('pageHead.actions.0', []));
     $ownClient        = StoreCustomerClient::make()->action($ownManualChannel, CustomerClient::factory()->definition());
     $staffUsername = 'staff-'.Str::lower(Str::random(8));
     $staffWebUser  = StoreWebUser::make()->action($ownChannel->customer, ['username' => $staffUsername, 'email' => $staffUsername.'@testmail.com', 'password' => 'test']);

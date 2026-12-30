@@ -82,6 +82,20 @@ class ShowRetinaCustomerSalesChannelDashboard extends RetinaAction
                     'title'         => $title
                 ],
                 'actions' => [
+                    $isShowActions && $customerSalesChannel->platform->type == PlatformTypeEnum::MANUAL ? [
+                        'type'  => 'button',
+                        'style' => 'tertiary',
+                        'label' => __('API'),
+                        'icon'  => 'fal fa-plug',
+                        'key'   => 'api',
+                        'route' => [
+                            'name'       => $isFulfilment ? 'retina.fulfilment.dropshipping.customer_sales_channels.api.dashboard' : 'retina.dropshipping.customer_sales_channels.api.dashboard',
+                            'parameters' => [
+                                'customerSalesChannel' => $customerSalesChannel->slug,
+                            ],
+                            'method'     => 'get'
+                        ]
+                    ] : [],
                     $isShowActions ? [
                         'type'  => 'button',
                         'style' => 'edit',

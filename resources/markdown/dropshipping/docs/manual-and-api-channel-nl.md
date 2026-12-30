@@ -53,7 +53,7 @@ In het menu, onder de kanaalnaam, vindt u:
 - <b>My Products</b>: de producten die u in dit kanaal verkoopt. Zie [Producten beheren op het Manual/API-kanaal](/docs/managing-products-on-the-manual-channel).
 - <b>Clients</b>: uw kopers. Zie [Klanten beheren](/docs/managing-clients).
 - <b>Orders</b>: uw geplaatste bestellingen. Zie [Handmatig bestellingen plaatsen](/docs/placing-orders-manually).
-- <b>API</b>: tokens en documentatie om uw eigen systeem te koppelen.
+- <b>API</b>: tokens en documentatie om uw eigen systeem te koppelen. De knop <b>API</b> bovenaan de kanaalpagina, naast <b>Edit</b>, opent dezelfde pagina. Als het venster smal is of de chat naast de pagina openstaat, kan het menu alleen pictogrammen tonen, zonder de namen: gebruik de knop of zoek het stekkerpictogram.
 
 De gebruikelijke manier van werken is:
 

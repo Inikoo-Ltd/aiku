@@ -54,7 +54,7 @@ A menüben, a csatorna neve alatt a következőket találja:
 - <b>Termékeim</b>: az ebben a csatornában értékesített termékek. Lásd: [Termékek kezelése a Manual/API csatornán](/docs/managing-products-on-the-manual-channel).
 - <b>Végügyfelek</b>: az Ön vevői. Lásd: [Végügyfelek kezelése](/docs/managing-clients).
 - <b>Rendelések</b>: a leadott rendelések. Lásd: [Rendelések kézi leadása](/docs/placing-orders-manually).
-- <b>API</b>: tokenek és dokumentáció a saját rendszer csatlakoztatásához.
+- <b>API</b>: tokenek és dokumentáció a saját rendszer csatlakoztatásához. Ugyanezt az oldalt nyitja meg a csatorna oldalának tetején, az <b>Módosítás</b> mellett található <b>API</b> gomb. Ha az ablak keskeny, vagy a csevegés az oldal mellett van megnyitva, a menü csak ikonokat mutathat, nevek nélkül: használja a gombot, vagy keresse a csatlakozódugó ikont.
 
 A megszokott munkamenet:
 
