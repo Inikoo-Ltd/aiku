@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\Dropshipping\Orders;
 
+use App\Actions\Ordering\Order\GetOrderInsertFile;
 use App\Actions\Ordering\Order\GetOrderInsertsWithoutArtwork;
 use App\Actions\Traits\WithPackagingFamily;
 use App\Enums\Catalogue\Leaflet\LeafletStateEnum;
@@ -107,7 +108,7 @@ class GetRetinaOrderPackagingData
             'defaultLeafletsByFamily' => $defaultLeafletsByFamily,
             'personalisedMessage'     => $this->getPersonalisedMessage($shop, $customer),
             'offersPersonalisedMessage' => $shop->offersPersonalisedMessage(),
-            'customerLeaflets'        => $this->getCustomerLeaflets($shop, $customer),
+            'customerLeaflets'        => $this->getCustomerLeaflets($shop, $customer, $families->keys()->filter()),
 
 
             'insertsWithoutArtwork'   => GetOrderInsertsWithoutArtwork::run($order),
@@ -189,8 +190,14 @@ class GetRetinaOrderPackagingData
             ?->personalised_message;
     }
 
-    /** @return array<int, array{id: int, leaflet_id: int, family_code: string|null, name: string, mime_type: string|null, meta: string|null, state: string, state_label: string}> */
-    private function getCustomerLeaflets(Shop $shop, Customer $customer): array
+    /**
+     * The file each insert prints in each box, a box without its own file showing the default.
+     *
+     * @param Collection<int, string> $familyCodes
+     *
+     * @return array<int, array{id: int, leaflet_id: int, family_code: string, name: string, mime_type: string|null, meta: string|null, state: string, state_label: string}>
+     */
+    private function getCustomerLeaflets(Shop $shop, Customer $customer, Collection $familyCodes): array
     {
         return ModelHasLeaflet::where('model_type', 'Customer')
             ->where('model_id', $customer->id)
@@ -198,13 +205,15 @@ class GetRetinaOrderPackagingData
             ->whereNotNull('packaging_id')
             ->whereNotNull('media_id')
             ->with(['media', 'packaging'])
-            ->orderByDesc('updated_at')
+            ->orderBy('id')
             ->get()
-            ->unique(fn (ModelHasLeaflet $row) => $row->leaflet_id.'|'.$row->packaging?->family_code)
-            ->map(fn (ModelHasLeaflet $row) => [
+            ->groupBy('leaflet_id')
+            ->crossJoin($familyCodes)
+            ->mapSpread(fn (Collection $defaultRows, string $familyCode) => [$familyCode, GetOrderInsertFile::defaultForFamily($defaultRows, $familyCode)])
+            ->mapSpread(fn (string $familyCode, ModelHasLeaflet $row) => [
                 'id'          => $row->id,
                 'leaflet_id'  => $row->leaflet_id,
-                'family_code' => $row->packaging?->family_code,
+                'family_code' => $familyCode,
                 'name'        => $row->media?->name ?? $row->name,
                 'mime_type'   => $row->media?->mime_type,
                 'meta'        => $row->created_at
