@@ -26,7 +26,8 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
 import WhatsappTemplatePreview from "@/Components/Chat/WhatsappTemplatePreview.vue"
-import { Textarea, Message } from "primevue"
+import { Message } from "primevue"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { capitalize } from "@/Composables/capitalize"
@@ -212,7 +213,6 @@ const placeholders = (text: string): number[] => {
 
 const bodyRef = ref<any>()
 
-// PrimeVue's Textarea is a component, so the underlying element comes from $el.
 const bodyElement = (): HTMLTextAreaElement | null => bodyRef.value?.$el ?? bodyRef.value ?? null
 
 const isTagPickerOpen = ref(false)

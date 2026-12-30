@@ -14,7 +14,7 @@ import { faTrash as falTrash, faShoppingBasket, faEdit, faExternalLink, faSticky
 import { faCircle, faPlay, faTrash, faPlus, faInventory as fasInventory, faShoppingCart as fasShoppingCart, faShoppingBasket as fasShoppingBasket } from "@fas"
 import { faExclamationTriangle, faFireAlt } from "@fad"
 import { faChevronDown, faCheck, faTimes, faBarcode, faTrashAlt, faExclamationCircle } from "@fal"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import StocksManagement from "@/Components/Warehouse/Inventory/StocksManagement/StocksManagement.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { StocksManagementTS } from "@/types/Inventory/StocksManagement"

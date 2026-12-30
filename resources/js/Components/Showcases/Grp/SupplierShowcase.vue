@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

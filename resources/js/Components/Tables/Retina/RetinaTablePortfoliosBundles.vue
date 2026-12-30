@@ -58,7 +58,9 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import axios from "axios"
 import { routeType } from "@/types/route"
-import { InputText, Message, Textarea, Checkbox } from "primevue"
+import { Message, Checkbox } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
@@ -1709,7 +1711,7 @@ onBeforeUnmount(() => {
 				<label for="edit-product-title" class="block text-sm font-semibold">{{
 					ctrans("Title")
 				}} <span class="text-red-500">*</span></label>
-				<InputText v-model="selectedEditProduct.name" fluid inputId="edit-product-title" size="small"
+				<InputText v-model="selectedEditProduct.name" fluid id="edit-product-title" size="small"
 					:disabled="isLoadingSubmitErrorTitle" />
 					 <div v-if="aiTitleError" class="text-xs text-red-500 mt-1">
                         {{ aiTitleError }}

@@ -46,7 +46,7 @@ const kept: { missedOnly: boolean; search: string; page: CallsPage | null; selec
 import { usePage } from "@inertiajs/vue3"
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from "vue"
 import axios from "axios"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { isToday, isYesterday } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"

@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"

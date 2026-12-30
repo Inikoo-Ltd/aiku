@@ -2,7 +2,7 @@
 import { ctrans } from "@/Composables/useTrans";
 import { defineAsyncComponent, ref } from "vue"
 const MapPickerModal = defineAsyncComponent(() => import("@/Components/HumanResources/MapPickerModal.vue"))
-import { InputText } from "primevue";
+import InputText from "@/Components/Pure/InputText.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 
 const props = defineProps<{

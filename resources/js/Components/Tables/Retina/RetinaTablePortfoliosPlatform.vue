@@ -59,7 +59,8 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import axios from "axios"
 import { routeType } from "@/types/route"
-import { InputText, Message } from "primevue"
+import { Message } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { EditorContent } from "@tiptap/vue-3"
 import Editor2 from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"
@@ -1389,7 +1390,7 @@ const compTableFilterForSale = computed(() => {
 				<InputText
 					v-model="selectedEditProduct.name"
 					fluid
-					inputId="edit-product-title"
+					id="edit-product-title"
 					size="small"
 					:disabled="isLoadingSubmitErrorTitle" />
 			</div>

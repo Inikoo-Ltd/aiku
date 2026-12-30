@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { inject, ref } from "vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import MentionSuggestions from "@/Components/Tickets/MentionSuggestions.vue"
 import { useMentionPicker } from "@/Composables/useMentionPicker"
 import { ctrans } from "@/Composables/useTrans"

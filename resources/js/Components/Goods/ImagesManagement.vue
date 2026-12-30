@@ -11,7 +11,7 @@ import GalleryDialog from "@/Components/Utils/GalleryManagement/GalleryDialog.vu
 import Image from "@common/Components/Image.vue"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import ProgressBar from "primevue/progressbar"
 import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import VideoPicker from "@/Components/Video/VideoPicker.vue"

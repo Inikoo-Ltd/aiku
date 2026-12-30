@@ -2,7 +2,7 @@
 import { computed, ref, toRef, watch } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ChatFormattingToolbar from "@/Components/Chat/ChatFormattingToolbar.vue"

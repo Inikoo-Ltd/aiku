@@ -2,7 +2,7 @@
 import { ref, computed, watch, nextTick } from "vue"
 import axios from "axios"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCommentAltLines, faSearch, faTrashAlt, faSave, faTimes, faCheck, faUser, faUsers, faSpinner } from "@fal"
 import { ctrans } from "@/Composables/useTrans"

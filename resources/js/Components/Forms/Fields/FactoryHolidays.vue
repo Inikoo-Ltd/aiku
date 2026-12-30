@@ -8,7 +8,7 @@
 import { computed } from "vue"
 import { get, set } from "lodash-es"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPlus, faTimes } from "@fal"

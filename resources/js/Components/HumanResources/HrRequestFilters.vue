@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

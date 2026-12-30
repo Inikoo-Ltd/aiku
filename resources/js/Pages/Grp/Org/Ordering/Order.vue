@@ -16,7 +16,8 @@ import { useTabChange } from "@/Composables/tab-change"
 import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue"
 import Popover from "@/Components/Popover.vue"
 import AnchoredPopover from "@/Components/Utils/AnchoredPopover.vue"
-import { Checkbox, InputGroup, InputGroupAddon, InputText, Column, DataTable } from "primevue";
+import { Checkbox, InputGroup, InputGroupAddon, Column, DataTable } from "primevue";
+import InputText from "@/Components/Pure/InputText.vue";
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from '@/Components/Utils/Dialog.vue';
 import InputNumber from "@/Components/Pure/InputNumber.vue";

@@ -40,7 +40,7 @@ import { faExclamationCircle, faSpinner, faMinusCircle } from '@fas'
 import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Checkbox from 'primevue/checkbox'
-import Textarea from 'primevue/textarea'
+import Textarea from '@/Components/Pure/Textarea.vue'
 import { useConfirm } from "@/Composables/useConfirm"
 import { routeType } from '@/types/route'
 import Toggle from '@/Components/Pure/Toggle.vue'

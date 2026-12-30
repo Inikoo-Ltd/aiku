@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import axios from "axios"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import AppointmentSlotPicker from "@/Components/CMS/Webpage/Appointment/AppointmentSlotPicker.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

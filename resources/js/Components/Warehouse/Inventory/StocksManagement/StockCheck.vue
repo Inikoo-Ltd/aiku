@@ -16,7 +16,7 @@ import { routeType } from '@/types/route'
 import CountWarningDialog from '@/Components/Warehouse/Inventory/CountWarningDialog.vue'
 import { formatDistanceStrict } from 'date-fns'
 import { cloneDeep } from 'lodash-es'
-import { Textarea } from 'primevue'
+import Textarea from '@/Components/Pure/Textarea.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { StockLocation } from '@/types/Inventory/StocksManagement'

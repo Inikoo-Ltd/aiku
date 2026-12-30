@@ -3,13 +3,14 @@ import { ctrans } from '@/Composables/useTrans'
 import { computed, inject, ref, watch } from 'vue'
 
 import Address from "@/Components/Forms/Fields/Address.vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Select from "@/Components/Pure/Select.vue"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBuilding, faGlobe, faPhone, faUser } from "@fal"
 import { faExclamationCircle } from "@fas"
-import { IconField, InputIcon, InputText } from 'primevue'
+import { IconField, InputIcon } from 'primevue'
+import InputText from '@/Components/Pure/InputText.vue'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import CustomerDataForm from '@/Components/CustomerDataForm.vue'
 import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'

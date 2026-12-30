@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import { Head, Link, useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

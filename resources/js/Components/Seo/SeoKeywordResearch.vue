@@ -7,7 +7,7 @@
 import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"

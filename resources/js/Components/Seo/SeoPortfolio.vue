@@ -11,7 +11,7 @@ import axios from "axios"
 import { route } from "ziggy-js"
 import Column from "primevue/column"
 import DataTable from "primevue/datatable"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -308,7 +308,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
         <form v-if="addSite && showAddSite" class="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 md:grid-cols-6" :aria-label="ctrans('Add external site')" @submit.prevent="submitSite">
             <label class="md:col-span-2">
                 <span class="text-xs text-gray-500">{{ ctrans("Domain") }}</span>
-                <InputText v-model="siteForm.domain" class="h-10 w-full" :class="{ 'p-invalid': siteForm.errors.domain }" :invalid="!!siteForm.errors.domain" :placeholder="ctrans('For example: example.com')" />
+                <InputText v-model="siteForm.domain" class="h-10 w-full" :invalid="!!siteForm.errors.domain" :placeholder="ctrans('For example: example.com')" />
                 <span v-if="siteForm.errors.domain" role="alert" class="mt-1 block text-sm text-red-600">{{ siteForm.errors.domain }}</span>
             </label>
             <label>

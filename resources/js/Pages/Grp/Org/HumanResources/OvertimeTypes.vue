@@ -6,9 +6,9 @@ import Table from '@/Components/Table/Table.vue'
 import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Textarea from 'primevue/textarea'
+import Textarea from '@/Components/Pure/Textarea.vue'
 import Select from '@/Components/Pure/Select.vue'
 import Checkbox from 'primevue/checkbox'
 import { useConfirm } from "@/Composables/useConfirm"

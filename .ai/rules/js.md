@@ -126,3 +126,9 @@ INI-775 (29 Dec 2026): single-choice pickers are `@/Components/Pure/Select.vue`,
 - A colour is `@/Components/Pure/ColorPicker.vue`, never `primevue/colorpicker`: with `format="hex"` the model is hex without `#` (default `ff0000`), `inline` shows the panel in place, and the maths in `@/Composables/colorPickerValue` gives the same values as PrimeVue's.
 - Free text chips are `@/Components/Pure/InputChips.vue`, never `primevue/inputchips`: Enter adds, Backspace on empty text removes the last, `allowDuplicate`, `max`, `separator` and `addOnBlur` as in PrimeVue, rules in `@/Composables/chipValues`. Pass `:pt="{ root, input }"` as an object; `input` is the chip list, as in PrimeVue.
 - The floating ones place their list through `@/Composables/useFloatingList`; option logic lives in `@/Composables/selectOptions`. Tests: `node --experimental-strip-types --test tests/JavaScript/selectOptions.test.ts tests/JavaScript/selectComponent.test.ts tests/JavaScript/colorAndChipValues.test.ts`.
+
+## Text fields are our InputText and Textarea, never PrimeVue's
+INI-773 (30 Dec 2026): text fields are `@/Components/Pure/InputText.vue` and `@/Components/Pure/Textarea.vue`, never `primevue/inputtext` or `primevue/textarea`. The root is the native element, so attributes, listeners and `ref.value.$el.focus()` reach it directly. Props: modelValue, defaultValue, size (small, large), fluid, invalid, unstyled, and autoResize on Textarea; there is no `pt`, use `class`. A cleared field gives `""`, never null.
+- The look is in `resources/css/text-field.css`, whose rules win over plain utilities as PrimeVue's did: write `!text-sm` or `!py-1` to change font, padding, border, radius, background or shadow. Scoped CSS targets `.app-input-text` and `.app-textarea` (both carry `.app-text-field`).
+- The `.p-iconfield` and `.p-inputgroup` rules in that file go away together with PrimeVue's IconField and InputGroup.
+- Tests: `node --test tests/JavaScript/textField.test.ts`.

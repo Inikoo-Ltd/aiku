@@ -14,7 +14,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import Modal from '@/Components/Utils/Modal.vue'
 import ModalConfirmationDelete from '@/Components/Utils/ModalConfirmationDelete.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faClock, faDoorClosed, faDoorOpen, faTrash } from "@fal"
 import { faEdit, faPlus } from "@fas"

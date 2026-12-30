@@ -7,7 +7,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
-import { Button, InputText } from "primevue"
+import { Button } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
