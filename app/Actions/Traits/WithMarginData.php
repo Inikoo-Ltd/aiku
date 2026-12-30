@@ -79,14 +79,19 @@ trait WithMarginData
             WHERE dni.transaction_id = $transactionIdColumn AND osm.org_amount <> 0)";
     }
 
-    protected function estimatedCostSql(string $quantityColumn): string
+    /**
+     * With the order line's data column, a line that sells one SKO out of its product (Transaction::onlyOrgStockId)
+     * is costed on that SKO alone.
+     */
+    protected function estimatedCostSql(string $quantityColumn, ?string $transactionDataColumn = null): string
     {
+        $onlySoldSku = $transactionDataColumn ? "AND os.id = COALESCE(($transactionDataColumn->>'only_org_stock_id')::int, os.id)" : '';
         $replacementCost = 'COALESCE(NULLIF(os.lpp_per_sku, 0), os.sku_value)';
 
         return "(SELECT SUM($replacementCost * phos.quantity)
             FROM product_has_org_stocks phos
             JOIN org_stocks os ON os.id = phos.org_stock_id
-            WHERE phos.product_id = products.id AND $replacementCost > 0) * $quantityColumn";
+            WHERE phos.product_id = products.id AND $replacementCost > 0 $onlySoldSku) * $quantityColumn";
     }
 
     /**
@@ -227,7 +232,9 @@ trait WithMarginData
         if ($parent instanceof Invoice) {
             $actualSql = "($actualSql) * $table.quantity / NULLIF(margin_transactions.quantity_ordered, 0)";
         }
-        $estimatedSql = $this->estimatedCostSql($parent instanceof Order ? "$table.quantity_ordered" : "$table.quantity");
+        $estimatedSql = $parent instanceof Order
+            ? $this->estimatedCostSql("$table.quantity_ordered", "$table.data")
+            : $this->estimatedCostSql("$table.quantity", 'margin_transactions.data');
 
         $lines = DB::table($table)
             ->leftJoin('assets', "$table.asset_id", '=', 'assets.id')
