@@ -177,6 +177,9 @@ private fun LocationSkuContent(state: LocationUiState, location: LocationViewMod
     ) {
         val current = draft
         state.copyAt?.let { OfflineCopyNote(copyAt = it) }
+        if (detail != null) {
+            state.problem?.let { StockLoadProblem(problem = it, title = stringResource(R.string.locations_location_failed), onRetry = location::retry) }
+        }
         when {
             sko != null && current != null -> SkoSettings(
                 sko = sko,

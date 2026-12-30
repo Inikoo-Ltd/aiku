@@ -20,8 +20,6 @@ export const DROPDOWN_LAYERS = [
     ".p-tieredmenu-overlay",
     ".p-contextmenu",
     ".p-select-overlay",
-    ".p-multiselect-overlay",
-    ".p-autocomplete-overlay",
     ".p-cascadeselect-overlay",
     ".p-treeselect-overlay",
     ".dp--menu-wrapper",
@@ -29,8 +27,6 @@ export const DROPDOWN_LAYERS = [
 
 export const MODAL_LAYERS = [
     ".p-dialog-mask",
-    ".p-drawer-mask",
-    ".p-drawer",
     ".p-image-mask",
 ]
 

@@ -35,6 +35,7 @@ import kotlin.math.roundToInt
 
 private const val UNIT_ROUNDING = 0.05
 private const val UNIT_DECIMALS = 1
+private const val QUANTITY_DECIMALS = 6
 private val CardShape = RoundedCornerShape(14.dp)
 
 internal fun skoUnits(quantity: Double, packedIn: Double?): Double? {
@@ -43,6 +44,11 @@ internal fun skoUnits(quantity: Double, packedIn: Double?): Double? {
     val units = quantity * perSko
     val nearest = units.roundToInt().toDouble()
     return if (abs(units - nearest) < UNIT_ROUNDING) nearest else BigDecimal.valueOf(units).setScale(UNIT_DECIMALS, RoundingMode.HALF_UP).toDouble()
+}
+
+internal fun countOfUnits(units: Double, line: AuditLine): Double {
+    val perSko = line.packedIn?.takeIf { it > 1.0 } ?: return units
+    return if (units == skoUnits(line.current, perSko)) line.current else BigDecimal.valueOf(units / perSko).setScale(QUANTITY_DECIMALS, RoundingMode.HALF_UP).toDouble()
 }
 
 private fun plainCount(value: Double): String = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()

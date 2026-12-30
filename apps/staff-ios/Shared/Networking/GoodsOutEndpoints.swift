@@ -413,6 +413,9 @@ struct GoodsOutLineDTO: Decodable, Equatable, Sendable {
     let indivisibleSet: Bool?
     let barcodes: [String?]?
     let inPickingSession: Bool?
+    var quantityNotPickedLabel: String?
+    var quantityWaitingWarehouseLabel: String?
+    var quantityWaitingCrmLabel: String?
 
     var scanCodes: [String] {
         ((barcodes ?? []).compactMap { $0 } + [orgStock?.barcode].compactMap { $0 })

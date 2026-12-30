@@ -24,7 +24,7 @@ import { faMoneyBill1Wave } from "@fortawesome/free-solid-svg-icons"
 import ChangePickedBays from "@/Components/DeliveryNote/ChangePickedBays.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import ManageTrolleysInDeliveryNote from "@/Components/DeliveryNote/ManageTrolleysInDeliveryNote.vue"
-import Select from 'primevue/select';
+import Select from '@/Components/Pure/Select.vue';
 import { faExchangeAlt, faLock , faLockOpen} from "@far"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue";
 import { useFormatTime } from "@/Composables/useFormatTime"

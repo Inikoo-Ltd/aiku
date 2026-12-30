@@ -2,7 +2,8 @@ import SwiftUI
 
 struct ClockingWorkplaceSheet: View {
     let shifts: [ClockingShift]
-    let standardHours: String
+    let state: ClockingShiftsState
+    let onLoad: () async -> Void
     let onConfirm: (ClockingSchedule) -> Void
     let onCancel: () -> Void
     @State private var usesShift: Bool
@@ -11,12 +12,14 @@ struct ClockingWorkplaceSheet: View {
     init(
         schedule: ClockingSchedule,
         shifts: [ClockingShift],
-        standardHours: String,
+        state: ClockingShiftsState,
+        onLoad: @escaping () async -> Void,
         onConfirm: @escaping (ClockingSchedule) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.shifts = shifts
-        self.standardHours = standardHours
+        self.state = state
+        self.onLoad = onLoad
         self.onConfirm = onConfirm
         self.onCancel = onCancel
         switch schedule {
@@ -29,28 +32,38 @@ struct ClockingWorkplaceSheet: View {
         }
     }
 
+    private var chosenShift: ClockingShift? { shifts.first { $0.name == shiftName } ?? shifts.first }
+    private var showsShifts: Bool { state == .loaded && !shifts.isEmpty }
+
     var body: some View {
         SheetScaffold(title: "Select Working Hours", subtitle: "Choose your work schedule for this clocking") {
             VStack(spacing: 10) {
-                RadioCard("Default Schedule", subtitle: L10n.format("Your regular working hours · %@", standardHours), isSelected: !usesShift) {
+                RadioCard("Default Schedule", subtitle: "Your regular working hours", isSelected: !usesShift || !showsShifts) {
                     usesShift = false
                 }
-                RadioCard("Shift Schedule", subtitle: "Select a specific shift", isSelected: usesShift) {
-                    usesShift = true
+                switch state {
+                case .idle, .loading:
+                    SkeletonBlock(height: 64, radius: 12)
+                case .failed:
+                    InlineAlert(tone: .warn, title: "Couldn’t load the shifts") {
+                        LinkButton("Try again", size: 13) { Task { await onLoad() } }
+                    }
+                case .loaded:
+                    if showsShifts {
+                        RadioCard("Shift Schedule", subtitle: "Select a specific shift", isSelected: usesShift) {
+                            usesShift = true
+                        }
+                    }
                 }
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Work schedule")
-            if usesShift {
+            if usesShift, showsShifts, let chosenShift {
                 VStack(alignment: .leading, spacing: 8) {
                     SheetSectionLabel("Choose a shift")
                     ForEach(shifts) { shift in
-                        RadioCard(shift.name, isSelected: shiftName == shift.name) {
+                        RadioCard(shift.name, isSelected: chosenShift.id == shift.id) {
                             shiftName = shift.name
-                        } trailing: {
-                            Text(shift.hours)
-                                .font(.aiku(14, .medium))
-                                .foregroundStyle(AikuColor.text3)
                         }
                     }
                 }
@@ -58,7 +71,11 @@ struct ClockingWorkplaceSheet: View {
             HStack(spacing: 10) {
                 AikuButton("Cancel", kind: .tertiary, size: .regular, action: onCancel)
                 AikuButton("Confirm", icon: .check, size: .regular) {
-                    onConfirm(usesShift ? .shift(shiftName) : .standard)
+                    if usesShift, showsShifts, let chosenShift {
+                        onConfirm(.shift(chosenShift.name))
+                    } else {
+                        onConfirm(.standard)
+                    }
                 }
                 .accessibilityIdentifier("clocking.workplace.confirm")
             }
@@ -67,10 +84,13 @@ struct ClockingWorkplaceSheet: View {
                 .font(.aiku(12))
                 .foregroundStyle(AikuColor.text4)
         }
+        .task { await onLoad() }
     }
 }
 
 struct ClockingAdjustmentSheet: View {
+    static let shownFields = ["date", "requested_start_at", "requested_end_at", "reason", "attachments"]
+
     let store: ClockingStore
     let fixedDate: String?
     let onClose: (Bool) -> Void
@@ -122,22 +142,27 @@ struct ClockingAdjustmentSheet: View {
             .foregroundStyle(AikuColor.text)
             .tint(AikuColor.primary)
             .cardSurface()
+            fieldError("date")
             VStack(spacing: 0) {
                 timeRow("Check-in time", isOn: $hasCheckIn, time: $checkIn)
                 RowDivider()
                 timeRow("Check-out time", isOn: $hasCheckOut, time: $checkOut)
             }
             .cardSurface()
+            fieldError("requested_start_at")
+            fieldError("requested_end_at")
             Text("Fill in check-in, check-out, or both.")
                 .font(.aiku(13))
                 .foregroundStyle(AikuColor.text3)
             AikuTextArea("Reason", text: $reason, placeholder: "Please explain what happened")
+            fieldError("reason")
             AttachmentPicker(files: $files)
+            fieldError("attachments")
             ForEach(store.adjustments(for: dateText)) { request in
                 InlineAlert(tone: request.tone, icon: .bell, title: L10n.format("Already requested · %@", request.statusLabel ?? request.status ?? ""), message: request.summary)
             }
-            if let error {
-                InlineAlert(tone: .danger, title: "Can’t send this request", message: error.message)
+            if let message = alertMessage {
+                InlineAlert(tone: .danger, title: "Can’t send this request", message: message)
             }
         } footer: {
             AikuButton("Submit request", icon: .next, isLoading: isSending) {
@@ -158,6 +183,19 @@ struct ClockingAdjustmentSheet: View {
         .onChange(of: dateText, initial: true) { _, _ in
             error = nil
             prefillFromRecorded()
+        }
+    }
+
+    private var alertMessage: String? {
+        guard let error else { return nil }
+        guard let errors = error.fieldErrors else { return error.message }
+        return errors.alertMessage(shownFields: Self.shownFields)
+    }
+
+    @ViewBuilder
+    private func fieldError(_ name: String) -> some View {
+        if let message = error?.fieldErrors?.field(name) {
+            FieldError(message)
         }
     }
 

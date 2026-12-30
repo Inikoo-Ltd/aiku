@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Leimauksen korjauspyyntösi (%1$s) perutaan.</string>
     <string name="clocking_adjustments_cancel_title">Peruutetaanko tämä pyyntö?</string>
     <string name="clocking_adjustments_cancelled">Pyyntö peruttu</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku ei vastannut. Pyyntö on ehkä jo peruttu. Tarkista luettelo.</string>
     <string name="clocking_adjustments_empty_body">Tässä näkyvät pyynnöt, jotka lähetät päiviltä, joilta puuttuu leimauksia.</string>
     <string name="clocking_adjustments_empty_title">Ei leimausten korjauksia</string>
     <string name="clocking_adjustments_intro">Jos päivältä puuttuvat kaikki leimaukset, pyydä puuttuva sisään- tai ulosleimaus tai molemmat tästä. Jos päivällä on jo leimauksia, korjaa se Tuntilistat-välilehden Pyydä korjausta -toiminnolla. Pyynnöt voivat koskea enintään kuukauden taakse, ja ne tulevat voimaan, kun ne on hyväksytty.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Viesti</string>
     <string name="clocking_error_no_pin_body">Sinulle ei ole vielä luotu PIN-koodia. Ota yhteyttä HR-osastoon.</string>
     <string name="clocking_error_no_pin_title">Ei vielä PIN-koodia</string>
-    <string name="clocking_error_offline_body">Aiku tarkistaa laitteen QR-koodin skannatessasi, joten leimaus vaatii yhteyden. Mitään ei tallennettu.</string>
+    <string name="clocking_error_offline_body">Aiku tarkistaa laitteen QR-koodin skannatessasi, joten leimaus vaatii yhteyden. Se on silti voinut tallentua. Tarkista ennen kuin yrität uudelleen.</string>
     <string name="clocking_error_offline_title">Ei yhteyttä</string>
     <string name="clocking_error_open_camera_again">Avaa kamera uudelleen</string>
     <string name="clocking_error_open_camera_anyway">Avaa kamera silti</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Valitse päivämäärä</string>
     <string name="clocking_form_choose_time">Valitse aika</string>
     <string name="clocking_form_choose_type">Valitse tyyppi</string>
-    <string name="clocking_form_failed_offline">Ei yhteyttä. Mitään ei lähetetty.</string>
-    <string name="clocking_form_failed_server">Aiku ei vastannut. Mitään ei lähetetty. Yritä hetken kuluttua uudelleen.</string>
+    <string name="clocking_form_failed_offline">Ei yhteyttä. Se on silti voinut tallentua. Tarkista ennen kuin yrität uudelleen.</string>
+    <string name="clocking_form_failed_server">Aiku ei vastannut. Se on silti voinut tallentua. Tarkista ennen kuin yrität uudelleen.</string>
     <string name="clocking_form_refused_fallback">Aiku ei hyväksynyt tätä pyyntöä.</string>
     <string name="clocking_form_save">Tallenna muutokset</string>
     <string name="clocking_form_submit">Jätä pyyntö</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Koko päivä</string>
     <string name="clocking_leave_half_day">Puoli päivää</string>
     <string name="clocking_leave_half_day_toggle">Puoli päivää</string>
-    <string name="clocking_leave_holidays_hint">Menneitä päiviä ja arkipyhiä ei voi valita.</string>
+    <string name="clocking_leave_holidays_hint">Menneitä päiviä, viikonloppuja ja arkipyhiä ei voi valita.</string>
     <string name="clocking_leave_medical">Sairauspoissaolo</string>
     <string name="clocking_leave_morning">Aamupäivä</string>
     <string name="clocking_leave_no_types">Organisaatiollesi ei ole määritetty poissaolotyyppejä.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Leimaus tallennettu</string>
     <string name="clocking_scan_refused_fallback">Aiku ei hyväksynyt tätä QR-koodia.</string>
     <string name="clocking_scan_save_note">Tallenna huomautus</string>
-    <string name="clocking_scan_server_error">Aiku ei vastannut (virhe %1$d). Mitään ei tallennettu.</string>
+    <string name="clocking_scan_server_error">Aiku ei vastannut (virhe %1$d). Se on silti voinut tallentua. Tarkista ennen kuin yrität uudelleen.</string>
     <string name="clocking_scan_title">Skannaa QR-koodi</string>
     <string name="clocking_scan_visiting">Hei, olet väärässä toimistossa – mutta se ei haittaa!</string>
     <string name="clocking_scan_working_hours">Työaika: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Lisää varastopaikka</string>
     <string name="inventory_show_barcode">Näytä viivakoodi</string>
     <string name="inventory_barcode_sko_title">SKO-viivakoodi</string>
+    <string name="inventory_count_warning_title">Tarkista tämä laskenta ennen tallentamista</string>
     <string name="inventory_barcode_unit_title">Yksikön viivakoodi</string>
     <string name="inventory_barcode_description">Viivakoodi %1$s</string>
     <string name="inventory_barcode_unreadable">Tätä koodia ei voi piirtää viivakoodiksi. Kirjoita se sen sijaan.</string>

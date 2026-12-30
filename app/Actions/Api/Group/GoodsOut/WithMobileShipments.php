@@ -9,6 +9,8 @@
 
 namespace App\Actions\Api\Group\GoodsOut;
 
+use Lorisleiva\Actions\ActionRequest;
+use App\Models\SysAdmin\User;
 use App\Actions\Dispatching\DeliveryNote\UI\ShowDeliveryNote;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Models\Dispatching\DeliveryNote;
@@ -17,6 +19,18 @@ use Illuminate\Validation\ValidationException;
 
 trait WithMobileShipments
 {
+    /**
+     * The label of a replacement also dispatches it, so the repeat of a request that worked finds a note that takes no more shipments.
+     */
+    protected function isShipmentAddedByThisRequest(DeliveryNote $deliveryNote, User $user, ActionRequest $request): bool
+    {
+        $clientRequestId = $request->input('client_request_id');
+
+        return $deliveryNote->state === DeliveryNoteStateEnum::DISPATCHED
+            && is_string($clientRequestId)
+            && MobileClientRequest::isDone($user, $clientRequestId);
+    }
+
     /**
      * @throws \Illuminate\Validation\ValidationException
      */

@@ -7,7 +7,8 @@ import { faCircle, faPlay, faTrash, faPlus, faBarcode } from "@fas"
 import { ctrans } from "@/Composables/useTrans"
 import { Link } from "@inertiajs/vue3"
 import EditTradeUnit from "@/Components/Goods/EditTradeUnit.vue"
-import { Fieldset, Select } from "primevue"
+import { Fieldset } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
 import { routeType } from "@/types/route"
 
 

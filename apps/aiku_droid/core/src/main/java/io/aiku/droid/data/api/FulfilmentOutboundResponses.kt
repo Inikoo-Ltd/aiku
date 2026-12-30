@@ -92,6 +92,7 @@ object FulfilmentOutboundResponses {
                     addJsonObject {
                         put("weight_kg", GoodsOutResponses.quantityValue(parcel.weightKg))
                         putJsonArray("dimensions_cm") { parcel.dimensionsCm.forEach { add(GoodsOutResponses.quantityValue(it)) } }
+                        put("pallet_org_stock_id", parcel.palletOrgStockId)
                     }
                 }
             }
@@ -99,6 +100,7 @@ object FulfilmentOutboundResponses {
         is PalletReturnWrite.AddShipment -> post("shipments") {
             put("shipper_id", write.shipperId)
             put("tracking", write.tracking.trimmedOrNull())
+            write.clientRequestId?.let { put("client_request_id", it) }
         }
         is PalletReturnWrite.DeleteShipment -> WriteRequest(WriteMethod.Delete, "shipments/${write.shipmentId}", body = null)
         is PalletReturnWrite.PrintLabel -> post("shipments/${write.shipmentId}/print-label")

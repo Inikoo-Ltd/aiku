@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
-import MultiSelect from "primevue/multiselect"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import { ctrans } from "@/Composables/useTrans"
 
 type WorkArea = { id: number, name: string }

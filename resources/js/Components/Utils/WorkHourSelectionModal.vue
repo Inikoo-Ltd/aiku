@@ -3,7 +3,7 @@ import { ref, computed, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Dropdown from "primevue/dropdown"
+import Dropdown from "@/Components/Pure/Select.vue"
 import RadioButton from "primevue/radiobutton"
 import axios from "axios"
 

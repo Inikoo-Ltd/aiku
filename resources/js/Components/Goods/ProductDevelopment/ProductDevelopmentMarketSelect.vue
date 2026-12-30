@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-import MultiSelect from "primevue/multiselect"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Checkbox from "primevue/checkbox"
 import { ctrans } from "@/Composables/useTrans"
 

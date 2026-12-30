@@ -37,6 +37,7 @@ struct OvertimeRequestBody: Encodable, Equatable, Sendable {
     let requestedEndAt: String
     let requestedDurationMinutes: Int
     let reason: String?
+    var lieuRequestedMinutes = 0
 }
 
 extension APIClient {

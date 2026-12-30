@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from "vue";
     import { faInfoCircle } from "@fal";
-    import Select from "primevue/select";
+    import Select from "@/Components/Pure/Select.vue";
     
     import Textarea from 'primevue/textarea';
     import { useForm } from "@inertiajs/vue3";

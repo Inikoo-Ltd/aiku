@@ -243,9 +243,10 @@ struct GoodsOutListQuery: Hashable, Sendable {
 struct GoodsOutBacklogRow: Identifiable, Hashable, Sendable {
     let channel: GoodsOutChannel
     let counts: [GoodsOutDeliveryNoteState: Int]
+    var inWarehouse: Int? = nil
 
     var id: GoodsOutChannel { channel }
-    var total: Int { counts.values.reduce(0, +) }
+    var total: Int { inWarehouse ?? counts.values.reduce(0, +) }
 
     func count(_ state: GoodsOutDeliveryNoteState) -> Int { counts[state] ?? 0 }
 }

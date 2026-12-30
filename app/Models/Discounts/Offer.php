@@ -11,6 +11,7 @@ namespace App\Models\Discounts;
 use App\Enums\Discounts\Offer\OfferStateEnum;
 use App\Enums\Discounts\OfferAllowance\OfferAllowanceTargetTypeEnum;
 use App\Enums\Discounts\Offer\OfferDurationEnum;
+use App\Enums\Discounts\OfferCampaign\OfferCampaignTypeEnum;
 use App\Models\Accounting\InvoiceTransaction;
 use App\Models\Ordering\Transaction;
 use App\Models\Traits\HasHistory;
@@ -98,6 +99,8 @@ class Offer extends Model implements Auditable
     use HasFactory;
     use InShop;
     use HasHistory;
+
+    public const array FAMILY_OFFER_CAMPAIGNS = [OfferCampaignTypeEnum::CATEGORY_OFFERS, OfferCampaignTypeEnum::GIFT];
 
     protected $casts = [
         'data'              => 'array',

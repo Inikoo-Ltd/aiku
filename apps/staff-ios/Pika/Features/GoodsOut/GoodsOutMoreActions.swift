@@ -28,13 +28,13 @@ enum GoodsOutMoreActions {
         present: ((GoodsOutNoteSheet) -> Void)? = nil
     ) {
         switch action {
-        case .quick(.packingList):
+        case .quick(.documents):
             if let present {
                 present(.printDeliveryNote)
             } else {
                 toasts.show(L10n.format("Packing list of %@ sent to the printer", note.reference), sticky: false)
             }
-        case .quick(.task), .quick(.askCRM), .askCRM:
+        case .quick(.askCRM), .askCRM:
             if note.isRemote {
                 GoodsOutRun.openChat(note, router: router)
             } else {
@@ -75,6 +75,121 @@ struct GoodsOutMoreActionsSheet: View {
 
     var body: some View {
         SheetScaffold(title: L10n.format("Delivery note %@", note.reference), subtitle: "Only actions allowed for its state and your rights are shown") {
+            if note.isRemote {
+                remoteGroups
+            } else {
+                sampleGroups
+            }
+        } footer: {
+            AikuButton("Close", kind: .tertiary, action: close)
+        }
+    }
+
+    @ViewBuilder
+    private var remoteGroups: some View {
+        let groups = GoodsOutMoreGroup.groups(for: note)
+        ForEach(groups.filter { $0.isBeforeTalk }) { group in
+            actionGroup(group)
+        }
+        SheetSectionLabel("Customer services")
+        Card {
+            ListRow("Ask CRM", subtitle: "Chat with customer services about this note", icon: .chat) {
+                close()
+                GoodsOutMoreActions.perform(.askCRM, note: note, router: router, toasts: toasts)
+            }
+        }
+        SheetSectionLabel("Documents")
+        Card {
+            ListRow("Documents", subtitle: "Delivery note, packing list and gift message PDFs", icon: .document) {
+                present(.printDeliveryNote)
+            }
+        }
+        if !editableNotes.isEmpty || canEditAddress {
+            notesAndAddress
+        }
+        ForEach(groups.filter { !$0.isBeforeTalk }) { group in
+            actionGroup(group)
+        }
+    }
+
+    private func actionGroup(_ group: GoodsOutMoreGroup) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SheetSectionLabel(group.title)
+            Card {
+                ForEach(Array(group.actions.enumerated()), id: \.element.key) { index, action in
+                    if index > 0 {
+                        RowDivider()
+                    }
+                    let key = GoodsOutActionKey(rawValue: action.key)
+                    let isDisabled = action.disabledReason != nil
+                    ListRow(
+                        action.label,
+                        subtitle: action.disabledReason ?? key.map(GoodsOutMoreGroup.caption) ?? "",
+                        icon: key.map(GoodsOutMoreGroup.icon) ?? .person,
+                        iconTone: isDisabled ? .neutral : GoodsOutMoreGroup.tone(for: key),
+                        action: runner(action, isDisabled: isDisabled)
+                    )
+                    .accessibilityIdentifier("goodsOut.more.\(action.key)")
+                }
+            }
+        }
+    }
+
+    private func runner(_ action: GoodsOutAvailableAction, isDisabled: Bool) -> (() -> Void)? {
+        guard !isDisabled else { return nil }
+        return { run(action) }
+    }
+
+    private func run(_ action: GoodsOutAvailableAction) {
+        if action.key == GoodsOutActionKey.removePicker.rawValue {
+            GoodsOutRun.action(.setPicker(userID: nil), on: note.reference, fallback: L10n.format("Picker removed · %@ is back to To do", note.reference), toasts: toasts) { close() }
+            return
+        }
+        switch note.footerStep(for: action, isOnline: OfflineWork.shared.isOnline) {
+        case .needsConnection:
+            close()
+            router.open(GoodsOutRoute.onlineOnly(reference: note.reference))
+        case .sheet(let sheet):
+            present(sheet)
+        case .confirm(let key):
+            present(.confirm(key))
+        case .run(let key):
+            close()
+            GoodsOutFooterRun.run(key, on: note.reference, router: router, toasts: toasts)
+        case .open(let route):
+            close()
+            router.open(route)
+        case .blocked, .unsupported:
+            break
+        }
+    }
+
+    @ViewBuilder
+    private var notesAndAddress: some View {
+        SheetSectionLabel("Notes & address")
+        Card {
+            ForEach(Array(editableNotes.enumerated()), id: \.element) { index, field in
+                if index > 0 {
+                    RowDivider()
+                }
+                ListRow(field.title, subtitle: "The change is copied to the order too", icon: .note) {
+                    present(.editNote(field))
+                }
+            }
+            if canEditAddress {
+                if !editableNotes.isEmpty {
+                    RowDivider()
+                }
+                ListRow("Edit delivery address", subtitle: "Used for the shipping label", icon: .locations) {
+                    present(.editAddress)
+                }
+                .accessibilityIdentifier("goodsOut.editAddress")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var sampleGroups: some View {
             if canChangePicker {
                 SheetSectionLabel("Picker")
                 Card {
@@ -169,9 +284,6 @@ struct GoodsOutMoreActionsSheet: View {
                     .accessibilityIdentifier("goodsOut.cancelNote")
                 }
             }
-        } footer: {
-            AikuButton("Close", kind: .tertiary, action: close)
-        }
     }
 }
 

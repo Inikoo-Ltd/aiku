@@ -2,7 +2,7 @@
 import { ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"

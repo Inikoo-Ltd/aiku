@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Je klokcorrectie voor %1$s wordt ingetrokken.</string>
     <string name="clocking_adjustments_cancel_title">Deze aanvraag annuleren?</string>
     <string name="clocking_adjustments_cancelled">Aanvraag geannuleerd</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku heeft niet geantwoord. Het verzoek is mogelijk al geannuleerd. Controleer de lijst.</string>
     <string name="clocking_adjustments_empty_body">Aanvragen die je stuurt voor dagen met ontbrekende klokregistraties, verschijnen hier.</string>
     <string name="clocking_adjustments_empty_title">Geen klokcorrecties</string>
     <string name="clocking_adjustments_intro">Voor een dag zonder enige klokregistratie vraag je hier het ontbrekende inklokken, uitklokken of beide aan. Om een dag te corrigeren die al klokregistraties heeft, gebruik je Correctie aanvragen op het tabblad Urenstaten. Aanvragen kunnen tot een maand teruggaan en gelden zodra ze zijn goedgekeurd.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Bericht</string>
     <string name="clocking_error_no_pin_body">Er is nog geen pincode voor je aangemaakt. Neem contact op met HR.</string>
     <string name="clocking_error_no_pin_title">Nog geen pincode</string>
-    <string name="clocking_error_offline_body">Aiku controleert de QR-code van de machine wanneer je scant, dus voor klokken is een verbinding nodig. Er is niets opgeslagen.</string>
+    <string name="clocking_error_offline_body">Aiku controleert de QR-code van de machine wanneer je scant, dus voor klokken is een verbinding nodig. Het kan toch zijn opgeslagen. Controleer dit voordat je het opnieuw probeert.</string>
     <string name="clocking_error_offline_title">Geen verbinding</string>
     <string name="clocking_error_open_camera_again">Camera opnieuw openen</string>
     <string name="clocking_error_open_camera_anyway">Camera toch openen</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Kies een datum</string>
     <string name="clocking_form_choose_time">Kies een tijd</string>
     <string name="clocking_form_choose_type">Kies een type</string>
-    <string name="clocking_form_failed_offline">Geen verbinding. Er is niets verstuurd.</string>
-    <string name="clocking_form_failed_server">Aiku reageerde niet. Er is niets verstuurd. Probeer het zo opnieuw.</string>
+    <string name="clocking_form_failed_offline">Geen verbinding. Het kan toch zijn opgeslagen. Controleer dit voordat je het opnieuw probeert.</string>
+    <string name="clocking_form_failed_server">Aiku reageerde niet. Het kan toch zijn opgeslagen. Controleer dit voordat je het opnieuw probeert.</string>
     <string name="clocking_form_refused_fallback">Aiku heeft deze aanvraag niet geaccepteerd.</string>
     <string name="clocking_form_save">Wijzigingen opslaan</string>
     <string name="clocking_form_submit">Aanvraag indienen</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Hele dag</string>
     <string name="clocking_leave_half_day">Halve dag</string>
     <string name="clocking_leave_half_day_toggle">Halve dag</string>
-    <string name="clocking_leave_holidays_hint">Dagen in het verleden en feestdagen kunnen niet worden gekozen.</string>
+    <string name="clocking_leave_holidays_hint">Dagen in het verleden, weekenden en feestdagen kunnen niet worden gekozen.</string>
     <string name="clocking_leave_medical">Medisch verlof</string>
     <string name="clocking_leave_morning">Ochtend</string>
     <string name="clocking_leave_no_types">Er zijn geen verlofsoorten ingesteld voor je organisatie.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Klokregistratie opgeslagen</string>
     <string name="clocking_scan_refused_fallback">Aiku heeft deze QR-code niet geaccepteerd.</string>
     <string name="clocking_scan_save_note">Notitie opslaan</string>
-    <string name="clocking_scan_server_error">Aiku reageerde niet (fout %1$d). Er is niets opgeslagen.</string>
+    <string name="clocking_scan_server_error">Aiku reageerde niet (fout %1$d). Het kan toch zijn opgeslagen. Controleer dit voordat je het opnieuw probeert.</string>
     <string name="clocking_scan_title">Scan de QR-code</string>
     <string name="clocking_scan_visiting">Hé, je bent in het verkeerde kantoor — maar dat vinden we niet erg!</string>
     <string name="clocking_scan_working_hours">Werkuren: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Locatie toevoegen</string>
     <string name="inventory_show_barcode">Barcode tonen</string>
     <string name="inventory_barcode_sko_title">SKO-barcode</string>
+    <string name="inventory_count_warning_title">Controleer deze telling voor je opslaat</string>
     <string name="inventory_barcode_unit_title">Eenheidsbarcode</string>
     <string name="inventory_barcode_description">Barcode %1$s</string>
     <string name="inventory_barcode_unreadable">Deze code kan niet als barcode worden getekend. Typ hem in.</string>

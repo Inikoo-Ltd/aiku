@@ -45,7 +45,7 @@ struct VerbaTeamVotesView: View {
         .refreshable { await load() }
         .task { await load() }
         .verbaSheet(isPresented: $proposesName) {
-            VerbaTextEditSheet(title: "Propose a new name", label: "Name", initial: "", onSave: { name in
+            VerbaTextEditSheet(title: "Propose a new name", label: "Name", initial: "", maxLength: 64, onSave: { name in
                 proposesName = false
                 proposeName(name)
             }, onClose: { proposesName = false })

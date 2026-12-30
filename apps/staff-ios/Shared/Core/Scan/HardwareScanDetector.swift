@@ -118,22 +118,3 @@ struct HardwareScanDetector: Sendable {
         return result
     }
 }
-
-struct RepeatedScanFilter: Sendable {
-    static let defaultQuietMillis = 2_000
-
-    private let quietMillis: Int
-    private var lastCode: String?
-    private var lastSeenAt = 0
-
-    init(quietMillis: Int = RepeatedScanFilter.defaultQuietMillis) {
-        self.quietMillis = quietMillis
-    }
-
-    mutating func accepts(_ code: String, atMillis time: Int) -> Bool {
-        let isRepeat = code == lastCode && time - lastSeenAt <= quietMillis
-        lastCode = code
-        lastSeenAt = time
-        return !isRepeat
-    }
-}

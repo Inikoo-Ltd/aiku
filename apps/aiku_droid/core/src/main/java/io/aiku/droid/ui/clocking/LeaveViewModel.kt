@@ -83,8 +83,12 @@ class LeaveViewModel(
     }
 
     override fun resetSubmission() {
+        val isStopped = mutableState.value.submission == HrSubmission.Sending
         submitJob?.cancel()
         mutableState.update { it.copy(submission = HrSubmission.Idle) }
+        if (isStopped) {
+            loadPage(1)
+        }
     }
 
     override fun requestLeave(input: LeaveRequestInput) = submit { token -> hrApi.requestLeave(token, input) }
@@ -133,7 +137,7 @@ class LeaveViewModel(
                 expireSession()
             }
             mutableState.update { it.copy(submission = result.toSubmission()) }
-            if (result is HrWriteResult.Saved) {
+            if (result is HrWriteResult.Saved || result.isUnsure) {
                 loadPage(1)
             }
         }

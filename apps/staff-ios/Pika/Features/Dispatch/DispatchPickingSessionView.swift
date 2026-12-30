@@ -205,7 +205,7 @@ struct DispatchPickingSessionView: View {
             }
             AikuButton("Cancel", kind: .tertiary) { removing = nil }
         } else {
-            let actions = item.footerActions
+            let actions = item.footerActions.filter { $0.key != PickingSessionActionKey.scanPick || !store.isPickedByHandOnly }
             if actions.isEmpty {
                 HelperText(item.canWork ? L10n.format("%@. There is nothing to do on this session in the app right now.", item.stateTitle) : "You can see this session, but you can’t work in this warehouse.")
             } else {

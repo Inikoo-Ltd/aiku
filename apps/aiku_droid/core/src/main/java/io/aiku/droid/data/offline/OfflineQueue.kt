@@ -107,12 +107,19 @@ class OfflineQueue(
     }
 
     @Synchronized
-    fun claimBatch(userId: Long, maxSize: Int, reserve: (Int) -> List<Long>): List<QueueEntry> {
+    fun claimBatch(
+        userId: Long,
+        maxSize: Int,
+        skippedWarehouses: Set<Long> = emptySet(),
+        probedWarehouses: Set<Long> = emptySet(),
+        reserve: (Int) -> List<Long>,
+    ): List<QueueEntry> {
         val pending = entries()
-            .filter { it.userId == userId && it.isPendingSend }
+            .filter { it.userId == userId && it.isPendingSend && it.warehouseId !in skippedWarehouses }
             .sortedWith(compareBy<QueueEntry>({ it.sequence ?: Long.MAX_VALUE }, { it.localId }))
         val first = pending.firstOrNull() ?: return emptyList()
-        val batch = pending.takeWhile { it.warehouseId == first.warehouseId }.take(maxSize)
+        val together = pending.takeWhile { it.warehouseId == first.warehouseId }.take(maxSize)
+        val batch = if (first.warehouseId in probedWarehouses) together.take(together.takeWhile { it.sendsAsVoid }.size + 1) else together
         val unnumbered = batch.filter { it.sequence == null }
         val numbers = reserve(unnumbered.size).iterator()
         val claimed = batch.map { entry ->

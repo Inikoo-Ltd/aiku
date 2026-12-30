@@ -13,7 +13,7 @@ import { faCrown, faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesk
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import StaffPeoplePicker, { type PickedPerson } from "@/Components/Messaging/Call/StaffPeoplePicker.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import { notify } from "@kyvg/vue3-notification"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"

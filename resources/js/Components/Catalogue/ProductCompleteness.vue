@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faTimes, faMinus, faSlidersH, faSearch } from "@fal"
+import { faCheck, faTimes, faMinus, faPencil, faSearch } from "@fal"
 import { faSync } from "@far"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -36,6 +36,7 @@ export type ProductCompletenessData = {
     page_score: ProductPageScore | null
     setting_route: routeType
     issues_route: routeType
+    workflow_routes: Record<string, routeType>
     crawl_route: routeType | null
     break_cache_route: routeType | null
     last_crawl_at: string | null
@@ -117,10 +118,12 @@ const crawlTooltip = computed(() => [
     ctrans("Crawl page then checks the page as it is now, with its robots.txt and every link on it. The sitemap comes from the latest site audit of the website."),
 ].filter(Boolean).join(" "))
 
-const openWorkflowStep = (stepKey: string) => router.visit(route(props.completeness.setting_route.name, {
-    ...props.completeness.setting_route.parameters,
-    tab: stepKey === "seo_review" ? "seo_review" : "validation",
-}))
+const openWorkflowStep = (stepKey: string) => {
+    const stepRoute = props.completeness.workflow_routes[stepKey]
+    if (stepRoute) {
+        router.visit(route(stepRoute.name, stepRoute.parameters))
+    }
+}
 
 const isOpeningSetting = ref(false)
 
@@ -136,7 +139,7 @@ const openSetting = () => router.visit(route(props.completeness.setting_route.na
             v-if="completeness.workflow"
             :steps="completeness.workflow.steps"
             :current="completeness.workflow.current"
-            :selectableKeys="['seo_review', 'suggestions_implemented']"
+            :selectableKeys="Object.keys(completeness.workflow_routes)"
             @select="openWorkflowStep" />
 
         <section v-if="pageScore" class="overflow-hidden rounded-lg border border-gray-200 bg-white">
@@ -227,9 +230,9 @@ const openSetting = () => router.visit(route(props.completeness.setting_route.na
                         <span class="font-semibold text-red-600">{{ ctransChoice(":count check needs fixing|:count checks need fixing", failedChecks.length, { count: String(failedChecks.length) }) }}</span>
                         · {{ failedChecks.map((check) => check.label).join(", ") }}
                         <div class="mt-3 flex flex-wrap gap-2">
-                            <Button type="tertiary" :label="ctrans('Edit in Product setting')" :loading="isOpeningSetting" @click="openSetting">
+                            <Button type="tertiary" :label="ctrans('Fix in page setting')" :loading="isOpeningSetting" @click="openSetting">
                                 <template #icon>
-                                    <FontAwesomeIcon :icon="faSlidersH" class="text-red-500" fixed-width aria-hidden="true" />
+                                    <FontAwesomeIcon :icon="faPencil" class="text-red-500" fixed-width aria-hidden="true" />
                                 </template>
                             </Button>
                             <Button v-if="hasFailedCrawlChecks" type="tertiary" :label="ctrans('View issues')" @click="router.visit(route(completeness.issues_route.name, completeness.issues_route.parameters))">

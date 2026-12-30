@@ -7,7 +7,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
-import { Select, MultiSelect, InputText, Textarea, Checkbox } from "primevue"
+import { InputText, Textarea, Checkbox } from "primevue"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
+import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Chart from "@/Components/Utils/Chart.vue"
@@ -508,7 +510,7 @@ const quickLookTask = ref<{ id: number; reference: string } | null>(null)
 const openQuickLook = (item: WorkItem, event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return
     const target = event.target as HTMLElement | null
-    if (target?.closest("button, input, select, textarea, label, [role='combobox'], [role='listbox'], [role='option'], .p-select")) return
+    if (target?.closest("button, input, select, textarea, label, [role='combobox'], [role='listbox'], [role='option'], .app-select")) return
     event.preventDefault()
     if (item.type === "ticket") {
         quickLookTicket.value = { id: item.id, reference: item.reference, subject: item.subject }

@@ -203,7 +203,7 @@ const getArrow = (key: string) => {
           :key="index"
           :href="item.url"
           type="internal"
-          class="relative"
+          class="relative min-w-0"
           @start="() => (idxLoading = `family${index}`)"
           @finish="() => (idxLoading = null)"
         >

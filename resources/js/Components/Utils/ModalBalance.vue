@@ -3,7 +3,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { ref } from "vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { routeType } from "@/types/route"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Button from "../Elements/Buttons/Button.vue"
 import { router } from '@inertiajs/vue3'
 

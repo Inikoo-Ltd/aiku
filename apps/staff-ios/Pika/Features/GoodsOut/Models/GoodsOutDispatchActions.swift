@@ -225,8 +225,8 @@ extension GoodsOutStore {
         }
     }
 
-    private func packByScan(_ action: GoodsOutNoteAction, code: String, on reference: String) async -> GoodsOutPackScanResult {
-        if let id = noteID(for: reference), let offlineScan = offlineScanToPack(noteID: id, code: code) {
+    func packByScan(_ action: GoodsOutNoteAction, code: String, on reference: String) async -> GoodsOutPackScanResult {
+        if action.body?["delivery_note_item_id"] == nil, let id = noteID(for: reference), let offlineScan = offlineScanToPack(noteID: id, code: code) {
             if case .refused = offlineScan {
                 scanMissed()
             }
@@ -243,6 +243,7 @@ extension GoodsOutStore {
         let item = response.result?.item
         let sko = item?.code.flatMap(GoodsOutMapper.nonEmpty) ?? code
         let status = response.result?.status
+        setScanTarget(GoodsOutScanTarget.after(scanTarget(on: reference), status: status, item: item, barcode: code, isPacking: true), on: reference)
         if let status, status != "packed", !response.isNothingChanged {
             scanMissed()
         }

@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">คำขอปรับแก้การลงเวลาของคุณสำหรับ %1$s จะถูกถอน</string>
     <string name="clocking_adjustments_cancel_title">ต้องการยกเลิกคำขอนี้หรือไม่?</string>
     <string name="clocking_adjustments_cancelled">ยกเลิกคำขอแล้ว</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku ไม่ตอบกลับ คำขออาจถูกยกเลิกแล้ว โปรดตรวจสอบรายการ</string>
     <string name="clocking_adjustments_empty_body">คำขอที่คุณส่งสำหรับวันที่การลงเวลาขาดหายจะแสดงที่นี่</string>
     <string name="clocking_adjustments_empty_title">ไม่มีการปรับแก้การลงเวลา</string>
     <string name="clocking_adjustments_intro">สำหรับวันที่ไม่มีการลงเวลาเลย ให้ขอเพิ่มเวลาเข้างาน เวลาออกงาน หรือทั้งสองอย่างที่ขาดไปได้ที่นี่ หากต้องการแก้ไขวันที่มีการลงเวลาแล้ว ให้ใช้ \"ขอแก้ไข\" ในแท็บใบบันทึกเวลาทำงาน คำขอย้อนหลังได้หนึ่งเดือน และมีผลเมื่อได้รับอนุมัติ</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">ข้อความ</string>
     <string name="clocking_error_no_pin_body">ยังไม่ได้สร้าง PIN ให้คุณ กรุณาติดต่อฝ่ายบุคคล</string>
     <string name="clocking_error_no_pin_title">ยังไม่มี PIN</string>
-    <string name="clocking_error_offline_body">Aiku ตรวจสอบคิวอาร์โค้ดของเครื่องเมื่อคุณสแกน การลงเวลาจึงต้องมีการเชื่อมต่อ ยังไม่มีการบันทึกข้อมูล</string>
+    <string name="clocking_error_offline_body">Aiku ตรวจสอบคิวอาร์โค้ดของเครื่องเมื่อคุณสแกน การลงเวลาจึงต้องมีการเชื่อมต่อ ข้อมูลอาจถูกบันทึกแล้ว โปรดตรวจสอบก่อนลองอีกครั้ง</string>
     <string name="clocking_error_offline_title">ไม่มีการเชื่อมต่อ</string>
     <string name="clocking_error_open_camera_again">เปิดกล้องอีกครั้ง</string>
     <string name="clocking_error_open_camera_anyway">ยืนยันเปิดกล้อง</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">เลือกวันที่</string>
     <string name="clocking_form_choose_time">เลือกเวลา</string>
     <string name="clocking_form_choose_type">เลือกประเภท</string>
-    <string name="clocking_form_failed_offline">ไม่มีการเชื่อมต่อ ไม่มีข้อมูลถูกส่ง</string>
-    <string name="clocking_form_failed_server">Aiku ไม่ตอบสนอง ยังไม่มีการส่งข้อมูล กรุณาลองอีกครั้งในอีกสักครู่</string>
+    <string name="clocking_form_failed_offline">ไม่มีการเชื่อมต่อ ข้อมูลอาจถูกบันทึกแล้ว โปรดตรวจสอบก่อนลองอีกครั้ง</string>
+    <string name="clocking_form_failed_server">Aiku ไม่ตอบสนอง ข้อมูลอาจถูกบันทึกแล้ว โปรดตรวจสอบก่อนลองอีกครั้ง</string>
     <string name="clocking_form_refused_fallback">Aiku ไม่ยอมรับคำขอนี้</string>
     <string name="clocking_form_save">บันทึกการเปลี่ยนแปลง</string>
     <string name="clocking_form_submit">ยื่นคำขอ</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">เต็มวัน</string>
     <string name="clocking_leave_half_day">ครึ่งวัน</string>
     <string name="clocking_leave_half_day_toggle">ครึ่งวัน</string>
-    <string name="clocking_leave_holidays_hint">เลือกวันที่ผ่านมาแล้วและวันหยุดนักขัตฤกษ์ไม่ได้</string>
+    <string name="clocking_leave_holidays_hint">เลือกวันที่ผ่านมาแล้ว วันหยุดสุดสัปดาห์ และวันหยุดนักขัตฤกษ์ไม่ได้</string>
     <string name="clocking_leave_medical">ลารักษาพยาบาล</string>
     <string name="clocking_leave_morning">ช่วงเช้า</string>
     <string name="clocking_leave_no_types">องค์กรของคุณยังไม่ได้ตั้งค่าประเภทการลา</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">บันทึกการลงเวลาแล้ว</string>
     <string name="clocking_scan_refused_fallback">Aiku ไม่ยอมรับคิวอาร์โค้ดนี้</string>
     <string name="clocking_scan_save_note">บันทึกหมายเหตุ</string>
-    <string name="clocking_scan_server_error">Aiku ไม่ตอบสนอง (ข้อผิดพลาด %1$d) ยังไม่มีการบันทึกข้อมูล</string>
+    <string name="clocking_scan_server_error">Aiku ไม่ตอบสนอง (ข้อผิดพลาด %1$d) ข้อมูลอาจถูกบันทึกแล้ว โปรดตรวจสอบก่อนลองอีกครั้ง</string>
     <string name="clocking_scan_title">สแกนคิวอาร์โค้ด</string>
     <string name="clocking_scan_visiting">คุณอยู่ผิดออฟฟิศนะ แต่เราไม่ว่าอะไร!</string>
     <string name="clocking_scan_working_hours">เวลาทำงาน: %1$s</string>
@@ -2389,6 +2390,7 @@
     <string name="inventory_add_location_link">+ เพิ่มตำแหน่งจัดเก็บ</string>
     <string name="inventory_show_barcode">แสดงบาร์โค้ด</string>
     <string name="inventory_barcode_sko_title">บาร์โค้ด SKO</string>
+    <string name="inventory_count_warning_title">ตรวจสอบผลการนับก่อนบันทึก</string>
     <string name="inventory_barcode_unit_title">บาร์โค้ดหน่วย</string>
     <string name="inventory_barcode_description">บาร์โค้ด %1$s</string>
     <string name="inventory_barcode_unreadable">แสดงรหัสนี้เป็นบาร์โค้ดไม่ได้ กรุณาพิมพ์รหัสแทน</string>

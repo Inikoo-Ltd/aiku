@@ -74,7 +74,7 @@ private const val LIGHT_FILL_LUMINANCE = 0.5f
 private const val PENDING_FILL_ALPHA = 0.22f
 private val CalendarCellShape = RoundedCornerShape(8.dp)
 private val MonthSwitcherShape = RoundedCornerShape(10.dp)
-private val WeekendDays = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+internal val WeekendDays = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
 
 private fun Leave.covers(date: LocalDate): Boolean {
     val start = parseClockingDate(startDate) ?: return false

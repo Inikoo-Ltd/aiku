@@ -379,21 +379,29 @@ extension GoodsOutDeliveryNote {
     @MainActor
     var remoteFooterStatus: (title: String, detail: String) {
         let stateTitle = remote?.stateLabel.isEmpty == false ? remote?.stateLabel ?? state.title : state.title
-        if let notice = remote?.readOnlyNotice { return (stateTitle, notice) }
+        let isEditable = remote?.isEditable ?? false
+        let allowsActions = remote?.allowActions ?? false
         switch state {
-        case .todo:
-            return (L10n.text("You can’t start picking this delivery note"), L10n.text("It may be in a picking session or you can only view it."))
-        case .waiting:
-            return (L10n.format("%lld lines waiting", waitingLines.count), L10n.text("A dispatching supervisor can send it back to picking."))
-        case .picking where canWorkLines && linesStillToHandle > 0:
-            return (L10n.format("%lld lines still to handle", linesStillToHandle), L10n.text("Pick, mark as not picked or set as waiting every line. Then Set as picked appears."))
-        case .picking where !canWorkLines:
-            return (stateTitle, L10n.text("Only the picker can work on this delivery note."))
+        case .todo, .queued, .picking, .waiting:
+            if !isEditable || !allowsActions { return viewOnlyStatus }
+            if state == .waiting {
+                return (L10n.text("Waiting for missing products"), L10n.text("Some lines are waiting for the warehouse or customer services."))
+            }
+            if linesStillToHandle > 0 {
+                return (L10n.format("%lld lines still to handle", linesStillToHandle), L10n.text("Pick it, mark it not picked or set it as waiting. Then Set as picked appears."))
+            }
+            return (L10n.text("Every line is handled"), remote?.warning ?? remote?.readOnlyNotice ?? "")
         default:
             break
         }
+        if !isEditable || (!allowsActions && (state == .picked || state == .packing)) { return viewOnlyStatus }
         if state == .packed, parcels.isEmpty { return (stateTitle, L10n.text("Add at least one parcel before this delivery note can be finalised.")) }
         return (stateTitle, L10n.text("There is nothing to do on this delivery note in the app right now."))
+    }
+
+    @MainActor
+    var viewOnlyStatus: (title: String, detail: String) {
+        (L10n.text("View only"), L10n.text(GoodsOutViewOnly.reason(isEditable: remote?.isEditable ?? false, hasHandler: picker != nil || packer != nil)))
     }
 
     var packingFootNote: String? {
@@ -588,5 +596,13 @@ enum GoodsOutShipmentFollowUp: Hashable, Sendable, Identifiable {
             guard let message = address ?? errors.sorted(by: { $0.key < $1.key }).first?.value else { return nil }
             return .fixAddress(message: message, shipperID: request.shipperID, overrideLock: request.overrideLock)
         }
+    }
+}
+
+enum GoodsOutViewOnly {
+    static func reason(isEditable: Bool, hasHandler: Bool) -> String {
+        if !isEditable { return "You can see this delivery note but not work on it." }
+        if !hasHandler { return "Nobody is working on this delivery note yet." }
+        return "Only the picker or packer of this delivery note can work on it."
     }
 }

@@ -21,6 +21,7 @@ struct GoodsOutBacklogView: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
     @State private var segment: GoodsOutBacklogSegment = .deliveryNotes
+    @State private var openPerson: GoodsOutBacklogPerson?
     private let store = GoodsOutStore.shared
 
     var body: some View {
@@ -57,6 +58,14 @@ struct GoodsOutBacklogView: View {
             await refresh()
         }
         .reloadOnReturnToApp { await refresh() }
+        .aikuSheet(item: $openPerson) { shown in
+            GoodsOutPersonSheet(person: shown.person, isPacker: shown.isPacker) { route in
+                openPerson = nil
+                route()
+            } close: {
+                openPerson = nil
+            }
+        }
     }
 
     private func refresh() async {
@@ -93,6 +102,9 @@ struct GoodsOutBacklogView: View {
             GoodsOutBacklogChannelCard(row: row) {
                 store.showChannel(row.channel)
                 router.open(GoodsOutRoute.deliveryNotes)
+            } onOpenState: { state in
+                store.showBucket(state, channel: row.channel)
+                router.open(GoodsOutRoute.deliveryNotes)
             }
         }
     }
@@ -117,8 +129,10 @@ struct GoodsOutBacklogView: View {
                         person.name,
                         subtitle: person.subtitle,
                         icon: .person,
-                        action: sessionAction(person)
-                    )
+                        showsChevron: true
+                    ) {
+                        openPerson = GoodsOutBacklogPerson(person: person, isPacker: false)
+                    }
                 }
             }
         }
@@ -166,9 +180,60 @@ struct GoodsOutBacklogView: View {
                     if index > 0 {
                         RowDivider()
                     }
-                    ListRow(packer.name, subtitle: packer.subtitle, icon: .packed)
+                    ListRow(packer.name, subtitle: packer.subtitle, icon: .packed, showsChevron: true) {
+                        openPerson = GoodsOutBacklogPerson(person: packer, isPacker: true)
+                    }
                 }
             }
+        }
+    }
+}
+
+struct GoodsOutBacklogPerson: Identifiable, Hashable {
+    let person: GoodsOutPersonActivity
+    let isPacker: Bool
+
+    var id: String { "\(isPacker ? "packer" : "picker")-\(person.id)" }
+}
+
+private struct GoodsOutPersonSheet: View {
+    @Environment(AppRouter.self) private var router
+    let person: GoodsOutPersonActivity
+    let isPacker: Bool
+    let open: (@escaping () -> Void) -> Void
+    let close: () -> Void
+
+    private var isEmpty: Bool { person.sessions.isEmpty && person.deliveryNotes.isEmpty && person.trolleys.isEmpty }
+
+    var body: some View {
+        SheetScaffold(title: person.name, subtitle: isPacker ? "Packing now" : "Picking now") {
+            if isEmpty {
+                HelperText("Nothing assigned right now.")
+            } else {
+                Card {
+                    ForEach(person.sessions) { session in
+                        ListRow(session.reference, subtitle: "Picking session", icon: .trolley, showsChevron: true) {
+                            open { router.open(DispatchRoute.pickingSessionID(id: session.id)) }
+                        }
+                        RowDivider()
+                    }
+                    ForEach(person.deliveryNotes) { note in
+                        ListRow(note.reference, subtitle: "Delivery note", icon: .deliveryNote, showsChevron: true) {
+                            open {
+                                GoodsOutStore.shared.remember(id: note.id, reference: note.reference)
+                                router.open(GoodsOutRoute.deliveryNoteID(id: note.id))
+                            }
+                        }
+                        RowDivider()
+                    }
+                    ForEach(Array(person.trolleys.enumerated()), id: \.offset) { _, trolley in
+                        ListRow(trolley, subtitle: "Trolley", icon: .trolley, iconTone: .neutral)
+                        RowDivider()
+                    }
+                }
+            }
+        } footer: {
+            AikuButton("Close", kind: .tertiary, action: close)
         }
     }
 }
@@ -176,17 +241,22 @@ struct GoodsOutBacklogView: View {
 private struct GoodsOutBacklogChannelCard: View {
     let row: GoodsOutBacklogRow
     let onOpen: () -> Void
+    let onOpenState: (GoodsOutDeliveryNoteState) -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: onOpen) {
-                HStack {
+                HStack(spacing: 8) {
                     Text(row.channel.title)
                         .font(.aiku(15, .bold))
                         .foregroundStyle(AikuColor.text)
                     Spacer()
+                    Text(L10n.format("Total %lld", row.total))
+                        .font(.aiku(14, .semibold))
+                        .foregroundStyle(AikuColor.text2)
+                        .monospacedDigit()
                     AppIcon.chevronRight.image
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(AikuColor.faint)
@@ -199,9 +269,14 @@ private struct GoodsOutBacklogChannelCard: View {
             .accessibilityIdentifier("goodsOut.backlog.\(row.channel.rawValue)")
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(GoodsOutDeliveryNoteState.backlogColumns, id: \.self) { state in
-                    tile(value: row.count(state), label: state.title, tone: tone(for: state, count: row.count(state)))
+                    Button {
+                        onOpenState(state)
+                    } label: {
+                        tile(value: row.count(state), label: state.title, tone: tone(for: state, count: row.count(state)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("goodsOut.backlog.\(row.channel.rawValue).\(state.rawValue)")
                 }
-                tile(value: row.total, label: L10n.text("Total"), tone: .neutral)
             }
         }
         .padding(.horizontal, 14)
@@ -213,7 +288,7 @@ private struct GoodsOutBacklogChannelCard: View {
 
     private func tone(for state: GoodsOutDeliveryNoteState, count: Int) -> Tone {
         switch state {
-        case .todo: .neutral
+        case .todo, .queued: .neutral
         case .waiting: count > 0 ? .warn : .neutral
         case .finalised: .success
         default: .info
@@ -234,8 +309,9 @@ private struct GoodsOutBacklogChannelCard: View {
         }
         .padding(.vertical, 8)
         .padding(.horizontal, 2)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, minHeight: 44)
         .background(tone.background, in: RoundedRectangle(cornerRadius: 8))
+        .contentShape(RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .combine)
     }
 }

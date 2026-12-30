@@ -24,9 +24,11 @@ import io.aiku.droid.data.api.ScanPickStatus
 import io.aiku.droid.data.api.Shipper
 import io.aiku.droid.data.api.ShipperDirective
 import io.aiku.droid.data.api.Trolley
+import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.WriteErrorKey
 import io.aiku.droid.data.api.clientRequestId
 import io.aiku.droid.data.api.isOfflineLineWork
+import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.api.lineId
 import io.aiku.droid.data.api.waitsForPlatform
 import io.aiku.droid.data.api.retryOnceIfUnreachable
@@ -146,6 +148,7 @@ data class HandedNote(val note: DeliveryNote, val copy: OfflineCopy?)
 
 class DeliveryNoteHandoff {
     private var handed: HandedNote? = null
+    private val unsureWrites = mutableMapOf<Long, UnsureWrites>()
 
     fun hand(note: DeliveryNote, copy: OfflineCopy? = null) {
         handed = HandedNote(note, copy)
@@ -158,6 +161,8 @@ class DeliveryNoteHandoff {
         handed = null
         return taken
     }
+
+    fun unsureWrites(deliveryNoteId: Long, newRequestId: () -> String): UnsureWrites = unsureWrites.getOrPut(deliveryNoteId) { UnsureWrites(newRequestId) }
 }
 
 private val openQueueStates = setOf(QueuedActionState.WAITING, QueuedActionState.SENDING, QueuedActionState.NEEDS_YOU)
@@ -213,6 +218,7 @@ class DeliveryNoteViewModel(
     private var scanJob: Job? = null
     private var lineJob: Job? = null
     private val writeTurn = Mutex()
+    private val unsureWrites = handoff.unsureWrites(deliveryNoteId, offline::newClientRequestId)
 
     init {
         viewModelScope.launch {
@@ -249,9 +255,12 @@ class DeliveryNoteViewModel(
 
     private fun showLive(note: DeliveryNote) {
         base = note
+        unsureWrites.nowSeen(workSeen())
         baseAt = clock()
         copySeenAt = null
     }
+
+    private fun workSeen(): Any? = base?.let { it.shipments to it.lines }
 
     fun onStart() {
         if (loadJob?.isActive != true && !isWriting) {
@@ -292,14 +301,14 @@ class DeliveryNoteViewModel(
             return
         }
         if (write.isOfflineLineWork) {
-            actOnLine(token, before, write.withClientRequestId(write.clientRequestId ?: offline.newClientRequestId()))
+            actOnLine(token, before, write.withRequestId())
             return
         }
         if (!offline.isOnline.value) {
             mutableState.update { it.copy(event = DeliveryNoteEvent.NeedsConnection(before.reference)) }
             return
         }
-        val sent = write.withClientRequestId(write.clientRequestId ?: offline.newClientRequestId())
+        val sent = write.withRequestId()
         loadJob?.cancel()
         mutableState.update { it.copy(working = sent, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap()) }
 
@@ -308,7 +317,11 @@ class DeliveryNoteViewModel(
                 return@launch
             }
             writeTurn.withLock {
-                val result = if (sent.clientRequestId != null) {
+                val requestId = sent.clientRequestId
+                if (requestId != null && sent.waitsForPlatform) {
+                    unsureWrites.sending(sent.withClientRequestId(null), requestId, workSeen())
+                }
+                val result = if (requestId != null) {
                     retryOnceIfUnreachable { api.write(token, deliveryNoteId, sent) }
                 } else {
                     api.write(token, deliveryNoteId, sent)
@@ -318,9 +331,19 @@ class DeliveryNoteViewModel(
         }
     }
 
+    private fun DeliveryNoteWrite.withRequestId(): DeliveryNoteWrite =
+        withClientRequestId(clientRequestId ?: unsureWrites.requestIdFor(withClientRequestId(null)))
+
     private fun actOnLine(token: String, before: DeliveryNote, write: DeliveryNoteWrite) {
         if (offline.shouldQueue(record)) {
-            viewModelScope.launch { queueLine(before, write, isFallback = false) }
+            mutableState.update { it.copy(working = write) }
+            viewModelScope.launch {
+                if (queueLine(before, write, isFallback = false)) {
+                    unsureWrites.settled(write.withClientRequestId(null))
+                }
+                pending = offline.pendingFor(record).value
+                mutableState.update { it.copy(working = null).withOverlay() }
+            }
             return
         }
         loadJob?.cancel()
@@ -330,6 +353,7 @@ class DeliveryNoteViewModel(
             writeTurn.withLock {
                 val result = api.write(token, deliveryNoteId, write)
                 if (result == GoodsOutResult.Unreachable && queueLine(before, write, isFallback = true)) {
+                    unsureWrites.settled(write.withClientRequestId(null))
                     mutableState.update { it.copy(working = null) }
                 } else {
                     handleWrite(before, write, result)
@@ -343,7 +367,7 @@ class DeliveryNoteViewModel(
         if (sessions.session.value == null || linesToSend.any { it.lineId == lineId }) {
             return
         }
-        linesToSend.addLast(write.withClientRequestId(offline.newClientRequestId()))
+        linesToSend.addLast(write.withRequestId())
         mutableState.update { it.withOverlay() }
         if (lineJob?.isActive == true) {
             return
@@ -370,9 +394,11 @@ class DeliveryNoteViewModel(
         val result = if (isQueueing) GoodsOutResult.Unreachable else api.write(token, deliveryNoteId, write)
         val before = savedNote()
         if (result == GoodsOutResult.Unreachable && before != null && queueLine(before, write, isFallback = !isQueueing, queuedEvent = DeliveryNoteEvent.LineQueued)) {
+            unsureWrites.settled(write.withClientRequestId(null))
             finishLine(write)
             return
         }
+        unsureWrites.answered(write.withClientRequestId(null), write.clientRequestId, result, workSeen())
         when (result) {
             is GoodsOutResult.Loaded -> {
                 val outcome = result.value
@@ -452,6 +478,7 @@ class DeliveryNoteViewModel(
     }
 
     private fun handleWrite(before: DeliveryNote, write: DeliveryNoteWrite, result: GoodsOutResult<NoteActionOutcome>) {
+        unsureWrites.answered(write.withClientRequestId(null), write.clientRequestId, result, workSeen())
         when (result) {
             is GoodsOutResult.Loaded -> {
                 val outcome = result.value
@@ -487,7 +514,7 @@ class DeliveryNoteViewModel(
                         event = if (followUp == null) result.refusal() else null,
                     )
                 }
-                if (result is GoodsOutResult.Unreachable && write.waitsForPlatform) {
+                if (write.waitsForPlatform && (result.isUnsure || unsureWrites.isUnsure(write.withClientRequestId(null)))) {
                     load()
                 }
             }

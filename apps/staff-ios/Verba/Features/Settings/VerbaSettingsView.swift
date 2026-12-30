@@ -434,9 +434,11 @@ private struct VerbaNotificationSettings: View {
 
     var body: some View {
         VerbaSettingsHeading(title: "Phone and web push for", isFirst: true)
-        VerbaCheckRow(title: "Verbs", isOn: push(.direct, settings.pushForVerbs))
-        VerbaCheckRow(title: "Group chats", isOn: push(.group, settings.pushForGroups))
-        VerbaCheckRow(title: "Mentions", isOn: push(.mention, settings.pushForMentions))
+        VerbaCheckRow(title: "Notifications on this phone", subtitle: "Also when Aiku is closed. Calls still ring.", isOn: $settings.showsPushOnThisPhone)
+        VerbaCheckRow(title: "Verbs", subtitle: "A colleague writes to you alone", isOn: push(.direct, settings.pushForVerbs))
+        VerbaCheckRow(title: "Group chats", subtitle: "Every message of the groups and teams you are in, except the ones you muted", isOn: push(.group, settings.pushForGroups))
+        VerbaCheckRow(title: "Mentions", subtitle: "Somebody writes @ and your name, in any chat", isOn: push(.mention, settings.pushForMentions))
+        VerbaSettingsNote(text: "The notification says who wrote to you, never what.")
         VerbaSettingsHeading(title: "Pop-ups on this phone")
         VerbaSettingsNote(text: "Only for this phone. Your web and desktop settings stay as they are.")
         VerbaCheckRow(title: "Show a pop-up for new messages", isOn: $settings.showsPopUps)
@@ -482,13 +484,11 @@ private struct VerbaMessageSettings: View {
 
     var body: some View {
         VerbaSettingsHeading(title: "Message box", isFirst: true)
-        FlowLayout(spacing: 6, lineSpacing: 6) {
-            ForEach(VerbaComposerMode.allCases, id: \.self) { mode in
-                VerbaChoiceChip(title: mode.title, isOn: settings.composerMode == mode) { store.changeSetting(.composerMode(mode)) }
-            }
+        ForEach(VerbaComposerMode.allCases, id: \.self) { mode in
+            VerbaCheckRow(title: mode.title, subtitle: mode.detail, isOn: Binding(get: { settings.composerMode == mode }, set: { _ in store.changeSetting(.composerMode(mode)) }))
         }
         VerbaCheckRow(title: "Send pictures and files on drop", subtitle: "On the phone: as soon as you pick them.", isOn: Binding(get: { settings.sendsFilesOnDrop }, set: { store.changeSetting(.sendsFilesOnDrop($0)) }))
-        VerbaCheckRow(title: "Translate messages into my language", isOn: Binding(get: { settings.translatesMessages }, set: { store.changeSetting(.translatesMessages($0)) }))
+        VerbaCheckRow(title: "Translate messages into my language", subtitle: "Messages from others show in your language. Tap Show original under one to read what was written.", isOn: Binding(get: { settings.translatesMessages }, set: { store.changeSetting(.translatesMessages($0)) }))
     }
 }
 
@@ -659,6 +659,7 @@ private struct VerbaAppearanceSettings: View {
     private let store = VerbaStore.shared
     private let theme = ThemeStore.shared
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+    @State private var hexDraft = ""
 
     var body: some View {
         VerbaAppearancePreview()
@@ -670,7 +671,7 @@ private struct VerbaAppearanceSettings: View {
         }
         VerbaSettingsHeading(title: "Sidebar colour")
         LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(VerbaSidebarTheme.allCases) { option in
+            ForEach(settings.offeredSidebarThemes) { option in
                 sidebarTile(option)
             }
         }
@@ -709,16 +710,55 @@ private struct VerbaAppearanceSettings: View {
         .opacity(settings.messageStyle == .bubbles ? 1 : 0.5)
         VerbaSettingsNote(text: "Only with Bubbles.")
         VerbaSettingsHeading(title: "Bubble colour")
-        FlowLayout(spacing: 0, lineSpacing: 0) {
-            VerbaChoiceChip(title: "Follow theme", isOn: settings.bubbleHex == nil) { store.changeSetting(.bubbleHex(nil)) }
-                .padding(.trailing, 6)
-                .frame(minHeight: 44)
-            ForEach(bubbleColours, id: \.self) { hex in
-                VerbaSwatch(hex: hex, isOn: settings.bubbleHex == hex, label: L10n.text("Bubble colour")) { store.changeSetting(.bubbleHex(hex)) }
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                VerbaChoiceChip(title: "Follow theme", isOn: settings.bubbleHex == nil) { store.changeSetting(.bubbleHex(nil)) }
+                VerbaChoiceChip(title: "Custom colour", isOn: settings.bubbleHex != nil) {
+                    if settings.bubbleHex == nil {
+                        store.changeSetting(.bubbleHex(VerbaSettings.bubbleColours[0]))
+                    }
+                }
+            }
+            if settings.bubbleHex != nil {
+                FlowLayout(spacing: 0, lineSpacing: 0) {
+                    ForEach(bubbleColours, id: \.self) { hex in
+                        VerbaSwatch(hex: hex, isOn: settings.bubbleHex == hex, label: L10n.format("Use %@", VerbaSettings.hexText(hex))) { store.changeSetting(.bubbleHex(hex)) }
+                    }
+                }
+                HStack(spacing: 10) {
+                    Text("Any colour").font(.system(size: 14)).foregroundStyle(VerbaColor.text)
+                    TextField("", text: $hexDraft, prompt: Text(verbatim: "#DCFCE7"))
+                        .font(.system(size: 15).monospaced())
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .padding(.horizontal, 10)
+                        .frame(width: 130, height: 40)
+                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+                        .onChange(of: hexDraft) { _, typed in
+                            if typed.count > 7 {
+                                hexDraft = String(typed.prefix(7))
+                            }
+                            if let hex = VerbaSettings.normalisedHex(hexDraft), hex != settings.bubbleHex {
+                                store.changeSetting(.bubbleHex(hex))
+                            }
+                        }
+                    if let hex = VerbaSettings.normalisedHex(hexDraft) {
+                        Circle()
+                            .fill(Color(hex: hex))
+                            .overlay(Circle().strokeBorder(VerbaColor.lineStrong))
+                            .frame(width: 28, height: 28)
+                            .accessibilityHidden(true)
+                    }
+                }
             }
         }
         .disabled(settings.messageStyle != .bubbles)
         .opacity(settings.messageStyle == .bubbles ? 1 : 0.5)
+        .onAppear {
+            if let hex = settings.bubbleHex, !VerbaSettings.bubbleColours.contains(hex) {
+                hexDraft = VerbaSettings.hexText(hex)
+            }
+        }
     }
 
     private var wallpaperPatterns: [VerbaWallpaperPattern] {

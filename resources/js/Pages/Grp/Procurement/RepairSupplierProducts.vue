@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { notify } from "@kyvg/vue3-notification"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"

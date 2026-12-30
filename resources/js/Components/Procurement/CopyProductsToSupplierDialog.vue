@@ -9,7 +9,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SupplierSelectOption from "@/Components/SupplyChain/SupplierSelectOption.vue"
@@ -130,6 +130,7 @@ defineExpose({ createSupplierWithSelectedProducts })
 				filter
 				autoFilterFocus
 				:filterFields="supplierOptionFilterFields"
+				resetFilterOnHide
 				:filterPlaceholder="ctrans('Code, name, contact or product code')"
 				@filter="(event) => supplierSearch = event.value"
 				@hide="supplierSearch = ''"

@@ -211,7 +211,7 @@ data class StockDeliverySummary(
 
 @Serializable
 data class GoodsInSko(
-    val id: Long,
+    val id: Long? = null,
     val code: String = "",
     val name: String = "",
     @Serializable(with = LenientDoubleOrNull::class) @SerialName("packed_in") val packedIn: Double? = null,
@@ -410,9 +410,9 @@ sealed interface StockDeliveryWrite {
         val quantity: Double,
         val target: PlaceTarget,
         val setAsPickingLocation: Boolean,
-        val clientRequestId: String,
+        val clientRequestId: String? = null,
     ) : StockDeliveryWrite
-    data class PlaceAll(val itemId: Long, val target: PlaceTarget, val setAsPickingLocation: Boolean, val clientRequestId: String) : StockDeliveryWrite
+    data class PlaceAll(val itemId: Long, val target: PlaceTarget, val setAsPickingLocation: Boolean, val clientRequestId: String? = null) : StockDeliveryWrite
     data class RecordCheck(
         val key: String,
         val result: CheckResult,
@@ -420,6 +420,26 @@ sealed interface StockDeliveryWrite {
         val incidentType: String?,
         val incidentQuantity: Double?,
     ) : StockDeliveryWrite
+}
+
+val StockDeliveryWrite.placedItemId: Long?
+    get() = when (this) {
+        is StockDeliveryWrite.Place -> itemId
+        is StockDeliveryWrite.PlaceAll -> itemId
+        else -> null
+    }
+
+val StockDeliveryWrite.clientRequestId: String?
+    get() = when (this) {
+        is StockDeliveryWrite.Place -> clientRequestId
+        is StockDeliveryWrite.PlaceAll -> clientRequestId
+        else -> null
+    }
+
+fun StockDeliveryWrite.withClientRequestId(id: String?): StockDeliveryWrite = when (this) {
+    is StockDeliveryWrite.Place -> copy(clientRequestId = id)
+    is StockDeliveryWrite.PlaceAll -> copy(clientRequestId = id)
+    else -> this
 }
 
 object GoodsInWriteStatus {
@@ -577,6 +597,29 @@ sealed interface ReturnWrite {
     data class NotReturned(val itemId: Long, val quantity: Double?, val clientRequestId: String? = null) : ReturnWrite
     data class UndoPut(val putId: Long) : ReturnWrite
     data object SetAsReturned : ReturnWrite
+}
+
+val ReturnWrite.clientRequestId: String?
+    get() = when (this) {
+        is ReturnWrite.Returned -> clientRequestId
+        is ReturnWrite.Damaged -> clientRequestId
+        is ReturnWrite.NotReturned -> clientRequestId
+        else -> null
+    }
+
+val ReturnWrite.putItemId: Long?
+    get() = when (this) {
+        is ReturnWrite.Returned -> itemId
+        is ReturnWrite.Damaged -> itemId
+        is ReturnWrite.NotReturned -> itemId
+        else -> null
+    }
+
+fun ReturnWrite.withClientRequestId(id: String?): ReturnWrite = when (this) {
+    is ReturnWrite.Returned -> copy(clientRequestId = id)
+    is ReturnWrite.Damaged -> copy(clientRequestId = id)
+    is ReturnWrite.NotReturned -> copy(clientRequestId = id)
+    else -> this
 }
 
 data class ReturnOutcome(val customerReturn: CustomerReturn, val status: String, val message: String?)

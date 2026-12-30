@@ -302,6 +302,48 @@ class VerbaOpenSavedChatTest {
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L), store.ordersOf(CHAT))
     }
 
+    private fun fetchesOf(chat: String) = api.asked.count { it.first == "conversations/$chat/messages" }
+
+    @Test
+    fun `a message deleted while disconnected leaves the saved copy, though the chat has nothing newer`() = runChat { saved, _ ->
+        answerLists()
+        api.answers["conversations/$CHAT/messages"] = page(1L..3L)
+        val hub = VerbaHubViewModel(VerbaClient(api, sessions), 1, VerbaFront(), saved) { testScheduler.currentTime }
+        hub.refresh()
+        advanceTimeBy(VerbaRecentChats.FETCH_AFTER_MILLIS + VerbaRecentChats.UNCHANGED_AGAIN_AFTER_MILLIS + 1)
+        assertEquals(1, fetchesOf(CHAT))
+
+        api.answers["conversations/$CHAT/messages"] = page(listOf(1L, 3L))
+        hub.onReconnected()
+        advanceTimeBy(VerbaRecentChats.FETCH_AFTER_MILLIS + VerbaRecentChats.SPREAD_RECONNECTS_MILLIS + 1)
+
+        assertEquals(listOf(1L, 3L), store.ordersOf(CHAT))
+    }
+
+    @Test
+    fun `reconnecting again and again fetches an unchanged chat once, when its five minutes are over`() = runChat { saved, _ ->
+        answerLists()
+        api.answers["conversations/$CHAT/messages"] = page(1L..3L)
+        val hub = VerbaHubViewModel(VerbaClient(api, sessions), 1, VerbaFront(), saved) { testScheduler.currentTime }
+        hub.refresh()
+        advanceTimeBy(VerbaRecentChats.FETCH_AFTER_MILLIS + 1)
+
+        api.answers["conversations/$CHAT/messages"] = page(listOf(1L, 3L))
+        repeat(3) {
+            hub.onReconnected()
+            advanceTimeBy(VerbaRecentChats.FETCH_AFTER_MILLIS + VerbaRecentChats.SPREAD_RECONNECTS_MILLIS + 1)
+        }
+        assertEquals(1, fetchesOf(CHAT))
+        assertEquals(listOf(1L, 2L, 3L), store.ordersOf(CHAT))
+
+        advanceTimeBy(VerbaRecentChats.UNCHANGED_AGAIN_AFTER_MILLIS)
+        assertEquals(2, fetchesOf(CHAT))
+        assertEquals(listOf(1L, 3L), store.ordersOf(CHAT))
+
+        advanceTimeBy(VerbaRecentChats.UNCHANGED_AGAIN_AFTER_MILLIS * 3)
+        assertEquals(2, fetchesOf(CHAT))
+    }
+
     @Test
     fun `a new message in a chat that is not kept up to date fetches that chat`() = runChat { saved, _ ->
         answerLists()

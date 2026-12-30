@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import { get } from "lodash-es"
 import { ctrans } from "@/Composables/useTrans"
-import { Select } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 

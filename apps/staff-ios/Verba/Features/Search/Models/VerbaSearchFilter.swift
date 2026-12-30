@@ -60,3 +60,23 @@ struct VerbaSearchFilter: Equatable, Sendable {
         query.split(whereSeparator: \.isWhitespace).map(String.init)
     }
 }
+
+enum VerbaSearchWords {
+    static let minimum = 3
+
+    static func isTooShort(_ words: String) -> Bool {
+        let trimmed = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !trimmed.isEmpty && trimmed.count < minimum
+    }
+
+    static func place(isDirect: Bool, isMine: Bool, otherName: String) -> VerbaSearchPlace {
+        guard isDirect else { return .named }
+        return isMine ? .verbsWith(otherName) : .verbsWithYou
+    }
+}
+
+enum VerbaSearchPlace: Equatable {
+    case named
+    case verbsWith(String)
+    case verbsWithYou
+}

@@ -9,6 +9,7 @@ import io.aiku.droid.data.api.OutboundStoredItemRef
 import io.aiku.droid.data.api.OutboundWriteStatus
 import io.aiku.droid.data.api.StoredItemAudit
 import io.aiku.droid.data.api.StoredItemAuditWrite
+import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.goodsout.Choices
 import io.aiku.droid.ui.goodsout.GoodsOutProblem

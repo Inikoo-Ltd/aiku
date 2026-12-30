@@ -146,7 +146,7 @@ class PackingResponsesTest {
                 ),
             ),
             "parcels",
-            """{"parcels":[{"weight_kg":1.2,"dimensions_cm":[30,20,10],"boxes":2},{"weight_kg":3,"dimensions_cm":[40.5,30,20],"boxes":null}]}""",
+            """{"parcels":[{"weight_kg":1.2,"dimensions_cm":[30,20,10],"boxes":2,"pallet_org_stock_id":null},{"weight_kg":3,"dimensions_cm":[40.5,30,20],"boxes":null,"pallet_org_stock_id":null}]}""",
         )
     }
 

@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Корректировка отметки времени за %1$s будет отозвана.</string>
     <string name="clocking_adjustments_cancel_title">Отменить эту заявку?</string>
     <string name="clocking_adjustments_cancelled">Заявка отменена</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku не ответил. Возможно, запрос уже отменён. Проверьте список.</string>
     <string name="clocking_adjustments_empty_body">Здесь появятся ваши заявки по дням с пропущенными отметками.</string>
     <string name="clocking_adjustments_empty_title">Корректировок отметок нет</string>
     <string name="clocking_adjustments_intro">Если за день нет ни одной отметки времени, запросите здесь отсутствующий приход, уход или и то и другое. Чтобы исправить день, где уже есть отметки, используйте «Запросить исправление» на вкладке «Табели». Запросы можно подавать не более чем за прошедший месяц, и они применяются после одобрения.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Сообщение</string>
     <string name="clocking_error_no_pin_body">Для вас еще не создан PIN-код. Обратитесь в отдел кадров.</string>
     <string name="clocking_error_no_pin_title">PIN-кода пока нет</string>
-    <string name="clocking_error_offline_body">Aiku проверяет QR-код терминала при сканировании, поэтому для отметки времени нужно подключение. Ничего не сохранено.</string>
+    <string name="clocking_error_offline_body">Aiku проверяет QR-код терминала при сканировании, поэтому для отметки времени нужно подключение. Возможно, данные всё же сохранены. Проверьте, прежде чем повторить попытку.</string>
     <string name="clocking_error_offline_title">Нет подключения</string>
     <string name="clocking_error_open_camera_again">Снова открыть камеру</string>
     <string name="clocking_error_open_camera_anyway">Все равно открыть камеру</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Выберите дату</string>
     <string name="clocking_form_choose_time">Выбрать время</string>
     <string name="clocking_form_choose_type">Выберите тип</string>
-    <string name="clocking_form_failed_offline">Нет подключения. Ничего не отправлено.</string>
-    <string name="clocking_form_failed_server">Aiku не отвечает. Ничего не отправлено. Повторите попытку чуть позже.</string>
+    <string name="clocking_form_failed_offline">Нет подключения. Возможно, данные всё же сохранены. Проверьте, прежде чем повторить попытку.</string>
+    <string name="clocking_form_failed_server">Aiku не отвечает. Возможно, данные всё же сохранены. Проверьте, прежде чем повторить попытку.</string>
     <string name="clocking_form_refused_fallback">Aiku не принимает этот запрос.</string>
     <string name="clocking_form_save">Сохранить изменения</string>
     <string name="clocking_form_submit">Подать заявку</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Полный день</string>
     <string name="clocking_leave_half_day">Полдня</string>
     <string name="clocking_leave_half_day_toggle">Полдня</string>
-    <string name="clocking_leave_holidays_hint">Прошедшие дни и праздничные дни выбрать нельзя.</string>
+    <string name="clocking_leave_holidays_hint">Прошедшие дни, выходные и праздничные дни выбрать нельзя.</string>
     <string name="clocking_leave_medical">Отпуск по болезни</string>
     <string name="clocking_leave_morning">Утро</string>
     <string name="clocking_leave_no_types">Для вашей организации не настроены типы отпуска.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Отметка времени сохранена</string>
     <string name="clocking_scan_refused_fallback">Aiku не принимает этот QR-код.</string>
     <string name="clocking_scan_save_note">Сохранить заметку</string>
-    <string name="clocking_scan_server_error">Aiku не отвечает (ошибка %1$d). Ничего не сохранено.</string>
+    <string name="clocking_scan_server_error">Aiku не отвечает (ошибка %1$d). Возможно, данные всё же сохранены. Проверьте, прежде чем повторить попытку.</string>
     <string name="clocking_scan_title">Сканировать QR-код</string>
     <string name="clocking_scan_visiting">Ой, это не ваш офис — но мы не против!</string>
     <string name="clocking_scan_working_hours">Рабочие часы: %1$s</string>
@@ -2719,6 +2720,7 @@
     <string name="inventory_add_location_link">+ Добавить ячейку</string>
     <string name="inventory_show_barcode">Показать штрихкод</string>
     <string name="inventory_barcode_sko_title">Штрихкод SKO</string>
+    <string name="inventory_count_warning_title">Проверьте этот подсчет перед сохранением</string>
     <string name="inventory_barcode_unit_title">Штрихкод единицы</string>
     <string name="inventory_barcode_description">Штрихкод %1$s</string>
     <string name="inventory_barcode_unreadable">Этот код нельзя отобразить как штрихкод. Введите его вручную.</string>

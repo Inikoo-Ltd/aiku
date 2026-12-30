@@ -319,9 +319,14 @@ test('mobile put back, damaged and not returned check the state, the quantity an
     expect((float) $link->refresh()->quantity)->toBe($shelf + 2)
         ->and($movements())->toBe($before + 1);
 
-    $put('damaged', ['quantity' => 1])
+    $damaged = ['quantity' => 1, 'client_request_id' => (string) Str::uuid()];
+    $put('damaged', $damaged)
         ->assertOk()
         ->assertJsonPath('result.message', '1 marked as damaged; it does not go back to stock.')
+        ->assertJsonPath('data.items.0.damaged', 1);
+    $put('damaged', $damaged)
+        ->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
         ->assertJsonPath('data.items.0.damaged', 1);
     $put('not_returned', ['quantity' => null])
         ->assertOk()

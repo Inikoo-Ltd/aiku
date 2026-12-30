@@ -10,6 +10,7 @@ struct InventoryConsumeSheet: View {
     @State private var note = ""
     @State private var error: String?
     @State private var isSaving = false
+    @State private var isConfirming = false
 
     init(
         sko: InventorySko,
@@ -31,7 +32,10 @@ struct InventoryConsumeSheet: View {
             title: L10n.format("Internal consumption · %@", sko.reference),
             subtitle: "Stock used inside the company (showroom, samples…)"
         ) {
-            ForEach(sko.locations.filter { $0.quantity > 0 }) { option in
+            if stockedLocations.isEmpty {
+                HelperText("No location of this SKO has stock to consume.")
+            }
+            ForEach(stockedLocations) { option in
                 RadioCard(option.code, subtitle: L10n.format("%@ in location", option.quantityText), isSelected: option.code == location) {
                     location = option.code
                     quantity = min(quantity, max(0, option.quantity))
@@ -44,13 +48,27 @@ struct InventoryConsumeSheet: View {
                 FieldError(error)
             }
         } footer: {
-            AikuButton(isSaving ? "Recording…" : "Record consumption", look: AikuButtonLook(.caution, icon: .sko)) {
-                save()
+            if !stockedLocations.isEmpty {
+                AikuButton(isSaving ? "Recording…" : "Record consumption", look: AikuButtonLook(.caution, icon: .sko)) {
+                    isConfirming = true
+                }
+                .disabled(location.isEmpty || quantity <= 0 || quantity > available || isSaving)
+                .accessibilityIdentifier("inventory.consume.save")
             }
-            .disabled(location.isEmpty || quantity <= 0 || quantity > available || isSaving)
-            .accessibilityIdentifier("inventory.consume.save")
             AikuButton("Cancel", kind: .tertiary, action: onCancel)
         }
+        .aikuConfirm(
+            "Record this consumption?",
+            isPresented: $isConfirming,
+            message: StockConfirmText.consumeSummary(quantity: quantity, skoReference: sko.reference, location: location, packedIn: sko.packedIn),
+            confirmTitle: "Record consumption"
+        ) {
+            save()
+        }
+    }
+
+    private var stockedLocations: [InventorySkoLocation] {
+        sko.locations.filter { $0.quantity > 0 }
     }
 
     private var available: Double {

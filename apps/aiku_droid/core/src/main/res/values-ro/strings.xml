@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Ajustarea de pontaj pentru %1$s va fi retrasă.</string>
     <string name="clocking_adjustments_cancel_title">Anulați această cerere?</string>
     <string name="clocking_adjustments_cancelled">Cerere anulată</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku nu a răspuns. Este posibil ca cererea să fie deja anulată. Verificați lista.</string>
     <string name="clocking_adjustments_empty_body">Cererile trimise pentru zilele cu pontaje lipsă apar aici.</string>
     <string name="clocking_adjustments_empty_title">Nicio ajustare de pontaj</string>
     <string name="clocking_adjustments_intro">Pentru o zi fără niciun pontaj, solicitați aici intrarea lipsă, ieșirea lipsă sau ambele. Pentru a corecta o zi care are deja pontaje, folosiți Solicitați corecția din fila Foi de pontaj. Cererile pot merge înapoi cu o lună și se aplică după aprobare.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Mesaj</string>
     <string name="clocking_error_no_pin_body">Încă nu a fost generat un PIN pentru dvs. Vă rugăm să contactați departamentul de resurse umane.</string>
     <string name="clocking_error_no_pin_title">Încă nu aveți PIN</string>
-    <string name="clocking_error_offline_body">Aiku verifică codul QR al terminalului la scanare, deci pontajul necesită conexiune. Nu s-a salvat nimic.</string>
+    <string name="clocking_error_offline_body">Aiku verifică codul QR al terminalului la scanare, deci pontajul necesită conexiune. Este posibil să se fi salvat totuși. Verificați înainte de a încerca din nou.</string>
     <string name="clocking_error_offline_title">Fără conexiune</string>
     <string name="clocking_error_open_camera_again">Deschideți din nou camera</string>
     <string name="clocking_error_open_camera_anyway">Deschideți totuși camera</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Alegeți o dată</string>
     <string name="clocking_form_choose_time">Alegeți o oră</string>
     <string name="clocking_form_choose_type">Alegeți un tip</string>
-    <string name="clocking_form_failed_offline">Fără conexiune. Nu s-a trimis nimic.</string>
-    <string name="clocking_form_failed_server">Aiku nu a răspuns. Nu s-a trimis nimic. Încercați din nou peste câteva momente.</string>
+    <string name="clocking_form_failed_offline">Fără conexiune. Este posibil să se fi salvat totuși. Verificați înainte de a încerca din nou.</string>
+    <string name="clocking_form_failed_server">Aiku nu a răspuns. Este posibil să se fi salvat totuși. Verificați înainte de a încerca din nou.</string>
     <string name="clocking_form_refused_fallback">Aiku nu a acceptat această cerere.</string>
     <string name="clocking_form_save">Salvați modificările</string>
     <string name="clocking_form_submit">Trimiteți cererea</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Zi întreagă</string>
     <string name="clocking_leave_half_day">Jumătate de zi</string>
     <string name="clocking_leave_half_day_toggle">Jumătate de zi</string>
-    <string name="clocking_leave_holidays_hint">Zilele trecute și sărbătorile legale nu pot fi alese.</string>
+    <string name="clocking_leave_holidays_hint">Zilele trecute, weekendurile și sărbătorile legale nu pot fi alese.</string>
     <string name="clocking_leave_medical">Concediu medical</string>
     <string name="clocking_leave_morning">Dimineața</string>
     <string name="clocking_leave_no_types">Nu sunt configurate tipuri de concediu pentru organizația dvs.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Pontaj salvat</string>
     <string name="clocking_scan_refused_fallback">Aiku nu a acceptat acest cod QR.</string>
     <string name="clocking_scan_save_note">Salvați nota</string>
-    <string name="clocking_scan_server_error">Aiku nu a răspuns (eroarea %1$d). Nu s-a salvat nimic.</string>
+    <string name="clocking_scan_server_error">Aiku nu a răspuns (eroarea %1$d). Este posibil să se fi salvat totuși. Verificați înainte de a încerca din nou.</string>
     <string name="clocking_scan_title">Scanați codul QR</string>
     <string name="clocking_scan_visiting">Hei, sunteți în biroul greșit — dar nu ne deranjează!</string>
     <string name="clocking_scan_working_hours">Ore de lucru: %1$s</string>
@@ -2609,6 +2610,7 @@
     <string name="inventory_add_location_link">+ Adaugă locație</string>
     <string name="inventory_show_barcode">Arată codul de bare</string>
     <string name="inventory_barcode_sko_title">Cod de bare SKO</string>
+    <string name="inventory_count_warning_title">Verificați această numărătoare înainte de salvare</string>
     <string name="inventory_barcode_unit_title">Cod de bare unitate</string>
     <string name="inventory_barcode_description">Cod de bare %1$s</string>
     <string name="inventory_barcode_unreadable">Acest cod nu poate fi desenat ca cod de bare. Introdu-l manual.</string>

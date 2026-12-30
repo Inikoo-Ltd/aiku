@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Вашата корекция на отчитане за %1$s ще бъде оттеглена.</string>
     <string name="clocking_adjustments_cancel_title">Да се откаже ли тази заявка?</string>
     <string name="clocking_adjustments_cancelled">Заявката е отказана</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku не отговори. Заявката може вече да е отменена. Проверете списъка.</string>
     <string name="clocking_adjustments_empty_body">Тук се показват заявките, които изпращате за дни с липсващи отчитания.</string>
     <string name="clocking_adjustments_empty_title">Няма корекции на отчитане</string>
     <string name="clocking_adjustments_intro">За ден без никакви отчитания заявете тук липсващия вход, изход или и двете. За да коригирате ден, който вече има отчитания, използвайте „Заяви корекция“ в раздела „Отчети за работно време“. Заявките могат да са до един месец назад и се прилагат след одобрение.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Съобщение</string>
     <string name="clocking_error_no_pin_body">Все още не е генериран PIN за вас. Моля, свържете се с ЧР.</string>
     <string name="clocking_error_no_pin_title">Все още няма PIN</string>
-    <string name="clocking_error_offline_body">Aiku проверява QR кода на апарата при сканиране, затова отчитането изисква връзка. Нищо не беше запазено.</string>
+    <string name="clocking_error_offline_body">Aiku проверява QR кода на апарата при сканиране, затова отчитането изисква връзка. Може все пак да е запазено. Проверете, преди да опитате отново.</string>
     <string name="clocking_error_offline_title">Няма връзка</string>
     <string name="clocking_error_open_camera_again">Отвори камерата отново</string>
     <string name="clocking_error_open_camera_anyway">Отвори камерата въпреки това</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Изберете дата</string>
     <string name="clocking_form_choose_time">Изберете час</string>
     <string name="clocking_form_choose_type">Изберете тип</string>
-    <string name="clocking_form_failed_offline">Няма връзка. Нищо не беше изпратено.</string>
-    <string name="clocking_form_failed_server">Aiku не отговори. Нищо не беше изпратено. Опитайте отново след малко.</string>
+    <string name="clocking_form_failed_offline">Няма връзка. Може все пак да е запазено. Проверете, преди да опитате отново.</string>
+    <string name="clocking_form_failed_server">Aiku не отговори. Може все пак да е запазено. Проверете, преди да опитате отново.</string>
     <string name="clocking_form_refused_fallback">Aiku не прие тази заявка.</string>
     <string name="clocking_form_save">Запази промените</string>
     <string name="clocking_form_submit">Изпрати заявката</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Цял ден</string>
     <string name="clocking_leave_half_day">Половин ден</string>
     <string name="clocking_leave_half_day_toggle">Половин ден</string>
-    <string name="clocking_leave_holidays_hint">Минали дни и официални празници не могат да се избират.</string>
+    <string name="clocking_leave_holidays_hint">Минали дни, почивни дни и официални празници не могат да се избират.</string>
     <string name="clocking_leave_medical">Отпуск по болест</string>
     <string name="clocking_leave_morning">Сутрин</string>
     <string name="clocking_leave_no_types">За вашата организация не са настроени видове отпуск.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Отчитането е запазено</string>
     <string name="clocking_scan_refused_fallback">Aiku не прие този QR код.</string>
     <string name="clocking_scan_save_note">Запази бележката</string>
-    <string name="clocking_scan_server_error">Aiku не отговори (грешка %1$d). Нищо не беше запазено.</string>
+    <string name="clocking_scan_server_error">Aiku не отговори (грешка %1$d). Може все пак да е запазено. Проверете, преди да опитате отново.</string>
     <string name="clocking_scan_title">Сканирай QR код</string>
     <string name="clocking_scan_visiting">Хей, в грешния офис сте — но нямаме нищо против!</string>
     <string name="clocking_scan_working_hours">Работно време: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Добави локация</string>
     <string name="inventory_show_barcode">Покажи баркода</string>
     <string name="inventory_barcode_sko_title">Баркод на SKO</string>
+    <string name="inventory_count_warning_title">Проверете това преброяване преди запазване</string>
     <string name="inventory_barcode_unit_title">Баркод на бройка</string>
     <string name="inventory_barcode_description">Баркод %1$s</string>
     <string name="inventory_barcode_unreadable">Този код не може да се изобрази като баркод. Въведете го ръчно.</string>

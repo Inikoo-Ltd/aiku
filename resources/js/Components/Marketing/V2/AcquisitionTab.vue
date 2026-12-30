@@ -5,7 +5,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"

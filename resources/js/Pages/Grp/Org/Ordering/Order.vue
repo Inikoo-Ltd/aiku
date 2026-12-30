@@ -16,7 +16,8 @@ import { useTabChange } from "@/Composables/tab-change"
 import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue"
 import Popover from "@/Components/Popover.vue"
 import AnchoredPopover from "@/Components/Utils/AnchoredPopover.vue"
-import { Checkbox, InputGroup, InputGroupAddon, Select, InputText, Column, DataTable } from "primevue";
+import { Checkbox, InputGroup, InputGroupAddon, InputText, Column, DataTable } from "primevue";
+import Select from "@/Components/Pure/Select.vue"
 import Dialog from '@/Components/Utils/Dialog.vue';
 import InputNumber from "@/Components/Pure/InputNumber.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -664,8 +665,8 @@ const onSubmitCancelOrder = () => {
             onSuccess: () => {
                 isModalCancelOrder.value = false
             },
-            onError: () => {
-                reportError(ctrans("Failed to cancel order"), ctrans("Error"))
+            onError: (errors) => {
+                reportError(errors.messages ?? ctrans("Failed to cancel order"), ctrans("Error"))
             }
         }
     )

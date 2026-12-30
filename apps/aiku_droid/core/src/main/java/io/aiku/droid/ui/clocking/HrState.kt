@@ -77,3 +77,11 @@ internal fun ViewModel.onEachSessionToken(sessions: SessionRepository, onToken: 
             .collect { token -> onToken(token) }
     }
 }
+
+private const val HTTP_SUCCESS_END = 300
+private const val HTTP_TIMEOUT = 408
+private const val HTTP_SERVER_ERROR = 500
+
+internal val HrWriteResult<*>.isUnsure: Boolean
+    get() = this == HrWriteResult.Unreachable ||
+        (this is HrWriteResult.ServerError && (statusCode < HTTP_SUCCESS_END || statusCode == HTTP_TIMEOUT || statusCode >= HTTP_SERVER_ERROR))

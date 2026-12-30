@@ -16,7 +16,7 @@ import ChatTheme from "@/Components/Forms/Fields/ChatTheme.vue"
 import ChatWallpaperPicker from "@/Components/Messaging/ChatWallpaperPicker.vue"
 import ChatWallpaperPreview from "@/Components/Messaging/ChatWallpaperPreview.vue"
 import { applyOwnBubbleColour, THEME_BUBBLE, type ChatWallpaperCatalogue } from "@/Components/Messaging/chatWallpaper"
-import ColorPicker from "primevue/colorpicker"
+import ColorPicker from "@/Components/Pure/ColorPicker.vue"
 import { setSavedSidebarColour, useSidebarColour } from "@/Composables/useSidebarColour"
 
 const props = defineProps<{

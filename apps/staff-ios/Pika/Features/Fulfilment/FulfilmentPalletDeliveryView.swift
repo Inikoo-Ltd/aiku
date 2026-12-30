@@ -292,8 +292,25 @@ private struct PalletDeliveryScreen: View {
         }
     }
 
-    @ViewBuilder
+    private static let bookInTop = "fulfilment.bookIn.top"
+
     private func bookInContent(_ delivery: MobilePalletDeliveryDetail) -> some View {
+        ScrollViewReader { proxy in
+            VStack(alignment: .leading, spacing: 14) {
+                bookInSections(delivery)
+            }
+            .id(Self.bookInTop)
+            .onChange(of: live.openPalletID) { _, palletID in
+                guard palletID != nil else { return }
+                withAnimation {
+                    proxy.scrollTo(Self.bookInTop, anchor: .top)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func bookInSections(_ delivery: MobilePalletDeliveryDetail) -> some View {
         status(delivery)
         if let pallet = live.openPallet {
             bookInPanel(pallet)
@@ -353,13 +370,6 @@ private struct PalletDeliveryScreen: View {
             }
             if let fieldError = live.fieldError {
                 FieldError(fieldError)
-            }
-            if canBookIn, let target = live.pickedLocation {
-                AikuButton(L10n.format("Book in at %@", target.code), look: FulfilmentInboundActionLooks.look(for: "book_in"), isLoading: live.isWorking(on: "book_in")) {
-                    Task { await live.bookIn(pallet.id, location: target) }
-                }
-                .disabled(live.isWorking)
-                .accessibilityIdentifier("fulfilment.bookIn.confirm")
             }
             HStack(spacing: 8) {
                 if let notReceived {
@@ -460,6 +470,7 @@ private struct PalletDeliveryScreen: View {
 
     private enum FooterKind {
         case receive(MobileFulfilmentAction)
+        case bookIn(palletID: Int, location: MobileFulfilmentLocation)
         case startBooking(MobileFulfilmentAction)
         case finish(MobileFulfilmentAction)
         case status(title: String, body: String)
@@ -469,6 +480,9 @@ private struct PalletDeliveryScreen: View {
         let progress = PalletDeliveryText.bookInProgress(booked: delivery.bookedInCount, of: delivery.bookInTotal)
         switch delivery.state {
         case "booking_in":
+            if let pallet = live.openPallet, pallet.can("book_in"), let target = live.pickedLocation {
+                return .bookIn(palletID: pallet.id, location: target)
+            }
             if let finish = delivery.action("finish_booking") { return .finish(finish) }
             if let blocked = delivery.finishBookingBlocked, !blocked.isEmpty { return .status(title: progress, body: blocked) }
             return .status(title: progress, body: "Setting it as booked in needs the right to edit this fulfilment shop.")
@@ -492,6 +506,12 @@ private struct PalletDeliveryScreen: View {
             }
             .disabled(live.isWorking)
             .accessibilityIdentifier("fulfilment.delivery.receive")
+        case let .bookIn(palletID, target):
+            AikuButton(L10n.format("Book in at %@", target.code), look: FulfilmentInboundActionLooks.look(for: "book_in"), isLoading: live.isWorking(on: "book_in")) {
+                Task { await live.bookIn(palletID, location: target) }
+            }
+            .disabled(live.isWorking)
+            .accessibilityIdentifier("fulfilment.bookIn.confirm")
         case .startBooking(let action):
             AikuButton(action.label.isEmpty ? "Start booking in" : action.label, look: FulfilmentInboundActionLooks.look(for: action.key), isLoading: live.isWorking(on: "start_booking")) {
                 Task { await live.startBooking() }

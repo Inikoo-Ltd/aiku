@@ -7,7 +7,7 @@ import PartnerSalesInfo from "@/Components/DataDisplay/Dashboard/PartnerSalesInf
 import Chart from "@/Components/Utils/Chart.vue"
 import IsoDateRange from "@/Components/Utils/IsoDateRange.vue"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { Link, router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"

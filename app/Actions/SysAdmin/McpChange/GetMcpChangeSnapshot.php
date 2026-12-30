@@ -10,6 +10,8 @@ namespace App\Actions\SysAdmin\McpChange;
 
 use App\Mcp\Tools\MasterPreOrderTool;
 use App\Models\Catalogue\Product;
+use App\Actions\Discounts\Offer\RestoreOffer;
+use App\Models\Discounts\Offer;
 use App\Models\Masters\MasterAsset;
 use App\Models\Masters\MasterProductCategory;
 use App\Mcp\Tools\OrgStockFlagsTool;
@@ -95,6 +97,7 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::PRODUCT_FAMILY => $this->productFamily($target),
             McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => $this->familyProductOrder($target),
             McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES => $this->masterCollectionFamilies($target),
+            McpChangeTypeEnum::OFFERS => $this->offers($target),
             McpChangeTypeEnum::SUPPLIER_COSTS => $this->supplierCosts($target),
             McpChangeTypeEnum::STARTER_PACK => $this->starterPack($target),
             McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->stockDeliveryCosts($target),
@@ -460,6 +463,16 @@ class GetMcpChangeSnapshot
             return collect($positions)->filter(fn ($position) => $position !== null)->sort()->keys()->map(fn ($id) => $codes[$id] ?? $id)->unique()->take(15)->implode(', ').' ...';
         }
 
+        if ($type === McpChangeTypeEnum::OFFERS) {
+            $offers = Offer::withTrashed()->whereIn('id', array_keys($snapshot['offers']))->with(['shop:id,code', 'trigger'])->get()->keyBy('id');
+
+            return collect($snapshot['offers'])->map(function (array $was, int $offerId) use ($offers) {
+                $percentages = collect($was['allowances'])->pluck('data.percentage_off')->filter()->map(fn ($percentage) => round(100 * $percentage, 2).'%')->implode(', ');
+
+                return trim($offers[$offerId]?->shop?->code.' '.$offers[$offerId]?->trigger?->code.' '.$percentages).' '.$was['state'].' '.($was['start_at'] ?? '-').' to '.($was['end_at'] ?? '-');
+            })->implode('; ');
+        }
+
         if ($type === McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES) {
             $codes = MasterProductCategory::withTrashed()->whereIn('id', $snapshot['master'])->pluck('code', 'id');
 
@@ -774,6 +787,29 @@ class GetMcpChangeSnapshot
                 $collectionId => DB::table('collection_has_models')->where('collection_id', $collectionId)
                     ->where('model_type', 'ProductCategory')->orderBy('model_id')->pluck('model_id')->all(),
             ])->all(),
+        ];
+    }
+
+    /**
+     * New offers have no id before the change, so those are found through the families they are set on. Offers the
+     * families already had are left out: one of them ending on its own date would block the revert.
+     */
+    private function offers(array $target): array
+    {
+        return [
+            'offers' => Offer::whereIn('shop_id', $target['shop_ids'])
+                ->where('trigger_type', 'ProductCategory')
+                ->whereHas('offerCampaign', fn ($query) => $query->whereIn('type', Offer::FAMILY_OFFER_CAMPAIGNS))
+                ->when(
+                    isset($target['offer_ids']),
+                    fn ($query) => $query->whereIn('id', $target['offer_ids']),
+                    fn ($query) => $query->whereIn('trigger_id', $target['family_ids'])->where('id', '>', $target['created_after_id'])
+                )
+                ->with('offerAllowances')
+                ->orderBy('id')
+                ->get()
+                ->mapWithKeys(fn (Offer $offer) => [$offer->id => RestoreOffer::snapshot($offer)])
+                ->all(),
         ];
     }
 

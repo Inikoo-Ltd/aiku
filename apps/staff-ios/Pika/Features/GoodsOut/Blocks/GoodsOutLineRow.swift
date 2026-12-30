@@ -6,6 +6,7 @@ struct GoodsOutLineRow: View {
     var showsLocationStock = false
     var showsChip = true
     var action: (() -> Void)?
+    var showsBoxes = false
 
     var body: some View {
         if let action {
@@ -15,6 +16,10 @@ struct GoodsOutLineRow: View {
         } else {
             content
         }
+    }
+
+    private var shownChip: Chip? {
+        line.apiID == nil ? line.status.chip : line.remoteChip
     }
 
     private var quantityColor: Color {
@@ -29,13 +34,13 @@ struct GoodsOutLineRow: View {
 
     private var content: some View {
         HStack(spacing: 12) {
-            ProductThumb(size: 48, label: L10n.format("Product photo of %@", line.sko))
+            ProductThumb(size: 48, label: L10n.format("Product photo of %@", line.sko), url: line.imageURL)
             VStack(alignment: .leading, spacing: 3) {
                 FlowLayout(spacing: 8, lineSpacing: 4) {
                     Text(line.sko)
                         .font(.aiku(15, .bold))
                         .foregroundStyle(AikuColor.text)
-                    if showsChip, let chip = line.status.chip {
+                    if showsChip, let chip = shownChip {
                         StatusChip(chip)
                     }
                 }
@@ -44,6 +49,18 @@ struct GoodsOutLineRow: View {
                     .foregroundStyle(AikuColor.text3)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(line.pickingTexts(showsBoxes: showsBoxes).enumerated()), id: \.offset) { _, text in
+                    Text(text)
+                        .font(.aiku(12))
+                        .foregroundStyle(AikuColor.text3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(Array(line.noticeTexts.enumerated()), id: \.offset) { _, text in
+                    Text(text)
+                        .font(.aiku(12))
+                        .foregroundStyle(AikuColor.warnInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             (Text(verbatim: line.pickedText)
@@ -69,6 +86,7 @@ struct GoodsOutLinesCard: View {
     var showsChip = true
     var detail: ((GoodsOutLine) -> String?)?
     var onTap: ((GoodsOutLine) -> Void)?
+    var showsBoxes = false
 
     var body: some View {
         Card {
@@ -81,7 +99,8 @@ struct GoodsOutLinesCard: View {
                     detail: detail?(line),
                     showsLocationStock: showsLocationStock,
                     showsChip: showsChip,
-                    action: onTap.map { tap in { tap(line) } }
+                    action: onTap.map { tap in { tap(line) } },
+                    showsBoxes: showsBoxes
                 )
             }
         }

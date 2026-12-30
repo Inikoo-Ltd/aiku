@@ -277,6 +277,27 @@ class StockDeliveryViewModelTest {
     }
 
     @Test
+    fun `a placement without an answer that turns out to be saved is not offered again`() {
+        val item = deliveryItem(1, state = "checked", checked = 10.0, toPlace = 10.0, locations = listOf(itemLocation(5501, 220, "A-01")), hasPickingLocation = true)
+        val other = deliveryItem(2, state = "checked", checked = 3.0, toPlace = 3.0, locations = listOf(itemLocation(5502, 221, "A-02")), hasPickingLocation = true)
+        val delivery = viewModel(stockDelivery("checked", listOf(item, other), actions = listOf(GoodsInActionKey.PLACE)))
+        api.deliveryWriteResults = { GoodsOutResult.ServerError(504) }
+        delivery.place(itemId = 1, quantity = 4.0, target = PlaceTarget.Link(5501, "A-01"), setAsPickingLocation = false)
+
+        api.delivery = GoodsOutResult.Loaded(stockDelivery("checked", listOf(item, other.copy(skoToPlace = 2.0)), actions = listOf(GoodsInActionKey.PLACE)))
+        delivery.refresh()
+        delivery.retryPlacement()
+        assertEquals(listOf("req-1", "req-1"), api.deliveryWrites.map { (it as StockDeliveryWrite.Place).clientRequestId })
+
+        api.delivery = GoodsOutResult.Loaded(stockDelivery("booking_in", listOf(item.copy(skoPlaced = 4.0, skoToPlace = 6.0), other), actions = listOf(GoodsInActionKey.PLACE)))
+        delivery.refresh()
+        delivery.retryPlacement()
+
+        assertNull(delivery.state.value.unsurePlacement)
+        assertEquals(2, api.deliveryWrites.size)
+    }
+
+    @Test
     fun `placing sends a fresh request id per tap and a retry reuses it`() {
         val item = deliveryItem(1, state = "checked", checked = 10.0, toPlace = 10.0, locations = listOf(itemLocation(5501, 220, "A-01")), hasPickingLocation = true)
         val delivery = viewModel(stockDelivery("checked", listOf(item), actions = listOf(GoodsInActionKey.PLACE)))

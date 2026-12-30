@@ -12,10 +12,11 @@ struct GoodsOutSetPickingLocationSheet: View {
 
 private struct GoodsOutPickingLocationIntro: View {
     let sko: String
+    var imageURL: String?
 
     var body: some View {
         HStack(spacing: 12) {
-            ProductThumb(size: 56, label: L10n.format("Product photo of %@", sko))
+            ProductThumb(size: 56, label: L10n.format("Product photo of %@", sko), url: imageURL)
             Text("Pickers are sent to the active picking location of the order’s channel.")
                 .font(.aiku(13))
                 .foregroundStyle(AikuColor.text3)
@@ -57,7 +58,7 @@ struct SkoPickingLocationSheet: View {
 
     var body: some View {
         SheetScaffold(title: L10n.format("Picking location · %@", locations?.code ?? code), subtitle: L10n.format("%@ · one per channel", locations?.name ?? name)) {
-            GoodsOutPickingLocationIntro(sko: locations?.code ?? code)
+            GoodsOutPickingLocationIntro(sko: locations?.code ?? code, imageURL: line.imageURL)
             if let saveProblem {
                 InlineAlert(tone: .danger, title: "Picking locations not saved", message: saveProblem)
             }

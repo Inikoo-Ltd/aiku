@@ -9,7 +9,7 @@
 import { ref } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faUserTie, faPencil, faTimes } from "@fal"

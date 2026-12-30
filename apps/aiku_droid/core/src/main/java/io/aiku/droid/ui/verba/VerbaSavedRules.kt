@@ -82,6 +82,8 @@ object VerbaSavedRules {
 
 enum class VerbaChatFetch { DONE, OVERTAKEN, FAILED, UNREACHABLE }
 
+data class VerbaFetchedChat(val newest: Instant, val fetchedAtMillis: Long)
+
 class VerbaRecentChats(
     private val client: VerbaClient,
     private val saved: VerbaSavedChats,
@@ -140,9 +142,13 @@ class VerbaRecentChats(
         const val FETCH_AFTER_MILLIS = 3_000L
         const val FETCH_AGAIN_AFTER_MILLIS = 5_000L
         const val SPREAD_RECONNECTS_MILLIS = 5_000L
+        const val UNCHANGED_AGAIN_AFTER_MILLIS = 300_000L
         val RETRY_AFTER_MILLIS = listOf(30_000L, 60_000L, 120_000L, 300_000L)
         private const val RECENT_CHATS = 20
         private const val FETCHED_AT_ONCE = 2
+
+        fun isDue(fetched: VerbaFetchedChat?, newest: Instant, nowMillis: Long): Boolean =
+            fetched == null || fetched.newest != newest || nowMillis - fetched.fetchedAtMillis !in 0 until UNCHANGED_AGAIN_AFTER_MILLIS
 
         fun keysOf(hub: VerbaHubState): List<String> = newestOf(hub).map { it.first }
 

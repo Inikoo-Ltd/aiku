@@ -71,6 +71,9 @@ struct GoodsOutRemoteDetails: Hashable, Sendable {
     var canAddToPickingSession = false
     var trolleyIDs: [Int] = []
     var pickedBayIDs: [Int] = []
+    var orderReference: String?
+    var externalEngineLabel: String?
+    var inPickingSession = false
 
     static let replacementType = "replacement"
 
@@ -105,6 +108,14 @@ struct GoodsOutPersonActivity: Identifiable, Hashable, Sendable {
     var sessionReference: String?
     var sessionID: Int?
     var orders = 0
+    var sessions: [GoodsOutPersonLink] = []
+    var deliveryNotes: [GoodsOutPersonLink] = []
+    var trolleys: [String] = []
+}
+
+struct GoodsOutPersonLink: Identifiable, Hashable, Sendable {
+    let id: Int
+    let reference: String
 }
 
 struct GoodsOutService: Sendable {
@@ -121,6 +132,8 @@ struct GoodsOutService: Sendable {
     var document: (@Sendable (Int, GoodsOutDocument) async throws -> Data)? = nil
     var orgStock: (@Sendable (Int, Int) async throws -> MobileOrgStockDetail)? = nil
     var setPickingDefaults: (@Sendable (Int, MobileLocationOrgStockPickingDefaults) async throws -> Void)? = nil
+    var scan: (@Sendable (Int, String) async throws -> MobileScanResult)? = nil
+    var preview: (@Sendable (Int, GoodsOutListRequest) async throws -> Int?)? = nil
 
     static func live(_ client: APIClient) -> GoodsOutService {
         live { client }
@@ -142,7 +155,9 @@ struct GoodsOutService: Sendable {
             shippers: { try await client().goodsOutShippers(noteID: $0) },
             document: { try await client().goodsOutDocument(noteID: $0, $1) },
             orgStock: { try await client().fetchOrgStock(warehouseID: $0, id: $1) },
-            setPickingDefaults: { try await client().setPickingDefaults(linkID: $0, defaults: $1) }
+            setPickingDefaults: { try await client().setPickingDefaults(linkID: $0, defaults: $1) },
+            scan: { try await client().scan(warehouseID: $0, code: $1) },
+            preview: { try await client().goodsOutDeliveryNotes(warehouseID: $0, request: $1).pagination?.total }
         )
     }
 }
@@ -312,6 +327,9 @@ enum GoodsOutMapper {
         remote.waitingCount = (dto.waitingWarehouseCount ?? 0) + (dto.waitingCrmCount ?? 0)
         remote.trolleyIDs = (dto.trolleys ?? []).map(\.id)
         remote.pickedBayIDs = (dto.pickedBays ?? []).map(\.id)
+        remote.orderReference = nonEmpty(dto.order?.reference)
+        remote.externalEngineLabel = nonEmpty(dto.shipping?.external?.engineLabel)
+        remote.inPickingSession = (dto.lines ?? []).contains { $0.inPickingSession == true }
 
         var stateDates: [GoodsOutDeliveryNoteState: Date] = [:]
         for entry in timeline where entry.state != "unassigned" {
@@ -460,6 +478,15 @@ enum GoodsOutMapper {
         line.barcode = dto.orgStock?.barcode.flatMap(nonEmpty)
         line.packing = linePacking(dto)
         line.packedInto = packedInto(dto)
+        line.imageURL = dto.orgStock?.imageUrl.flatMap(nonEmpty)
+        line.unNumbers = dto.unNumbers?.text.flatMap(nonEmpty)
+        line.replacementReason = dto.replacementReason?.text.flatMap(nonEmpty)
+        line.isIndivisibleSet = dto.indivisibleSet ?? false
+        line.quantityNotPicked = dto.quantityNotPicked ?? 0
+        line.quantityNotPickedLabel = FractionGlyphs.apply(nonEmpty(dto.quantityNotPickedLabel))
+        line.quantityWaitingCrm = dto.quantityWaitingCrm ?? 0
+        line.quantityWaitingWarehouseLabel = FractionGlyphs.apply(nonEmpty(dto.quantityWaitingWarehouseLabel))
+        line.quantityWaitingCrmLabel = FractionGlyphs.apply(nonEmpty(dto.quantityWaitingCrmLabel))
         return line
     }
 
@@ -483,19 +510,15 @@ enum GoodsOutMapper {
     static func backlogRows(_ counts: GoodsOutCountsDTO) -> [GoodsOutBacklogRow] {
         counts.channels.compactMap { channel in
             guard let mapped = GoodsOutChannel(apiKey: channel.channel), (channel.buckets["in_warehouse"] ?? 0) > 0 else { return nil }
-            return GoodsOutBacklogRow(channel: mapped, counts: stateCounts(channel.buckets, combiningQueued: true))
+            return GoodsOutBacklogRow(channel: mapped, counts: stateCounts(channel.buckets), inWarehouse: channel.buckets["in_warehouse"])
         }
     }
 
-    static func stateCounts(_ buckets: [String: Int], combiningQueued: Bool) -> [GoodsOutDeliveryNoteState: Int] {
+    static func stateCounts(_ buckets: [String: Int]) -> [GoodsOutDeliveryNoteState: Int] {
         var counts: [GoodsOutDeliveryNoteState: Int] = [:]
-        for state in GoodsOutDeliveryNoteState.listTabs {
+        for state in GoodsOutDeliveryNoteState.backlogColumns {
             guard let bucket = state.apiBucket else { continue }
             counts[state] = buckets[bucket] ?? 0
-        }
-        if combiningQueued {
-            counts[.todo, default: 0] += buckets["queued"] ?? 0
-            counts[.dispatched] = nil
         }
         return counts
     }
@@ -548,7 +571,10 @@ enum GoodsOutMapper {
                 subtitle: parts.joined(separator: " · "),
                 sessionReference: session,
                 sessionID: sessionID,
-                orders: orders
+                orders: orders,
+                sessions: (person.pickingSessions ?? []).map { GoodsOutPersonLink(id: $0.id, reference: $0.reference ?? "#\($0.id)") },
+                deliveryNotes: (person.deliveryNotes ?? []).map { GoodsOutPersonLink(id: $0.id, reference: $0.reference ?? "#\($0.id)") },
+                trolleys: (person.trolleys ?? []).map { $0.name ?? "#\($0.id)" }
             )
         }
     }
@@ -584,9 +610,10 @@ extension GoodsOutLine {
     }
 
 
-    func waitingAction(kind: GoodsOutWaitingKind, note: String?) -> GoodsOutNoteAction? {
+    func waitingAction(kind: GoodsOutWaitingKind, note: String?, quantity chosen: Double? = nil) -> GoodsOutNoteAction? {
         guard let apiID else { return nil }
-        let quantity = kind == .warehouse ? remainingQuantity + quantityWaitingWarehouse : remainingQuantity
+        let waiting = min(remainingQuantity, chosen ?? remainingQuantity)
+        let quantity = kind == .warehouse ? waiting + quantityWaitingWarehouse : waiting
         return .waiting(line: apiID, kind: kind, quantity: quantity, note: note)
     }
 }
@@ -651,6 +678,7 @@ extension GoodsOutMapper {
         details.editableNotes = editable
         details.returnReference = nonEmpty(dto.returnDeliveryNote?.reference)
         details.returnStateLabel = nonEmpty(dto.returnDeliveryNote?.stateLabel)
+        details.returnID = dto.returnDeliveryNote?.id
         note.packingDetails = details
     }
 

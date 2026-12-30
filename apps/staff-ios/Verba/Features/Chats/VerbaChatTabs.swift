@@ -119,23 +119,32 @@ struct VerbaChatFilesView: View {
             let files = items.filter { $0.kind == .file }
             let links = items.filter { $0.kind == .link }
             if !media.isEmpty {
-                heading("Media")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                    ForEach(media) { item in
-                        mediaTile(item)
+                heading(L10n.format("Media %1$lld", media.count))
+                ForEach(Array(VerbaSharedItem.byMonth(media).enumerated()), id: \.offset) { _, group in
+                    monthLabel(group.month)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                        ForEach(group.items) { item in
+                            mediaTile(item)
+                        }
                     }
                 }
             }
             if !files.isEmpty {
-                heading("Files")
-                ForEach(files) { item in
-                    fileRow(item)
+                heading(L10n.format("Files %1$lld", files.count))
+                ForEach(Array(VerbaSharedItem.byMonth(files).enumerated()), id: \.offset) { _, group in
+                    monthLabel(group.month)
+                    ForEach(group.items) { item in
+                        fileRow(item)
+                    }
                 }
             }
             if !links.isEmpty {
-                heading("Links")
-                ForEach(links) { item in
-                    linkRow(item)
+                heading(L10n.format("Links %1$lld", links.count))
+                ForEach(Array(VerbaSharedItem.byMonth(links).enumerated()), id: \.offset) { _, group in
+                    monthLabel(group.month)
+                    ForEach(group.items) { item in
+                        linkRow(item)
+                    }
                 }
             }
             if let problem {
@@ -219,9 +228,20 @@ struct VerbaChatFilesView: View {
     }
 
     private func heading(_ title: String) -> some View {
-        Text(L10n.text(title).uppercased())
+        Text(verbatim: title.uppercased(with: L10n.formatLocale))
             .font(.system(size: 11, weight: .bold))
             .foregroundStyle(VerbaColor.muted)
+    }
+
+    @ViewBuilder
+    private func monthLabel(_ month: Date?) -> some View {
+        if let month {
+            let isThisYear = Calendar.current.component(.year, from: month) == Calendar.current.component(.year, from: .now)
+            Text(verbatim: DateTexts.text(month, pattern: L10n.datePattern(isThisYear ? "LLLL" : "LLLL yyyy"), locale: L10n.formatLocale))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(VerbaColor.text)
+                .padding(.top, 4)
+        }
     }
 
     private func mediaTile(_ item: VerbaSharedItem) -> some View {
@@ -502,13 +522,28 @@ struct VerbaChatPeopleView: View {
     @State private var isWorking = false
     @State private var deskPeople: [VerbaPerson]?
     @State private var deskRoom: VerbaDeskRoom?
+    @State private var weekStats: VerbaAPIChatStats?
+    @State private var hasLoadedMembers = false
+    @State private var showsAllMembers = false
+    @State private var memberQuery = ""
     @State private var removing: VerbaPerson?
     @State private var photoItem: PhotosPickerItem?
     private let store = VerbaStore.shared
+    private static let membersShown = 5
 
     private var chat: VerbaChat? { store.chat(chatID) }
 
     private var shown: [VerbaPerson] { deskPeople ?? people }
+
+    private var listed: [VerbaPerson] {
+        let words = memberQuery.trimmingCharacters(in: .whitespaces).lowercased()
+        let found = shown.filter { words.isEmpty || $0.name.lowercased().contains(words) || $0.handle.lowercased().contains(words) }
+        return showsAllMembers ? found : Array(found.prefix(Self.membersShown))
+    }
+
+    private var hasNoSlackMemberList: Bool {
+        chat?.isSlack == true && chat?.isDesk == true && hasLoadedMembers && (deskPeople ?? []).isEmpty
+    }
 
     private var creatorID: Int? { chat?.creatorID ?? deskRoom?.creatorID }
 
@@ -519,31 +554,22 @@ struct VerbaChatPeopleView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
+                if let chat, chat.isDesk {
+                    deskFacts(chat)
+                }
                 if let chat, chat.isAikuDesk {
                     deskCard(chat)
                 }
                 if let chat, chat.canInvite {
                     controls(chat)
                 }
-                if let deskRoom {
-                    weekCard(deskRoom)
+                if let weekStats {
+                    weekCard(weekStats)
                 }
-                Text(L10n.format("%lld people · %lld online", shown.count, shown.filter(\.isOnline).count))
-                    .font(.system(size: 12))
-                    .foregroundStyle(VerbaColor.muted)
-                ForEach(shown) { person in
-                    Button {
-                        onOpen(person)
-                    } label: {
-                        row(person)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(person.isApp)
-                    .overlay(alignment: .trailing) {
-                        if canRemove(person) {
-                            removeButton(person)
-                        }
-                    }
+                if let chat, hasNoSlackMemberList {
+                    slackMembersCard(chat)
+                } else {
+                    memberList
                 }
                 if let chat, chat.canLeave {
                     VerbaSecondaryButton(title: "Leave (chat)", systemImage: "rectangle.portrait.and.arrow.right") {
@@ -559,7 +585,9 @@ struct VerbaChatPeopleView: View {
             if chat?.isSlack == true {
                 deskPeople = await store.slackMembers(chatID)
             }
+            hasLoadedMembers = true
             deskRoom = await store.deskRoom(chatID)
+            weekStats = await loadWeekStats()
         }
         .verbaSheet(isPresented: $showsAddPeople) {
             VerbaAddPeopleSheet(chatID: chatID) { showsAddPeople = false }
@@ -585,6 +613,110 @@ struct VerbaChatPeopleView: View {
             photoItem = nil
             setPhoto(from: item)
         }
+    }
+
+    @ViewBuilder
+    private var memberList: some View {
+        Text(L10n.format("%lld people · %lld online", shown.count, shown.filter(\.isOnline).count))
+            .font(.system(size: 12))
+            .foregroundStyle(VerbaColor.muted)
+        if showsAllMembers {
+            TextField(L10n.text("Search members"), text: $memberQuery)
+                .font(.system(size: 15))
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+        }
+        ForEach(listed) { person in
+            Button {
+                onOpen(person)
+            } label: {
+                row(person)
+            }
+            .buttonStyle(.plain)
+            .disabled(person.isApp)
+            .overlay(alignment: .trailing) {
+                if canRemove(person) {
+                    removeButton(person)
+                }
+            }
+        }
+        if !showsAllMembers && shown.count > Self.membersShown {
+            Button {
+                showsAllMembers = true
+            } label: {
+                Text(L10n.format("See all %1$lld members", shown.count))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(VerbaColor.link)
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func loadWeekStats() async -> VerbaAPIChatStats? {
+        guard let chat, chat.kind != .alerts, chat.ulid != nil || chat.slackChannelID != nil else { return nil }
+        return try? await VerbaAPI().chatStats(ulid: chat.ulid, slackChannelID: chat.slackChannelID, range: "7d")
+    }
+
+    private func deskFacts(_ chat: VerbaChat) -> some View {
+        let loadedTopic = store.deskTopics[chatID]
+        let topic = Self.shownText(chat.isSlack ? (loadedTopic ?? chat.topic) : nil)
+        let description = Self.shownText(chat.isSlack ? (loadedTopic == nil ? nil : store.deskPurposes[chatID]) : chat.topic)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                VerbaTag(text: L10n.text(chat.isPrivateDesk ? "Private" : "Public"))
+                if chat.isSlack {
+                    VerbaTag(text: L10n.text("From Slack"))
+                }
+            }
+            if topic != nil || description != nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let topic {
+                        Text(verbatim: topic)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(VerbaColor.text)
+                    }
+                    if let description {
+                        Text(verbatim: description)
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.muted)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+            }
+            if chat.isSlack {
+                Text("Brought over from the company Slack. Messages written here also appear in Slack.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+        }
+        .padding(.bottom, 4)
+    }
+
+    private static func shownText(_ text: String?) -> String? {
+        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return trimmed
+    }
+
+    private func slackMembersCard(_ chat: VerbaChat) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if chat.memberCount > 0 {
+                Text(L10n.format("%1$lld members in Slack", chat.memberCount))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(VerbaColor.text)
+            }
+            Text("Slack does not share who is in channels brought over to Verba, so there is no member list here, only the number.")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
     }
 
     private func deskCard(_ chat: VerbaChat) -> some View {
@@ -733,26 +865,13 @@ struct VerbaChatPeopleView: View {
         .padding(.bottom, 4)
     }
 
-    private func weekCard(_ room: VerbaDeskRoom) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("This week")
-                .font(.system(size: 11, weight: .bold))
-                .textCase(.uppercase)
-                .foregroundStyle(VerbaColor.muted)
-            if room.messagesThisWeek == 0 {
-                Text("No messages yet")
-                    .font(.system(size: 14))
-                    .foregroundStyle(VerbaColor.muted)
-            } else {
-                Text(L10n.format("%lld messages from %lld people", room.messagesThisWeek, room.peopleThisWeek))
-                    .font(.system(size: 14))
-                    .foregroundStyle(VerbaColor.text)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
-        .accessibilityElement(children: .combine)
+    private func weekCard(_ stats: VerbaAPIChatStats) -> some View {
+        Text(VerbaWeekLine.text(messages: stats.messages ?? 0, people: stats.people ?? 0))
+            .font(.system(size: 14))
+            .foregroundStyle(VerbaColor.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
     }
 
     private func setAccess(_ isOpen: Bool) {
@@ -790,6 +909,9 @@ struct VerbaChatPeopleView: View {
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(VerbaColor.text)
                     VerbaStatusEmoji(person: person)
+                    if person.isApp, chat?.isSlack == true {
+                        VerbaTag(text: L10n.text("Bot"))
+                    }
                 }
                 Text(verbatim: "@\(person.handle)")
                     .font(.system(size: 12))
@@ -813,6 +935,13 @@ struct VerbaChatPeopleView: View {
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
         .contentShape(Rectangle())
+    }
+}
+
+enum VerbaWeekLine {
+    @MainActor
+    static func text(messages: Int, people: Int) -> String {
+        L10n.format("This week: %1$@ from %2$@", L10n.format("%lld messages", messages), L10n.format("%lld people", people))
     }
 }
 
@@ -846,6 +975,12 @@ struct VerbaAddPeopleSheet: View {
                 Text(verbatim: problem)
                     .font(.system(size: 13))
                     .foregroundStyle(VerbaColor.badge)
+            }
+            if candidates.isEmpty {
+                Text("Nobody else to add")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.vertical, 8)
             }
             ScrollView {
                 VStack(spacing: 0) {

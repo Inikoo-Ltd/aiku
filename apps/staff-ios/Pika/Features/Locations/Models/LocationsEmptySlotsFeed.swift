@@ -5,6 +5,15 @@ enum LocationsEmptySlotsKind: Hashable, Codable, Sendable {
     case toRemove
     case removedLastWeek
 
+    static let switchOrder: [LocationsEmptySlotsKind] = [.toRemove, .removedLastWeek]
+
+    var switchTitle: String {
+        switch self {
+        case .toRemove: "To remove"
+        case .removedLastWeek: "Removed"
+        }
+    }
+
     var title: String {
         switch self {
         case .toRemove: "To remove now"
@@ -46,6 +55,7 @@ struct LocationsEmptySlot: Identifiable, Hashable, Sendable {
 struct LocationsEmptySlotsRequest: Hashable, Sendable {
     var warehouseID: Int
     var search: String
+    var kind: LocationsEmptySlotsKind = .toRemove
 }
 
 @MainActor
@@ -53,7 +63,7 @@ struct LocationsEmptySlotsRequest: Hashable, Sendable {
 final class LocationsEmptySlotsFeed {
     static let pageSize = 50
 
-    let kind: LocationsEmptySlotsKind
+    private(set) var kind: LocationsEmptySlotsKind
     private(set) var slots: [LocationsEmptySlot] = []
     private(set) var total: Int?
     private(set) var currentPage = 0
@@ -71,11 +81,24 @@ final class LocationsEmptySlotsFeed {
         currentPage > 0 && currentPage < lastPage
     }
 
+    func show(_ chosen: LocationsEmptySlotsKind) {
+        guard chosen != kind else { return }
+        kind = chosen
+        slots = []
+        total = nil
+        currentPage = 0
+        lastPage = 0
+        loadError = nil
+        loadedRequest = nil
+    }
+
     func reload(_ request: LocationsEmptySlotsRequest, apiClient: APIClient) async {
         isLoading = true
         defer { isLoading = false }
         do {
-            let page = try await apiClient.fetchEmptyLocationSlots(warehouseID: request.warehouseID, kind: kind.remoteKind, search: request.search, perPage: Self.pageSize)
+            let loadingKind = kind
+            let page = try await apiClient.fetchEmptyLocationSlots(warehouseID: request.warehouseID, kind: loadingKind.remoteKind, search: request.search, perPage: Self.pageSize)
+            guard loadingKind == kind else { return }
             slots = page.data.map(LocationsEmptySlot.init(remote:))
             apply(page.meta)
             loadedRequest = request
@@ -92,8 +115,9 @@ final class LocationsEmptySlotsFeed {
         isLoadingMore = true
         defer { isLoadingMore = false }
         do {
-            let page = try await apiClient.fetchEmptyLocationSlots(warehouseID: request.warehouseID, kind: kind.remoteKind, search: request.search, page: currentPage + 1, perPage: Self.pageSize)
-            guard loadedRequest == request else { return }
+            let loadingKind = kind
+            let page = try await apiClient.fetchEmptyLocationSlots(warehouseID: request.warehouseID, kind: loadingKind.remoteKind, search: request.search, page: currentPage + 1, perPage: Self.pageSize)
+            guard loadedRequest == request, loadingKind == kind else { return }
             let known = Set(slots.map(\.id))
             slots.append(contentsOf: page.data.map(LocationsEmptySlot.init(remote:)).filter { !known.contains($0.id) })
             apply(page.meta)

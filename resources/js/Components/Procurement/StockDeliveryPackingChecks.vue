@@ -9,7 +9,7 @@
 import { reactive, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faWeight, faExclamationTriangle, faPlus } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"

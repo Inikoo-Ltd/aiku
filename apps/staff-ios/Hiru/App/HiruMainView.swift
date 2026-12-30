@@ -6,6 +6,7 @@ struct HiruMainView: View {
     @State private var tabs = HiruTabs()
     @Environment(\.scenePhase) private var scenePhase
     private let inbox = ShellInboxStore.shared
+    private let push = HiruPushCenter.shared
 
     var body: some View {
         NavigationStack(path: $router.path) {
@@ -23,6 +24,7 @@ struct HiruMainView: View {
         .environment(toasts)
         .environment(tabs)
         .environment(\.appTabBar, AppTabBar { AnyView(HiruTabBar()) })
+        .environment(\.accountProfileWork, AccountProfileSection(make: { AnyView(HiruProfileWorkSection()) }, refresh: { await ClockingStore.shared.load() }))
         .environment(\.clockingIsTabRoot, tabs.selected == .clocking)
         .onChange(of: router.path.isEmpty ? tabs.selected : nil, initial: true) { _, tab in
             if let tab {
@@ -30,6 +32,12 @@ struct HiruMainView: View {
             }
         }
         .task { await inbox.refreshUnread() }
+        .onChange(of: push.opensInbox, initial: true) { _, opens in
+            guard opens else { return }
+            tabs.select(.inbox, router: router)
+            push.opensInbox = false
+            Task { await inbox.refreshUnread() }
+        }
         .reloadOnReturnToApp { await ClockingStore.shared.load() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }

@@ -8,7 +8,8 @@
 import { Head, Link, router } from "@inertiajs/vue3"
 import { ref, watch } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import { Checkbox, IconField, InputIcon, InputText, Select } from "primevue"
+import { Checkbox, IconField, InputIcon, InputText } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
 import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -182,7 +183,7 @@ const locale = useLocaleStore()
     font-size: 0.75rem;
 }
 
-.filter-select :deep(.p-select-label) {
+.filter-select :deep(.app-select-label) {
     padding-top: 0.25rem;
     padding-bottom: 0.25rem;
 }

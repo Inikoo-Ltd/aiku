@@ -40,7 +40,7 @@ export const upToPercent = (percent: number) => (percent < 0.1 ? "â‰¤ 0.1%" : "â
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link } from "@inertiajs/vue3"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Chart from "@/Components/Utils/Chart.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"

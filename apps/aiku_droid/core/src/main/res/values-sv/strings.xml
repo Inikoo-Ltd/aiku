@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Din stämplingsjustering för %1$s dras tillbaka.</string>
     <string name="clocking_adjustments_cancel_title">Avbryta den här förfrågan?</string>
     <string name="clocking_adjustments_cancelled">Förfrågan avbruten</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku svarade inte. Begäran kan redan vara avbruten. Kontrollera listan.</string>
     <string name="clocking_adjustments_empty_body">Förfrågningar du skickar för dagar med saknade stämplingar visas här.</string>
     <string name="clocking_adjustments_empty_title">Inga stämplingsjusteringar</string>
     <string name="clocking_adjustments_intro">För en dag helt utan stämplingar begär du den saknade instämplingen, utstämplingen eller båda här. För att korrigera en dag som redan har stämplingar använder du Begär korrigering på fliken Tidrapporter. Förfrågningar kan gälla upp till en månad bakåt och gäller när de har godkänts.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Meddelande</string>
     <string name="clocking_error_no_pin_body">Ingen PIN-kod har skapats åt dig än. Kontakta HR.</string>
     <string name="clocking_error_no_pin_title">Ingen PIN-kod än</string>
-    <string name="clocking_error_offline_body">Aiku kontrollerar stämpelklockans QR-kod när du skannar, så stämpling kräver en anslutning. Inget sparades.</string>
+    <string name="clocking_error_offline_body">Aiku kontrollerar stämpelklockans QR-kod när du skannar, så stämpling kräver en anslutning. Det kan ändå ha sparats. Kontrollera innan du försöker igen.</string>
     <string name="clocking_error_offline_title">Ingen anslutning</string>
     <string name="clocking_error_open_camera_again">Öppna kameran igen</string>
     <string name="clocking_error_open_camera_anyway">Öppna kameran ändå</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Välj ett datum</string>
     <string name="clocking_form_choose_time">Välj en tid</string>
     <string name="clocking_form_choose_type">Välj en typ</string>
-    <string name="clocking_form_failed_offline">Ingen anslutning. Inget skickades.</string>
-    <string name="clocking_form_failed_server">Aiku svarade inte. Inget skickades. Försök igen om en stund.</string>
+    <string name="clocking_form_failed_offline">Ingen anslutning. Det kan ändå ha sparats. Kontrollera innan du försöker igen.</string>
+    <string name="clocking_form_failed_server">Aiku svarade inte. Det kan ändå ha sparats. Kontrollera innan du försöker igen.</string>
     <string name="clocking_form_refused_fallback">Aiku godkände inte den här förfrågan.</string>
     <string name="clocking_form_save">Spara ändringar</string>
     <string name="clocking_form_submit">Skicka förfrågan</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Heldag</string>
     <string name="clocking_leave_half_day">Halvdag</string>
     <string name="clocking_leave_half_day_toggle">Halvdag</string>
-    <string name="clocking_leave_holidays_hint">Tidigare dagar och helgdagar kan inte väljas.</string>
+    <string name="clocking_leave_holidays_hint">Tidigare dagar, helger och helgdagar kan inte väljas.</string>
     <string name="clocking_leave_medical">Sjukledighet</string>
     <string name="clocking_leave_morning">Förmiddag</string>
     <string name="clocking_leave_no_types">Inga ledighetstyper är konfigurerade för din organisation.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Stämplingen sparad</string>
     <string name="clocking_scan_refused_fallback">Aiku godkände inte den här QR-koden.</string>
     <string name="clocking_scan_save_note">Spara anteckning</string>
-    <string name="clocking_scan_server_error">Aiku svarade inte (fel %1$d). Inget sparades.</string>
+    <string name="clocking_scan_server_error">Aiku svarade inte (fel %1$d). Det kan ändå ha sparats. Kontrollera innan du försöker igen.</string>
     <string name="clocking_scan_title">Skanna QR-koden</string>
     <string name="clocking_scan_visiting">Hej, du är på fel kontor – men det gör inget!</string>
     <string name="clocking_scan_working_hours">Arbetstid: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Lägg till lagerplats</string>
     <string name="inventory_show_barcode">Visa streckkod</string>
     <string name="inventory_barcode_sko_title">SKO-streckkod</string>
+    <string name="inventory_count_warning_title">Kontrollera det räknade antalet innan du sparar</string>
     <string name="inventory_barcode_unit_title">Enhetsstreckkod</string>
     <string name="inventory_barcode_description">Streckkod %1$s</string>
     <string name="inventory_barcode_unreadable">Koden kan inte ritas som streckkod. Skriv in den manuellt.</string>

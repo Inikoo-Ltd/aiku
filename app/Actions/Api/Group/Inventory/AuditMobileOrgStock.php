@@ -28,6 +28,7 @@ use Lorisleiva\Actions\Concerns\AsController;
 class AuditMobileOrgStock
 {
     use AsController;
+    use WithMobileCountWarnings;
     use WithMobileOrgStocks;
     use WithMobileStockWriteRequests;
 
@@ -38,14 +39,15 @@ class AuditMobileOrgStock
      *
      * @throws \Throwable
      */
-    public function handle(OrgStock $orgStock, Warehouse $warehouse, array $counts, User $user): bool
+    public function handle(OrgStock $orgStock, Warehouse $warehouse, array $counts, User $user, ?bool $isCountWarningConfirmed = null): bool
     {
         $links  = $this->ownLinks($orgStock, $warehouse, Arr::pluck($counts, 'location_org_stock_id'));
         $audits = $this->auditsWithReasons($counts, $links);
+        $this->ensureCountWarningsConfirmed($counts, $links, $isCountWarningConfirmed);
 
-        DB::transaction(function () use ($audits, $user) {
+        DB::transaction(function () use ($audits, $user, $isCountWarningConfirmed) {
             foreach ($audits as $audit) {
-                AuditLocationOrgStock::make()->action($audit['link'], $audit['data'], $user);
+                AuditLocationOrgStock::make()->action($audit['link'], [...$audit['data'], 'confirm_count_warning' => (bool) $isCountWarningConfirmed], $user);
             }
         });
 
@@ -109,6 +111,7 @@ class AuditMobileOrgStock
         $clientRequestId = $this->optionalClientRequestId($request->all());
 
         $data = Validator::make($request->all(), [
+            'confirm_count_warning'          => ['sometimes', 'boolean'],
             'counts'                         => ['required', 'array', 'min:1'],
             'counts.*'                       => ['required', 'array'],
             'counts.*.location_org_stock_id' => ['required', 'integer', 'min:1', 'max:'.self::MAX_ID, 'distinct'],
@@ -120,18 +123,15 @@ class AuditMobileOrgStock
         return $this->oncePerClientRequest(
             $user,
             $clientRequestId,
-            function () use ($orgStock, $warehouse, $data, $user) {
-                $changed = $this->handle($orgStock, $warehouse, $data['counts'], $user);
-
-                return $this->respondWithOrgStock(
-                    $warehouse,
-                    $orgStock,
-                    $user,
-                    $changed ? 'done' : 'nothing_changed',
-                    $changed ? __('Stock count saved.') : __('The count matches the stock, nothing changed.')
-                );
-            },
-            fn () => $this->respondWithOrgStock($warehouse, $orgStock, $user, 'nothing_changed', __('Already done.'))
+            fn () => $this->handle($orgStock, $warehouse, $data['counts'], $user, isset($data['confirm_count_warning']) ? (bool) $data['confirm_count_warning'] : null),
+            fn () => $this->respondWithOrgStock($warehouse, $orgStock, $user, 'nothing_changed', __('Already done.')),
+            fn (bool $changed) => $this->respondWithOrgStock(
+                $warehouse,
+                $orgStock,
+                $user,
+                $changed ? 'done' : 'nothing_changed',
+                $changed ? __('Stock count saved.') : __('The count matches the stock, nothing changed.')
+            )
         );
     }
 }

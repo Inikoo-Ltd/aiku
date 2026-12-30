@@ -156,7 +156,7 @@ private fun LeaveRow(leave: Leave, canEdit: Boolean, onEdit: () -> Unit, source:
         HrRequestLine(label = stringResource(R.string.clocking_leave_dates), value = hrDateRange(leave.startDate, leave.endDate))
         HrRequestLine(
             label = stringResource(R.string.clocking_leave_duration),
-            value = stringResource(if (leave.isHalfDayDuration) R.string.clocking_leave_half_day else R.string.clocking_leave_full_day),
+            value = stringResource(if (leave.isHalfDay || leave.isHalfDayDuration) R.string.clocking_leave_half_day else R.string.clocking_leave_full_day),
         )
         HrRequestLine(
             label = stringResource(R.string.clocking_leave_approval),

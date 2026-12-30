@@ -260,13 +260,14 @@ enum InventoryLive {
         return value > 0 ? "+\(magnitude)" : value < 0 ? "−\(magnitude)" : "0"
     }
 
-    static func auditCounts(for sko: InventorySko, counted: [String: Double], reasons: [String: String]) -> [MobileOrgStockAuditCount] {
-        sko.locations.compactMap { location in
+    static func auditCounts(for sko: InventorySko, counted: [String: Double], reasons: [String: String], note: String = "") -> [MobileOrgStockAuditCount] {
+        let sharedNote = nonEmpty(note)
+        return sko.locations.compactMap { location in
             guard let link = location.link, let count = counted[location.code] else { return nil }
             if count == location.quantity {
-                return MobileOrgStockAuditCount(locationOrgStockId: link.linkID, quantity: link.exactQuantity)
+                return MobileOrgStockAuditCount(locationOrgStockId: link.linkID, quantity: link.exactQuantity, note: sharedNote)
             }
-            return MobileOrgStockAuditCount(locationOrgStockId: link.linkID, quantity: count, reason: reasons[location.code])
+            return MobileOrgStockAuditCount(locationOrgStockId: link.linkID, quantity: count, reason: reasons[location.code], note: sharedNote)
         }
     }
 
@@ -339,7 +340,7 @@ struct InventorySkoListRequest: Hashable, Sendable {
     var filter: InventoryLiveSkoFilter
 
     func query(page: Int, perPage: Int) -> MobileOrgStocksQuery {
-        filter.query(scope: scope, search: scope == .abnormalities ? "" : search, page: page, perPage: perPage)
+        filter.query(scope: scope, search: search, page: page, perPage: perPage)
     }
 }
 
@@ -584,6 +585,7 @@ final class InventorySkoFeed {
             reasonsError = nil
             return
         }
+        reasonsError = nil
         do {
             let loaded = try await service.reasons()
             reasonsMemory.reasons = loaded
@@ -600,9 +602,9 @@ final class InventorySkoFeed {
         reasons.map { InventoryLive.reasonChoices($0, change: change) } ?? []
     }
 
-    func audit(counted: [String: Double], reasons chosen: [String: String]) async throws -> String {
+    func audit(counted: [String: Double], reasons chosen: [String: String], note: String = "") async throws -> String {
         let (sko, id) = try current()
-        let counts = InventoryLive.auditCounts(for: sko, counted: counted, reasons: chosen)
+        let counts = InventoryLive.auditCounts(for: sko, counted: counted, reasons: chosen, note: note)
         guard !counts.isEmpty else { throw InventoryStockError.nothingSelected }
         let requestID = GoodsInText.newRequestID()
         let payload = detail.flatMap { StockOfflinePayloads.auditOrgStock(orgStockID: id, counts: counts, versions: $0.versions, clientRequestID: requestID) }

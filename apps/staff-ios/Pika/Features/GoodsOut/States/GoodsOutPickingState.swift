@@ -9,6 +9,17 @@ struct GoodsOutPickingStateView: View {
 
     var body: some View {
         GoodsOutStateStepper(state: note.state)
+        if note.isRemote {
+            GoodsOutPeopleAndEquipment(note: note, present: present)
+        } else {
+            sampleCard
+        }
+        GoodsOutNoteDetails(note: note, present: present)
+        pickingBody
+    }
+
+    @ViewBuilder
+    private var sampleCard: some View {
         Card {
             if note.allows(.changePicker) {
                 ListRow(pickerTitle, subtitle: "Picker", icon: .person) {
@@ -32,11 +43,10 @@ struct GoodsOutPickingStateView: View {
                 }
             }
         }
-        GoodsOutNoteOverview(
-            note: note,
-            onQuickAction: { GoodsOutMoreActions.perform(.quick($0), note: note, router: router, toasts: toasts, present: present) },
-            onEditAddress: { GoodsOutMoreActions.perform(.editAddress, note: note, router: router, toasts: toasts, present: present) }
-        )
+    }
+
+    @ViewBuilder
+    private var pickingBody: some View {
         if store.rights.canScanToPick, note.canScanToPick, let next = note.nextLineToPick {
             GoodsOutScanPromptCard(
                 title: "Scan to pick",
@@ -59,7 +69,7 @@ struct GoodsOutPickingStateView: View {
             .accessibilityIdentifier("goodsOut.fastPicking")
         }
         GoodsOutSectionTitle(title: "Items by location", detail: note.allLinesHandled ? "every line handled" : note.pickedProgress)
-        GoodsOutLinesCard(lines: note.linesByLocation, showsLocationStock: true, onTap: note.canWorkLines ? { line in
+        GoodsOutLinesCard(lines: note.linesInPickRoute, showsLocationStock: true, onTap: note.canWorkLines ? { line in
             present(.itemActions(line: line.id))
         } : nil)
         HelperText(note.allLinesHandled

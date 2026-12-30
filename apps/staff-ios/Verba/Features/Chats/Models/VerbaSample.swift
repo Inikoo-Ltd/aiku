@@ -10,5 +10,5 @@ enum VerbaSample {
         VerbaStatusPreset(emoji: "🌴", text: "On holiday", clearsAfter: .never),
     ]
 
-    static let quickReactions = ["✅", "👀", "🙌"]
+    static let quickReactions = ["👍", "❤️", "😂", "😮", "🙏", "✅"]
 }

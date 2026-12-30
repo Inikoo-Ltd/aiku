@@ -136,6 +136,18 @@ struct InventoryLiveSkoFilter: Hashable, Sendable {
         sort.summary(activeFilters: activeCount)
     }
 
+    var isFiltered: Bool {
+        activeCount > 0 || sort != .reference
+    }
+
+    @MainActor
+    var activeParts: [String] {
+        guard isFiltered else { return [] }
+        let family = familyID == nil ? nil : familyCode
+        let filters = family == nil && activeCount > 0 ? L10n.format("%lld filters", activeCount) : nil
+        return [family, filters, sort != .reference ? L10n.text("sorted") : nil].compactMap { $0 }
+    }
+
     func query(scope: InventorySkoScope, search: String, page: Int = 1, perPage: Int = 50) -> MobileOrgStocksQuery {
         MobileOrgStocksQuery(
             bucket: scope.bucket,

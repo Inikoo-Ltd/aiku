@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Jūsu pieraksta korekcija datumam %1$s tiks atsaukta.</string>
     <string name="clocking_adjustments_cancel_title">Atcelt šo pieprasījumu?</string>
     <string name="clocking_adjustments_cancelled">Pieprasījums atcelts</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku neatbildēja. Iespējams, pieprasījums jau ir atcelts. Pārbaudiet sarakstu.</string>
     <string name="clocking_adjustments_empty_body">Šeit parādās pieprasījumi, ko sūtāt par dienām ar trūkstošiem pierakstiem.</string>
     <string name="clocking_adjustments_empty_title">Nav pieraksta korekciju</string>
     <string name="clocking_adjustments_intro">Dienai bez neviena pieraksta šeit pieprasiet trūkstošo atnākšanu, aiziešanu vai abas. Lai labotu dienu, kurā jau ir pieraksti, cilnē Darba laika uzskaite izmantojiet Pieprasīt labojumu. Pieprasījumus var iesniegt līdz vienam mēnesim atpakaļ, un tie stājas spēkā pēc apstiprināšanas.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Ziņojums</string>
     <string name="clocking_error_no_pin_body">Jums vēl nav izveidots PIN. Lūdzu, sazinieties ar personāla daļu.</string>
     <string name="clocking_error_no_pin_title">PIN vēl nav</string>
-    <string name="clocking_error_offline_body">Aiku pārbauda termināļa QR kodu skenēšanas brīdī, tāpēc pierakstam nepieciešams savienojums. Nekas netika saglabāts.</string>
+    <string name="clocking_error_offline_body">Aiku pārbauda termināļa QR kodu skenēšanas brīdī, tāpēc pierakstam nepieciešams savienojums. Iespējams, tas tomēr ir saglabāts. Pirms mēģināt vēlreiz, pārbaudiet.</string>
     <string name="clocking_error_offline_title">Nav savienojuma</string>
     <string name="clocking_error_open_camera_again">Atvērt kameru vēlreiz</string>
     <string name="clocking_error_open_camera_anyway">Tomēr atvērt kameru</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Izvēlieties datumu</string>
     <string name="clocking_form_choose_time">Izvēlieties laiku</string>
     <string name="clocking_form_choose_type">Izvēlieties veidu</string>
-    <string name="clocking_form_failed_offline">Nav savienojuma. Nekas netika nosūtīts.</string>
-    <string name="clocking_form_failed_server">Aiku neatbildēja. Nekas netika nosūtīts. Mēģiniet vēlreiz pēc brīža.</string>
+    <string name="clocking_form_failed_offline">Nav savienojuma. Iespējams, tas tomēr ir saglabāts. Pirms mēģināt vēlreiz, pārbaudiet.</string>
+    <string name="clocking_form_failed_server">Aiku neatbildēja. Iespējams, tas tomēr ir saglabāts. Pirms mēģināt vēlreiz, pārbaudiet.</string>
     <string name="clocking_form_refused_fallback">Aiku nepieņēma šo pieprasījumu.</string>
     <string name="clocking_form_save">Saglabāt izmaiņas</string>
     <string name="clocking_form_submit">Iesniegt pieprasījumu</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Visa diena</string>
     <string name="clocking_leave_half_day">Pusdiena</string>
     <string name="clocking_leave_half_day_toggle">Pusdiena</string>
-    <string name="clocking_leave_holidays_hint">Pagātnes dienas un svētku dienas nevar izvēlēties.</string>
+    <string name="clocking_leave_holidays_hint">Pagātnes dienas, nedēļas nogales un svētku dienas nevar izvēlēties.</string>
     <string name="clocking_leave_medical">Slimības lapa</string>
     <string name="clocking_leave_morning">Rīts</string>
     <string name="clocking_leave_no_types">Jūsu organizācijai nav iestatīts neviens atvaļinājuma veids.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Pieraksts saglabāts</string>
     <string name="clocking_scan_refused_fallback">Aiku nepieņēma šo QR kodu.</string>
     <string name="clocking_scan_save_note">Saglabāt piezīmi</string>
-    <string name="clocking_scan_server_error">Aiku neatbildēja (kļūda %1$d). Nekas netika saglabāts.</string>
+    <string name="clocking_scan_server_error">Aiku neatbildēja (kļūda %1$d). Iespējams, tas tomēr ir saglabāts. Pirms mēģināt vēlreiz, pārbaudiet.</string>
     <string name="clocking_scan_title">Skenēt QR kodu</string>
     <string name="clocking_scan_visiting">Sveiki, jūs esat nepareizajā birojā — bet mums nav iebildumu!</string>
     <string name="clocking_scan_working_hours">Darba laiks: %1$s</string>
@@ -2609,6 +2610,7 @@
     <string name="inventory_add_location_link">+ Pievienot vietu</string>
     <string name="inventory_show_barcode">Rādīt svītrkodu</string>
     <string name="inventory_barcode_sko_title">SKO svītrkods</string>
+    <string name="inventory_count_warning_title">Pārbaudiet šo uzskaiti pirms saglabāšanas</string>
     <string name="inventory_barcode_unit_title">Vienības svītrkods</string>
     <string name="inventory_barcode_description">Svītrkods %1$s</string>
     <string name="inventory_barcode_unreadable">Šo kodu nevar attēlot kā svītrkodu. Ievadiet to manuāli.</string>

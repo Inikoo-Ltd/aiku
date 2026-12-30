@@ -214,6 +214,8 @@ class ClockingViewModel(
                 if (scan.result.clocking.isClockOut) {
                     onClockedOut()
                 }
+            } else if (scan == ClockingScanState.Offline || scan is ClockingScanState.Failed) {
+                refresh()
             }
         }
     }

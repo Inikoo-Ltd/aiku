@@ -214,6 +214,74 @@ class OfflineSyncEngineTest {
     }
 
     @Test
+    fun `a warehouse aiku refuses does not hold up the others, and its work goes once it is allowed again`() = runTest {
+        harness.pick(1, warehouseId = 1)
+        harness.pick(2, NOTE_6, warehouseId = 2)
+        var isRefusing = true
+        api.answer = { call ->
+            if (isRefusing && call.warehouseId == 1L) SyncAnswer.Failed(403) else SyncAnswer.Answered(call.actions.map { applied(it.sequence) }, null)
+        }
+
+        assertEquals(SyncRunStatus.STOPPED, harness.engine.run(maxBatches = 4).status)
+        assertEquals(listOf(QueuedActionState.WAITING, QueuedActionState.APPLIED), states())
+        assertEquals(1L, harness.queue.entries().first().sequence)
+
+        isRefusing = false
+        assertEquals(SyncRunStatus.COMPLETE, harness.engine.run(maxBatches = 4).status)
+        assertEquals(listOf(QueuedActionState.APPLIED, QueuedActionState.APPLIED), states())
+    }
+
+    @Test
+    fun `a refused warehouse gives its numbers to voids only when aiku says it never had them`() = runTest {
+        harness.pick(1, warehouseId = 1)
+        harness.pick(2, NOTE_6, warehouseId = 2)
+        var isRefusing = true
+        api.answer = { call ->
+            val first = call.actions.first().sequence
+            when {
+                isRefusing && call.warehouseId == 1L -> SyncAnswer.Failed(403)
+                first == 2L -> SyncAnswer.Answered(listOf(result(first, OfflineSyncResponses.STATUS_MISSING_PREVIOUS)), expectedSequence = 1)
+                else -> SyncAnswer.Answered(call.actions.map { applied(it.sequence) }, null)
+            }
+        }
+
+        harness.engine.run(maxBatches = 4)
+
+        assertEquals(listOf(1L to "void", 2L to "pick"), api.calls.last().actions.map { it.sequence to it.operation })
+        assertEquals(listOf(QueuedActionState.WAITING, QueuedActionState.APPLIED), states())
+        assertNull(harness.queue.entries().first().sequence)
+
+        isRefusing = false
+        harness.engine.run(maxBatches = 4)
+
+        assertEquals(listOf(3L), api.calls.last().actions.map { it.sequence })
+        assertEquals(listOf(QueuedActionState.APPLIED, QueuedActionState.APPLIED), states())
+    }
+
+    @Test
+    fun `after a refusal the actions go one at a time, so the good ones ahead of a bad one get through`() = runTest {
+        repeat(3) { harness.pick(it + 1) }
+        api.answer = { call ->
+            if (call.actions.any { it.sequence == 3L }) SyncAnswer.Failed(422) else SyncAnswer.Answered(call.actions.map { applied(it.sequence) }, null)
+        }
+
+        harness.engine.run(maxBatches = 4)
+        harness.engine.run(maxBatches = 4)
+
+        assertEquals(listOf(listOf(1L, 2L, 3L), listOf(1L), listOf(2L), listOf(3L)), api.calls.map { call -> call.actions.map { it.sequence } })
+        assertEquals(listOf(QueuedActionState.APPLIED, QueuedActionState.APPLIED, QueuedActionState.WAITING), states())
+    }
+
+    @Test
+    fun `an answer that cannot be read keeps the numbers and is tried again`() = runTest {
+        harness.pick(1)
+        api.answer = { SyncAnswer.Failed(200) }
+
+        assertEquals(SyncRunStatus.RETRY, harness.engine.run(maxBatches = 4).status)
+        assertEquals(1L, harness.queue.entries().single().sequence)
+    }
+
+    @Test
     fun `a record changed by a sync is fetched again so its download is fresh`() = runTest {
         harness.pick(1)
         harness.work.enqueue(

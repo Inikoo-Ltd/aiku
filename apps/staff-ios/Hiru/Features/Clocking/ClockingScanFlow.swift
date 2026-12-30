@@ -1,10 +1,9 @@
 import SwiftUI
 
 struct ClockingScanFlow: View {
-    let workingHours: () -> String
     let canAddNote: Bool
     let onScan: (String) async -> ClockingScanOutcome
-    let onSaveNote: (ClockingEvent, String) -> Void
+    let onSaveNote: (ClockingEvent, String) async -> ClockingNoteOutcome
     let onClose: () -> Void
     let onFailure: (ClockingRoute) -> Void
     @State private var event: ClockingEvent?
@@ -15,8 +14,8 @@ struct ClockingScanFlow: View {
 
     var body: some View {
         if let event {
-            ClockingScanSuccessView(event: event, workingHours: workingHours(), canAddNote: canAddNote, onSaveNote: { note in
-                onSaveNote(event, note)
+            ClockingScanSuccessView(event: event, canAddNote: canAddNote, onSaveNote: { note in
+                await onSaveNote(event, note)
             }, onClose: onClose)
             .transition(.opacity)
         } else {
@@ -25,6 +24,50 @@ struct ClockingScanFlow: View {
     }
 
     private var scanner: some View {
+        ZStack {
+            if scanCamera.showsCameraBlocked {
+                cameraBlocked
+            } else {
+                scannerContent
+            }
+        }
+        .accessibilityIdentifier("scan.camera")
+        .hardwareScanner(isEnabled: !isSending && !isTypingCode) { code in handle(code) }
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
+        }
+        .alert("Type the clocking code", isPresented: $isTypingCode) {
+            TextField("Code or link on the machine", text: $typedCode)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Cancel", role: .cancel) {}
+            Button("Clock") { handle(typedCode) }
+        } message: {
+            Text("Use this when the QR code can’t be scanned.")
+        }
+    }
+
+    private var cameraBlocked: some View {
+        ZStack {
+            AikuColor.bg.ignoresSafeArea()
+            VStack(spacing: 16) {
+                Spacer(minLength: 0)
+                AppIcon.camera.image
+                    .font(.system(size: 30))
+                    .foregroundStyle(AikuColor.text3)
+                    .frame(width: 72, height: 72)
+                    .background(AikuColor.surface, in: Circle())
+                    .accessibilityHidden(true)
+                CameraBlockedNotice()
+                AikuButton("Back to clocking", kind: .tertiary, action: onClose)
+                    .padding(.horizontal, 24)
+                    .accessibilityIdentifier("clocking.cameraBlocked.back")
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private var scannerContent: some View {
         ZStack {
             if scanCamera.runsCamera {
                 QRCodeScanner(isTorchOn: scanCamera.isTorchOn) { code in handle(code) }
@@ -45,9 +88,6 @@ struct ClockingScanFlow: View {
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 24)
-                    if scanCamera.showsCameraBlocked {
-                        ErrorHelp(code: .cameraBlocked, alignment: .center, isOnDark: true)
-                    }
                 }
                 Spacer(minLength: 0)
                 Button {
@@ -78,24 +118,9 @@ struct ClockingScanFlow: View {
                 }
             }
         }
-        .accessibilityIdentifier("scan.camera")
-        .hardwareScanner(isEnabled: !isSending && !isTypingCode) { code in handle(code) }
-        .task(id: scanCamera.isOn) {
-            await scanCamera.askForCameraAccess()
-        }
-        .alert("Type the clocking code", isPresented: $isTypingCode) {
-            TextField("Code or link on the machine", text: $typedCode)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Button("Cancel", role: .cancel) {}
-            Button("Clock") { handle(typedCode) }
-        } message: {
-            Text("Use this when the QR code can’t be scanned.")
-        }
     }
 
     private var hint: String {
-        if scanCamera.showsCameraBlocked { return L10n.text("Camera access is off. Allow it in Settings, or type the code.") }
         if scanCamera.cannotScanBarcodes { return L10n.text("This device can’t scan QR codes. Type the code instead.") }
         return L10n.text("Align QR code inside the frame")
     }
@@ -151,11 +176,12 @@ struct ClockingScanFlow: View {
 
 struct ClockingScanSuccessView: View {
     let event: ClockingEvent
-    let workingHours: String
     var canAddNote = true
-    let onSaveNote: (String) -> Void
+    let onSaveNote: (String) async -> ClockingNoteOutcome
     let onClose: () -> Void
     @State private var note = ""
+    @State private var isSaving = false
+    @State private var noteProblem: ClockingNoteOutcome?
     @FocusState private var isNoteFocused: Bool
 
     private let green = Color(hex: 0x15803D)
@@ -176,19 +202,31 @@ struct ClockingScanSuccessView: View {
                     Text(ClockingFormat.time(event.time))
                         .font(.aiku(44, .bold))
                         .monospacedDigit()
-                    Text("Working hours: \(workingHours)")
-                        .font(.aiku(16))
-                        .foregroundStyle(paleGreen)
+                    if event.isVisiting {
+                        Text("Hey, you’re in the wrong office — but we don’t mind!")
+                            .font(.aiku(16))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: 300)
+                            .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 10))
+                            .accessibilityIdentifier("clocking.success.visiting")
+                    }
+                    if let workingHours = event.workingHours {
+                        Text(L10n.format("Working hours: %@", workingHours))
+                            .font(.aiku(16))
+                            .foregroundStyle(paleGreen)
+                    }
                     VStack(spacing: 10) {
                         if canAddNote {
-                        TextField("Add a note (optional)", text: $note)
-                            .font(.aiku(15))
-                            .foregroundStyle(Color(hex: 0x111827))
-                            .focused($isNoteFocused)
-                            .padding(.horizontal, 14)
-                            .frame(height: 48)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
-                            .accessibilityLabel("Note")
+                            TextField("Add a note (optional)", text: $note)
+                                .font(.aiku(15))
+                                .foregroundStyle(Color(hex: 0x111827))
+                                .focused($isNoteFocused)
+                                .padding(.horizontal, 14)
+                                .frame(height: 48)
+                                .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
+                                .accessibilityLabel("Note")
+                        }
                         HStack(spacing: 10) {
                             Button(action: onClose) {
                                 Text("Close")
@@ -200,38 +238,38 @@ struct ClockingScanSuccessView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("clocking.success.close")
-                            Button {
-                                onSaveNote(note)
-                                onClose()
-                            } label: {
-                                Text("Save note")
-                                    .font(.aiku(15, .bold))
+                            if canAddNote {
+                                Button(action: saveNote) {
+                                    Group {
+                                        if isSaving {
+                                            ProgressView().tint(green)
+                                        } else {
+                                            Text("Save note").font(.aiku(15, .bold))
+                                        }
+                                    }
                                     .foregroundStyle(green)
                                     .frame(maxWidth: .infinity, minHeight: 48)
                                     .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
                                     .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .disabled(isSaving)
+                                .accessibilityIdentifier("clocking.success.saveNote")
                             }
-                            .buttonStyle(.plain)
-                            .disabled(note.trimmingCharacters(in: .whitespaces).isEmpty)
-                            .accessibilityIdentifier("clocking.success.saveNote")
                         }
-                        } else {
-                            Button(action: onClose) {
-                                Text("Close")
-                                    .font(.aiku(15, .bold))
-                                    .foregroundStyle(green)
-                                    .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("clocking.success.close")
+                        if let noteProblem {
+                            Text(L10n.text(noteProblem.message))
+                                .font(.aiku(13, .semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .frame(maxWidth: .infinity)
+                                .background(Color.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
+                                .accessibilityIdentifier("clocking.success.noteProblem")
                         }
-                        if isCountingDown {
-                            Text("Closes by itself in a few seconds")
-                                .font(.aiku(12))
-                                .foregroundStyle(paleGreen)
-                        }
+                        Text("Closes by itself in a few seconds")
+                            .font(.aiku(12))
+                            .foregroundStyle(paleGreen)
+                            .opacity(isCountingDown ? 1 : 0)
                     }
                     .frame(maxWidth: 320)
                     .padding(.top, 12)
@@ -252,5 +290,23 @@ struct ClockingScanSuccessView: View {
         }
     }
 
-    private var isCountingDown: Bool { note.isEmpty && !isNoteFocused }
+    private var isCountingDown: Bool { note.isEmpty && !isNoteFocused && !isSaving && noteProblem == nil }
+
+    private func saveNote() {
+        guard !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            onClose()
+            return
+        }
+        isSaving = true
+        noteProblem = nil
+        Task {
+            let outcome = await onSaveNote(note)
+            isSaving = false
+            if outcome == .saved {
+                onClose()
+            } else {
+                noteProblem = outcome
+            }
+        }
+    }
 }

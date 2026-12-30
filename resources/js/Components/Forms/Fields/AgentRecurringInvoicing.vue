@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"

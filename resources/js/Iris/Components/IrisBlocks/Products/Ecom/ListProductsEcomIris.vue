@@ -21,7 +21,7 @@ import Image from "@common/Components/Image.vue"
 import LinkIris from "@/Iris/Components/LinkIris.vue"
 
 const FilterProducts = defineAsyncComponent(() => import("@/Components/CMS/Webpage/Products/FilterProduct.vue"))
-const Drawer = defineAsyncComponent(() => import("primevue/drawer"))
+const Drawer = defineAsyncComponent(() => import("@/Components/Utils/Drawer.vue"))
 
 
 const props = defineProps<{

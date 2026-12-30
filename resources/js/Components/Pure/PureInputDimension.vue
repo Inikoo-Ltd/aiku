@@ -2,7 +2,7 @@
 import { ctrans } from "@/Composables/useTrans"
 import { ref, watch } from "vue"
 import NumberInput from "@/Components/Pure/InputNumber.vue"
-import Dropdown from "primevue/dropdown"
+import Dropdown from "@/Components/Pure/Select.vue"
 
 const props = defineProps<{
   modelValue: {

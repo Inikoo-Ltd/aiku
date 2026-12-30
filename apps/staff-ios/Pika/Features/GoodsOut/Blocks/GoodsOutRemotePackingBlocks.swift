@@ -41,7 +41,7 @@ struct GoodsOutRemoteFooter: View {
         Group {
             if items.isEmpty {
                 let status = note.remoteFooterStatus
-                GoodsOutFooterStatus(title: status.title, detail: status.detail)
+                GoodsOutFooterStatus(title: status.title, detail: status.detail.isEmpty ? nil : status.detail)
             } else {
                 ForEach(items, id: \.self) { item in
                     switch item {

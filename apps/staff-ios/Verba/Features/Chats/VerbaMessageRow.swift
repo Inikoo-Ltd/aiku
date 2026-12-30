@@ -26,8 +26,14 @@ struct VerbaMessageRow: View {
     var onAsk: ((VerbaRecordAsk) -> Void)?
     var onShareAnswer: (() -> Void)?
     var repeatsGap = false
+    var onOpenQuote: ((Int) -> Void)?
+    var onSwipeReply: (() -> Void)?
+    var onSwipeForward: (() -> Void)?
     @Environment(\.openURL) private var openURL
+    @State private var swipeOffset: CGFloat = 0
+    @State private var isSwipeArmed = false
     private let settings = VerbaSettings.shared
+    private static let swipeThreshold: CGFloat = 72
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
 
@@ -64,12 +70,55 @@ struct VerbaMessageRow: View {
         .padding(.horizontal, 14)
         .padding(.top, startsRun || isOnRight ? 10 : 2)
         .contentShape(Rectangle())
+        .offset(x: swipeOffset)
+        .background(alignment: swipeOffset > 0 ? .leading : .trailing) {
+            swipeHint
+        }
         .onLongPressGesture(minimumDuration: 0.4) {
             guard !message.isDeleted, message.alert == nil else { return }
             onLongPress()
         }
+        .simultaneousGesture(swipeGesture, including: onSwipeReply == nil && onSwipeForward == nil ? .subviews : .all)
+        .sensoryFeedback(.impact(weight: .medium), trigger: isSwipeArmed) { _, armed in armed }
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: Text(L10n.text("Message actions"))) { onLongPress() }
+        .modifier(VerbaSwipeActions(onReply: onSwipeReply, onForward: onSwipeForward))
+    }
+
+    @ViewBuilder
+    private var swipeHint: some View {
+        if swipeOffset != 0 {
+            let isReply = swipeOffset > 0
+            Label(L10n.text(isReply ? "Reply" : "Forward"), systemImage: isReply ? "arrowshape.turn.up.left" : "arrowshape.turn.up.right")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isSwipeArmed ? VerbaColor.text : VerbaColor.muted)
+                .padding(.horizontal, 20)
+                .opacity(min(1, abs(swipeOffset) / Self.swipeThreshold))
+        }
+    }
+
+    private var swipeGesture: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onChanged { value in
+                guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                let limit = Self.swipeThreshold * 1.6
+                let width = value.translation.width
+                let allowed = width > 0 ? (onSwipeReply == nil ? 0 : min(width, limit)) : (onSwipeForward == nil ? 0 : max(width, -limit))
+                swipeOffset = allowed
+                isSwipeArmed = VerbaSwipe.isArmed(offset: allowed, threshold: Self.swipeThreshold)
+            }
+            .onEnded { _ in
+                let offset = swipeOffset
+                withAnimation(.spring(duration: 0.25)) {
+                    swipeOffset = 0
+                }
+                isSwipeArmed = false
+                switch VerbaSwipe.action(offset: offset, threshold: Self.swipeThreshold) {
+                case .reply: onSwipeReply?()
+                case .forward: onSwipeForward?()
+                case nil: break
+                }
+            }
     }
 
     private var rightRow: some View {
@@ -131,6 +180,9 @@ struct VerbaMessageRow: View {
     private var myBubbleLine: some View {
         HStack(spacing: 4) {
             Text(verbatim: "\(author?.name ?? "") · \(message.time)")
+            if message.isImportant {
+                importantFlag
+            }
             if message.isPinned {
                 Image(systemName: "pin.fill").foregroundStyle(Color(hex: 0x9A6A00))
             }
@@ -157,6 +209,9 @@ struct VerbaMessageRow: View {
                     .foregroundStyle(VerbaColor.muted)
                     .padding(.horizontal, 4)
                     .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 3))
+            }
+            if message.isImportant {
+                importantFlag
             }
             if message.isPinned {
                 Label("Pinned", systemImage: "pin.fill")
@@ -234,11 +289,15 @@ struct VerbaMessageRow: View {
                 }
                 .buttonStyle(.plain)
             }
-            if let attachment = message.attachment {
+            if stripsPictures {
+                pictureStrip
+            } else if let attachment = message.attachment {
                 attachmentView(attachment)
             }
             ForEach(Array(message.moreFiles.enumerated()), id: \.offset) { index, file in
-                extraFileView(file, position: index + 1)
+                if !(stripsPictures && file.isImage && file.imageURL != nil) {
+                    extraFileView(file, position: index + 1)
+                }
             }
             if !recordCards.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
@@ -372,18 +431,38 @@ struct VerbaMessageRow: View {
         VerbaMessageText.styled(text, marks: false)
     }
 
+    private var importantFlag: some View {
+        Label("Important", systemImage: "flag.fill")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Color(hex: 0xC81E1E))
+            .labelStyle(.titleAndIcon)
+    }
+
+    @ViewBuilder
     private func quoteBox(_ quote: VerbaQuote) -> some View {
-        HStack(spacing: 8) {
+        let box = HStack(spacing: 8) {
             Rectangle().fill(VerbaColor.accent).frame(width: 3)
             Text(verbatim: "\(quote.author): \(quote.text)")
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.muted)
                 .lineLimit(2)
+                .multilineTextAlignment(.leading)
                 .padding(.vertical, 6)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(VerbaColor.surfaceSoft)
         .clipShape(RoundedRectangle(cornerRadius: 4))
+        if let messageID = quote.messageID, let onOpenQuote {
+            Button {
+                onOpenQuote(messageID)
+            } label: {
+                box.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(L10n.text("Shows the quoted message")))
+        } else {
+            box
+        }
     }
 
     @ViewBuilder
@@ -419,8 +498,49 @@ struct VerbaMessageRow: View {
         case .voice(let seconds):
             VerbaVoiceNoteView(message: message, seconds: seconds)
         case .file(let name, let kind, let size):
-            fileCard(name: name, kind: kind, size: size)
+            if VerbaVideo.isVideo(name: name, kind: kind), let url = message.fileURL {
+                VerbaVideoTile(url: url, name: name, size: size)
+            } else {
+                fileCard(name: name, kind: kind, size: size)
+            }
         }
+    }
+
+    private var stripsPictures: Bool {
+        guard case .photo? = message.attachment, message.imageURL != nil else { return false }
+        return message.moreFiles.contains { $0.isImage && $0.imageURL != nil }
+    }
+
+    private var firstPictureLabel: String {
+        if case .photo(let label)? = message.attachment, !label.isEmpty { return label }
+        return L10n.text("Photo")
+    }
+
+    private var pictureStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                if let url = message.imageURL {
+                    pictureSquare(url: url, fallbackURL: message.fileURL, label: firstPictureLabel) { onOpenAttachment?() }
+                }
+                ForEach(Array(message.moreFiles.enumerated()), id: \.offset) { index, file in
+                    if file.isImage, let url = file.imageURL {
+                        pictureSquare(url: url, fallbackURL: file.fileURL, label: file.name) { onOpenExtraFile?(index + 1) }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: 300, alignment: .leading)
+    }
+
+    private func pictureSquare(url: String, fallbackURL: String?, label: String, onOpen: @escaping () -> Void) -> some View {
+        Button(action: onOpen) {
+            VerbaRemoteImage(url: url, fallbackURL: fallbackURL)
+                .frame(width: 120, height: 120)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityHint(Text(L10n.text("Opens the file")))
     }
 
     @ViewBuilder
@@ -436,6 +556,8 @@ struct VerbaMessageRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: file.name))
             .accessibilityHint(Text(L10n.text("Opens the file")))
+        } else if VerbaVideo.isVideo(name: file.name, kind: file.kind), let url = file.fileURL {
+            VerbaVideoTile(url: url, name: file.name, size: file.size)
         } else {
             fileCard(name: file.name, kind: file.kind, size: file.size, onOpen: { onOpenExtraFile?(position) }, onSave: { onDownloadExtraFile?(position) })
         }
@@ -709,16 +831,28 @@ struct VerbaMessageRow: View {
         case .open: VerbaColor.dangerSoft
         }
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Circle().fill(tint).frame(width: 8, height: 8)
-                Text(verbatim: alertStateText(alert))
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(tint)
-            }
-            if alert.occurrences > 1 {
-                Text(verbatim: L10n.format("Seen %lld times, last %@", alert.occurrences, VerbaRemote.time(alert.lastSeenAt)))
-                    .font(.system(size: 12))
-                    .foregroundStyle(VerbaColor.muted)
+            FlowLayout(spacing: 10, lineSpacing: 4) {
+                HStack(spacing: 6) {
+                    Image(systemName: alert.status == .resolved ? "checkmark.circle.fill" : "light.beacon.max")
+                        .font(.system(size: 12))
+                        .foregroundStyle(tint)
+                    Text(verbatim: alertStateText(alert))
+                        .font(.system(size: 12, weight: .heavy))
+                        .foregroundStyle(tint)
+                }
+                if alert.occurrences > 1 {
+                    Text(L10n.format("Fired %1$lld times", alert.occurrences))
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(VerbaColor.text)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 1)
+                        .background(tint.opacity(0.15), in: Capsule())
+                }
+                if let lastSeen = alertLastSeen(alert) {
+                    Text(verbatim: lastSeen)
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.faint)
+                }
             }
             if alert.status == .resolved, let note = alert.resolutionNote, !note.isEmpty {
                 Text(verbatim: note)
@@ -747,10 +881,25 @@ struct VerbaMessageRow: View {
 
     private func alertStateText(_ alert: VerbaAlertCard) -> String {
         switch alert.status {
-        case .resolved: L10n.format("Resolved by %@, %@", VerbaStore.shared.shownName(for: alert.resolvedBy ?? ""), VerbaRemote.time(alert.resolvedAt))
-        case .acknowledged: L10n.format("%@ is on it, since %@", VerbaStore.shared.shownName(for: alert.acknowledgedBy ?? ""), VerbaRemote.time(alert.acknowledgedAt))
-        case .open: L10n.text("Open, nobody is on it yet")
+        case .resolved:
+            alert.resolvedBy.map { L10n.format("Resolved by %1$@", VerbaStore.shared.shownName(for: $0)) } ?? L10n.text("Resolved")
+        case .acknowledged:
+            alert.acknowledgedBy.map { L10n.format("%1$@ is on it", VerbaStore.shared.shownName(for: $0)) } ?? L10n.text("Someone is on it")
+        case .open:
+            L10n.text("Needs someone")
         }
+    }
+
+    private func alertLastSeen(_ alert: VerbaAlertCard) -> String? {
+        guard let seen = alert.lastSeenAt else { return nil }
+        let seconds = max(0, Int(Date.now.timeIntervalSince(seen)))
+        guard seconds >= 60 else { return L10n.format("Last seen %@", L10n.text("just now")) }
+        let ago: String = switch VerbaLastSeen(seconds: seconds) {
+        case .minutes(let count): L10n.format("%lld min ago", count)
+        case .hours(let count): L10n.format("%lld h ago", count)
+        case .days(let count): L10n.format("%lld days ago", count)
+        }
+        return L10n.format("Last seen %@", ago)
     }
 
     private var reactions: some View {
@@ -901,5 +1050,38 @@ struct VerbaVoiceNoteView: View {
                 VerbaStore.shared.markVoiceListened(message)
             }
         }
+    }
+}
+
+enum VerbaSwipe {
+    enum Action: Equatable {
+        case reply
+        case forward
+    }
+
+    static func isArmed(offset: CGFloat, threshold: CGFloat) -> Bool {
+        abs(offset) >= threshold
+    }
+
+    static func action(offset: CGFloat, threshold: CGFloat) -> Action? {
+        guard isArmed(offset: offset, threshold: threshold) else { return nil }
+        return offset > 0 ? .reply : .forward
+    }
+}
+
+private struct VerbaSwipeActions: ViewModifier {
+    let onReply: (() -> Void)?
+    let onForward: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityActions {
+                if let onReply {
+                    Button(L10n.text("Reply"), action: onReply)
+                }
+                if let onForward {
+                    Button(L10n.text("Forward"), action: onForward)
+                }
+            }
     }
 }

@@ -88,7 +88,7 @@ class StorePartnerStockDeliveryFromDeliveryNote
         }
 
         $deliveryNoteItems = $deliveryNote->deliveryNoteItems()->with(['transaction', 'orgStock'])->get();
-        $transactionShares = $this->transactionShares($deliveryNoteItems);
+        $netAmounts        = $this->netAmountsByStock($deliveryNote, $deliveryNoteItems, 'quantity_required');
 
         foreach ($deliveryNoteItems->groupBy(fn ($deliveryNoteItem) => $deliveryNoteItem->orgStock?->stock_id) as $stockId => $stockDeliveryNoteItems) {
             $buyerOrgStock = OrgStock::where('organisation_id', $buyerOrganisation->id)
@@ -105,12 +105,8 @@ class StorePartnerStockDeliveryFromDeliveryNote
             }
 
             $unitQuantity = 0;
-            $netAmount    = 0;
             foreach ($stockDeliveryNoteItems as $deliveryNoteItem) {
                 $unitQuantity += (float) $deliveryNoteItem->quantity_required * (float) ($deliveryNoteItem->orgStock?->packed_in ?: 1);
-                if ($deliveryNote->type !== DeliveryNoteTypeEnum::REPLACEMENT) {
-                    $netAmount += round((float) $deliveryNoteItem->transaction?->net_amount * ($transactionShares[$deliveryNoteItem->id] ?? 0), 2);
-                }
             }
 
             StoreStockDeliveryItem::make()->action(
@@ -120,13 +116,38 @@ class StorePartnerStockDeliveryFromDeliveryNote
                 [
                     'state'         => StockDeliveryItemStateEnum::CONFIRMED,
                     'unit_quantity' => $unitQuantity,
-                    'net_amount'    => $netAmount,
+                    'net_amount'    => $netAmounts[$stockId] ?? 0,
                 ],
                 strict: false
             );
         }
 
         return $stockDelivery;
+    }
+
+    /**
+     * What the seller bills for each stock of the note. The order lines carry the amount: of everything ordered until the note is
+     * picked, of what was sent once it is dispatched. A replacement is free.
+     *
+     * @param  Collection<int, DeliveryNoteItem>  $deliveryNoteItems
+     *
+     * @return array<int, float>
+     */
+    public function netAmountsByStock(DeliveryNote $deliveryNote, Collection $deliveryNoteItems, string $quantityField): array
+    {
+        $transactionShares = $this->transactionShares($deliveryNoteItems, $quantityField);
+
+        $netAmounts = [];
+        foreach ($deliveryNoteItems as $deliveryNoteItem) {
+            $stockId   = $deliveryNoteItem->orgStock?->stock_id;
+            $netAmount = $deliveryNote->type === DeliveryNoteTypeEnum::REPLACEMENT
+                ? 0
+                : round((float) $deliveryNoteItem->transaction?->net_amount * ($transactionShares[$deliveryNoteItem->id] ?? 0), 2);
+
+            $netAmounts[$stockId] = ($netAmounts[$stockId] ?? 0) + $netAmount;
+        }
+
+        return $netAmounts;
     }
 
     /**
@@ -137,13 +158,13 @@ class StorePartnerStockDeliveryFromDeliveryNote
      *
      * @return array<int, float>
      */
-    public function transactionShares(Collection $deliveryNoteItems): array
+    public function transactionShares(Collection $deliveryNoteItems, string $quantityField = 'quantity_required'): array
     {
         $shares = [];
         foreach ($deliveryNoteItems->groupBy('transaction_id') as $lineItems) {
             $isValued = $lineItems->every(fn (DeliveryNoteItem $item) => (float) $item->orgStock?->sku_value > 0);
             $weights  = $lineItems->mapWithKeys(fn (DeliveryNoteItem $item) => [
-                $item->id => (float) $item->quantity_required * ($isValued ? (float) $item->orgStock->sku_value : 1),
+                $item->id => (float) $item->{$quantityField} * ($isValued ? (float) $item->orgStock->sku_value : 1),
             ]);
             $total = $weights->sum();
 

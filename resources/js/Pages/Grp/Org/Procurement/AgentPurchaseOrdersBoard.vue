@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, inject, ref, watch } from "vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"

@@ -11,7 +11,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { ticketKindIcons } from "@/Composables/useTicketKindIcons"
 import { router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
-import { Listbox } from "primevue";
+import Listbox from "@/Components/Pure/Listbox.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"

@@ -37,11 +37,8 @@ class MoveAllMobileLocationOrgStocks
         return $this->oncePerClientRequest(
             $user,
             $this->optionalClientRequestId($request->all()),
-            function () use ($location, $request, $user) {
-                MassMoveLocationOrgStocks::make()->asController($location, $request);
-
-                return response()->json(['data' => (new ShowMobileLocation())->forUser($location->refresh(), $user)]);
-            },
+            fn () => MassMoveLocationOrgStocks::make()->asController($location, $request),
+            fn () => response()->json(['data' => (new ShowMobileLocation())->forUser($location->refresh(), $user)]),
             fn () => response()->json(['data' => (new ShowMobileLocation())->forUser($location->refresh(), $user)])
         );
     }

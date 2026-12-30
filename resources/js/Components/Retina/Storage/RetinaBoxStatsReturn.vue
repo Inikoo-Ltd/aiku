@@ -12,7 +12,7 @@ import { PalletDelivery, BoxStats, PalletReturn, PDRNotes } from "@/types/Pallet
 import Modal from "@/Components/Utils/Modal.vue";
 import ToggleSwitch from "primevue/toggleswitch";
 import RadioButton from "primevue/radiobutton";
-import Select from "primevue/select";
+import Select from "@/Components/Pure/Select.vue";
 import { computed, inject, onMounted, onUnmounted, ref } from "vue";
 import { capitalize } from "@/Composables/capitalize";
 import { routeType } from "@/types/route";

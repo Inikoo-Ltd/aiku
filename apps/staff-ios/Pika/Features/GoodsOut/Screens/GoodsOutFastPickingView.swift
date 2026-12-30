@@ -28,7 +28,13 @@ struct GoodsOutFastPickingView: View {
                     }
                 }
             } footer: {
+                if note.state == .picking, note.canScanToPick, let target = store.scanTarget(on: note.reference), !target.isPacking {
+                    GoodsOutNoteScanPanel(note: note, target: target)
+                }
                 footer(note)
+            }
+            .hardwareScanner(isEnabled: note.state == .picking && store.rights.canScanToPick && note.canScanToPick && activeSheet == nil) { code in
+                scanned(code)
             }
             .aikuSheet(item: $activeSheet) { sheet in
                 if case .pickedBay = sheet {
@@ -90,7 +96,7 @@ struct GoodsOutFastPickingView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AikuColor.soft, in: RoundedRectangle(cornerRadius: 8))
         Card {
-            ForEach(Array(note.linesByLocation.enumerated()), id: \.element.id) { index, line in
+            ForEach(Array(note.linesInPickRoute.enumerated()), id: \.element.id) { index, line in
                 if index > 0 {
                     RowDivider()
                 }
@@ -132,6 +138,14 @@ struct GoodsOutFastPickingView: View {
                     .background(AikuColor.bg, in: RoundedRectangle(cornerRadius: 8))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AikuColor.borderStrong))
             }
+        }
+    }
+
+    private func scanned(_ code: String) {
+        let reference = self.reference
+        guard let queued = store.pickingScreenScan(reference, code: code) else { return }
+        Task {
+            GoodsOutScanFeedback.show(await queued.value, reference: reference, toasts: toasts)
         }
     }
 
@@ -236,7 +250,7 @@ struct GoodsOutFastPickRow: View {
                 .fill(barColor)
                 .frame(width: 6)
                 .frame(maxHeight: .infinity)
-            ProductThumb(size: 48, label: L10n.format("Product photo of %@", line.sko))
+            ProductThumb(size: 48, label: L10n.format("Product photo of %@", line.sko), url: line.imageURL)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(line.pickLocation)

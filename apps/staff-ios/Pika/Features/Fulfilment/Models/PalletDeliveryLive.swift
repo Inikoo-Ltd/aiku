@@ -577,6 +577,26 @@ final class PalletDeliveryLive {
         isSearchingLocations = false
     }
 
+    static func doneMessage(_ write: MobilePalletDeliveryWrite, delivery: MobilePalletDeliveryDetail) -> String? {
+        switch write {
+        case .receive:
+            return L10n.format("%@ marked as received", delivery.reference)
+        case .startBooking:
+            return L10n.format("Booking in started for %@", delivery.reference)
+        case .finishBooking:
+            return L10n.format("%@ set as booked in", delivery.reference)
+        case .bookIn(let palletID, let body):
+            let pallet = delivery.pallet(palletID)
+            return L10n.format("%@ booked in at %@", pallet?.reference ?? "", pallet?.location?.code ?? body.locationCode ?? "")
+        case .notReceived(let palletID):
+            return L10n.format("%@ set as not received", delivery.pallet(palletID)?.reference ?? "")
+        case .undoNotReceived(let palletID):
+            return L10n.format("%@ set back to received", delivery.pallet(palletID)?.reference ?? "")
+        case .notReceivedRemaining:
+            return nil
+        }
+    }
+
     private func act(_ write: MobilePalletDeliveryWrite) async {
         guard delivery != nil, !isWorking else { return }
         working = write
@@ -590,7 +610,9 @@ final class PalletDeliveryLive {
                 closePallet()
             }
             let nothingChanged = result.result?.status == "nothing_changed"
-            done = PalletDeliveryDone(message: result.result?.message ?? "Done", tone: nothingChanged ? .info : .success)
+            let serverMessage = result.result?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let message = serverMessage?.isEmpty == false ? serverMessage : Self.doneMessage(write, delivery: result.data)
+            done = PalletDeliveryDone(message: message ?? "Done", tone: nothingChanged ? .info : .success)
         } catch {
             working = nil
             if case .bookIn = write, case .validation(_, _, let fields) = error as? APIError {

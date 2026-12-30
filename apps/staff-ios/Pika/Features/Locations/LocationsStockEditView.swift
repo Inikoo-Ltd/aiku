@@ -75,12 +75,19 @@ private struct LocationsStockEditForm: View {
     @State private var isSaving = false
     @State private var sheet: LocationsStockEditSheet?
     @State private var fieldErrors: [String: [String]] = [:]
+    @State private var levelTexts: [String: String]
+    @State private var invalidLevels: Set<String> = []
 
     init(location: LocationsLocation, slot: LocationsSlot, store: LocationsStore) {
         self.location = location
         self.slot = slot
         self.store = store
         _settings = State(initialValue: slot.settings)
+        _levelTexts = State(initialValue: [
+            LocationsSlotField.minStock: LocationsLevelText.text(slot.minStock),
+            LocationsSlotField.maxStock: LocationsLevelText.text(slot.maxStock),
+            LocationsSlotField.replenishment: LocationsLevelText.text(slot.replenishment),
+        ])
     }
 
     private var canEditStocks: Bool { store.canEditStocks(in: location.code) }
@@ -92,6 +99,9 @@ private struct LocationsStockEditForm: View {
             kicker: "SKO in location",
             showsFooter: canEditStocks || canMove
         ) {
+            OfflineRecordNotices(queue: store.offlineQueue(code: location.code), operations: OfflineOperation.stock, copyAt: store.copyDates[location.code]) { entry in
+                StockOfflineText.summary(entry, names: store.offlineNames(code: location.code))
+            }
             skoCard
             if canEditStocks {
                 editableSettings
@@ -118,6 +128,10 @@ private struct LocationsStockEditForm: View {
         }
         .onChange(of: settings) {
             fieldErrors = [:]
+        }
+        .onChange(of: levelTexts) {
+            fieldErrors = [:]
+            invalidLevels = []
         }
         .aikuSheet(item: $sheet) { kind in
             switch kind {
@@ -202,36 +216,24 @@ private struct LocationsStockEditForm: View {
         }
         .accessibilityIdentifier("locations.stockEdit.storing")
 
-        if settings.type == .picking {
-            SectionHeading("Active picking location")
-            HStack(alignment: .top, spacing: 8) {
-                ForEach(LocationsPickingRole.allCases, id: \.self) { role in
-                    RadioCard(role.title, subtitle: roleDetail(role), isSelected: settings.roles.contains(role)) {
-                        if slot.roles.contains(role) {
-                            settings.roles.insert(role)
-                        } else {
-                            settings.roles.formSymmetricDifference([role])
-                        }
+        SectionHeading("Active picking location")
+        HStack(alignment: .top, spacing: 8) {
+            ForEach(LocationsPickingRole.allCases, id: \.self) { role in
+                RadioCard(role.title, subtitle: roleDetail(role), isSelected: settings.roles.contains(role)) {
+                    if slot.roles.contains(role) {
+                        settings.roles.insert(role)
+                    } else {
+                        settings.roles.formSymmetricDifference([role])
                     }
-                    .accessibilityIdentifier("locations.stockEdit.role.\(role.rawValue)")
                 }
+                .accessibilityIdentifier("locations.stockEdit.role.\(role.rawValue)")
             }
-            VStack(alignment: .leading, spacing: 6) {
-                FieldLabel("Min stock")
-                QuantityStepper(value: $settings.minStock, range: 0...9999)
-                fieldError(LocationsSlotField.minStock)
-            }
-            VStack(alignment: .leading, spacing: 6) {
-                FieldLabel("Max stock")
-                QuantityStepper(value: $settings.maxStock, range: settings.minStock...9999)
-                fieldError(LocationsSlotField.maxStock)
-            }
+        }
+        if settings.type == .picking {
+            levelField("Min stock", field: LocationsSlotField.minStock)
+            levelField("Max stock", field: LocationsSlotField.maxStock)
         } else {
-            VStack(alignment: .leading, spacing: 6) {
-                FieldLabel("Replenishment quantity")
-                QuantityStepper(value: $settings.replenishment, range: 0...9999)
-                fieldError(LocationsSlotField.replenishment)
-            }
+            levelField("Replenishment quantity", field: LocationsSlotField.replenishment)
         }
 
         AikuTextArea("Note", text: $settings.note, placeholder: "Top shelf, behind the gift sets", minHeight: 60)
@@ -239,24 +241,45 @@ private struct LocationsStockEditForm: View {
         ForEach(LocationsSlotField.otherErrors(fieldErrors), id: \.self) { message in
             FieldError(message)
         }
-        if settings.type == .picking {
-            HelperText("An active picking location stays active until another location of this SKO is made the active one, as on the web.")
+        HelperText("An active picking location stays active until another location of this SKO is made the active one, as on the web.")
+    }
+
+    private func levelField(_ label: String, field: String) -> some View {
+        AikuTextField(
+            label,
+            text: Binding {
+                levelTexts[field] ?? ""
+            } set: { newValue in
+                levelTexts[field] = newValue
+            },
+            error: levelError(field),
+            keyboard: .decimalPad
+        )
+        .accessibilityIdentifier("locations.stockEdit.\(field)")
+    }
+
+    private func levelError(_ field: String) -> String? {
+        if let message = fieldErrors[field]?.first {
+            return message
         }
+        return invalidLevels.contains(field) ? L10n.text("Enter a number of 0 or more") : nil
     }
 
     private var readOnlySettings: some View {
         Card {
             KeyValueRow("Type", L10n.text(slot.type.title))
-            if slot.type == .picking {
+            if !slot.roles.isEmpty {
                 RowDivider()
                 KeyValueRow("Active picking location", activeRolesText)
+            }
+            if slot.type == .picking {
                 RowDivider()
-                KeyValueRow("Min stock", slot.minStock.grouped)
+                KeyValueRow("Min stock", levelValue(slot.minStock))
                 RowDivider()
-                KeyValueRow("Max stock", slot.maxStock.grouped)
+                KeyValueRow("Max stock", levelValue(slot.maxStock))
             } else {
                 RowDivider()
-                KeyValueRow("Replenishment quantity", slot.replenishment.grouped)
+                KeyValueRow("Replenishment quantity", levelValue(slot.replenishment))
             }
             if !slot.note.isEmpty {
                 RowDivider()
@@ -271,6 +294,10 @@ private struct LocationsStockEditForm: View {
         return titles.isEmpty ? L10n.text("Not set") : titles.joined(separator: ", ")
     }
 
+    private func levelValue(_ value: Double?) -> String {
+        value.map(\.grouped) ?? L10n.text("None")
+    }
+
     @ViewBuilder
     private func fieldError(_ field: String) -> some View {
         if let message = fieldErrors[field]?.first {
@@ -279,19 +306,26 @@ private struct LocationsStockEditForm: View {
     }
 
     private func roleDetail(_ role: LocationsPickingRole) -> String {
-        if settings.roles.contains(role) {
-            return role.activeDetail
+        if let current = slot.pickingDetail(for: role) ?? store.warehouse.otherLocation(holding: role, sko: slot.skoReference, excluding: location.code) {
+            return L10n.format("Currently %@", current)
         }
-        if let other = store.warehouse.otherLocation(holding: role, sko: slot.skoReference, excluding: location.code) {
-            return L10n.format("Currently %@", other)
-        }
-        return "Not set"
+        return role.activeDetail
     }
 
     private func save() {
+        let parsed = LocationsLevelText.apply(levelTexts, to: settings)
+        guard parsed.invalid.isEmpty else {
+            invalidLevels = parsed.invalid
+            return
+        }
+        let settings = parsed.settings
         guard store.isRemote else {
             store.update(sko: slot.skoReference, in: location.code, settings: settings)
             toasts.show(L10n.format("%@ in %@ saved", slot.skoReference, location.code))
+            router.back()
+            return
+        }
+        guard LocationsRemoteUpdate.body(from: slot, to: settings) != nil else {
             router.back()
             return
         }

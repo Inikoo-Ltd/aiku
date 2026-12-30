@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Vaš popravek evidence časa za %1$s bo umaknjen.</string>
     <string name="clocking_adjustments_cancel_title">Preklicati to prošnjo?</string>
     <string name="clocking_adjustments_cancelled">Prošnja preklicana</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku se ni odzval. Zahteva je morda že preklicana. Preverite seznam.</string>
     <string name="clocking_adjustments_empty_body">Tukaj se prikažejo prošnje, ki jih pošljete za dneve z manjkajočimi evidentiranji.</string>
     <string name="clocking_adjustments_empty_title">Ni popravkov evidence časa</string>
     <string name="clocking_adjustments_intro">Za dan brez evidentiranj tukaj zahtevajte manjkajoči prihod, odhod ali oboje. Za popravek dneva, ki že ima evidentiranja, uporabite »Zahtevaj popravek« na zavihku »Evidence delovnega časa«. Zahteve lahko segajo en mesec nazaj in veljajo po odobritvi.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Sporočilo</string>
     <string name="clocking_error_no_pin_body">PIN za vas še ni ustvarjen. Obrnite se na kadrovsko službo.</string>
     <string name="clocking_error_no_pin_title">PIN še ni določen</string>
-    <string name="clocking_error_offline_body">Aiku ob skeniranju preveri QR kodo na napravi, zato evidentiranje potrebuje povezavo. Nič ni bilo shranjeno.</string>
+    <string name="clocking_error_offline_body">Aiku ob skeniranju preveri QR kodo na napravi, zato evidentiranje potrebuje povezavo. Morda je bilo vseeno shranjeno. Preverite, preden poskusite znova.</string>
     <string name="clocking_error_offline_title">Ni povezave</string>
     <string name="clocking_error_open_camera_again">Znova odpri kamero</string>
     <string name="clocking_error_open_camera_anyway">Vseeno odpri kamero</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Izberite datum</string>
     <string name="clocking_form_choose_time">Izberi čas</string>
     <string name="clocking_form_choose_type">Izberite vrsto</string>
-    <string name="clocking_form_failed_offline">Ni povezave. Nič ni bilo poslano.</string>
-    <string name="clocking_form_failed_server">Aiku se ni odzval. Nič ni bilo poslano. Poskusite znova čez nekaj trenutkov.</string>
+    <string name="clocking_form_failed_offline">Ni povezave. Morda je bilo vseeno shranjeno. Preverite, preden poskusite znova.</string>
+    <string name="clocking_form_failed_server">Aiku se ni odzval. Morda je bilo vseeno shranjeno. Preverite, preden poskusite znova.</string>
     <string name="clocking_form_refused_fallback">Aiku te prošnje ni sprejel.</string>
     <string name="clocking_form_save">Shrani spremembe</string>
     <string name="clocking_form_submit">Oddaj prošnjo</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Cel dan</string>
     <string name="clocking_leave_half_day">Pol dneva</string>
     <string name="clocking_leave_half_day_toggle">Pol dneva</string>
-    <string name="clocking_leave_holidays_hint">Preteklih dni in praznikov ni mogoče izbrati.</string>
+    <string name="clocking_leave_holidays_hint">Preteklih dni, vikendov in praznikov ni mogoče izbrati.</string>
     <string name="clocking_leave_medical">Zdravstveni dopust</string>
     <string name="clocking_leave_morning">Dopoldne</string>
     <string name="clocking_leave_no_types">Za vašo organizacijo ni nastavljena nobena vrsta odsotnosti.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Evidentiranje shranjeno</string>
     <string name="clocking_scan_refused_fallback">Aiku te QR kode ni sprejel.</string>
     <string name="clocking_scan_save_note">Shrani opombo</string>
-    <string name="clocking_scan_server_error">Aiku se ni odzval (napaka %1$d). Nič ni bilo shranjeno.</string>
+    <string name="clocking_scan_server_error">Aiku se ni odzval (napaka %1$d). Morda je bilo vseeno shranjeno. Preverite, preden poskusite znova.</string>
     <string name="clocking_scan_title">Skeniraj QR kodo</string>
     <string name="clocking_scan_visiting">Hej, ste v napačni pisarni — a nas to ne moti!</string>
     <string name="clocking_scan_working_hours">Delovni čas: %1$s</string>
@@ -2719,6 +2720,7 @@
     <string name="inventory_add_location_link">+ Dodaj lokacijo</string>
     <string name="inventory_show_barcode">Pokaži črtno kodo</string>
     <string name="inventory_barcode_sko_title">Črtna koda SKO-ja</string>
+    <string name="inventory_count_warning_title">Pred shranjevanjem preverite to štetje</string>
     <string name="inventory_barcode_unit_title">Črtna koda enote</string>
     <string name="inventory_barcode_description">Črtna koda %1$s</string>
     <string name="inventory_barcode_unreadable">Te kode ni mogoče izrisati kot črtno kodo. Namesto tega jo vnesite ročno.</string>

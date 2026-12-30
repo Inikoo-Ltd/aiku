@@ -1083,7 +1083,7 @@ test('webmaster validates a product SEO review with suggestions still pending, w
         ->is_validated->toBeTrue();
 });
 
-test('UI show product setting page shows the master meta description and the webpage share image', function () {
+test('UI show product edit page tab shows the master meta description and the webpage share image', function () {
     createWebsite($this->shop);
 
     $masterShop = StoreMasterShop::make()->action($this->group, [
@@ -1115,20 +1115,21 @@ test('UI show product setting page shows the master meta description and the web
     $webpage = $product->webpage ?? StoreProductWebpage::make()->action($product);
     $webpage->updateQuietly(['seo_image_url' => 'https://cdn.example.com/diffuser.png']);
 
-    get(route('grp.org.shops.show.catalogue.products.all_products.setting', [$this->organisation->slug, $this->shop->slug, $product->slug]))
+    get(route('grp.org.shops.show.catalogue.products.all_products.show', [$this->organisation->slug, $this->shop->slug, $product->slug, 'tab' => 'edit_page']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Org/Catalogue/ProductSetting')
-            ->where('master.meta_description', 'Wholesale aroma diffusers for every room')
-            ->where('shop.shop.language_code', $this->shop->language->code)
-            ->where('shop.webpage.seo_image_field.type', 'image_crop_square')
-            ->where('shop.webpage.seo_image_field.value', ['original' => 'https://cdn.example.com/diffuser.png'])
-            ->where('shop.webpage.seo_image_field.hasOther.1.value', 'https://cdn.example.com/diffuser.png')
-            ->where('shop.webpage.structured_data_source.website_name', $webpage->website->name)
-            ->where('shop.webpage.internal_link_route.parameters.website', $webpage->website->slug)
-            ->has('shop.webpage.structured_data_source.web_blocks')
-            ->where('shop.webpage.preview.url', $webpage->url)
-            ->where('shop.webpage.preview.share_image.url', 'https://cdn.example.com/diffuser.png')
+            ->component('Org/Catalogue/Product')
+            ->where('tabs.current', 'edit_page')
+            ->where('edit_page.master.meta_description', 'Wholesale aroma diffusers for every room')
+            ->where('edit_page.shop.shop.language_code', $this->shop->language->code)
+            ->where('edit_page.shop.webpage.seo_image_field.type', 'image_crop_square')
+            ->where('edit_page.shop.webpage.seo_image_field.value', ['original' => 'https://cdn.example.com/diffuser.png'])
+            ->where('edit_page.shop.webpage.seo_image_field.hasOther.1.value', 'https://cdn.example.com/diffuser.png')
+            ->where('edit_page.shop.webpage.structured_data_source.website_name', $webpage->website->name)
+            ->where('edit_page.shop.webpage.internal_link_route.parameters.website', $webpage->website->slug)
+            ->has('edit_page.shop.webpage.structured_data_source.web_blocks')
+            ->where('edit_page.shop.webpage.preview.url', $webpage->url)
+            ->where('edit_page.shop.webpage.preview.share_image.url', 'https://cdn.example.com/diffuser.png')
             ->etc());
 
     $product->updateQuietly(['master_product_id' => null]);
@@ -1147,17 +1148,62 @@ test('the settings of a product that is no longer for sale open without its stru
     try {
         expect(GetWebpageStructuredDataSource::run($webpage->refresh()))->toBeNull();
 
-        get(route('grp.org.shops.show.catalogue.products.all_products.setting', [$this->organisation->slug, $this->shop->slug, $product->slug]))
+        get(route('grp.org.shops.show.catalogue.products.all_products.show', [$this->organisation->slug, $this->shop->slug, $product->slug, 'tab' => 'edit_page']))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Org/Catalogue/ProductSetting')
-                ->where('shop.webpage.structured_data_source', null)
+                ->component('Org/Catalogue/Product')
+                ->where('edit_page.shop.webpage.structured_data_source', null)
                 ->etc());
     } finally {
         $product->updateQuietly(['is_for_sale' => $wasForSale, 'is_variant_leader' => $wasVariantLeader]);
         $webpage->updateQuietly(['published_layout' => $publishedLayout]);
     }
 });
+
+test('the product overview has its edit page tab right after it and its workflow steps open the matching section of that tab', function () {
+    createWebsite($this->shop);
+    $product = $this->product->refresh();
+    $product->webpage ?? StoreProductWebpage::make()->action($product);
+
+    $parameters = [
+        'organisation' => $this->organisation->slug,
+        'shop'         => $this->shop->slug,
+        'product'      => $product->slug,
+        'tab'          => 'edit_page',
+    ];
+    $editPageRoute = fn (string $section) => [
+        'name'       => 'grp.org.shops.show.catalogue.products.all_products.show',
+        'parameters' => [...$parameters, 'section' => $section],
+    ];
+
+    expect(array_slice(array_keys(ProductTabsEnum::navigation()), 0, 2))->toBe(['showcase', 'edit_page']);
+
+    get(route('grp.org.shops.show.catalogue.products.all_products.show', [$this->organisation->slug, $this->shop->slug, $product->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Org/Catalogue/Product')
+            ->where('tabs.navigation.edit_page.title', 'Edit Page')
+            ->where('showcase.completeness.setting_route', $editPageRoute('page_setting'))
+            ->where('showcase.completeness.issues_route', $editPageRoute('issues'))
+            ->where('showcase.completeness.workflow_routes.seo_review', $editPageRoute('seo_review'))
+            ->where('showcase.completeness.workflow_routes.suggestions_implemented', $editPageRoute('webmaster_validation'))
+            ->missing('edit_page')
+            ->etc());
+});
+
+test('the old product setting address opens the matching section of the edit page tab', function (?string $tab, string $section) {
+    $parameters = [$this->organisation->slug, $this->shop->slug, $this->product->slug];
+
+    get(route('grp.org.shops.show.catalogue.products.all_products.setting', [...$parameters, ...array_filter(['tab' => $tab])]))
+        ->assertRedirect(route('grp.org.shops.show.catalogue.products.all_products.show', [...$parameters, 'tab' => 'edit_page', 'section' => $section]));
+})->with([
+    'no tab'     => [null, 'page_setting'],
+    'setting'    => ['setting', 'page_setting'],
+    'SEO review' => ['seo_review', 'seo_review'],
+    'validation' => ['validation', 'webmaster_validation'],
+    'issues'     => ['issues', 'issues'],
+    'unknown'    => ['anything', 'page_setting'],
+]);
 
 test('the SEO team adds structured data straight to a product page, without webmaster validation', function () {
     createWebsite($this->shop);

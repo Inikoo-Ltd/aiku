@@ -2,6 +2,7 @@ import Foundation
 
 enum GoodsOutDeliveryNoteState: String, CaseIterable, Codable, Hashable, Sendable {
     case todo
+    case queued
     case picking
     case picked
     case packing
@@ -15,6 +16,7 @@ enum GoodsOutDeliveryNoteState: String, CaseIterable, Codable, Hashable, Sendabl
     var title: String {
         switch self {
         case .todo: L10n.text("To do")
+        case .queued: L10n.text("In session")
         case .picking: L10n.text("Picking")
         case .picked: L10n.text("Picked")
         case .packing: L10n.text("Packing")
@@ -28,7 +30,7 @@ enum GoodsOutDeliveryNoteState: String, CaseIterable, Codable, Hashable, Sendabl
 
     var tone: Tone {
         switch self {
-        case .todo: .neutral
+        case .todo, .queued: .neutral
         case .picking, .picked, .packing, .packed: .info
         case .finalised, .dispatched: .success
         case .waiting: .warn
@@ -51,6 +53,7 @@ enum GoodsOutDeliveryNoteState: String, CaseIterable, Codable, Hashable, Sendabl
     var apiBucket: String? {
         switch self {
         case .todo: "unassigned"
+        case .queued: "queued"
         case .picking: "handling"
         case .waiting: "handling_blocked"
         case .picked: "picked"
@@ -64,7 +67,8 @@ enum GoodsOutDeliveryNoteState: String, CaseIterable, Codable, Hashable, Sendabl
 
     init?(apiState: String) {
         switch apiState {
-        case "unassigned", "queued": self = .todo
+        case "unassigned": self = .todo
+        case "queued": self = .queued
         case "handling": self = .picking
         case "handling_blocked": self = .waiting
         case "picked": self = .picked
@@ -78,8 +82,10 @@ enum GoodsOutDeliveryNoteState: String, CaseIterable, Codable, Hashable, Sendabl
     }
 
     static let flow: [GoodsOutDeliveryNoteState] = [.todo, .picking, .picked, .packing, .packed, .finalised, .dispatched]
-    static let listTabs: [GoodsOutDeliveryNoteState] = [.todo, .picking, .waiting, .picked, .packing, .packed, .finalised, .dispatched]
-    static let backlogColumns: [GoodsOutDeliveryNoteState] = [.todo, .picking, .waiting, .picked, .packing, .packed, .finalised]
+    static let listTabs: [GoodsOutDeliveryNoteState] = [.todo, .queued, .picking, .waiting, .picked, .packing, .packed, .finalised, .dispatched]
+    static let backlogColumns: [GoodsOutDeliveryNoteState] = [.todo, .queued, .picking, .waiting, .picked, .packing, .packed, .finalised]
+
+    var isToDoStage: Bool { self == .todo || self == .queued }
 }
 
 enum GoodsOutStepStatus: Hashable, Sendable {

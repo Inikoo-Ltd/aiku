@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { Head, Link, useForm } from "@inertiajs/vue3"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Textarea from "primevue/textarea"
 import Checkbox from "primevue/checkbox"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

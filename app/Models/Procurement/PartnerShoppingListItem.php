@@ -445,7 +445,7 @@ class PartnerShoppingListItem extends Model
         );
     }
 
-    public static function pricePerSkoSql(array $shopIds): string
+    public static function pricePerSkoSql(array $shopIds, bool $outOfOwnBundle = false): string
     {
         return PartnerSkoPrice::pricePerSkoSql(
             "(select sos.id from org_stocks sos
@@ -453,7 +453,8 @@ class PartnerShoppingListItem extends Model
                     and sos.organisation_id = partner_shopping_list_items.partner_organisation_id
                 limit 1)",
             $shopIds,
-            'partner_shopping_list_items.org_partner_id'
+            'partner_shopping_list_items.org_partner_id',
+            $outOfOwnBundle
         );
     }
 }

@@ -302,6 +302,7 @@ struct GoodsOutNotePackingDetails: Hashable, Sendable {
     var editableNotes: Set<String> = []
     var returnReference: String?
     var returnStateLabel: String?
+    var returnID: Int?
 
     func canEdit(_ field: GoodsOutNoteField) -> Bool { editableNotes.contains(field.rawValue) }
 }

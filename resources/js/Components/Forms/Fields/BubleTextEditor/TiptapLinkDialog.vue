@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Checkbox from "primevue/checkbox"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

@@ -82,7 +82,7 @@ struct GoodsOutScanToPickView: View {
             let pickAmount = min(max(1, amount), max(1, line.remaining))
             let picksTheRest = Double(pickAmount) > line.remainingQuantity
             HStack(spacing: 12) {
-                ProductThumb(size: 56, label: L10n.format("Product photo of %@", line.sko))
+                ProductThumb(size: 56, label: L10n.format("Product photo of %@", line.sko), url: line.imageURL)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
                         Text(line.sko)

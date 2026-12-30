@@ -10,7 +10,7 @@ import { faComments, faFileDownload } from '@fal'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import Select from 'primevue/select'
+import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from 'primevue/button'

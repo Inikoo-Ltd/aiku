@@ -8,7 +8,7 @@ import { capitalize } from '@/Composables/capitalize'
 import { ctrans } from '@/Composables/useTrans'
 import { useLayoutStore } from '@/Stores/layout'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
 import { library } from "@fortawesome/fontawesome-svg-core";

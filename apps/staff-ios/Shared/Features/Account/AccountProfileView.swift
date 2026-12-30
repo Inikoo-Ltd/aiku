@@ -1,7 +1,17 @@
 import SwiftUI
 
+struct AccountProfileSection {
+    let make: @MainActor () -> AnyView
+    var refresh: @MainActor () async -> Void = {}
+}
+
+extension EnvironmentValues {
+    @Entry var accountProfileWork: AccountProfileSection?
+}
+
 struct AccountProfileView<Extra: View>: View {
     @Environment(AppRouter.self) private var router
+    @Environment(\.accountProfileWork) private var work
     @Environment(Session.self) private var session
     @Environment(AuthStore.self) private var authStore
     @Environment(\.signOut) private var signOut
@@ -15,6 +25,9 @@ struct AccountProfileView<Extra: View>: View {
     var body: some View {
         AppScreen(title: "Profile", kicker: "Account", showsTabBar: false, spacing: 16) {
             userCard
+            if let work {
+                work.make()
+            }
             extra
             section("App") {
                 Card {
@@ -45,9 +58,13 @@ struct AccountProfileView<Extra: View>: View {
             }
             .accessibilityIdentifier("account.profile.logout")
         }
-        .task { await authStore.refreshProfile() }
+        .task {
+            await work?.refresh()
+            await authStore.refreshProfile()
+        }
         .screenRefreshable {
             await authStore.refreshProfile()
+            await work?.refresh()
         }
     }
 

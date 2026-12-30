@@ -34,6 +34,10 @@ struct ClockingSessionResponse: Codable, Equatable, Sendable {
     let duration: Int?
     let clockIn: ClockingRecordResponse?
     let clockOut: ClockingRecordResponse?
+    var status: String? = nil
+
+    var clockingCount: Int { (clockIn == nil ? 0 : 1) + (clockOut == nil ? 0 : 1) }
+    var isError: Bool { status == "error" }
 }
 
 struct ClockingRecordResponse: Codable, Equatable, Sendable {
@@ -60,6 +64,10 @@ struct ClockingTimesheetResponse: Codable, Equatable, Sendable {
     let breaksSeconds: Int
     var sessions: [ClockingSessionResponse]? = nil
     var hasPendingAdjustment: Bool? = nil
+    var clockInCount: Int? = nil
+    var clockOutCount: Int? = nil
+    var numberTimeTrackers: Int? = nil
+    var numberOpenTimeTrackers: Int? = nil
 }
 
 struct ClockingStatistics: Codable, Equatable, Sendable {

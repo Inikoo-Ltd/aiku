@@ -18,6 +18,7 @@ final class ClockingStore {
     private(set) var canEditNotes = false
     private(set) var hasActiveShifts = false
     private(set) var shifts: [ClockingShift] = []
+    private(set) var shiftsState: ClockingShiftsState = .idle
     var schedule: ClockingSchedule = .standard
     private(set) var location: ClockingLocationState = .needed
     private(set) var coordinate: ClockingCoordinate?
@@ -37,7 +38,12 @@ final class ClockingStore {
     var isShowingDetails = true
     private(set) var timeZone: TimeZone = .current
     private(set) var savedAt: Date?
-    private(set) var weekPeriods: [String: ClockingWeekPeriod] = [:]
+    private(set) var periods: [ClockingPeriodKey: ClockingTimesheetsResponse] = [:]
+    private(set) var periodProblems: [ClockingPeriodKey: LoadProblem] = [:]
+    private(set) var dayTimesheets: [String: ClockingTimesheetResponse] = [:]
+    private(set) var loadedDays: Set<String> = []
+    private(set) var dayProblems: [String: LoadProblem] = [:]
+    private(set) var loadingDays: Set<String> = []
 
     @ObservationIgnored private let service: ClockingService
     @ObservationIgnored private let clock: @Sendable () -> Date
@@ -71,7 +77,7 @@ final class ClockingStore {
         return enabledMethods.first
     }
 
-    var coordinates: String { coordinate?.label ?? "" }
+    var coordinates: String { coordinate?.detail ?? "" }
 
     var weeks: [ClockingWeek] {
         let days = today.events.isEmpty ? pastDays : [today] + pastDays
@@ -92,20 +98,72 @@ final class ClockingStore {
         ClockingMapper.parseDay(today.date).map { ClockingMapper.dayString($0.addingTimeInterval(-Double(Self.historyDays - 1) * 86_400), in: TimeZone(identifier: "UTC")!) } ?? today.date
     }
 
-    func period(for week: ClockingWeek) -> ClockingWeekPeriod? {
-        weekPeriods[week.start]
+    var thisWeekStart: String { ClockingMapper.weekStart(of: today.date) ?? today.date }
+
+    var thisMonth: CalendarMonth { CalendarMonth(today.date) ?? CalendarMonth(year: 2026, month: 1) }
+
+    func loadPeriod(_ key: ClockingPeriodKey) async {
+        guard let sessionToken = service.sessionToken() else { return }
+        do {
+            let response = try await service.timesheets(key.from, key.to)
+            try checkStillCurrent(sessionToken)
+            periods[key] = response
+            periodProblems[key] = nil
+            mergePendingAdjustments(response.timesheets)
+        } catch where error.isCancellation || !isCurrent(sessionToken) {
+            return
+        } catch {
+            periodProblems[key] = LoadProblem(error, ClockingText.loadProblem(error))
+        }
     }
 
-    func loadWeek(_ week: ClockingWeek) async {
-        guard let sessionToken = service.sessionToken(), !week.start.isEmpty else { return }
-        do {
-            let response = try await service.timesheets(week.start, ClockingMapper.weekEnd(of: week.start))
-            try checkStillCurrent(sessionToken)
-            weekPeriods[week.start] = ClockingWeekPeriod(statistics: response.statistics, targetSeconds: response.targetSeconds)
-            mergePendingAdjustments(response.timesheets)
-        } catch {
-            return
+    func summaries(for key: ClockingPeriodKey) -> [ClockingTimesheetSummary]? {
+        periods[key].map { response in
+            response.timesheets
+                .map { ClockingMapper.timesheetSummary($0, today: today.date, in: timeZone) }
+                .sorted { $0.date > $1.date }
         }
+    }
+
+    func ongoingSeconds(on date: String) -> Int {
+        guard date == today.date, today.isClockedIn, let last = today.trackers.last else { return 0 }
+        return max(now - last.inAt, 0)
+    }
+
+    func workingSeconds(_ summary: ClockingTimesheetSummary) -> Int {
+        summary.workingSeconds + ongoingSeconds(on: summary.date)
+    }
+
+    func workingSeconds(for key: ClockingPeriodKey) -> Int {
+        let closed = periods[key]?.timesheets.reduce(0) { $0 + $1.workingSeconds } ?? 0
+        return closed + (key.covers(today.date) ? ongoingSeconds(on: today.date) : 0)
+    }
+
+    func loadDay(_ date: String) async {
+        guard let sessionToken = service.sessionToken() else { return }
+        loadingDays.insert(date)
+        defer { loadingDays.remove(date) }
+        do {
+            let response = try await service.timesheets(date, date)
+            try checkStillCurrent(sessionToken)
+            dayTimesheets[date] = response.timesheets.first { $0.date == date }
+            loadedDays.insert(date)
+            dayProblems[date] = nil
+        } catch where error.isCancellation || !isCurrent(sessionToken) {
+            return
+        } catch {
+            dayProblems[date] = LoadProblem(error, ClockingText.loadProblem(error))
+        }
+    }
+
+    func recordedDayFromServer(on date: String) -> ClockingDay? {
+        guard let timesheet = dayTimesheets[date] else { return nil }
+        return ClockingMapper.day(date: date, sessions: timesheet.sessions ?? [], in: timeZone, isToday: date == today.date, timesheetID: timesheet.id, hasPendingAdjustment: timesheet.hasPendingAdjustment == true)
+    }
+
+    func canRequestCorrection(on date: String) -> Bool {
+        guard let timesheet = dayTimesheets[date], timesheet.id != nil, timesheet.hasPendingAdjustment != true else { return false }
+        return date <= todayDate && date >= earliestAdjustmentDate
     }
 
     private func mergePendingAdjustments(_ timesheets: [ClockingTimesheetResponse]) {
@@ -143,7 +201,7 @@ final class ClockingStore {
 
     func recordedDay(on date: String) -> ClockingDay? {
         if date == today.date, today.timesheetID != nil || !today.events.isEmpty { return today }
-        return pastDays.first { $0.date == date }
+        return pastDays.first { $0.date == date } ?? recordedDayFromServer(on: date)
     }
 
     func adjustments(for date: String) -> [ClockingAdjustmentResponse] {
@@ -187,9 +245,7 @@ final class ClockingStore {
             if hasActiveShifts {
                 let available = (try? await service.shifts()) ?? []
                 try checkStillCurrent(sessionToken)
-                shifts = available
-                    .filter { $0.isActive ?? true }
-                    .map { ClockingShift(name: $0.name, hours: $0.type?.capitalized ?? "", scheduleID: $0.id) }
+                shifts = Self.activeShifts(available)
             }
             savedAt = nil
             loadError = nil
@@ -258,7 +314,12 @@ final class ClockingStore {
         publishOrganisationTimeZone(nil)
         today = ClockingMapper.day(date: ClockingMapper.dayString(clock(), in: .current), sessions: [], in: .current, isToday: true)
         pastDays = []
-        weekPeriods = [:]
+        periods = [:]
+        periodProblems = [:]
+        dayTimesheets = [:]
+        loadedDays = []
+        dayProblems = [:]
+        loadingDays = []
         enabledMethods = []
         pin = nil
         employeeCode = nil
@@ -267,6 +328,7 @@ final class ClockingStore {
         canEditNotes = false
         hasActiveShifts = false
         shifts = []
+        shiftsState = .idle
         adjustmentRequests = []
         adjustmentsError = nil
         hasLoadedAdjustments = false
@@ -278,6 +340,26 @@ final class ClockingStore {
         savedAt = nil
         coordinate = nil
         location = .needed
+    }
+
+    static func activeShifts(_ list: [ClockingShiftResponse]) -> [ClockingShift] {
+        list.filter { $0.type == "shift" && $0.isActive == true }
+            .map { ClockingShift(name: $0.name, hours: "", scheduleID: $0.id) }
+    }
+
+    func loadShifts() async {
+        guard let sessionToken = service.sessionToken() else { return }
+        shiftsState = .loading
+        do {
+            let available = try await service.shifts()
+            try checkStillCurrent(sessionToken)
+            shifts = Self.activeShifts(available)
+            shiftsState = .loaded
+        } catch where error.isCancellation || !isCurrent(sessionToken) {
+            return
+        } catch {
+            shiftsState = .failed
+        }
     }
 
     func setLocation(_ coordinate: ClockingCoordinate?) {
@@ -299,12 +381,23 @@ final class ClockingStore {
         let request = ClockingQrRequest(qrCode: code, latitude: coordinate?.latitude, longitude: coordinate?.longitude, workScheduleId: scheduleID)
         do {
             let response = try await service.clockByQr(request)
+            var workingHours: String?
             if let start = ClockingMapper.shortTime(response.workingHours?.start), let end = ClockingMapper.shortTime(response.workingHours?.end) {
                 workingHoursLabel = "\(start) - \(end)"
+                workingHours = "\(start) – \(end)"
             }
             let kind: ClockingEventKind = response.clocking?.type == "clock_out" ? .clockOut : .clockIn
             let time = ClockingMapper.secondsSinceMidnight(response.clocking?.clockedAt, in: timeZone) ?? now
-            let event = ClockingEvent(time: time, kind: kind, viaMobileApp: true, place: response.machine?.name ?? L10n.text("Clocking machine"), clockingID: response.clocking?.id, isLate: response.clocking?.isLate ?? false)
+            let event = ClockingEvent(
+                time: time,
+                kind: kind,
+                viaMobileApp: true,
+                place: response.machine?.name ?? L10n.text("Clocking machine"),
+                clockingID: response.clocking?.id,
+                isLate: response.clocking?.isLate ?? false,
+                isVisiting: response.isVisiting ?? false,
+                workingHours: workingHours
+            )
             await load()
             return .success(event)
         } catch APIError.offline {
@@ -330,15 +423,17 @@ final class ClockingStore {
         }
     }
 
-    func saveNote(_ note: String, for event: ClockingEvent) async -> Bool {
+    func saveNote(_ note: String, for event: ClockingEvent) async -> ClockingNoteOutcome {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let clockingID = event.clockingID else { return false }
+        guard !trimmed.isEmpty, let clockingID = event.clockingID else { return .failed }
         do {
             try await service.updateNotes(clockingID, trimmed)
             await load()
-            return true
+            return .saved
+        } catch APIError.offline {
+            return .offline
         } catch {
-            return false
+            return .failed
         }
     }
 
@@ -358,7 +453,7 @@ final class ClockingStore {
         }
         let body = ClockingAdjustmentRequestBody(
             date: date,
-            timesheetId: recordedDay(on: date)?.timesheetID,
+            timesheetId: recordedDay(on: date)?.timesheetID ?? dayTimesheets[date]?.id,
             requestedStartAt: start,
             requestedEndAt: end,
             reason: reason.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -367,8 +462,11 @@ final class ClockingStore {
             let created = try await service.requestAdjustment(body, attachments)
             adjustmentRequests.insert(created, at: 0)
             return .success(created)
+        } catch APIError.offline {
+            return .failure(.server("No connection. Nothing was sent."))
         } catch {
-            return .failure(.server(error.localizedDescription))
+            let errors = HrFieldErrors(error)
+            return .failure(errors.fields.isEmpty ? .server(errors.message) : .refused(errors))
         }
     }
 

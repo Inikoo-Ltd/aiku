@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">您 %1$s 的考勤打卡调整将被撤回。</string>
     <string name="clocking_adjustments_cancel_title">取消此申请？</string>
     <string name="clocking_adjustments_cancelled">申请已取消</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku 没有响应。申请可能已取消，请查看列表。</string>
     <string name="clocking_adjustments_empty_body">您为缺失打卡的日期提交的申请会显示在这里。</string>
     <string name="clocking_adjustments_empty_title">没有考勤打卡调整</string>
     <string name="clocking_adjustments_intro">对于完全没有打卡记录的一天，请在此申请补签到、补签退或两者。要更正已有打卡记录的日期，请在“工时表”标签页中使用“申请更正”。申请最多可追溯一个月，批准后生效。</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">消息</string>
     <string name="clocking_error_no_pin_body">尚未为您生成 PIN 码。请联系人力资源部。</string>
     <string name="clocking_error_no_pin_title">尚无 PIN 码</string>
-    <string name="clocking_error_offline_body">扫描时 Aiku 会验证考勤机的二维码，因此打卡需要网络连接。未保存任何内容。</string>
+    <string name="clocking_error_offline_body">扫描时 Aiku 会验证考勤机的二维码，因此打卡需要网络连接。内容可能已保存。请先检查再重试。</string>
     <string name="clocking_error_offline_title">无网络连接</string>
     <string name="clocking_error_open_camera_again">再次打开摄像头</string>
     <string name="clocking_error_open_camera_anyway">仍然打开摄像头</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">选择日期</string>
     <string name="clocking_form_choose_time">选择时间</string>
     <string name="clocking_form_choose_type">选择类型</string>
-    <string name="clocking_form_failed_offline">无网络连接。未发送任何内容。</string>
-    <string name="clocking_form_failed_server">Aiku 没有响应。未发送任何内容。请稍后重试。</string>
+    <string name="clocking_form_failed_offline">无网络连接。内容可能已保存。请先检查再重试。</string>
+    <string name="clocking_form_failed_server">Aiku 没有响应。内容可能已保存。请先检查再重试。</string>
     <string name="clocking_form_refused_fallback">Aiku 未接受此申请。</string>
     <string name="clocking_form_save">保存更改</string>
     <string name="clocking_form_submit">提交申请</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">全天</string>
     <string name="clocking_leave_half_day">半天</string>
     <string name="clocking_leave_half_day_toggle">半天</string>
-    <string name="clocking_leave_holidays_hint">不能选择过去的日期和公共假日。</string>
+    <string name="clocking_leave_holidays_hint">不能选择过去的日期、周末和公共假日。</string>
     <string name="clocking_leave_medical">病假</string>
     <string name="clocking_leave_morning">上午</string>
     <string name="clocking_leave_no_types">您的组织尚未设置任何请假类型。</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">打卡已保存</string>
     <string name="clocking_scan_refused_fallback">Aiku 未接受此二维码。</string>
     <string name="clocking_scan_save_note">保存备注</string>
-    <string name="clocking_scan_server_error">Aiku 没有响应（错误 %1$d）。未保存任何内容。</string>
+    <string name="clocking_scan_server_error">Aiku 没有响应（错误 %1$d）。内容可能已保存。请先检查再重试。</string>
     <string name="clocking_scan_title">扫描二维码</string>
     <string name="clocking_scan_visiting">嘿，你来错办公室了——不过没关系！</string>
     <string name="clocking_scan_working_hours">工作时间：%1$s</string>
@@ -2389,6 +2390,7 @@
     <string name="inventory_add_location_link">+ 添加库位</string>
     <string name="inventory_show_barcode">显示条码</string>
     <string name="inventory_barcode_sko_title">SKO 条码</string>
+    <string name="inventory_count_warning_title">保存前请核对此盘点数</string>
     <string name="inventory_barcode_unit_title">单件条码</string>
     <string name="inventory_barcode_description">条码 %1$s</string>
     <string name="inventory_barcode_unreadable">此代码无法绘制为条码，请手动输入。</string>

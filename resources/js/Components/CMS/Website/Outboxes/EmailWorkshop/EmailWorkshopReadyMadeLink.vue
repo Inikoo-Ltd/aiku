@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faLink } from '@fal'
 import { ctrans } from '@/Composables/useTrans'

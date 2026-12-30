@@ -87,19 +87,11 @@ struct ClockingAdjustmentsView: View {
             }
             ClockingAttachmentList(attachments: request.attachments ?? [])
             if request.status == ClockingAdjustmentStatus.pending.rawValue {
-                Button {
+                AikuButton("Cancel request", icon: .xCircle, kind: .danger, size: .small, isLoading: busyID == request.id, fullWidth: false) {
                     cancelling = request
-                } label: {
-                    HStack(spacing: 6) {
-                        if busyID == request.id { ProgressView().controlSize(.small) }
-                        Text("Cancel request")
-                    }
-                    .font(.aiku(13, .semibold))
-                    .foregroundStyle(AikuColor.danger)
-                    .frame(minHeight: 36)
                 }
-                .buttonStyle(.plain)
                 .disabled(busyID != nil)
+                .padding(.top, 4)
                 .accessibilityIdentifier("adjustments.cancel.\(request.id)")
             }
         }

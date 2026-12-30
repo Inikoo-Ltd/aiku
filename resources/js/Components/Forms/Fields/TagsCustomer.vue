@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import MultiSelect from 'primevue/multiselect'
+import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import { onMounted, ref, computed, watch } from 'vue'
 import { ctrans } from '@/Composables/useTrans'

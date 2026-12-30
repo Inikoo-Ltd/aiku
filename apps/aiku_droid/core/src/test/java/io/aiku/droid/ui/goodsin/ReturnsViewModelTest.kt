@@ -146,6 +146,20 @@ class ReturnsViewModelTest {
     }
 
     @Test
+    fun `a damaged put without an answer is tried again with the same id, a different one with a new id`() {
+        api.customerReturn = GoodsOutResult.Loaded(customerReturn(ReturnState.RETURNING, item(remaining = 3.0), GoodsInActionKey.PUT_BACK))
+        api.returnWriteResults = { GoodsOutResult.ServerError(504) }
+        val detail = ReturnViewModel(api, FakeSessions(), warehouseId = 1, returnId = 5, offlineWork = FakeOfflineWork())
+        detail.onStart()
+
+        detail.damaged(itemId = 51, quantity = 1.0)
+        detail.damaged(itemId = 51, quantity = 1.0)
+        detail.damaged(itemId = 51, quantity = 2.0)
+
+        assertEquals(listOf("req-1", "req-1", "req-2"), api.returnWrites.map { (it as ReturnWrite.Damaged).clientRequestId })
+    }
+
+    @Test
     fun `starting, the item actions and undo send their writes`() {
         api.customerReturn = GoodsOutResult.Loaded(customerReturn(ReturnState.RECEIVED, item(remaining = 3.0), GoodsInActionKey.START))
         val returning = customerReturn(ReturnState.RETURNING, item(remaining = 3.0), GoodsInActionKey.PUT_BACK, GoodsInActionKey.UNDO)

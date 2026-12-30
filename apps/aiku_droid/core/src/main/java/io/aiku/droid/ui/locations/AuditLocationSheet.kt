@@ -32,7 +32,6 @@ import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.InlineAlert
 import io.aiku.droid.ui.components.ListGroup
 import io.aiku.droid.ui.components.LocalToasts
-import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.StatusBadge
 import io.aiku.droid.ui.components.ToastKind
@@ -41,6 +40,7 @@ import io.aiku.droid.ui.goodsout.problemText
 import io.aiku.droid.ui.inventory.AuditDraft
 import io.aiku.droid.ui.inventory.AuditLine
 import io.aiku.droid.ui.inventory.AuditSheet
+import io.aiku.droid.ui.inventory.CountSteppers
 import io.aiku.droid.ui.inventory.InlineScanCamera
 import io.aiku.droid.ui.inventory.countedText
 import io.aiku.droid.ui.scan.ScanEffect
@@ -243,13 +243,7 @@ private fun BlindCountRow(
         }
         if (isEditing) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
-                QuantityStepper(
-                    value = shown,
-                    valueText = countedText(line, shown),
-                    onValueChange = onCount,
-                    min = 0.0,
-                    max = Double.MAX_VALUE,
-                )
+                CountSteppers(line = line, counted = shown, countedLabel = countedText(line, shown), onCountedChange = onCount)
                 AikuButton(
                     text = stringResource(R.string.locations_audit_count_done, countedText(line, shown)),
                     onClick = { onDone(shown) },

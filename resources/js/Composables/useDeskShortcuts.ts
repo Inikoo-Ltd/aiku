@@ -25,8 +25,6 @@ const OVERLAYS = [
     "[data-overlay]",
     ".p-overlay-mask",
     ".p-select-overlay",
-    ".p-multiselect-overlay",
-    ".p-autocomplete-overlay",
     ".dp--menu-wrapper",
     "[role='menu']",
     "[role='listbox']",

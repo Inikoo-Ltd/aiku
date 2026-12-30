@@ -49,6 +49,7 @@ targetTemplates:
         AikuMobileAppKey: $(AIKU_MOBILE_APP_KEY)
         AikuSentryDSN: $(AIKU_SENTRY_DSN)
         AikuSharedKeychainGroup: $(AppIdentifierPrefix)io.aiku.staff.shared
+        UIAppFonts: [inter.ttf, bitter.ttf, caveat.ttf]
         UILaunchScreen:
           UIColorName: LaunchBackground
           UIImageName: LaunchLogo

@@ -42,6 +42,12 @@ trait DeterminesClockingResult
         return $clockedInAt->gt($allowedTime);
     }
 
+    private function isLateClockIn(Employee $employee, Clocking $clocking, Carbon $clockedInAt): bool
+    {
+        return $this->resolveClockingActionType($clocking) !== ClockingActionEnum::CLOCK_OUT
+            && $this->calculateLateClocking($employee, $clockedInAt, $clocking->workSchedule);
+    }
+
     private function resolveClockingActionType(Clocking $clocking): ?ClockingActionEnum
     {
         $timeTracker = null;

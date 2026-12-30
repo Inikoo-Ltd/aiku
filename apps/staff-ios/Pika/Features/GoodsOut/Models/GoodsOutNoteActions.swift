@@ -230,3 +230,28 @@ extension GoodsOutDeliveryNote {
         return .scanToPick
     }
 }
+
+enum GoodsOutNoteWarning: Equatable, Sendable {
+    case text(String)
+    case inPickingSession(picker: String?)
+
+    @MainActor
+    var message: String {
+        switch self {
+        case .text(let text): text
+        case .inPickingSession(let picker?): L10n.format("%@ is picking this delivery note in a picking session.", picker)
+        case .inPickingSession(nil): L10n.text("This delivery note is in a picking session and is picked there.")
+        }
+    }
+}
+
+extension GoodsOutDeliveryNote {
+    func warning(forUserID userID: Int?) -> GoodsOutNoteWarning? {
+        guard let remote, let text = remote.warning else { return nil }
+        let waitsForChannelLabel = state == .packed && isShippingByExternal && shipments.isEmpty
+        if waitsForChannelLabel || !remote.inPickingSession { return .text(text) }
+        let isPickingStage = state.isToDoStage || state == .picking || state == .waiting
+        guard isPickingStage, pickerID == nil || pickerID != userID else { return nil }
+        return .inPickingSession(picker: picker)
+    }
+}
