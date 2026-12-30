@@ -2,6 +2,7 @@
 
 namespace App\Actions\Catalogue\Shop\Traits;
 
+use App\Actions\Dropshipping\Wix\Product\UpdateInventoryWix;
 use App\Models\Dropshipping\WixUser;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
@@ -321,6 +322,8 @@ trait WithWixExternalShopApi
      */
     public function setWixProductInventory(WixUser $wixUser, string $productId, array $variantQuantities): array
     {
+        $variantQuantities = array_map(fn (int $quantity) => min($quantity, UpdateInventoryWix::WIX_MAX_QUANTITY), $variantQuantities);
+
         return match ($this->getWixCatalogVersion($wixUser)) {
             self::WIX_CATALOG_V3 => $this->setWixV3ProductInventory($wixUser, $productId, $variantQuantities),
             self::WIX_CATALOG_V1 => $this->setWixV1ProductInventory($wixUser, $productId, $variantQuantities),

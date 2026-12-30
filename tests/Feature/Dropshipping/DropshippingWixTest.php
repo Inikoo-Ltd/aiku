@@ -8,6 +8,7 @@
 
 use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Shop\External\Wix\AuthenticateWixExternalShop;
+use App\Actions\Catalogue\Shop\External\Wix\UpdateWixProductInventoryQuantity;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\StoreCustomer;
@@ -536,6 +537,34 @@ test('a Wix stock push never sends more than Wix accepts (PRE-240)', function ()
     $channel->update(['max_quantity_advertise' => 50]);
     expect($sent(110231))->toBe(50);
 });
+
+test('an external Wix shop never sends more stock than Wix accepts, on either catalogue (PRE-240)', function (string $catalogVersion, string $quantityPath) {
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'                     => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*/stores/v3/inventory-items/search' => Http::response(['inventoryItems' => [['id' => 'wix-inventory', 'revision' => '3']]]),
+        '*/stores/v2/inventoryItems/query'   => Http::response(['inventoryItems' => [['id' => 'wix-inventory']]]),
+        '*/wix-inventory'                    => Http::response(['inventoryItem' => ['id' => 'wix-inventory']]),
+    ]);
+    Http::preventStrayRequests();
+
+    $wixUser = wixChannel($this->customer);
+    $wixUser->forceFill(['data' => ['external_shop_catalog_version' => $catalogVersion]])->saveQuietly();
+
+    $sent = function (int $quantity) use ($wixUser, $quantityPath) {
+        $result = UpdateWixProductInventoryQuantity::make()->setWixProductInventory($wixUser, 'wix-product', ['wix-variant' => $quantity]);
+
+        expect($result)->not->toHaveKey('message');
+
+        return data_get(Http::recorded(fn ($request) => $request->method() === 'PATCH')->last()[0]->data(), $quantityPath);
+    };
+
+    expect($sent(351297))->toBe(99999)
+        ->and($sent(12))->toBe(12);
+})->with([
+    'V3' => ['V3_CATALOG', 'inventoryItem.quantity'],
+    'V1' => ['V1_CATALOG', 'inventoryItem.variants.0.quantity'],
+]);
 
 test('a Wix channel whose connection check fails is skipped, and marked as not connected only after three days of failures while other channels answer (INI-793)', function () {
     Queue::fake();
