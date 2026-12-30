@@ -8,8 +8,12 @@
 
 namespace App\Actions\Traits;
 
+use App\Actions\Dispatching\PrintStation\QueuePrintStationJob;
+use App\Models\Dispatching\PrintStationPrinter;
+use Closure;
 use Exception;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Rawilk\Printing\Api\PrintNode\Enums\ContentType;
@@ -19,6 +23,7 @@ use Rawilk\Printing\Api\PrintNode\Resources\Printer;
 use Rawilk\Printing\Api\PrintNode\Resources\PrintJob;
 use Illuminate\Validation\ValidationException;
 use Spatie\Browsershot\Browsershot;
+use Throwable;
 
 trait WithPrintNode
 {
@@ -76,6 +81,17 @@ trait WithPrintNode
     public function printPdf(string $title, int $printId, string $pdfBase64, array $options = []): PrintJob
     {
         $this->ensureClientInitialized();
+
+        return $this->printThroughStation($title, $printId, fn () => $pdfBase64, $options)
+            ?? $this->sendToPrintNode($title, $printId, $pdfBase64, $options);
+    }
+
+    /**
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    protected function sendToPrintNode(string $title, int $printId, string $pdfBase64, array $options = []): PrintJob
+    {
+        $this->ensureClientInitialized();
         $content    = Str::fromBase64($pdfBase64);
         $pendingJob = PendingPrintJob::make()
             ->setContent($content)
@@ -86,6 +102,36 @@ trait WithPrintNode
             ->setOptions($options);
 
         return PrintJob::create($pendingJob);
+    }
+
+    /**
+     * Hands the print to our own print station when this PrintNode printer has been switched over
+     * to one and that station is online. Null means PrintNode prints it, as it always did: the
+     * printer is not switched over, its station is not answering, or anything at all went wrong on
+     * our side, so a fault in the print stations never stops a print.
+     *
+     * The station's job is answered in the shape of a PrintNode job, so nothing that prints has to
+     * know which of the two took it.
+     *
+     * @param  Closure(): string  $pdfBase64  only called when a station takes the print
+     * @param  array<string, mixed>  $options
+     */
+    protected function printThroughStation(string $title, int $printId, Closure $pdfBase64, array $options = []): ?PrintJob
+    {
+        try {
+            $printer = PrintStationPrinter::takingOverFrom($printId);
+            if ($printer === null) {
+                return null;
+            }
+
+            $job = QueuePrintStationJob::run($printer, $title, $pdfBase64(), $options);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+
+        return PrintJob::make(['id' => $job->id, 'title' => $job->title, 'state' => $job->state->value, 'source' => 'print-station']);
     }
 
     /**
@@ -101,6 +147,11 @@ trait WithPrintNode
                 ->setOption('timeout', 5000)
                 ->margins(10, 10, 10, 10)
                 ->pdf();
+
+            $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode($pdfContent));
+            if ($stationJob !== null) {
+                return $stationJob;
+            }
         } else {
             $pdfContent = 'data:application/pdf;base64,'.$rawBase64;
         }
@@ -131,6 +182,11 @@ trait WithPrintNode
             ]);
         }
 
+        $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode($pdfData));
+        if ($stationJob !== null) {
+            return $stationJob;
+        }
+
         $content    = Str::fromBase64(base64_encode($pdfData));
         $pendingJob = PendingPrintJob::make()
             ->setContent($content)
@@ -148,6 +204,12 @@ trait WithPrintNode
     public function printPdfFromPdfUri(string $title, int $printId, string $pdfUri): PrintJob
     {
         $this->ensureClientInitialized();
+
+        $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode(Http::timeout(15)->get($pdfUri)->throw()->body()));
+        if ($stationJob !== null) {
+            return $stationJob;
+        }
+
         $pendingJob = PendingPrintJob::make()
             ->setUrl($pdfUri)
             ->setContentType(ContentType::PdfUri)
