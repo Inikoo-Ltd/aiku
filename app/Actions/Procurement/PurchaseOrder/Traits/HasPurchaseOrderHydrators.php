@@ -8,6 +8,8 @@
 
 namespace App\Actions\Procurement\PurchaseOrder\Traits;
 
+use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydratePurchaseOrders;
+use App\Actions\Inventory\OrgStockFamily\Hydrators\OrgStockFamilyHydratePurchaseOrders;
 use App\Actions\Procurement\OrgAgent\Hydrators\OrgAgentHydratePurchaseOrders;
 use App\Actions\Procurement\OrgPartner\Hydrators\OrgPartnerHydratePurchaseOrders;
 use App\Actions\Procurement\OrgSupplier\Hydrators\OrgSupplierHydratePurchaseOrders;
@@ -16,6 +18,8 @@ use App\Actions\SupplyChain\Supplier\Hydrators\SupplierHydratePurchaseOrders;
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydratePurchaseOrders;
 use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydratePurchaseOrders;
 use App\Events\BroadcastAgentIncomingPurchaseOrdersChanged;
+use App\Models\Inventory\OrgStock;
+use App\Models\Inventory\OrgStockFamily;
 use App\Models\Procurement\OrgPartner;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\PurchaseOrder;
@@ -40,5 +44,15 @@ trait HasPurchaseOrderHydrators
         BroadcastAgentIncomingPurchaseOrdersChanged::dispatchFor($purchaseOrder);
         GroupHydratePurchaseOrders::dispatch($purchaseOrder->group)->afterCommit();
         OrganisationHydratePurchaseOrders::dispatch($purchaseOrder->organisation)->afterCommit();
+        $this->hydrateOrgStocksOnTheWay($purchaseOrder);
+    }
+
+    private function hydrateOrgStocksOnTheWay(PurchaseOrder $purchaseOrder): void
+    {
+        $orgStocks = OrgStock::whereIn('id', $purchaseOrder->purchaseOrderTransactions()->select('org_stock_id'))->get();
+        $orgStocks->each(fn (OrgStock $orgStock) => OrgStockHydratePurchaseOrders::dispatch($orgStock)->afterCommit());
+
+        OrgStockFamily::whereIn('id', $orgStocks->pluck('org_stock_family_id')->filter()->unique())->get()
+            ->each(fn (OrgStockFamily $orgStockFamily) => OrgStockFamilyHydratePurchaseOrders::dispatch($orgStockFamily)->afterCommit());
     }
 }

@@ -6038,3 +6038,33 @@ test('the stock deliveries list opens in the warehouse of an agent organisation'
             ->where('breadcrumbs', fn ($breadcrumbs) => data_get(collect($breadcrumbs)->last(), 'simple.route.name') === $routeName)
             ->etc());
 });
+
+test('INI-812 the on the way counters of a SKO and its family follow its purchase order, back to 0 once the goods are put away', function () {
+    $orgStock       = createUnlinkedOrgStock($this);
+    $stockFamily    = StoreStockFamily::make()->action($this->group, StockFamily::factory()->definition());
+    $orgStockFamily = \App\Actions\Inventory\OrgStockFamily\StoreOrgStockFamily::make()->action($this->organisation, $stockFamily, []);
+    $orgStock->update(['org_stock_family_id' => $orgStockFamily->id]);
+    $this->orgStocks = [$orgStock];
+
+    [$orgSupplier, , $orgSupplierProduct] = independentOrgSupplierFixture($this);
+    $purchaseOrder                        = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 10);
+    $onTheWay                             = fn () => [(int) $orgStock->stats()->value('on_the_way_po_count'), (int) $orgStockFamily->stats()->value('on_the_way_po_count')];
+
+    expect($onTheWay())->toBe([0, 0]);
+
+    $stockDelivery = StoreStockDeliveryFromPurchaseOrder::make()->action($purchaseOrder->refresh());
+    $stockDelivery = DispatchStockDelivery::make()->action($stockDelivery->refresh());
+
+    expect($purchaseOrder->fresh()->delivery_state)->toBe(PurchaseOrderDeliveryStateEnum::DISPATCHED)
+        ->and($onTheWay())->toBe([1, 1])
+        ->and((float) $orgStock->stats()->value('on_the_way_po_value'))->toBe((float) $purchaseOrder->purchaseOrderTransactions()->sum('org_net_amount'));
+
+    $stockDelivery = UpdateStockDeliveryStateToReceived::make()->action($stockDelivery);
+    $item          = $stockDelivery->items()->first();
+    $item          = SetStockDeliveryItemCheckedQuantity::make()->action($item, ['unit_quantity_checked' => $item->unit_quantity]);
+    SetStockDeliveryItemAsPlaced::make()->action($item, ['location_org_stock_id' => createLocationOrgStockFor($this, $item)->id]);
+
+    expect($item->fresh()->state)->toBe(StockDeliveryItemStateEnum::PLACED)
+        ->and($onTheWay())->toBe([0, 0])
+        ->and((float) $orgStock->stats()->value('on_the_way_po_value'))->toBe(0.0);
+});
