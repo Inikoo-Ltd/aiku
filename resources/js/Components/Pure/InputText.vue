@@ -15,12 +15,18 @@ const props = defineProps<{
     fluid?: boolean
     invalid?: boolean
     unstyled?: boolean
+    ariaLabel?: string | null
 }>()
 const emit = defineEmits<{
     "update:modelValue": [value: string]
 }>()
 
-const { text, onInput, fieldClasses } = useTextField(props, (value) => emit("update:modelValue", value))
+const { text, fieldClasses } = useTextField(props)
+
+const onInput = (value: string) => {
+    text.value = value
+    emit("update:modelValue", value)
+}
 </script>
 
 <template>
@@ -28,8 +34,9 @@ const { text, onInput, fieldClasses } = useTextField(props, (value) => emit("upd
         type="text"
         :value="text"
         :class="[fieldClasses, { 'app-input-text': !unstyled }]"
+        :aria-label="ariaLabel ?? undefined"
         :aria-invalid="invalid || undefined"
-        @input="onInput"
+        @input="onInput(($event.target as HTMLInputElement).value)"
     />
 </template>
 

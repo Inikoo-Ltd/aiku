@@ -285,7 +285,7 @@ const submit = async () => {
 
                 <div class="text-sm">
                     <label for="appointment-name" class="mb-1.5 block font-bold text-slate-800">{{ ctrans("Name") }} *</label>
-                    <InputText id="appointment-name" v-model="form.contact_name" required autocomplete="name" class="w-full" :invalid="!!errors.contact_name" />
+                    <InputText id="appointment-name" v-model="form.contact_name" type="text" required autocomplete="name" class="w-full" :invalid="!!errors.contact_name" />
                     <span v-if="errors.contact_name" class="mt-1 block text-red-600">{{ errors.contact_name }}</span>
                 </div>
                 <div class="text-sm">

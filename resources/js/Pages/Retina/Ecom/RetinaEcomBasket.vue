@@ -32,7 +32,6 @@ import ProductsSelectorAutoSelect from '@/Components/Dropshipping/ProductsSelect
 import BasketRecommendationsInternal from '@/Components/Retina/BasketRecommendationsInternal.vue'
 import { Address, AddressManagement } from '@/types/PureComponent/Address'
 import { ToggleSwitch } from 'primevue'
-import InputText from '@/Components/Pure/InputText.vue'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import InformationIcon from '@/Components/Utils/InformationIcon.vue'
 import { useLayoutStore } from "@/Stores/retinaLayout"

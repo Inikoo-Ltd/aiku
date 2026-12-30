@@ -16,13 +16,14 @@ const props = defineProps<{
     fluid?: boolean
     invalid?: boolean
     unstyled?: boolean
+    ariaLabel?: string | null
     autoResize?: boolean
 }>()
 const emit = defineEmits<{
     "update:modelValue": [value: string]
 }>()
 
-const { text, onInput: writeText, fieldClasses } = useTextField(props, (value) => emit("update:modelValue", value))
+const { text, fieldClasses } = useTextField(props)
 
 const field = ref<HTMLTextAreaElement | null>(null)
 let observer: ResizeObserver | null = null
@@ -33,7 +34,7 @@ const fitToText = () => {
         return
     }
 
-    const height = parseInt(element.style.height) || 0
+    const height = Number.parseInt(element.style.height) || 0
     const textHeight = element.scrollHeight
 
     if (height && textHeight < height) {
@@ -44,9 +45,10 @@ const fitToText = () => {
     }
 }
 
-const onInput = (event: Event) => {
+const onInput = (value: string) => {
     fitToText()
-    writeText(event)
+    text.value = value
+    emit("update:modelValue", value)
 }
 
 onMounted(() => {
@@ -65,8 +67,9 @@ onBeforeUnmount(() => observer?.disconnect())
         ref="field"
         :value="text"
         :class="[fieldClasses, { 'app-textarea': !unstyled, 'app-textarea-auto-resize': autoResize && !unstyled }]"
+        :aria-label="ariaLabel ?? undefined"
         :aria-invalid="invalid || undefined"
-        @input="onInput"
+        @input="onInput(($event.target as HTMLTextAreaElement).value)"
     ></textarea>
 </template>
 

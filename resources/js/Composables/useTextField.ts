@@ -16,17 +16,11 @@ export interface TextFieldProps {
     unstyled?: boolean
 }
 
-export const useTextField = (props: TextFieldProps, emitValue: (value: string) => void) => {
+export const useTextField = (props: TextFieldProps) => {
     const text = ref(props.defaultValue !== undefined ? props.defaultValue : props.modelValue)
 
     watch(() => props.modelValue, (value) => (text.value = value))
     watch(() => props.defaultValue, (value) => (text.value = value))
-
-    const onInput = (event: Event) => {
-        const value = (event.target as HTMLInputElement | HTMLTextAreaElement).value
-        text.value = value
-        emitValue(value)
-    }
 
     const fieldClasses = computed(() => props.unstyled ? [] : [
         "app-text-field",
@@ -36,5 +30,5 @@ export const useTextField = (props: TextFieldProps, emitValue: (value: string) =
         props.invalid && "app-text-field-invalid",
     ])
 
-    return { text, onInput, fieldClasses }
+    return { text, fieldClasses }
 }
