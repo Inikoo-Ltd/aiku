@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import Rating from "primevue/rating"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 
 
 import type { Image as ImageProxy } from "@/types/Image"

@@ -14,8 +14,8 @@ import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
 import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import RadioButton from '@/Components/Pure/RadioButton.vue'
-import Textarea from 'primevue/textarea'
-import { useConfirm } from 'primevue/useconfirm'
+import Textarea from '@/Components/Pure/Textarea.vue'
+import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from '@kyvg/vue3-notification'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useFormatTime } from '@/Composables/useFormatTime'

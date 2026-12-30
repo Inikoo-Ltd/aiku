@@ -152,7 +152,7 @@ class IndexTransactions extends OrgAction
             ->when($withMargins, fn ($q) => $q->addSelect([
                 'transactions.org_net_amount',
                 DB::raw($this->actualCostSql('transactions.id').' as margin_actual_cost'),
-                DB::raw($this->estimatedCostSql('transactions.quantity_ordered').' as margin_estimated_cost'),
+                DB::raw($this->estimatedCostSql('transactions.quantity_ordered', 'transactions.data').' as margin_estimated_cost'),
                 'transactions.quantity_picked as margin_quantity_picked',
                 'transactions.quantity_ordered as margin_quantity_ordered',
             ]))

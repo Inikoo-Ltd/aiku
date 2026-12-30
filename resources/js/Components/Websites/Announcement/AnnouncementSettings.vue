@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import { computed, inject, nextTick, onMounted, ref, toRaw, toRef } from 'vue'
 import Select from '@/Components/Pure/Select.vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import InputGroup from 'primevue/inputgroup'
 import InputGroupAddon from 'primevue/inputgroupaddon'
 import Tag from '@/Components/Tag.vue'
@@ -567,7 +567,7 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
 </template>
 
 <style lang="css" scoped>
-:deep(.p-inputtext::placeholder) {
+:deep(.app-input-text::placeholder) {
     color: #9ca3af;
 }
 </style>

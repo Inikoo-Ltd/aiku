@@ -44,6 +44,12 @@ Jedna karta na dodávateľa, s riadkom pre každú organizáciu: produkty, súč
 
 Návrhy sú pre agenta skryté, kým nie sú predložené. Keď predložíte, návrh vašej organizácie ide s nimi.
 
+### Jedno číslo pre objednávky predložené spolu
+
+Organizácia môže dať svojim objednávkam u agenta jedno spoločné hlavné číslo. Zapnite **One main number for orders submitted together** v časti **Upraviť agenta → Purchase order numbers**. Objednávky predložené spolu potom vyzerajú takto: AWIndo-274-UK-HS, AWIndo-274-UK-WDI: rovnaké číslo a za ním kód dodávateľa. Každá organizácia má vlastné hlavné číslo a každý dodávateľ má naďalej vlastnú nákupnú objednávku.
+
+Ak chcete pridať dodávateľa k objednávkam, ktoré ste už poslali, pred predložením vyberte ich číslo pri **Number for the orders you submit**. Inak sa použije nové číslo. Objednávka, ktorú ste sami premenovali, si názov ponechá.
+
 ## Keď niekto nie je pripravený
 
 **Predložiť bez čakania** vyžaduje napísať dôvod (aspoň 10 znakov). Potom pošle návrhy všetkých organizácií pre daného dodávateľa tak, ako sú, aby agent mohol začať so všetkým. Nikto do týchto objednávok už nemôže pridávať a odtiaľto sa to nedá vrátiť. Dôvod sa zaznamená pri každej nákupnej objednávke.

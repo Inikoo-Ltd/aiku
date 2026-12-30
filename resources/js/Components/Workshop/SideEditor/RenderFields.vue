@@ -131,7 +131,7 @@ const keyRender = ref(1)
   border: solid;
 }
 
-.p-inputtext {
+.app-input-text {
   width: 100%;
 }
 

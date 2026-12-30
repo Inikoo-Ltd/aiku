@@ -6,7 +6,7 @@ import { Link } from "@inertiajs/vue3"
 import { useLocaleStore } from "@/Stores/locale"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 
 const locale = useLocaleStore()
 

@@ -8,7 +8,7 @@
 import { Link, useForm } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import Dialog from "@/Components/Utils/Dialog.vue";
-import InputText from "primevue/inputtext";
+import InputText from "@/Components/Pure/InputText.vue";
 import { notify } from "@kyvg/vue3-notification";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { ctrans } from "@/Composables/useTrans";

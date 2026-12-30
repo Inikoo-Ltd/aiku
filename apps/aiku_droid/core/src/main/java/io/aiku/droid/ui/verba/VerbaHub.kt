@@ -61,6 +61,7 @@ data class VerbaHubState(
     val coworkers: List<VerbaCoworker> = emptyList(),
     val listAvatars: Map<String, io.aiku.droid.data.api.VerbaAvatar?> = emptyMap(),
     val isLoading: Boolean = false,
+    val isRefreshingByHand: Boolean = false,
     val hasLoaded: Boolean = false,
     val problem: GoodsOutProblem? = null,
     val isSessionExpired: Boolean = false,
@@ -175,6 +176,7 @@ data class VerbaHubState(
 interface VerbaHubController {
     val state: StateFlow<VerbaHubState>
     fun refresh()
+    fun refreshByHand() = refresh()
     fun toggleStar(key: String, onDone: (isStarred: Boolean) -> Unit = {})
     fun saveSettings(changes: JsonObject, onDone: (Boolean) -> Unit = {})
     fun replaceSettings(settings: VerbaSettings)
@@ -241,6 +243,7 @@ class VerbaHubViewModel(
     signedInUserId: Long,
     private val front: VerbaFront,
     private val saved: VerbaSavedChats = NoVerbaSavedChats,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel(), VerbaHubController {
 
     private val mutableState = MutableStateFlow(VerbaHubState(signedInUserId = signedInUserId))
@@ -271,8 +274,9 @@ class VerbaHubViewModel(
 
     private val recentChats = VerbaRecentChats(client, saved) { key -> VerbaRecentChats.isListed(mutableState.value, key) }
     private val chatsToFetchAgain = mutableMapOf<String, Job>()
-    private val keptUpTo = mutableMapOf<String, Instant>()
+    private val fetchedChats = mutableMapOf<String, VerbaFetchedChat>()
     private var recentChatsJob: Job? = null
+    private var unchangedChatsJob: Job? = null
     private var hasFetchedRecentChats = false
     private var hasReconnected = false
 
@@ -293,23 +297,35 @@ class VerbaHubViewModel(
     }
 
     private fun fetchRecentChatsOnce() {
-        if (hasFetchedRecentChats) {
+        if (hasFetchedRecentChats || saved === NoVerbaSavedChats) {
             return
         }
         hasFetchedRecentChats = true
         val spread = if (hasReconnected) Random.nextLong(VerbaRecentChats.SPREAD_RECONNECTS_MILLIS) else 0L
         fetchRecentChatsAfter(VerbaRecentChats.FETCH_AFTER_MILLIS + spread)
+        if (hasReconnected) {
+            fetchUnchangedChatsAfter(VerbaRecentChats.FETCH_AFTER_MILLIS + spread + VerbaRecentChats.UNCHANGED_AGAIN_AFTER_MILLIS)
+        }
+    }
+
+    private fun fetchUnchangedChatsAfter(delayMillis: Long) {
+        unchangedChatsJob?.cancel()
+        unchangedChatsJob = viewModelScope.launch {
+            delay(delayMillis)
+            fetchRecentChatsAfter(0L)
+        }
     }
 
     private fun fetchRecentChatsAfter(delayMillis: Long, attempt: Int = 0) {
         recentChatsJob?.cancel()
         recentChatsJob = viewModelScope.launch {
             delay(delayMillis)
+            val startedAt = clock()
             val wanted = VerbaRecentChats.newestOf(mutableState.value)
-                .filter { (key, newest) -> !saved.isFollowing(key) && keptUpTo[key] != newest }
+                .filter { (key, newest) -> !saved.isFollowing(key) && VerbaRecentChats.isDue(fetchedChats[key], newest, startedAt) }
                 .toMap()
             val outcomes = recentChats.fetchAll(wanted.keys.toList())
-            outcomes.filterValues { it == VerbaChatFetch.DONE }.keys.forEach { keptUpTo[it] = wanted.getValue(it) }
+            outcomes.filterValues { it == VerbaChatFetch.DONE }.keys.forEach { fetchedChats[it] = VerbaFetchedChat(wanted.getValue(it), startedAt) }
             outcomes.filterValues { it == VerbaChatFetch.OVERTAKEN }.keys.forEach(::fetchAgainSoon)
             val retryAfter = VerbaRecentChats.RETRY_AFTER_MILLIS.getOrNull(attempt)
             if (retryAfter != null && outcomes.values.any { it == VerbaChatFetch.FAILED || it == VerbaChatFetch.UNREACHABLE }) {
@@ -328,7 +344,7 @@ class VerbaHubViewModel(
                 VerbaChatFetch.OVERTAKEN -> fetchAgainSoon(key)
                 VerbaChatFetch.FAILED, VerbaChatFetch.UNREACHABLE -> {
                     saved.stopFollowing(key)
-                    keptUpTo.remove(key)
+                    fetchedChats.remove(key)
                     if (recentChatsJob?.isActive != true) {
                         fetchRecentChatsAfter(VerbaRecentChats.RETRY_AFTER_MILLIS.first(), attempt = 1)
                     }
@@ -339,6 +355,7 @@ class VerbaHubViewModel(
 
     override fun onReconnected() {
         recentChatsJob?.cancel()
+        unchangedChatsJob?.cancel()
         chatsToFetchAgain.values.forEach(Job::cancel)
         chatsToFetchAgain.clear()
         saved.stopFollowingAll()
@@ -518,6 +535,11 @@ class VerbaHubViewModel(
         }
     }
 
+    override fun refreshByHand() {
+        mutableState.update { it.copy(isRefreshingByHand = true) }
+        refresh()
+    }
+
     override fun refresh() {
         if (refreshJob?.isActive == true) {
             isRefreshWanted = true
@@ -545,6 +567,7 @@ class VerbaHubViewModel(
                     coworkers = (coworkers.await() as? GoodsOutResult.Loaded)?.value?.data ?: current.coworkers,
                     myPresence = (coworkers.await() as? GoodsOutResult.Loaded)?.value?.me?.takeUnless { isOvertaken } ?: current.myPresence,
                     isLoading = false,
+                    isRefreshingByHand = current.isRefreshingByHand && (isOvertaken || isRefreshWanted),
                     hasLoaded = true,
                     problem = failure?.problem(),
                     isSessionExpired = failure is GoodsOutResult.SessionExpired,

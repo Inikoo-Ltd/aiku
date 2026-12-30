@@ -143,7 +143,7 @@ fun VerbaScreen(section: String) {
         activeTab = if (isVerbaApp) verbaTabOf(current) else MainTab.Verba,
         spacing = 12.dp,
         contentPadding = PaddingValues(start = 0.dp, end = 0.dp, top = 12.dp, bottom = 16.dp),
-        refresh = PullRefresh(isRefreshing = hub.isLoading && hub.hasLoaded, onRefresh = hubController::refresh),
+        refresh = PullRefresh(isRefreshing = hub.isRefreshingByHand && hub.hasLoaded, onRefresh = hubController::refreshByHand),
     ) {
         if (!hub.hasLoaded) {
             Column(modifier = Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -154,7 +154,7 @@ fun VerbaScreen(section: String) {
         }
         hub.problem?.takeIf { hub.conversations.isEmpty() }?.let { problem ->
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                GoodsOutLoadProblem(problem = problem, title = stringResource(R.string.verba_failed), onRetry = hubController::refresh)
+                GoodsOutLoadProblem(problem = problem, title = stringResource(R.string.verba_failed), onRetry = hubController::refreshByHand)
             }
         }
         VerbaJoinNotice(hub = hub)

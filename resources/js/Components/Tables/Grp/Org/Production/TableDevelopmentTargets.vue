@@ -15,7 +15,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { mixTargetLabel } from "@/Composables/packs"
@@ -474,7 +474,7 @@ onMounted(() => {
 
             <div v-if="isKeeping">
                 <label for="keepReason" class="block text-sm font-medium">{{ ctrans("Why keep it on development?") }} <span class="text-red-500">*</span></label>
-                <Textarea v-model="keepReason" inputId="keepReason" rows="2" autoResize fluid class="mt-1" />
+                <Textarea v-model="keepReason" id="keepReason" rows="2" autoResize fluid class="mt-1" />
             </div>
 
             <div v-if="reviewError" class="text-xs text-red-600">{{ reviewError }}</div>

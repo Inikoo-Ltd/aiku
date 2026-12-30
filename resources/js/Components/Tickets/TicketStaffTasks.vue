@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Icon from "@/Components/Icon.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"

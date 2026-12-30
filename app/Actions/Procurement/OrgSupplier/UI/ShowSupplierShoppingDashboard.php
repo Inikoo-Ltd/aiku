@@ -13,6 +13,7 @@ use App\Actions\Procurement\OrgSupplier\GetSupplierOrderCapacity;
 use App\Actions\Procurement\OrgSupplier\GetSupplierStockCoverBuckets;
 use App\Actions\Procurement\OrgSupplier\PrepareSupplierPurchaseOrder;
 use App\Actions\Procurement\OrgSupplier\WithOrgSupplierSubNavigation;
+use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Procurement\SupplierOrderProposal\UI\GetSupplierOrderProposals;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -30,6 +31,7 @@ use Lorisleiva\Actions\ActionRequest;
 class ShowSupplierShoppingDashboard extends OrgAction
 {
     use WithProcurementAuthorisation;
+    use WithAgentOrganisation;
     use WithOrgSupplierSubNavigation;
 
     private OrgSupplier $orgSupplier;
@@ -147,6 +149,7 @@ class ShowSupplierShoppingDashboard extends OrgAction
 
         $this->orgSupplier = $orgSupplier;
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle($orgSupplier);
     }

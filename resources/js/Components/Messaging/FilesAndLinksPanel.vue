@@ -29,7 +29,7 @@ export interface SharedItem {
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
 import axios from "axios"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowDown, faCommentDots, faDownload, faExternalLink, faImage, faLink, faSearch } from "@fal"
@@ -253,11 +253,20 @@ const open = (item: SharedItem) => {
 </template>
 
 <style>
-.verba-files {
-    --p-inputtext-border-color: var(--vx-heat-1, #cbd5e1);
-    --p-inputtext-hover-border-color: var(--vx-heat-2, #94a3b8);
-    --p-inputtext-focus-border-color: var(--vx-head-accent, #64748b);
-    --p-inputtext-placeholder-color: var(--vx-head-muted, #64748b);
+.verba-files input.app-input-text {
+    border-color: var(--vx-heat-1, #cbd5e1);
+}
+
+.verba-files input.app-input-text::placeholder {
+    color: var(--vx-head-muted, #64748b);
+}
+
+.verba-files input.app-input-text:enabled:hover {
+    border-color: var(--vx-heat-2, #94a3b8);
+}
+
+.verba-files input.app-input-text:enabled:focus {
+    border-color: var(--vx-head-accent, #64748b);
 }
 
 .verba-files .app-select.app-select {

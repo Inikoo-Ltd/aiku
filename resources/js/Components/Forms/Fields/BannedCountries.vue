@@ -2,7 +2,7 @@
 import { ref, reactive, computed, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import Multiselect from "@vueform/multiselect"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

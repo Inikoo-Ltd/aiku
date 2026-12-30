@@ -36,8 +36,8 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import Image from "@/Common/Components/Image.vue"
 import { onClickOutside, useElementSize, useMediaQuery } from "@vueuse/core"
-import InputText from "primevue/inputtext"
-import Menu from "primevue/menu"
+import InputText from "@/Components/Pure/InputText.vue"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import NewMeetingDialog from "@/Components/Messaging/Call/NewMeetingDialog.vue"
 import { nameFor } from "@/Composables/useStaffNicknames"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -89,7 +89,7 @@ const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups
 
 const emit = defineEmits<{ newVerb: []; newVerbration: []; newPublicDesk: []; privateOptIn: [] }>()
 
-const deskMenu = ref<InstanceType<typeof Menu> | null>(null)
+const deskMenu = ref<InstanceType<typeof FloatingMenu>>()
 const deskMenuItems = computed(() => [
     { label: ctrans("Private V·Desk"), icon: "fal fa-lock", command: () => emit("newVerbration") },
     ...(props.canCreatePublic ? [{ label: ctrans("Public V·Desk"), icon: "fal fa-hashtag", command: () => emit("newPublicDesk") }] : []),
@@ -348,13 +348,13 @@ onMounted(async () => {
                     <template #icon><FontAwesomeIcon icon="fal fa-users" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                     <template v-if="canCreatePublic" #iconRight><FontAwesomeIcon icon="fal fa-chevron-down" class="verba-desk-chevron text-[10px] text-gray-500" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Menu ref="deskMenu" :model="deskMenuItems" popup>
+                <FloatingMenu ref="deskMenu" :model="deskMenuItems">
                     <template #item="{ item, props: itemProps }">
                         <a v-bind="itemProps.action" class="flex items-center gap-x-2 px-3 py-2 text-sm">
                             <FontAwesomeIcon :icon="item.icon" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />{{ item.label }}
                         </a>
                     </template>
-                </Menu>
+                </FloatingMenu>
                 <span class="mx-1 hidden h-6 w-px bg-gray-200 sm:block" aria-hidden="true" />
                 <Button type="tertiary" :label="ctrans('Call')" class="verba-call-button bg-white" @click="openPicker('voice', $event)">
                     <template #icon><FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" /></template>

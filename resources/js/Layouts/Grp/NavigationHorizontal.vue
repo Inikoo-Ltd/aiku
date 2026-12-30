@@ -225,7 +225,7 @@ const toggleExpanded = () => {
                 </Transition>
 
                 <Transition name="slide-to-left">
-                    <div v-if="layout.leftSidebar.show && (numberOptions || 0) > 1" @click.stop="() => set(layout, ['organisationsState', layout?.currentParams?.organisation, generateCurrentString(currentNavigation()?.type)], '')" class="text-red-300 hover:text-red-500 cursor-pointer hover:underline text-xxs w-fit px-0.5 py leading-[8px]">
+                    <div v-if="layout.leftSidebar.show && (numberOptions || 0) > 1" @click.stop="() => set(layout, ['organisationsState', layout?.currentParams?.organisation, generateCurrentString(currentNavigation()?.type)], '')" class="text-red-300 hover:text-red-500 night:text-red-400 night:hover:text-red-800 cursor-pointer hover:underline text-xxs w-fit px-0.5 py leading-[8px]">
                         {{ ctrans("Unselect") }}
                     </div>
                 </Transition>

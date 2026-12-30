@@ -2,7 +2,7 @@
 import { ctrans } from "@/Composables/useTrans"
 import { bannerVideo } from "@/Composables/bannerVideo"
 import HostedVideoChooser from "@/Components/Video/HostedVideoChooser.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { usePage } from "@inertiajs/vue3"
 import { computed } from "vue"
 

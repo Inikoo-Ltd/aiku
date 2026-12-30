@@ -3,7 +3,7 @@ import { ctrans } from '@/Composables/useTrans'
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { notify } from '@kyvg/vue3-notification'
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

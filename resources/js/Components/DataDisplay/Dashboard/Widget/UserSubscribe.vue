@@ -8,8 +8,8 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { faPlus } from "@far"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
-import ConfirmPopup from "primevue/confirmpopup"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { faTrashAlt, faExclamationTriangle } from "@fal"
@@ -215,7 +215,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 		target: event.currentTarget,
 		appendTo: "body",
 		message: ctrans("Are you sure you want to delete this record?"),
-		icon: "pi pi-exclamation-triangle",
+		icon: "fal fa-exclamation-triangle",
 		rejectProps: {
 			label: "No",
 			severity: "secondary",

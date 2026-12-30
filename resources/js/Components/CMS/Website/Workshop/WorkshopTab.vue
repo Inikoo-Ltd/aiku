@@ -7,7 +7,7 @@ import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
 import { cloneDeep, debounce } from 'lodash-es'
 import axios from 'axios'
-import Drawer from 'primevue/drawer'
+import Drawer from '@/Components/Utils/Drawer.vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 
 import Button from '@/Components/Elements/Buttons/Button.vue'

@@ -6,7 +6,7 @@
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { notify } from '@kyvg/vue3-notification'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { routeType } from '@/types/route'

@@ -9,7 +9,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from "vue"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import OvertimeTimeFields from "@/Components/HumanResources/OvertimeTimeFields.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 

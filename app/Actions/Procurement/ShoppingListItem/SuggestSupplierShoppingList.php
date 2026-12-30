@@ -9,6 +9,7 @@
 namespace App\Actions\Procurement\ShoppingListItem;
 
 use App\Actions\OrgAction;
+use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Procurement\OrgSupplier\GetSupplierOrderCapacity;
 use App\Actions\Procurement\OrgSupplier\GetSupplierStockCoverBuckets;
 use App\Enums\Catalogue\HealthRankEnum;
@@ -24,6 +25,8 @@ use Lorisleiva\Actions\ActionRequest;
 
 class SuggestSupplierShoppingList extends OrgAction
 {
+    use WithAgentOrganisation;
+
     public function authorize(ActionRequest $request): bool
     {
         if ($this->asAction) {
@@ -292,6 +295,7 @@ class SuggestSupplierShoppingList extends OrgAction
         abort_if($orgSupplier->org_agent_id, 404);
 
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle(
             $orgSupplier,

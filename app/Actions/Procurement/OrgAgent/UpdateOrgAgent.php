@@ -66,6 +66,10 @@ class UpdateOrgAgent extends OrgAction
             }
         }
 
+        if (Arr::has($modelData, 'purchase_order_share_main_number')) {
+            data_set($modelData, 'settings.purchase_orders.share_main_number', (bool) Arr::pull($modelData, 'purchase_order_share_main_number'));
+        }
+
         $orgAgent = $this->update($orgAgent, $modelData, ['settings']);
 
         if ($orgAgent->wasChanged('local_costs_percentage')) {
@@ -89,6 +93,7 @@ class UpdateOrgAgent extends OrgAction
             'status'      => ['sometimes', 'required', 'boolean'],
             'order_container' => ['sometimes', 'required', Rule::enum(OrgAgentOrderContainerEnum::class)],
             'local_costs_percentage' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
+            'purchase_order_share_main_number' => ['sometimes', 'required', 'boolean'],
             'cho_penalty_percentage' => $this->asAction || $request->user()?->isGroupAdminThemselves()
                 ? ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100']
                 : ['prohibited'],

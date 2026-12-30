@@ -10,7 +10,7 @@ import axios from "axios"
 import { useChatLanguages } from "@/Composables/useLanguages"
 import { cleanEmailText } from "@/Composables/cleanEmailText"
 import { showEmailBody as shouldShowEmailBody } from "@/Composables/showEmailBody"
-import Image from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import { ctrans } from "@/Composables/useTrans"
 import EmailBody from "@/Components/Chat/EmailBody.vue"
 import ChatTimelineEvent from "@/Components/Chat/ChatTimelineEvent.vue"
@@ -1312,7 +1312,7 @@ watch(selectedLanguage, async (val) => {
                         </div>
                     </div>
 
-                    <Image v-else-if="attachment.is_image && attachment.media_url" :src="attachment.media_url.webp ?? attachment.media_url.original" preview
+                    <PreviewableImage v-else-if="attachment.is_image && attachment.media_url" :src="attachment.media_url.webp ?? attachment.media_url.original"
                         imageClass="rounded-lg max-w-full max-h-64 min-h-[96px] min-w-[96px] object-contain cursor-pointer bg-gray-50"
                         class="mb-1 block" />
 

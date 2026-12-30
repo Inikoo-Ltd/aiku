@@ -11,6 +11,7 @@ namespace App\Actions\Maintenance\Inventory\OrgStock;
 use App\Actions\Inventory\OrganisationStockHistory\Hydrators\OrganisationStockHistoryHydrateFromOrgStockHistories;
 use App\Actions\Inventory\OrgStock\HydrateOrgStock;
 use App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues;
+use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost;
 use App\Actions\Traits\WithStockHistoryArchiveWrite;
 use App\Models\Inventory\OrgStock;
 use Illuminate\Console\Command;
@@ -24,7 +25,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * its own. Its movements keep their quantities and lose their amounts, copied first to
  * help4274_zeroed_org_stock_movements. Its daily histories are set to no value (a recalculation
  * would keep the last price the history already holds), then its running values and the
- * organisation and group stock value days are worked out again.
+ * organisation and group stock value days are worked out again. The SKO's own cost goes to 0 too: the
+ * hydrators never write a zero cost, so they would multiply its quantity by the old one again.
  */
 class ZeroOrgStockValue
 {
@@ -89,7 +91,9 @@ class ZeroOrgStockValue
         }
         $counts['organisation_days_rolled_up'] = $organisationStockHistoryIds->count();
 
+        $orgStock->update(['sku_value' => 0, 'lpp_per_sku' => 0]);
         HydrateOrgStock::run($orgStock);
+        MasterAssetHydrateEffectiveCost::dispatchForOrgStock($orgStock);
 
         return $counts;
     }

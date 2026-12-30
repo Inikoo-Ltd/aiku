@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import ColorPicker from "@/Components/Pure/ColorPicker.vue"
 import FileUpload from "primevue/fileupload"

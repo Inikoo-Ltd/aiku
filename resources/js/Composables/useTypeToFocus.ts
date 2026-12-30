@@ -7,7 +7,7 @@
 
 import { onMounted, onUnmounted, toValue, type MaybeRefOrGetter } from "vue"
 
-const OVERLAY_SELECTOR = "[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [data-overlay], .p-dialog, .p-overlay-mask"
+const OVERLAY_SELECTOR = "[data-overlay], [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], .p-overlay-mask"
 
 const isTypingTarget = (target: EventTarget | null) => {
     if (!(target instanceof HTMLElement)) return false

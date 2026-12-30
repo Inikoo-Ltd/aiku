@@ -22,7 +22,7 @@ import RetinaBoxNote from "@/Components/Retina/Storage/RetinaBoxNote.vue";
 import OrderSummary from "@/Components/Summary/OrderSummary.vue";
 import CustomerAddressManagementModal from "@/Components/Utils/CustomerAddressManagementModal.vue";
 import DeliveryAddressManagementModal from "@/Components/Utils/DeliveryAddressManagementModal.vue";
-import Textarea from "primevue/textarea";
+import Textarea from "@/Components/Pure/Textarea.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faBuilding, faIdCardAlt, faMapMarkerAlt, faPencil, faPenSquare, faCalendarDay, faShippingFast } from "@fal";
 import { library } from "@fortawesome/fontawesome-svg-core";

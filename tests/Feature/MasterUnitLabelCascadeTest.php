@@ -783,6 +783,50 @@ test('a text a queue job wrote under the name of a user is translated again, whi
     CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
 });
 
+test('english a master page copied into the shop is translated again, while what a person wrote stays', function (string $url, ?bool $reviewed, string $shopText, ?string $savedText, bool $taken) {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    $family = $this->product->family;
+    $this->masterFamily->updateQuietly(['description' => 'Soaps of every scent']);
+    $family->updateQuietly([
+        'master_product_category_id' => $this->masterFamily->id,
+        'description'                => $shopText,
+        'is_description_reviewed'    => $reviewed,
+    ]);
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+    DB::table('audits')->where('auditable_type', 'ProductCategory')->where('auditable_id', $family->id)->delete();
+    $audit = fn ($model, string $url, array $old, array $new) => DB::table('audits')->insert([
+        'group_id'       => $family->group_id,
+        'user_type'      => 'User',
+        'user_id'        => $this->adminGuest->getUser()->id,
+        'auditable_type' => $model->getMorphClass(),
+        'auditable_id'   => $model->id,
+        'event'          => 'updated',
+        'tags'           => '[]',
+        'old_values'     => json_encode($old),
+        'new_values'     => json_encode($new),
+        'url'            => $url,
+        'created_at'     => now(),
+        'updated_at'     => now(),
+    ]);
+    $audit($this->masterFamily, 'https://app.aiku.test/models/master-product-category/1', ['description' => 'Soaps of Ancient Wisdom'], ['description' => 'Soaps of every scent']);
+    if ($savedText) {
+        $audit($family, $url, [], ['description' => $savedText]);
+    }
+
+    expect(in_array('description', SyncShopTextsFromMaster::make()->outOfDateFields($family->refresh())))->toBe($taken);
+})->with([
+    'copied by the master family page'           => ['https://app.aiku.test/models/master-product-category/1', false, 'Soaps of Ancient Wisdom', 'Soaps of Ancient Wisdom', true],
+    'copied when the master family was made'     => ['https://app.aiku.test/models/master-sub-department/1/master-family', false, 'Soaps of Ancient Wisdom', 'Soaps of Ancient Wisdom', true],
+    'shop language saved from a master page'     => ['https://app.aiku.test/models/master-product-category/1', false, 'Mydlá od človeka', 'Mydlá od človeka', false],
+    'english copied over, shop language since'   => ['https://app.aiku.test/models/master-product-category/1', false, 'Mydlá z Aurory', 'Soaps of Ancient Wisdom', false],
+    'the same english saved on the shop page'    => ['https://app.aiku.test/models/product_category/1/update', false, 'Soaps of Ancient Wisdom', 'Soaps of Ancient Wisdom', false],
+    'typed in Aurora'                            => ['artisan fetch:histories es -N', false, 'Mydlá z Aurory', 'Mydlá z Aurory', false],
+    'never marked, older english of the master'  => ['', null, 'Soaps of Ancient Wisdom', null, true],
+    'never marked, a text the master never held' => ['', null, 'Mydlá od človeka', null, false],
+    'never marked, typed on the shop page'       => ['https://app.aiku.test/models/product_category/1/update', null, 'Soaps of Ancient Wisdom', 'Soaps of Ancient Wisdom', false],
+    'checked by a person'                        => ['', true, 'Soaps of Ancient Wisdom', null, false],
+]);
+
 test('translate from master names the texts that kept their wording because the translation failed', function () {
     $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
     $family  = $this->product->family;
@@ -2226,6 +2270,33 @@ test('a master text whose translation fails is not saved over the shop text, and
         ->and($this->product->data['needs_local_check'] ?? [])->toBe([]);
 });
 
+test('the title of a page follows the translated name while it is still the english of the master, and a title written for the page stays', function (string $language, string $title, string $expected) {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', $language)->first()->id]);
+    $family = $this->product->family;
+    $this->masterFamily->updateQuietly(['name' => 'Shot Glasses']);
+    $this->masterAsset->updateQuietly(['name' => 'Shot Glasses']);
+    $family->updateQuietly(['name' => 'Shot Glasses', 'master_product_category_id' => $this->masterFamily->id]);
+    $this->product->updateQuietly(['name' => 'Shot Glasses']);
+
+    createWebsite($this->shop);
+    $familyPage  = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family->refresh());
+    $productPage = $this->product->webpage ?? StoreProductWebpage::make()->action($this->product->refresh());
+    $familyPage->updateQuietly(['title' => $title]);
+    $productPage->updateQuietly(['title' => $title]);
+    Translate::mock()->shouldReceive('handle')->andReturn('Poháriky');
+
+    TranslateModel::run($family->refresh(), ['name' => 'Shot Glasses'], true);
+    TranslateModel::run($this->product->refresh(), ['name' => 'Shot Glasses'], true);
+
+    expect($family->refresh()->name)->toBe('Poháriky')
+        ->and($familyPage->fresh()->title)->toBe($expected)
+        ->and($productPage->fresh()->title)->toBe($expected);
+})->with([
+    'still the english of the master' => ['sk', 'Shot Glasses', 'Poháriky'],
+    'written for the page'            => ['sk', 'Poháriky na darček', 'Poháriky na darček'],
+    'a shop in english'               => ['en', 'Shot Glasses', 'Shot Glasses'],
+]);
+
 test('a shop that follows the master fetches the FAQ and meta description it lacks, translated, and keeps an FAQ of its own', function () {
     $this->shop->updateQuietly([
         'language_id' => Language::where('code', 'de')->first()->id,
@@ -2267,6 +2338,19 @@ test('a shop that follows the master fetches the FAQ and meta description it lac
     expect($family->refresh()->faq)->toHaveCount(1)
         ->and($family->description)->toBe('alter Text');
 });
+
+test('an English FAQ copied before the master was corrected still counts as the master\'s', function (array $questions, bool $needed) {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'de')->first()->id]);
+    $faq = fn (array $questions) => array_map(fn (string $question) => ['question' => $question, 'answer' => 'Yes'], $questions);
+    $this->masterFamily->updateQuietly(['faq' => $faq(['Are soap flowers vegan?', 'Where do you ship?', 'How long do they last?'])]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => $faq($questions)]);
+
+    expect(SyncTextFromMaster::needsMasterFaq($family->refresh()))->toBe($needed);
+})->with([
+    'one question differs by a typing error' => [['re soap flowers vegan?', 'Where do you ship?', 'How long do they last?'], true],
+    'a translated FAQ that kept one question' => [['Sind Seifenblumen vegan?', 'Where do you ship?', 'Wie lange halten sie?'], false],
+]);
 
 test('an FAQ whose translation fails is never shown in English on a shop page that had none', function (?string $reply) {
     $this->shop->updateQuietly([

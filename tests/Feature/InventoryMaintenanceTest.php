@@ -876,9 +876,16 @@ test('zero org stock value keeps quantities, backs up and clears amounts and lea
     expect($zero->handle($orgStock, true)['total_org_amount'])->toBe(328.0)
         ->and((float)$found->refresh()->org_amount)->toBe(328.0);
 
+    $orgStock->update(['sku_value' => 3.28, 'lpp_per_sku' => 3.28]);
     $zero->handle($orgStock, false);
+    HydrateOrgStock::run($orgStock->refresh());
+    $orgStock->refresh();
 
-    expect((float)$found->refresh()->org_amount)->toBe(0.0)
+    expect((float)$orgStock->sku_value)->toBe(0.0)
+        ->and((float)$orgStock->lpp_per_sku)->toBe(0.0)
+        ->and((float)$orgStock->value_in_locations)->toBe(0.0)
+        ->and((float)$orgStock->quantity_in_locations)->toBe(100.0)
+        ->and((float)$found->refresh()->org_amount)->toBe(0.0)
         ->and((float)$found->quantity)->toBe(100.0)
         ->and((float)DB::table('help4274_zeroed_org_stock_movements')->where('id', $found->id)->value('org_amount'))->toBe(328.0)
         ->and((float)$kept->refresh()->org_amount)->toBe(10.0)

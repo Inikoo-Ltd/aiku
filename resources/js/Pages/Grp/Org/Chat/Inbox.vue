@@ -8,7 +8,7 @@ import { chatAutoTranslate, loadChatTranslation, saveChatTranslation } from "@/C
 import { myShopIds } from "@/Composables/chatMyShops"
 import { chatSendErrorText } from "@/Composables/chatSendError"
 import { capitalize } from "@/Composables/capitalize"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import AutoComplete from "@/Components/Pure/AutoComplete.vue"
 import { followPointer } from "@/Composables/followPointer"

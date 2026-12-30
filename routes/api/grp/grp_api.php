@@ -8,6 +8,11 @@
 
 
 use App\Actions\CRM\Appointment\Widget\GetAppointmentWidgetConfig;
+use App\Actions\Dispatching\PrintStation\ClaimPrintStationJobs;
+use App\Actions\Dispatching\PrintStation\FinishPrintStationJob;
+use App\Actions\Dispatching\PrintStation\PairPrintStation;
+use App\Actions\Dispatching\PrintStation\SyncPrintStationPrinters;
+use App\Http\Middleware\AuthenticatePrintStation;
 use App\Actions\CRM\Appointment\Widget\StoreAppointmentWidgetBooking;
 use Illuminate\Support\Facades\Route;
 use App\Actions\Api\Group\GetApiProfile;
@@ -30,6 +35,15 @@ use App\Actions\Api\Group\Seo\IndexApiSeoShops;
 Route::get('/ping', function () {
     return 'pong';
 })->name('ping');
+
+Route::prefix('print-station')->as('print_station.')->group(function () {
+    Route::post('pair', PairPrintStation::class)->name('pair')->middleware('throttle:6,1');
+    Route::middleware(AuthenticatePrintStation::class)->group(function () {
+        Route::put('printers', SyncPrintStationPrinters::class)->name('printers.sync');
+        Route::post('jobs/claim', ClaimPrintStationJobs::class)->name('jobs.claim');
+        Route::post('jobs/{printStationJob:id}/result', FinishPrintStationJob::class)->name('jobs.finish');
+    });
+});
 
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/profile', GetApiProfile::class)->name('profile');

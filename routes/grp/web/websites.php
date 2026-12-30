@@ -8,6 +8,8 @@
 
 use App\Actions\Helpers\Video\UI\IndexHostedVideos;
 use App\Actions\UI\Websites\WebsitesDashboard;
+use App\Actions\Web\Announcement\UI\ShowAnnouncementPreview;
+use App\Actions\Web\Banner\UI\ShowBannerPreview;
 use App\Actions\Web\GoogleTagManager\ConnectGoogleTagManager;
 use App\Actions\Web\GoogleTagManager\UI\ShowGoogleTagManager;
 use App\Actions\Web\Webpage\UI\ShowFooterPreview;
@@ -33,6 +35,8 @@ Route::get('google-tag-manager', ShowGoogleTagManager::class)->name('google_tag_
 Route::get('google-tag-manager/connect', ConnectGoogleTagManager::class)->name('google_tag_manager.connect');
 Route::get('{website}/webpages/{webpage}/workshop/preview', [ShowWebpageWorkshopPreview::class, 'inWebsite'])->name('webpage.preview');
 Route::get('{website}/webpages/{webpage}/website/preview', ShowWebsitePreview::class)->name('preview');
+Route::get('banners/{banner}/preview', ShowBannerPreview::class)->name('banner.preview');
+Route::get('{website}/announcements/{announcement:ulid}/preview', ShowAnnouncementPreview::class)->name('announcement.preview')->withoutScopedBindings();
 Route::get('{website}/footer/preview', ShowFooterPreview::class)->name('footer.preview');
 Route::get('{website}/header/preview', ShowHeaderPreview::class)->name('header.preview');
 Route::get('{website}/sidebar/preview', ShowSidebarPreview::class)->name('sidebar.preview');

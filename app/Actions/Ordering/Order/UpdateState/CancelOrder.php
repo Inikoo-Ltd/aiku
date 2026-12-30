@@ -114,12 +114,12 @@ class CancelOrder extends OrgAction
             FillToOrder::make()->dismissForCancelledOrder($order);
             $this->releaseOwnToProduceLines($order);
 
-            /** A bank fee we absorbed was never received, so it is cancelled rather than given back */
-            $bankFeePayments = $order->absorbedBankFeePayments();
-            foreach ($bankFeePayments as $bankFeePayment) {
-                CancelPayment::make()->handle($bankFeePayment);
+            /** A bank fee we absorbed and a PastPay reservation were never received, so they are cancelled rather than given back */
+            $neverReceivedPayments = $order->absorbedBankFeePayments()->concat($order->pastpayReservationPayments());
+            foreach ($neverReceivedPayments as $neverReceivedPayment) {
+                CancelPayment::make()->handle($neverReceivedPayment);
             }
-            if ($bankFeePayments->isNotEmpty()) {
+            if ($neverReceivedPayments->isNotEmpty()) {
                 $order->refresh();
             }
 
@@ -401,6 +401,8 @@ class CancelOrder extends OrgAction
             $validator->errors()->add('messages', "Cannot cancel an order in '{$order->state->value}' state.");
         } elseif ($order->invoices()->count() > 0) {
             $validator->errors()->add('messages', 'Cannot cancel an order with invoices. Please delete the invoices first.');
+        } elseif ($order->isPastpayAlreadyInvoiced()) {
+            $validator->errors()->add('messages', __('PastPay already has an invoice for this order. Cancel it with PastPay first, then cancel the PastPay payment in Aiku, and then cancel the order.'));
         } elseif (!$this->asAction && in_array($order->preOrder?->state, PreOrderStateEnum::open(), true)) {
             $validator->errors()->add('messages', __('This is a pre-order: cancel it from the pre-order panel, so the refund and any deposit follow the terms the customer accepted.'));
         }

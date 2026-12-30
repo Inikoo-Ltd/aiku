@@ -10,8 +10,8 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faHockeyMask, faRaygun, faStarfighter, faStarfighterAlt, faChevronDown } from "@fal"
 import { faSpinnerThird } from "@fad"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import ConfirmPopup from "primevue/confirmpopup"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 
@@ -82,11 +82,10 @@ const onKillRebel = (event: MouseEvent, item: { product_id: number; shop_code: s
             : item.ignored_scopes.length === 1 && item.ignored_scopes[0] === 'prices'
                 ? ctrans("Kill this price rebel? :shop will follow the master prices again and be fixed from them. Its composition settings stay untouched.", { shop: item.shop_code })
                 : ctrans("Kill this rebel? :shop will follow the master again and its composition, picking and prices will be fixed from the master.", { shop: item.shop_code }),
-        icon: "pi pi-exclamation-triangle",
+        icon: "fal fa-exclamation-triangle",
         acceptLabel: ctrans("Kill rebel"),
         rejectLabel: ctrans("Cancel"),
-        acceptClass: "p-button-danger",
-        rejectClass: "p-button-text",
+        acceptProps: { severity: "danger" },
         accept: () => {
             router.post(
                 route(props.anomalies!.killRebelRoute.name, { ...props.anomalies!.killRebelRoute.parameters, product: item.product_id }),
@@ -106,11 +105,10 @@ const onFixAnomalies = (event: MouseEvent) => {
     confirm.require({
         target: event.currentTarget as HTMLElement,
         message: ctrans("This will copy the master's composition, picking and prices to every shop product that follows the master. Continue?"),
-        icon: "pi pi-exclamation-triangle",
+        icon: "fal fa-exclamation-triangle",
         acceptLabel: ctrans("Fix anomalies"),
         rejectLabel: ctrans("Cancel"),
-        acceptClass: "p-button-danger",
-        rejectClass: "p-button-text",
+        acceptProps: { severity: "danger" },
         accept: () => {
             router.post(
                 route(props.anomalies!.fixRoute.name, props.anomalies!.fixRoute.parameters),

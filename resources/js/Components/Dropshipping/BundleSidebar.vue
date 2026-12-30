@@ -7,8 +7,10 @@ import axios from 'axios'
 import { routeType } from '@/types/route'
 import { debounce } from 'lodash-es'
 import Button from '../Elements/Buttons/Button.vue';
-import { InputText, Textarea, Skeleton } from "primevue"
+import { Skeleton } from "primevue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
+import InputText from "@/Components/Pure/InputText.vue"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -22,7 +24,8 @@ import { useIrisLayoutStore } from "@/Stores/irisLayout"
 import Image from '../../Common/Components/Image.vue';
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { useLocaleStore } from "@/Stores/locale"
-import { useConfirm, ConfirmDialog } from "primevue"
+import { useConfirm } from "@/Composables/useConfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { formatIndicative } from "@/Composables/useDisplayCurrency"
 
 const props = defineProps<{

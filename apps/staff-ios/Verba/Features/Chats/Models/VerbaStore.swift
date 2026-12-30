@@ -97,6 +97,7 @@ final class VerbaStore {
     var loadProblem: String?
     var deskDirectory: [VerbaDeskListing] = []
     var canCreateDesks = false
+    var isVerbaAdmin: Bool { canCreateDesks }
     var aikuUserID: Int?
     var deskDirectoryProblem: String?
     var loadingChatIDs: Set<String> = []
@@ -146,11 +147,304 @@ final class VerbaStore {
     @ObservationIgnored private var openThreadID: Int?
     private var slackTSByMessageID: [Int: String] = [:]
     private let api = VerbaAPI()
+    private(set) var savedOnlyChatIDs: Set<String> = []
+    private let savedChats = VerbaSavedChats.shared
+    @ObservationIgnored private var lastSavedLists: VerbaSavedLists?
+    @ObservationIgnored private var keepingTask: Task<Void, Never>?
+    @ObservationIgnored private var unchangedTask: Task<Void, Never>?
+    @ObservationIgnored private var fetchAgainTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private var fetchedForSaving: [String: VerbaFetchedChat] = [:]
+    @ObservationIgnored private var hasReconnected = false
 
     private var refreshTask: Task<Void, Never>?
     @ObservationIgnored private var refreshStartedAt = Date.distantPast
     @ObservationIgnored private var needsAnotherRefresh = false
     @ObservationIgnored private var isForgotten = false
+
+    func restoreSaved(userID: Int?) async {
+        guard let userID, userID > 0, identity == nil else { return }
+        guard let lists = await savedChats.lists(of: userID), identity == nil, !isForgotten else { return }
+        lastSavedLists = lists
+        apply(settings: lists.settings, conversations: lists.conversations, coworkers: lists.coworkers, desks: lists.desks, slackDirectUnread: lists.slackDirectUnread, deskMuteChangesBefore: deskMuteChanges)
+        hasLoaded = true
+    }
+
+    func savedReconnected() {
+        keepingTask?.cancel()
+        keepingTask = nil
+        unchangedTask?.cancel()
+        fetchAgainTasks.values.forEach { $0.cancel() }
+        fetchAgainTasks = [:]
+        hasReconnected = true
+        let saved = savedChats
+        Task { await saved.stopFollowingAll() }
+    }
+
+    func keepRecentChatsSaved() {
+        guard identity != nil, !isForgotten else { return }
+        let spread: Duration = hasReconnected ? .milliseconds(Int.random(in: 0..<VerbaRecentChats.reconnectSpreadMilliseconds)) : .zero
+        keepRecentChats(after: VerbaRecentChats.firstAfter + spread)
+        if hasReconnected {
+            unchangedTask?.cancel()
+            unchangedTask = Task {
+                try? await Task.sleep(for: VerbaRecentChats.firstAfter + spread + .seconds(VerbaRecentChats.unchangedAgainAfter))
+                guard !Task.isCancelled else { return }
+                keepRecentChats(after: .zero)
+            }
+        }
+    }
+
+    private func keepRecentChats(after wait: Duration, attempt: Int = 0) {
+        keepingTask?.cancel()
+        keepingTask = Task {
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled, !isForgotten else { return }
+            let startedAt = Date()
+            let following = await savedChats.followedKeys()
+            let wanted = VerbaRecentChats.due(chats, fetched: fetchedForSaving, following: following, now: startedAt)
+            var outcomes: [String: VerbaChatFetch] = [:]
+            for start in stride(from: 0, to: wanted.count, by: VerbaRecentChats.atOnce) {
+                let ids = wanted[start..<min(start + VerbaRecentChats.atOnce, wanted.count)].map(\.id)
+                let pair = await withTaskGroup(of: (String, VerbaChatFetch).self) { group in
+                    for id in ids {
+                        group.addTask { (id, await self.fetchForSaving(id)) }
+                    }
+                    var all: [(String, VerbaChatFetch)] = []
+                    for await each in group {
+                        all.append(each)
+                    }
+                    return all
+                }
+                pair.forEach { outcomes[$0.0] = $0.1 }
+                guard !Task.isCancelled, !isForgotten, !pair.contains(where: { $0.1 == .unreachable }) else { break }
+            }
+            guard !Task.isCancelled, !isForgotten else { return }
+            for chat in wanted where outcomes[chat.id] == .done {
+                if let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID) {
+                    fetchedForSaving[key] = VerbaFetchedChat(newest: chat.lastMessageAt, at: startedAt)
+                }
+            }
+            outcomes.filter { $0.value == .overtaken }.keys.forEach(fetchAgainSoon)
+            keepingTask = nil
+            let hasFailed = outcomes.values.contains { $0 == .failed || $0 == .unreachable }
+            if hasFailed, attempt < VerbaRecentChats.retryAfter.count {
+                keepRecentChats(after: VerbaRecentChats.retryAfter[attempt], attempt: attempt + 1)
+            }
+        }
+    }
+
+    private func fetchAgainSoon(_ chatID: String) {
+        fetchAgainTasks[chatID]?.cancel()
+        fetchAgainTasks[chatID] = Task {
+            try? await Task.sleep(for: VerbaRecentChats.fetchAgainAfter)
+            guard !Task.isCancelled, !isForgotten else { return }
+            let outcome = await fetchForSaving(chatID)
+            fetchAgainTasks[chatID] = nil
+            switch outcome {
+            case .done:
+                break
+            case .overtaken:
+                fetchAgainSoon(chatID)
+            case .failed, .unreachable:
+                guard let chat = chat(chatID), let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID) else { return }
+                await savedChats.stopFollowing(key)
+                fetchedForSaving[key] = nil
+                if keepingTask == nil {
+                    keepRecentChats(after: VerbaRecentChats.retryAfter[0], attempt: 1)
+                }
+            }
+        }
+    }
+
+    private func fetchForSaving(_ chatID: String) async -> VerbaChatFetch {
+        guard let chat = chat(chatID), let userID = identity?.myUserID, openChatID != chatID, !loadingChatIDs.contains(chatID),
+              let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID) else { return .done }
+        let newest = chat.lastMessageAt
+        let changesBefore = await savedChats.changes(of: key)
+        do {
+            if let channelID = chat.slackChannelID {
+                let answer = try await api.slackMessages(channelID: channelID)
+                guard !isForgotten, self.chat(chatID) != nil else { return .done }
+                guard await savedChats.changes(of: key) == changesBefore else { return .overtaken }
+                await savedChats.keepDesk(answer, in: key, of: userID, newest: newest, isOpened: false)
+            } else if let ulid = chat.ulid {
+                let api = api
+                async let slackAnswer = !chat.sharesSlack ? nil : try? api.directSlackMessages(ulid: ulid)
+                let page = try await api.messages(ulid: ulid)
+                let slackPage = await slackAnswer
+                guard !isForgotten, self.chat(chatID) != nil else { return .done }
+                guard await savedChats.changes(of: key) == changesBefore else { return .overtaken }
+                await savedChats.keepVerba(page, isWholeChat: page.count < VerbaHistory.pageSize, slack: slackPage, in: key, of: userID, newest: newest, isOpened: false)
+            }
+            return .done
+        } catch where error.isCancellation {
+            return .done
+        } catch {
+            if VerbaRecentChats.isRefusal(error) {
+                await savedChats.forget([key])
+                return .done
+            }
+            return error as? APIError == .offline ? .unreachable : .failed
+        }
+    }
+
+    func noteSavedChange(_ event: LiveEvent) {
+        guard !isForgotten, let userID = identity?.myUserID else { return }
+        let payload = VerbaLiveEvent.payload(event)
+        guard let ulid = payload["conversation_ulid"] as? String, let key = VerbaSavedPlace.key(ulid: ulid, channelID: nil) else { return }
+        let saved = savedChats
+        if event.event == VerbaLiveEvent.messageDeleted {
+            if let messageID = payload["id"] as? Int {
+                Task { await saved.removeVerba(messageID, in: key, of: userID) }
+            }
+            return
+        }
+        let message = Self.decoded(VerbaAPIMessage.self, from: payload)
+        let isNew = event.event == VerbaLiveEvent.message
+        Task {
+            let isFollowing = await saved.isFollowing(key)
+            if let message {
+                await saved.arrived(verba: message, in: key, of: userID)
+            }
+            guard let chatID = ulidToChatID[ulid] else { return }
+            if message == nil ? isFollowing : isNew && !isFollowing {
+                fetchAgainSoon(chatID)
+            }
+        }
+    }
+
+    func noteSavedSlackChange(_ event: LiveEvent) {
+        guard event.event == VerbaLiveEvent.slackMessage, !isForgotten, let userID = identity?.myUserID else { return }
+        let payload = VerbaLiveEvent.payload(event)
+        guard let channelID = payload["channel_id"] as? Int else { return }
+        let desk = chats.first { $0.slackChannelID == channelID }
+        let direct = chats.first { $0.slackChannelID == nil && directSlack[$0.id]?.channelID == channelID }
+        guard let chat = desk ?? direct, let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID) else { return }
+        let saved = savedChats
+        let kind = payload["kind"] as? String
+        if kind == "deleted" {
+            if let ts = payload["ts"] as? String {
+                Task { await saved.removeSlack(ts, in: key, of: userID) }
+            }
+            return
+        }
+        let isInThread = (payload["in_thread"] as? Bool) == true || (payload["in_thread"] as? String) == "true"
+        let isNewInStream = kind == "new" && !isInThread
+        let message = Self.decoded(VerbaAPISlackMessage.self, from: payload["message"])
+        Task {
+            let isFollowing = await saved.isFollowing(key)
+            if isNewInStream, desk != nil, VerbaRecentChats.isKept(chat), !isFollowing {
+                fetchAgainSoon(chat.id)
+            }
+            guard let message else {
+                if isFollowing {
+                    fetchAgainSoon(chat.id)
+                }
+                return
+            }
+            if desk != nil {
+                await saved.arrived(desk: message, in: key, of: userID)
+            } else {
+                await saved.arrived(directSlack: message, in: key, of: userID)
+            }
+        }
+    }
+
+    private static func decoded<Value: Decodable>(_ type: Value.Type, from payload: Any?) -> Value? {
+        guard let payload, JSONSerialization.isValidJSONObject(payload), let data = try? JSONSerialization.data(withJSONObject: payload) else { return nil }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try? decoder.decode(Value.self, from: data)
+    }
+
+    private func keepSavedOlder(verba page: [VerbaAPIMessage], before: Int?, desk deskPage: [VerbaAPISlackMessage], deskBefore: String?, directSlack slackPage: [VerbaAPISlackMessage], slackBefore: String?, of chat: VerbaChat) {
+        guard !isForgotten, let userID = identity?.myUserID, let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID) else { return }
+        let saved = savedChats
+        Task {
+            if !page.isEmpty {
+                await saved.keepOlder(verba: page, before: before, in: key, of: userID)
+            }
+            if !deskPage.isEmpty {
+                await saved.keepOlder(desk: deskPage, before: deskBefore, in: key, of: userID)
+            }
+            if !slackPage.isEmpty {
+                await saved.keepOlder(directSlack: slackPage, before: slackBefore, in: key, of: userID)
+            }
+        }
+    }
+
+    private func showSaved(_ chat: VerbaChat, identity: VerbaRemoteIdentity) async {
+        guard let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID),
+              let saved = await savedChats.chat(key, of: identity.myUserID), !saved.isEmpty,
+              messages[chat.id] == nil, !isForgotten else { return }
+        if chat.slackChannelID != nil {
+            var guests: [Int: VerbaPerson] = [:]
+            let list = deskRows(saved.deskMessages, identity: identity, guests: &guests)
+            remember(Array(guests.values))
+            var history = VerbaHistory(cursor: nil, hasOlder: false, isSlackChat: true)
+            history.oldestDate = saved.deskMessages.compactMap { VerbaHistory.slackDate($0.ts) }.min()
+            show(list, history: history, in: chat.id)
+            if let channel = saved.deskChannel {
+                update(chat.id) {
+                    $0.topic = channel.topic ?? channel.purpose ?? $0.topic
+                    $0.memberCount = channel.memberCount ?? $0.memberCount
+                    $0.bookmarks = (channel.bookmarks ?? []).map(VerbaBookmark.init)
+                }
+            }
+        } else if let ulid = chat.ulid {
+            let rows = verbaRows(saved.messages, identity: identity, participants: participants[ulid] ?? [])
+            var history = VerbaHistory(oldestID: saved.messages.map(\.id).min(), hasOlder: false)
+            history.oldestDate = saved.messages.compactMap { VerbaRemote.date($0.createdAt) }.min()
+            show(rows + directSlackRows(saved.directSlack, in: chat.id, identity: identity), history: history, in: chat.id)
+        }
+        savedOnlyChatIDs.insert(chat.id)
+    }
+
+    private func keepSaved(verba page: [VerbaAPIMessage], slack: VerbaAPIDirectSlackPage?, of chatID: String) {
+        guard !isForgotten, let userID = identity?.myUserID, let chat = chat(chatID),
+              let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID) else { return }
+        let saved = savedChats
+        let newest = chat.lastMessageAt
+        fetchedForSaving[key] = VerbaFetchedChat(newest: newest, at: Date())
+        Task { await saved.keepVerba(page, isWholeChat: page.count < VerbaHistory.pageSize, slack: slack, in: key, of: userID, newest: newest, isOpened: true) }
+    }
+
+    private func keepSaved(desk answer: VerbaAPISlackMessages, of chatID: String) {
+        guard !isForgotten, let userID = identity?.myUserID, let chat = chat(chatID),
+              let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID) else { return }
+        let saved = savedChats
+        let newest = chat.lastMessageAt
+        fetchedForSaving[key] = VerbaFetchedChat(newest: newest, at: Date())
+        Task { await saved.keepDesk(answer, in: key, of: userID, newest: newest, isOpened: true) }
+    }
+
+    private func forgetSaved(_ chatID: String) {
+        guard let chat = chat(chatID), let key = VerbaSavedPlace.key(ulid: chat.ulid, channelID: chat.slackChannelID) else { return }
+        let saved = savedChats
+        Task { await saved.forget([key]) }
+    }
+
+    private func keepSavedLists(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?, directUnread: [Int: VerbaAPISlackDirectUnread]?) {
+        let quietCoworkers = coworkers.map { coworker in
+            var kept = coworker
+            kept.slackActive = nil
+            return kept
+        }
+        let lists = VerbaSavedLists(
+            userID: settings.userId,
+            settings: settings,
+            conversations: conversations,
+            coworkers: coworkers.isEmpty ? lastSavedLists?.coworkers ?? [] : quietCoworkers,
+            desks: desks ?? lastSavedLists?.desks,
+            slackDirectUnread: directUnread ?? lastSavedLists?.slackDirectUnread
+        )
+        lastSavedLists = lists
+        let saved = savedChats
+        Task {
+            await saved.keepLists(lists)
+            await saved.forget(VerbaRecentChats.unlisted(in: await saved.chats(of: lists.userID), conversations: conversations, desks: desks))
+        }
+    }
 
     static func forgetSignedInPerson() {
         shared.forgetSignedInWork()
@@ -231,6 +525,7 @@ final class VerbaStore {
             let counts = await countsAnswer
             guard !isForgotten else { return }
             apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks, slackDirectUnread: directUnread, deskMuteChangesBefore: deskMuteChangesBefore)
+            keepSavedLists(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks, directUnread: directUnread)
             if let counts {
                 apply(counts: counts)
             }
@@ -423,6 +718,19 @@ final class VerbaStore {
         }
     }
 
+    func leaversWithChats() async throws -> [VerbaAPILeaverWithChats] {
+        try await api.leaversWithChats()
+    }
+
+    func archiveChats(of leaver: VerbaAPILeaverWithChats) async throws {
+        try await api.archiveLeaverChats(userID: leaver.id)
+        await refresh()
+    }
+
+    func shownName(of leaver: VerbaAPILeaverWithChats) -> String {
+        nicknames[leaver.id] ?? leaver.name
+    }
+
     func shownName(for name: String) -> String {
         guard !nicknames.isEmpty else { return name }
         let owners = ownNames.filter { $0.value == name }.map(\.key)
@@ -502,6 +810,9 @@ final class VerbaStore {
         loadingChatIDs.insert(chatID)
         defer { loadingChatIDs.remove(chatID) }
         var isSlackHalfShown = !chat.sharesSlack
+        if messages[chatID] == nil {
+            await showSaved(chat, identity: identity)
+        }
         do {
             if let channelID = chat.slackChannelID {
                 let answer = try await api.slackMessages(channelID: channelID)
@@ -532,6 +843,7 @@ final class VerbaStore {
                 if let newest = (answer.data ?? []).compactMap(\.ts).max() {
                     latestSlackTS[chatID] = newest
                 }
+                keepSaved(desk: answer, of: chatID)
             } else if let ulid = chat.ulid, keptUnreadChatID == chatID, let loaded = messages[chatID], let newestID = loaded.filter({ !$0.isSlack && $0.id > 0 }).map(\.id).max() {
                 let members = participants[ulid] ?? []
                 let known = Set(loaded.map(\.id))
@@ -552,7 +864,9 @@ final class VerbaStore {
                 history.oldestDate = answer.compactMap { VerbaRemote.date($0.createdAt) }.min()
                 history.recordSlack(slackPage)
                 show(verbaRows(answer, identity: identity, participants: members) + slackRows, history: history, in: chatID)
+                keepSaved(verba: answer, slack: slackPage, of: chatID)
             }
+            savedOnlyChatIDs.remove(chatID)
             chatProblems[chatID] = nil
             if keptUnreadChatID != chatID, isLookedAt(chatID) {
                 markSeen(chatID, includingSlack: isSlackHalfShown)
@@ -561,6 +875,9 @@ final class VerbaStore {
         } catch where error.isCancellation {
             return
         } catch {
+            if VerbaRecentChats.isRefusal(error) {
+                forgetSaved(chatID)
+            }
             chatProblems[chatID] = error.localizedDescription
         }
     }
@@ -737,6 +1054,13 @@ final class VerbaStore {
     func forgetSignedInWork() {
         isForgotten = true
         refreshTask?.cancel()
+        keepingTask?.cancel()
+        unchangedTask?.cancel()
+        fetchAgainTasks.values.forEach { $0.cancel() }
+        savedOnlyChatIDs = []
+        lastSavedLists = nil
+        let saved = savedChats
+        Task { await saved.erase() }
         let defaults = UserDefaults.standard
         for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Self.draftPrefix) {
             defaults.removeObject(forKey: key)
@@ -876,17 +1200,24 @@ final class VerbaStore {
             var next = start
             var rows: [VerbaDatedMessage] = []
             var guests: [Int: VerbaPerson] = [:]
+            var olderVerba: [VerbaAPIMessage] = []
+            var olderDesk: [VerbaAPISlackMessage] = []
+            var olderSlack: [VerbaAPISlackMessage] = []
+            let deskBefore = (messages[chatID] ?? []).compactMap { slackTSByMessageID[$0.id] }.min()
             if let channelID = chat.slackChannelID {
                 let answer = try await api.slackMessages(channelID: channelID, cursor: start.cursor)
+                olderDesk = answer.data ?? []
                 rows = deskRows(answer.data ?? [], identity: identity, guests: &guests)
                 next.cursor = answer.nextCursor
                 next.hasOlder = answer.nextCursor != nil
             } else if let ulid = chat.ulid, start.loadsSlackNext {
                 let page = try await api.directSlackMessages(ulid: ulid, beforeTS: start.slackOldestTS)
+                olderSlack = page.messages ?? []
                 rows = directSlackMessages(page.messages ?? [], identity: identity, guests: &guests)
                 next.recordSlack(page)
             } else if let ulid = chat.ulid {
                 let answer = try await api.messages(ulid: ulid, beforeID: start.oldestID)
+                olderVerba = answer
                 rows = verbaRows(answer, identity: identity, participants: participants[ulid] ?? [])
                 next.oldestID = answer.map(\.id).min() ?? start.oldestID
                 next.oldestDate = answer.compactMap { VerbaRemote.date($0.createdAt) }.min() ?? start.oldestDate
@@ -905,6 +1236,7 @@ final class VerbaStore {
             let older = rows.map(\.message).filter { !known.contains($0.id) }
             histories[chatID] = next
             messages[chatID] = next.ordered(older + loaded)
+            keepSavedOlder(verba: olderVerba, before: start.oldestID, desk: olderDesk, deskBefore: deskBefore, directSlack: olderSlack, slackBefore: start.slackOldestTS, of: chat)
             Task { await loadRecords(chatID, only: older) }
         } catch {
             if !error.isCancellation {

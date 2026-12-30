@@ -48,6 +48,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property string|null $last_fetched_at
  * @property string|null $source_id
  * @property string|null $label
+ * @property \Illuminate\Support\Carbon|null $mobile_checked_at
+ * @property string|null $mobile_check_skip_reason
  * @property-read \App\Models\SysAdmin\Group|null $group
  * @property-read Model|\Eloquent|null $parent
  * @property-read Model|\Eloquent|null $publisher
@@ -71,6 +73,7 @@ class Snapshot extends Model
         'scope'   => SnapshotScopeEnum::class,
         'builder' => SnapshotBuilderEnum::class,
         'published_at' => 'datetime',
+        'mobile_checked_at' => 'datetime',
     ];
 
     protected $attributes = [

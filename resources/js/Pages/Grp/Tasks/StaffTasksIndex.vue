@@ -8,7 +8,8 @@
 import { computed, ref } from "vue"
 import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
-import { Textarea, Button } from "primevue";
+import { Button } from "primevue";
+import Textarea from "@/Components/Pure/Textarea.vue";
 import Listbox from "@/Components/Pure/Listbox.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"

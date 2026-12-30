@@ -5,8 +5,8 @@ import Tag from "@/Components/Tag.vue"
 import { computed, ref } from "vue"
 import type { Image as ImageProxy } from "@/types/Image"
 import { router } from "@inertiajs/vue3"
-import { Textarea } from "primevue"
-import ImagePrime from "primevue/image"
+import Textarea from "@/Components/Pure/Textarea.vue"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import Select from "@/Components/Pure/Select.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
@@ -559,11 +559,10 @@ const submitReview = (): void => {
                             </div>
                             <div class="mt-2 text-base text-gray-900">{{ message || "-" }}</div>
                             <div v-if="reviewImageUrls.length" class="mt-3 grid grid-cols-3 gap-2">
-                                <ImagePrime
+                                <PreviewableImage
                                     v-for="(imageUrl, index) in reviewImageUrls"
                                     :key="`${review?.id ?? 'review'}-detail-image-${index}`"
                                     :src="imageUrl"
-                                    preview
                                     imageClass="h-16 w-full rounded border border-gray-200 object-cover cursor-pointer"
                                     class="w-full"
                                 />

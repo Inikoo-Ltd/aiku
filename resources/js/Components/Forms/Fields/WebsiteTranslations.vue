@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { EditorContent } from "@tiptap/vue-3"
 import { get } from "lodash-es"
 import Editor from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"

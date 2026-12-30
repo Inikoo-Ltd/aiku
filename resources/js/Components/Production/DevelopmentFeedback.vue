@@ -5,7 +5,7 @@ import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import SelectButton from 'primevue/selectbutton'
 import Checkbox from '@/Components/Pure/Checkbox.vue'
-import Textarea from 'primevue/textarea'
+import Textarea from '@/Components/Pure/Textarea.vue'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faFlask, faCommentAltLines, faPaperPlane, faTimes } from '@fal'
 library.add(faFlask, faCommentAltLines, faPaperPlane, faTimes)

@@ -3,7 +3,7 @@ import { Head, useForm } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import Checkbox from '@/Components/Pure/Checkbox.vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

@@ -5,7 +5,7 @@ import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import RunExpiryInput, { expiryFromMonths, toIsoDate, type PeriodAfterOpeningOption, type RunShelfLife } from "@/Components/Production/RunExpiryInput.vue"
 import Select from "@/Components/Pure/Select.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
@@ -197,7 +197,6 @@ const suggestionJob = computed<SuggestionJob>(() => ({
 }))
 
 const inputPt = { root: { class: "w-full" } }
-const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
 </script>
 
 <template>
@@ -214,7 +213,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="font-medium">{{ ctrans("Name or notes") }} <span class="font-normal text-gray-400">({{ ctrans("optional") }})</span></span>
-                    <InputText v-model="form.notes" maxlength="255" :placeholder="ctrans('e.g. ELEMENTS - PO85')" :pt="inputPt" />
+                    <InputText v-model="form.notes" maxlength="255" :placeholder="ctrans('e.g. ELEMENTS - PO85')" class="w-full" />
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="font-medium">{{ ctrans("Artisan") }}</span>
@@ -241,7 +240,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
             <div class="mt-5">
                 <div class="font-medium">{{ ctrans("Products to make") }} <span class="text-red-500">*</span> <span class="font-normal text-gray-400">· {{ ctrans("in SKOs, as the board counts them") }}</span></div>
                 <div class="relative mt-1">
-                    <InputText v-model="search" type="search" :disabled="!options" :placeholder="options ? ctrans('Search product code or name') : ctrans('Loading products…')" :pt="inputPt" />
+                    <InputText v-model="search" type="search" :disabled="!options" :placeholder="options ? ctrans('Search product code or name') : ctrans('Loading products…')" class="w-full" />
                     <div v-if="matches.length" class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded border border-gray-200 bg-white shadow-lg">
                         <button v-for="artefact in matches" :key="artefact.id" type="button" class="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-gray-50" @click="addLine(artefact)">
                             <span class="whitespace-nowrap font-medium">{{ artefact.code }}</span>
@@ -294,7 +293,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                                             v-model="line.batch_code"
                                             maxlength="64"
                                             :placeholder="labelNeeds(line, 'batch_code') ? ctrans('Printed on the label') : ctrans('From job order')"
-                                            :pt="smallInputPt" />
+                                            class="w-full min-w-0 !py-0.5 !text-xs" />
                                     </label>
                                     <RunExpiryInput
                                         v-model:expiryDate="line.expiry_date"

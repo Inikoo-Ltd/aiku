@@ -7,7 +7,8 @@ import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import { ctrans } from '@/Composables/useTrans'
 import { get, set } from 'lodash-es'
-import { Column, DataTable, IconField, InputIcon, InputText } from 'primevue'
+import { Column, DataTable, IconField, InputIcon } from 'primevue'
+import InputText from '@/Components/Pure/InputText.vue'
 import { inject, onMounted, ref } from 'vue'
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

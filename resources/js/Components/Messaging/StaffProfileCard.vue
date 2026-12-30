@@ -11,7 +11,7 @@ import { faClock, faComment, faPhone, faVideo, faChevronDown, faPencil, faCheck,
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { nameWithOriginal, nicknameOf, saveNickname } from "@/Composables/useStaffNicknames"
 import { closeStaffProfile, keepStaffProfile, leaveStaffProfile, loadStaffProfileCard, staffProfileCard, type StaffProfileCardData } from "@/Composables/useStaffProfileCard"

@@ -27,16 +27,17 @@ class ExportIntrastatArrivalsAeat extends ExportIntrastatAeat
 
     public function handle(Organisation $organisation, array $filters, ?array $fallback = null): array
     {
-        $period = explode('-', $filters['between']['from'] ?? '');
+        $dates = $filters['between']['from'] ?? '';
 
-        if (count($period) !== 2 || substr($period[0], 0, 6) !== substr($period[1], 0, 6)) {
-            $reason = 'choose dates inside one month, AEAT takes one declaration per month';
+        if (!is_string($dates) || !preg_match('/^(\d{6})\d{2}-\1\d{2}$/', $dates)) {
+            $reason = __('choose dates inside one month, AEAT takes one declaration per month');
 
             return ['lines' => [], 'log' => [], 'errors' => [$reason], 'summary' => [$reason => 1]];
         }
 
-        $from = Carbon::createFromFormat('Ymd', $period[0])->startOfDay()->toDateTimeString();
-        $to   = Carbon::createFromFormat('Ymd', $period[1])->endOfDay()->toDateTimeString();
+        $period = explode('-', $dates);
+        $from   = Carbon::createFromFormat('Ymd', $period[0])->startOfDay()->toDateTimeString();
+        $to     = Carbon::createFromFormat('Ymd', $period[1])->endOfDay()->toDateTimeString();
 
         return $this->buildArrivals(
             GetIntrastatArrivals::run($organisation, $from, $to),
@@ -61,16 +62,15 @@ class ExportIntrastatArrivalsAeat extends ExportIntrastatAeat
             $weightKg  = $arrival->quantity * (float) $arrival->net_weight / 1000;
             $problems  = $this->arrivalProblems($arrival, $commodity, $origin);
 
-            foreach ($problems as $problem) {
-                $errors[] = "$arrival->delivery_reference $arrival->org_stock_code: $problem";
-                $reason   = preg_replace("/ '[^']*'/", '', $problem);
+            foreach ($problems as $reason => $problem) {
+                $errors[]         = "$arrival->delivery_reference $arrival->org_stock_code: $problem";
                 $summary[$reason] = ($summary[$reason] ?? 0) + 1;
             }
 
             $log[] = implode("\t", [
                 $arrival->delivery_reference, Carbon::parse($arrival->arrived_at)->toDateString(), $arrival->invoice_reference, $arrival->org_stock_code,
                 $this->decimal($arrival->quantity, 3), $this->decimal($weightKg, 3), $this->amount($arrival->value), $commodity, $arrival->country_code, $origin,
-                $problems === [] ? 'in the file' : 'left out: '.implode(', ', $problems),
+                $problems === [] ? __('in the file') : __('left out: :problems', ['problems' => implode(', ', $problems)]),
             ]);
 
             if ($problems === []) {
@@ -83,10 +83,10 @@ class ExportIntrastatArrivalsAeat extends ExportIntrastatAeat
         }
 
         foreach ($uncheckedLines ?? [] as $reference => $count) {
-            $problem           = 'received but not checked yet';
-            $errors[]          = "$reference: $count items $problem";
+            $problem           = __('received but not checked yet');
+            $errors[]          = "$reference: ".__(':count items received but not checked yet', ['count' => $count]);
             $summary[$problem] = ($summary[$problem] ?? 0) + $count;
-            $log[]             = implode("\t", [$reference, '', '', "$count items", '', '', '', '', '', '', "left out: $problem"]);
+            $log[]             = implode("\t", [$reference, '', '', __(':count items', ['count' => $count]), '', '', '', '', '', '', __('left out: :problems', ['problems' => $problem])]);
         }
 
         arsort($summary);
@@ -124,32 +124,33 @@ class ExportIntrastatArrivalsAeat extends ExportIntrastatAeat
     }
 
     /**
-     * @return list<string>
+     * @return array<string, string> as validateRow
      */
     private function arrivalProblems(object $arrival, string $commodity, string $origin): array
     {
         $unit     = $this->supplementaryUnit($commodity);
+        $grams    = fn (mixed $weight): string => $this->decimal((float) $weight, 1);
         $problems = [];
 
         if (!preg_match('/^\d{8}$/', $commodity)) {
-            $problems[] = "commodity code '$commodity' is not eight digits";
+            $problems += $this->problem("commodity code ':code' is not eight digits", ['code' => $commodity]);
         } elseif ($unit === null) {
-            $problems[] = "commodity code '$commodity' is not in the 2026 Combined Nomenclature";
+            $problems += $this->problem("commodity code ':code' is not in the 2026 Combined Nomenclature", ['code' => $commodity]);
         } elseif (!in_array($unit, self::COMPUTED_UNITS, true)) {
-            $problems[] = "commodity code '$commodity' also needs the quantity in '$unit', which aiku does not know";
+            $problems += $this->problem("commodity code ':code' also needs the quantity in ':unit', which aiku does not know", ['code' => $commodity, 'unit' => $unit]);
         }
         if (!preg_match('/^[A-Z]{2}$/', $origin)) {
-            $problems[] = 'country of origin missing on the item';
+            $problems += $this->problem('country of origin missing on the item');
         }
         if ((float) $arrival->net_weight <= 0) {
-            $problems[] = 'net weight missing on the item';
+            $problems += $this->problem('net weight missing on the item');
         } elseif ((float) $arrival->net_weight < (float) $arrival->content_weight / 2) {
-            $problems[] = "net weight '".$this->decimal((float) $arrival->net_weight, 1)." g' is less than half of the weight printed on the item '".$this->decimal((float) $arrival->content_weight, 1)." g'";
+            $problems += $this->problem("net weight ':net g' is less than half of the weight printed on the item ':printed g'", ['net' => $grams($arrival->net_weight), 'printed' => $grams($arrival->content_weight)]);
         } elseif ((float) $arrival->net_weight > 1.001 * max((float) $arrival->gross_weight, (float) $arrival->content_weight)) {
-            $problems[] = "net weight '".$this->decimal((float) $arrival->net_weight, 1)." g' is more than the gross weight of the item '".$this->decimal((float) $arrival->gross_weight, 1)." g'";
+            $problems += $this->problem("net weight ':net g' is more than the gross weight of the item ':gross g'", ['net' => $grams($arrival->net_weight), 'gross' => $grams($arrival->gross_weight)]);
         }
         if (round($arrival->value, 2) <= 0) {
-            $problems[] = 'no cost on the delivery and no partner invoice for it';
+            $problems += $this->problem('no cost on the delivery and no partner invoice for it');
         }
 
         return $problems;

@@ -4034,6 +4034,19 @@ describe('partner shopping list', function () {
             ->and(DB::table('invoice_transaction_has_org_stocks')->where('invoice_transaction_id', $invoiceLine->id)->pluck('org_stock_id')->all())->toBe([$roller->id])
             ->and(DB::table('invoice_transaction_has_stocks')->where('invoice_transaction_id', $invoiceLine->id)->pluck('stock_id')->all())->toBe([$roller->stock_id]);
 
+        $margins = new class () {
+            use \App\Actions\Traits\WithMarginData;
+
+            public function canSeeMargins(\App\Models\Catalogue\Shop $shop, ?int $warehouseId = null): bool
+            {
+                return true;
+            }
+        };
+        $orgNet = (float) DB::table('transactions')->where('id', $sellerLine->id)->value('org_net_amount');
+        foreach ([$sellerOrder->fresh(), $invoice->fresh()] as $parent) {
+            expect($margins->getMarginSummary($parent)['margin_pct'])->toEqualWithDelta(($orgNet - 10 * 3) / $orgNet * 100, 0.1);
+        }
+
         $basketLine = PartnerShoppingListItem::create([
             'group_id'                => $buyer->group_id,
             'organisation_id'         => $buyer->id,

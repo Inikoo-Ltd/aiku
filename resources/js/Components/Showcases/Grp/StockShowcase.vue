@@ -14,7 +14,7 @@ import { faTrash as falTrash, faShoppingBasket, faEdit, faExternalLink, faSticky
 import { faCircle, faPlay, faTrash, faPlus, faInventory as fasInventory, faShoppingCart as fasShoppingCart, faShoppingBasket as fasShoppingBasket } from "@fas"
 import { faExclamationTriangle, faFireAlt } from "@fad"
 import { faChevronDown, faCheck, faTimes, faBarcode, faTrashAlt, faExclamationCircle } from "@fal"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import StocksManagement from "@/Components/Warehouse/Inventory/StocksManagement/StocksManagement.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { StocksManagementTS } from "@/types/Inventory/StocksManagement"
@@ -33,8 +33,8 @@ import Modal from "@/Components/Utils/Modal.vue"
 import OrgStockLabelModal from "@/Components/Warehouse/Inventory/OrgStockLabelModal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { useConfirm } from "primevue/useconfirm"
-import ConfirmDialog from "primevue/confirmdialog"
+import { useConfirm } from "@/Composables/useConfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import SalesAnalysisTeaser from "@/Components/SalesAnalysis/SalesAnalysisTeaser.vue"
 import SalesAnalysisMovers from "@/Components/SalesAnalysis/SalesAnalysisMovers.vue"
 import OrgStockProductionOverview from "@/Components/Production/OrgStockProductionOverview.vue"
@@ -311,7 +311,7 @@ const assignUnitBarcodeFromPool = () => {
     confirm.require({
         message: ctrans("Use this only for our own products. If the item already has a barcode printed on it, type or scan that one instead. The new EAN goes to the website and every sales channel."),
         header: ctrans("Take the next free barcode from the pool"),
-        icon: "pi pi-exclamation-triangle",
+        icon: "fal fa-exclamation-triangle",
         acceptLabel: ctrans("Yes, assign it"),
         rejectLabel: ctrans("Cancel"),
         rejectProps,
@@ -324,7 +324,7 @@ const saveBarcode = (value: string | null) => {
         confirm.require({
             message: ctrans("Changing the unit EAN updates the product barcode on the website and every sales channel (Shopify, eBay, Amazon, etc.) — this affects customers. Continue?"),
             header: ctrans("Confirm unit EAN change"),
-            icon: "pi pi-exclamation-triangle",
+            icon: "fal fa-exclamation-triangle",
             acceptLabel: ctrans("Yes, update it"),
             rejectLabel: ctrans("Cancel"),
             rejectProps,
@@ -342,7 +342,7 @@ const saveBarcode = (value: string | null) => {
     confirm.require({
         message: ctrans("1 unit per SKO: no SKO barcode needed, scan the unit EAN13."),
         header: ctrans("This SKO has no outer packing"),
-        icon: "pi pi-exclamation-triangle",
+        icon: "fal fa-exclamation-triangle",
         acceptLabel: ctrans("Save it as the SKO barcode anyway"),
         rejectLabel: ctrans("Cancel"),
         rejectProps,

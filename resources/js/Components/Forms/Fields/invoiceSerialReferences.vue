@@ -3,7 +3,7 @@
 import { ctrans } from "@/Composables/useTrans"
 import ToggleSwitch from "primevue/toggleswitch"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { get } from "lodash-es"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faCheck } from "@fas"

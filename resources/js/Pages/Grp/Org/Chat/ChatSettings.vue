@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3"
 import { computed, onMounted } from "vue"
-import Textarea from "primevue/textarea"
-import InputText from "primevue/inputtext"
+import Textarea from "@/Components/Pure/Textarea.vue"
+import InputText from "@/Components/Pure/InputText.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"

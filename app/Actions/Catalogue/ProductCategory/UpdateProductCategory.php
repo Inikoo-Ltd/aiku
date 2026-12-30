@@ -30,6 +30,7 @@ use App\Actions\Web\Website\TranslateWebsiteTexts;
 use App\Actions\Web\Webpage\CloseDiscontinuedWebpage;
 use App\Actions\Web\Webpage\ReopenDiscontinuedWebpage;
 use App\Actions\Web\Webpage\UpdateWebpage;
+use App\Actions\Web\Webpage\UpdateWebpageTitleFromName;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Discounts\Offer\OfferStateEnum;
@@ -187,6 +188,7 @@ class UpdateProductCategory extends OrgAction
         }
 
         if (Arr::has($changes, 'name')) {
+            UpdateWebpageTitleFromName::run($productCategory);
             UpdateProductCategoryAndMasterTranslations::make()->action($productCategory, [
                 'translations' => [
                     'name' => [$productCategory->shop->language->code => Arr::pull($modelData, 'name')],

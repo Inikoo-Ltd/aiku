@@ -9,9 +9,9 @@ import { inject, onMounted, ref } from "vue";
     import { faInfoCircle } from "@fal";
     import Select from "@/Components/Pure/Select.vue";
     
-    import Textarea from 'primevue/textarea';
+    import Textarea from '@/Components/Pure/Textarea.vue';
     import { useForm } from "@inertiajs/vue3";
-    import InputText from 'primevue/inputtext';
+    import InputText from '@/Components/Pure/InputText.vue';
     import InputNumber from "@/Components/Pure/InputNumber.vue";
     import ToggleSwitch from 'primevue/toggleswitch';
     import PureInput from "@/Components/Pure/PureInput.vue";

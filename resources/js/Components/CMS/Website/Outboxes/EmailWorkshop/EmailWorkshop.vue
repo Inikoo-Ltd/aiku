@@ -1032,7 +1032,7 @@ const publishShortcutLabel = formatShortcutCombo(['Mod', 'S'])
 const copyShortcutLabel = formatShortcutCombo(['Mod', 'C'])
 const pasteShortcutLabel = formatShortcutCombo(['Mod', 'V'])
 
-const isShortcutBlocked = () => isShortcutsDialogVisible.value || !!document.querySelector("[data-overlay='dialog'], .p-dialog-mask")
+const isShortcutBlocked = () => isShortcutsDialogVisible.value || !!document.querySelector("[data-overlay='dialog']")
 
 const { listenTo: listenForShortcuts } = useWorkshopShortcuts(shortcuts, isShortcutBlocked)
 

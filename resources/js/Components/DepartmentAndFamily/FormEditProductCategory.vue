@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
 import { reactive } from 'vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import ImageCropper from '@/Components/Forms/Fields/ImageCropSquare.vue'
 import axios from 'axios'

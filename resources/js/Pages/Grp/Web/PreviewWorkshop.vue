@@ -10,6 +10,7 @@ import { getIrisComponent } from '@/Iris/Composables/getIrisComponents'
 import { ref, onMounted, provide, onBeforeUnmount, inject, watch, computed } from 'vue'
 import WebPreview from "@/Layouts/WebPreview.vue";
 import { sendMessageToParent, irisStyleVariables } from '@/Composables/Workshop'
+import { ctrans } from '@/Composables/useTrans'
 import RenderHeaderMenu from './RenderHeaderMenu.vue'
 import { router } from '@inertiajs/vue3'
 import "@/../css/Iris/editor.css"
@@ -38,6 +39,7 @@ const props = defineProps<{
 
     },
     sidebar: {}
+    draft_checksums?: Record<string, string>
 }>()
 
 
@@ -146,8 +148,8 @@ watch(isPreviewLoggedIn, (value) => {
             <ButtonPreviewLogin v-model="isPreviewLoggedIn" />
         </div>
 
-        <div :class="isBoxedLayout ? 'container max-w-7xl mx-auto shadow-xl' : 'w-full'">
-            <div>
+        <div data-mobile-check-ready :data-draft-checksums="JSON.stringify(draft_checksums ?? {})" :class="isBoxedLayout ? 'container max-w-7xl mx-auto shadow-xl' : 'w-full'">
+            <div :data-mobile-check-block="ctrans('Header')">
                 <RenderHeaderMenu
                     :key="keyHeader"
                     v-if="header?.data"
@@ -163,7 +165,7 @@ watch(isPreviewLoggedIn, (value) => {
             <div class="bg-white" :style="getStyles(layout.container?.properties, screenType)">
                 <template v-if="webpage?.layout?.web_blocks?.length">
                     <div v-for="(activityItem, activityItemIdx) in webpage?.layout?.web_blocks"
-                        :key="'block' + activityItem.id" class="w-full">
+                        :key="'block' + activityItem.id" class="w-full" :data-mobile-check-block="activityItem.name || activityItem.type">
                         <component v-if="showWebpage(activityItem)" :is="getIrisComponent(activityItem.type,  { shop_type: layout?.shopState?.type })" :code="activityItem.type"
                             :key="activityItemIdx" :theme="layout"
                             :fieldValue="activityItem.web_block?.layout?.data?.fieldValue" :screenType="screenType" />
@@ -171,7 +173,8 @@ watch(isPreviewLoggedIn, (value) => {
                 </template>
             </div>
 
-            <component v-if="footer?.data?.data"
+            <div v-if="footer?.data?.data" :data-mobile-check-block="ctrans('Footer')">
+            <component
                 :is="isFooterReadOnly ? getIrisComponent(footer.data.code) : getComponent(footer.data.code)"
                 v-model="footer.data.data.fieldValue"
                 :keyTemplate="footer.data.code"
@@ -179,6 +182,7 @@ watch(isPreviewLoggedIn, (value) => {
                 :previewMode="isFooterReadOnly"
                 :colorThemed="props.layout"
                 @update:model-value="updateData(footer.data)" />
+            </div>
         </div>
     </div>
 

@@ -19,7 +19,7 @@ import Papa from "papaparse"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { notify } from "@kyvg/vue3-notification"
 import Select from "@/Components/Pure/Select.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 
 library.add(
 	falFile,

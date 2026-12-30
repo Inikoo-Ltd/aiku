@@ -16,8 +16,9 @@ import { useTabChange } from "@/Composables/tab-change"
 import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue"
 import Popover from "@/Components/Popover.vue"
 import AnchoredPopover from "@/Components/Utils/AnchoredPopover.vue"
-import { InputGroup, InputGroupAddon, InputText, Column, DataTable } from "primevue";
+import { InputGroup, InputGroupAddon, Column, DataTable } from "primevue";
 import Checkbox from "@/Components/Pure/Checkbox.vue";
+import InputText from "@/Components/Pure/InputText.vue";
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from '@/Components/Utils/Dialog.vue';
 import InputNumber from "@/Components/Pure/InputNumber.vue";
@@ -100,8 +101,8 @@ import { faSpinnerThird } from "@far"
 import DeliveryAddressManagementModal from "@/Components/Utils/DeliveryAddressManagementModal.vue"
 import UploadExcel from "@/Components/Upload/UploadExcel.vue"
 import TablePayments from "@/Components/Tables/Grp/Org/Accounting/TablePayments.vue"
-import { useConfirm } from "primevue/useconfirm";
-import ConfirmDialog from 'primevue/confirmdialog';
+import { useConfirm } from "@/Composables/useConfirm";
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
 import Icon from "@/Components/Icon.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import OrderMoveWarehouse from "@/Components/Ordering/OrderMoveWarehouse.vue"
@@ -666,8 +667,8 @@ const onSubmitCancelOrder = () => {
             onSuccess: () => {
                 isModalCancelOrder.value = false
             },
-            onError: () => {
-                reportError(ctrans("Failed to cancel order"), ctrans("Error"))
+            onError: (errors) => {
+                reportError(errors.messages ?? ctrans("Failed to cancel order"), ctrans("Error"))
             }
         }
     )

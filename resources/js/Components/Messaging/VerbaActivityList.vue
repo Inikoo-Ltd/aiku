@@ -23,7 +23,7 @@ const kept: { kind: ActivityKind; items: ActivityRow[]; nextBefore: string | nul
 import { router, usePage } from "@inertiajs/vue3"
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from "vue"
 import axios from "axios"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import { isToday, isYesterday } from "date-fns"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faAt, faBell, faComments, faCommentDots, faEnvelope, faFilter, faRedo, faTimes, faUser, faChevronDown, faFileAlt, faCheckDouble } from "@fal"

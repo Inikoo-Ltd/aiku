@@ -102,6 +102,11 @@ class OrgAgent extends Model implements Auditable
         return array_values(array_map('intval', Arr::get($this->settings ?? [], 'money_requests.cc_user_ids', [])));
     }
 
+    public function sharesPurchaseOrderMainNumber(): bool
+    {
+        return (bool) Arr::get($this->settings ?? [], 'purchase_orders.share_main_number', false);
+    }
+
     public function isMoneyRequestPayer(?User $user): bool
     {
         return $user !== null && in_array($user->id, $this->moneyRequestPayerIds(), true);

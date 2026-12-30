@@ -8,7 +8,7 @@ import { router } from "@inertiajs/vue3"
 import { ref } from "vue"
 import Table from "@/Components/Table/Table.vue"
 import { ctrans } from "@/Composables/useTrans"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 
 defineProps<{
     data: object

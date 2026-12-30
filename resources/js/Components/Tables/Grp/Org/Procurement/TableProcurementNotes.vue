@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Select from "@/Components/Pure/Select.vue"
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

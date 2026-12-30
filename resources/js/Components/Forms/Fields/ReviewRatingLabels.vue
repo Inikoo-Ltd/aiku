@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { get, set } from 'lodash-es'
 import { ctrans } from '@/Composables/useTrans'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faPen } from '@far'
 

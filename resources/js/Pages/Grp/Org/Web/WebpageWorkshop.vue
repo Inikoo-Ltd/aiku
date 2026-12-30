@@ -5,6 +5,8 @@
   -->
 
 <script setup lang="ts">
+import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
+import type { MobileCheck, MobileCheckPayload, PublishPopover } from "@/types/MobileCheck"
 import WebpageLockBanner from '@/Components/CMS/Webpage/WebpageLockBanner.vue'
 import WebpageLockButton from '@/Components/CMS/Webpage/WebpageLockButton.vue'
 import {
@@ -15,7 +17,7 @@ import { Head, router } from "@inertiajs/vue3";
 import * as Sentry from "@sentry/vue"
 import { capitalize } from "@/Composables/capitalize";
 import axios from "axios";
-import { get, set } from 'lodash-es';
+import { get, omit, set } from 'lodash-es';
 import { notify } from "@kyvg/vue3-notification";
 import { ctrans } from "@/Composables/useTrans";
 import {
@@ -23,7 +25,7 @@ import {
   WorkshopShortcut, CopiedWebBlock, DraggedWebBlock,
 } from "@/Composables/useWorkshopShortcuts";
 import { getCopyPermissions, getDeletePermissions, getHiddenPermissions, getLockedBlockIds } from "@/Composables/getBlueprintWorkshop";
-import { useConfirm } from "primevue/useconfirm";
+import { useConfirm } from "@/Composables/useConfirm";
 import { useLiveUsers } from "@/Stores/active-users";
 import { layoutStructure } from "@/Composables/useLayoutStructure";
 import { findScriptBase64Files, getRevealSetting, ScriptBase64File, setIframeView } from "@/Composables/Workshop";
@@ -35,7 +37,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue";
 import ScreenView from "@/Components/ScreenView.vue";
 import WebpageSideEditor from "@/Components/Workshop/WebpageSideEditor.vue";
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue";
-import ConfirmDialog from 'primevue/confirmdialog';
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
 import ToggleSwitch from 'primevue/toggleswitch';
 import Dialog from '@/Components/Utils/Dialog.vue';
 import ImageUploadWithCroppedFunction from '@/Components/ImageUploadWithCroppedFunction.vue'
@@ -87,6 +89,7 @@ const props = defineProps<{
   url: string
   editable : boolean
   lock: any
+  mobile_check: MobileCheck
 }>();
 
 
@@ -147,6 +150,10 @@ const templateMerge = ref<{ current: any[], incoming: any[] }>({ current: [], in
 const isShortcutsDialogVisible = ref(false);
 const isRepairBase64DialogVisible = ref(false);
 const base64Files = ref<ScriptBase64File[]>([]);
+const isMobileCheckOpen = ref(false);
+const mobileCheckError = ref<string | null>(null);
+const checkedPublish = ref<{ route: routeType, popover?: PublishPopover } | null>(null);
+const hasUnsavedChanges = computed(() => isSavingBlock.value || Object.keys(debounceTimers.value).length > 0);
 const pendingPublish = ref<{ route: routeType, popover: any } | null>(null);
 const COPIED_BLOCK_STORAGE_KEY = "webpageWorkshop.copiedBlock";
 
@@ -291,6 +298,7 @@ const debounceSaveWorkshop = (block, reload = false, reloadIframe = false) => {
   }
 
   debounceTimers.value[block.id] = setTimeout(async () => {
+    debounceTimers.value = omit(debounceTimers.value, block.id);
     const url = route(props.webpage.update_model_has_web_blocks_route.name, {
       modelHasWebBlocks: block.id,
     });
@@ -459,7 +467,20 @@ const sendDeleteBlock = async (block: Daum) => {
   );
 };
 
-const onPublish = async (action: routeType, popover) => {
+const openMobileCheck = (action: routeType, popover) => {
+  checkedPublish.value = { route: action, popover };
+  mobileCheckError.value = null;
+  isMobileCheckOpen.value = true;
+};
+
+const publishAfterMobileCheck = async (mobileCheck: MobileCheckPayload) => {
+  if (checkedPublish.value) {
+    await onPublish(checkedPublish.value.route, checkedPublish.value.popover, mobileCheck);
+  }
+};
+
+const onPublish = async (action: routeType, popover, mobileCheck: MobileCheckPayload) => {
+  mobileCheckError.value = null;
   try {
     if (!action?.method || !action?.name || !action?.parameters)
       throw new Error("Invalid action parameters");
@@ -470,12 +491,14 @@ const onPublish = async (action: routeType, popover) => {
       route(action.name, action.parameters),
       {
         comment: comment.value,
-        publishLayout: { blocks: data.value.layout }
+        publishLayout: { blocks: data.value.layout },
+        ...mobileCheck
       }
     );
 
     if (response.status === 200) {
       comment.value = "";
+      isMobileCheckOpen.value = false;
       notify({
         title: ctrans("Published!"),
         text: ctrans("Webpage data has been published successfully"),
@@ -484,11 +507,7 @@ const onPublish = async (action: routeType, popover) => {
     }
     popover.close();
   } catch (error) {
-    notify({
-      title: ctrans("Something went wrong"),
-      text: error?.response?.data?.message || error.message || ctrans("Unknown error occurred"),
-      type: "error"
-    });
+    mobileCheckError.value = error?.response?.data?.message || error.message || ctrans("Unknown error occurred");
   } finally {
     isLoadingPublish.value = false;
   }
@@ -534,10 +553,10 @@ const checkPageAfterBase64Repair = () => {
 
 const checkTitleBeforePublish = (route, popover) => {
   const validation = JSON.stringify(data.value.layout);
-  if (props.webpage.type == "catalogue") onPublish(route, popover)
+  if (props.webpage.type == "catalogue") openMobileCheck(route, popover)
   else {
     validation.includes('<h1') || validation.includes('<H1')
-      ? onPublish(route, popover)
+      ? openMobileCheck(route, popover)
       : confirmPublish(route, popover);
   }
 
@@ -547,11 +566,11 @@ const confirmPublish = (route, popover) => {
   confirm.require({
     message: ctrans('There is no title (h1) on this page. Are you sure you want to publish it?'),
     header: ctrans('Confirmation'),
-    icon: 'pi pi-exclamation-triangle',
+    icon: 'fal fa-exclamation-triangle',
     group: "alert-publish",
     rejectProps: { label: ctrans('Cancel'), severity: 'secondary', outlined: true },
     acceptProps: { label: ctrans('Publish') },
-    accept: () => onPublish(route, popover)
+    accept: () => openMobileCheck(route, popover)
   });
 };
 
@@ -1117,7 +1136,8 @@ const isShortcutBlocked = () =>
   || dialogUploadImageVisible.value
   || isShortcutsDialogVisible.value
   || isRepairBase64DialogVisible.value
-  || !!document.querySelector("[data-overlay='dialog'], .p-dialog-mask, .p-confirmpopup");
+  || isMobileCheckOpen.value
+  || !!document.querySelector("[data-overlay='dialog'], [role='alertdialog']");
 
 const { listenTo: listenForShortcuts } = useWorkshopShortcuts(shortcuts, isShortcutBlocked);
 
@@ -1145,7 +1165,7 @@ onMounted(() => {
   layout.leftSidebar.show = false
   const handleMessage = (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return;
-    if (isCreateTemplateDialogVisible.value) return;
+    if (isCreateTemplateDialogVisible.value || isMobileCheckOpen.value) return;
     const { key, value } = event.data;
     switch (key) {
       case 'autosave':
@@ -1259,6 +1279,15 @@ const openWebsite = () => {
       <FontAwesomeIcon :icon="faExclamationTriangle" class="text-red-500" fixed-width />
     </template>
   </ConfirmDialog>
+
+  <MobileCheckDialog
+    v-model:visible="isMobileCheckOpen"
+    :check="mobile_check"
+    :isSaving="hasUnsavedChanges"
+    :isPublishing="isLoadingPublish"
+    :errorMessage="mobileCheckError"
+    @publish="publishAfterMobileCheck"
+  />
 
   <WorkshopShortcutsDialog v-model:visible="isShortcutsDialogVisible" :shortcuts="shortcuts" />
 

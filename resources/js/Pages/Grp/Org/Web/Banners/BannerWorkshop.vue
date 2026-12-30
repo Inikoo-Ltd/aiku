@@ -6,6 +6,8 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faRedo, faUndo, faUser, faUserFriends } from "@fal"
 import { faRocketLaunch } from "@far"
 import { faAsterisk } from "@fas"
+import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
+import type { MobileCheck, MobileCheckPayload } from "@/types/MobileCheck"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import BannerWorkshopComponent from "@/Components/Banners/BannerWorkshopComponent.vue"
 import Publish from "@/Components/Utils/Publish.vue"
@@ -29,6 +31,7 @@ const props = defineProps<{
     imagesUploadRoute: routeType
     autoSaveRoute: routeType
     publishRoute: routeType
+    mobile_check: MobileCheck
     galleryRoute: {
         stock_images: routeType
         uploaded_images: routeType
@@ -57,7 +60,16 @@ const isBannerEmpty = computed(() => !data.value?.components?.length)
 const isPublishing = ref(false)
 const comment = ref("")
 
-const publishBanner = () => {
+const isMobileCheckOpen = ref(false)
+const mobileCheckError = ref<string | null>(null)
+
+const openMobileCheck = () => {
+    mobileCheckError.value = null
+    isMobileCheckOpen.value = true
+}
+
+const publishBanner = (mobileCheck: MobileCheckPayload) => {
+    mobileCheckError.value = null
     isPublishing.value = true
     flushHistory()
     cancelPendingSave()
@@ -67,11 +79,13 @@ const publishBanner = () => {
         {
             ...data.value,
             published_hash: currentHash.value,
-            ...(props.banner.state !== "unpublished" && { comment: comment.value })
+            ...(props.banner.state !== "unpublished" && { comment: comment.value }),
+            ...mobileCheck
         },
         {
             onSuccess: () => {
                 isPublishing.value = false
+                isMobileCheckOpen.value = false
                 notify({
                     title: ctrans("Success"),
                     text: ctrans("Banner published"),
@@ -84,11 +98,7 @@ const publishBanner = () => {
             },
             onError: (errors) => {
                 isPublishing.value = false
-                notify({
-                    title: ctrans("Publish failed"),
-                    text: Object.values(errors).join(", "),
-                    type: "error"
-                })
+                mobileCheckError.value = Object.values(errors).join(" ")
             }
         }
     )
@@ -134,11 +144,14 @@ const publishBanner = () => {
             :isDataFirstTimeCreated="isBannerEmpty"
             :isHashSame="isPublishedHashSame"
             :isLoading="isPublishing"
-            :saveFunction="publishBanner"
+            :saveFunction="openMobileCheck"
             :firstPublish="banner.state === 'unpublished'"
         />
     </template>
 </PageHeading>
+
+<MobileCheckDialog v-model:visible="isMobileCheckOpen" :check="mobile_check" :isSaving="false"
+    :isPublishing="isPublishing" :errorMessage="mobileCheckError" :previewData="data" @publish="publishBanner" />
 
 <section>
     <BannerWorkshopComponent

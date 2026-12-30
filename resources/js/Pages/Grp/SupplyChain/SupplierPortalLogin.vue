@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import SupplierPortalLanguages from "@/Components/Procurement/SupplierPortalLanguages.vue"
 import { Head, router } from "@inertiajs/vue3"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

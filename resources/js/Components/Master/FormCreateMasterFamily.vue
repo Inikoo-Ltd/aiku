@@ -6,14 +6,13 @@
 <script setup lang="ts">
 import { router, useForm } from "@inertiajs/vue3";
 import { ref, computed, inject } from "vue";
-import Drawer from "primevue/drawer";
-import Image from "primevue/image"; // ✅ added
+import Drawer from "@/Components/Utils/Drawer.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import PureInput from "@/Components/Pure/PureInput.vue";
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { routeType } from "@/types/route";
-import { Textarea } from "primevue";
+import Textarea from "@/Components/Pure/Textarea.vue";
 import axios from "axios";
 import SideEditorInputHTML from "@/Components/CMS/Fields/SideEditorInputHTML.vue";
 
@@ -223,7 +222,7 @@ const toggleFull = () => {
                                     class="w-full h-full object-cover rounded-xl" />
 
                                 <!-- Gambar lama dari DB -->
-                                <Image v-else-if="form.image" :src="form.image" alt="Existing"
+                                <img v-else-if="form.image" :src="form.image" alt="Existing"
                                     class="w-full h-full object-cover rounded-xl" />
 
                                 <!-- Kalau kosong -->

@@ -8,13 +8,13 @@ paths:
 ## Buttons have an icon; a dialog's submit is primary and full width
 Vika, 4 Nov 2026 (replaces Raul's 11 Oct rule of white buttons everywhere): every button is `@/Components/Elements/Buttons/Button.vue` with an icon in the `#icon` slot. Outside a dialog footer it is `type="tertiary"` (white/transparent with a border) and the icon carries the colour: red (`text-red-500`, fal fa-times) for cancel, green (`text-green-600`, fal fa-check) for confirm, amber warning for a destructive one. No grey or PrimeVue severity fills.
 A dialog footer is `<div class="flex w-full gap-2">` with Cancel as `type="tertiary" class="shrink-0"` (red fal fa-times) and the submit as `type="primary" full`, its icon without a colour class so it takes the button's text colour on the theme fill (`resources/js/Components/Procurement/AgentWarehouseStockPackDialog.vue` is the reference). A destructive submit keeps `type="tertiary" full` with the amber icon.
-PrimeVue ConfirmDialog renders its own buttons: give it a `#container` slot that draws these buttons (`resources/js/Pages/Grp/Procurement/StockDelivery.vue`), set `group` on every `confirm.require` so the page's dialog takes it, and a fixed width (~28rem) so long messages wrap instead of stretching.
+Our ConfirmDialog and ConfirmPopup already draw these buttons (see "Confirmations are our ConfirmDialog and ConfirmPopup"); set `group` on every `confirm.require` so the page's own dialog takes it.
 
 ## Codes and references never wrap
 Product codes, SKO codes and PO/delivery references never break across lines in tables or lists: render them with `whitespace-nowrap` (a `#cell(code)` slot when the standard Table would otherwise wrap them). A code split at its hyphen, like "ACEBL-BOX-" / "01", reads as two codes. Let the name or description column wrap instead.
 
 ## Dialog headers are compact; table headers never wrap
-Raul, 16 Oct 2026 (since INI-774 built into our Dialog; the preset below only serves PrimeVue's ConfirmDialog until that is replaced): PrimeVue Dialog never uses its default big title and big circled (x): small grey semibold title (text-sm), tight header padding and a small borderless close button (h-7 w-7, grey icon, light grey hover). This is global, in the dialog `css` of `MyPreset` (`resources/js/app-grp.js`): the selector must be `.p-dialog .p-dialog-header .p-dialog-close-button.p-button` with `padding: 0` and no outline or ring on `:focus-visible`, because PrimeVue's button rules otherwise win (a 28x40 oval) and the dialog focuses the close button on open (the dark ring). Do not add per-page `pt` for it.
+Raul, 16 Oct 2026: a dialog never has a big title and a big circled (x): small grey semibold title (text-sm), tight header padding and a small borderless close button. This is built into our Dialog; do not add per-page `pt` for it.
 Table column headers stay on one line: `whitespace-nowrap` on the `<thead>` of hand-built tables ("UNIT / COST" split over two lines is wrong). Let the name/description column wrap instead.
 
 ## No toast notifications: errors show where the user saved
@@ -43,6 +43,10 @@ Vika, 26 Nov 2026. Every Select that picks a supplier renders its options with `
 
 ## Product dialogs show the product image
 Vika, 26 Nov 2026. Every dialog about one product (price change, quantity, move, pack, keep at agent, etc.) opens with `@/Components/Product/ProductDialogHeader.vue` (`:code`, `:name`, `:image="item.image_preview ?? item.image_thumbnail"`): image box with a placeholder icon, code and name. A dialog for several products keeps a small image per row instead. When the dialog's data lacks the image, add `image_thumbnail`/`image_preview` (`imageSources(160, 160)` / `(480, 480)`) to the resource. Add the header to any product dialog you touch.
+
+## A picture that opens large is our PreviewableImage, never primevue/image
+INI-774 (29 Dec 2026): `@/Components/Utils/PreviewableImage.vue` takes plain addresses: src, previewSrc (the large one, src when left out), alt and imageClass for the `<img>`. A press opens ProductImageViewerDialog with its `showTools` buttons to rotate and zoom. For a picture from `imageSources()` with a full resolution download use `@/Components/Utils/ZoomableImage.vue`.
+- Tests: `node --test tests/JavaScript/imageViewer.test.ts`.
 
 ## data-track keys are static identifiers, never text
 UI usage analytics (5 Dec 2026): useUiUsage.ts counts clicks on the closest `[data-track]` into ui_usage (per day, user, route name, element), shown on Devops > Usage. A key is `kind:static-id` matching `[A-Za-z0-9_.:-]`, max 80 chars: `tab:<slug>`, `nav:<route name>`, `top:<route name>`, `action:<route name|key>`, `button:<icon>`. Never build a key from labels, translated text, ids, hrefs or record data (customer data, and cardinality explodes). To count a custom control, add `data-track="kind:name"` on it; a caller's data-track on Button wins over its icon key. The collector must stay off the interaction path: no request per click, no timers, no mousemove/hover; it sends once when the tab is hidden or left.
@@ -89,12 +93,34 @@ INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI'
 - Code that looks for an open dialog in the page uses `[data-overlay='dialog']`, never a class name. The scroll lock is `@/Composables/pageScrollLock`.
 - Tests: `node --test tests/JavaScript/dialog.test.ts`.
 
+## Confirmations are our ConfirmDialog and ConfirmPopup, never primevue/useconfirm
+INI-774 (28 Dec 2026): `useConfirm` from `@/Composables/useConfirm`, `@/Components/Utils/ConfirmDialog.vue` and `@/Components/Utils/ConfirmPopup.vue`. `confirm.require()` takes what it took: group, target, header, message, icon, acceptLabel, rejectLabel, acceptProps, rejectProps, accept, reject, onHide, and any extra field a `#container` or `#message` slot reads.
+- One request is answered by one box: of the boxes with the same `group`, the popup when there is a `target`, else the dialog, and of those the one mounted last. PrimeVue opened all of them.
+- The buttons are ours: `acceptProps: { severity: 'danger' }` gives the amber warning icon and, on the default buttons, starts the focus on No; anything else gets the green check and focus on Yes. `icon` is a FontAwesome icon, never `pi pi-*`.
+- `onHide` runs when the question is closed without an answer (Escape, the x, a click outside a popup).
+- Tests: `node --test tests/JavaScript/confirm.test.ts`.
+
+## Drawers are our Drawer, never primevue/drawer
+INI-774 (29 Dec 2026): `@/Components/Utils/Drawer.vue` is our Dialog against one side of the window, so everything written above about Dialog holds. Its own props are position (left by default, right, bottom), dismissable (a press outside closes it, on by default) and showCloseIcon; all others go to Dialog.
+- Set the width with a class (`w-80`, `!w-full sm:!w-[34rem]`) or a style; without one it is 20rem wide, or 10rem high at the bottom.
+- Code that looks for an open drawer uses `[data-overlay='dialog']`; only a drawer has the class `aiku-drawer`.
+- Tests: `node --test tests/JavaScript/drawer.test.ts`.
+
 ## Popovers are our AnchoredPopover, never primevue/popover
 INI-774 (28 Dec 2026): `import Popover from "@/Components/Utils/AnchoredPopover.vue"`. A ref on it has `toggle(event, target?)`, `show(event, target?)`, `hide()`, `visible` and `container`; it emits show and hide. Props: dismissable, closeOnEscape, placement (default bottom-start), boundary (a selector around the target the box stays inside, `[data-chat-drop]` in the chat) and pt (root, content).
 - It follows its target on scroll, resize and when its content grows, stays inside the window, and closes when the target scrolls out of view: never move it by hand after `show`.
 - Code that looks for an open popover uses `[data-overlay='popover']`, never a class name. A new kind of dropdown that can open inside a popover is added to `DROPDOWN_LAYERS` in `@/Composables/overlayLayers`, else a press in it closes the popover.
 - `@/Components/Utils/Popover.vue` and `@/Components/Popover.vue` are older Headless UI ones that sit inside the page.
 - Tests: `node --test tests/JavaScript/popover.test.ts`.
+
+## Menus are our FloatingMenu, never primevue/menu, contextmenu or tieredmenu
+INI-774 (28 Dec 2026): `import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"`. A ref on it has `toggle(event, target?)`, `show(event, target?)`, `hide()` and `visible`. `model` is a list of `{ label, icon, disabled, separator, command, items }`, typed as `MenuItem` in `@/Composables/menuRows`; `icon` is a Font Awesome icon.
+- An item with `items` is a heading above them; with the `submenus` prop it opens them beside it, one level deep.
+- `atPointer` is the right-click menu: call `show(event)` from `@contextmenu`.
+- To draw items yourself use the `item` slot (`item`, `props`, `hasSubmenu`) with `v-bind="props.action"` on the one element in it.
+- A command runs after the menu closed and focus went back to the button, and takes nothing; `@choose` gives the chosen item and the event when they are needed.
+- Code that looks for an open menu uses `[data-overlay='menu']` or `[role='menu']`, never a class name.
+- Tests: `node --test tests/JavaScript/menu.test.ts`.
 
 ## Selects, colour pickers and chips are our own components, never PrimeVue's
 INI-775 (29 Dec 2026): single-choice pickers are `@/Components/Pure/Select.vue`, never `primevue/select` or `primevue/dropdown`. It takes PrimeVue Select's props (optionLabel/optionValue as field, dotted path or function, optionDisabled, option groups, filter with filterFields, showClear, loading, size, fluid, invalid, appendTo, virtualScrollerOptions.itemSize, pt), its slots (value, option, optiongroup, header, footer, empty, emptyfilter, dropdownicon, clearicon, loadingicon) and emits the same events: change and filter as `{ originalEvent, value }`, clear sets null, show/hide. Without optionValue the model is the whole option, compared by deep equality (or dataKey).
@@ -107,3 +133,9 @@ INI-775 (29 Dec 2026): single-choice pickers are `@/Components/Pure/Select.vue`,
 - A colour is `@/Components/Pure/ColorPicker.vue`, never `primevue/colorpicker`: with `format="hex"` the model is hex without `#` (default `ff0000`), `inline` shows the panel in place, and the maths in `@/Composables/colorPickerValue` gives the same values as PrimeVue's.
 - Free text chips are `@/Components/Pure/InputChips.vue`, never `primevue/inputchips`: Enter adds, Backspace on empty text removes the last, `allowDuplicate`, `max`, `separator` and `addOnBlur` as in PrimeVue, rules in `@/Composables/chipValues`. Pass `:pt="{ root, input }"` as an object; `input` is the chip list, as in PrimeVue.
 - The floating ones place their list through `@/Composables/useFloatingList`; option logic lives in `@/Composables/selectOptions`. Tests: `node --experimental-strip-types --test tests/JavaScript/selectOptions.test.ts tests/JavaScript/selectComponent.test.ts tests/JavaScript/colorAndChipValues.test.ts`.
+
+## Text fields are our InputText and Textarea, never PrimeVue's
+INI-773 (30 Dec 2026): text fields are `@/Components/Pure/InputText.vue` and `@/Components/Pure/Textarea.vue`, never `primevue/inputtext` or `primevue/textarea`. The root is the native element, so attributes, listeners and `ref.value.$el.focus()` reach it directly. Props: modelValue, defaultValue, size (small, large), fluid, invalid, unstyled, and autoResize on Textarea; there is no `pt`, use `class`. A cleared field gives `""`, never null.
+- The look is in `resources/css/text-field.css`, whose rules win over plain utilities as PrimeVue's did: write `!text-sm` or `!py-1` to change font, padding, border, radius, background or shadow. Scoped CSS targets `.app-input-text` and `.app-textarea` (both carry `.app-text-field`).
+- The `.p-iconfield` and `.p-inputgroup` rules in that file go away together with PrimeVue's IconField and InputGroup.
+- Tests: `node --test tests/JavaScript/textField.test.ts`.

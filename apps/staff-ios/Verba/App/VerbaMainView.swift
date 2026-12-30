@@ -72,7 +72,9 @@ struct VerbaMainView: View {
                 .presentationCornerRadius(16)
         }
         .task {
+            await store.restoreSaved(userID: authStore.userID)
             await store.refresh()
+            store.keepRecentChatsSaved()
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 if !Task.isCancelled, VerbaAppState.isInFront {
@@ -85,8 +87,10 @@ struct VerbaMainView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            store.savedReconnected()
             Task {
                 await store.refresh()
+                store.keepRecentChatsSaved()
                 await calls.refreshLive()
                 if store.loadProblem == nil {
                     showNumberOnIcon()
@@ -131,11 +135,16 @@ struct VerbaMainView: View {
             calls.joinMeeting(code: code)
             return .handled
         })
-        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list, matching: { store.needsListReload(for: $0) }) {
+        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list, matching: { event in
+            store.noteSavedSlackChange(event)
+            return store.needsListReload(for: event)
+        }) {
             await store.refreshAfterChange()
         }
         .verbaReconnect {
+            store.savedReconnected()
             await store.refreshAfterChange()
+            store.keepRecentChatsSaved()
             await calls.refreshLive()
         }
         .task(id: store.identity?.myUserID) {
@@ -150,6 +159,9 @@ struct VerbaMainView: View {
                     store.applyCallSummaries(event)
                 case VerbaLiveEvent.message:
                     store.noteArrival(event)
+                    store.noteSavedChange(event)
+                case VerbaLiveEvent.messageUpdated, VerbaLiveEvent.messageDeleted, VerbaLiveEvent.reaction, VerbaLiveEvent.translated:
+                    store.noteSavedChange(event)
                 case VerbaLiveEvent.slackDeskCounts:
                     store.noteDeskCounts(event)
                 case VerbaLiveEvent.read:

@@ -7,8 +7,8 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
-import ConfirmDialog from "primevue/confirmdialog"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faArrowLeft, faExclamationTriangle, faMoneyCheckAlt, faPaperPlane, faPlus, faTimes } from "@fal"

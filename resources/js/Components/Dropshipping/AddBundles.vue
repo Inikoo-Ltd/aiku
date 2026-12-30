@@ -9,8 +9,10 @@ import axios from 'axios'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import BundlesSelector from './BundlesSelector.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { Textarea, InputText, Skeleton } from "primevue"
+import { Skeleton } from "primevue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
+import Textarea from "@/Components/Pure/Textarea.vue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { debounce } from 'lodash-es'
 import { route } from 'ziggy-js'
@@ -20,7 +22,8 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { router } from '@inertiajs/vue3';
 import { useBundle } from '@/Composables/useBundle';
 import { useGenerateAIImages } from '@/Composables/useGenerateAIImages';
-import { useConfirm, ConfirmDialog } from "primevue"
+import { useConfirm } from "@/Composables/useConfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { formatIndicative } from "@/Composables/useDisplayCurrency"
 library.add(faLayerGroup, faSparkles, faTrash, faImages, faUpload)
 

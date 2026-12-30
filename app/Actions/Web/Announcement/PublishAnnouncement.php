@@ -12,6 +12,7 @@ use App\Actions\Helpers\Deployment\StoreDeployment;
 use App\Actions\Helpers\Snapshot\StoreAnnouncementSnapshot;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\Web\Website\BreakWebsiteIrisCache;
 use App\Actions\Web\WebsiteHydrateAnnouncements;
 use App\Enums\Announcement\AnnouncementStateEnum;
@@ -31,6 +32,7 @@ use Lorisleiva\Actions\ActionRequest;
 class PublishAnnouncement extends OrgAction
 {
     use WithActionUpdate;
+    use WithMobileCheck;
 
     private Customer|Website $parent;
     private string $scope;
@@ -74,6 +76,7 @@ class PublishAnnouncement extends OrgAction
                 'comment'        => Arr::get($modelData, 'comment'),
                 'publisher_id'   => Arr::get($modelData, 'publisher_id'),
                 'publisher_type' => Arr::get($modelData, 'publisher_type'),
+                ...Arr::only($modelData, ['mobile_checked_at', 'mobile_check_skip_reason']),
             ]
         );
 
@@ -215,6 +218,13 @@ class PublishAnnouncement extends OrgAction
         $this->parent = $website;
         $this->initialisation($website->organisation, $request);
 
-        $this->handle($announcement, $this->validatedData);
+        $mobileCheck = $this->validateMobileCheck(
+            $request,
+            $announcement->website->shop,
+            false,
+            $this->draftChecksum($announcement->unpublishedSnapshot)
+        );
+
+        $this->handle($announcement, [...$this->validatedData, ...$mobileCheck]);
     }
 }

@@ -7,7 +7,7 @@
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { useLocaleStore } from "@/Stores/locale"

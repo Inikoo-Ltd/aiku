@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import axios from "axios"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { router, usePage } from "@inertiajs/vue3"
 import { useIsCallPhone } from "@/Composables/useCallPhone"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

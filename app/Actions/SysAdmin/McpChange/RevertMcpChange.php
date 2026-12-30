@@ -8,6 +8,11 @@
 
 namespace App\Actions\SysAdmin\McpChange;
 
+use App\Actions\Discounts\Offer\DeleteOffer;
+use App\Actions\Discounts\Offer\FinishOffer;
+use App\Actions\Discounts\Offer\RestoreOffer;
+use App\Enums\Discounts\Offer\OfferStateEnum;
+use App\Models\Discounts\Offer;
 use App\Models\Web\Webpage;
 use App\Actions\Inventory\LocationOrgStock\DeleteLocationOrgStock;
 use App\Actions\Production\Artisan\AttachArtisan;
@@ -139,6 +144,10 @@ class RevertMcpChange
             $current['artefacts'] = array_map(fn (array $steps) => array_map(fn (array $step) => Arr::except($step, 'mix_batch_kg'), $steps), $current['artefacts']);
         }
 
+        if ($mcpChange->type === McpChangeTypeEnum::OFFERS) {
+            $current['offers'] = array_intersect_key($current['offers'], $mcpChange->after['offers']);
+        }
+
         if ($current != $mcpChange->after) {
             throw ValidationException::withMessages(['message' => __('This was changed again after the AI change, so it cannot be reverted automatically. Look at it and fix it by hand.')]);
         }
@@ -159,6 +168,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::PRODUCT_FAMILY => $this->revertProductFamily($target, $mcpChange->before),
                 McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => $this->revertFamilyProductOrder($target, $mcpChange->before),
                 McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES => $this->revertMasterCollectionFamilies($target, $mcpChange->before),
+                McpChangeTypeEnum::OFFERS => $this->revertOffers($mcpChange->before, $mcpChange->after),
                 McpChangeTypeEnum::SUPPLIER_COSTS => $this->revertSupplierCosts($mcpChange->before, $user),
                 McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->revertStockDeliveryCosts($target, $mcpChange->before),
                 McpChangeTypeEnum::TRADE_UNIT_PROPERTIES => $this->revertTradeUnitProperties($target, $mcpChange->before, $mcpChange->after),
@@ -310,6 +320,22 @@ class RevertMcpChange
     {
         foreach ($before['redirects'] as $redirectId => $toWebpageId) {
             UpdateRedirect::make()->action(Redirect::findOrFail($redirectId), ['to_webpage_id' => $toWebpageId]);
+        }
+    }
+
+    /**
+     * An offer the change created is deleted while it has not started, and finished once customers may have used it.
+     */
+    private function revertOffers(array $before, array $after): void
+    {
+        foreach (Offer::whereIn('id', array_keys($after['offers']))->get() as $offer) {
+            $was = $before['offers'][$offer->id] ?? null;
+
+            if ($was === null) {
+                $offer->state === OfferStateEnum::IN_PROCESS ? DeleteOffer::make()->action($offer) : FinishOffer::run($offer, false);
+            } elseif ($was != $after['offers'][$offer->id]) {
+                RestoreOffer::run($offer, $was);
+            }
         }
     }
 

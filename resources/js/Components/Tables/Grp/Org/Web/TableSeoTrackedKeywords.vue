@@ -15,8 +15,8 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronDown, faChevronRight, faListUl, faPlus, faTags, faMinus, faTasks, faTrashAlt } from "@fal"
-import InputText from "primevue/inputtext"
-import Menu from "primevue/menu"
+import InputText from "@/Components/Pure/InputText.vue"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
 import ToggleSwitch from "primevue/toggleswitch"
@@ -144,7 +144,7 @@ const bulkTagIds = ref<number[]>([])
 const isTagging = ref(false)
 const tagError = ref<string | null>(null)
 const isRemoving = ref(false)
-const actionsMenu = ref<InstanceType<typeof Menu> | null>(null)
+const actionsMenu = ref<InstanceType<typeof FloatingMenu>>()
 
 const removeSelected = () => {
     if (!window.confirm(ctrans("Stop tracking :count keywords in every country?", { count: selectedKeywords.value.length }))) {
@@ -249,14 +249,14 @@ const labelOf = (options: { value: string, label: string }[], value: string) => 
                 :loading="isRemoving"
                 aria-haspopup="true"
                 @click="(event: Event) => actionsMenu?.toggle(event)" />
-            <Menu ref="actionsMenu" :model="bulkActions" popup>
+            <FloatingMenu ref="actionsMenu" :model="bulkActions">
                 <template #item="{ item, props: itemProps }">
                     <a v-bind="itemProps.action" class="flex items-center gap-2">
                         <FontAwesomeIcon :icon="item.icon" :class="item.iconClass" fixed-width aria-hidden="true" />
                         <span>{{ item.label }}</span>
                     </a>
                 </template>
-            </Menu>
+            </FloatingMenu>
             <MultiSelect
                 v-model="bulkTagIds"
                 :options="filterOptions.tags"

@@ -17,6 +17,7 @@ use App\Enums\Catalogue\Leaflet\LeafletTypeEnum;
 use App\Enums\Catalogue\Packaging\PackagingStateEnum;
 use App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum;
 use App\Models\Billables\Leaflet;
+use App\Models\Billables\ModelHasLeaflet;
 use App\Models\Billables\Packaging;
 use App\Models\Dispatching\DeliveryNoteLeaflet;
 use App\Models\Ordering\Order;
@@ -84,6 +85,7 @@ class GetOrderPackagingInserts
             'files_in_use'                => (object) collect($selectedLeafletIds)
                 ->mapWithKeys(fn (int $leafletId) => [$leafletId => GetOrderInsertFile::run($order, $leafletId)?->media_id])
                 ->all(),
+            'default_files'               => (object) $this->defaultFiles($order, $families->keys()),
             'customer_files'              => GetCustomerInsertFiles::run($order->customer),
             'personalised_message'        => $order->personalised_message,
             'offers_personalised_message' => $order->shop->offersPersonalisedMessage(),
@@ -102,5 +104,33 @@ class GetOrderPackagingInserts
                 'parameters' => ['customer' => $order->customer_id],
             ],
         ];
+    }
+
+    /**
+     * The file each insert prints by default in each box, so the dialog names the right one while
+     * the box is being changed. The empty family code is an order without a box.
+     *
+     * @param Collection<int, string|null> $familyCodes
+     *
+     * @return array<int, array<string, int>>
+     */
+    private function defaultFiles(Order $order, Collection $familyCodes): array
+    {
+        $boxes = $familyCodes->push($order->packaging?->family_code, '')->filter(fn (?string $familyCode) => $familyCode !== null)->unique();
+
+        return ModelHasLeaflet::where('model_type', 'Customer')
+            ->where('model_id', $order->customer_id)
+            ->where('shop_id', $order->shop_id)
+            ->whereNotNull('leaflet_id')
+            ->whereNotNull('packaging_id')
+            ->whereNotNull('media_id')
+            ->with('packaging')
+            ->orderBy('id')
+            ->get()
+            ->groupBy('leaflet_id')
+            ->map(fn (Collection $defaultRows) => $boxes
+                ->mapWithKeys(fn (string $familyCode) => [$familyCode => GetOrderInsertFile::defaultForFamily($defaultRows, $familyCode)->media_id])
+                ->all())
+            ->all();
     }
 }

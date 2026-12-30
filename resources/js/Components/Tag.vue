@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useStringToHex } from '@/Composables/useStringToHex'
+import { isDark } from '@/Composables/isDark'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faTimes } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -43,6 +44,8 @@ const listTheme: any = {
     99: `bg-slate-100 ${props.noHoverColor ? '' : 'hover:bg-slate-200'} border border-slate-200 text-slate-500`,
 }
 
+const inkOnDark = (label?: string) => `color: color-mix(in srgb, ${useStringToHex(label)} 40%, var(--tone-ink, black))`
+
 const compTheme = () => {
     return props.class || listTheme[props.theme] || listTheme[99]
 }
@@ -58,7 +61,7 @@ const compTheme = () => {
             stringToColor ? [  // if stringToColor true
                 `background-color: color-mix(in srgb, ${useStringToHex(label)} 30%, var(--tone-canvas, white))`,
                 `border: 1px solid color-mix(in srgb, ${useStringToHex(label)} 80%, black)`,
-                `color: color-mix(in srgb, ${useStringToHex(label)} 70%, black)`
+                isDark ? inkOnDark(label) : `color: color-mix(in srgb, ${useStringToHex(label)} 70%, black)`
             ] : ''
         ]"
     >

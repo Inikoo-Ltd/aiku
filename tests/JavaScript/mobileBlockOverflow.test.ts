@@ -63,3 +63,10 @@ for (const file of [
 		assert.match(itemTag, /class="[^"]*min-w-0/)
 	})
 }
+
+test("a square banner on mobile is never wider than its parent", () => {
+	const source = readFileSync("resources/js/Components/Banners/Slider/SliderSquare.vue", "utf8")
+
+	assert.match(source, /props\.view === 'mobile'\s*\? \{ width: `min\(100%, \$\{bannerHeight\.value\}px\)` \}/)
+	assert.doesNotMatch(source, /height: bannerHeight \+ 'px'/)
+})

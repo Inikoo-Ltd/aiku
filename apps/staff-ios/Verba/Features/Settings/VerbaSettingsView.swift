@@ -2,7 +2,11 @@ import AudioToolbox
 import SwiftUI
 
 enum VerbaSettingsPage: String, CaseIterable, Hashable, Sendable {
-    case availability, notifications, messages, appearance, thisPhone, language, about
+    case availability, notifications, messages, appearance, thisPhone, language, leavers, about
+
+    static func shown(isVerbaAdmin: Bool) -> [VerbaSettingsPage] {
+        allCases.filter { $0 != .leavers || isVerbaAdmin }
+    }
 
     var title: String {
         switch self {
@@ -12,6 +16,7 @@ enum VerbaSettingsPage: String, CaseIterable, Hashable, Sendable {
         case .appearance: "Appearance"
         case .thisPhone: "This phone"
         case .language: "Language"
+        case .leavers: "People who left"
         case .about: "About Verba"
         }
     }
@@ -24,6 +29,7 @@ enum VerbaSettingsPage: String, CaseIterable, Hashable, Sendable {
         case .appearance: "paintbrush"
         case .thisPhone: "iphone"
         case .language: "globe"
+        case .leavers: "archivebox"
         case .about: "info.circle"
         }
     }
@@ -37,7 +43,7 @@ struct VerbaSettingsView: View {
             VerbaPageHeader(title: "Settings", backLabel: "Back", isTop: true)
             ScrollView {
                 VStack(spacing: 0) {
-                    ForEach(VerbaSettingsPage.allCases, id: \.self) { page in
+                    ForEach(VerbaSettingsPage.shown(isVerbaAdmin: VerbaStore.shared.isVerbaAdmin), id: \.self) { page in
                         Button {
                             router.open(VerbaRoute.settingsPage(page))
                         } label: {
@@ -90,6 +96,7 @@ struct VerbaSettingsPageView: View {
                     case .appearance: VerbaAppearanceSettings()
                     case .thisPhone: VerbaThisPhoneSettings()
                     case .language: VerbaLanguageSettings()
+                    case .leavers: VerbaLeaverChatsSettings()
                     case .about: VerbaAboutSettings()
                     }
                 }
@@ -499,6 +506,109 @@ private struct VerbaThisPhoneSettings: View {
         VerbaCheckRow(title: "Show unread count on the app icon", isOn: $settings.showsUnreadOnIcon)
         VerbaCheckRow(title: "Ring for calls even when Verba is closed", isOn: $settings.ringsWhenClosed)
         VerbaSettingsNote(text: "Desktop's “Open Verba when I sign in to this computer”, the tray and Ctrl+Shift+V have no phone version. Calls ring through the phone's own call screen.")
+    }
+}
+
+private struct VerbaLeaverChatsSettings: View {
+    @Environment(ToastCenter.self) private var toasts
+    @State private var leavers: [VerbaAPILeaverWithChats]?
+    @State private var confirming: VerbaAPILeaverWithChats?
+    @State private var archivingID: Int?
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSettingsHeading(title: "Chats of people who left", isFirst: true)
+        VerbaSettingsNote(text: "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.")
+        Group {
+            if let leavers {
+                if leavers.isEmpty {
+                    VerbaSettingsNote(text: "Nobody who left still has chats.")
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(leavers) { leaver in
+                            row(leaver)
+                        }
+                    }
+                }
+            } else {
+                VerbaSettingsNote(text: "Loading…")
+            }
+        }
+        .padding(.top, 6)
+        .task { await load() }
+        .aikuConfirm(
+            L10n.format("Archive the chats of %@?", confirming.map(store.shownName(of:)) ?? ""),
+            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+            message: L10n.text("Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back."),
+            confirmTitle: "Archive chats",
+            isDestructive: true,
+            onConfirm: archiveConfirmed
+        )
+    }
+
+    private func row(_ leaver: VerbaAPILeaverWithChats) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: store.shownName(of: leaver))
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                Text(verbatim: detail(of: leaver))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            Spacer(minLength: 8)
+            Button {
+                confirming = leaver
+            } label: {
+                Text(L10n.text(archivingID == leaver.id ? "Archiving…" : "Archive chats"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(VerbaColor.badge.opacity(0.5), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .disabled(archivingID != nil)
+        }
+        .padding(.vertical, 10)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(VerbaColor.line).frame(height: 1)
+        }
+    }
+
+    private func detail(of leaver: VerbaAPILeaverWithChats) -> String {
+        let counts = [
+            (leaver.directChats ?? 0) > 0 ? L10n.format("%lld direct chats", leaver.directChats ?? 0) : nil,
+            (leaver.groupChats ?? 0) > 0 ? L10n.format("%lld group chats or V·Desks", leaver.groupChats ?? 0) : nil,
+        ].compactMap { $0 }
+        return ([leaver.username.map { "@\($0)" }].compactMap { $0 } + counts).joined(separator: " · ")
+    }
+
+    private func load() async {
+        do {
+            leavers = try await store.leaversWithChats()
+        } catch {
+            if !error.isCancellation {
+                leavers = []
+                toasts.show(error.localizedDescription, tone: .danger)
+            }
+        }
+    }
+
+    private func archiveConfirmed() {
+        guard let leaver = confirming else { return }
+        confirming = nil
+        archivingID = leaver.id
+        Task {
+            do {
+                try await store.archiveChats(of: leaver)
+                leavers = leavers?.filter { $0.id != leaver.id }
+                toasts.show(L10n.format("The chats of %@ are archived.", store.shownName(of: leaver)), tone: .success)
+            } catch {
+                toasts.show(error.localizedDescription, tone: .danger)
+            }
+            archivingID = nil
+        }
     }
 }
 
