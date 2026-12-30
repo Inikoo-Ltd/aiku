@@ -2339,6 +2339,19 @@ test('a shop that follows the master fetches the FAQ and meta description it lac
         ->and($family->description)->toBe('alter Text');
 });
 
+test('an English FAQ copied before the master was corrected still counts as the master\'s', function (array $questions, bool $needed) {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'de')->first()->id]);
+    $faq = fn (array $questions) => array_map(fn (string $question) => ['question' => $question, 'answer' => 'Yes'], $questions);
+    $this->masterFamily->updateQuietly(['faq' => $faq(['Are soap flowers vegan?', 'Where do you ship?', 'How long do they last?'])]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => $faq($questions)]);
+
+    expect(SyncTextFromMaster::needsMasterFaq($family->refresh()))->toBe($needed);
+})->with([
+    'one question differs by a typing error' => [['re soap flowers vegan?', 'Where do you ship?', 'How long do they last?'], true],
+    'a translated FAQ that kept one question' => [['Sind Seifenblumen vegan?', 'Where do you ship?', 'Wie lange halten sie?'], false],
+]);
+
 test('an FAQ whose translation fails is never shown in English on a shop page that had none', function (?string $reply) {
     $this->shop->updateQuietly([
         'language_id' => Language::where('code', 'de')->first()->id,
