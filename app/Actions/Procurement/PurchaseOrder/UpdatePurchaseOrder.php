@@ -20,6 +20,7 @@ use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStageEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Http\Resources\Procurement\PurchaseOrderResource;
 use App\Models\Procurement\PurchaseOrder;
+use App\Models\SysAdmin\User;
 use App\Rules\IUnique;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -121,6 +122,12 @@ class UpdatePurchaseOrder extends OrgAction
                 $wasDepositNotRequired => Arr::get($purchaseOrder->data, 'deposit_not_required_by'),
                 default                => 'buyer',
             };
+        }
+
+        if (Arr::has($modelData, 'reference') && $modelData['reference'] !== $purchaseOrder->reference) {
+            $user = request()->user();
+
+            $modelData['data']['previous_references'] = UpdatePurchaseOrderReference::previousReferencesWith($purchaseOrder, $purchaseOrder->reference, $user instanceof User ? $user : null);
         }
 
         if ($this->keepsStateReached($purchaseOrder, $modelData)) {

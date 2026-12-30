@@ -44,6 +44,12 @@ Una tarjeta por proveedor, con una fila por organización: productos, total, vol
 
 Los borradores permanecen ocultos para el agente hasta que se envían. Si envías, el borrador de tu organización va incluido.
 
+### Un solo número para las órdenes enviadas juntas
+
+Una organización puede dar a sus órdenes a un agente un número principal compartido. Activa **One main number for orders submitted together** en **Editar agente → Purchase order numbers**. Las órdenes enviadas juntas quedan así: AWIndo-274-UK-HS, AWIndo-274-UK-WDI: el mismo número y después el código del proveedor. Cada organización tiene su propio número principal, y cada proveedor sigue teniendo su propia orden de compra.
+
+Para añadir un proveedor a órdenes que ya enviaste, elige su número junto a **Number for the orders you submit** antes de enviar. Si no, se usa un número nuevo. Una orden que tú has renombrado conserva su nombre.
+
 ## Cuando alguien no está listo
 
 **Enviar sin esperar** te pide escribir el motivo (al menos 10 caracteres). Después envía el borrador de todas las organizaciones para ese proveedor tal como está, para que el agente pueda empezar con todo. Nadie puede añadir nada a esas órdenes después, y no se puede deshacer desde aquí. El motivo queda registrado en cada orden de compra.

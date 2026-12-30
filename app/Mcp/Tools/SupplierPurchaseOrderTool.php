@@ -14,6 +14,8 @@ use App\Actions\Procurement\PurchaseOrder\CalculatePurchaseOrderTotalAmounts;
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateTransactions;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToSubmitted;
+use App\Models\SysAdmin\User;
+use App\Actions\Procurement\OrgAgent\ShareAgentPurchaseOrderMainNumber;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
 use App\Enums\Procurement\OrgSupplierProduct\OrgSupplierProductStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
@@ -299,7 +301,9 @@ class SupplierPurchaseOrderTool extends Tool
             CalculatePurchaseOrderTotalAmounts::run($purchaseOrder);
             PurchaseOrderHydrateTransactions::run($purchaseOrder);
 
-            return UpdatePurchaseOrderStateToSubmitted::make()->action($purchaseOrder->refresh());
+            ShareAgentPurchaseOrderMainNumber::run(collect([$purchaseOrder->refresh()]), User::find($buyerId));
+
+            return UpdatePurchaseOrderStateToSubmitted::make()->action($purchaseOrder);
         });
     }
 

@@ -115,6 +115,59 @@ trait WithProcurementSerialReferences
         return $reference;
     }
 
+    /**
+     * A new number from the agent's series that no order and no group of orders (AWIndo-248-UK-SA, AWIndo-241_UK_NS) uses.
+     */
+    protected function newPurchaseOrderMainNumber(OrgAgent $orgAgent): string
+    {
+        do {
+            $mainNumber = $this->newProcurementReference($orgAgent, SerialReferenceModelEnum::PURCHASE_ORDER);
+            $isShared   = PurchaseOrder::withTrashed()
+                ->where('organisation_id', $orgAgent->organisation_id)
+                ->whereRaw("starts_with(translate(lower(reference), '_ ', '--'), ?)", [strtr(mb_strtolower($mainNumber), '_ ', '--').'-'])
+                ->exists();
+        } while ($isShared);
+
+        return $mainNumber;
+    }
+
+    protected function isAutomaticPurchaseOrderReference(OrgAgent $orgAgent, string $reference): bool
+    {
+        return preg_match('/^'.$this->purchaseOrderNumberPattern($orgAgent).'$/i', $reference) === 1;
+    }
+
+    /**
+     * AWIndo-241-UK for AWIndo-241-UK-WDI and for the hand typed AWIndo-241_UK_NS, null for an order without a supplier code.
+     */
+    protected function mainNumberOfPurchaseOrderReference(OrgAgent $orgAgent, string $reference): ?string
+    {
+        if (!preg_match('/^'.$this->purchaseOrderNumberPattern($orgAgent).'[-_].*[a-z0-9]/i', $reference, $matches)) {
+            return null;
+        }
+
+        return sprintf($this->purchaseOrderSerialReference($orgAgent)->format, (int) $matches[1]).$this->purchaseOrderNumberSuffix($orgAgent);
+    }
+
+    private function purchaseOrderNumberPattern(OrgAgent $orgAgent): string
+    {
+        $numbering = $this->purchaseOrderSerialReference($orgAgent)->format.$this->purchaseOrderNumberSuffix($orgAgent);
+        [$before, $after] = preg_split('/%\d*d/', $numbering, 2);
+        $anySeparator     = fn (string $text) => preg_replace('/\\\\-|_/', '[-_]', preg_quote($text, '/'));
+
+        return $anySeparator($before).'(\d+)'.$anySeparator($after);
+    }
+
+    private function purchaseOrderSerialReference(OrgAgent $orgAgent): SerialReference
+    {
+        return $this->parentSerialReference($orgAgent, SerialReferenceModelEnum::PURCHASE_ORDER) ?? $this->defaultSerialReference($orgAgent, SerialReferenceModelEnum::PURCHASE_ORDER);
+    }
+
+    private function purchaseOrderNumberSuffix(OrgAgent $orgAgent): string
+    {
+        return $this->organisationSuffix($orgAgent, SerialReferenceModelEnum::PURCHASE_ORDER, $this->parentSerialReference($orgAgent, SerialReferenceModelEnum::PURCHASE_ORDER))
+            .(app()->environment('staging') ? '-test' : '');
+    }
+
     private function nextProcurementReference(OrgSupplier|OrgAgent|OrgPartner $parent, SerialReferenceModelEnum $model): string
     {
         $parentSerialReference = $this->parentSerialReference($parent, $model);
