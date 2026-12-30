@@ -5,12 +5,12 @@
     * Copyright: 2026
 -->
 
-<script setup lang="ts" generic="T">
+<script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { deepEquals } from "@/Composables/selectOptions"
 
 const props = defineProps<{
-    modelValue?: T
+    modelValue?: unknown
     value?: unknown
     binary?: boolean
     indeterminate?: boolean
@@ -19,10 +19,7 @@ const props = defineProps<{
     invalid?: boolean
     readonly?: boolean
 }>()
-const emit = defineEmits<{
-    "update:modelValue": [value: T]
-    "update:indeterminate": [value: boolean]
-}>()
+const emit = defineEmits(["update:modelValue", "update:indeterminate"])
 
 const model = ref<unknown>(props.modelValue)
 const isIndeterminate = ref(props.indeterminate)
@@ -58,7 +55,7 @@ const onChange = () => {
     }
 
     model.value = value
-    emit("update:modelValue", value as T)
+    emit("update:modelValue", value)
 }
 </script>
 

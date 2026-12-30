@@ -5,20 +5,18 @@
     * Copyright: 2026
 -->
 
-<script setup lang="ts" generic="T">
+<script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { deepEquals } from "@/Composables/selectOptions"
 
 const props = defineProps<{
-    modelValue?: T
+    modelValue?: unknown
     value?: unknown
     inputId?: string | null
     size?: "small" | "large" | null
     invalid?: boolean
 }>()
-const emit = defineEmits<{
-    "update:modelValue": [value: T]
-}>()
+const emit = defineEmits(["update:modelValue"])
 
 const model = ref<unknown>(props.modelValue)
 
@@ -28,7 +26,7 @@ const isChecked = computed(() => model.value !== null && model.value !== undefin
 
 const onChange = () => {
     model.value = props.value
-    emit("update:modelValue", props.value as T)
+    emit("update:modelValue", props.value)
 }
 </script>
 

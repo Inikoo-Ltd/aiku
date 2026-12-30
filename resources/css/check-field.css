@@ -47,7 +47,7 @@
     --app-check-mark-size: 1rem;
 }
 
-.app-check.app-check.app-check:not(span) {
+.app-check.app-check.app-check {
     display: inline-grid;
     flex-shrink: 0;
     place-content: center;
@@ -68,60 +68,60 @@
     transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s, outline-color 0.2s;
 }
 
-.app-radio-button.app-check.app-check:not(span) {
+.app-radio-button.app-check.app-check {
     border-radius: 50%;
 }
 
-.app-check.app-check.app-check:not(span)::before {
+.app-check.app-check.app-check::before {
     content: "";
     width: var(--app-check-mark-size);
     height: var(--app-check-mark-size);
     background-color: transparent;
 }
 
-.app-checkbox.app-check.app-check:not(span)::before {
+.app-checkbox.app-check.app-check::before {
     mask: var(--app-check-mark) center / contain no-repeat;
 }
 
-.app-radio-button.app-check.app-check:not(span)::before {
+.app-radio-button.app-check.app-check::before {
     border-radius: 50%;
     transform: scale(0.1);
     transition: transform 0.2s;
 }
 
-.app-check.app-check.app-check-checked:not(span)::before {
+.app-check.app-check.app-check-checked::before {
     background-color: currentcolor;
     transform: none;
 }
 
-.app-check.app-check.app-check:not(span):enabled:hover {
+.app-check.app-check.app-check:enabled:hover {
     border-color: theme('borderColor.slate.400');
 }
 
-.app-check.app-check.app-check-checked:not(span):enabled {
+.app-check.app-check.app-check-checked:enabled {
     background: var(--app-check-fill);
     border-color: var(--app-check-fill);
 }
 
-.app-check.app-check.app-check-checked:not(span):enabled:hover {
+.app-check.app-check.app-check-checked:enabled:hover {
     background: var(--app-check-hover-color, var(--app-accent-strong, var(--app-check-fill)));
     border-color: var(--app-check-hover-color, var(--app-accent-strong, var(--app-check-fill)));
 }
 
-.app-check.app-check.app-check-invalid:not(span):enabled {
+.app-check.app-check.app-check-invalid:enabled {
     border-color: theme('borderColor.red.400');
 }
 
-.app-check.app-check.app-check:not(span):enabled:focus-visible {
+.app-check.app-check.app-check:enabled:focus-visible {
     border-color: theme('borderColor.slate.300');
     outline-color: var(--app-check-fill);
 }
 
-.app-check.app-check.app-check-checked:not(span):enabled:focus-visible {
+.app-check.app-check.app-check-checked:enabled:focus-visible {
     border-color: var(--app-check-fill);
 }
 
-.app-check.app-check.app-check:not(span):disabled {
+.app-check.app-check.app-check:disabled {
     cursor: default;
     color: theme('textColor.slate.500');
     background: theme('backgroundColor.slate.200');
