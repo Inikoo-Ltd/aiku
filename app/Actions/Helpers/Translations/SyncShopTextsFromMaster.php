@@ -22,9 +22,10 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Catches a shop up with its master when it starts following it (HELP-5345): switching the
  * setting on only changed what later master edits do, so pages translated before stayed as they
- * were. Only texts a master change flagged for review (never set means nobody knows who wrote it),
- * or still word for word the master's English, are queued
- * for translation: text a person checked or ever saved by hand is left alone. A FAQ or a meta
+ * were. Only texts a master change flagged for review, or still word for word the master's English,
+ * are queued for translation. When the review mark was never set nobody knows who wrote the text, so
+ * it is queued only if the master itself held that very text before (HELP-5352). Text a person
+ * checked or ever saved by hand is left alone. A FAQ or a meta
  * description the master has and the shop page lacks is fetched too (HELP-5390).
  */
 class SyncShopTextsFromMaster
@@ -87,7 +88,11 @@ class SyncShopTextsFromMaster
         $fields = array_filter(SyncTextFromMaster::TEXT_FIELDS, function (string $field) use ($model, $master) {
             $english = SyncTextFromMaster::englishText($master, $field);
 
-            return filled($english) && ($model->{'is_'.$field.'_reviewed'} === false || $model->{$field} === $english);
+            $reviewed = $model->{'is_'.$field.'_reviewed'};
+
+            return filled($english) && ($reviewed === false
+                || $model->{$field} === $english
+                || ($reviewed === null && TranslateFromMaster::isMasterText($master, $field, $model->{$field})));
         });
 
         return $fields ? array_values(array_diff($fields, TranslateFromMaster::make()->fieldsSavedByPeople($model))) : [];

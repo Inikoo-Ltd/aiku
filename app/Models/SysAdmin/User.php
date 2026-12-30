@@ -108,6 +108,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $can_use_mcp_production
  * @property bool $can_use_mcp_place_orders
  * @property bool $can_use_mcp_prices
+ * @property bool $can_use_mcp_offers
  * @property bool $can_use_mcp_costing
  * @property bool $can_use_mcp_customer_service
  * @property bool $can_use_mcp_goods
@@ -609,6 +610,7 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         'can_use_mcp_discontinue',
         'can_use_mcp_goods',
         'can_use_mcp_prices',
+        'can_use_mcp_offers',
         'can_use_mcp_web',
         'can_use_mcp_redirects',
         'can_use_mcp_webpages',

@@ -20,9 +20,9 @@ import PureInput from "@/Components/Pure/PureInput.vue"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { get, set } from "lodash-es"
-import ConfirmDialog from "primevue/confirmdialog"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { faExclamationCircle } from "@fal"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import { twBreakPoint } from "@/Composables/useWindowSize"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { Address, AddressOptions } from "@/types/PureComponent/Address"
@@ -339,7 +339,7 @@ const confirmdelete = (event: MouseEvent, shipment: (typeof props.shipments)[num
 			ship: shipment.name,
 		}),
 		header: ctrans("Confirm Delete"),
-		icon: "pi pi-exclamation-triangle",
+		icon: "fal fa-exclamation-triangle",
 		rejectProps: {
 			label: ctrans("Cancel"),
 			severity: "secondary",
@@ -416,7 +416,7 @@ const confirmUnlockShipper = (section: string) => {
 			{ reason: lockedByCustomer.value ? ctrans("the customer") : ctrans("the shipping rules") }
 		),
 		header: ctrans("Override the locked shipper?"),
-		icon: "pi pi-exclamation-triangle",
+		icon: "fal fa-exclamation-triangle",
 		rejectProps: {
 			label: ctrans("Keep the locked shipper"),
 			severity: "secondary",

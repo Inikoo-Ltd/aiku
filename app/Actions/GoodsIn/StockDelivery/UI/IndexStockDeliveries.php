@@ -593,6 +593,7 @@ class IndexStockDeliveries extends OrgAction
     {
         $this->parent = $orgSupplier;
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle();
     }

@@ -9,7 +9,7 @@ import { TradeUnit } from "@/types/trade-unit";
 import { faCheck, faPlus, faTimes } from "@fal";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import JsBarcode from "jsbarcode";
-import ImagePrime from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import { onMounted } from "vue";
 import { ref, computed } from "vue"
 import { Link, router } from "@inertiajs/vue3"
@@ -61,11 +61,10 @@ function tradeUnitRoute(tradeUnit: TradeUnit) {
                                 class="ml-1" fixed-width
                             />
                         </span>
-					    <ImagePrime 
+					    <PreviewableImage 
                             :src="data?.trade_unit.image_thumbnail.webp" 
                             :alt="data?.trade_unit.name" 
-                            :imageClass="'h-full mt-2'"
-                            preview 
+                            :imageClass="'h-full mt-2'" 
                         />
                     </div>
                     <div v-else class="mt-2">

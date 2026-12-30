@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { router, useForm } from "@inertiajs/vue3";
 import { ref, computed, inject } from "vue";
-import Drawer from "primevue/drawer";
+import Drawer from "@/Components/Utils/Drawer.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import PureInput from "@/Components/Pure/PureInput.vue";
 import ListSelector from "@/Components/ListSelectorForCreateMasterProduct.vue";

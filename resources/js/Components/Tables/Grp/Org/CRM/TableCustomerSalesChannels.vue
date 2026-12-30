@@ -6,8 +6,8 @@ import { RouteParams } from "@/types/route-params"
 import { CustomerSalesChannel } from "@/types/customer-sales-channel"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ref, computed } from "vue"
-import ConfirmPopup from "primevue/confirmpopup"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import { faExclamationTriangle } from "@far"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
@@ -130,11 +130,10 @@ function confirmDelete(event: MouseEvent, customerSalesChannel: CustomerSalesCha
     confirm.require({
         target: event.currentTarget as HTMLElement,
         message: ctrans("Are you sure to delete this channel?"),
-        icon: "pi pi-exclamation-triangle",
+        icon: "fal fa-exclamation-triangle",
         acceptLabel: ctrans("Delete"),
         rejectLabel: ctrans("Cancel"),
-        acceptClass: "p-button-danger",
-        rejectClass: "p-button-text",
+        acceptProps: { severity: "danger" },
         accept: () => {
             deletingId.value = customerSalesChannel.id
 

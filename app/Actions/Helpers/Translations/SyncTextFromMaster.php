@@ -174,15 +174,25 @@ class SyncTextFromMaster
     }
 
     /**
-     * The master has questions and the shop has none, or still the master's English ones. Saves of a
-     * FAQ are not audited, so any other FAQ of the shop may be a person's and is left alone.
+     * The master has questions and the shop has none, or still the master's English ones: more than
+     * half of its questions are word for word the master's, so a copy taken before the master was
+     * corrected counts too. Saves of a FAQ are not audited, so any other FAQ of the shop may be a
+     * person's and is left alone.
      */
     public static function needsMasterFaq(ProductCategory $category): bool
     {
         $masterFaq = $category->masterProductCategory?->faq;
+        if (!self::hasQuestions($masterFaq)) {
+            return false;
+        }
+        if (!self::hasQuestions($category->faq)) {
+            return true;
+        }
 
-        return self::hasQuestions($masterFaq)
-            && (!self::hasQuestions($category->faq) || ($category->faq == $masterFaq && $category->shop->language->code !== 'en'));
+        $questions = collect($category->faq)->pluck('question')->filter();
+
+        return $category->shop->language->code !== 'en'
+            && $questions->intersect(collect($masterFaq)->pluck('question'))->count() * 2 > $questions->count();
     }
 
     public static function hasQuestions(mixed $faq): bool

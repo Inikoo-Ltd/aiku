@@ -368,7 +368,7 @@ class GetEcomOrderActions
                         'icon'                 => 'fas fa-skull',
                         'label'                => __('Cancel'),
                         'cancellation_reasons' => OrderCancellationReasonEnum::staffOptions(),
-                        'is_paid'              => $order->payment_amount > 0,
+                        'is_paid'              => $order->hasMoneyToGiveBackOnCancel(),
                         'refund_to_card'       => $order->payment_amount > 0 && CancelOrder::isRefundToCard($order),
                         'can_refund_to_card'   => $order->payment_amount > 0 && CancelOrder::hasCardRefundableByApi($order),
                         'route'                => [

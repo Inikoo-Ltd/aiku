@@ -53,6 +53,7 @@ use App\Models\Traits\InCustomer;
 use Eloquent;
 use Illuminate\Database\Eloquent\Builder;
 use App\Enums\Accounting\Payment\PaymentStateEnum;
+use App\Enums\Accounting\Payment\PaymentTypeEnum;
 use App\Enums\Accounting\Payment\PaymentStatusEnum;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
 use Illuminate\Database\Eloquent\Collection;
@@ -914,6 +915,55 @@ class Order extends Model implements HasMedia, Auditable
     public function absorbedBankFees(): float
     {
         return round((float)$this->absorbedBankFeePayments()->sum('amount'), 2);
+    }
+
+    /**
+     * PastPay only reserves the amount when the order is placed and charges nothing until the invoice (PRE-236).
+     *
+     * @return Collection<int, Payment>
+     */
+    public function pastpayReservationPayments(): Collection
+    {
+        return $this->payments()
+            ->where('payments.status', PaymentStatusEnum::SUCCESS)
+            ->whereNot('payments.state', PaymentStateEnum::CANCELLED)
+            ->whereHas('paymentAccount', fn ($query) => $query->where('type', PaymentAccountTypeEnum::PASTPAY))
+            ->get();
+    }
+
+    /**
+     * PastPay reserves the amount of the order as placed and bills only the invoice, so what was reserved over it was
+     * never paid by anybody and cannot be given back. Money owed on a credit note is real: PastPay billed it.
+     */
+    public function unusedPastpayReservation(?float $billedAmount = null): float
+    {
+        $reserved = (float)$this->pastpayReservationPayments()->where('type', PaymentTypeEnum::PAYMENT)->sum('amount');
+        if ($reserved <= 0) {
+            return 0;
+        }
+
+        $invoices       = $this->invoices()->where('type', InvoiceTypeEnum::INVOICE)->where('in_process', false)->get();
+        $billedAmount ??= (float)($invoices->isNotEmpty() ? $invoices->sum('total_amount') : $this->total_amount);
+
+        $paid = (float)$this->payments()
+            ->where('payments.type', PaymentTypeEnum::PAYMENT)
+            ->where('payments.status', PaymentStatusEnum::SUCCESS)
+            ->whereNot('payments.state', PaymentStateEnum::CANCELLED)
+            ->sum('payments.amount') - $this->absorbedBankFees();
+
+        return round(max(0, min($reserved, $paid - $billedAmount)), 2);
+    }
+
+    /** A deleted invoice had already gone to PastPay, which collects it from the customer whatever happens to it here */
+    public function isPastpayAlreadyInvoiced(): bool
+    {
+        return $this->invoices()->withTrashed()->where('is_pastpay', true)->where('in_process', false)->exists()
+            && $this->pastpayReservationPayments()->isNotEmpty();
+    }
+
+    public function hasMoneyToGiveBackOnCancel(): bool
+    {
+        return round((float)$this->payment_amount - (float)$this->pastpayReservationPayments()->sum('amount'), 2) > 0;
     }
 
     public function amountStillToPay(): float

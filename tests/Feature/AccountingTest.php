@@ -4053,6 +4053,12 @@ test('AEAT intrastat export keeps invalid rows only when forced', function () {
         ->and($forced['lines'][0])->toContain(';1;')
         ->and($forced['lines'][0])->toContain(';ES;')
         ->and($forced['errors'])->not->toContain('record 1 2026-02-01 3304990000 : country of origin missing on the product');
+
+    $series->tariff_code = '123';
+    $odd                 = ExportIntrastatAeat::make()->build(new \Illuminate\Database\Eloquent\Collection([$record]));
+
+    expect(implode(' ', $odd['errors']))->toContain("commodity code '123' is not eight digits")
+        ->and($odd['summary'])->toHaveKey('commodity code is not eight digits', 1);
 });
 
 test('AEAT intrastat export forced with an empty origin falls back to the organisation country', function () {

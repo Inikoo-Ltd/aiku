@@ -317,7 +317,7 @@
                 </tr>
             @endforeach
         </table>
-        <div class="source">{{ __('The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.', ['count' => min($topKeywords, count($figures['top_keywords']))]) }}</div>
+        <div class="source">{{ __('The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.', ['count' => min($topKeywords, count($figures['top_keywords'])), 'ai' => __('AI')]) }}</div>
     @endif
 
     @if (!empty($figures['top_pages']))

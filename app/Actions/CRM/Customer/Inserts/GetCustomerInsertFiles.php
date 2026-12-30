@@ -21,7 +21,7 @@ class GetCustomerInsertFiles
     use AsObject;
 
     /**
-     * @return array<int, array{id: int, label: string, files: array<int, array{id: int, media_id: int, name: string, mime_type: string|null, uploaded_at: string|null, is_default: bool, download_route: array{name: string, parameters: array<string, int>}}>}>
+     * @return array<int, array{id: int, label: string, files: array<int, array{id: int, media_id: int, name: string, mime_type: string|null, uploaded_at: string|null, can_be_picked: bool, is_default: bool, download_route: array{name: string, parameters: array<string, int>}}>}>
      */
     public function handle(Customer $customer): array
     {
@@ -50,9 +50,12 @@ class GetCustomerInsertFiles
     }
 
     /**
+     * Only a library copy can be picked on an order: a row tied to a box has its file replaced in
+     * place when the customer or staff change that box's default, and the order would follow it.
+     *
      * @param Collection<int, ModelHasLeaflet> $rows
      *
-     * @return array<int, array{id: int, media_id: int, name: string, mime_type: string|null, uploaded_at: string|null, is_default: bool, download_route: array{name: string, parameters: array<string, int>}}>
+     * @return array<int, array{id: int, media_id: int, name: string, mime_type: string|null, uploaded_at: string|null, can_be_picked: bool, is_default: bool, download_route: array{name: string, parameters: array<string, int>}}>
      */
     private function files(Customer $customer, Collection $rows): array
     {
@@ -68,6 +71,7 @@ class GetCustomerInsertFiles
                     'name'           => $media?->name ?? $row->name,
                     'mime_type'      => $media?->mime_type,
                     'uploaded_at'    => $media?->created_at?->format('d/m/Y'),
+                    'can_be_picked'  => $row->packaging_id === null,
                     'is_default'     => $sameFile->whereNotNull('packaging_id')->isNotEmpty(),
                     'download_route' => [
                         'name'       => 'grp.models.customer.insert_file.download',

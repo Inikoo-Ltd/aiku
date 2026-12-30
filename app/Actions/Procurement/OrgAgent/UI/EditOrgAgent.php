@@ -124,10 +124,24 @@ class EditOrgAgent extends OrgAction
             $blueprint[] = $this->moneyRequestSection($orgAgent);
         }
 
-        $blueprint = array_merge($blueprint, $this->procurementSerialReferenceSections($orgAgent, [
+        $orgAgentUpdateRoute = [
             'name'       => 'grp.models.org_agent.update',
             'parameters' => $orgAgent->id,
-        ]));
+        ];
+
+        [$purchaseOrderNumbers, $stockDeliveryNumbers] = $this->procurementSerialReferenceSections($orgAgent, $orgAgentUpdateRoute);
+
+        $purchaseOrderNumbers['fields']['purchase_order_share_main_number'] = [
+            'type'        => 'toggle',
+            'label'       => __('One main number for orders submitted together'),
+            'information' => __('Orders submitted together to this agent share one number, followed by the supplier code, e.g. :example.', [
+                'example' => $this->nextPurchaseOrderReference($orgAgent).'-HS',
+            ]),
+            'value'       => $orgAgent->sharesPurchaseOrderMainNumber(),
+            'updateRoute' => $orgAgentUpdateRoute,
+        ];
+
+        $blueprint = array_merge($blueprint, [$purchaseOrderNumbers, $stockDeliveryNumbers]);
 
         return Inertia::render(
             'EditModel',

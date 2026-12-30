@@ -627,6 +627,7 @@ class IndexPurchaseOrders extends OrgAction
     {
         $this->parent = $orgSupplier;
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
         $this->viewedFrom($organisation);
 
         return $this->handle($orgSupplier);

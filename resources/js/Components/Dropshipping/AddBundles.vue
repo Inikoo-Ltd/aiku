@@ -19,7 +19,8 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { router } from '@inertiajs/vue3';
 import { useBundle } from '@/Composables/useBundle';
 import { useGenerateAIImages } from '@/Composables/useGenerateAIImages';
-import { useConfirm, ConfirmDialog } from "primevue"
+import { useConfirm } from "@/Composables/useConfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { formatIndicative } from "@/Composables/useDisplayCurrency"
 library.add(faLayerGroup, faSparkles, faTrash, faImages, faUpload)
 

@@ -38,6 +38,7 @@ class GetAiAssistantAccess
             'can_use_mcp_redirects'        => $user->can_use_mcp && $user->can_use_mcp_redirects,
             'can_use_mcp_webpages'         => $user->can_use_mcp && $user->can_use_mcp_webpages,
             'can_use_mcp_mailshots'        => $user->can_use_mcp && $user->can_use_mcp_mailshots,
+            'can_use_mcp_offers'           => $user->can_use_mcp && $user->can_use_mcp_offers,
             'can_use_mcp_info_websites'    => $user->can_use_mcp && $user->can_use_mcp_info_websites,
             'can_use_mcp_procurement'      => $user->can_use_mcp && $user->can_use_mcp_procurement,
             'can_use_mcp_place_orders'     => $user->can_use_mcp && $user->can_use_mcp_place_orders,
@@ -116,6 +117,10 @@ class GetAiAssistantAccess
             'can_use_mcp_mailshots'        => [
                 __('Which newsletters are still drafts in the AW shop?'),
                 __('Rewrite the subject and the first paragraph of that newsletter for our Christmas offer, and show me before and after.'),
+            ],
+            'can_use_mcp_offers'           => [
+                __('Put 20% off the Incense Cones and Soap Dishes families in the German shop from 4 to 31 January.'),
+                __('Copy the January sale of the Czech shop to France and Italy, without the face masks.'),
             ],
             'can_use_mcp_info_websites'    => [
                 __('On aw.gifts, change the opening hours in the footer to 9:00 to 17:00.'),
@@ -264,6 +269,18 @@ class GetAiAssistantAccess
                     __('Never links, pictures, code or the unsubscribe part, and never an email that is sending, sent or scheduled.'),
                     __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
                     __('Only in the shops where this person can edit marketing in Aiku.'),
+                ],
+                'note'  => $confirms,
+            ],
+            'can_use_mcp_offers'           => [
+                'title' => __('Change offers'),
+                'items' => [
+                    __('Set a percentage off, "buy 3 pay for 2" or "1 + 1 free" on families of a shop, with a name, a start and an end.'),
+                    __('Copy the family offers of one shop to other shops. Families that do not exist there, have no stock or already have an offer are skipped.'),
+                    __('Change the percentage or the dates of family offers, end them, or suspend and resume them.'),
+                    __('A discount above 60% is refused unless they say it is meant.'),
+                    __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
+                    __('Only in the shops where this person can edit offers in Aiku.'),
                 ],
                 'note'  => $confirms,
             ],

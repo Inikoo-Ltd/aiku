@@ -589,6 +589,28 @@ test('UI index supplier products in org supplier flags products the supplier no 
             ->etc());
 });
 
+test('a supplier of another organisation opens on none of the supplier pages behind our address', function () {
+    $otherOrganisation = Organisation::where('group_id', $this->orgSupplier->group_id)->where('code', 'supown')->first()
+        ?? App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action(
+            $this->orgSupplier->group,
+            array_merge(Organisation::factory()->definition(), ['code' => 'supown', 'type' => App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP])
+        );
+    $orgAgentId = $this->orgSupplier->org_agent_id;
+    $this->orgSupplier->updateQuietly(['org_agent_id' => null]);
+
+    $pages = ['edit', 'purchase_orders.index', 'stock_deliveries.index', 'shopping_list.index', 'shopping.dashboard', 'shopping.items.index', 'shopping.drafts.index'];
+    foreach ($pages as $page) {
+        $name = $page === 'edit' ? 'grp.org.procurement.org_suppliers.edit' : 'grp.org.procurement.org_suppliers.show.'.$page;
+        expect($this->get(route($name, [$this->organisation->slug, $this->orgSupplier->slug]))->status())->toBe(200, "$page ours")
+            ->and($this->get(route($name, [$otherOrganisation->slug, $this->orgSupplier->slug]))->status())->toBe(404, "$page theirs");
+    }
+
+    $this->post(route('grp.org.procurement.org_suppliers.show.shopping.suggest', [$otherOrganisation->slug, $this->orgSupplier->slug]), ['budget' => 100])->assertNotFound();
+    $this->delete(route('grp.org.procurement.org_suppliers.show.shopping.misplaced.destroy', [$otherOrganisation->slug, $this->orgSupplier->slug]), ['bucket' => 'ok'])->assertNotFound();
+
+    $this->orgSupplier->updateQuietly(['org_agent_id' => $orgAgentId]);
+});
+
 test('UI index stock deliveries in org supplier shows purchase order action', function () {
     $this->get(route('grp.org.procurement.org_suppliers.show.stock_deliveries.index', [
         $this->organisation->slug,

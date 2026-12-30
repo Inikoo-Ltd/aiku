@@ -37,7 +37,7 @@ export const useBarcodeScanner = (onCode: (code: string) => void) => {
 			return false
 		}
 
-		if (document.querySelector("[data-overlay='dialog'], .p-dialog, [role='dialog']")) {
+		if (document.querySelector("[data-overlay='dialog'], [role='dialog']")) {
 			return true
 		}
 

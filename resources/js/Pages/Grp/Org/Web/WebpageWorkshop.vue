@@ -25,7 +25,7 @@ import {
   WorkshopShortcut, CopiedWebBlock, DraggedWebBlock,
 } from "@/Composables/useWorkshopShortcuts";
 import { getCopyPermissions, getDeletePermissions, getHiddenPermissions, getLockedBlockIds } from "@/Composables/getBlueprintWorkshop";
-import { useConfirm } from "primevue/useconfirm";
+import { useConfirm } from "@/Composables/useConfirm";
 import { useLiveUsers } from "@/Stores/active-users";
 import { layoutStructure } from "@/Composables/useLayoutStructure";
 import { findScriptBase64Files, getRevealSetting, ScriptBase64File, setIframeView } from "@/Composables/Workshop";
@@ -37,7 +37,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue";
 import ScreenView from "@/Components/ScreenView.vue";
 import WebpageSideEditor from "@/Components/Workshop/WebpageSideEditor.vue";
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue";
-import ConfirmDialog from 'primevue/confirmdialog';
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
 import ToggleSwitch from 'primevue/toggleswitch';
 import Dialog from '@/Components/Utils/Dialog.vue';
 import ImageUploadWithCroppedFunction from '@/Components/ImageUploadWithCroppedFunction.vue'
@@ -566,7 +566,7 @@ const confirmPublish = (route, popover) => {
   confirm.require({
     message: ctrans('There is no title (h1) on this page. Are you sure you want to publish it?'),
     header: ctrans('Confirmation'),
-    icon: 'pi pi-exclamation-triangle',
+    icon: 'fal fa-exclamation-triangle',
     group: "alert-publish",
     rejectProps: { label: ctrans('Cancel'), severity: 'secondary', outlined: true },
     acceptProps: { label: ctrans('Publish') },
@@ -1137,7 +1137,7 @@ const isShortcutBlocked = () =>
   || isShortcutsDialogVisible.value
   || isRepairBase64DialogVisible.value
   || isMobileCheckOpen.value
-  || !!document.querySelector("[data-overlay='dialog'], .p-dialog-mask, .p-confirmpopup");
+  || !!document.querySelector("[data-overlay='dialog'], [role='alertdialog']");
 
 const { listenTo: listenForShortcuts } = useWorkshopShortcuts(shortcuts, isShortcutBlocked);
 

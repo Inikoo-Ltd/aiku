@@ -4,7 +4,7 @@ import { DIALOG_SELECTOR } from "@/Composables/overlayLayers"
  * Clears overlay side effects that outlive the component that created them.
  *
  * Modal libraries (Headless UI, PrimeVue) apply body-level side effects while a
- * dialog is open: an `inert` attribute on the app root, a `.p-dialog-mask`
+ * dialog is open: an `inert` attribute on the app root, a dialog mask
  * teleported to `<body>`, and the `p-overflow-hidden` scroll lock. When the
  * owning component is torn down mid-open (e.g. an Inertia SPA navigation while a
  * modal is visible) those side effects can be left behind, silently blocking all
@@ -27,7 +27,7 @@ export const resetStuckOverlays = (): void => {
         return
     }
 
-    document.querySelectorAll(".p-dialog-mask, [data-overlay-mask]").forEach((mask) => {
+    document.querySelectorAll("[data-overlay-mask]").forEach((mask) => {
         mask.remove()
     })
 

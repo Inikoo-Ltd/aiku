@@ -212,7 +212,9 @@ test('intrastat arrivals count a placed partner delivery once, by the item itsel
         ->and($aeat('20260101-20260131')['lines'])->toBe(['SK;29;DAP;11;3;;33074100;IN;1;3,8;;95,00;95,00;'])
         ->and($aeat('20260101-20260131')['errors'])->toBe([])
         ->and($aeat('20260201-20260228')['lines'])->toBe([])
-        ->and($aeat('20260101-20260228')['errors'])->toHaveCount(1);
+        ->and($aeat('20260101-20260228')['errors'])->toHaveCount(1)
+        ->and($aeat('2026-01-01')['errors'])->toHaveCount(1)
+        ->and($aeat('20260101-202601')['lines'])->toBe([]);
 
     $this->actingAs($this->adminGuest->getUser())
         ->get(route('grp.org.reports.intrastat.imports.export-aeat', ['organisation' => $buyer->slug, 'between' => ['from' => '20260101-20260131'], 'check' => 1]))

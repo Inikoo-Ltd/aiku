@@ -15,6 +15,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import AgentDraftReadyCell from "@/Components/Procurement/AgentDraftReadyCell.vue"
 import AgentDraftSendActions from "@/Components/Procurement/AgentDraftSendActions.vue"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@common/Components/Image.vue"
 import type { Image as ImageTS } from "@/types/Image"
@@ -88,6 +89,7 @@ const props = defineProps<{
     container: { label: string, short: string, cbm: number }
     canSend: boolean
     sendRoute: routeType
+    recentMainNumbers: string[]
     tellRoute: routeType
     tabs: { current: View, navigation: Navigation }
     lines?: Record<number, Line[]>
@@ -146,18 +148,26 @@ const toggleEveryOrder = () => {
 
 const ourPart = (card: Card) => card.parts.find((part) => part.is_ours)
 
+const NEW_NUMBER = "new"
+const chosenNumber = ref(NEW_NUMBER)
+const mainNumber = computed({
+    get: () => (props.recentMainNumbers.includes(chosenNumber.value) ? chosenNumber.value : NEW_NUMBER),
+    set: (number: string) => (chosenNumber.value = number),
+})
+const mainNumberOptions = computed(() => [{ label: ctrans("New number"), value: NEW_NUMBER }, ...props.recentMainNumbers.map((number) => ({ label: number, value: number }))])
+
 const isSending = ref(false)
 const reload = {
     preserveScroll: true,
     get only() {
-        return currentView.value === "orders" || previewed.value ? ["cards", "lines", "pageHead"] : ["cards", "pageHead"]
+        return currentView.value === "orders" || previewed.value ? ["cards", "lines", "pageHead", "recentMainNumbers"] : ["cards", "pageHead", "recentMainNumbers"]
     },
 }
 
 const onError = (errors: Record<string, string>) =>
     notify({
         title: ctrans("Not submitted"),
-        text: errors.override_reason ?? errors.drafts ?? errors.ready ?? ctrans("Something went wrong, please try again"),
+        text: errors.override_reason ?? errors.main_number ?? errors.drafts ?? errors.ready ?? ctrans("Something went wrong, please try again"),
         type: "error",
     })
 
@@ -168,7 +178,7 @@ const setReady = (part: Part, ready: boolean) => {
 const send = (supplierIds: number[], overrideReason: string | null = null) => {
     router.post(
         route(props.sendRoute.name, props.sendRoute.parameters),
-        { supplier_ids: supplierIds, ...(overrideReason ? { override_reason: overrideReason } : {}) },
+        { supplier_ids: supplierIds, main_number: mainNumber.value === NEW_NUMBER ? null : mainNumber.value, ...(overrideReason ? { override_reason: overrideReason } : {}) },
         {
             ...reload,
             onStart: () => (isSending.value = true),
@@ -294,6 +304,11 @@ const isReasonGiven = computed(() => overrideReason.value.trim().length >= MINIM
                 :loading="isSending"
                 @click="send(agreedCards.map((card) => card.supplier_id))"
             />
+        </div>
+
+        <div v-if="canSend && recentMainNumbers.length && oursCount" class="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+            <span>{{ ctrans("Number for the orders you submit") }}</span>
+            <SegmentedToggle v-model="mainNumber" :options="mainNumberOptions" :ariaLabel="ctrans('Number for the orders you submit')" />
         </div>
 
         <div v-if="currentView === 'cards'" class="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">

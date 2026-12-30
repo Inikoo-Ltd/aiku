@@ -16,6 +16,7 @@ use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\SysAdmin\Organisation;
+use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
@@ -34,16 +35,23 @@ class SendAgentDraftsToAgent extends OrgAction
      * reason is kept on each draft that had not said it was ready.
      *
      * @param  array<int, int>  $supplierIds
+     * @param  string|null  $mainNumber  a recent main number this organisation's orders join, null for a new one
      * @return array{sent: int}
      *
      * @throws ValidationException
      */
-    public function handle(OrgAgent $orgAgent, array $supplierIds, ?string $overrideReason = null, ?string $by = null): array
+    public function handle(OrgAgent $orgAgent, array $supplierIds, ?string $overrideReason = null, ?string $by = null, ?User $user = null, ?string $mainNumber = null): array
     {
-        return DB::transaction(function () use ($orgAgent, $supplierIds, $overrideReason, $by) {
+        return DB::transaction(function () use ($orgAgent, $supplierIds, $overrideReason, $by, $user, $mainNumber) {
             $drafts = PurchaseOrder::whereIn('id', ShowAgentDraftsToSend::drafts($orgAgent)->whereIn('po.supplier_id', $supplierIds)->pluck('po.id'))
                 ->lockForUpdate()
                 ->get();
+
+            if ($mainNumber !== null && !in_array($mainNumber, ShareAgentPurchaseOrderMainNumber::make()->recentMainNumbers($orgAgent), true)) {
+                throw ValidationException::withMessages(['main_number' => __('Orders can no longer join :number, choose another number', ['number' => $mainNumber])]);
+            }
+
+            ShareAgentPurchaseOrderMainNumber::run($drafts, $user, $mainNumber, $orgAgent->organisation_id);
 
             $sent = 0;
 
@@ -121,6 +129,7 @@ class SendAgentDraftsToAgent extends OrgAction
         return [
             'supplier_ids'    => ['required', 'array', 'min:1'],
             'supplier_ids.*'  => ['integer'],
+            'main_number'     => ['sometimes', 'nullable', 'string', 'max:255'],
             'override_reason' => ['sometimes', 'nullable', 'string', 'min:10', 'max:1000'],
         ];
     }
@@ -133,7 +142,9 @@ class SendAgentDraftsToAgent extends OrgAction
             $orgAgent,
             array_map(intval(...), $this->validatedData['supplier_ids']),
             $this->validatedData['override_reason'] ?? null,
-            $request->user()->contact_name ?? $request->user()->username
+            $request->user()->contact_name ?? $request->user()->username,
+            $request->user(),
+            $this->validatedData['main_number'] ?? null
         );
     }
 

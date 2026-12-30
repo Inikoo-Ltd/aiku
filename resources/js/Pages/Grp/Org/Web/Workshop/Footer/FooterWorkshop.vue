@@ -23,7 +23,7 @@ import Icon from '@/Components/Icon.vue'
 import { setIframeView } from "@/Composables/Workshop"
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
-import Drawer from 'primevue/drawer';
+import Drawer from '@/Components/Utils/Drawer.vue';
 import { getTranslationComponent } from '@/Composables/getWorkshopComponents'
 
 import { routeType } from "@/types/route"
