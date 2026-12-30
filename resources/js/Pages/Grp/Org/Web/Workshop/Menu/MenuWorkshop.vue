@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, IframeHTMLAttributes, watch, provide, inject, computed, toRaw } from "vue"
+import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
+import type { MobileCheck, MobileCheckPayload } from "@/types/MobileCheck"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
 import Publish from "@/Components/Publish.vue"
@@ -60,6 +62,7 @@ const props = defineProps<{
 	autosaveRoute: routeType
 	webBlockTypes: { data: Array<{ id: number, code: string }> }
 	domain: string
+	mobile_check: MobileCheck
 	shop_type: string  // 'fulfilment' | 'dropshipping' | 'b2b'
 }>()
 
@@ -79,23 +82,43 @@ const hasTemplate = computed(() => !!Navigation.value?.code)
 const readErrorMessage = (error: any): string =>
 	error?.response?.data?.message || error?.message || ctrans("Unknown error occurred")
 
-const onPublish = async (action: routeType, popover: Function) => {
+const isMobileCheckOpen = ref(false)
+const mobileCheckError = ref<string | null>(null)
+const publishAction = ref<routeType | null>(null)
+const publishPopover = ref<{ close: Function } | null>(null)
+
+const openMobileCheck = (action: routeType, popover: { close: Function }) => {
+	publishAction.value = action
+	publishPopover.value = popover
+	mobileCheckError.value = null
+	isMobileCheckOpen.value = true
+	autoSave(Navigation.value).then((isSaved) => {
+		if (!isSaved) {
+			mobileCheckError.value = errorMessage.value
+		}
+	})
+}
+
+const onPublish = async (mobileCheck: MobileCheckPayload) => {
+	const action = publishAction.value
+	mobileCheckError.value = null
 	try {
 		if (!action || !action.method || !action.name || !action.parameters) {
 			throw new Error("Invalid action parameters")
 		}
 
 		isLoading.value = true
-		errorMessage.value = null
-
 		await axios[action.method](route(action.name, action.parameters), {
 			comment: comment.value,
 			layout: { ...Navigation.value, status: status.value },
+			...mobileCheck,
 		})
-		popover.close()
+		comment.value = ""
+		isMobileCheckOpen.value = false
+		publishPopover.value?.close()
 	} catch (error) {
 		console.error("Error:", error)
-		errorMessage.value = ctrans("Publish failed: :message", { message: readErrorMessage(error) })
+		mobileCheckError.value = ctrans("Publish failed: :message", { message: readErrorMessage(error) })
 	} finally {
 		// Ensure loading state is updated
 		isLoading.value = false
@@ -241,9 +264,12 @@ const pickTemplate = async (template: { code: string }) => {
 		</template>
 		<template #button-publish="{ action }">
 			<Publish :isLoading="isLoading || statusSave === 'loading'" :is_dirty="true" v-model="comment"
-				@onPublish="(popover) => onPublish(action.route, popover)" />
+				@onPublish="(popover) => openMobileCheck(action.route, popover)" />
 		</template>
 	</PageHeading>
+
+	<MobileCheckDialog v-model:visible="isMobileCheckOpen" :check="mobile_check" :isSaving="statusSave === 'loading'"
+		:isPublishing="isLoading" :errorMessage="mobileCheckError" @publish="onPublish" />
 
 	<div class="h-[84vh] flex border-t border-gray-200">
 		<aside v-if="hasTemplate && isSideEditorOpen" class="w-80 shrink-0 flex flex-col bg-[#F9F9F9] night:bg-gray-50 border-r border-gray-300">

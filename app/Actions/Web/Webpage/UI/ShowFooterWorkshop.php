@@ -10,6 +10,7 @@ namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\Web\Website\GetWebsiteWorkshopFooter;
 use App\Actions\Web\Website\UI\ShowWebsiteWorkshop;
 use App\Models\Catalogue\Shop;
@@ -25,6 +26,7 @@ use App\Http\Resources\Web\WebBlockTypesResource;
 class ShowFooterWorkshop extends OrgAction
 {
     use WithFooterSubNavigation;
+    use WithMobileCheck;
     use WithWebEditAuthorisation;
     use WithWebsiteWorkshop;
 
@@ -71,6 +73,7 @@ class ShowFooterWorkshop extends OrgAction
                 ],
 
                 'domain'        => $website->domain,
+                'mobile_check' => $this->mobileCheckProps('footer', route('grp.websites.footer.preview', ['website' => $website->slug, 'mode' => 'iris']), $request->user(), $website->shop, false),
                 'data'          => GetWebsiteWorkshopFooter::run($website),
                 'webBlockTypes' => WebBlockTypesResource::collection(
                     $this

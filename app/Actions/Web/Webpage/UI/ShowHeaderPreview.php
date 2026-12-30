@@ -9,6 +9,7 @@
 namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\OrgAction;
 use App\Actions\Web\Website\GetWebsiteWorkshopHeader;
 use App\Actions\Web\Website\GetWebsiteWorkshopMenu;
@@ -24,6 +25,7 @@ class ShowHeaderPreview extends OrgAction
 {
     use AsAction;
     use WithWebAuthorisation;
+    use WithMobileCheck;
 
     public function handle(Website $website): Website
     {
@@ -39,6 +41,7 @@ class ShowHeaderPreview extends OrgAction
                 'navigation' => GetWebsiteWorkshopMenu::run($website),
                 'sidebar' => GetWebsiteWorkshopSidebar::run($website),
                 'layout' => Arr::get($website->published_layout, 'theme'),
+                'draft_checksums' => ['header' => $this->draftChecksum($website->unpublishedHeaderSnapshot), 'menu' => $this->draftChecksum($website->unpublishedMenuSnapshot)],
             ]
         );
     }

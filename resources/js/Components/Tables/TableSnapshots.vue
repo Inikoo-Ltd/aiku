@@ -120,6 +120,12 @@ const openComparison = (snapshot: { id: number, parent_id: number }) => {
                     </div>
                     <div class="">{{ user['publisher'] }}</div>
                 </div>
+                <div v-if="user.mobile_checked_at" class="text-xs text-green-600">
+                    {{ ctrans("Checked on mobile :date", { date: useFormatTime(user.mobile_checked_at, { localeCode: locale.language.code, formatTime: 'hm' }) }) }}
+                </div>
+                <div v-else-if="user.mobile_check_skip_reason" class="text-xs text-amber-700">
+                    {{ ctrans("Not checked on mobile: :reason", { reason: user.mobile_check_skip_reason }) }}
+                </div>
             </template>
 
             <!-- Date Published -->

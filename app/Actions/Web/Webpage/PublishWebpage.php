@@ -18,6 +18,7 @@ use App\Actions\Helpers\Snapshot\UpdateSnapshot;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\Web\ModelHasWebBlocks\UpdateModelHasWebBlocks;
 use App\Actions\Web\Website\TranslateWebsiteTexts;
 use App\Enums\Helpers\Snapshot\SnapshotStateEnum;
@@ -30,12 +31,15 @@ use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use OwenIt\Auditing\Resolvers\UserResolver;
 use App\Enums\Web\Webpage\WebpageSubTypeEnum;
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Web\Webpage\WebpageTypeEnum;
+use Lorisleiva\Actions\ActionRequest;
 
 class PublishWebpage extends OrgAction
 {
     use WithActionUpdate;
+    use WithMobileCheck;
     use WithWebEditAuthorisation;
-    use WebpageContentManagement;
 
     public function handle(Webpage $webpage, array $modelData): Webpage
     {
@@ -80,6 +84,7 @@ class PublishWebpage extends OrgAction
                 'comment'        => Arr::get($modelData, 'comment'),
                 'publisher_id'   => Arr::get($modelData, 'publisher_id'),
                 'publisher_type' => Arr::get($modelData, 'publisher_type'),
+                ...Arr::only($modelData, ['mobile_checked_at', 'mobile_check_skip_reason']),
             ]
         );
 
@@ -170,6 +175,26 @@ class PublishWebpage extends OrgAction
         return $rules;
     }
 
+
+    /**
+     * Blog articles have their own workshop and can be scheduled, so they are published without the mobile check.
+     */
+    public function asController(Webpage $webpage, ActionRequest $request): Webpage
+    {
+        $shop = $webpage->website->shop;
+
+        if ($shop->type == ShopTypeEnum::FULFILMENT) {
+            $this->initialisationFromFulfilment($shop->fulfilment, $request);
+        } else {
+            $this->initialisationFromShop($shop, $request);
+        }
+
+        $mobileCheck = $webpage->type == WebpageTypeEnum::BLOG
+            ? []
+            : $this->validateMobileCheck($request, $shop, true, $this->draftChecksum($webpage->unpublishedSnapshot));
+
+        return $this->handle($webpage, [...$this->validatedData, ...$mobileCheck]);
+    }
 
     public function jsonResponse(Webpage $webpage): string
     {

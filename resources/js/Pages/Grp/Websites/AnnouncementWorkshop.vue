@@ -7,6 +7,8 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { inject, onMounted, provide, ref, watch ,onBeforeUnmount} from "vue"
+import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
+import type { MobileCheck, MobileCheckPayload } from "@/types/MobileCheck"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
@@ -77,6 +79,7 @@ const props = defineProps<{
     is_announcement_active: string  // 'inactive' | 'active'
     last_published_date: string | null
     is_announcement_dirty?: boolean
+    mobile_check: MobileCheck
     website: {
         name: string
         url: string
@@ -116,6 +119,7 @@ const isLoadingSave = ref(false)
 const saveCancelToken = ref<Function | null>(null)
 const onSave = () => {
     if (announcementData.value?.template_code) {
+        isLoadingSave.value = true
         router[props.routes_list.update_route.method || ""](
             route(props.routes_list.update_route.name, props.routes_list.update_route.parameters),
             announcementData.value,
@@ -143,13 +147,25 @@ const onSave = () => {
 
 // Method: Publish announcement
 const isLoadingPublish = ref(false)
-const onPublish = (addData: { bodyToSend: {} }) => {
-    const additionalDataToSend = addData.bodyToSend || {}
+const isMobileCheckOpen = ref(false)
+const mobileCheckError = ref<string | null>(null)
+const publishBody = ref<Record<string, unknown>>({})
+
+const openMobileCheck = ({ bodyToSend }: { bodyToSend: Record<string, unknown> }) => {
+    xxx.flush()
+    publishBody.value = bodyToSend || {}
+    mobileCheckError.value = null
+    isMobileCheckOpen.value = true
+}
+
+const onPublish = (mobileCheck: MobileCheckPayload) => {
+    mobileCheckError.value = null
     const toPublish = {
         ...announcementData.value,
         compiled_layout: _component_template_Announcement.value?.compiled_layout || undefined,
         text: "xxx",
-        ...additionalDataToSend
+        ...publishBody.value,
+        ...mobileCheck
     }
 
     router[props.routes_list.publish_route.method || "patch"](
@@ -162,18 +178,15 @@ const onPublish = (addData: { bodyToSend: {} }) => {
                 saveCancelToken.value = null
             },
             onSuccess: () => {
+                isMobileCheckOpen.value = false
                 notify({
                     title: ctrans("Success"),
                     text: ctrans("Announcement is published"),
                     type: "success"
                 })
             },
-            onError: (error) => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: error.message,
-                    type: "error"
-                })
+            onError: (errors) => {
+                mobileCheckError.value = Object.values(errors).join(" ")
             },
             preserveState: true,
             preserveScroll: true
@@ -336,6 +349,9 @@ const onSectionSetting = () => {
         </template>
     </PageHeading>
 
+    <MobileCheckDialog v-model:visible="isMobileCheckOpen" :check="mobile_check" :isSaving="isLoadingSave"
+        :isPublishing="isLoadingPublish" :errorMessage="mobileCheckError" @publish="onPublish" />
+
     <!-- Section: Tab selector -->
     <div v-if="announcementData.template_code" class="mx-auto max-w-md px-2 sm:px-0 my-4 flex gap-x-2">
         <TabGroup :selectedIndex="selectedTab" @change="(e: number) => selectedTab === e ? '' : changeTab(e)">
@@ -433,7 +449,7 @@ const onSectionSetting = () => {
             <!-- Section: Target -->
             <AnnouncementSettings
                 :domain="website.url"
-                :onPublish
+                :onPublish="openMobileCheck"
                 :isLoadingPublish
                 :routes_list
             />

@@ -9,6 +9,7 @@
 namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\OrgAction;
 use App\Actions\Web\Website\GetWebsiteWorkshopFooter;
 use App\Actions\Web\Website\GetWebsiteWorkshopHeader;
@@ -25,6 +26,7 @@ use Illuminate\Support\Arr;
 class ShowWebsitePreview extends OrgAction
 {
     use WithWebAuthorisation;
+    use WithMobileCheck;
 
     public function asController(Website $website, Webpage $webpage, ActionRequest $request): Webpage
     {
@@ -47,6 +49,7 @@ class ShowWebsitePreview extends OrgAction
                 'navigation' => GetWebsiteWorkshopMenu::run($website),
                 'sidebar' => GetWebsiteWorkshopSidebar::run($website),
                 'layout' => Arr::get($website->published_layout, 'theme'),
+                'draft_checksums' => ['webpage' => $this->draftChecksum($webpage->unpublishedSnapshot)],
             ]
         );
     }

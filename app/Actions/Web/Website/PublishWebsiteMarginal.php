@@ -18,6 +18,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Actions\Web\UpdateWebBlockToWebsiteAndChild;
 use App\Actions\Traits\WithActionUpdate;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\Web\Website\Cloudflare\PurgeCloudflareWebsitePages;
 use App\Actions\Web\UpdateDescriptionBlockToWebsiteAndChild;
 use App\Enums\Helpers\Snapshot\SnapshotStateEnum;
@@ -35,6 +36,7 @@ class PublishWebsiteMarginal extends OrgAction
 {
     use WithWebEditAuthorisation;
     use WithActionUpdate;
+    use WithMobileCheck;
 
     public bool $isAction = false;
     public string $marginal;
@@ -116,6 +118,7 @@ class PublishWebsiteMarginal extends OrgAction
                 'comment'        => Arr::get($modelData, 'comment'),
                 'publisher_id'   => Arr::get($modelData, 'publisher_id'),
                 'publisher_type' => Arr::get($modelData, 'publisher_type'),
+                ...Arr::only($modelData, ['mobile_checked_at', 'mobile_check_skip_reason']),
             ],
         );
 
@@ -207,17 +210,38 @@ class PublishWebsiteMarginal extends OrgAction
         ];
     }
 
+    /**
+     * After a mobile check the stored draft goes live, not the layout the browser sent: the draft is what the preview showed.
+     */
+    private function withMobileCheckedLayout(Website $website, string $marginal, ?Snapshot $draft, bool $coversLoginStates, ActionRequest $request): array
+    {
+        $mobileCheck = $this->validateMobileCheck($request, $website->shop, $coversLoginStates, $this->draftChecksum($draft));
+        $modelData   = [...$this->validatedData, ...$mobileCheck];
+
+        if (Arr::has($mobileCheck, 'mobile_checked_at')) {
+            $draftLayout = $marginal == 'menu'
+                ? GetWebsiteWorkshopMenu::run($website)['menu']
+                : Arr::get($draft?->layout, $marginal);
+
+            $modelData['layout'] = [
+                ...($draftLayout ?? []),
+                'status' => Arr::get($this->validatedData, 'layout.status', true),
+            ];
+        }
+
+        return $modelData;
+    }
 
     public function header(Website $website, ActionRequest $request): void
     {
         $this->initialisationFromShop($website->shop, $request);
-        $this->handle($website, 'header', $this->validatedData);
+        $this->handle($website, 'header', $this->withMobileCheckedLayout($website, 'header', $website->unpublishedHeaderSnapshot, true, $request));
     }
 
     public function menu(Website $website, ActionRequest $request): void
     {
         $this->initialisationFromShop($website->shop, $request);
-        $this->handle($website, 'menu', $this->validatedData);
+        $this->handle($website, 'menu', $this->withMobileCheckedLayout($website, 'menu', $website->unpublishedMenuSnapshot, true, $request));
     }
 
     public function sidebar(Website $website, ActionRequest $request): void
@@ -229,7 +253,7 @@ class PublishWebsiteMarginal extends OrgAction
     public function footer(Website $website, ActionRequest $request): void
     {
         $this->initialisationFromShop($website->shop, $request);
-        $this->handle($website, 'footer', $this->validatedData);
+        $this->handle($website, 'footer', $this->withMobileCheckedLayout($website, 'footer', $website->unpublishedFooterSnapshot, false, $request));
     }
 
     public function department(Website $website, ActionRequest $request): void

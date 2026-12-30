@@ -15,6 +15,7 @@ use App\Actions\Helpers\Snapshot\UpdateSnapshot;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\Web\Banner\UI\ParseBannerLayout;
 use App\Actions\Web\Website\TranslateWebsiteTexts;
 use App\Enums\Helpers\Snapshot\SnapshotStateEnum;
@@ -29,6 +30,7 @@ use App\Actions\Helpers\Video\VimeoVideos;
 class PublishBanner extends OrgAction
 {
     use WithActionUpdate;
+    use WithMobileCheck;
     use WithWebEditAuthorisation;
 
     public bool $isAction = false;
@@ -61,6 +63,7 @@ class PublishBanner extends OrgAction
                 'first_commit'   => $firstCommit,
                 'publisher_id'   => Arr::get($modelData, 'publisher_id'),
                 'publisher_type' => Arr::get($modelData, 'publisher_type'),
+                ...Arr::only($modelData, ['mobile_checked_at', 'mobile_check_skip_reason']),
                 'comment'        => Arr::get($modelData, 'comment'),
 
             ],
@@ -140,7 +143,9 @@ class PublishBanner extends OrgAction
         $this->initialisationFromShop($banner->shop, $request);
         VimeoVideos::rejectNew([$banner->compiled_layout, $banner->unpublishedSnapshot?->compiledLayout()], Arr::get($this->validatedData, 'layout'), 'layout');
 
-        return $this->handle($banner, $this->validatedData);
+        $mobileCheck = $this->validateMobileCheck($request, $banner->shop, false);
+
+        return $this->handle($banner, [...$this->validatedData, ...$mobileCheck]);
     }
 
     /**

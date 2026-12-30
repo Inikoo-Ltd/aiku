@@ -5059,6 +5059,62 @@ test('locked webpage stays editable for group admins and read only for other use
     UnlockWebpage::make()->action($webpage, $owner, []);
 })->depends('create webpage');
 
+test('publishing a page from the workshop needs a mobile check of the draft that goes live', function (Webpage $webpage) {
+    actingAs($this->user);
+    $webpage  = $webpage->fresh();
+    $publish  = fn (array $data = []) => $this->postJson(route('grp.models.webpage.publish', $webpage->id), $data);
+    $checksum = md5(json_encode($webpage->unpublishedSnapshot->layout));
+    $check    = fn (array $overrides = []) => ['mobile_check' => ['confirmed' => true, 'views' => ['logged_out', 'logged_in'], 'checksum' => $checksum, ...$overrides]];
+    $liveId   = $webpage->live_snapshot_id;
+
+    $publish()->assertStatus(422)->assertJsonValidationErrors('mobile_check');
+    $publish($check(['confirmed' => false]))->assertStatus(422)->assertJsonValidationErrors('mobile_check.confirmed');
+    $publish($check(['views' => ['logged_out']]))->assertStatus(422)->assertJsonValidationErrors('mobile_check');
+    $publish($check(['checksum' => 'another version']))->assertStatus(422)->assertJsonValidationErrors('mobile_check');
+    expect($webpage->fresh()->live_snapshot_id)->toBe($liveId);
+
+    $publish($check())->assertSuccessful();
+    $snapshot = $webpage->fresh()->liveSnapshot;
+    expect($snapshot->id)->not->toBe($liveId)
+        ->and($snapshot->mobile_checked_at)->not->toBeNull()
+        ->and($snapshot->publisher_id)->toBe($this->user->id)
+        ->and($snapshot->mobile_check_skip_reason)->toBeNull();
+})->depends('create webpage');
+
+test('only a supervisor publishes a page without the mobile check, and the reason is kept', function (Webpage $webpage) {
+    $url    = route('grp.models.webpage.publish', $webpage->id);
+    $editor = StoreGuest::make()->action($this->organisation->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+    setPermissionsTeamId($this->organisation->group_id);
+    $editor->givePermissionTo("web.$webpage->shop_id.edit");
+
+    actingAs($editor);
+    $this->postJson($url, ['mobile_check_skip_reason' => 'Wrong price on the front page'])->assertStatus(422)->assertJsonValidationErrors('mobile_check_skip_reason');
+
+    actingAs($this->user);
+    $this->postJson($url, ['mobile_check_skip_reason' => 'Wrong price on the front page'])->assertSuccessful();
+
+    $snapshot = $webpage->fresh()->liveSnapshot;
+    expect($snapshot->mobile_check_skip_reason)->toBe('Wrong price on the front page')
+        ->and($snapshot->mobile_checked_at)->toBeNull();
+})->depends('create webpage');
+
+test('publishing the header from the workshop puts the checked draft live, not what the browser sent', function (Website $website) {
+    actingAs($this->user);
+    AutosaveWebsiteMarginal::make()->action($website, 'header', ['layout' => ['header' => ['code' => 'checked-header']]]);
+    $checksum = md5(json_encode($website->fresh()->unpublishedHeaderSnapshot->layout));
+    $url      = route('grp.models.website.publish.header', $website->id);
+
+    $this->postJson($url, ['layout' => ['header' => ['code' => 'stale-tab']]])->assertStatus(422)->assertJsonValidationErrors('mobile_check');
+    $this->postJson($url, [
+        'layout'       => ['header' => ['code' => 'stale-tab'], 'status' => true],
+        'mobile_check' => ['confirmed' => true, 'views' => ['logged_out', 'logged_in'], 'checksum' => $checksum],
+    ])->assertSuccessful();
+
+    $snapshot = $website->fresh()->liveHeaderSnapshot;
+    expect(data_get($snapshot->layout, 'header.code'))->toBe('checked-header')
+        ->and($snapshot->mobile_checked_at)->not->toBeNull();
+})->depends('launch website');
+
 test('locked webpage edit access can be requested, allowed temporarily and declined', function (Webpage $webpage) {
     Notification::fake();
     Event::fake([BroadcastPersonalNotification::class]);

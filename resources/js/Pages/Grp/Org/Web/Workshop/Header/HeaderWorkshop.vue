@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, computed, toRaw, onMounted, onBeforeUnmount, IframeHTMLAttributes, provide, nextTick } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
+import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
+import type { MobileCheck, MobileCheckPayload } from "@/types/MobileCheck"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { capitalize } from "@/Composables/capitalize"
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -49,6 +51,7 @@ const props = defineProps<{
         stock_images_list: routeType
     }
     domain: string
+    mobile_check: MobileCheck
 }>()
 
 provide('route_list', props.route_list)
@@ -122,12 +125,31 @@ const onSelectBlock = async (selectedBlock: object) => {
 }
 
 const publishCancelToken = ref<{ cancel: Function } | null>(null)
-const onPublish = async (action: routeType, popover: Function) => {
+const isMobileCheckOpen = ref(false)
+const mobileCheckError = ref<string | null>(null)
+const publishAction = ref<routeType | null>(null)
+const publishPopover = ref<{ close: Function } | null>(null)
+
+const openMobileCheck = (action: routeType, popover: { close: Function }) => {
+    debouncedSendUpdate.flush()
+    publishAction.value = action
+    publishPopover.value = popover
+    mobileCheckError.value = null
+    isMobileCheckOpen.value = true
+}
+
+const onPublish = (mobileCheck: MobileCheckPayload) => {
+    const action = publishAction.value
+    if (!action) {
+        return
+    }
+    mobileCheckError.value = null
     router[action.method || 'post'](
         route(action.name, action.parameters),
         {
             comment: comment.value,
-            layout: { ...usedTemplates.value, status: status.value }
+            layout: { ...usedTemplates.value, status: status.value },
+            ...mobileCheck
         },
         {
             onStart: () => isLoading.value = true,
@@ -138,20 +160,21 @@ const onPublish = async (action: routeType, popover: Function) => {
             },
             onSuccess: () => {
                 comment.value = ""
+                isMobileCheckOpen.value = false
+                publishPopover.value?.close()
             },
-            onError: (error) => {
-                notify({
-                    title: ctrans('Something went wrong.'),
-                    text: error.message,
-                    type: 'error',
-                })
-            }
+            onError: (errors) => {
+                mobileCheckError.value = Object.values(errors).join(" ")
+            },
+            preserveScroll: true,
+            preserveState: true,
         }
     )
 }
 
 const isLoadingSave = ref(false)
 const autoSave = async (data: {}) => {
+    isLoadingSave.value = true
     router.patch(
         route(props.autosaveRoute.name, props.autosaveRoute.parameters),
         { layout: data },
@@ -263,7 +286,7 @@ const openSidePanel = async (tab: typeof tabs[number], panel: string) => {
 }
 
 const handleIframeMessage = (event: MessageEvent) => {
-    if (event.origin !== window.location.origin) {
+    if (event.origin !== window.location.origin || isMobileCheckOpen.value) {
         return
     }
     const { data } = event
@@ -309,7 +332,7 @@ watch(currentView, (newValue) => {
 
         <template #button-publish="{ action }">
             <Publish v-model="comment" :isLoading="isLoading || isLoadingSave" :is_dirty="true"
-                @onPublish="(popover) => onPublish(action.route, popover)" />
+                @onPublish="(popover) => openMobileCheck(action.route, popover)" />
         </template>
         <template #other>
             <div class="px-2 cursor-pointer" v-tooltip="ctrans('Go to website')" @click="openWebsite">
@@ -317,6 +340,9 @@ watch(currentView, (newValue) => {
             </div>
         </template>
     </PageHeading>
+
+    <MobileCheckDialog v-model:visible="isMobileCheckOpen" :check="mobile_check" :isSaving="isLoadingSave"
+        :isPublishing="isLoading" :errorMessage="mobileCheckError" @publish="onPublish" />
 
     <div class="h-[84vh] flex">
         <aside v-if="isSideEditorOpen" class="w-80 shrink-0 bg-[#F9F9F9] night:bg-gray-50 flex flex-col border-r border-gray-300">
