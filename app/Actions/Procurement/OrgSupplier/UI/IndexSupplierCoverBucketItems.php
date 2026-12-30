@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\OrgSupplier\GetSupplierLeadTime;
 use App\Actions\Procurement\OrgSupplier\GetSupplierStockCoverBuckets;
 use App\Actions\Procurement\OrgSupplier\WithOrgSupplierSubNavigation;
+use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Models\Procurement\OrgSupplier;
@@ -25,6 +26,7 @@ use Lorisleiva\Actions\ActionRequest;
 class IndexSupplierCoverBucketItems extends OrgAction
 {
     use WithProcurementAuthorisation;
+    use WithAgentOrganisation;
     use WithOrgSupplierSubNavigation;
 
     private OrgSupplier $orgSupplier;
@@ -114,6 +116,7 @@ class IndexSupplierCoverBucketItems extends OrgAction
         $this->rank        = in_array($rank, ['A', 'B', 'C', 'D', 'Z'], true) ? $rank : null;
 
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle($orgSupplier, $this->bucket, $this->rank);
     }

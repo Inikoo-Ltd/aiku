@@ -11,6 +11,7 @@ namespace App\Actions\Procurement\ShoppingListItem\UI;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\OrgSupplier\UI\ShowOrgSupplier;
 use App\Actions\Procurement\OrgSupplier\WithOrgSupplierSubNavigation;
+use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
@@ -33,6 +34,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 class IndexShoppingListItems extends OrgAction
 {
     use WithProcurementAuthorisation;
+    use WithAgentOrganisation;
     use WithOrgSupplierSubNavigation;
 
     private ?OrgSupplier $orgSupplier = null;
@@ -138,6 +140,7 @@ class IndexShoppingListItems extends OrgAction
     {
         $this->orgSupplier = $orgSupplier;
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle();
     }

@@ -10,6 +10,7 @@ namespace App\Actions\Procurement\OrgSupplier\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Procurement\OrgSupplier\WithOrgSupplierSubNavigation;
+use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\InertiaTable\InertiaTable;
@@ -29,6 +30,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 class ShowSupplierDraftsToSend extends OrgAction
 {
     use WithProcurementAuthorisation;
+    use WithAgentOrganisation;
     use WithOrgSupplierSubNavigation;
 
     private OrgSupplier $orgSupplier;
@@ -128,6 +130,7 @@ class ShowSupplierDraftsToSend extends OrgAction
 
         $this->orgSupplier = $orgSupplier;
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle($orgSupplier);
     }

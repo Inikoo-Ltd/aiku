@@ -9,6 +9,7 @@
 namespace App\Actions\Procurement\OrgSupplier;
 
 use App\Actions\OrgAction;
+use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Procurement\ShoppingListItem\DeleteShoppingListItem;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
@@ -22,6 +23,7 @@ use Lorisleiva\Actions\ActionRequest;
 class RemoveMisplacedSupplierShoppingListItems extends OrgAction
 {
     use WithProcurementAuthorisation;
+    use WithAgentOrganisation;
 
     /**
      * Drop open shopping-list items that sit in a bucket that should not be ordered (covered or dead stock).
@@ -56,6 +58,7 @@ class RemoveMisplacedSupplierShoppingListItems extends OrgAction
         abort_if($orgSupplier->org_agent_id, 404);
 
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle($orgSupplier, $this->validatedData['bucket']);
     }
