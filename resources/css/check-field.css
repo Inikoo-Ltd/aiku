@@ -7,7 +7,7 @@
 
 .app-check {
     --app-check-size: 1.25rem;
-    --app-check-fill: var(--app-check-color, var(--app-accent, var(--theme-color-0, #6b7280)));
+    --app-check-fill: var(--app-check-color, var(--app-accent, var(--theme-color-0, theme('colors.gray.500'))));
 }
 
 .app-check-small {
@@ -47,7 +47,7 @@
     --app-check-mark-size: 1rem;
 }
 
-input.app-check.app-check.app-check {
+.app-check.app-check.app-check:not(span) {
     display: inline-grid;
     flex-shrink: 0;
     place-content: center;
@@ -58,70 +58,70 @@ input.app-check.app-check.app-check {
     appearance: none;
     cursor: pointer;
     user-select: none;
-    color: var(--app-check-text-color, var(--app-accent-text, #fff));
+    color: var(--app-check-text-color, var(--app-accent-text, theme('colors.white')));
     background: theme('backgroundColor.white');
     border: 1px solid theme('borderColor.slate.300');
     border-radius: 4px;
     outline: 1px solid transparent;
     outline-offset: 2px;
-    box-shadow: 0 1px 2px 0 rgb(18 18 23 / 0.05);
+    box-shadow: 0 1px 2px 0 rgb(18 18 23 / 5%);
     transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s, outline-color 0.2s;
 }
 
-input.app-radio-button.app-check.app-check {
+.app-radio-button.app-check.app-check:not(span) {
     border-radius: 50%;
 }
 
-input.app-check.app-check.app-check::before {
+.app-check.app-check.app-check:not(span)::before {
     content: "";
     width: var(--app-check-mark-size);
     height: var(--app-check-mark-size);
     background-color: transparent;
 }
 
-input.app-checkbox.app-check.app-check::before {
+.app-checkbox.app-check.app-check:not(span)::before {
     mask: var(--app-check-mark) center / contain no-repeat;
 }
 
-input.app-radio-button.app-check.app-check::before {
+.app-radio-button.app-check.app-check:not(span)::before {
     border-radius: 50%;
     transform: scale(0.1);
     transition: transform 0.2s;
 }
 
-input.app-check.app-check.app-check-checked::before {
-    background-color: currentColor;
+.app-check.app-check.app-check-checked:not(span)::before {
+    background-color: currentcolor;
     transform: none;
 }
 
-input.app-check.app-check.app-check:enabled:hover {
+.app-check.app-check.app-check:not(span):enabled:hover {
     border-color: theme('borderColor.slate.400');
 }
 
-input.app-check.app-check.app-check-checked:enabled {
+.app-check.app-check.app-check-checked:not(span):enabled {
     background: var(--app-check-fill);
     border-color: var(--app-check-fill);
 }
 
-input.app-check.app-check.app-check-checked:enabled:hover {
+.app-check.app-check.app-check-checked:not(span):enabled:hover {
     background: var(--app-check-hover-color, var(--app-accent-strong, var(--app-check-fill)));
     border-color: var(--app-check-hover-color, var(--app-accent-strong, var(--app-check-fill)));
 }
 
-input.app-check.app-check.app-check-invalid:enabled {
+.app-check.app-check.app-check-invalid:not(span):enabled {
     border-color: theme('borderColor.red.400');
 }
 
-input.app-check.app-check.app-check:enabled:focus-visible {
+.app-check.app-check.app-check:not(span):enabled:focus-visible {
     border-color: theme('borderColor.slate.300');
     outline-color: var(--app-check-fill);
 }
 
-input.app-check.app-check.app-check-checked:enabled:focus-visible {
+.app-check.app-check.app-check-checked:not(span):enabled:focus-visible {
     border-color: var(--app-check-fill);
 }
 
-input.app-check.app-check.app-check:disabled {
+.app-check.app-check.app-check:not(span):disabled {
     cursor: default;
     color: theme('textColor.slate.500');
     background: theme('backgroundColor.slate.200');
