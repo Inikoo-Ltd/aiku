@@ -8,6 +8,7 @@ import SliderSquare from "@/Components/Banners/Slider/SliderSquare.vue"
 import EmptyState from "@/Components/Utils/EmptyState.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { getStyles } from "@/Composables/styles"
+import { fixedBannerHeight } from "@/Composables/bannerDimension"
 
 import { faPresentation, faLink, faExternalLink } from "@fal"
 import { faSpinnerThird } from "@fad"
@@ -127,7 +128,7 @@ const bannerDimensionStyle = computed(() => {
 
 	return {
 		width: styles.width ?? '100%',
-		height: styles.height ?? '100%'
+		height: fixedBannerHeight(styles.height) ?? '100%'
 	}
 })
 
