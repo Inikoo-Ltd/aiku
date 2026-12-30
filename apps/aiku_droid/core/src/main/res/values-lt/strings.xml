@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Jūsų darbo laiko registracijos koregavimas už %1$s bus atšauktas.</string>
     <string name="clocking_adjustments_cancel_title">Atšaukti šį prašymą?</string>
     <string name="clocking_adjustments_cancelled">Prašymas atšauktas</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku neatsakė. Prašymas galbūt jau atšauktas. Patikrinkite sąrašą.</string>
     <string name="clocking_adjustments_empty_body">Čia rodomi jūsų siunčiami prašymai dėl dienų, kuriomis trūksta registracijų.</string>
     <string name="clocking_adjustments_empty_title">Registracijos koregavimų nėra</string>
     <string name="clocking_adjustments_intro">Jei tą dieną visai nėra registracijų, čia paprašykite pridėti trūkstamą atėjimą, išėjimą arba abu. Norėdami pataisyti dieną, kurioje registracijų jau yra, skirtuke „Darbo laiko žiniaraščiai“ naudokite „Prašyti pataisymo“. Prašymus galima teikti ne daugiau kaip mėnesį atgal, jie pritaikomi juos patvirtinus.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Žinutė</string>
     <string name="clocking_error_no_pin_body">Jums dar nesugeneruotas PIN. Kreipkitės į personalo skyrių.</string>
     <string name="clocking_error_no_pin_title">PIN kodo dar nėra</string>
-    <string name="clocking_error_offline_body">Aiku patikrina terminalo QR kodą, kai jį nuskaitote, todėl registracijai reikia ryšio. Nieko neišsaugota.</string>
+    <string name="clocking_error_offline_body">Aiku patikrina terminalo QR kodą, kai jį nuskaitote, todėl registracijai reikia ryšio. Vis dėlto gali būti, kad tai išsaugota. Prieš bandydami dar kartą, patikrinkite.</string>
     <string name="clocking_error_offline_title">Nėra ryšio</string>
     <string name="clocking_error_open_camera_again">Atidaryti kamerą iš naujo</string>
     <string name="clocking_error_open_camera_anyway">Vis tiek atidaryti kamerą</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Pasirinkite datą</string>
     <string name="clocking_form_choose_time">Pasirinkti laiką</string>
     <string name="clocking_form_choose_type">Pasirinkite tipą</string>
-    <string name="clocking_form_failed_offline">Nėra ryšio. Nieko neišsiųsta.</string>
-    <string name="clocking_form_failed_server">Aiku neatsakė. Nieko neišsiųsta. Po akimirkos bandykite dar kartą.</string>
+    <string name="clocking_form_failed_offline">Nėra ryšio. Vis dėlto gali būti, kad tai išsaugota. Prieš bandydami dar kartą, patikrinkite.</string>
+    <string name="clocking_form_failed_server">Aiku neatsakė. Vis dėlto gali būti, kad tai išsaugota. Prieš bandydami dar kartą, patikrinkite.</string>
     <string name="clocking_form_refused_fallback">Aiku nepriėmė šio prašymo.</string>
     <string name="clocking_form_save">Išsaugoti pakeitimus</string>
     <string name="clocking_form_submit">Pateikti prašymą</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Visa diena</string>
     <string name="clocking_leave_half_day">Pusė dienos</string>
     <string name="clocking_leave_half_day_toggle">Pusė dienos</string>
-    <string name="clocking_leave_holidays_hint">Praėjusių dienų ir švenčių dienų pasirinkti negalima.</string>
+    <string name="clocking_leave_holidays_hint">Praėjusių dienų, savaitgalių ir švenčių dienų pasirinkti negalima.</string>
     <string name="clocking_leave_medical">Nedarbingumas dėl sveikatos</string>
     <string name="clocking_leave_morning">Rytas</string>
     <string name="clocking_leave_no_types">Jūsų organizacijoje nenustatyta atostogų tipų.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Registracija išsaugota</string>
     <string name="clocking_scan_refused_fallback">Aiku nepriėmė šio QR kodo.</string>
     <string name="clocking_scan_save_note">Išsaugoti pastabą</string>
-    <string name="clocking_scan_server_error">Aiku neatsakė (klaida %1$d). Nieko neišsaugota.</string>
+    <string name="clocking_scan_server_error">Aiku neatsakė (klaida %1$d). Vis dėlto gali būti, kad tai išsaugota. Prieš bandydami dar kartą, patikrinkite.</string>
     <string name="clocking_scan_title">Nuskaityti QR kodą</string>
     <string name="clocking_scan_visiting">Ei, atėjote ne į savo biurą – bet mes neprieštaraujame!</string>
     <string name="clocking_scan_working_hours">Darbo valandos: %1$s</string>
@@ -2719,6 +2720,7 @@
     <string name="inventory_add_location_link">+ Pridėti vietą</string>
     <string name="inventory_show_barcode">Rodyti brūkšninį kodą</string>
     <string name="inventory_barcode_sko_title">SKO brūkšninis kodas</string>
+    <string name="inventory_count_warning_title">Patikrinkite šį skaičiavimą prieš išsaugodami</string>
     <string name="inventory_barcode_unit_title">Vieneto brūkšninis kodas</string>
     <string name="inventory_barcode_description">Brūkšninis kodas %1$s</string>
     <string name="inventory_barcode_unreadable">Šio kodo negalima pavaizduoti brūkšniniu kodu. Įveskite jį ranka.</string>

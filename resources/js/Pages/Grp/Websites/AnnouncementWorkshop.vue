@@ -468,7 +468,7 @@ const onSectionSetting = () => {
     visibility: hidden !important;
 }
 
-:deep(.p-select-label) {
+:deep(.app-select-label) {
     padding-right: 0px !important;
 }
 

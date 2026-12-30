@@ -114,29 +114,6 @@ enum LoginState: Equatable, Sendable {
     }
 }
 
-enum AuthQuotes {
-    static let lines = [
-        "ship it before the light goes.",
-        "a box packed well is a promise kept.",
-        "every shelf remembers what it held.",
-        "count twice, carry once.",
-        "the day is a queue; clear it kindly.",
-        "small things, sent far, arrive as big things.",
-        "stock moves; so do we.",
-        "what is picked is half-way home.",
-        "a good label is a love letter to a stranger.",
-        "the order was placed by a person. pack it like one.",
-        "slow is smooth, smooth is fast.",
-        "make the next line on the list easier than this one.",
-        "a barcode is a tiny poem only the scanner can read.",
-        "leave the bay tidier than you found it.",
-        "tomorrow's dispatch starts with today's put-away.",
-        "be the person who updates the stock count.",
-        "nothing ships itself. thank you."
-    ]
-
-    static func line(for date: Date, calendar: Calendar = .current) -> String {
-        let day = calendar.ordinality(of: .day, in: .year, for: date) ?? 1
-        return lines[(day - 1) % lines.count]
-    }
+enum AuthTagline {
+    static let text = "a box packed well is a promise kept."
 }

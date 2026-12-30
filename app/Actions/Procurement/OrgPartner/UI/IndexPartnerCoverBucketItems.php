@@ -100,7 +100,7 @@ class IndexPartnerCoverBucketItems extends OrgAction
         $products = DB::table('product_has_org_stocks')
             ->join('products', 'products.id', 'product_has_org_stocks.product_id')
             ->whereIn('product_has_org_stocks.org_stock_id', $sellerOrgStockIds)
-            ->tap(fn ($query) => PartnerSkoPrice::scopeToPricingProducts($query, GetPartnerSellingShopIds::run($this->orgPartner->partner), $this->orgPartner->id))
+            ->tap(fn ($query) => PartnerSkoPrice::scopeToPricingProducts($query, GetPartnerSellingShopIds::run($this->orgPartner->partner), $this->orgPartner))
             ->select([
                 'product_has_org_stocks.org_stock_id',
                 'products.id',
@@ -108,6 +108,7 @@ class IndexPartnerCoverBucketItems extends OrgAction
                 'products.web_images',
                 'products.price',
                 'product_has_org_stocks.quantity',
+                DB::raw(PartnerSkoPrice::priceShareSql('products.id', 'product_has_org_stocks.org_stock_id').' as price_share'),
             ])
             ->get()
             ->groupBy('org_stock_id')
@@ -181,7 +182,7 @@ class IndexPartnerCoverBucketItems extends OrgAction
                 'price'                 => isset($landedCosts[$orgStock->id]) && (float) $orgStock->packed_in > 0
                     ? round($landedCosts[$orgStock->id] * $this->orgPartner->exchangeToOrgCurrency() / (float) $orgStock->packed_in, 4)
                     : ($product && $product->price !== null && $unitsPerSko
-                    ? round($buyingPrices[$product->id]['price'] * $this->orgPartner->exchangeToOrgCurrency() / $unitsPerSko, 4)
+                    ? round($buyingPrices[$product->id]['price'] * (float) $product->price_share * $this->orgPartner->exchangeToOrgCurrency() / $unitsPerSko, 4)
                     : null),
                 'shopping_list_item_id' => $openItem?->id,
                 'ordered_quantity'      => $openItem ? (float) $openItem->quantity : 0,

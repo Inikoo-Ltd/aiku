@@ -63,7 +63,7 @@ object GoodsInOfflinePayloads {
         quantity: Double,
         target: PlaceTarget,
         setAsPickingLocation: Boolean,
-        clientRequestId: String,
+        clientRequestId: String?,
     ): JsonObject = buildJsonObject {
         put(STOCK_DELIVERY_ID, stockDeliveryId)
         put(STOCK_DELIVERY_ITEM_ID, itemId)
@@ -73,7 +73,7 @@ object GoodsInOfflinePayloads {
             is PlaceTarget.Location -> put(LOCATION_ID, target.locationId)
         }
         put(SET_AS_PICKING_LOCATION, setAsPickingLocation)
-        put(CLIENT_REQUEST_ID, clientRequestId)
+        clientRequestId?.let { put(CLIENT_REQUEST_ID, it) }
     }
 }
 

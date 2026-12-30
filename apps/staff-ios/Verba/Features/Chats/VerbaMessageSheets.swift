@@ -80,9 +80,15 @@ struct VerbaForwardSheet: View {
     private var targets: [VerbaChat] {
         let needle = query.trimmingCharacters(in: .whitespaces)
         let all = store.forwardTargets.filter { $0.id != currentChatID }
-        guard !needle.isEmpty else { return Array(all.prefix(6)) }
-        return Array(all.filter { store.place(of: $0.id).localizedCaseInsensitiveContains(needle) }.prefix(8))
+        guard !needle.isEmpty else { return Array(all.prefix(Self.shownTargets)) }
+        return Array(all.filter { chat in
+            store.place(of: chat.id).localizedCaseInsensitiveContains(needle)
+                || store.title(of: chat).localizedCaseInsensitiveContains(needle)
+                || (chat.directPersonID.flatMap(store.ownName(of:)) ?? "").localizedCaseInsensitiveContains(needle)
+        }.prefix(Self.shownTargets))
     }
+
+    private static let shownTargets = 40
 }
 
 struct VerbaForwardAttempt: Equatable {
@@ -161,6 +167,7 @@ struct VerbaScheduledMessagesSheet: View {
     let onChangeTime: (Int) -> Void
     let onChangeText: (Int) -> Void
     let onClose: () -> Void
+    @Environment(ToastCenter.self) private var toasts
     private let store = VerbaStore.shared
 
     var body: some View {
@@ -204,13 +211,25 @@ struct VerbaScheduledMessagesSheet: View {
             }
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 if item.failure == nil {
-                    VerbaSecondaryButton(title: "Send now") { Task { await store.sendScheduledNow(item.id) } }
+                    VerbaSecondaryButton(title: "Send now") {
+                        Task {
+                            if await store.sendScheduledNow(item.id) {
+                                toasts.show(L10n.text("Sent"))
+                            }
+                        }
+                    }
                     if !item.hasMentions {
                         VerbaSecondaryButton(title: "Edit") { onChangeText(item.id) }
                     }
                     VerbaSecondaryButton(title: "Change time") { onChangeTime(item.id) }
                 }
-                VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) { Task { await store.deleteScheduled(item.id) } }
+                VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) {
+                    Task {
+                        if await store.deleteScheduled(item.id) {
+                            toasts.show(L10n.text("Scheduled message deleted"))
+                        }
+                    }
+                }
             }
             .padding(.top, 4)
         }

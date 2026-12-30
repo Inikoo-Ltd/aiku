@@ -3,7 +3,7 @@ import { ref, watch, onBeforeMount } from 'vue'
 import { router } from '@inertiajs/vue3'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 
 const props = defineProps<{
     tableName: string

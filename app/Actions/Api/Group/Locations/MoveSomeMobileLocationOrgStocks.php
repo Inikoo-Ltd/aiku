@@ -38,11 +38,8 @@ class MoveSomeMobileLocationOrgStocks
         return $this->oncePerClientRequest(
             $user,
             $this->optionalClientRequestId($request->all()),
-            function () use ($location, $request, $user) {
-                PartialMoveLocationOrgStocks::make()->asController($location, $request);
-
-                return response()->json(['data' => (new ShowMobileLocation())->forUser($location->refresh(), $user)]);
-            },
+            fn () => PartialMoveLocationOrgStocks::make()->asController($location, $request),
+            fn () => response()->json(['data' => (new ShowMobileLocation())->forUser($location->refresh(), $user)]),
             fn () => response()->json(['data' => (new ShowMobileLocation())->forUser($location->refresh(), $user)])
         );
     }

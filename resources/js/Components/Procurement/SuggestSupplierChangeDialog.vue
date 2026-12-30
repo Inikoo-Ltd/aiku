@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

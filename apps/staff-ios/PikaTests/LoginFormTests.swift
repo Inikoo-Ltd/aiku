@@ -53,11 +53,7 @@ struct LoginFormTests {
         #expect(tries.wrongCodes == 0)
     }
 
-    @Test func quoteIsStableWithinADay() {
-        let calendar = Calendar(identifier: .gregorian)
-        let date = Date(timeIntervalSince1970: 1_800_000_000)
-
-        #expect(AuthQuotes.line(for: date, calendar: calendar) == AuthQuotes.line(for: date.addingTimeInterval(60), calendar: calendar))
-        #expect(AuthQuotes.lines.contains("a box packed well is a promise kept."))
+    @Test func theSignInTaglineIsAndroidsFixedLine() {
+        #expect(AuthTagline.text == "a box packed well is a promise kept.")
     }
 }

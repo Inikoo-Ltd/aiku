@@ -18,6 +18,7 @@ enum GoodsOutNoteSheet: Identifiable, Hashable {
     case packer
     case editNote(GoodsOutNoteField)
     case confirm(GoodsOutActionKey)
+    case undoPicking(line: GoodsOutLine.ID, pickingID: Int)
 
     var id: String { String(describing: self) }
 }
@@ -79,7 +80,7 @@ struct GoodsOutDeliveryNoteScreen: View {
     }
 
     private func kicker(_ note: GoodsOutDeliveryNote) -> String {
-        if note.state == .todo {
+        if note.state.isToDoStage {
             return L10n.format("Delivery note · %@", note.state.title)
         }
         var parts = [L10n.text("Delivery note"), note.channel.title]
@@ -126,7 +127,7 @@ struct GoodsOutDeliveryNoteScreen: View {
     private func content(_ note: GoodsOutDeliveryNote) -> some View {
         GoodsOutRemoteNotices(note: note)
         switch note.state {
-        case .todo:
+        case .todo, .queued:
             GoodsOutTodoStateView(note: note, present: present)
         case .picking:
             GoodsOutPickingStateView(note: note, present: present)
@@ -147,12 +148,21 @@ struct GoodsOutDeliveryNoteScreen: View {
         case .finalised:
             GoodsOutFinalisedStateView(note: note, present: present)
         case .dispatched:
-            GoodsOutDispatchedStateView(note: note)
+            GoodsOutDispatchedStateView(note: note, present: present)
         }
     }
 
+    @ViewBuilder
     private func footer(_ note: GoodsOutDeliveryNote) -> some View {
+        if let target = shownScanTarget(note) {
+            GoodsOutNoteScanPanel(note: note, target: target)
+        }
         GoodsOutRemoteFooter(note: note, present: present)
+    }
+
+    private func shownScanTarget(_ note: GoodsOutDeliveryNote) -> GoodsOutScanTarget? {
+        guard let target = store.scanTarget(on: note.reference) else { return nil }
+        return target.isPacking ? (note.canScanToPack ? target : nil) : (note.canScanToPick ? target : nil)
     }
 }
 
@@ -200,6 +210,14 @@ struct GoodsOutNoteSheetView: View {
                 GoodsOutEditNoteSheet(note: note, field: field, close: close)
             case .confirm(let key):
                 GoodsOutConfirmActionSheet(note: note, key: key, close: close)
+            case .undoPicking(let line, let pickingID):
+                lineSheet(note, line) { found in
+                    if let picking = found.pickings.first(where: { $0.id == pickingID }) {
+                        GoodsOutUndoPickingSheet(note: note, line: found, picking: picking, present: present, close: close)
+                    } else {
+                        GoodsOutItemActionsSheet(note: note, line: found, present: present, close: close)
+                    }
+                }
             }
         }
     }
@@ -230,8 +248,13 @@ struct GoodsOutRemoteNotices: View {
         if let notice = note.remote?.readOnlyNotice {
             InlineAlert(tone: .info, title: "Read only", message: notice)
         }
-        if let warning = note.remote?.warning {
-            InlineAlert(tone: .warn, title: "Warning", message: warning)
+        switch note.warning(forUserID: GoodsOutStore.shared.userID) {
+        case .text(let text)?:
+            InlineAlert(tone: .warn, title: text)
+        case .inPickingSession(let picker)?:
+            InlineAlert(tone: .info, title: GoodsOutNoteWarning.inPickingSession(picker: picker).message)
+        case nil:
+            EmptyView()
         }
         let flags = note.flagChips
         if !flags.isEmpty {

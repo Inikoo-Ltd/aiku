@@ -200,7 +200,7 @@ class RefundPaymentByApi extends OrgAction
             return 0;
         }
 
-        return max(0, round(-$order->amountStillToPay() - $order->absorbedBankFees(), 2));
+        return max(0, round(-$order->amountStillToPay() - $order->absorbedBankFees() - $order->unusedPastpayReservation(), 2));
     }
 
     private function storeRefundPayment(Payment $payment, float $refundAmount): Payment

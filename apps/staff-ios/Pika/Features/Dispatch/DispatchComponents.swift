@@ -41,6 +41,7 @@ struct DispatchScanCard: View {
 
 struct DispatchScanPanel: View {
     let title: String
+    var imageURL: String?
     var subtitle: String?
     let detail: String
     let allTitle: String
@@ -55,6 +56,9 @@ struct DispatchScanPanel: View {
     var body: some View {
         Card(padding: 14, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
+                if let imageURL {
+                    ProductThumb(size: 56, label: L10n.format("Product photo of %@", title), url: imageURL)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.aiku(15, .bold))

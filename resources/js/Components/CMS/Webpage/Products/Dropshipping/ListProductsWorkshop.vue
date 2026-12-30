@@ -2,7 +2,7 @@
 import { faFilter, faSearch, faLayerGroup } from "@fas";
 import { ref, computed, inject, watch } from "vue";
 import FilterProducts from "@/Components/CMS/Webpage/Products/FilterProduct.vue";
-import Drawer from "primevue/drawer";
+import Drawer from "@/Components/Utils/Drawer.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { getStyles } from "@/Composables/styles";
 

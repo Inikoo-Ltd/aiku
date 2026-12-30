@@ -128,6 +128,7 @@ const activateBlock = () => {
         <div
           v-for="(item, index) in allItems"
           :key="item.id || `item-${index}`"
+          class="min-w-0"
         >
           <Family1Render :data="item" />
         </div>

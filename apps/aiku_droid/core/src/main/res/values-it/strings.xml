@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">La sua rettifica timbratura del %1$s verrà ritirata.</string>
     <string name="clocking_adjustments_cancel_title">Annullare questa richiesta?</string>
     <string name="clocking_adjustments_cancelled">Richiesta annullata</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku non ha risposto. La richiesta potrebbe essere già annullata. Controlli l\'elenco.</string>
     <string name="clocking_adjustments_empty_body">Qui compaiono le richieste che invia per i giorni con timbrature mancanti.</string>
     <string name="clocking_adjustments_empty_title">Nessuna rettifica timbratura</string>
     <string name="clocking_adjustments_intro">Per un giorno senza alcuna timbratura, richieda qui l\'entrata, l\'uscita o entrambe. Per correggere un giorno che ha già delle timbrature, usi Richiedi correzione nella scheda Fogli presenze. Le richieste possono risalire fino a un mese prima e si applicano una volta approvate.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Messaggio</string>
     <string name="clocking_error_no_pin_body">Non è ancora stato generato alcun PIN per Lei. Contatti le risorse umane.</string>
     <string name="clocking_error_no_pin_title">Ancora nessun PIN</string>
-    <string name="clocking_error_offline_body">Aiku verifica il codice QR del terminale durante la scansione, quindi la timbratura richiede una connessione. Non è stato salvato nulla.</string>
+    <string name="clocking_error_offline_body">Aiku verifica il codice QR del terminale durante la scansione, quindi la timbratura richiede una connessione. Potrebbe essere stato salvato comunque. Controlli prima di riprovare.</string>
     <string name="clocking_error_offline_title">Nessuna connessione</string>
     <string name="clocking_error_open_camera_again">Riapri la fotocamera</string>
     <string name="clocking_error_open_camera_anyway">Apri comunque la fotocamera</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Scegli una data</string>
     <string name="clocking_form_choose_time">Scegli un orario</string>
     <string name="clocking_form_choose_type">Scegli un tipo</string>
-    <string name="clocking_form_failed_offline">Nessuna connessione. Non è stato inviato nulla.</string>
-    <string name="clocking_form_failed_server">Aiku non ha risposto. Non è stato inviato nulla. Riprovi tra un momento.</string>
+    <string name="clocking_form_failed_offline">Nessuna connessione. Potrebbe essere stato salvato comunque. Controlli prima di riprovare.</string>
+    <string name="clocking_form_failed_server">Aiku non ha risposto. Potrebbe essere stato salvato comunque. Controlli prima di riprovare.</string>
     <string name="clocking_form_refused_fallback">Aiku non ha accettato questa richiesta.</string>
     <string name="clocking_form_save">Salva le modifiche</string>
     <string name="clocking_form_submit">Invia richiesta</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Giornata intera</string>
     <string name="clocking_leave_half_day">Mezza giornata</string>
     <string name="clocking_leave_half_day_toggle">Mezza giornata</string>
-    <string name="clocking_leave_holidays_hint">Non si possono scegliere giorni passati né festività.</string>
+    <string name="clocking_leave_holidays_hint">Non si possono scegliere giorni passati, fine settimana né festività.</string>
     <string name="clocking_leave_medical">Congedo per malattia</string>
     <string name="clocking_leave_morning">Mattina</string>
     <string name="clocking_leave_no_types">Nessun tipo di congedo è configurato per la sua organizzazione.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Timbratura salvata</string>
     <string name="clocking_scan_refused_fallback">Aiku non ha accettato questo codice QR.</string>
     <string name="clocking_scan_save_note">Salva nota</string>
-    <string name="clocking_scan_server_error">Aiku non ha risposto (errore %1$d). Non è stato salvato nulla.</string>
+    <string name="clocking_scan_server_error">Aiku non ha risposto (errore %1$d). Potrebbe essere stato salvato comunque. Controlli prima di riprovare.</string>
     <string name="clocking_scan_title">Scansiona il codice QR</string>
     <string name="clocking_scan_visiting">Ehi, è nell\'ufficio sbagliato — ma per noi va bene lo stesso!</string>
     <string name="clocking_scan_working_hours">Orario di lavoro: %1$s</string>
@@ -2609,6 +2610,7 @@
     <string name="inventory_add_location_link">+ Aggiungi ubicazione</string>
     <string name="inventory_show_barcode">Mostra codice a barre</string>
     <string name="inventory_barcode_sko_title">Codice a barre SKO</string>
+    <string name="inventory_count_warning_title">Controlli questo conteggio prima di salvare</string>
     <string name="inventory_barcode_unit_title">Codice a barre unità</string>
     <string name="inventory_barcode_description">Codice a barre %1$s</string>
     <string name="inventory_barcode_unreadable">Questo codice non può essere disegnato come codice a barre. Digitalo a mano.</string>

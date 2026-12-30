@@ -227,7 +227,7 @@ data class AuditCount(val locationOrgStockId: Long, val quantity: Double, val re
 data class MoveSomeItem(val orgStockId: Long, val quantity: Double, val removeAfterMove: Boolean)
 
 sealed interface LocationWrite {
-    data class Audit(val counts: List<AuditCount>, val clientRequestId: String? = null) : LocationWrite
+    data class Audit(val counts: List<AuditCount>, val clientRequestId: String? = null, val isWarningConfirmed: Boolean = false) : LocationWrite
     data class MoveAll(val targetLocationId: Long, val removeAfterMove: Boolean, val clientRequestId: String? = null) : LocationWrite
     data class MoveSome(val targetLocationId: Long, val items: List<MoveSomeItem>, val clientRequestId: String? = null) : LocationWrite
     data class RemoveOrgStocks(val orgStockIds: List<Long>) : LocationWrite
@@ -504,10 +504,14 @@ data class OrgStockDetail(
 
 data class MoveTarget(val locationOrgStockId: Long, val quantity: Double)
 
+object StockWriteErrorKey {
+    const val COUNT_WARNING = "count_warning"
+}
+
 sealed interface OrgStockWrite {
-    data class Audit(val counts: List<AuditCount>, val clientRequestId: String? = null) : OrgStockWrite
+    data class Audit(val counts: List<AuditCount>, val clientRequestId: String? = null, val isWarningConfirmed: Boolean = false) : OrgStockWrite
     data class Move(val fromLocationOrgStockId: Long, val targets: List<MoveTarget>, val clientRequestId: String? = null) : OrgStockWrite
-    data class Consume(val locationOrgStockId: Long, val quantity: Double, val note: String?) : OrgStockWrite
+    data class Consume(val locationOrgStockId: Long, val quantity: Double, val note: String?, val clientRequestId: String? = null) : OrgStockWrite
     data class AddLocation(val locationId: Long, val type: LocationStockType) : OrgStockWrite
     data class RemoveLocations(val locationOrgStockIds: List<Long>) : OrgStockWrite
 }

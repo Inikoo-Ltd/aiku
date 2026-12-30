@@ -192,6 +192,15 @@ struct VerbaChatView: View {
         if let gaps = store.directGaps[chatID] {
             VerbaDirectGapsNotice(chatID: chatID, gaps: gaps)
         }
+        if let sending = store.sendingNote(in: chatID) {
+            Text(verbatim: sending)
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 2)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
         if let chat, chat.kind == .slackDirect, chat.isArchived == false, let personID = chat.otherPersonID {
             VerbaOutsideHoursNotice(personID: personID, name: store.title(of: chat))
         } else if let chat, let personID = chat.directPersonID {
@@ -326,6 +335,12 @@ struct VerbaChatView: View {
                     router.open(VerbaRoute.searchIn(chatID: chatID))
                 }
                 .frame(width: 34)
+                if let chat, chat.kind != .alerts {
+                    VerbaIconButton(systemName: "ellipsis", label: "Chat options", tint: VerbaColor.muted) {
+                        sheet = .chatMenu
+                    }
+                    .frame(width: 34)
+                }
                 if chat?.canMute == true {
                     VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
                         store.toggleMute(chatID)
@@ -408,7 +423,7 @@ struct VerbaChatView: View {
             case .alerts:
                 Text("V·Ops chat").font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
             case .desk:
-                Text(L10n.format("V-Desk · %lld members", chat.memberCount)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+                Text(verbatim: [L10n.format("V-Desk · %lld members", chat.memberCount), chat.isSlack ? L10n.text("From Slack") : nil].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
             case .group, .team:
                 Text(L10n.format("%lld people", chat.memberCount)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
             case .slackDirect:
@@ -853,7 +868,7 @@ struct VerbaChatView: View {
         case .receipts(let message):
             VerbaReceiptsSheet(message: message)
         case .reactions(let message):
-            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
+            VerbaEmojiPickerSheet(offersCustom: true, groups: VerbaPickerItems.reactionGroups) { emoji in
                 store.toggleReaction(emoji, on: message.id, in: chatID)
                 sheet = nil
             }
@@ -910,8 +925,27 @@ struct VerbaChatView: View {
         case .changeTime(let id):
             VerbaSendLaterSheet(chatID: chatID, title: "Change time", changingID: id, onPick: { date in
                 sheet = .scheduled
-                Task { await store.reschedule(id, to: date) }
+                Task {
+                    if await store.reschedule(id, to: date) {
+                        toasts.show(L10n.text("Time changed"))
+                    }
+                }
             })
+        case .chatMenu:
+            VerbaSheet(title: chat.map(titleText) ?? "") {
+                VerbaSheetRow(systemImage: "clock", title: "Scheduled messages") { sheet = .scheduled }
+                if let personID = chat?.directPersonID, personID != VerbaStore.meID {
+                    VerbaSheetRow(systemImage: "pencil", title: "Set nickname") {
+                        sheet = nil
+                        tabs.showProfile(personID)
+                    }
+                }
+                if chat?.ulid != nil || chat?.slackChannelID != nil {
+                    VerbaSheetRow(systemImage: "paintpalette", title: "Wallpaper for this chat") { sheet = .wallpaper }
+                }
+            }
+        case .wallpaper:
+            VerbaChatWallpaperSheet(chatID: chatID) { sheet = nil }
         }
     }
 
@@ -1355,6 +1389,8 @@ enum VerbaChatSheet: Identifiable {
     case editMessage(VerbaMessage)
     case editedVersions(VerbaMessage)
     case receipts(VerbaMessage)
+    case chatMenu
+    case wallpaper
 
     var id: String {
         switch self {
@@ -1385,6 +1421,8 @@ enum VerbaChatSheet: Identifiable {
         case .editMessage(let message): "edit-\(message.id)"
         case .editedVersions(let message): "editedVersions-\(message.id)"
         case .receipts(let message): "receipts-\(message.id)"
+        case .chatMenu: "chatMenu"
+        case .wallpaper: "wallpaper"
         }
     }
 }

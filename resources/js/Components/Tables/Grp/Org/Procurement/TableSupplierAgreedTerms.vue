@@ -6,8 +6,8 @@
 import { computed, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import Select from 'primevue/select'
-import MultiSelect from 'primevue/multiselect'
+import Select from '@/Components/Pure/Select.vue'
+import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

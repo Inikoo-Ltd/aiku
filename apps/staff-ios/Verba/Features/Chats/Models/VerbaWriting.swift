@@ -221,6 +221,18 @@ struct VerbaOutgoing: Sendable {
     }
 }
 
+enum VerbaSendingNote {
+    static func key(sending attachments: [VerbaAttachment]) -> String? {
+        if attachments.contains(where: { if case .voice = $0 { true } else { false } }) {
+            return "Sending voice note…"
+        }
+        if attachments.contains(where: { if case .gif = $0 { false } else { true } }) {
+            return "Sending… big files can take a minute"
+        }
+        return nil
+    }
+}
+
 enum VerbaWriteOutcome: Sendable {
     case done
     case asksEveryone
@@ -243,6 +255,13 @@ extension Error {
     var isForbidden: Bool {
         switch self as? APIError {
         case .rejected(_, statusCode: 403), .http(statusCode: 403): true
+        default: false
+        }
+    }
+
+    var isTooLarge: Bool {
+        switch self as? APIError {
+        case .rejected(_, statusCode: 413), .http(statusCode: 413): true
         default: false
         }
     }

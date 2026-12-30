@@ -8,7 +8,7 @@
 import { Head, Link } from "@inertiajs/vue3"
 import { reactive, ref } from "vue"
 import axios from "axios"
-import MultiSelect from "primevue/multiselect"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCog, faHashtag, faArchive, faPlus, faPencil, faUserShield } from "@fal"

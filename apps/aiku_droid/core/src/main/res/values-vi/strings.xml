@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Yêu cầu điều chỉnh chấm công cho %1$s của bạn sẽ được rút lại.</string>
     <string name="clocking_adjustments_cancel_title">Hủy yêu cầu này?</string>
     <string name="clocking_adjustments_cancelled">Đã hủy yêu cầu</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku không phản hồi. Yêu cầu có thể đã được hủy. Hãy kiểm tra danh sách.</string>
     <string name="clocking_adjustments_empty_body">Yêu cầu bạn gửi cho những ngày thiếu chấm công sẽ hiện ở đây.</string>
     <string name="clocking_adjustments_empty_title">Không có điều chỉnh chấm công</string>
     <string name="clocking_adjustments_intro">Với ngày chưa có lượt chấm công nào, yêu cầu bổ sung giờ chấm công vào, chấm công ra hoặc cả hai tại đây. Để đính chính ngày đã có chấm công, dùng Yêu cầu đính chính trong tab Bảng chấm công. Yêu cầu có thể lùi lại một tháng và được áp dụng sau khi được duyệt.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Tin nhắn</string>
     <string name="clocking_error_no_pin_body">Bạn chưa được tạo mã PIN. Vui lòng liên hệ bộ phận nhân sự.</string>
     <string name="clocking_error_no_pin_title">Chưa có PIN</string>
-    <string name="clocking_error_offline_body">Aiku kiểm tra mã QR của máy khi bạn quét, nên chấm công cần có kết nối. Chưa lưu gì cả.</string>
+    <string name="clocking_error_offline_body">Aiku kiểm tra mã QR của máy khi bạn quét, nên chấm công cần có kết nối. Dữ liệu có thể vẫn đã được lưu. Hãy kiểm tra trước khi thử lại.</string>
     <string name="clocking_error_offline_title">Không có kết nối</string>
     <string name="clocking_error_open_camera_again">Mở lại camera</string>
     <string name="clocking_error_open_camera_anyway">Vẫn mở camera</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Chọn ngày</string>
     <string name="clocking_form_choose_time">Chọn thời gian</string>
     <string name="clocking_form_choose_type">Chọn loại</string>
-    <string name="clocking_form_failed_offline">Không có kết nối. Chưa gửi gì cả.</string>
-    <string name="clocking_form_failed_server">Aiku không phản hồi. Chưa gửi gì cả. Vui lòng thử lại sau giây lát.</string>
+    <string name="clocking_form_failed_offline">Không có kết nối. Dữ liệu có thể vẫn đã được lưu. Hãy kiểm tra trước khi thử lại.</string>
+    <string name="clocking_form_failed_server">Aiku không phản hồi. Dữ liệu có thể vẫn đã được lưu. Hãy kiểm tra trước khi thử lại.</string>
     <string name="clocking_form_refused_fallback">Aiku không chấp nhận yêu cầu này.</string>
     <string name="clocking_form_save">Lưu thay đổi</string>
     <string name="clocking_form_submit">Gửi yêu cầu</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Cả ngày</string>
     <string name="clocking_leave_half_day">Nửa ngày</string>
     <string name="clocking_leave_half_day_toggle">Nửa ngày</string>
-    <string name="clocking_leave_holidays_hint">Không thể chọn ngày đã qua và ngày lễ.</string>
+    <string name="clocking_leave_holidays_hint">Không thể chọn ngày đã qua, cuối tuần và ngày lễ.</string>
     <string name="clocking_leave_medical">Nghỉ khám chữa bệnh</string>
     <string name="clocking_leave_morning">Buổi sáng</string>
     <string name="clocking_leave_no_types">Tổ chức của bạn chưa thiết lập loại nghỉ phép nào.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Đã lưu chấm công</string>
     <string name="clocking_scan_refused_fallback">Aiku không chấp nhận mã QR này.</string>
     <string name="clocking_scan_save_note">Lưu ghi chú</string>
-    <string name="clocking_scan_server_error">Aiku không phản hồi (lỗi %1$d). Chưa lưu gì cả.</string>
+    <string name="clocking_scan_server_error">Aiku không phản hồi (lỗi %1$d). Dữ liệu có thể vẫn đã được lưu. Hãy kiểm tra trước khi thử lại.</string>
     <string name="clocking_scan_title">Quét mã QR</string>
     <string name="clocking_scan_visiting">Bạn đang ở nhầm văn phòng, nhưng chúng tôi không phiền đâu!</string>
     <string name="clocking_scan_working_hours">Giờ làm việc: %1$s</string>
@@ -2389,6 +2390,7 @@
     <string name="inventory_add_location_link">+ Thêm vị trí</string>
     <string name="inventory_show_barcode">Hiển thị mã vạch</string>
     <string name="inventory_barcode_sko_title">Mã vạch SKO</string>
+    <string name="inventory_count_warning_title">Kiểm tra số đếm này trước khi lưu</string>
     <string name="inventory_barcode_unit_title">Mã vạch đơn vị</string>
     <string name="inventory_barcode_description">Mã vạch %1$s</string>
     <string name="inventory_barcode_unreadable">Không thể vẽ mã này thành mã vạch. Vui lòng nhập mã bằng tay.</string>

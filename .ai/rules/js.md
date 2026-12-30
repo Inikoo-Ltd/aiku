@@ -44,6 +44,10 @@ Vika, 26 Nov 2026. Every Select that picks a supplier renders its options with `
 ## Product dialogs show the product image
 Vika, 26 Nov 2026. Every dialog about one product (price change, quantity, move, pack, keep at agent, etc.) opens with `@/Components/Product/ProductDialogHeader.vue` (`:code`, `:name`, `:image="item.image_preview ?? item.image_thumbnail"`): image box with a placeholder icon, code and name. A dialog for several products keeps a small image per row instead. When the dialog's data lacks the image, add `image_thumbnail`/`image_preview` (`imageSources(160, 160)` / `(480, 480)`) to the resource. Add the header to any product dialog you touch.
 
+## A picture that opens large is our PreviewableImage, never primevue/image
+INI-774 (29 Dec 2026): `@/Components/Utils/PreviewableImage.vue` takes plain addresses: src, previewSrc (the large one, src when left out), alt and imageClass for the `<img>`. A press opens ProductImageViewerDialog with its `showTools` buttons to rotate and zoom. For a picture from `imageSources()` with a full resolution download use `@/Components/Utils/ZoomableImage.vue`.
+- Tests: `node --test tests/JavaScript/imageViewer.test.ts`.
+
 ## data-track keys are static identifiers, never text
 UI usage analytics (5 Dec 2026): useUiUsage.ts counts clicks on the closest `[data-track]` into ui_usage (per day, user, route name, element), shown on Devops > Usage. A key is `kind:static-id` matching `[A-Za-z0-9_.:-]`, max 80 chars: `tab:<slug>`, `nav:<route name>`, `top:<route name>`, `action:<route name|key>`, `button:<icon>`. Never build a key from labels, translated text, ids, hrefs or record data (customer data, and cardinality explodes). To count a custom control, add `data-track="kind:name"` on it; a caller's data-track on Button wins over its icon key. The collector must stay off the interaction path: no request per click, no timers, no mousemove/hover; it sends once when the tab is hidden or left.
 
@@ -82,9 +86,11 @@ INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI'
 - Code that looks for an open dialog in the page uses `[data-overlay='dialog']`, never a class name. The scroll lock is `@/Composables/pageScrollLock`.
 - Tests: `node --test tests/JavaScript/dialog.test.ts`.
 
-## A picture that opens large is our PreviewableImage, never primevue/image
-INI-774 (29 Dec 2026): `@/Components/Utils/PreviewableImage.vue` takes plain addresses: src, previewSrc (the large one, src when left out), alt and imageClass for the `<img>`. A press opens ProductImageViewerDialog with its `showTools` buttons to rotate and zoom. For a picture from `imageSources()` with a full resolution download use `@/Components/Utils/ZoomableImage.vue`.
-- Tests: `node --test tests/JavaScript/imageViewer.test.ts`.
+## Drawers are our Drawer, never primevue/drawer
+INI-774 (29 Dec 2026): `@/Components/Utils/Drawer.vue` is our Dialog against one side of the window, so everything written above about Dialog holds. Its own props are position (left by default, right, bottom), dismissable (a press outside closes it, on by default) and showCloseIcon; all others go to Dialog.
+- Set the width with a class (`w-80`, `!w-full sm:!w-[34rem]`) or a style; without one it is 20rem wide, or 10rem high at the bottom.
+- Code that looks for an open drawer uses `[data-overlay='dialog']`; only a drawer has the class `aiku-drawer`.
+- Tests: `node --test tests/JavaScript/drawer.test.ts`.
 
 ## Popovers are our AnchoredPopover, never primevue/popover
 INI-774 (28 Dec 2026): `import Popover from "@/Components/Utils/AnchoredPopover.vue"`. A ref on it has `toggle(event, target?)`, `show(event, target?)`, `hide()`, `visible` and `container`; it emits show and hide. Props: dismissable, closeOnEscape, placement (default bottom-start), boundary (a selector around the target the box stays inside, `[data-chat-drop]` in the chat) and pt (root, content).
@@ -92,3 +98,15 @@ INI-774 (28 Dec 2026): `import Popover from "@/Components/Utils/AnchoredPopover.
 - Code that looks for an open popover uses `[data-overlay='popover']`, never a class name. A new kind of dropdown that can open inside a popover is added to `DROPDOWN_LAYERS` in `@/Composables/overlayLayers`, else a press in it closes the popover.
 - `@/Components/Utils/Popover.vue` and `@/Components/Popover.vue` are older Headless UI ones that sit inside the page.
 - Tests: `node --test tests/JavaScript/popover.test.ts`.
+
+## Selects, colour pickers and chips are our own components, never PrimeVue's
+INI-775 (29 Dec 2026): single-choice pickers are `@/Components/Pure/Select.vue`, never `primevue/select` or `primevue/dropdown`. It takes PrimeVue Select's props (optionLabel/optionValue as field, dotted path or function, optionDisabled, option groups, filter with filterFields, showClear, loading, size, fluid, invalid, appendTo, virtualScrollerOptions.itemSize, pt), its slots (value, option, optiongroup, header, footer, empty, emptyfilter, dropdownicon, clearicon, loadingicon) and emits the same events: change and filter as `{ originalEvent, value }`, clear sets null, show/hide. Without optionValue the model is the whole option, compared by deep equality (or dataKey).
+- The open list is teleported to body with `data-overlay="list"` and `role="listbox"`, above dialogs through `zIndexAbove` in `@/Composables/overlayLayers`; code that looks for an open list uses those, never a class name.
+- Style it through `pt` or scoped `:deep(.app-select | .app-select-label | .app-select-dropdown | .app-select-overlay | .app-select-option | .app-select-option-selected)`; state classes are app-select-focus, app-select-open, app-select-disabled, app-select-invalid. `.p-select*` and `--p-select-*` do nothing on it.
+- To load more on scroll, pass `:pt="{ listContainer: { onScroll } }"`.
+- Several choices are `@/Components/Pure/MultiSelect.vue`, never `primevue/multiselect`: the same props plus display (comma or chip), maxSelectedLabels with selectedItemsLabel (`{0}` is the count), selectionLimit and showToggleAll; the model is always an array, clear sets `[]`, and a ref exposes `show()` and `hide()` for footer buttons. Classes are `app-multiselect*`.
+- Typing to search the server is `@/Components/Pure/AutoComplete.vue`, never `primevue/autocomplete`: `@complete` gets `{ originalEvent, query }` after `delay` (300 ms) once `minLength` is reached, the page fills `suggestions`; while typing the model is the typed string and after a pick the whole option, sent with `@option-select` as `{ originalEvent, value }`. forceSelection, dropdown (asks with an empty query), completeOnFocus, multiple (chips, compared by dataKey) and `pt.pcInputText` work as in PrimeVue. Classes are `app-autocomplete*`.
+- An inline list to pick from (in a Popover) is `@/Components/Pure/Listbox.vue`, never `primevue/listbox`: as in PrimeVue, clicking the picked option again sends null. Its border is 1px at zero specificity, so `class="border-0"` removes it.
+- A colour is `@/Components/Pure/ColorPicker.vue`, never `primevue/colorpicker`: with `format="hex"` the model is hex without `#` (default `ff0000`), `inline` shows the panel in place, and the maths in `@/Composables/colorPickerValue` gives the same values as PrimeVue's.
+- Free text chips are `@/Components/Pure/InputChips.vue`, never `primevue/inputchips`: Enter adds, Backspace on empty text removes the last, `allowDuplicate`, `max`, `separator` and `addOnBlur` as in PrimeVue, rules in `@/Composables/chipValues`. Pass `:pt="{ root, input }"` as an object; `input` is the chip list, as in PrimeVue.
+- The floating ones place their list through `@/Composables/useFloatingList`; option logic lives in `@/Composables/selectOptions`. Tests: `node --experimental-strip-types --test tests/JavaScript/selectOptions.test.ts tests/JavaScript/selectComponent.test.ts tests/JavaScript/colorAndChipValues.test.ts`.

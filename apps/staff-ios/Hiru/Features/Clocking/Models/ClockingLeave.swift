@@ -72,14 +72,12 @@ enum LeaveCalculator {
     @MainActor
     static func maxDaysLabel(_ type: LeavesResponse.TypeOption?) -> String? {
         guard let maximum = type?.maxDaysPerYear else { return nil }
-        if isWholeNumber(maximum) { return L10n.format("Maximum %lld days per year", Int(maximum)) }
-        return L10n.format("Maximum %@ days per year", String(format: "%.1f", maximum))
+        return L10n.format("Maximum %@ days per year", daysNumber(maximum))
     }
 
     @MainActor
     static func submittedLabel(submitted: Double, of total: Double) -> String {
-        if isWholeNumber(total) { return L10n.format("%@ of %lld days submitted", daysNumber(submitted), Int(total)) }
-        return L10n.format("%@ of %@ days submitted", daysNumber(submitted), daysNumber(total))
+        L10n.format("%@ of %@ days submitted", daysNumber(submitted), daysNumber(total))
     }
 
     static func daysNumber(_ days: Double) -> String {
@@ -126,6 +124,7 @@ final class LeaveStore {
     private(set) var leaves: [LeaveResponse] = []
     private(set) var balance: LeavesResponse.Balance?
     private(set) var remainingAfterSubmission: Double?
+    private(set) var submittedDays: Double?
     private(set) var typeOptions: [LeavesResponse.TypeOption] = []
     private(set) var holidays: [LeavesResponse.Holiday] = []
     private(set) var medicalDaysThisMonth: Double?
@@ -181,6 +180,7 @@ final class LeaveStore {
             unpaidDaysThisMonth = response.unpaidRequestCount
             balance = response.balance
             remainingAfterSubmission = response.annualRemainingAfterSubmission
+            submittedDays = response.annualSubmittedDays
             typeOptions = response.typeOptions
             holidays = response.holidays
             loadError = nil
@@ -219,6 +219,7 @@ final class LeaveStore {
         unpaidDaysThisMonth = nil
         balance = nil
         remainingAfterSubmission = nil
+        submittedDays = nil
         typeOptions = []
         holidays = []
         hasLoaded = false
@@ -258,7 +259,7 @@ final class LeaveStore {
     }
 
     func replaceCertificate(of leave: LeaveResponse, with files: [UploadFile]) async -> LeaveFormError? {
-        guard !files.isEmpty else { return LeaveFormError(message: "Choose at least one file.") }
+        guard !files.isEmpty else { return LeaveFormError(message: "Choose at least one file.", fields: ["attachments": "Choose at least one file."]) }
         do {
             let updated = try await service.replaceAttachments(leave.id, files)
             if let index = leaves.firstIndex(where: { $0.id == leave.id }) {

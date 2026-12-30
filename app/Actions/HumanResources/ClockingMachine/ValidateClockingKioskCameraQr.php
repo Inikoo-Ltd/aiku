@@ -49,7 +49,7 @@ class ValidateClockingKioskCameraQr
             modelData: $modelData
         );
 
-        $isLate = $this->calculateLateClocking($employee, $clockedInAt, $clocking->workSchedule);
+        $isLate = $this->isLateClockIn($employee, $clocking, $clockedInAt);
         $clocking->is_late = $isLate;
         $clocking->saveQuietly();
 

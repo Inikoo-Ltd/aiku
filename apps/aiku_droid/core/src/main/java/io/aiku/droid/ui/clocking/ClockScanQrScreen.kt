@@ -108,7 +108,7 @@ fun ClockScanQrScreen() {
                 scanned = scan.qrCode,
             )
             ClockingScanState.Offline -> ClockingErrorRoute(kind = ClockingErrorKind.Offline.key)
-            is ClockingScanState.Failed -> ClockingErrorRoute(kind = ClockingErrorKind.QrInvalid.key, message = failedMessage)
+            is ClockingScanState.Failed -> ClockingErrorRoute(kind = ClockingErrorKind.ServerError.key, message = failedMessage)
             else -> null
         }
         if (errorRoute != null) {

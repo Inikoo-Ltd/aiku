@@ -112,7 +112,7 @@ trait IsOrder
 
         return [
             'amount'          => $amount,
-            'expected_return' => round(min($amount, max(0, $order->payment_amount - ($totalToPay - $amount))), 2),
+            'expected_return' => round(min($amount, max(0, $order->payment_amount - $order->unusedPastpayReservation($totalToPay - $amount) - ($totalToPay - $amount))), 2),
         ];
     }
 
@@ -604,7 +604,7 @@ trait IsOrder
                 ],
                 'not_picked'       => $this->notPickedSoFar($order, $totalToPay),
                 'excesses_payment' => [
-                    'amount'               => round($order->payment_amount - $totalToPay, 2),
+                    'amount'               => round($order->payment_amount - $order->unusedPastpayReservation() - $totalToPay, 2),
                     'route_to_add_balance' => [
                         'name'       => 'grp.models.order.return_excess_payment',
                         'parameters' => [

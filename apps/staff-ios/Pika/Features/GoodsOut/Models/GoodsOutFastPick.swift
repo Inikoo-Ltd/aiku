@@ -19,6 +19,10 @@ enum GoodsOutFastPickingFinish: Equatable, Sendable {
 }
 
 extension GoodsOutDeliveryNote {
+    var linesInPickRoute: [GoodsOutLine] {
+        isRemote ? lines : linesByLocation
+    }
+
     var fastPickingFinish: GoodsOutFastPickingFinish {
         if action(.setAsPicked) != nil { return .chooseBay }
         if action(.putBackIncompleteSets) != nil { return .confirm(.putBackIncompleteSets) }

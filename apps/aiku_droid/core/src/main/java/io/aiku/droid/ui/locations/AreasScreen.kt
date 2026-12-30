@@ -61,9 +61,9 @@ private fun AreasContent(state: AreasUiState, areas: AreasViewModel) {
             onValueChange = areas::search,
             onScan = { navigator.open(ScanRoute) },
         )
+        state.problem?.let { StockLoadProblem(problem = it, title = stringResource(R.string.locations_areas_failed), onRetry = areas::retry) }
         when {
-            state.problem != null -> StockLoadProblem(problem = state.problem, title = stringResource(R.string.locations_areas_failed), onRetry = areas::retry)
-            loaded == null -> SkeletonListCard(rows = 3)
+            loaded == null -> if (state.problem == null) SkeletonListCard(rows = 3)
             loaded.isEmpty() && search.isNotEmpty() -> LocationsFootnote(text = stringResource(R.string.locations_areas_no_match, search))
             loaded.isEmpty() -> LocationsFootnote(text = stringResource(R.string.locations_areas_none))
             else -> ListGroup {

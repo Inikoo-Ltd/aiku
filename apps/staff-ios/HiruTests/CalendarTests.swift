@@ -157,8 +157,10 @@ struct CalendarTests {
 
         #expect(store.summary(for: "2026-11-20").status == .holiday)
         #expect(store.summary(for: "2026-11-26").status == .leave)
-        #expect(store.summary(for: "2026-11-28").status == .weekend)
-        #expect(store.summary(for: "2026-11-28").leaves.isEmpty)
+        #expect(store.summary(for: "2026-11-28").status == .leave)
+        #expect(store.summary(for: "2026-11-28").leaves.map(\.id) == [101])
+        #expect(store.summary(for: "2026-11-29").isPaintedLeaveSolid)
+        #expect(store.summary(for: "2026-11-21").status == .weekend)
         #expect(store.summary(for: "2026-11-10").status == .regular)
         #expect(store.summary(for: "2026-11-30").isFuture)
 

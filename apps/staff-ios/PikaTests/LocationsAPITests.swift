@@ -823,13 +823,28 @@ struct LocationsAPITests {
         #expect(store.canEditLocations(in: "A-03-02"))
     }
 
-    @Test func settingsSendOnlyWhatTheWebUpdateTakes() {
-        let slot = LocationsSlot(skoReference: "SKO-1", name: "", quantity: 3, type: .storing, roles: [.dropshipping], unitWeightKg: 0, unitVolumeM3: 0, unitValue: 0)
-        let picking = LocationsRemoteUpdate.body(from: slot, to: LocationsSlotSettings(type: .picking, roles: [.wholesale, .dropshipping], minStock: 12, maxStock: 48, replenishment: 9, note: "Top shelf"))
-        let storing = LocationsRemoteUpdate.body(from: slot, to: LocationsSlotSettings(type: .storing, roles: [], minStock: 12, maxStock: 48, replenishment: 9, note: ""))
+    @Test func settingsSendOnlyWhatChangedAsOnAndroid() {
+        let slot = LocationsSlot(skoReference: "SKO-1", name: "", quantity: 3, type: .storing, roles: [.dropshipping], replenishment: 9, unitWeightKg: 0, unitVolumeM3: 0, unitValue: 0)
+        let picking = LocationsRemoteUpdate.body(from: slot, to: LocationsSlotSettings(type: .picking, roles: [.wholesale, .dropshipping], minStock: 12, maxStock: 48.5, replenishment: 9, note: "Top shelf"))
+        let storing = LocationsRemoteUpdate.body(from: slot, to: LocationsSlotSettings(type: .storing, roles: [.dropshipping, .wholesale], minStock: nil, maxStock: nil, replenishment: 9, note: ""))
+        let unchanged = LocationsRemoteUpdate.body(from: slot, to: slot.settings)
 
-        #expect(picking == MobileLocationOrgStockUpdate(type: "picking", minStock: 12, maxStock: 48, replenishmentStock: nil, notes: "Top shelf", setAsPriorityWholesale: true, setAsPriorityDropshipping: nil))
-        #expect(storing == MobileLocationOrgStockUpdate(type: "storing", minStock: nil, maxStock: nil, replenishmentStock: 9, notes: "", setAsPriorityWholesale: nil, setAsPriorityDropshipping: nil))
+        #expect(picking == MobileLocationOrgStockUpdate(type: "picking", minStock: 12, maxStock: 48.5, notes: "Top shelf", setAsPriorityWholesale: true))
+        #expect(storing == MobileLocationOrgStockUpdate(setAsPriorityWholesale: true))
+        #expect(unchanged == nil)
+    }
+
+    @Test func aClearedLevelIsSentAsNull() throws {
+        let slot = LocationsSlot(skoReference: "SKO-1", name: "", quantity: 3, type: .picking, minStock: 6, unitWeightKg: 0, unitVolumeM3: 0, unitValue: 0)
+        var settings = slot.settings
+        settings.minStock = nil
+        let update = try #require(LocationsRemoteUpdate.body(from: slot, to: settings))
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        let body = try #require(try JSONSerialization.jsonObject(with: encoder.encode(update)) as? [String: Any])
+
+        #expect(body["min_stock"] is NSNull)
+        #expect(body.keys.sorted() == ["min_stock"])
     }
 
     @Test func remoteSettingsUpdateShowsTheSavedNote() async throws {
@@ -850,22 +865,38 @@ struct LocationsAPITests {
         #expect(store.canEditLocations(in: "anything"))
     }
 
-    @Test func onlyTheActiveTabShowsItsCount() async {
+    @Test func everyTabShowsItsCountUnderTheSearchAndFilters() async {
         let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
         #expect(store.pillTitle(for: .all) == "All 1")
-        #expect(store.pillTitle(for: .empty) == "Empty")
-        #expect(store.pillTitle(for: .partiallyEmpty) == "Partially empty")
+        #expect(store.pillTitle(for: .empty) == "Empty 1")
+        #expect(store.pillTitle(for: .partiallyEmpty) == "Partially empty 1")
 
-        store.listTab = .empty
+        store.listQuery = "A-03"
 
-        #expect(store.pillTitle(for: .all) == "All")
         #expect(store.pillTitle(for: .empty) == "Empty")
 
         await store.reloadList(apiClient: client())
 
         #expect(store.pillTitle(for: .empty) == "Empty 1")
+    }
+
+    @Test func theAreaPageLoadsItsLocationsAPageAtATime() async {
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
+        await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: pagedClient())
+
+        await store.loadArea(code: "A", apiClient: pagedClient())
+
+        #expect(store.areaLocations(code: "A")?.map(\.code) == ["A-01"])
+        #expect(store.areaTotal == 2)
+        #expect(store.hasMoreAreaPages)
+        #expect(store.areaLocations(code: "B") == nil)
+
+        await store.loadMoreArea(apiClient: pagedClient())
+
+        #expect(store.areaLocations(code: "A")?.map(\.code) == ["A-01", "A-02"])
+        #expect(!store.hasMoreAreaPages)
     }
 
     @Test func locationDetailShowsItsPalletsFromTheServer() async throws {

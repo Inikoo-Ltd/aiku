@@ -84,7 +84,10 @@ private fun WarehouseOverviewContent(state: WarehouseOverviewUiState, overview: 
     ) {
         val loaded = state.overview
         when {
-            loaded != null -> OverviewBlocks(overview = loaded, onToggle = overview::setAutoRemove)
+            loaded != null -> {
+                state.problem?.let { StockLoadProblem(problem = it, title = stringResource(R.string.locations_overview_failed), onRetry = overview::retry) }
+                OverviewBlocks(overview = loaded, onToggle = overview::setAutoRemove)
+            }
             state.problem != null -> StockLoadProblem(problem = state.problem, title = stringResource(R.string.locations_overview_failed), onRetry = overview::retry)
             else -> SkeletonListCard(rows = 3)
         }

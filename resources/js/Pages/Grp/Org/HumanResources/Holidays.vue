@@ -2,7 +2,7 @@
 import { Head, useForm, router } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
 import InputNumber from "@/Components/Pure/InputNumber.vue"

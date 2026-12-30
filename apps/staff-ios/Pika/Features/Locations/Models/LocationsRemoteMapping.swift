@@ -77,7 +77,9 @@ extension LocationsLocation {
                 emptySlotCount: remote.numberEmptyStockSlots,
                 palletCount: remote.numberPallets,
                 stockValue: remote.stockValue
-            )
+            ),
+            barcode: InventoryLive.nonEmpty(remote.barcode),
+            lastAuditedOn: remote.lastAuditedAt.flatMap(LocationsFormat.isoDate)
         )
     }
 }
@@ -96,9 +98,9 @@ extension LocationsSlot {
             quantity: quantity,
             type: LocationsSlotType(rawValue: remote.type) ?? .storing,
             roles: roles,
-            minStock: remote.minStock?.value ?? 0,
-            maxStock: remote.maxStock?.value ?? 0,
-            replenishment: remote.replenishmentStock?.value ?? 0,
+            minStock: remote.minStock?.value,
+            maxStock: remote.maxStock?.value,
+            replenishment: remote.replenishmentStock?.value,
             note: remote.notes ?? "",
             unitWeightKg: 0,
             unitVolumeM3: 0,
@@ -110,7 +112,11 @@ extension LocationsSlot {
             imageURL: InventoryLive.nonEmpty(remote.imageUrl),
             knownPickingLocations: [remote.pickingLocation, remote.pickingDropshippingLocation]
                 .compactMap { $0 }
-                .map { LocationsPlace(id: $0.id, code: $0.code) }
+                .map { LocationsPlace(id: $0.id, code: $0.code) },
+            pickingLocationCodes: [
+                LocationsPickingRole.wholesale: remote.pickingLocation?.code,
+                LocationsPickingRole.dropshipping: remote.pickingDropshippingLocation?.code,
+            ].compactMapValues { $0 }
         )
     }
 }

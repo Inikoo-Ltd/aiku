@@ -132,8 +132,8 @@ struct LocationsWarehouse: Hashable, Sendable {
                     newSlot.quantity = quantity
                     newSlot.type = .storing
                     newSlot.roles = []
-                    newSlot.minStock = 0
-                    newSlot.maxStock = 0
+                    newSlot.minStock = nil
+                    newSlot.maxStock = nil
                     newSlot.note = ""
                     locations[targetIndex].slots.append(newSlot)
                 }
@@ -160,9 +160,9 @@ struct LocationsWarehouse: Hashable, Sendable {
         let roles = settings.type == .picking ? settings.roles : []
         locations[index].slots[slotIndex].type = settings.type
         locations[index].slots[slotIndex].roles = roles
-        locations[index].slots[slotIndex].minStock = max(settings.minStock, 0)
-        locations[index].slots[slotIndex].maxStock = max(settings.maxStock, settings.minStock, 0)
-        locations[index].slots[slotIndex].replenishment = max(settings.replenishment, 0)
+        locations[index].slots[slotIndex].minStock = settings.minStock.map { max($0, 0) }
+        locations[index].slots[slotIndex].maxStock = settings.maxStock.map { max($0, settings.minStock ?? 0, 0) }
+        locations[index].slots[slotIndex].replenishment = settings.replenishment.map { max($0, 0) }
         locations[index].slots[slotIndex].note = settings.note.trimmingCharacters(in: .whitespacesAndNewlines)
         guard settings.type == .picking else { return }
         for otherIndex in locations.indices where otherIndex != index {

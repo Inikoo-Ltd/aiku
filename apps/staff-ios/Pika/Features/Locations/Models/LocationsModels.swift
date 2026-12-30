@@ -101,9 +101,9 @@ struct LocationsSlot: Identifiable, Hashable, Sendable {
     var quantity: Double
     var type: LocationsSlotType
     var roles: Set<LocationsPickingRole> = []
-    var minStock = 0
-    var maxStock = 0
-    var replenishment = 0
+    var minStock: Double? = nil
+    var maxStock: Double? = nil
+    var replenishment: Double? = nil
     var note = ""
     var unitWeightKg: Double
     var unitVolumeM3: Double
@@ -114,6 +114,7 @@ struct LocationsSlot: Identifiable, Hashable, Sendable {
     var packedIn: Double? = nil
     var imageURL: String? = nil
     var knownPickingLocations: [LocationsPlace] = []
+    var pickingLocationCodes: [LocationsPickingRole: String] = [:]
 
     var id: String { skoReference }
     var isEmpty: Bool { quantity <= 0 }
@@ -125,6 +126,52 @@ struct LocationsSlot: Identifiable, Hashable, Sendable {
     var settings: LocationsSlotSettings {
         LocationsSlotSettings(type: type, roles: roles, minStock: minStock, maxStock: maxStock, replenishment: replenishment, note: note)
     }
+
+    func pickingDetail(for role: LocationsPickingRole) -> String? {
+        pickingLocationCodes[role].flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+    }
+}
+
+enum LocationsLevelInput: Equatable, Sendable {
+    case blank
+    case value(Double)
+    case invalid
+}
+
+enum LocationsLevelText {
+    static func text(_ value: Double?) -> String {
+        guard let value else { return "" }
+        return value.formatted(.number.grouping(.never).precision(.fractionLength(0...3)).locale(Locale(identifier: "en_US_POSIX")))
+    }
+
+    static func parse(_ text: String) -> LocationsLevelInput {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")
+        guard !trimmed.isEmpty else { return .blank }
+        guard let value = Double(trimmed), value.isFinite, value >= 0 else { return .invalid }
+        return .value(value)
+    }
+
+    static func apply(_ texts: [String: String], to settings: LocationsSlotSettings) -> (settings: LocationsSlotSettings, invalid: Set<String>) {
+        var updated = settings
+        var invalid: Set<String> = []
+        for (field, text) in texts {
+            let value: Double?
+            switch parse(text) {
+            case .blank: value = nil
+            case .value(let number): value = number
+            case .invalid:
+                invalid.insert(field)
+                continue
+            }
+            switch field {
+            case LocationsSlotField.minStock: updated.minStock = value
+            case LocationsSlotField.maxStock: updated.maxStock = value
+            case LocationsSlotField.replenishment: updated.replenishment = value
+            default: break
+            }
+        }
+        return (updated, invalid)
+    }
 }
 
 struct LocationsPlace: Hashable, Sendable {
@@ -135,9 +182,9 @@ struct LocationsPlace: Hashable, Sendable {
 struct LocationsSlotSettings: Hashable, Sendable {
     var type: LocationsSlotType
     var roles: Set<LocationsPickingRole>
-    var minStock: Int
-    var maxStock: Int
-    var replenishment: Int
+    var minStock: Double?
+    var maxStock: Double?
+    var replenishment: Double?
     var note: String
 }
 
@@ -162,9 +209,10 @@ struct LocationsLocation: Identifiable, Hashable, Sendable {
     var pallets: [LocationsPallet] = []
     var auditedOn: Date?
     var remote: LocationsRemoteSummary?
+    var barcode: String? = nil
+    var lastAuditedOn: Date? = nil
 
     var id: String { code }
-    var barcode: String { code.lowercased() }
     @MainActor
     var areaTitle: String { L10n.format("Area %@", areaCode) }
 
@@ -257,16 +305,22 @@ struct LocationsLocation: Identifiable, Hashable, Sendable {
 
     @MainActor
     var listSubtitle: String {
-        var parts = [areaTitle, slotSummary]
-        if !slots.isEmpty {
-            if let maxWeightKg {
-                parts.append("\(LocationsFormat.number(usedWeightKg)) / \(LocationsFormat.number(maxWeightKg)) kg")
-            }
-            if let maxVolumeM3 {
-                parts.append("\(LocationsFormat.number(usedVolumeM3)) / \(LocationsFormat.number(maxVolumeM3)) m³")
-            }
+        let slotsText = slotCount > 0 ? L10n.format("%lld slots, %lld empty", slotCount, emptySlotCount) : nil
+        let palletsText = palletCount > 0 ? L10n.format("%lld pallets", palletCount) : nil
+        let emptyText = slotsText == nil && palletsText == nil ? L10n.text("empty") : nil
+        return [areaTitle, slotsText, capacityLimit, palletsText, emptyText].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    @MainActor
+    var capacityLimit: String? {
+        var limits: [String] = []
+        if let maxWeightKg {
+            limits.append("\(LocationsFormat.number(maxWeightKg)) kg")
         }
-        return parts.joined(separator: " · ")
+        if let maxVolumeM3 {
+            limits.append("\(LocationsFormat.number(maxVolumeM3)) m³")
+        }
+        return limits.isEmpty ? nil : L10n.format("Max %@", limits.joined(separator: " · "))
     }
 
     @MainActor
@@ -279,15 +333,7 @@ struct LocationsLocation: Identifiable, Hashable, Sendable {
 
     @MainActor
     var capacitySummary: String {
-        var limits: [String] = []
-        if let maxWeightKg {
-            limits.append("\(LocationsFormat.number(maxWeightKg)) kg")
-        }
-        if let maxVolumeM3 {
-            limits.append("\(LocationsFormat.number(maxVolumeM3)) m³")
-        }
-        let limitText = limits.isEmpty ? L10n.text("No size limit") : L10n.format("Max %@", limits.joined(separator: " · "))
-        return "\(limitText) · \(slotSummary)"
+        "\(capacityLimit ?? L10n.text("No size limit")) · \(slotSummary)"
     }
 
     @MainActor
@@ -304,7 +350,7 @@ struct LocationsLocation: Identifiable, Hashable, Sendable {
 
     @MainActor
     var auditSummary: String {
-        auditedOn.map { L10n.format("Audited %@", LocationsFormat.shortDate($0)) } ?? L10n.text("Not audited yet")
+        (lastAuditedOn ?? auditedOn).map { L10n.format("Audited %@", LocationsFormat.day($0)) } ?? L10n.text("Never audited")
     }
 
     @MainActor
@@ -385,6 +431,22 @@ enum LocationsFormat {
 
     static func dateTime(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(locale))
+    }
+
+    static func day(_ date: Date) -> String {
+        formatted(date, pattern: "d MMM")
+    }
+
+    static func moment(_ date: Date) -> String {
+        formatted(date, pattern: "d MMM HH:mm")
+    }
+
+    private static func formatted(_ date: Date, pattern: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = L10n.formatLocale
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = L10n.datePattern(pattern)
+        return formatter.string(from: date)
     }
 
     static func shortDate(_ date: Date) -> String {

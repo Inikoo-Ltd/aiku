@@ -13,7 +13,6 @@ struct AuthLayout<Card: View>: View {
     var note: String?
     @State private var isLanguagePresented = false
     @State private var fullHeight: CGFloat = 0
-    private let quote = AuthQuotes.line(for: .now)
 
     init(showsLanguage: Bool = true, showsQuote: Bool = true, note: String? = nil, @ViewBuilder card: () -> Card) {
         self.showsLanguage = showsLanguage
@@ -27,9 +26,9 @@ struct AuthLayout<Card: View>: View {
                 VStack(spacing: 0) {
                     brand
                     if showsQuote {
-                        Text(L10n.text(quote))
-                            .font(.aiku(22))
-                            .foregroundStyle(ThemeStore.shared.isDark ? AikuColor.text3 : Color(hex: 0x4B4458))
+                        Text(L10n.text(AuthTagline.text))
+                            .font(.aikuTagline(22))
+                            .foregroundStyle(AikuColor.tagline)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 24)
                             .padding(.top, 6)
@@ -156,9 +155,8 @@ struct AuthPrimaryButtonStyle: ButtonStyle {
             .font(.aiku(15, .semibold))
             .foregroundStyle(AikuColor.onPrimary)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(AikuColor.primary, in: RoundedRectangle(cornerRadius: 6))
+            .background(configuration.isPressed ? AikuColor.primaryPressed : AikuColor.primary, in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(AikuColor.primaryBd))
-            .opacity(configuration.isPressed ? 0.85 : 1)
             .contentShape(RoundedRectangle(cornerRadius: 6))
     }
 }

@@ -8,7 +8,7 @@
 import { computed, reactive, ref, watch } from "vue"
 import { router, usePoll } from "@inertiajs/vue3"
 import { notify } from "@kyvg/vue3-notification"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Checkbox from "primevue/checkbox"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"

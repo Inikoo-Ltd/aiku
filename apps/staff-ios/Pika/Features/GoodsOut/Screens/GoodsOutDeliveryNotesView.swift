@@ -9,24 +9,15 @@ struct GoodsOutDeliveryNotesView: View {
     @State private var isFiltering = false
     @State private var hasAppliedInitialTab = false
     @State private var isCreatingSession = false
+    @State private var lookingUpCode: String?
 
     var body: some View {
-        Group {
-            if store.selectedForSession.isEmpty {
-                AppScreen(title: "Delivery notes", kicker: kicker) {
-                    ModuleTabs(.goodsOut, current: .deliveryNotes)
-                } content: {
-                    listContent
-                }
-            } else {
-                AppScreen(title: "Delivery notes", kicker: kicker) {
-                    ModuleTabs(.goodsOut, current: .deliveryNotes)
-                } content: {
-                    listContent
-                } footer: {
-                    sessionFooter
-                }
-            }
+        AppScreen(title: title, kicker: kicker, actions: headerActions, showsFooter: store.isSelectingForSession) {
+            ModuleTabs(.goodsOut, current: .deliveryNotes)
+        } content: {
+            listContent
+        } footer: {
+            sessionFooter
         }
         .onAppear { applyInitialTab() }
         .loadsGoodsOut()
@@ -57,12 +48,44 @@ struct GoodsOutDeliveryNotesView: View {
             await store.loadList()
             await counts
         }
+        .hardwareScanner(isEnabled: store.isRemote && !isFiltering && !store.isSelectingForSession && lookingUpCode == nil) { code in
+            lookUp(code)
+        }
         .sidePanel(isPresented: $isFiltering) {
-            GoodsOutFilterPanel(store: store, query: store.listQuery) { filter in
+            GoodsOutFilterPanel(store: store, query: store.listQuery) { filter, search in
+                store.listQuery.search = search
                 store.listQuery.apply(filter)
                 isFiltering = false
             } onClose: {
                 isFiltering = false
+            }
+        }
+    }
+
+    private var title: String {
+        store.isSelectingForSession ? L10n.format("%lld selected", store.selectedForSession.count) : L10n.text("Delivery notes")
+    }
+
+    private var headerActions: [HeaderAction] {
+        guard store.isSelectingForSession else { return [] }
+        return [HeaderAction(.close, label: L10n.text("Cancel selection")) { store.clearSessionSelection() }]
+    }
+
+    private func lookUp(_ code: String) {
+        lookingUpCode = code
+        Task {
+            let outcome = await store.lookUpScan(code)
+            lookingUpCode = nil
+            switch outcome {
+            case .open(_, let reference):
+                router.open(GoodsOutRoute.deliveryNote(reference: reference))
+            case .noDeliveryNote(let scanned):
+                ScanFeedback.shared.rejected()
+                toasts.show(L10n.format("No delivery note for %@", scanned), tone: .info)
+            case .failed(let message):
+                toasts.show(message, tone: .danger)
+            case nil:
+                break
             }
         }
     }
@@ -100,10 +123,19 @@ struct GoodsOutDeliveryNotesView: View {
         ActiveFiltersLine(parts: store.listQuery.filter.summary()) {
             store.listQuery.clearFilters()
         }
+        if let lookingUpCode {
+            InlineAlert(tone: .info, title: L10n.format("Looking up %@…", lookingUpCode))
+        }
         if let savedAt = store.listSavedAt {
             SavedCopyNote(savedAt: savedAt)
         }
         let results = store.listResults
+        if !store.isSelectingForSession, store.canStartSessionSelection {
+            AikuButton("Select delivery notes", icon: .check, kind: .tertiary, size: .small) {
+                store.beginSessionSelection()
+            }
+            .accessibilityIdentifier("goodsOut.selectNotes")
+        }
         if let error = store.listError, results.isEmpty {
             GoodsOutLoadProblem(title: "Couldn’t load delivery notes", problem: error) {
                 Task { await store.loadList() }
@@ -130,11 +162,14 @@ struct GoodsOutDeliveryNotesView: View {
                     Task { await store.loadMoreList() }
                 }
             } else if store.hasMoreList {
-                AikuButton("Show more", kind: .tertiary, isLoading: store.isLoadingList) {
-                    Task { await store.loadMoreList() }
+                LoadMoreRow(page: store.listPage) {
+                    await store.loadMoreList()
                 }
                 .accessibilityIdentifier("goodsOut.loadMore")
             }
+        }
+        if !store.isSelectingForSession, store.canStartSessionSelection {
+            HelperText("Long press a delivery note to select it for a picking session.")
         }
         HelperText("The reference is the order reference. Select several To do notes to put them in a picking session.")
     }
@@ -172,23 +207,28 @@ struct GoodsOutDeliveryNotesView: View {
     private func row(_ note: GoodsOutDeliveryNote) -> some View {
         let details = note.listDetails(currentUser: store.currentUser).map { L10n.text($0) }
         let open = { router.open(GoodsOutRoute.deliveryNote(reference: note.reference)) }
-        if note.state == .todo, note.remote?.canAddToPickingSession ?? true {
+        let canSelect = store.canSelectForSession(note)
+        if store.isSelectingForSession, canSelect {
             let isSelected = store.selectedForSession.contains(note.reference)
             let selectionLabel = isSelected ? L10n.format("Deselect %@", note.reference) : L10n.format("Select %@ for a picking session", note.reference)
-            RecordRow(note.reference, date: note.recordDate, party: note.customer, badges: rowChips(note), details: details, action: open) {
-                Button {
-                    store.toggleSessionSelection(note.reference)
-                } label: {
-                    SessionSelectionMark(isSelected: isSelected)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHidden(true)
+            RecordRow(note.reference, date: note.recordDate, party: note.customer, badges: rowChips(note), details: details, action: { store.toggleSessionSelection(note.reference) }) {
+                SessionSelectionMark(isSelected: isSelected)
+                    .accessibilityHidden(true)
             }
             .accessibilityAddTraits(isSelected ? .isSelected : [])
-            .accessibilityAction(named: Text(selectionLabel)) {
-                store.toggleSessionSelection(note.reference)
-            }
+            .accessibilityLabel(selectionLabel)
             .accessibilityIdentifier("goodsOut.note.\(note.reference)")
+        } else if !store.isSelectingForSession, canSelect {
+            RecordRow(note.reference, date: note.recordDate, party: note.customer, badges: rowChips(note), details: details)
+                .onTapGesture(perform: open)
+                .onLongPressGesture {
+                    store.beginSessionSelection(with: note.reference)
+                }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(named: Text(L10n.format("Select %@ for a picking session", note.reference))) {
+                    store.beginSessionSelection(with: note.reference)
+                }
+                .accessibilityIdentifier("goodsOut.note.\(note.reference)")
         } else {
             RecordRow(note.reference, date: note.recordDate, party: note.customer, badges: rowChips(note), details: details, action: open)
                 .accessibilityIdentifier("goodsOut.note.\(note.reference)")
@@ -213,10 +253,17 @@ struct GoodsOutDeliveryNotesView: View {
     @ViewBuilder
     private var sessionFooter: some View {
         let count = store.selectedForSession.count
-        AikuButton(L10n.format("Create picking session from %lld selected", count), kind: .secondary, isLoading: isCreatingSession) {
-            Task { await createPickingSession() }
+        if count == 0 {
+            GoodsOutFooterStatus(title: "Select delivery notes", detail: "Tap the delivery notes to add. Only notes that can join a picking session can be selected.")
+        } else {
+            AikuButton(L10n.format("Create picking session from %lld selected", count), icon: .plus, isLoading: isCreatingSession) {
+                Task { await createPickingSession() }
+            }
+            .accessibilityIdentifier("goodsOut.createPickingSession")
         }
-        .accessibilityIdentifier("goodsOut.createPickingSession")
+        AikuButton("Cancel selection", kind: .tertiary) {
+            store.clearSessionSelection()
+        }
     }
 
     private func createPickingSession() async {
@@ -225,7 +272,7 @@ struct GoodsOutDeliveryNotesView: View {
         defer { isCreatingSession = false }
         switch await PickingSessionsStore.shared.createSession(deliveryNoteIDs: store.selectedNoteIDs, in: warehouseID) {
         case .success(let session):
-            store.selectedForSession = []
+            store.clearSessionSelection()
             toasts.show(L10n.format("Picking session %@ created", session.reference))
             router.open(DispatchRoute.pickingSessionID(id: session.id))
             await store.loadList()

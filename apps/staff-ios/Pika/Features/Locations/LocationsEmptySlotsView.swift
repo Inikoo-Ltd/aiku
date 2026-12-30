@@ -6,16 +6,20 @@ struct LocationsEmptySlotsView: View {
     @State private var store = LocationsStore.shared
     @State private var feed: LocationsEmptySlotsFeed
     @State private var query = ""
+    @State private var kind: LocationsEmptySlotsKind
 
     init(kind: LocationsEmptySlotsKind) {
+        _kind = State(initialValue: kind)
         _feed = State(initialValue: LocationsEmptySlotsFeed(kind: kind))
     }
 
     var body: some View {
-        AppScreen(title: feed.total.map { feed.kind.screenTitle(total: $0.locationsGrouped) } ?? feed.kind.title, kicker: L10n.format("Locations · %@", session.warehouseLabel)) {
+        AppScreen(title: "Empty locations", kicker: L10n.format("Locations · %@", session.warehouseLabel)) {
             ModuleTabs(.locations, current: .warehouse)
         } content: {
             LocationsLoadErrorBanner(store: store)
+            SegmentedControl(options: LocationsEmptySlotsKind.switchOrder, selection: $kind, title: \.switchTitle)
+                .accessibilityIdentifier("locations.emptySlots.switch")
             if let message = feed.loadError {
                 InlineAlert(title: "Couldn’t load empty locations", problem: message)
             }
@@ -23,7 +27,7 @@ struct LocationsEmptySlotsView: View {
             if store.source != .remote {
                 EmptyState(icon: .locations, title: feed.kind.emptyTitle, message: "This list comes from Aiku once you are signed in.")
             } else if feed.slots.isEmpty {
-                if feed.isLoading {
+                if feed.isLoading || (feed.currentPage == 0 && feed.loadError == nil) {
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 88)
                 } else {
@@ -44,6 +48,9 @@ struct LocationsEmptySlotsView: View {
                 : "Links removed by the hourly run because the SKO ran out in that location.")
         }
         .loadsRemoteLocations(into: store)
+        .onChange(of: kind) {
+            feed.show(kind)
+        }
         .task(id: request) {
             guard let request else { return }
             if feed.currentPage > 0 {
@@ -64,14 +71,14 @@ struct LocationsEmptySlotsView: View {
 
     private var request: LocationsEmptySlotsRequest? {
         guard store.source == .remote, let warehouseID = store.remoteWarehouse?.id else { return nil }
-        return LocationsEmptySlotsRequest(warehouseID: warehouseID, search: query.trimmingCharacters(in: .whitespacesAndNewlines))
+        return LocationsEmptySlotsRequest(warehouseID: warehouseID, search: query.trimmingCharacters(in: .whitespacesAndNewlines), kind: kind)
     }
 
     private func subtitle(for slot: LocationsEmptySlot) -> String {
         [
             slot.name,
             L10n.format("Location %@", slot.locationCode),
-            slot.removedOn.map { L10n.format("Removed %@", LocationsFormat.shortDate($0)) },
+            feed.kind == .removedLastWeek ? slot.removedOn.map { L10n.format("Removed %@", LocationsFormat.moment($0)) } : nil,
         ]
         .compactMap { $0 }
         .filter { !$0.isEmpty }

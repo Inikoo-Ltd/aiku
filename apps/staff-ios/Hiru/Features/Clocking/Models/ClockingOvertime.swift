@@ -21,6 +21,19 @@ enum OvertimeStatus: String, Sendable {
 
 struct OvertimeFormError: Error, Equatable, Sendable {
     let message: String
+    var fields: [String: String] = [:]
+
+    var errors: HrFieldErrors { HrFieldErrors(message: message, fields: fields) }
+
+    init(message: String, fields: [String: String] = [:]) {
+        self.message = message
+        self.fields = fields
+    }
+
+    init(_ error: Error) {
+        let errors = HrFieldErrors(error)
+        self.init(message: errors.message, fields: errors.fields)
+    }
 }
 
 struct OvertimeDraft: Equatable, Sendable {
@@ -221,16 +234,16 @@ final class OvertimeStore {
 
     func validate(_ draft: OvertimeDraft) -> OvertimeFormError? {
         guard let typeID = draft.typeID, typeOptions.contains(where: { $0.value == typeID }) else {
-            return OvertimeFormError(message: "Choose an overtime type")
+            return OvertimeFormError(message: "Choose an overtime type", fields: ["overtime_type_id": "Choose an overtime type"])
         }
-        if ClockingMapper.parseDay(draft.date) == nil { return OvertimeFormError(message: "Choose the date you worked") }
+        if ClockingMapper.parseDay(draft.date) == nil { return OvertimeFormError(message: "Choose the date you worked", fields: ["requested_date": "Choose the date you worked"]) }
         if OvertimeCalculator.durationMinutes(start: draft.startMinutes, end: draft.endMinutes) <= 0 {
-            return OvertimeFormError(message: "Duration must be greater than zero.")
+            return OvertimeFormError(message: "Duration must be greater than zero.", fields: ["requested_duration_minutes": "Duration must be greater than zero."])
         }
         return nil
     }
 
-    func body(for draft: OvertimeDraft) -> OvertimeRequestBody? {
+    func body(for draft: OvertimeDraft, lieuRequestedMinutes: Int = 0) -> OvertimeRequestBody? {
         guard validate(draft) == nil, let typeID = draft.typeID else { return nil }
         let duration = OvertimeCalculator.durationMinutes(start: draft.startMinutes, end: draft.endMinutes)
         guard let startAt = OvertimeCalculator.isoString(day: draft.date, minutes: draft.startMinutes, in: timeZone),
@@ -242,7 +255,8 @@ final class OvertimeStore {
             requestedStartAt: startAt,
             requestedEndAt: endAt,
             requestedDurationMinutes: duration,
-            reason: reason.isEmpty ? nil : reason
+            reason: reason.isEmpty ? nil : reason,
+            lieuRequestedMinutes: lieuRequestedMinutes
         )
     }
 
@@ -251,7 +265,7 @@ final class OvertimeStore {
         if let editing, editing.status != OvertimeStatus.pending.rawValue {
             return .failure(OvertimeFormError(message: "Only pending overtime requests can be edited."))
         }
-        guard let body = body(for: draft) else { return .failure(OvertimeFormError(message: "Choose the date you worked")) }
+        guard let body = body(for: draft, lieuRequestedMinutes: editing?.lieuRequestedMinutes ?? 0) else { return .failure(OvertimeFormError(message: "Choose the date you worked", fields: ["requested_date": "Choose the date you worked"])) }
         do {
             let saved: OvertimeRequestResponse
             if let editing {
@@ -263,8 +277,10 @@ final class OvertimeStore {
             }
             await load()
             return .success(saved)
+        } catch APIError.offline {
+            return .failure(OvertimeFormError(message: "No connection. Nothing was sent."))
         } catch {
-            return .failure(OvertimeFormError(message: error.localizedDescription))
+            return .failure(OvertimeFormError(error))
         }
     }
 

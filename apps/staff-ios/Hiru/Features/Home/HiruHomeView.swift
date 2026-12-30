@@ -7,6 +7,7 @@ struct HiruHomeView: View {
     @Environment(HiruTabs.self) private var tabs
     private let clocking = ClockingStore.shared
     private let appVersions = AppVersionStore.shared
+    private let inbox = ShellInboxStore.shared
 
     var body: some View {
         ScreenScaffold(spacing: 20) {
@@ -69,9 +70,31 @@ struct HiruHomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            inboxButton
         }
         .padding(.top, 4)
         .padding(.bottom, 8)
+    }
+
+    private var inboxButton: some View {
+        Button {
+            tabs.select(.inbox, router: router)
+        } label: {
+            AppIcon.bell.image
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(AikuColor.onNav)
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if inbox.unreadCount > 0 {
+                        CountBadge(count: inbox.unreadCount).offset(x: -2, y: 4)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text("Inbox"))
+        .accessibilityValue(InboxFormat.kicker(unread: inbox.unreadCount))
+        .accessibilityIdentifier("hiru.home.inbox")
     }
 
     private var clockingCard: some View {

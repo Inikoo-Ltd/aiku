@@ -76,15 +76,17 @@ private struct ClockingCalendarDayCell: View {
                     .frame(width: 28, height: 28)
                     .background(Circle().fill(summary.isToday ? AikuColor.primary : .clear))
                 HStack(spacing: 3) {
-                    ForEach(Array(summary.markers.enumerated()), id: \.offset) { _, marker in
+                    ForEach(Array(dotMarkers.enumerated()), id: \.offset) { _, marker in
                         ClockingCalendarMarkerDot(marker: marker)
                     }
                 }
                 .frame(height: 6)
             }
             .frame(maxWidth: .infinity, minHeight: 46)
+            .background(leavePaint)
             .background(RoundedRectangle(cornerRadius: 8).fill(backgroundColour))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isSelected ? AikuColor.primary : .clear, lineWidth: 2))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColour, lineWidth: isSelected ? 2 : 1.5))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -92,16 +94,56 @@ private struct ClockingCalendarDayCell: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
+    private var dotMarkers: [CalendarMarker] {
+        summary.markers.filter { if case .leave = $0 { return false } else { return true } }
+    }
+
+    private var leaveHex: UInt32? { summary.paintedLeave.flatMap { CalendarText.hexValue($0.typeColorHex) } }
+
+    private var leaveColour: Color? {
+        guard summary.paintedLeave != nil else { return nil }
+        return leaveHex.map { Color(hex: $0) } ?? AikuColor.text3
+    }
+
+    @ViewBuilder
+    private var leavePaint: some View {
+        if let leave = summary.paintedLeave, let leaveColour {
+            let paint = summary.isPaintedLeaveSolid ? leaveColour : leaveColour.opacity(0.22)
+            GeometryReader { proxy in
+                let width = proxy.size.width
+                let height = proxy.size.height
+                switch CalendarText.fill(leave) {
+                case .full:
+                    Rectangle().fill(paint)
+                case .morning:
+                    Rectangle().fill(paint).frame(width: width / 2, height: height)
+                case .afternoon:
+                    Rectangle().fill(paint).frame(width: width / 2, height: height).offset(x: width / 2)
+                case .halfDay:
+                    Rectangle().fill(paint).frame(width: width, height: height / 2).offset(y: height / 2)
+                }
+            }
+        }
+    }
+
+    private var borderColour: Color {
+        if isSelected { return AikuColor.link }
+        if let leave = summary.paintedLeave, CalendarText.isPending(leave), let leaveColour { return leaveColour }
+        return .clear
+    }
+
     private var numberColour: Color {
         if summary.isToday { return AikuColor.onPrimary }
+        if let leave = summary.paintedLeave, summary.isPaintedLeaveSolid, CalendarText.fill(leave) == .full {
+            return leaveHex.map { CalendarText.isLight($0) } == true ? Color(hex: 0x111827) : .white
+        }
         if summary.isHoliday { return AikuColor.dangerInk }
         return summary.isWeekend ? AikuColor.text3 : AikuColor.text
     }
 
     private var backgroundColour: Color {
         if summary.isHoliday { return AikuColor.dangerSoft }
-        if isSelected { return AikuColor.soft }
-        return summary.isWeekend ? AikuColor.surface2 : .clear
+        return summary.isWeekend ? AikuColor.surface2 : AikuColor.surface
     }
 
     private var accessibilityText: String {
@@ -143,14 +185,38 @@ struct ClockingCalendarLegend: View {
     var body: some View {
         FlowLayout(spacing: 12, lineSpacing: 8) {
             item(.worked, "Worked")
+            HStack(spacing: 6) {
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(AikuColor.dangerSoft)
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(AikuColor.danger))
+                    .frame(width: 12, height: 12)
+                legendText("Public holiday")
+            }
             ForEach(leaves, id: \.self) { leave in
                 item(.leave(colorHex: leave.colorHex, isPending: false), leave.label)
             }
-            if leaves.isEmpty {
-                item(.leave(colorHex: nil, isPending: false), "Leave")
+            if !leaves.isEmpty {
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 3).fill(AikuColor.text3).frame(width: 12, height: 12)
+                    legendText("Approved")
+                }
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(AikuColor.text3.opacity(0.22))
+                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(AikuColor.text3, lineWidth: 1.5))
+                        .frame(width: 12, height: 12)
+                    legendText("Pending")
+                }
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(AikuColor.surface2)
+                        .overlay(alignment: .leading) { Rectangle().fill(AikuColor.text3).frame(width: 6) }
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                        .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(AikuColor.border))
+                        .frame(width: 12, height: 12)
+                    legendText("Half day")
+                }
             }
-            item(.leave(colorHex: nil, isPending: true), "Waiting for approval")
-            item(.holiday, "Public holiday")
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 3)
                     .fill(AikuColor.surface2)

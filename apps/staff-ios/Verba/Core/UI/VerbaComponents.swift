@@ -301,3 +301,71 @@ struct VerbaDeskPhoto: View {
         return nil
     }
 }
+
+struct VerbaMeAvatar: View {
+    let person: VerbaPerson
+    var size: CGFloat = 30
+    var ringColour: Color = VerbaColor.sidebar
+    var showsPresence = true
+
+    private var statusEmoji: String? {
+        guard let emoji = person.statusEmoji, !emoji.isEmpty else { return nil }
+        if let until = person.statusUntil, until <= .now { return nil }
+        return emoji
+    }
+
+    var body: some View {
+        VerbaAvatar(person, size: size, showsPresence: showsPresence && statusEmoji == nil, ringColour: ringColour)
+            .overlay(alignment: .bottomTrailing) {
+                if let statusEmoji {
+                    Text(verbatim: statusEmoji)
+                        .font(.system(size: max(10, size * 0.34)))
+                        .padding(1)
+                        .background(ringColour, in: Circle())
+                        .offset(x: 4, y: 4)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
+struct VerbaPulsingDot: View {
+    var colour: Color = VerbaColor.badge
+    var size: CGFloat = 9
+    var isPulsing = true
+    @State private var isExpanded = false
+
+    var body: some View {
+        Circle()
+            .fill(colour)
+            .frame(width: size, height: size)
+            .background {
+                Circle()
+                    .fill(colour.opacity(isPulsing ? 0.45 : 0))
+                    .scaleEffect(isExpanded ? 2.2 : 1)
+                    .opacity(isExpanded ? 0 : 1)
+            }
+            .onAppear {
+                guard isPulsing else { return }
+                withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) {
+                    isExpanded = true
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+struct VerbaTag: View {
+    let text: String
+    var isOnSidebar = false
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(isOnSidebar ? VerbaColor.sidebarText : VerbaColor.muted)
+            .lineLimit(1)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(isOnSidebar ? VerbaColor.sidebarBorder : VerbaColor.lineStrong))
+    }
+}

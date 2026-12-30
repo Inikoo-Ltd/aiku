@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">%1$s তারিখের হাজিরা সমন্বয়ের আবেদন প্রত্যাহার করা হবে।</string>
     <string name="clocking_adjustments_cancel_title">এই আবেদন বাতিল করবেন?</string>
     <string name="clocking_adjustments_cancelled">আবেদন বাতিল করা হয়েছে</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku সাড়া দেয়নি। অনুরোধটি হয়তো ইতিমধ্যে বাতিল হয়েছে। তালিকাটি দেখে নিন।</string>
     <string name="clocking_adjustments_empty_body">যেসব দিনে হাজিরা নেই, সেগুলোর জন্য আপনার পাঠানো আবেদন এখানে দেখা যাবে।</string>
     <string name="clocking_adjustments_empty_title">কোনো হাজিরা সমন্বয় নেই</string>
     <string name="clocking_adjustments_intro">যে দিনে কোনো হাজিরাই নেই, সেই দিনের বাদ পড়া ক্লক ইন, ক্লক আউট বা দুটোর জন্যই এখানে আবেদন করুন। যে দিনে আগে থেকেই হাজিরা আছে তা সংশোধন করতে টাইমশিট ট্যাবের সংশোধনের আবেদন করুন বাটনটি ব্যবহার করুন। আবেদন এক মাস আগ পর্যন্ত করা যায় এবং অনুমোদিত হলে কার্যকর হয়।</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">মেসেজ</string>
     <string name="clocking_error_no_pin_body">আপনার জন্য এখনো কোনো PIN তৈরি করা হয়নি। অনুগ্রহ করে HR-এর সঙ্গে যোগাযোগ করুন।</string>
     <string name="clocking_error_no_pin_title">এখনো কোনো PIN নেই</string>
-    <string name="clocking_error_offline_body">আপনি স্ক্যান করলে Aiku মেশিনের QR কোড যাচাই করে, তাই হাজিরার জন্য সংযোগ লাগে। কিছুই সংরক্ষণ করা হয়নি।</string>
+    <string name="clocking_error_offline_body">আপনি স্ক্যান করলে Aiku মেশিনের QR কোড যাচাই করে, তাই হাজিরার জন্য সংযোগ লাগে। তবুও এটি সংরক্ষিত হয়ে থাকতে পারে। আবার চেষ্টা করার আগে দেখে নিন।</string>
     <string name="clocking_error_offline_title">সংযোগ নেই</string>
     <string name="clocking_error_open_camera_again">আবার ক্যামেরা খুলুন</string>
     <string name="clocking_error_open_camera_anyway">তবুও ক্যামেরা খুলুন</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">একটি তারিখ বেছে নিন</string>
     <string name="clocking_form_choose_time">সময় বেছে নিন</string>
     <string name="clocking_form_choose_type">একটি ধরন বেছে নিন</string>
-    <string name="clocking_form_failed_offline">সংযোগ নেই। কিছুই পাঠানো হয়নি।</string>
-    <string name="clocking_form_failed_server">Aiku সাড়া দেয়নি। কিছুই পাঠানো হয়নি। একটু পরে আবার চেষ্টা করুন।</string>
+    <string name="clocking_form_failed_offline">সংযোগ নেই। তবুও এটি সংরক্ষিত হয়ে থাকতে পারে। আবার চেষ্টা করার আগে দেখে নিন।</string>
+    <string name="clocking_form_failed_server">Aiku সাড়া দেয়নি। তবুও এটি সংরক্ষিত হয়ে থাকতে পারে। আবার চেষ্টা করার আগে দেখে নিন।</string>
     <string name="clocking_form_refused_fallback">Aiku এই অনুরোধ গ্রহণ করেনি।</string>
     <string name="clocking_form_save">পরিবর্তন সংরক্ষণ করুন</string>
     <string name="clocking_form_submit">আবেদন জমা দিন</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">পূর্ণ দিন</string>
     <string name="clocking_leave_half_day">অর্ধদিন</string>
     <string name="clocking_leave_half_day_toggle">অর্ধদিন</string>
-    <string name="clocking_leave_holidays_hint">অতীতের দিন ও সরকারি ছুটি বেছে নেওয়া যাবে না।</string>
+    <string name="clocking_leave_holidays_hint">অতীতের দিন, সপ্তাহান্ত ও সরকারি ছুটি বেছে নেওয়া যাবে না।</string>
     <string name="clocking_leave_medical">চিকিৎসা ছুটি</string>
     <string name="clocking_leave_morning">সকাল</string>
     <string name="clocking_leave_no_types">আপনার প্রতিষ্ঠানের জন্য কোনো ছুটির ধরন নির্ধারণ করা হয়নি।</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">হাজিরা সংরক্ষণ করা হয়েছে</string>
     <string name="clocking_scan_refused_fallback">Aiku এই QR কোড গ্রহণ করেনি।</string>
     <string name="clocking_scan_save_note">নোট সংরক্ষণ করুন</string>
-    <string name="clocking_scan_server_error">Aiku সাড়া দেয়নি (ত্রুটি %1$d)। কিছুই সংরক্ষণ করা হয়নি।</string>
+    <string name="clocking_scan_server_error">Aiku সাড়া দেয়নি (ত্রুটি %1$d)। তবুও এটি সংরক্ষিত হয়ে থাকতে পারে। আবার চেষ্টা করার আগে দেখে নিন।</string>
     <string name="clocking_scan_title">QR কোড স্ক্যান করুন</string>
     <string name="clocking_scan_visiting">আরে, আপনি ভুল অফিসে এসেছেন, তবে আমাদের আপত্তি নেই!</string>
     <string name="clocking_scan_working_hours">কর্মঘণ্টা: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ লোকেশন যোগ করুন</string>
     <string name="inventory_show_barcode">বারকোড দেখুন</string>
     <string name="inventory_barcode_sko_title">SKO বারকোড</string>
+    <string name="inventory_count_warning_title">সংরক্ষণের আগে এই গণনা যাচাই করুন</string>
     <string name="inventory_barcode_unit_title">ইউনিট বারকোড</string>
     <string name="inventory_barcode_description">বারকোড %1$s</string>
     <string name="inventory_barcode_unreadable">এই কোডটি বারকোড হিসেবে আঁকা যাচ্ছে না। এর বদলে টাইপ করে দিন।</string>

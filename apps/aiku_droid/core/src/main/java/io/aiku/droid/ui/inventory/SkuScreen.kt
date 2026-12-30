@@ -145,7 +145,10 @@ private fun SkuContent(state: SkoUiState, sko: SkoViewModel, code: String) {
             QueuedActionsBlock(rows = state.pending.map { QueuedRow(it, skoQueuedText(it, detail)) }, onUndo = sko::undoQueued)
         }
         when {
-            detail != null -> SkuBlocks(detail = detail, state = state, actions = actions, onSheet = { openSheet = it })
+            detail != null -> {
+                state.problem?.let { StockLoadProblem(problem = it, title = stringResource(R.string.inventory_sko_failed), onRetry = sko::retry) }
+                SkuBlocks(detail = detail, state = state, actions = actions, onSheet = { openSheet = it })
+            }
             state.problem != null -> StockLoadProblem(problem = state.problem, title = stringResource(R.string.inventory_sko_failed), onRetry = sko::retry)
             else -> SkeletonListCard(rows = 4)
         }
@@ -185,6 +188,7 @@ private fun SkuSheets(
     onDismiss: () -> Unit,
 ) {
     val errorText = state.writeErrors.values.flatten().firstOrNull()
+    CountWarningDialog(warning = state.countWarning, onConfirm = sko::confirmCountWarning, onDismiss = sko::dismissCountWarning)
     val locationOf = { id: Long -> detail.locations.firstOrNull { it.locationOrgStockId == id } }
 
     when (sheet) {

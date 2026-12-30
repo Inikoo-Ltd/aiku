@@ -33,6 +33,7 @@ use App\Models\Dispatching\Shipper;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use App\Actions\Api\Group\GoodsOut\MobileClientRequest;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -522,12 +523,14 @@ test('mobile passes a carrier address error through and retries the label with t
         ->assertJsonValidationErrors(['address']);
 
     $succeeds = true;
-    $response = postGoodsOut('grp.api.mobile.delivery_notes.shipments.retry_with_address', $packed->id, [
+    $retry    = [
+        'client_request_id' => (string) Str::uuid(),
         'shipper_id'   => $apc->id,
         'contact_name' => 'Jane Packer',
         'phone'        => '+441142000000',
         'address'      => ['address_line_1' => '1 High Street', 'locality' => 'Sheffield', 'postal_code' => 'S1 2AB', 'country_code' => 'GB'],
-    ])->assertOk()
+    ];
+    $response = postGoodsOut('grp.api.mobile.delivery_notes.shipments.retry_with_address', $packed->id, $retry)->assertOk()
         ->assertJsonPath('result', ['status' => 'done', 'message' => 'Shipment added.'])
         ->assertJsonPath('data.delivery_address.fields.contact_name', 'Jane Packer')
         ->assertJsonPath('data.delivery_address.fields.postal_code', 'S1 2AB')
@@ -536,10 +539,42 @@ test('mobile passes a carrier address error through and retries the label with t
         ->assertJsonPath('data.shipments.0.is_printable', true)
         ->assertJsonPath('data.shipments.0.label.kind', 'download');
 
+    postGoodsOut('grp.api.mobile.delivery_notes.shipments.retry_with_address', $packed->id, $retry)->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonCount(1, 'data.shipments');
+
     $label = getJson($response->json('data.shipments.0.label.url'), ['X-Aiku-App-Key' => 'mobile-test-key'])->assertOk()
         ->assertHeader('Content-Type', 'application/pdf')
         ->assertHeader('Content-Disposition', 'inline; filename="label-'.$response->json('data.shipments.0.id').'.pdf"');
     expect($label->getContent())->toBe('label');
+});
+
+test('a mobile request stays done when only its answer fails, and is free again when the work fails', function () {
+    $user  = actingAsGoodsOutUser($this->group, $this->warehouse, [RolesEnum::DISPATCH_CLERK]);
+    $stock = new class () {
+        use \App\Actions\Api\Group\Inventory\WithMobileStockWriteRequests;
+
+        public function once(mixed ...$arguments): mixed
+        {
+            return $this->oncePerClientRequest(...$arguments);
+        }
+    };
+
+    foreach ([MobileClientRequest::once(...), $stock->once(...)] as $once) {
+        $id     = (string) Str::uuid();
+        $writes = 0;
+        $write  = function () use (&$writes) {
+            return ++$writes;
+        };
+        $failed = fn () => throw new \RuntimeException('failed');
+        $repeat = fn () => 'already done';
+
+        expect(fn () => $once($user, $id, $failed, $repeat, $write))->toThrow(\RuntimeException::class)
+            ->and($writes)->toBe(0)
+            ->and(fn () => $once($user, $id, $write, $repeat, $failed))->toThrow(\RuntimeException::class)
+            ->and($once($user, $id, $write, $repeat, $failed))->toBe('already done')
+            ->and($writes)->toBe(1);
+    }
 });
 
 test('mobile asks a supervisor to confirm a shipper other than the one a shipping rule locks the note to', function () {

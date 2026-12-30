@@ -19,7 +19,7 @@ import Dialog from '@/Components/Utils/Dialog.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import FileUpload from 'primevue/fileupload'
 import ConfirmPopup from 'primevue/confirmpopup'

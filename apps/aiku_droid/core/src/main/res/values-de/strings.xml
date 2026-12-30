@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Ihre Stempelkorrektur für %1$s wird zurückgezogen.</string>
     <string name="clocking_adjustments_cancel_title">Diesen Antrag stornieren?</string>
     <string name="clocking_adjustments_cancelled">Antrag storniert</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku hat nicht geantwortet. Der Antrag ist vielleicht schon storniert. Prüfen Sie die Liste.</string>
     <string name="clocking_adjustments_empty_body">Anträge, die Sie für Tage mit fehlenden Stempelungen senden, erscheinen hier.</string>
     <string name="clocking_adjustments_empty_title">Keine Stempelkorrekturen</string>
     <string name="clocking_adjustments_intro">Für einen Tag ganz ohne Stempelungen beantragen Sie hier das fehlende Einstempeln, Ausstempeln oder beides. Um einen Tag zu korrigieren, der bereits Stempelungen hat, verwenden Sie „Korrektur beantragen“ auf der Registerkarte „Stundenzettel“. Anträge sind bis zu einem Monat rückwirkend möglich und gelten, sobald sie genehmigt sind.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Nachricht</string>
     <string name="clocking_error_no_pin_body">Es wurde noch keine PIN für Sie generiert. Bitte wenden Sie sich an die Personalabteilung.</string>
     <string name="clocking_error_no_pin_title">Noch keine PIN</string>
-    <string name="clocking_error_offline_body">Aiku prüft den QR-Code des Geräts beim Scannen, daher benötigt die Zeiterfassung eine Verbindung. Es wurde nichts gespeichert.</string>
+    <string name="clocking_error_offline_body">Aiku prüft den QR-Code des Geräts beim Scannen, daher benötigt die Zeiterfassung eine Verbindung. Es kann trotzdem gespeichert worden sein. Prüfen Sie es, bevor Sie es erneut versuchen.</string>
     <string name="clocking_error_offline_title">Keine Verbindung</string>
     <string name="clocking_error_open_camera_again">Kamera erneut öffnen</string>
     <string name="clocking_error_open_camera_anyway">Kamera trotzdem öffnen</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Datum wählen</string>
     <string name="clocking_form_choose_time">Uhrzeit wählen</string>
     <string name="clocking_form_choose_type">Art wählen</string>
-    <string name="clocking_form_failed_offline">Keine Verbindung. Es wurde nichts gesendet.</string>
-    <string name="clocking_form_failed_server">Aiku hat nicht geantwortet. Es wurde nichts gesendet. Versuchen Sie es gleich noch einmal.</string>
+    <string name="clocking_form_failed_offline">Keine Verbindung. Es kann trotzdem gespeichert worden sein. Prüfen Sie es, bevor Sie es erneut versuchen.</string>
+    <string name="clocking_form_failed_server">Aiku hat nicht geantwortet. Es kann trotzdem gespeichert worden sein. Prüfen Sie es, bevor Sie es erneut versuchen.</string>
     <string name="clocking_form_refused_fallback">Aiku hat diesen Antrag nicht akzeptiert.</string>
     <string name="clocking_form_save">Änderungen speichern</string>
     <string name="clocking_form_submit">Antrag einreichen</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Ganzer Tag</string>
     <string name="clocking_leave_half_day">Halber Tag</string>
     <string name="clocking_leave_half_day_toggle">Halber Tag</string>
-    <string name="clocking_leave_holidays_hint">Vergangene Tage und Feiertage können nicht gewählt werden.</string>
+    <string name="clocking_leave_holidays_hint">Vergangene Tage, Wochenenden und Feiertage können nicht gewählt werden.</string>
     <string name="clocking_leave_medical">Krankheitsurlaub</string>
     <string name="clocking_leave_morning">Vormittag</string>
     <string name="clocking_leave_no_types">Für Ihre Organisation sind keine Urlaubsarten eingerichtet.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Zeiterfassung gespeichert</string>
     <string name="clocking_scan_refused_fallback">Aiku hat diesen QR-Code nicht akzeptiert.</string>
     <string name="clocking_scan_save_note">Notiz speichern</string>
-    <string name="clocking_scan_server_error">Aiku hat nicht geantwortet (Fehler %1$d). Es wurde nichts gespeichert.</string>
+    <string name="clocking_scan_server_error">Aiku hat nicht geantwortet (Fehler %1$d). Es kann trotzdem gespeichert worden sein. Prüfen Sie es, bevor Sie es erneut versuchen.</string>
     <string name="clocking_scan_title">QR-Code scannen</string>
     <string name="clocking_scan_visiting">Hey, Sie sind im falschen Büro – aber das macht nichts!</string>
     <string name="clocking_scan_working_hours">Arbeitszeiten: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Lagerplatz hinzufügen</string>
     <string name="inventory_show_barcode">Barcode anzeigen</string>
     <string name="inventory_barcode_sko_title">SKO-Barcode</string>
+    <string name="inventory_count_warning_title">Diese Zählung vor dem Speichern prüfen</string>
     <string name="inventory_barcode_unit_title">Einheiten-Barcode</string>
     <string name="inventory_barcode_description">Barcode %1$s</string>
     <string name="inventory_barcode_unreadable">Dieser Code lässt sich nicht als Barcode darstellen. Bitte eintippen.</string>

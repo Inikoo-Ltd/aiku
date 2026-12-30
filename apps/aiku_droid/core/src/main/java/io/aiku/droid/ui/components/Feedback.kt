@@ -18,8 +18,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -280,7 +282,13 @@ fun ConfirmDialog(
                 .padding(20.dp),
         ) {
             Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.text)
-            Text(text = body, fontSize = 14.sp, lineHeight = 20.sp, color = colors.textTertiary)
+            Text(
+                text = body,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                color = colors.textTertiary,
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+            )
             DialogButtons {
                 AikuButton(text = dismissLabel, onClick = onDismiss, style = ButtonStyle.Outline, height = 44.dp)
                 AikuButton(

@@ -31,6 +31,10 @@ enum VerbaSidebarTheme: String, CaseIterable, Identifiable, Sendable {
         self = match
     }
 
+    static func offered(_ keys: [String]) -> [VerbaSidebarTheme] {
+        keys.isEmpty ? allCases : allCases.filter { keys.contains($0.serverKey) }
+    }
+
     var sidebarHex: UInt32 {
         switch self {
         case .classic: 0x3F0E40
@@ -123,6 +127,8 @@ enum VerbaComposerMode: String, CaseIterable, Sendable {
     case polishAndSend, polishWithAI
 
     var title: String { self == .polishAndSend ? "Polish & send" : "Polish with AI" }
+
+    var detail: String { self == .polishAndSend ? "Corrects your message and sends it in one go" : "Corrects it so you can read it before you send" }
 
     var serverKey: String { self == .polishAndSend ? "polish_and_send" : "polish" }
 }
@@ -309,6 +315,7 @@ final class VerbaSettings {
     @ObservationIgnored private let defaults: UserDefaults
 
     var sidebarTheme: VerbaSidebarTheme { didSet { save(sidebarTheme.rawValue, "sidebarTheme") } }
+    var offeredSidebarThemes: [VerbaSidebarTheme] = VerbaSidebarTheme.allCases
     var wallpaperPattern: VerbaWallpaperPattern { didSet { save(wallpaperPattern.rawValue, "wallpaperPattern") } }
     var wallpaperHex: UInt32 { didSet { save(Int(wallpaperHex), "wallpaperHex") } }
     var messageStyle: VerbaMessageStyle { didSet { save(messageStyle.rawValue, "messageStyle") } }
@@ -324,6 +331,7 @@ final class VerbaSettings {
     var popUpSound: String { didSet { save(popUpSound, "popUpSound") } }
     var showsUnreadOnIcon: Bool { didSet { save(showsUnreadOnIcon, "showsUnreadOnIcon") } }
     var ringsWhenClosed: Bool { didSet { save(ringsWhenClosed, "ringsWhenClosed") } }
+    var showsPushOnThisPhone: Bool { didSet { save(showsPushOnThisPhone, "pushOnThisPhone") } }
     var doNotDisturb: VerbaDoNotDisturb { didSet { save(doNotDisturb.rawValue, "doNotDisturb") } }
     var doNotDisturbUntil: Date? { didSet { save(doNotDisturbUntil, "doNotDisturbUntil") } }
     var hasQuietHours: Bool { didSet { save(hasQuietHours, "hasQuietHours") } }
@@ -358,6 +366,7 @@ final class VerbaSettings {
         popUpSound = string("popUpSound") ?? "Message"
         showsUnreadOnIcon = bool("showsUnreadOnIcon", true)
         ringsWhenClosed = bool("ringsWhenClosed", true)
+        showsPushOnThisPhone = bool("pushOnThisPhone", true)
         doNotDisturb = string("doNotDisturb").flatMap(VerbaDoNotDisturb.init) ?? .off
         doNotDisturbUntil = defaults.object(forKey: Self.prefix + "doNotDisturbUntil") as? Date
         hasQuietHours = bool("hasQuietHours", false)
@@ -386,6 +395,7 @@ final class VerbaSettings {
 
     func applyAccount(_ account: VerbaAPISettings) {
         sidebarTheme = VerbaSidebarTheme(serverKey: account.chatTheme) ?? sidebarTheme
+        offeredSidebarThemes = VerbaSidebarTheme.offered(account.chatThemes ?? [])
         if let catalogue = account.wallpaper, let stored = catalogue.stored {
             let isOffered = catalogue.patterns?.contains { $0.key == stored.pattern } ?? false
             wallpaperPattern = isOffered ? stored.pattern.flatMap(VerbaWallpaperPattern.init) ?? .plain : .plain
@@ -400,6 +410,17 @@ final class VerbaSettings {
         pushForVerbs = account.chatPush?[VerbaPushKind.direct.rawValue] ?? pushForVerbs
         pushForGroups = account.chatPush?[VerbaPushKind.group.rawValue] ?? pushForGroups
         pushForMentions = account.chatPush?[VerbaPushKind.mention.rawValue] ?? pushForMentions
+    }
+
+    nonisolated static func normalisedHex(_ input: String) -> UInt32? {
+        let trimmed = input.trimmingCharacters(in: .whitespaces)
+        let digits = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
+        guard digits.count == 6, digits.allSatisfy(\.isHexDigit) else { return nil }
+        return UInt32(digits, radix: 16)
+    }
+
+    nonisolated static func hexText(_ hex: UInt32) -> String {
+        String(format: "#%06X", hex)
     }
 
     static func isDark(_ hex: UInt32) -> Bool {
@@ -434,6 +455,7 @@ final class VerbaSettings {
 
     func forgetAccount() {
         sidebarTheme = .classic
+        offeredSidebarThemes = VerbaSidebarTheme.allCases
         wallpaperPattern = .plain
         wallpaperHex = Self.plainWallpaperHex
         messageStyle = .rows

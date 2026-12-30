@@ -112,6 +112,37 @@ struct ThemeTests {
     }
 }
 
+struct ThemeTokenParityTests {
+    @Test func pressedPrimaryIsAndroidsDarkerMix() {
+        let light = Palette(theme: .deepSea, dark: false)
+        let dark = Palette(theme: .deepSea, dark: true)
+        let mono = Palette(theme: .pureBw, dark: true)
+
+        #expect(light.primaryPressed == light.primary.mixed(0.85, with: .black))
+        #expect(dark.primaryPressed == dark.primary.mixed(0.85, with: .black))
+        #expect(mono.primaryPressed.hex == "#BDC1C6")
+    }
+
+    @Test func toastScrimAndTaglineFollowAndroid() {
+        let light = Palette(theme: .ukAw, dark: false)
+        let dark = Palette(theme: .ukAw, dark: true)
+
+        #expect(light.toast.hex == "#1F2937")
+        #expect(light.onToast.hex == "#F9FAFB")
+        #expect(light.toastAction.hex == "#FDE047")
+        #expect(light.scrim.hex == "#111827")
+        #expect(abs(light.scrim.alpha - Double(0x8C) / 255) < 0.0001)
+        #expect(light.tagline.hex == "#4B4458")
+        #expect(dark.tagline.hex == "#BDC1C6")
+    }
+
+    @Test func fontsAreTheOnesAndroidShips() {
+        #expect(AikuFontFamily.text == "Inter")
+        #expect(AikuFontFamily.wordmark == "Bitter")
+        #expect(AikuFontFamily.tagline == "Caveat")
+    }
+}
+
 struct SessionTests {
     @MainActor
     @Test func staffWithoutWarehouseAccessCannotScan() {

@@ -209,7 +209,7 @@ class SuggestPartnerShoppingList extends OrgAction
                 'org_stocks.quantity_available as partner_available',
                 'buyer_org_stocks.id as buyer_org_stock_id',
                 'buyer_org_stocks.quantity_available as buyer_available',
-                DB::raw(PartnerSkoPrice::factoredProductPriceSql('products', $orgPartner).' as product_price'),
+                DB::raw(PartnerSkoPrice::factoredProductPriceSql('products', $orgPartner).' * '.PartnerSkoPrice::priceShareSql('products.id', 'org_stocks.id').' as product_price'),
                 'product_has_org_stocks.quantity as skos_per_product_unit',
                 'buyer_org_stocks.health_rank as buyer_health_rank',
                 'buyer_stats.days_of_cover as buyer_days_of_cover',
@@ -218,7 +218,7 @@ class SuggestPartnerShoppingList extends OrgAction
                 'org_stocks.packed_in',
                 DB::raw('(select recommended_batch_size from artefacts where artefacts.org_stock_id = org_stocks.id and artefacts.deleted_at is null and artefacts.recommended_batch_size is not null limit 1) as batch_size'),
             ])
-            ->tap(fn ($query) => PartnerSkoPrice::scopeToPricingProducts($query, GetPartnerSellingShopIds::run($orgPartner->partner), $orgPartner->id));
+            ->tap(fn ($query) => PartnerSkoPrice::scopeToPricingProducts($query, GetPartnerSellingShopIds::run($orgPartner->partner), $orgPartner));
     }
 
     /**

@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Twój wniosek o korektę rejestracji z dnia %1$s zostanie wycofany.</string>
     <string name="clocking_adjustments_cancel_title">Anulować ten wniosek?</string>
     <string name="clocking_adjustments_cancelled">Wniosek anulowany</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku nie odpowiedziało. Wniosek może być już anulowany. Sprawdź listę.</string>
     <string name="clocking_adjustments_empty_body">Tu pojawią się wnioski wysłane dla dni z brakującymi rejestracjami.</string>
     <string name="clocking_adjustments_empty_title">Brak korekt rejestracji</string>
     <string name="clocking_adjustments_intro">Dla dnia bez żadnych rejestracji czasu pracy zgłoś tutaj brakujące wejście, wyjście lub oba. Aby poprawić dzień, który ma już rejestracje, użyj opcji Poproś o korektę na karcie Karty czasu pracy. Wnioski mogą sięgać miesiąc wstecz i obowiązują po zatwierdzeniu.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Komunikat</string>
     <string name="clocking_error_no_pin_body">Nie wygenerowano jeszcze dla Ciebie kodu PIN. Skontaktuj się z działem HR.</string>
     <string name="clocking_error_no_pin_title">Brak PIN-u</string>
-    <string name="clocking_error_offline_body">Aiku sprawdza kod QR rejestratora podczas skanowania, więc rejestracja czasu pracy wymaga połączenia. Nic nie zostało zapisane.</string>
+    <string name="clocking_error_offline_body">Aiku sprawdza kod QR rejestratora podczas skanowania, więc rejestracja czasu pracy wymaga połączenia. Mimo to dane mogły zostać zapisane. Sprawdź, zanim spróbujesz ponownie.</string>
     <string name="clocking_error_offline_title">Brak połączenia</string>
     <string name="clocking_error_open_camera_again">Otwórz kamerę ponownie</string>
     <string name="clocking_error_open_camera_anyway">Mimo to otwórz kamerę</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Wybierz datę</string>
     <string name="clocking_form_choose_time">Wybierz godzinę</string>
     <string name="clocking_form_choose_type">Wybierz typ</string>
-    <string name="clocking_form_failed_offline">Brak połączenia. Nic nie zostało wysłane.</string>
-    <string name="clocking_form_failed_server">Aiku nie odpowiada. Nic nie zostało wysłane. Spróbuj ponownie za chwilę.</string>
+    <string name="clocking_form_failed_offline">Brak połączenia. Mimo to dane mogły zostać zapisane. Sprawdź, zanim spróbujesz ponownie.</string>
+    <string name="clocking_form_failed_server">Aiku nie odpowiada. Mimo to dane mogły zostać zapisane. Sprawdź, zanim spróbujesz ponownie.</string>
     <string name="clocking_form_refused_fallback">Aiku nie zaakceptowało tego wniosku.</string>
     <string name="clocking_form_save">Zapisz zmiany</string>
     <string name="clocking_form_submit">Prześlij wniosek</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Cały dzień</string>
     <string name="clocking_leave_half_day">Pół dnia</string>
     <string name="clocking_leave_half_day_toggle">Pół dnia</string>
-    <string name="clocking_leave_holidays_hint">Nie można wybrać minionych dni ani świąt.</string>
+    <string name="clocking_leave_holidays_hint">Nie można wybrać minionych dni, weekendów ani świąt.</string>
     <string name="clocking_leave_medical">Zwolnienie lekarskie</string>
     <string name="clocking_leave_morning">Rano</string>
     <string name="clocking_leave_no_types">W Twojej organizacji nie skonfigurowano rodzajów urlopu.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Rejestracja zapisana</string>
     <string name="clocking_scan_refused_fallback">Aiku nie zaakceptowało tego kodu QR.</string>
     <string name="clocking_scan_save_note">Zapisz notatkę</string>
-    <string name="clocking_scan_server_error">Aiku nie odpowiada (błąd %1$d). Nic nie zostało zapisane.</string>
+    <string name="clocking_scan_server_error">Aiku nie odpowiada (błąd %1$d). Mimo to dane mogły zostać zapisane. Sprawdź, zanim spróbujesz ponownie.</string>
     <string name="clocking_scan_title">Zeskanuj kod QR</string>
     <string name="clocking_scan_visiting">Hej, jesteś w niewłaściwym biurze — ale nam to nie przeszkadza!</string>
     <string name="clocking_scan_working_hours">Godziny pracy: %1$s</string>
@@ -2719,6 +2720,7 @@
     <string name="inventory_add_location_link">+ Dodaj lokalizację</string>
     <string name="inventory_show_barcode">Pokaż kod kreskowy</string>
     <string name="inventory_barcode_sko_title">Kod kreskowy SKO</string>
+    <string name="inventory_count_warning_title">Sprawdź ten wynik liczenia przed zapisaniem</string>
     <string name="inventory_barcode_unit_title">Kod kreskowy sztuki</string>
     <string name="inventory_barcode_description">Kod kreskowy %1$s</string>
     <string name="inventory_barcode_unreadable">Tego kodu nie da się narysować jako kodu kreskowego. Wpisz go ręcznie.</string>

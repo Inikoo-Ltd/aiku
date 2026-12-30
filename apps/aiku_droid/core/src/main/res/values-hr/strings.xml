@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Vaš zahtjev za ispravak evidencije za %1$s bit će povučen.</string>
     <string name="clocking_adjustments_cancel_title">Otkazati ovaj zahtjev?</string>
     <string name="clocking_adjustments_cancelled">Zahtjev otkazan</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku nije odgovorio. Zahtjev je možda već otkazan. Provjerite popis.</string>
     <string name="clocking_adjustments_empty_body">Ovdje se prikazuju zahtjevi koje pošaljete za dane bez evidencije.</string>
     <string name="clocking_adjustments_empty_title">Nema ispravaka evidencije</string>
     <string name="clocking_adjustments_intro">Za dan bez ikakve evidencije ovdje zatražite nedostajuću prijavu, odjavu ili oboje. Za ispravak dana koji već ima evidencije upotrijebite Zatraži ispravak na kartici Vremenske tablice. Zahtjevi mogu sezati do mjesec dana unatrag i primjenjuju se nakon odobrenja.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Poruka</string>
     <string name="clocking_error_no_pin_body">Za vas još nije generiran PIN. Obratite se HR-u.</string>
     <string name="clocking_error_no_pin_title">Još nema PIN-a</string>
-    <string name="clocking_error_offline_body">Aiku provjerava QR kôd uređaja pri skeniranju pa je za evidenciju potrebna veza. Ništa nije spremljeno.</string>
+    <string name="clocking_error_offline_body">Aiku provjerava QR kôd uređaja pri skeniranju pa je za evidenciju potrebna veza. Možda je ipak spremljeno. Provjerite prije nego što pokušate ponovno.</string>
     <string name="clocking_error_offline_title">Nema veze</string>
     <string name="clocking_error_open_camera_again">Ponovno otvori kameru</string>
     <string name="clocking_error_open_camera_anyway">Ipak otvori kameru</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Odaberite datum</string>
     <string name="clocking_form_choose_time">Odaberite vrijeme</string>
     <string name="clocking_form_choose_type">Odaberite vrstu</string>
-    <string name="clocking_form_failed_offline">Nema veze. Ništa nije poslano.</string>
-    <string name="clocking_form_failed_server">Aiku nije odgovorio. Ništa nije poslano. Pokušajte ponovno za trenutak.</string>
+    <string name="clocking_form_failed_offline">Nema veze. Možda je ipak spremljeno. Provjerite prije nego što pokušate ponovno.</string>
+    <string name="clocking_form_failed_server">Aiku nije odgovorio. Možda je ipak spremljeno. Provjerite prije nego što pokušate ponovno.</string>
     <string name="clocking_form_refused_fallback">Aiku nije prihvatio ovaj zahtjev.</string>
     <string name="clocking_form_save">Spremi promjene</string>
     <string name="clocking_form_submit">Pošalji zahtjev</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Cijeli dan</string>
     <string name="clocking_leave_half_day">Pola dana</string>
     <string name="clocking_leave_half_day_toggle">Pola dana</string>
-    <string name="clocking_leave_holidays_hint">Prošli dani i državni praznici ne mogu se odabrati.</string>
+    <string name="clocking_leave_holidays_hint">Prošli dani, vikendi i državni praznici ne mogu se odabrati.</string>
     <string name="clocking_leave_medical">Bolovanje</string>
     <string name="clocking_leave_morning">Jutro</string>
     <string name="clocking_leave_no_types">Za vašu organizaciju nisu postavljene vrste dopusta.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Evidencija spremljena</string>
     <string name="clocking_scan_refused_fallback">Aiku nije prihvatio ovaj QR kôd.</string>
     <string name="clocking_scan_save_note">Spremi bilješku</string>
-    <string name="clocking_scan_server_error">Aiku nije odgovorio (pogreška %1$d). Ništa nije spremljeno.</string>
+    <string name="clocking_scan_server_error">Aiku nije odgovorio (pogreška %1$d). Možda je ipak spremljeno. Provjerite prije nego što pokušate ponovno.</string>
     <string name="clocking_scan_title">Skeniraj QR kod</string>
     <string name="clocking_scan_visiting">Hej, niste u svom uredu – ali ne smeta!</string>
     <string name="clocking_scan_working_hours">Radno vrijeme: %1$s</string>
@@ -2609,6 +2610,7 @@
     <string name="inventory_add_location_link">+ Dodaj lokaciju</string>
     <string name="inventory_show_barcode">Prikaži barkod</string>
     <string name="inventory_barcode_sko_title">Barkod SKO-a</string>
+    <string name="inventory_count_warning_title">Provjerite ovo brojanje prije spremanja</string>
     <string name="inventory_barcode_unit_title">Barkod komada</string>
     <string name="inventory_barcode_description">Barkod %1$s</string>
     <string name="inventory_barcode_unreadable">Ovaj se kod ne može prikazati kao barkod. Upišite ga ručno.</string>

@@ -39,11 +39,6 @@ struct ClockingQrPanel: View {
             .padding(14)
             .background(isFound ? AikuColor.successSoft : AikuColor.surface2, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isFound ? AikuColor.success : AikuColor.borderStrong))
-            if location == .needed {
-                Text("Waiting for your location…")
-                    .font(.aiku(13))
-                    .foregroundStyle(AikuColor.text3)
-            }
             Button(action: onOpenCamera) {
                 HStack(spacing: 8) {
                     AppIcon.scan.image.font(.system(size: 18))
@@ -51,7 +46,6 @@ struct ClockingQrPanel: View {
                 }
             }
             .buttonStyle(AikuButtonStyle(kind: .scan, size: .large))
-            .disabled(!location.allowsScanning)
             .accessibilityIdentifier("clocking.openCamera")
             Text("Scan the QR code on the clocking machine. The machine decides where you clocked.")
                 .font(.aiku(12))
@@ -75,7 +69,7 @@ struct ClockingQrPanel: View {
 
     private var detail: String {
         switch location {
-        case .found: "\(coordinates) — view on map"
+        case .found: coordinates
         case .unavailable: L10n.text("Turn on location to send it with your scan. You can still scan: Aiku decides whether this machine needs it.")
         case .notFound: L10n.text("Try again, near a window if you can. You can still scan: Aiku decides whether this machine needs it.")
         case .needed, .detecting: L10n.text("Detect your location before you scan")

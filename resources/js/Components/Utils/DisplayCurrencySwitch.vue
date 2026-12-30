@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { ctrans } from "@/Composables/useTrans"
 import type { DisplayCurrency } from "@/Composables/useDisplayCurrency"
 

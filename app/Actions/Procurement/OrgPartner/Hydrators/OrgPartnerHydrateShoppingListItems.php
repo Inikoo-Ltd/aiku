@@ -44,7 +44,7 @@ class OrgPartnerHydrateShoppingListItems implements ShouldBeUnique
                     ShoppingListItemStateEnum::DISMISS_PROPOSED->value,
                 ])
                 ->whereNull('deleted_at')
-                ->selectRaw('coalesce(sum(quantity * coalesce('.PartnerShoppingListItem::pricePerSkoSql(GetPartnerSellingShopIds::run($orgPartner->partner)).', 0)), 0) as total')
+                ->selectRaw('coalesce(sum(quantity * coalesce('.PartnerShoppingListItem::pricePerSkoSql(GetPartnerSellingShopIds::run($orgPartner->partner), $orgPartner->partner->takesPartnerPurchaseOrders()).', 0)), 0) as total')
                 ->value('total'),
         ]);
     }

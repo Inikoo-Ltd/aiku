@@ -13,7 +13,7 @@ import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { faChevronLeft, faChevronRight } from "@fal"
 library.add(faTimes, faChevronLeft, faChevronRight)
 

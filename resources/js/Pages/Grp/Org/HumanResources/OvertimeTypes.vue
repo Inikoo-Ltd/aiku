@@ -9,7 +9,7 @@ import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
 import InputText from 'primevue/inputtext'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from 'primevue/textarea'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import Checkbox from 'primevue/checkbox'
 import { useConfirm } from 'primevue/useconfirm'
 import { notify } from '@kyvg/vue3-notification'

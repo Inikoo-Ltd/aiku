@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faInboxIn, faPaperPlane, faPaperclip, faPersonDolly } from "@fal"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

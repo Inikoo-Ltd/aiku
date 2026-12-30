@@ -107,11 +107,11 @@ data class ChosenReason(val direction: AuditDirection, val key: String)
 
 data class AuditDraft(
     val lines: List<AuditLine>,
-    val counted: Map<Long, Double> = lines.associate { it.locationOrgStockId to it.current },
+    val counted: Map<Long, Double> = lines.associate { it.locationOrgStockId to it.current.coerceAtLeast(0.0) },
     val reasons: Map<Long, ChosenReason> = emptyMap(),
     val note: String = "",
 ) {
-    fun countedOf(line: AuditLine): Double = counted[line.locationOrgStockId] ?: line.current
+    fun countedOf(line: AuditLine): Double = counted[line.locationOrgStockId] ?: line.current.coerceAtLeast(0.0)
 
     fun direction(line: AuditLine): AuditDirection? {
         val delta = countedOf(line) - line.current

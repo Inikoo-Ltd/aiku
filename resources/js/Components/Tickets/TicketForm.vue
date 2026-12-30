@@ -14,7 +14,7 @@ import { faLifeRing, faToolbox, faUserHeadset, faBug, faLightbulb, faTasks, faVi
 import { faExclamationTriangle, faArrowUp, faMinus, faArrowDown } from "@fas"
 
 library.add(faLifeRing, faToolbox, faUserHeadset, faBug, faLightbulb, faTasks, faVial, faLevelUp, faBooks, faDatabase, faSearch, faExclamationTriangle, faArrowUp, faMinus, faArrowDown, faBell, faBellSlash, faHistory, faProjectDiagram, faLink)
-import { Select } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TicketComposer from "@/Components/Tickets/TicketComposer.vue"
 import TicketDraftSimilar from "@/Components/Tickets/TicketDraftSimilar.vue"

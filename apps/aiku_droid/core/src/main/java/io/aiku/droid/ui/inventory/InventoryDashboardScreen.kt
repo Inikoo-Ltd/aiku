@@ -68,7 +68,10 @@ private fun InventoryDashboardContent(state: InventoryDashboardUiState, onRetry:
     ) {
         val dashboard = state.dashboard
         when {
-            dashboard != null -> DashboardBlocks(dashboard = dashboard)
+            dashboard != null -> {
+                state.problem?.let { StockLoadProblem(problem = it, title = stringResource(R.string.inventory_dashboard_failed), onRetry = onRetry) }
+                DashboardBlocks(dashboard = dashboard)
+            }
             state.problem != null -> StockLoadProblem(problem = state.problem, title = stringResource(R.string.inventory_dashboard_failed), onRetry = onRetry)
             else -> SkeletonListCard(rows = 4)
         }

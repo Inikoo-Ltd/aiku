@@ -80,6 +80,7 @@ class ClockingRefreshTest {
 
         assertEquals(listOf(1, 1), hr.leavePages)
         gate.complete(Unit)
+        assertEquals("a request without an answer reloads the list", listOf(1, 1, 1), hr.leavePages)
     }
 
     @Test

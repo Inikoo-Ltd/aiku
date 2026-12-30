@@ -35,6 +35,7 @@ struct GoodsOutFinalisedStateView: View {
 struct GoodsOutDispatchedStateView: View {
     @Environment(AppRouter.self) private var router
     let note: GoodsOutDeliveryNote
+    var present: (GoodsOutNoteSheet) -> Void = { _ in }
     @State private var opener = GoodsOutDocumentOpener()
     private let store = GoodsOutStore.shared
 
@@ -74,6 +75,8 @@ struct GoodsOutDispatchedStateView: View {
             router.replace(with: GoodsOutRoute.backlog)
         }
         if note.isRemote {
+            GoodsOutPeopleAndEquipment(note: note, present: present)
+            GoodsOutNoteDetails(note: note, present: present)
             GoodsOutRemoteShipmentsBlock(note: note, opener: opener)
                 .goodsOutDocumentPreview(opener)
         }

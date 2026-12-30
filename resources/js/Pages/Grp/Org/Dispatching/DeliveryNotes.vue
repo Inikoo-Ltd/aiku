@@ -20,7 +20,7 @@ import { layoutStructure } from "@/Composables/useLayoutStructure";
 import { routeType } from '@/types/route'
 import { ctrans } from '@/Composables/useTrans'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 
 library.add(faLayerGroup, faTags, faTasksAlt, faChartPie, faPaperPlane, faHourglassHalf, faUserCheck, faHandPaper, faBoxCheck, faBoxOpen, faCheckDouble, faTasks)
 

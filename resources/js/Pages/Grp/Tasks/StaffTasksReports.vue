@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import Chart from "@/Components/Utils/Chart.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { capitalize } from "@/Composables/capitalize"
 import { taskRoute, tasksRoute, tasksRouteObject } from "@/Composables/useTasksRoute"

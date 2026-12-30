@@ -13,6 +13,8 @@ import io.aiku.droid.data.api.PalletReturnWrite
 import io.aiku.droid.data.api.ParcelWrite
 import io.aiku.droid.data.api.ReturnAddress
 import io.aiku.droid.data.api.Shipper
+import io.aiku.droid.data.api.UnsureWrites
+import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.goodsout.Choices
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
@@ -50,6 +52,7 @@ private val ReturnTask.shownAs: PalletReturnWrite?
 
 class PalletReturnHandoff {
     private var palletReturn: PalletReturn? = null
+    private val unsureShipments = mutableMapOf<Long, UnsureWrites>()
 
     fun hand(palletReturn: PalletReturn) {
         this.palletReturn = palletReturn
@@ -60,6 +63,8 @@ class PalletReturnHandoff {
         palletReturn = null
         return handed
     }
+
+    fun unsureShipments(returnId: Long, newRequestId: () -> String): UnsureWrites = unsureShipments.getOrPut(returnId) { UnsureWrites(newRequestId) }
 
     companion object {
         val shared = PalletReturnHandoff()
@@ -100,6 +105,7 @@ class PalletReturnViewModel(
     val state: StateFlow<PalletReturnUiState> = mutableState.asStateFlow()
 
     private val pending = ArrayDeque<ReturnTask>()
+    private val unsureShipments = handoff.unsureShipments(returnId, newRequestId)
     private var loadJob: Job? = null
     private var drainJob: Job? = null
 
@@ -319,6 +325,9 @@ class PalletReturnViewModel(
                 }
             }
             mutableState.update { it.copy(working = null, scanning = null, queuedScans = pending.count { queued -> queued is ReturnTask.Scan }) }
+            if (task is ReturnTask.CreateShipment && failure != null && unsureShipments.isUnsure(task.shipment) && pending.isEmpty()) {
+                load()
+            }
         }
     }
 
@@ -326,6 +335,7 @@ class PalletReturnViewModel(
         when (val result = api.writePalletReturn(token, warehouseId, returnId, write)) {
             is GoodsOutResult.Loaded -> {
                 val outcome = result.value
+                unsureShipments.nowSeen(outcome.palletReturn.shipments)
                 mutableState.update {
                     it.copy(
                         palletReturn = outcome.palletReturn,
@@ -343,19 +353,28 @@ class PalletReturnViewModel(
         }
 
     private suspend fun runShipment(token: String, task: ReturnTask.CreateShipment): GoodsOutResult<*>? {
+        val requestId = unsureShipments.requestIdFor(task.shipment)
         if (task.parcels != null) {
             when (val saved = api.writePalletReturn(token, warehouseId, returnId, PalletReturnWrite.SetParcels(task.parcels))) {
                 is GoodsOutResult.Loaded -> mutableState.update { it.copy(palletReturn = saved.value.palletReturn) }
                 else -> return saved
             }
         }
-        return runWrite(token, task.shipment, task.shipment)
+        unsureShipments.sending(task.shipment, requestId, mutableState.value.palletReturn?.shipments)
+        val failure = runWrite(token, task.shipment.copy(clientRequestId = requestId), task.shipment)
+        if (failure == null) {
+            unsureShipments.settled(task.shipment)
+        } else {
+            unsureShipments.answered(task.shipment, requestId, failure, mutableState.value.palletReturn?.shipments)
+        }
+        return failure
     }
 
     private suspend fun runScan(token: String, request: PalletReturnScanRequest): GoodsOutResult<*>? =
         when (val result = api.scanPalletReturn(token, warehouseId, returnId, request)) {
             is GoodsOutResult.Loaded -> {
                 val outcome = result.value
+                unsureShipments.nowSeen(outcome.palletReturn.shipments)
                 mutableState.update {
                     it.copy(
                         palletReturn = outcome.palletReturn,
@@ -375,7 +394,10 @@ class PalletReturnViewModel(
 
         loadJob = viewModelScope.launch {
             when (val result = api.palletReturn(token, warehouseId, returnId)) {
-                is GoodsOutResult.Loaded -> mutableState.update { it.copy(palletReturn = result.value, isLoading = false, isRefreshing = false) }
+                is GoodsOutResult.Loaded -> {
+                    unsureShipments.nowSeen(result.value.shipments)
+                    mutableState.update { it.copy(palletReturn = result.value, isLoading = false, isRefreshing = false) }
+                }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, isSessionExpired = true) }
                 else -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, problem = result.problem()) }
             }

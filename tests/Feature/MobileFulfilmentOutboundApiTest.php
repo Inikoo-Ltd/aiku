@@ -609,8 +609,13 @@ test('mobile adds, prints and removes the shipments of a pallet return with its 
     mfoPost('pallet_returns.parcels', $route, ['parcels' => [['weight_kg' => 12.5, 'dimensions_cm' => [120, 80, 100]]]])->assertOk()
         ->assertJsonPath('data.parcels', [['weight' => 12.5, 'dimensions' => [120, 80, 100], 'pallet_org_stock_id' => null]]);
 
-    $added = mfoPost('pallet_returns.shipments.store', $route, ['shipper_id' => $manual->id, 'tracking' => 'TRK123'])->assertOk()
+    $shipment = ['shipper_id' => $manual->id, 'tracking' => 'TRK123', 'client_request_id' => (string) Str::uuid()];
+    mfoPost('pallet_returns.shipments.store', $route, [...$shipment, 'shipper_id' => $foreignShipper->id])->assertUnprocessable();
+    $added = mfoPost('pallet_returns.shipments.store', $route, $shipment)->assertOk()
         ->assertJsonPath('result.message', 'Shipment added.');
+    mfoPost('pallet_returns.shipments.store', $route, $shipment)->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonCount(1, 'data.shipments');
     $row = $added->json('data.shipments.0');
     expect(array_keys($row))->toBe(['id', 'shipper', 'shipper_code', 'tracking', 'trackings', 'tracking_urls', 'is_printable', 'label', 'can_delete'])
         ->and($row['tracking'])->toBe('TRK123')

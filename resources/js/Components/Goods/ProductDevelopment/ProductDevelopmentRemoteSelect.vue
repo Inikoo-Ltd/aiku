@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import axios from "axios"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { routeType } from "@/types/route"
 
 interface Option {

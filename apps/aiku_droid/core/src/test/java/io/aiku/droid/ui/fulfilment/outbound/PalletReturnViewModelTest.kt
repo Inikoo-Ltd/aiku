@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -349,8 +350,27 @@ class PalletReturnViewModelTest {
         api.writeResults = answer(palletsPicking, message = "Shipment added.")
         detail.createShipment(shipperId = 5, tracking = " TRK-1 ", parcels = null)
 
-        assertEquals(PalletReturnWrite.AddShipment(shipperId = 5, tracking = "TRK-1"), api.writes.last())
+        assertEquals(PalletReturnWrite.AddShipment(shipperId = 5, tracking = "TRK-1"), (api.writes.last() as PalletReturnWrite.AddShipment).copy(clientRequestId = null))
         assertEquals(PalletReturnWrite.AddShipment(shipperId = 5, tracking = "TRK-1"), (detail.state.value.event as OutboundEvent.Done).action)
+    }
+
+    @Test
+    fun `a refused shipment gets a new id, one that may be saved keeps its id through a refusal and a reopened screen`() {
+        api.writeResults = { GoodsOutResult.Invalid("No.", emptyMap()) }
+        val handoff = PalletReturnHandoff()
+        val picked = palletReturn(state = "picked", keys = listOf(PalletReturnActionKey.ADD_SHIPMENT))
+        val detail = viewModel(picked, handoff)
+
+        detail.createShipment(shipperId = 4, tracking = null, parcels = null)
+        api.writeResults = { GoodsOutResult.ServerError(504) }
+        detail.createShipment(shipperId = 4, tracking = null, parcels = null)
+        api.writeResults = { GoodsOutResult.Invalid("Someone else is changing this.", emptyMap()) }
+        detail.createShipment(shipperId = 4, tracking = null, parcels = null)
+        viewModel(picked, handoff).createShipment(shipperId = 4, tracking = null, parcels = null)
+
+        val ids = api.writes.map { (it as PalletReturnWrite.AddShipment).clientRequestId }
+        assertNotEquals(ids[0], ids[1])
+        assertEquals(listOf(ids[1], ids[1]), ids.drop(2))
     }
 
     @Test

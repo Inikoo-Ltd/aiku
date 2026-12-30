@@ -19,7 +19,7 @@ import PureInput from "@/Components/Pure/PureInput.vue"
 import Image from "@common/Components/Image.vue"
 import Textarea from "primevue/textarea"
 import Checkbox from "primevue/checkbox"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import {

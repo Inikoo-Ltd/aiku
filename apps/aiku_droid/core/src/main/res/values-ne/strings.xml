@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">%1$s को लागि तपाईंको क्लकिङ समायोजन फिर्ता लिइनेछ।</string>
     <string name="clocking_adjustments_cancel_title">यो अनुरोध रद्द गर्ने?</string>
     <string name="clocking_adjustments_cancelled">अनुरोध रद्द गरियो</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku ले जवाफ दिएन। अनुरोध पहिले नै रद्द भएको हुन सक्छ। सूची जाँच्नुहोस्।</string>
     <string name="clocking_adjustments_empty_body">छुटेका क्लकिङ भएका दिनहरूका लागि तपाईंले पठाएका अनुरोधहरू यहाँ देखिन्छन्।</string>
     <string name="clocking_adjustments_empty_title">कुनै क्लकिङ समायोजन छैन</string>
     <string name="clocking_adjustments_intro">कुनै पनि क्लकिङ नभएको दिनका लागि, छुटेको चेक-इन, चेक-आउट वा दुवै यहाँ अनुरोध गर्नुहोस्। पहिले नै क्लकिङ भएको दिन सच्याउन, टाइमसिट ट्याबमा “सुधार अनुरोध गर्नुहोस्” प्रयोग गर्नुहोस्। अनुरोधहरू एक महिनासम्म पछाडि जान सक्छन् र स्वीकृत भएपछि लागू हुन्छन्।</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">सन्देश</string>
     <string name="clocking_error_no_pin_body">तपाईंका लागि अझै कुनै PIN बनाइएको छैन। कृपया HR लाई सम्पर्क गर्नुहोस्।</string>
     <string name="clocking_error_no_pin_title">अझै PIN छैन</string>
-    <string name="clocking_error_offline_body">तपाईंले स्क्यान गर्दा Aiku ले मेसिनको QR कोड जाँच गर्छ, त्यसैले क्लकिङका लागि जडान चाहिन्छ। केही पनि सुरक्षित भएन।</string>
+    <string name="clocking_error_offline_body">तपाईंले स्क्यान गर्दा Aiku ले मेसिनको QR कोड जाँच गर्छ, त्यसैले क्लकिङका लागि जडान चाहिन्छ। तैपनि यो सुरक्षित भएको हुन सक्छ। फेरि प्रयास गर्नुअघि जाँच्नुहोस्।</string>
     <string name="clocking_error_offline_title">जडान छैन</string>
     <string name="clocking_error_open_camera_again">क्यामेरा फेरि खोल्नुहोस्</string>
     <string name="clocking_error_open_camera_anyway">जे भए पनि क्यामेरा खोल्नुहोस्</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">मिति छान्नुहोस्</string>
     <string name="clocking_form_choose_time">समय छान्नुहोस्</string>
     <string name="clocking_form_choose_type">प्रकार छान्नुहोस्</string>
-    <string name="clocking_form_failed_offline">जडान छैन। केही पनि पठाइएन।</string>
-    <string name="clocking_form_failed_server">Aiku ले जवाफ दिएन। केही पनि पठाइएन। केही बेरमा फेरि प्रयास गर्नुहोस्।</string>
+    <string name="clocking_form_failed_offline">जडान छैन। तैपनि यो सुरक्षित भएको हुन सक्छ। फेरि प्रयास गर्नुअघि जाँच्नुहोस्।</string>
+    <string name="clocking_form_failed_server">Aiku ले जवाफ दिएन। तैपनि यो सुरक्षित भएको हुन सक्छ। फेरि प्रयास गर्नुअघि जाँच्नुहोस्।</string>
     <string name="clocking_form_refused_fallback">Aiku ले यो अनुरोध स्वीकार गरेन।</string>
     <string name="clocking_form_save">परिवर्तनहरू सुरक्षित गर्नुहोस्</string>
     <string name="clocking_form_submit">अनुरोध पेश गर्नुहोस्</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">पूरा दिन</string>
     <string name="clocking_leave_half_day">आधा दिन</string>
     <string name="clocking_leave_half_day_toggle">आधा दिन</string>
-    <string name="clocking_leave_holidays_hint">बितेका दिन र सार्वजनिक बिदाहरू छान्न मिल्दैन।</string>
+    <string name="clocking_leave_holidays_hint">बितेका दिन, सप्ताहन्त र सार्वजनिक बिदाहरू छान्न मिल्दैन।</string>
     <string name="clocking_leave_medical">बिरामी बिदा</string>
     <string name="clocking_leave_morning">बिहान</string>
     <string name="clocking_leave_no_types">तपाईंको संस्थाका लागि कुनै बिदा प्रकार सेट गरिएको छैन।</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">क्लकिङ सुरक्षित गरियो</string>
     <string name="clocking_scan_refused_fallback">Aiku ले यो QR कोड स्वीकार गरेन।</string>
     <string name="clocking_scan_save_note">नोट सुरक्षित गर्नुहोस्</string>
-    <string name="clocking_scan_server_error">Aiku ले जवाफ दिएन (त्रुटि %1$d)। केही पनि सुरक्षित भएन।</string>
+    <string name="clocking_scan_server_error">Aiku ले जवाफ दिएन (त्रुटि %1$d)। तैपनि यो सुरक्षित भएको हुन सक्छ। फेरि प्रयास गर्नुअघि जाँच्नुहोस्।</string>
     <string name="clocking_scan_title">QR कोड स्क्यान गर्नुहोस्</string>
     <string name="clocking_scan_visiting">ए, तपाईं गलत अफिसमा हुनुहुन्छ — तर हामीलाई केही फरक पर्दैन!</string>
     <string name="clocking_scan_working_hours">कार्य समय: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ लोकेसन थप्नुहोस्</string>
     <string name="inventory_show_barcode">बारकोड देखाउनुहोस्</string>
     <string name="inventory_barcode_sko_title">SKO बारकोड</string>
+    <string name="inventory_count_warning_title">सुरक्षित गर्नुअघि यो गन्ती जाँच्नुहोस्</string>
     <string name="inventory_barcode_unit_title">युनिट बारकोड</string>
     <string name="inventory_barcode_description">बारकोड %1$s</string>
     <string name="inventory_barcode_unreadable">यो कोड बारकोडको रूपमा बनाउन सकिँदैन। टाइप गर्नुहोस्।</string>

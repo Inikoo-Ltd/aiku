@@ -1,6 +1,6 @@
 <script setup lang='ts'>
 import { computed, inject, nextTick, onMounted, ref, toRaw, toRef } from 'vue'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import InputText from 'primevue/inputtext'
 import InputGroup from 'primevue/inputgroup'
 import InputGroupAddon from 'primevue/inputgroupaddon'

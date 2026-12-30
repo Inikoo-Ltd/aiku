@@ -79,8 +79,12 @@ class OvertimeViewModel(
     }
 
     override fun resetSubmission() {
+        val isStopped = mutableState.value.submission == HrSubmission.Sending
         submitJob?.cancel()
         mutableState.update { it.copy(submission = HrSubmission.Idle) }
+        if (isStopped) {
+            loadPage(1)
+        }
     }
 
     override fun requestOvertime(input: OvertimeRequestInput) = submit { token -> hrApi.requestOvertime(token, input) }
@@ -119,7 +123,7 @@ class OvertimeViewModel(
                 expireSession()
             }
             mutableState.update { it.copy(submission = result.toSubmission()) }
-            if (result is HrWriteResult.Saved) {
+            if (result is HrWriteResult.Saved || result.isUnsure) {
                 loadPage(1)
             }
         }

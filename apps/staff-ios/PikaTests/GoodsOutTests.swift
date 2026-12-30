@@ -12,12 +12,12 @@ struct GoodsOutTests {
 
     @Test func everyStateHasItsWebTitle() {
         let titles = GoodsOutDeliveryNoteState.allCases.map(\.title)
-        #expect(titles == ["To do", "Picking", "Picked", "Packing", "Packed", "Finalised", "Dispatched", "Waiting", "Cancelled"])
+        #expect(titles == ["To do", "In session", "Picking", "Picked", "Packing", "Packed", "Finalised", "Dispatched", "Waiting", "Cancelled"])
     }
 
     @Test func sampleDataHasANoteInEveryState() {
         let states = Set(GoodsOutFixtures.notes.map(\.state))
-        #expect(states == Set(GoodsOutDeliveryNoteState.allCases))
+        #expect(states == Set(GoodsOutDeliveryNoteState.allCases).subtracting([.queued]))
     }
 
     @Test func lineIsHandledWhenPickedNotPickedOrWaiting() {

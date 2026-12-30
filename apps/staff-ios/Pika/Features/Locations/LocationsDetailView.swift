@@ -119,7 +119,9 @@ struct LocationsDetailView: View {
                 .foregroundStyle(AikuColor.text)
             LocationsOverviewLine(icon: .sko, text: location.scopeSummary)
             LocationsOverviewLine(icon: .weight, text: location.capacitySummary)
-            LocationsOverviewLine(icon: .scan, text: L10n.format("Barcode %@ (Code 128)", location.barcode))
+            if let barcode = location.barcode {
+                LocationsOverviewLine(icon: .scan, text: L10n.format("Barcode %@ (Code 128)", barcode))
+            }
             LocationsOverviewLine(icon: .history, text: location.auditSummary)
             if let flags = location.flagSummary {
                 LocationsOverviewLine(icon: .pin, text: flags)

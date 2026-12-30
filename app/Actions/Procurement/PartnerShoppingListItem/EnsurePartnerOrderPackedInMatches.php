@@ -34,6 +34,7 @@ class EnsurePartnerOrderPackedInMatches
             ->join('product_has_org_stocks', 'product_has_org_stocks.product_id', 'products.id')
             ->join('org_stocks', 'org_stocks.id', 'product_has_org_stocks.org_stock_id')
             ->where('transactions.order_id', $order->id)
+            ->whereRaw("coalesce((transactions.data->>'only_org_stock_id')::int, org_stocks.id) = org_stocks.id")
             ->pluck('org_stocks.stock_id')
             ->unique()
             ->all();

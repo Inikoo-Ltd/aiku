@@ -26,13 +26,14 @@ final class MobileClientRequest
      * @template T
      * @param Closure(): T $write
      * @param Closure(): T $alreadyDone
+     * @param (Closure(mixed): T)|null $respond builds the answer from what $write returned; a failure in it keeps the request done
      * @return T
      * @throws Throwable
      */
-    public static function once(User $user, ?string $clientRequestId, Closure $write, Closure $alreadyDone): mixed
+    public static function once(User $user, ?string $clientRequestId, Closure $write, Closure $alreadyDone, ?Closure $respond = null): mixed
     {
         if (!$clientRequestId) {
-            return $write();
+            return $respond ? $respond($write()) : $write();
         }
 
         $key = self::key($user, $clientRequestId);
@@ -41,12 +42,14 @@ final class MobileClientRequest
         }
 
         try {
-            return $write();
+            $written = $write();
         } catch (Throwable $exception) {
             Cache::forget($key);
 
             throw $exception;
         }
+
+        return $respond ? $respond($written) : $written;
     }
 
     public static function isDone(User $user, ?string $clientRequestId): bool

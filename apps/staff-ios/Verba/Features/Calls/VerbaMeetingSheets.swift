@@ -7,7 +7,8 @@ struct VerbaNewMeetingSheet: View {
     @State private var name = ""
     @State private var query = ""
     @State private var invitedIDs: [Int] = []
-    @State private var isCreatingLink = false
+    @State private var meeting: VerbaAPIMeeting?
+    @State private var busyStep: VerbaNewMeetingStep?
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -19,6 +20,12 @@ struct VerbaNewMeetingSheet: View {
                 .padding(.bottom, 12)
             VerbaFieldLabel(title: "Meeting name")
             TextField(L10n.text("Supplier catch-up"), text: $name)
+                .onChange(of: name) { _, typed in
+                    if typed.count > VerbaNewMeetingStep.nameLength {
+                        name = String(typed.prefix(VerbaNewMeetingStep.nameLength))
+                    }
+                }
+                .disabled(meeting != nil)
                 .font(.system(size: 15))
                 .padding(.horizontal, 12)
                 .frame(height: 44)
@@ -42,7 +49,7 @@ struct VerbaNewMeetingSheet: View {
                 .padding(.vertical, 10)
             HStack(spacing: 10) {
                 Button(action: copyLink) {
-                    Label(L10n.text("Copy link"), systemImage: "link")
+                    stepLabel(.link, title: "Copy link", systemImage: "link")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(VerbaColor.text)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -50,7 +57,7 @@ struct VerbaNewMeetingSheet: View {
                 }
                 .buttonStyle(.plain)
                 Button(action: start) {
-                    Label(L10n.text("Start meeting"), systemImage: "video")
+                    stepLabel(.start, title: "Start meeting", systemImage: "video")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -65,6 +72,15 @@ struct VerbaNewMeetingSheet: View {
     private var meetingTitle: String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? L10n.text("Meeting") : trimmed
+    }
+
+    @ViewBuilder
+    private func stepLabel(_ step: VerbaNewMeetingStep, title: String, systemImage: String) -> some View {
+        if busyStep == step {
+            ProgressView()
+        } else {
+            Label(L10n.text(title), systemImage: systemImage)
+        }
     }
 
     private var suggestions: [VerbaPerson] {
@@ -145,24 +161,47 @@ struct VerbaNewMeetingSheet: View {
     }
 
     private func copyLink() {
-        guard !isCreatingLink else { return }
-        isCreatingLink = true
-        Task {
-            let link = await calls.meetingLink(title: meetingTitle)
-            isCreatingLink = false
-            if let link {
-                UIPasteboard.general.string = link
-                toasts.show("Link copied")
-            } else {
-                toasts.show("Couldn't create the meeting link", tone: .danger)
-            }
+        run(.link) { created in
+            UIPasteboard.general.string = created.url
+            toasts.show("Meeting link copied")
         }
     }
 
     private func start() {
-        onClose()
-        calls.startMeeting(title: meetingTitle, ringing: invitedIDs)
+        let invited = invitedIDs
+        let title = meetingTitle
+        run(.start) { created in
+            onClose()
+            calls.startMeeting(created, title: title, ringing: invited)
+        }
     }
+
+    private func run(_ step: VerbaNewMeetingStep, then action: @escaping @MainActor (VerbaAPIMeeting) -> Void) {
+        guard busyStep == nil else { return }
+        busyStep = step
+        Task {
+            let created: VerbaAPIMeeting?
+            if let meeting {
+                created = meeting
+            } else {
+                created = await calls.createMeeting(title: name.trimmingCharacters(in: .whitespacesAndNewlines))
+                meeting = created
+            }
+            busyStep = nil
+            guard let created else {
+                toasts.show("Couldn't create the meeting. Try again.", tone: .danger)
+                return
+            }
+            action(created)
+        }
+    }
+}
+
+enum VerbaNewMeetingStep: Hashable, Sendable {
+    case link
+    case start
+
+    static let nameLength = 120
 }
 
 struct VerbaJoinMeetingSheet: View {
@@ -260,6 +299,19 @@ struct VerbaCallSummarySheet: View {
         }
     }
 
+    @MainActor
+    static func peopleNames(_ recording: VerbaAPICallSummary.Recording) -> String {
+        let store = VerbaStore.shared
+        return (recording.people ?? []).compactMap { person in
+            if person.isGuest != true, let id = person.id, let known = store.person(store.identity?.local(id) ?? id) {
+                return known.name
+            }
+            return person.name.map { person.isGuest == true ? $0 : store.shownName(for: $0) }
+        }
+        .filter { !$0.isEmpty }
+        .joined(separator: ", ")
+    }
+
     @ViewBuilder
     private func recordingView(_ recording: VerbaAPICallSummary.Recording) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -290,6 +342,13 @@ struct VerbaCallSummarySheet: View {
                 list("Action items", items: translation?.actionItems ?? recording.summary?.actionItems ?? [])
                 if languageID != "en" {
                     translateButton(recording)
+                }
+                let people = Self.peopleNames(recording)
+                if !people.isEmpty {
+                    heading("People")
+                    Text(verbatim: people)
+                        .font(.system(size: 14))
+                        .foregroundStyle(VerbaColor.text)
                 }
                 transcript(recording, lines: translation?.transcript ?? recording.transcript ?? [])
                 if recording.audio == "deleted" {

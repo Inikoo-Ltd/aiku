@@ -14,6 +14,7 @@ final class GoodsOutStore {
     var pickers: [GoodsOutPickerProfile]
     var listQuery = GoodsOutListQuery()
     var selectedForSession: Set<String> = []
+    var isSelectingForSession = false
     var onlineOnlyReference: String?
     @ObservationIgnored var now: () -> Date
 
@@ -37,6 +38,7 @@ final class GoodsOutStore {
     private(set) var pendingLines: [String: [GoodsOutLine.ID: GoodsOutLine]] = [:]
     @ObservationIgnored var lineQueues: [String: Task<Void, Never>] = [:]
     private(set) var queuedScans: [String: Int] = [:]
+    private(set) var scanTargets: [String: GoodsOutScanTarget] = [:]
     @ObservationIgnored private var scanQueues: [String: Task<Void, Never>] = [:]
     private(set) var resourcesError: LoadProblem?
     private(set) var isLoadingResources = false
@@ -279,6 +281,12 @@ final class GoodsOutStore {
 
     var hasCounts: Bool { !isRemote || counts != nil }
 
+    func showBucket(_ state: GoodsOutDeliveryNoteState, channel: GoodsOutChannel) {
+        var query = GoodsOutListQuery(tab: state)
+        query.filter.channels = [channel]
+        listQuery = query
+    }
+
     func showChannel(_ channel: GoodsOutChannel) {
         var filter = listQuery.filter
         filter.channels = [channel]
@@ -287,6 +295,25 @@ final class GoodsOutStore {
 
     var selectedNoteIDs: [Int] {
         listResults.map(\.reference).filter(selectedForSession.contains).compactMap(noteID(for:))
+    }
+
+    func canSelectForSession(_ note: GoodsOutDeliveryNote) -> Bool {
+        guard let remote = note.remote else { return note.state.isToDoStage }
+        return remote.canAddToPickingSession
+    }
+
+    var canStartSessionSelection: Bool {
+        listResults.contains(where: canSelectForSession)
+    }
+
+    func beginSessionSelection(with reference: String? = nil) {
+        isSelectingForSession = true
+        selectedForSession = reference.map { [$0] } ?? []
+    }
+
+    func clearSessionSelection() {
+        isSelectingForSession = false
+        selectedForSession = []
     }
 
     func toggleSessionSelection(_ reference: String) {
@@ -308,7 +335,7 @@ extension GoodsOutStore {
         trolleys = []
         pickedBays = []
         pickers = []
-        selectedForSession = []
+        clearSessionSelection()
     }
 
     func leaveRemote() {
@@ -341,6 +368,7 @@ extension GoodsOutStore {
         scanQueues.values.forEach { $0.cancel() }
         scanQueues = [:]
         queuedScans = [:]
+        scanTargets = [:]
         resourcesError = nil
         isLoadingResources = false
         pickersNow = []
@@ -478,6 +506,18 @@ extension GoodsOutStore {
             listRows[index] = row
         }
         return mapped
+    }
+
+    func scanTarget(on reference: String) -> GoodsOutScanTarget? {
+        scanTargets[reference]
+    }
+
+    func closeScanPanel(on reference: String) {
+        scanTargets[reference] = nil
+    }
+
+    func setScanTarget(_ target: GoodsOutScanTarget?, on reference: String) {
+        scanTargets[reference] = target
     }
 
     func queuedScanCount(on reference: String) -> Int {

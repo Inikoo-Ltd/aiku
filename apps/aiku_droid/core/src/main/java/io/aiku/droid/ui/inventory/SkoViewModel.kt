@@ -11,6 +11,7 @@ import io.aiku.droid.data.api.OrgStockWrite
 import io.aiku.droid.data.api.PickingChannel
 import io.aiku.droid.data.api.StockMovement
 import io.aiku.droid.data.api.StockMovementReasons
+import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.WarehouseAbilities
 import io.aiku.droid.data.offline.NoOfflineWork
 import io.aiku.droid.data.offline.OfflineRecordKey
@@ -74,6 +75,7 @@ data class SkoUiState(
     val event: StockEvent? = null,
     val writeErrors: Map<String, List<String>> = emptyMap(),
     val pending: List<QueuedAction> = emptyList(),
+    val countWarning: CountWarning<OrgStockWrite>? = null,
     val copyAt: Instant? = null,
     val queueEvent: QueueEvent? = null,
 ) {
@@ -94,6 +96,8 @@ class SkoViewModel(
     val state: StateFlow<SkoUiState> = mutableState.asStateFlow()
 
     private val queue = RecordQueue(offlineWork, warehouseId, OfflineRecordKey(OfflineRecordType.ORG_STOCK, orgStockId))
+
+    private val unsureWrites = UnsureWrites(queue::newClientRequestId)
 
     private var base: OrgStockDetail? = null
 
@@ -170,7 +174,8 @@ class SkoViewModel(
 
     fun write(requested: OrgStockWrite) {
         val token = token() ?: return
-        val write = requested.withRequestId(queue::newClientRequestId)
+        val unnumbered = requested.withClientRequestId(null)
+        val write = requested.withClientRequestId(requested.clientRequestId ?: unsureWrites.requestIdFor(unnumbered))
         val shown = mutableState.value.orgStock ?: return
         if (!startWorking(write)) {
             return
@@ -182,11 +187,14 @@ class SkoViewModel(
                     return@launch
                 }
             } else if (queue.shouldQueue() && enqueue(queued)) {
+                unsureWrites.settled(unnumbered)
                 return@launch
             }
-            when (val result = api.writeOrgStock(token, warehouseId, orgStockId, write)) {
+            val result = api.writeOrgStock(token, warehouseId, orgStockId, write)
+            unsureWrites.answered(unnumbered, write.clientRequestId, result, base?.stockSeen())
+            when (result) {
                 is GoodsOutResult.Loaded -> {
-                    base = result.value.orgStock
+                    showLive(result.value.orgStock)
                     mutableState.update {
                         it.copy(
                             orgStock = result.value.orgStock.withQueued(queue.pending.value),
@@ -198,8 +206,8 @@ class SkoViewModel(
                     }
                     loadMovements(token)
                 }
-                GoodsOutResult.Unreachable -> if (queued == null || !enqueue(queued)) refuse(result)
-                else -> refuse(result)
+                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued)) unsureWrites.settled(unnumbered) else refuse(result)
+                else -> refuseWrite(result, unnumbered)
             }
         }
     }
@@ -250,7 +258,7 @@ class SkoViewModel(
             }
             when (val reloaded = api.orgStock(token, warehouseId, orgStockId)) {
                 is GoodsOutResult.Loaded -> {
-                    base = reloaded.value
+                    showLive(reloaded.value)
                     mutableState.update {
                         it.copy(orgStock = reloaded.value.withQueued(queue.pending.value), copyAt = null, working = null, problem = null, event = StockEvent.Done(action = defaults))
                     }
@@ -288,9 +296,33 @@ class SkoViewModel(
             return false
         }
         loadJob?.cancel()
-        mutableState.update { it.copy(working = action, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap()) }
+        mutableState.update { it.copy(working = action, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap(), countWarning = null) }
         return true
     }
+
+    fun confirmCountWarning() {
+        mutableState.value.countWarning?.let { write(it.confirmed) }
+    }
+
+    fun dismissCountWarning() {
+        mutableState.update { it.copy(countWarning = null) }
+    }
+
+    private fun refuseWrite(result: GoodsOutResult<*>, requested: OrgStockWrite) {
+        val warning = result.countWarningText()
+        if (warning != null && requested is OrgStockWrite.Audit) {
+            mutableState.update { it.copy(working = null, countWarning = CountWarning(warning, requested.copy(isWarningConfirmed = true))) }
+        } else {
+            refuse(result)
+        }
+    }
+
+    private fun showLive(orgStock: OrgStockDetail) {
+        base = orgStock
+        unsureWrites.nowSeen(orgStock.stockSeen())
+    }
+
+    private fun OrgStockDetail.stockSeen(): Any = locations.map { listOf(it.locationOrgStockId, it.quantity, it.version, it.auditedAt) }
 
     private fun refuse(result: GoodsOutResult<*>) {
         if (result == GoodsOutResult.SessionExpired) {
@@ -313,7 +345,11 @@ class SkoViewModel(
             )
             when (val result = loaded.result) {
                 is GoodsOutResult.Loaded -> {
-                    base = result.value
+                    if (loaded.copyAt == null) {
+                        showLive(result.value)
+                    } else {
+                        base = result.value
+                    }
                     mutableState.update {
                         it.copy(orgStock = result.value.withQueued(queue.pending.value), copyAt = loaded.copyAt, isLoading = false, isRefreshing = false)
                     }

@@ -46,7 +46,7 @@ import Message from 'primevue/message';
 import { debounce } from "lodash-es";
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import axios from "axios"
 
 

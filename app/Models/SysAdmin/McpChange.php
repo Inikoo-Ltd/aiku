@@ -94,6 +94,12 @@ class McpChange extends Model
             return $user->authTo('masters.edit');
         }
 
+        if ($this->type === McpChangeTypeEnum::OFFERS) {
+            $shopIds = data_get($this->data, 'target.shop_ids', []);
+
+            return $shopIds && collect($shopIds)->every(fn (int $shopId) => $user->authTo(["discounts.$shopId.edit", "supervisor-discounts.$shopId"]));
+        }
+
         if ($this->type === McpChangeTypeEnum::WEBPAGE_CONTENT) {
             $shop = Webpage::find(data_get($this->data, 'target.webpage_id'))?->shop;
 

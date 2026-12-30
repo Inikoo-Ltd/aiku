@@ -9,6 +9,10 @@ struct GoodsOutWaitingStateView: View {
 
     var body: some View {
         GoodsOutStateStepper(state: note.state)
+        if note.isRemote {
+            GoodsOutPeopleAndEquipment(note: note, present: present)
+            GoodsOutNoteDetails(note: note, present: present)
+        }
         let waiting = note.waitingLines
         if !waiting.isEmpty {
             GoodsOutSectionTitle(title: "Waiting lines")
@@ -23,9 +27,7 @@ struct GoodsOutWaitingStateView: View {
             GoodsOutSectionTitle(title: "Picked")
             GoodsOutLinesCard(lines: others, detail: { $0.name })
         }
-        if note.isRemote {
-            remoteActions
-        } else {
+        if !note.isRemote {
         Card {
             ListRow("Ask CRM", subtitle: askCRMSubtitle, icon: .chat) {
                 GoodsOutMoreActions.perform(.askCRM, note: note, router: router, toasts: toasts)
@@ -42,26 +44,6 @@ struct GoodsOutWaitingStateView: View {
         }
         }
         HelperText("Only dispatching supervisors and org admins can send it back to picking. Resume picking (“nothing is waiting on this delivery note any more, carry on picking it”) appears once nothing is waiting.")
-    }
-
-    private var remoteActions: some View {
-        Card {
-            ListRow("Ask CRM", subtitle: askCRMSubtitle, icon: .chat) {
-                GoodsOutRun.openChat(note, router: router)
-            }
-            if note.remote?.isDropshipping != true, note.allows(.changeTrolley) {
-                RowDivider()
-                ListRow(note.trolley.map { L10n.format("Trolley %@", $0) } ?? "No trolley", subtitle: "Picking into", icon: .trolley) {
-                    present(.trolley(startsPicking: false))
-                }
-            }
-            if note.allows(.changePickedBay) {
-                RowDivider()
-                ListRow(note.pickedBay ?? "No picked bay", subtitle: "Picked goods wait here", icon: .warehouse) {
-                    present(.pickedBay(setsPicked: false))
-                }
-            }
-        }
     }
 
     private var askCRMSubtitle: String {

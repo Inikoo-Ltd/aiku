@@ -47,6 +47,7 @@ enum McpChangeTypeEnum: string
     case FAMILY_PRODUCT_ORDER = 'family_product_order';
     case SUPPLIER_COSTS = 'supplier_costs';
     case MASTER_COLLECTION_FAMILIES = 'master_collection_families';
+    case OFFERS = 'offers';
 
     public static function labels(): array
     {
@@ -84,6 +85,7 @@ enum McpChangeTypeEnum: string
             'family_product_order'  => __('Order of the products on a family page'),
             'supplier_costs'        => __('Supplier costs and open purchase order prices'),
             'master_collection_families' => __('Families in a master collection'),
+            'offers'                => __('Family offers'),
         ];
     }
 
@@ -100,6 +102,7 @@ enum McpChangeTypeEnum: string
             McpChangeTypeEnum::PRODUCTION_RECORD, McpChangeTypeEnum::PRODUCTION_RECIPE, McpChangeTypeEnum::PRODUCTION_SETUP => 'can_use_mcp_production',
             McpChangeTypeEnum::PLACED_ORDER => 'can_use_mcp_place_orders',
             McpChangeTypeEnum::MASTER_PRICES, McpChangeTypeEnum::MASTER_PRE_ORDER, McpChangeTypeEnum::STARTER_PACK => 'can_use_mcp_prices',
+            McpChangeTypeEnum::OFFERS => 'can_use_mcp_offers',
             McpChangeTypeEnum::STOCK_DELIVERY_COSTS => 'can_use_mcp_costing',
             McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CHAT_SPAM, McpChangeTypeEnum::CHAT_CLOSED => 'can_use_mcp_customer_service',
             McpChangeTypeEnum::TRADE_UNIT_PROPERTIES, McpChangeTypeEnum::PRODUCT_PACKAGING, McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING, McpChangeTypeEnum::TRADE_UNIT_BATTERY_TYPE => 'can_use_mcp_goods',

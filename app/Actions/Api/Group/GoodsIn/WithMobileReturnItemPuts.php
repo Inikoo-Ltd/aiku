@@ -50,7 +50,8 @@ trait WithMobileReturnItemPuts
             $user,
             $data['client_request_id'] ?? null,
             fn () => $this->storeReturnPut($warehouse, $returnDeliveryNote, $returnDeliveryNoteItem, $data, $type, $user),
-            fn () => $this->respondWithReturn($warehouse, $returnDeliveryNote, $user, 'nothing_changed', __('Already done.'))
+            fn () => $this->respondWithReturn($warehouse, $returnDeliveryNote, $user, 'nothing_changed', __('Already done.')),
+            fn (string $message) => $this->respondWithReturn($warehouse, $returnDeliveryNote, $user, 'done', $message)
         );
     }
 
@@ -59,7 +60,7 @@ trait WithMobileReturnItemPuts
      *
      * @throws \Throwable
      */
-    private function storeReturnPut(Warehouse $warehouse, ReturnDeliveryNote $returnDeliveryNote, ReturnDeliveryNoteItem $returnDeliveryNoteItem, array $data, SowingTypeEnum $type, User $user): JsonResponse
+    private function storeReturnPut(Warehouse $warehouse, ReturnDeliveryNote $returnDeliveryNote, ReturnDeliveryNoteItem $returnDeliveryNoteItem, array $data, SowingTypeEnum $type, User $user): string
     {
         [$quantity, $locationOrgStock, $packedIn] = DB::transaction(function () use ($warehouse, $returnDeliveryNote, $returnDeliveryNoteItem, $data, $type, $user) {
             $returnDeliveryNote = ReturnDeliveryNote::lockForUpdate()->findOrFail($returnDeliveryNote->id);
@@ -97,7 +98,7 @@ trait WithMobileReturnItemPuts
             return [$quantity, $locationOrgStock, $packedIn];
         });
 
-        return $this->respondWithReturn($warehouse, $returnDeliveryNote, $user, 'done', $this->putMessage($type, $this->skoLabel(round($quantity, 4), $packedIn), $locationOrgStock));
+        return $this->putMessage($type, $this->skoLabel(round($quantity, 4), $packedIn), $locationOrgStock);
     }
 
     private function putMessage(SowingTypeEnum $type, string $quantity, ?LocationOrgStock $locationOrgStock): string

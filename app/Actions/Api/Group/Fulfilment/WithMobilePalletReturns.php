@@ -58,7 +58,7 @@ trait WithMobilePalletReturns
         return $palletReturn->items()->whereNotNull('picking_session_id')->exists();
     }
 
-    protected function changePalletReturn(PalletReturn $palletReturn, Closure $change): mixed
+    protected function changePalletReturn(PalletReturn $palletReturn, Closure $change, int $lockSeconds = 10, int $waitSeconds = 5): mixed
     {
         return $this->underLock('pallet_return', $palletReturn->id, function () use ($palletReturn, $change) {
             $palletReturn = PalletReturn::findOrFail($palletReturn->id);
@@ -68,7 +68,7 @@ trait WithMobilePalletReturns
             }
 
             return $change($palletReturn);
-        });
+        }, $lockSeconds, $waitSeconds);
     }
 
     /**

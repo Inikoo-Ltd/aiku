@@ -1,0 +1,45 @@
+import CryptoKit
+import Foundation
+import Testing
+@testable import Verba
+
+struct VerbaChatMediaTests {
+    @Test func videosAreKnownByExtensionOrType() {
+        #expect(VerbaVideo.isVideo(name: "clip.MOV", kind: ""))
+        #expect(VerbaVideo.isVideo(name: "clip", kind: "video/mp4"))
+        #expect(!VerbaVideo.isVideo(name: "report.pdf", kind: "application/pdf"))
+    }
+
+    @Test func videoLengthReadsLikeAClock() {
+        #expect(VerbaVideo.clock(65) == "1:05")
+        #expect(VerbaVideo.clock(3725) == "1:02:05")
+    }
+
+    @Test func sendingNoteNamesVoiceBeforeFiles() {
+        #expect(VerbaSendingNote.key(sending: [.voice(seconds: 3), .file(name: "a.pdf", kind: "PDF", size: "1 MB")]) == "Sending voice note…")
+        #expect(VerbaSendingNote.key(sending: [.photo(label: "a.jpg")]) == "Sending… big files can take a minute")
+        #expect(VerbaSendingNote.key(sending: [.gif(name: "cat")]) == nil)
+    }
+
+    @Test func sharedItemsGroupByMonthInTheirOrder() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let december = Date(timeIntervalSince1970: 1_798_000_000)
+        let november = Date(timeIntervalSince1970: 1_795_000_000)
+        let items = [december, december, november].enumerated().map { index, date in
+            VerbaSharedItem(id: "\(index)", kind: .link, title: "", detail: "", url: "", previewURL: nil, fileName: nil).sent(at: date)
+        }
+        let groups = VerbaSharedItem.byMonth(items, calendar: calendar)
+        #expect(groups.count == 2)
+        #expect(groups.first?.items.count == 2)
+    }
+
+    @Test func aSealedDraftOpensOnlyWithItsKey() throws {
+        let key = SymmetricKey(size: .bits256)
+        let other = SymmetricKey(size: .bits256)
+        let sealed = try #require(VerbaDraftSeal.seal(Data("Hello".utf8), with: key))
+        #expect(VerbaDraftSeal.open(sealed, with: key) == Data("Hello".utf8))
+        #expect(VerbaDraftSeal.open(sealed, with: other) == nil)
+        #expect(sealed != Data("Hello".utf8))
+    }
+}

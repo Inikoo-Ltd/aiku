@@ -3,20 +3,26 @@ import SwiftUI
 struct GoodsOutFilterPanel: View {
     let store: GoodsOutStore
     let query: GoodsOutListQuery
-    let onApply: (GoodsOutDeliveryNoteFilter) -> Void
+    let onApply: (GoodsOutDeliveryNoteFilter, String) -> Void
     let onClose: () -> Void
     @State private var draft: GoodsOutDeliveryNoteFilter
+    @State private var search: String
+    @State private var previewedQuery: GoodsOutListQuery?
+    @State private var previewedTotal: Int?
 
-    init(store: GoodsOutStore, query: GoodsOutListQuery, onApply: @escaping (GoodsOutDeliveryNoteFilter) -> Void, onClose: @escaping () -> Void) {
+    init(store: GoodsOutStore, query: GoodsOutListQuery, onApply: @escaping (GoodsOutDeliveryNoteFilter, String) -> Void, onClose: @escaping () -> Void) {
         self.store = store
         self.query = query
         self.onApply = onApply
         self.onClose = onClose
         _draft = State(initialValue: query.filter)
+        _search = State(initialValue: query.search)
     }
 
     var body: some View {
         SidePanelScaffold(title: "Filter delivery notes", onClose: onClose) {
+            SearchField(text: $search, placeholder: store.isRemote ? "Reference or tracking number" : "Reference, customer or SKO")
+                .accessibilityIdentifier("goodsOut.filter.search")
             HStack {
                 Spacer()
                 LinkButton("Reset", size: 14) { draft = GoodsOutDeliveryNoteFilter() }
@@ -45,9 +51,22 @@ struct GoodsOutFilterPanel: View {
             }
             sortSection
         } footer: {
-            AikuButton(showText) { onApply(draft) }
+            AikuButton(showText) { onApply(draft, search) }
                 .accessibilityIdentifier("goodsOut.filter.apply")
         }
+        .task(id: draftQuery) {
+            await preview(draftQuery)
+        }
+    }
+
+    private func preview(_ shown: GoodsOutListQuery) async {
+        guard store.isRemote, store.listSavedAt == nil, OfflineWork.shared.isOnline else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        let total = await store.previewTotal(for: shown)
+        guard !Task.isCancelled else { return }
+        previewedQuery = shown
+        previewedTotal = total
     }
 
     private var datePresets: [GoodsOutDateFilter] {
@@ -56,6 +75,7 @@ struct GoodsOutFilterPanel: View {
 
     private var draftQuery: GoodsOutListQuery {
         var preview = query
+        preview.search = search
         preview.apply(draft)
         return preview
     }
@@ -90,12 +110,13 @@ struct GoodsOutFilterPanel: View {
         guard store.isRemote else {
             return draftQuery.results(in: store.notes, currentUser: store.currentUser).count
         }
-        return store.savedListTotal(for: draftQuery)
+        if let saved = store.savedListTotal(for: draftQuery) { return saved }
+        return GoodsOutFilterPreview.total(for: draftQuery, previewed: previewedQuery, total: previewedTotal)
     }
 
     private var showText: String {
-        guard let count = resultCount else { return L10n.text("Show results") }
-        return L10n.format("Show %lld results", count)
+        guard let count = resultCount else { return L10n.text("Show delivery notes") }
+        return L10n.format("Show %lld delivery notes", count)
     }
 
     private func toggled<Value: Hashable>(_ selection: Set<Value>, _ value: Value) -> Set<Value> {
@@ -152,5 +173,12 @@ struct GoodsOutFilterPanel: View {
                 }
             }
         }
+    }
+}
+
+enum GoodsOutFilterPreview {
+    static func total(for query: GoodsOutListQuery, previewed: GoodsOutListQuery?, total: Int?) -> Int? {
+        guard previewed == query else { return nil }
+        return total
     }
 }

@@ -76,7 +76,7 @@ struct VerbaTabBar: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(VerbaSection.allCases, id: \.self) { section in
+            ForEach(shownSections, id: \.self) { section in
                 item(section)
             }
         }
@@ -84,6 +84,19 @@ struct VerbaTabBar: View {
         .padding(.top, 6)
         .padding(.bottom, 2)
         .background(VerbaColor.rail.ignoresSafeArea(edges: .bottom))
+        .onChange(of: hasAlertsFeed) { _, hasFeed in
+            if !hasFeed, tabs.selected == .alerts {
+                tabs.select(.home, router: router)
+            }
+        }
+    }
+
+    private var hasAlertsFeed: Bool {
+        store.chat(VerbaStore.alertsChatID) != nil
+    }
+
+    private var shownSections: [VerbaSection] {
+        VerbaSection.allCases.filter { $0 != .alerts || hasAlertsFeed }
     }
 
     private func item(_ section: VerbaSection) -> some View {
@@ -99,7 +112,7 @@ struct VerbaTabBar: View {
                     .frame(height: 24)
                     .overlay(alignment: .topTrailing) {
                         if section == .alerts, count > 0 {
-                            Circle().fill(VerbaColor.badge).frame(width: 9, height: 9).offset(x: 5, y: -2)
+                            VerbaPulsingDot().offset(x: 5, y: -2)
                         } else if count > 0 {
                             VerbaCountBadge(count: count).offset(x: 12, y: -6)
                         } else if section == .desks, store.desksWithNew > 0 {
@@ -132,7 +145,7 @@ struct VerbaMeButton: View {
         Button {
             tabs.showsMeMenu = true
         } label: {
-            VerbaAvatar(store.me, size: 30, ringColour: isOnDark ? VerbaColor.sidebar : VerbaColor.surface)
+            VerbaMeAvatar(person: store.me, size: 30, ringColour: isOnDark ? VerbaColor.sidebar : VerbaColor.surface)
         }
         .buttonStyle(.plain)
         .frame(width: 44, height: 44)
