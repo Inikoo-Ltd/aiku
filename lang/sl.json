@@ -5099,7 +5099,7 @@
     "Source: DataForSEO Labs (AI Overview citations) and LLM Mentions, ChatGPT answers to our prompts over 28 days.": "Vir: DataForSEO Labs (navedbe v AI Overview) in LLM Mentions, odgovori ChatGPT na naše pozive v 28 dneh.",
     "Source: DataForSEO Labs, Backlinks, AI mentions and AI Overview citations.": "Vir: DataForSEO Labs, Backlinks, omembe v AI in navedbe v AI Overview.",
     "Source: ranked keywords of our domains in the same language, DataForSEO Labs.": "Vir: uvrščene ključne besede naših domen v istem jeziku, DataForSEO Labs.",
-    "The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.": "Ključne besede, ki prinašajo največ ocenjenega prometa (število: :count); (AI): stran z rezultati prikaže AI Overview. Vir: DataForSEO Labs.",
+    "The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.": "Ključne besede, ki prinašajo največ ocenjenega prometa (število: :count); (:ai): stran z rezultati prikaže AI Overview. Vir: DataForSEO Labs.",
     "The two audits use different score formulas.": "Reviziji uporabljata različni formuli ocene.",
     "median": "mediana",
     "Bill to": "Prejemnik računa",

@@ -5550,7 +5550,7 @@
     "Source: DataForSEO Labs (AI Overview citations) and LLM Mentions, ChatGPT answers to our prompts over 28 days.": "Kilde: DataForSEO Labs (citeringer i AI Overview) og LLM Mentions, ChatGPT-svar på vores prompts over 28 dage.",
     "Source: DataForSEO Labs, Backlinks, AI mentions and AI Overview citations.": "Kilde: DataForSEO Labs, Backlinks, AI-omtaler og citeringer i AI Overview.",
     "Source: ranked keywords of our domains in the same language, DataForSEO Labs.": "Kilde: rangerede søgeord for vores domæner på samme sprog, DataForSEO Labs.",
-    "The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.": "De :count søgeord, der giver mest anslået trafik; (AI): resultatsiden viser et AI Overview. Kilde: DataForSEO Labs.",
+    "The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.": "De :count søgeord, der giver mest anslået trafik; (:ai): resultatsiden viser et AI Overview. Kilde: DataForSEO Labs.",
     "The two audits use different score formulas.": "De to analyser bruger forskellige scoreformler.",
     "median": "median",
     "Bill to": "Faktureres til",
