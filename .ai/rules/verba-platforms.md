@@ -169,7 +169,6 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | --- | --- | --- |
 | Verba's own "Copy image" (M22) | Web and Android. The web leaves it to the browser's right-click menu; Android has none. iOS has it since 28 Dec 2026: a phone has no right-click on one picture, so it is in a message's actions only when the message has one picture, and on the full-screen view for the picture shown | none recorded |
 | Messages kept on the device (L23): chats open at once and can be read without a connection (Verba Desktop; Android since 29 Dec 2026) | Web, iOS | None recorded |
-| Link button in the message box: text to show and web address, put in as `[text](address)`, only in a chat kept in Verba (Verba Desktop; Android since 29 Dec 2026) | iOS. It shows such links in messages | None recorded |
 | Pin a Verba message and see a Verba chat's pins (Slack pins work) | Verba Desktop | None recorded |
 | Copy text copies the message as formatted text (M21); the phones copy plain text, and the web has no Copy text action (selecting and copying works) | Android, iOS, web | The phone message boxes are plain text, so formatting has nowhere to go. Android copies `text` for a V·Desk message, which may be empty for a message aiku sends only as parts: not checked |
 | Live cards for order, ticket and task links, and the chips of a message's own tickets and tasks | Verba Desktop | None recorded |

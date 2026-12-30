@@ -37,21 +37,29 @@ struct VerbaCallParityTests {
     @Test func chatSendingAllowsABurstOfFiveThenOnePerSecond() {
         var limiter = VerbaCallChat.sendLimiter()
         for _ in 0..<5 {
-            #expect(limiter.allow("7", now: 100))
+            let allowed1 = limiter.allow("7", now: 100)
+            #expect(allowed1)
         }
-        #expect(!limiter.allow("7", now: 100))
-        #expect(limiter.allow("7", now: 101))
-        #expect(!limiter.allow("7", now: 101))
-        #expect(limiter.allow("8", now: 101))
+        let allowed2 = limiter.allow("7", now: 100)
+        #expect(!allowed2)
+        let allowed3 = limiter.allow("7", now: 101)
+        #expect(allowed3)
+        let allowed4 = limiter.allow("7", now: 101)
+        #expect(!allowed4)
+        let allowed5 = limiter.allow("8", now: 101)
+        #expect(allowed5)
     }
 
     @Test func chatReceivingAllowsABurstOfTwenty() {
         var limiter = VerbaCallChat.receiveLimiter()
         for _ in 0..<20 {
-            #expect(limiter.allow("guest-a", now: 5))
+            let allowed6 = limiter.allow("guest-a", now: 5)
+            #expect(allowed6)
         }
-        #expect(!limiter.allow("guest-a", now: 5))
-        #expect(limiter.allow("guest-a", now: 5.5))
+        let allowed7 = limiter.allow("guest-a", now: 5)
+        #expect(!allowed7)
+        let allowed8 = limiter.allow("guest-a", now: 5.5)
+        #expect(allowed8)
     }
 
     @Test func anAuthorKeepsTheSameColour() {
