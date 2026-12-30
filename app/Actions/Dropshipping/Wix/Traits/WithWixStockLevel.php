@@ -11,9 +11,12 @@ use App\Models\Dropshipping\Portfolio;
 
 trait WithWixStockLevel
 {
+    /** Wix refuses an inventory quantity above this. */
+    public const int WIX_MAX_QUANTITY = 99999;
+
     /**
      * The quantity to advertise on Wix: what is actually available, zeroed when the product is
-     * off sale, and capped when the channel limits how much it will advertise.
+     * off sale, and capped at what Wix accepts and at what the channel allows to advertise.
      */
     public function wixStockLevel(Portfolio $portfolio): int
     {
@@ -35,6 +38,6 @@ trait WithWixStockLevel
             $availableQuantity = min($availableQuantity, $maxToAdvertise);
         }
 
-        return max($availableQuantity, 0);
+        return min(max($availableQuantity, 0), self::WIX_MAX_QUANTITY);
     }
 }

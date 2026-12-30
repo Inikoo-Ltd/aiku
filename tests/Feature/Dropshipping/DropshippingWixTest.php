@@ -520,6 +520,23 @@ test('a Wix product without an inventory item gets one with our stock, unless it
         ->and($portfolio->fresh()->stock_last_updated_at)->not->toBeNull();
 });
 
+test('a Wix stock push never sends more than Wix accepts (PRE-240)', function () {
+    $channel   = wixChannel($this->customer)->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    $sent      = function (int $available) use ($portfolio): int {
+        Product::whereKey($this->product->id)->update(['available_quantity' => $available, 'is_for_sale' => true]);
+
+        return UpdateInventoryWix::make()->wixStockLevel($portfolio->fresh());
+    };
+
+    expect($sent(110231))->toBe(99999)
+        ->and($sent(99999))->toBe(99999)
+        ->and($sent(10))->toBe(10);
+
+    $channel->update(['max_quantity_advertise' => 50]);
+    expect($sent(110231))->toBe(50);
+});
+
 test('a Wix channel whose connection check fails is skipped, and marked as not connected only after three days of failures while other channels answer (INI-793)', function () {
     Queue::fake();
     $failing = [];
