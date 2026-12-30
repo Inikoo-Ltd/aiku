@@ -3437,6 +3437,39 @@ describe('partner shopping list', function () {
         expect($sentCount())->toBe($withPiece);
     });
 
+    test('the sent lines sort by the amount shown, a split line by all its pieces (HELP-5406)', function () {
+        $pricedLine = function (int $quantity): PartnerShoppingListItem {
+            $stock = StoreStock::make()->action($this->orgPartner->partner->group, Stock::factory()->definition());
+            createOrgStocks($this->orgPartner->partner, [$stock]);
+            \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->sellerShop, array_merge(
+                \App\Models\Catalogue\Product::factory()->definition(),
+                [
+                    'state'       => \App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE,
+                    'price'       => 5,
+                    'trade_units' => [['id' => $stock->tradeUnits()->firstOrFail()->id, 'quantity' => 1]],
+                ]
+            ));
+
+            return submittedPartnerShoppingListItem($this->orgPartner, createOrgStocks($this->orgPartner->organisation, [$stock])[0], ['quantity' => $quantity]);
+        };
+
+        $split = $pricedLine(1);
+        $whole = $pricedLine(4);
+        $split->replicate()->fill(['quantity' => 9, 'parent_id' => $split->id, 'preparing_at' => now()])->save();
+
+        actingAs($this->adminGuest->getUser());
+        $sortedIds = fn (string $sort) => collect(get(route('grp.org.procurement.org_partners.show.shopping_list.sent', [$this->organisation->slug, $this->orgPartner->id]).'?'.http_build_query(['sort' => $sort, 'perPage' => 500]))
+            ->assertOk()->viewData('page')['props']['data']['data'])
+            ->whereNotNull('price_per_sko')->pluck('id')->intersect([$split->id, $whole->id])->values()->all();
+
+        expect($sortedIds('-amount'))->toBe([$split->id, $whole->id])
+            ->and($sortedIds('amount'))->toBe([$whole->id, $split->id]);
+
+        foreach (['show.shopping_list.index', 'show.shopping_list.received'] as $tab) {
+            get(route("grp.org.procurement.org_partners.$tab", [$this->organisation->slug, $this->orgPartner->id, 'sort' => '-amount']))->assertOk();
+        }
+    });
+
     test('SKOs picked from a partner bay become one order through the partner list, and can not be ordered twice (HELP-3500)', function () {
         $seller = $this->orgPartner->partner;
 

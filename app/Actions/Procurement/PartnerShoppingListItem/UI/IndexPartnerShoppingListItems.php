@@ -39,6 +39,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
 
 class IndexPartnerShoppingListItems extends OrgAction
 {
@@ -317,7 +318,14 @@ class IndexPartnerShoppingListItems extends OrgAction
                     return $key === 'state' ? $filter->default(self::DEFAULT_SENT_STATES) : $filter;
                 })->values(),
             ])
-            ->allowedSorts(['org_stock_code', 'priority', 'needed_by', 'state', 'created_at'])
+            ->allowedSorts([
+                'org_stock_code',
+                'priority',
+                'needed_by',
+                'state',
+                'created_at',
+                AllowedSort::callback('amount', fn ($query, bool $descending) => $query->orderByRaw($this->amountSql($orgPartner).' '.($descending ? 'desc' : 'asc').' nulls last')),
+            ])
             ->orderByDesc('partner_shopping_list_items.id')
             ->withPaginator(null, tableName: request()->route()->getName())
             ->withQueryString();
@@ -329,6 +337,32 @@ class IndexPartnerShoppingListItems extends OrgAction
         $this->attachDetails($orgPartner, $paginator);
 
         return $paginator;
+    }
+
+    /**
+     * The amount the table shows: a split line counts the quantity of its pieces, as foldSplitLines
+     * adds them, at the price rounded in our currency, as attachDetails does. No price or a zero one shows no amount.
+     */
+    private function amountSql(OrgPartner $orgPartner): string
+    {
+        $quantity = 'partner_shopping_list_items.quantity';
+
+        if ($this->isSentView) {
+            $states   = "'".implode("', '", $this->statesInView())."'";
+            $quantity = "($quantity + coalesce((with recursive pieces as (
+                    select piece.id, piece.quantity from partner_shopping_list_items as piece
+                    where piece.parent_id = partner_shopping_list_items.id and piece.org_partner_id = $orgPartner->id
+                        and piece.state in ($states) and piece.deleted_at is null
+                    union all
+                    select piece.id, piece.quantity from partner_shopping_list_items as piece
+                    join pieces on piece.parent_id = pieces.id
+                    where piece.org_partner_id = $orgPartner->id and piece.state in ($states) and piece.deleted_at is null
+                ) select sum(pieces.quantity) from pieces), 0))";
+        }
+
+        $exchange = sprintf('%.10F', $orgPartner->exchangeToOrgCurrency());
+
+        return "$quantity * nullif(round((".PartnerShoppingListItem::buyerPricePerSkoSql($orgPartner).")::numeric * $exchange, 4), 0)";
     }
 
     /**
@@ -747,7 +781,7 @@ class IndexPartnerShoppingListItems extends OrgAction
                 ->column(key: 'org_stock_code', label: __('Code'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'info', label: __('SKO description'), canBeHidden: false)
                 ->column(key: 'quantity', label: __('SKOs'), canBeHidden: false, align: 'right')
-                ->column(key: 'amount', label: __('Amount'), canBeHidden: false, align: 'right');
+                ->column(key: 'amount', label: __('Amount'), canBeHidden: false, sortable: true, align: 'right');
 
             foreach ($this->elementGroups($orgPartner) as $key => $elementGroup) {
                 $table->elementGroup(
