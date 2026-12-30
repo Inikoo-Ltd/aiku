@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, inject, onMounted, onUnmounted, computed, watch, defineAsyncComponent, type Ref } from 'vue';
-const Drawer = defineAsyncComponent(() => import('primevue/drawer'));
+const Drawer = defineAsyncComponent(() => import('@/Components/Utils/Drawer.vue'));
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faBars } from '@fal';
 import { getStyles } from '@/Composables/styles';
@@ -553,17 +553,6 @@ const fetchSidebarOnce = async () => {
 </template>
 
 <style scoped lang="scss">
-/* ✅ Smooth width transition */
-// .p-drawer {
-//     transition: width 0.35s ease-in-out;
-//     background: #fff;
-// }
-
-// .p-drawer-content {
-//     padding: 0 !important;
-//     transition: width 0.35s ease-in-out;
-// }
-
 /* Hover & active states */
 // .menu-link {
 //     @apply flex items-center justify-between px-4 py-2 cursor-pointer rounded-lg;

@@ -4821,7 +4821,7 @@
     "Source: DataForSEO Labs (AI Overview citations) and LLM Mentions, ChatGPT answers to our prompts over 28 days.": "Avots: DataForSEO Labs (AI Overview citējumi) un LLM Mentions, ChatGPT atbildes uz mūsu uzvednēm 28 dienu laikā.",
     "Source: DataForSEO Labs, Backlinks, AI mentions and AI Overview citations.": "Avots: DataForSEO Labs, atpakaļsaites, MI pieminējumi un AI Overview citējumi.",
     "Source: ranked keywords of our domains in the same language, DataForSEO Labs.": "Avots: mūsu domēnu ranžētie atslēgvārdi tajā pašā valodā, DataForSEO Labs.",
-    "The :count keywords that bring the most estimated traffic; (AI): the results page shows an AI Overview. Source: DataForSEO Labs.": "Atslēgvārdi, kas piesaista visvairāk aptuvenās datplūsmas (skaits: :count); (AI): rezultātu lapā tiek rādīts AI Overview. Avots: DataForSEO Labs.",
+    "The :count keywords that bring the most estimated traffic; (:ai): the results page shows an AI Overview. Source: DataForSEO Labs.": "Atslēgvārdi, kas piesaista visvairāk aptuvenās datplūsmas (skaits: :count); (:ai): rezultātu lapā tiek rādīts AI Overview. Avots: DataForSEO Labs.",
     "The two audits use different score formulas.": "Abos auditos izmantotas atšķirīgas vērtējuma formulas.",
     "median": "mediāna",
     "Bill to": "Rēķina saņēmējs",

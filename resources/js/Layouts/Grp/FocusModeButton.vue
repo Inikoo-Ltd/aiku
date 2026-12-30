@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
-import Menu from "primevue/menu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faSmile } from "@fal"
@@ -81,7 +81,7 @@ const items = computed(() => [
             <span v-if="isOn && endsAt" class="whitespace-nowrap" aria-hidden="true">{{ endsAt }}</span>
             <span class="sr-only">{{ buttonLabel }}</span>
         </button>
-        <Menu ref="menu" :model="items" popup />
+        <FloatingMenu ref="menu" :model="items" />
         <StaffStatusDialog v-if="isStatusDialogNeeded" />
         <p v-if="errorMessage" class="absolute right-0 top-full mt-1 whitespace-nowrap text-xs text-red-600">{{ errorMessage }}</p>
     </div>

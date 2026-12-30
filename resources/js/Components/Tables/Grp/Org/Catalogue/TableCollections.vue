@@ -18,8 +18,8 @@ import { faPlay, faTriangle, faEquals, faMinus } from "@fas"
 import { faHatCowboy } from "@far"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import ConfirmPopup from "primevue/confirmpopup"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { RouteParams } from "@/types/route-params"
@@ -57,7 +57,7 @@ function openOfflineModal(event: MouseEvent, item: any) {
     confirm.require({
         target,
         message: ctrans("Are you sure you want to deactivate this collection? Its webpage will go offline."),
-        icon: "pi pi-exclamation-triangle",
+        icon: "fal fa-exclamation-triangle",
         acceptLabel: ctrans("Yes"),
         rejectLabel: ctrans("Cancel"),
         rejectProps: {
@@ -92,7 +92,7 @@ function openOnlineModal(event: MouseEvent, item: any) {
     confirm.require({
         target,
         message: ctrans("Are you sure you want to put this collection back online? Its webpage will go online again."),
-        icon: "pi pi-exclamation-triangle",
+        icon: "fal fa-exclamation-triangle",
         acceptLabel: ctrans("Yes"),
         rejectLabel: ctrans("Cancel"),
         rejectProps: {

@@ -89,6 +89,7 @@ const fieldLabels: Record<string, string> = {
   can_use_mcp_web: ctrans("Can change product families"),
   can_use_mcp_webpages: ctrans("Can edit webpages"),
   can_use_mcp_redirects: ctrans("Can change redirects"),
+  can_use_mcp_offers: ctrans("Can change offers"),
   can_use_mcp_mailshots: ctrans("Can write newsletters and marketing emails"),
   can_use_mcp_procurement: ctrans("Can add to the manufacturing hub shopping list"),
   can_use_mcp_place_orders: ctrans("Can place orders to the manufacturing hub, partners and suppliers"),

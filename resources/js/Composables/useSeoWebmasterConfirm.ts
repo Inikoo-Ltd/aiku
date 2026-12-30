@@ -1,4 +1,4 @@
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import { ctrans } from "@/Composables/useTrans"
 
 export const SEO_WEBMASTER_CONFIRM_GROUP = "seo-review-webmaster"

@@ -37,7 +37,7 @@ defineProps<{
     </div>
 
     <!-- Product Name -->
-    <div class="mt-2 px-4 text-base font-medium text-gray-800 leading-tight text-center w-full">
+    <div class="mt-2 px-4 text-base font-medium text-gray-800 leading-tight text-center w-full [overflow-wrap:anywhere] hyphens-auto">
       {{ data?.name }}
     </div>
   </div>

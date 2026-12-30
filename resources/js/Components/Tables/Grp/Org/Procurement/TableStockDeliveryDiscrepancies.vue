@@ -22,8 +22,8 @@ import Textarea from '@/Components/Pure/Textarea.vue'
 import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import FileUpload from 'primevue/fileupload'
-import ConfirmPopup from 'primevue/confirmpopup'
-import { useConfirm } from 'primevue/useconfirm'
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import axios from 'axios'
 
 library.add(faBalanceScale, faClipboardCheck, faRulerTriangle, faFileInvoiceDollar, faBoxCheck, faCheck)

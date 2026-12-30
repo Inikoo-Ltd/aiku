@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import draggable from "vuedraggable"
-import Drawer from 'primevue/drawer';
+import Drawer from '@/Components/Utils/Drawer.vue';
 import { ref, computed } from "vue";
 import EditMode from "../Website/Menus/EditMode/EditMode.vue";
 import { routeType } from "@/types/route";
@@ -9,7 +9,7 @@ import { ulid } from "ulid";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faTrash } from "@fas";
-import ConfirmPopup from "primevue/confirmpopup"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import { faExclamationTriangle, faEye, faEyeSlash } from "@far";
 import { ctrans } from "@/Composables/useTrans"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"

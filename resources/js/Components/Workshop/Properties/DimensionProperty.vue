@@ -1,5 +1,5 @@
 <script setup lang='ts'>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import { Popover, PopoverButton, PopoverPanel, Switch } from '@headlessui/vue'
 import { faBorderTop, faBorderLeft, faBorderBottom, faBorderRight, faBorderOuter, faArrowsAltV, faArrowsH } from "@fad"
@@ -9,8 +9,13 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { get, set } from 'lodash-es'
 import { Slider } from 'primevue'
 import PureInputNumber from '@/Components/Pure/PureInputNumber.vue'
+import { limitPercentHeight } from '@/Composables/bannerDimension'
 
 library.add(faBorderTop, faBorderLeft, faBorderBottom, faBorderRight, faBorderOuter, faLink, faUnlink, faArrowsAltV, faArrowsH)
+
+const props = defineProps<{
+  maxPercentHeight?: number
+}>()
 
 const model = defineModel()
 
@@ -19,6 +24,18 @@ const emits = defineEmits<{
 }>()
 
 const customWidthEnabled = ref(false)
+
+const percentLimit = computed(() => (get(model.value, 'height.unit') ?? '%') === '%' ? props.maxPercentHeight : undefined)
+
+const setHeight = (height: { value?: number | null; unit?: string }) => {
+  const unit = height.unit ?? get(model.value, 'height.unit') ?? '%'
+  const value = height.value !== undefined ? height.value : get(model.value, 'height.value', null)
+
+  emits('update:modelValue', {
+    ...model.value,
+    height: { ...get(model.value, 'height'), unit, value: limitPercentHeight(value, unit, props.maxPercentHeight) },
+  })
+}
 </script>
 
 <template>
@@ -30,7 +47,7 @@ const customWidthEnabled = ref(false)
           {{ ctrans('Height') }}
         </span>
         <Popover v-slot="{ open }" class="relative">
-          <PopoverButton :class="open ? 'text-indigo-600 font-semibold' : 'text-gray-500'" class="text-xs underline">
+          <PopoverButton :class="open ? 'text-[var(--app-accent)] font-semibold' : 'text-gray-500'" class="text-xs underline">
             {{ model?.height?.unit || '%' }}
           </PopoverButton>
           <transition
@@ -44,13 +61,13 @@ const customWidthEnabled = ref(false)
             <PopoverPanel class="absolute right-0 z-10 mt-2 w-28 rounded-md border border-gray-200 bg-white shadow-lg">
               <div
                 class="px-4 py-2 cursor-pointer text-sm"
-                :class="model?.height.unit === 'px' ? 'bg-indigo-500 text-white' : 'hover:bg-gray-100'"
-                @click="() => { model.height.unit = 'px'; emits('update:modelValue', {...model}) }"
+                :class="model?.height.unit === 'px' ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)]' : 'hover:bg-gray-100'"
+                @click="setHeight({ unit: 'px' })"
               >px</div>
               <div
                 class="px-4 py-2 cursor-pointer text-sm"
-                :class="model?.height.unit === '%' ? 'bg-indigo-500 text-white' : 'hover:bg-gray-100'"
-                @click="() => { model.height.unit = '%'; emits('update:modelValue', {...model}) }"
+                :class="model?.height.unit === '%' ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)]' : 'hover:bg-gray-100'"
+                @click="setHeight({ unit: '%' })"
               >%</div>
             </PopoverPanel>
           </transition>
@@ -61,13 +78,14 @@ const customWidthEnabled = ref(false)
         <FontAwesomeIcon icon="fad fa-border-outer" class="text-gray-400 text-base col-span-1" fixed-width />
         <Slider
           :modelValue="get(model, 'height.value', 0)"
-          @update:modelValue="newVal => (set(model, 'height.value', newVal), emits('update:modelValue', {...model}))"
+          @update:modelValue="newVal => setHeight({ value: newVal })"
           class="col-span-7"
-          :max="600"
+          :max="percentLimit ?? 600"
         />
          <PureInputNumber
           :modelValue="get(model, 'height.value', 0)"
-          @update:modelValue="newVal => (set(model, 'height.value', newVal), emits('update:modelValue', {...model}))"
+          @update:modelValue="newVal => setHeight({ value: newVal })"
+          :maxValue="percentLimit"
           :suffix="model?.height?.unit || '%'"
           class="min-w-[80px] col-span-4"
         />
@@ -79,7 +97,7 @@ const customWidthEnabled = ref(false)
       <Switch
         v-model="customWidthEnabled"
         class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out"
-        :class="customWidthEnabled ? 'bg-indigo-500' : 'bg-gray-300'"
+        :class="customWidthEnabled ? 'bg-[var(--app-accent)]' : 'bg-gray-300'"
       >
         <span
           aria-hidden="true"
@@ -97,7 +115,7 @@ const customWidthEnabled = ref(false)
           {{ ctrans('Width') }}
         </span>
         <Popover v-slot="{ open }" class="relative">
-          <PopoverButton :class="open ? 'text-indigo-600 font-semibold' : 'text-gray-500'" class="text-xs underline">
+          <PopoverButton :class="open ? 'text-[var(--app-accent)] font-semibold' : 'text-gray-500'" class="text-xs underline">
             {{ model?.width?.unit || '%' }}
           </PopoverButton>
           <transition
@@ -111,12 +129,12 @@ const customWidthEnabled = ref(false)
             <PopoverPanel class="absolute right-0 z-10 mt-2 w-28 rounded-md border border-gray-200 bg-white shadow-lg">
               <div
                 class="px-4 py-2 cursor-pointer text-sm"
-                :class="model?.width.unit === 'px' ? 'bg-indigo-500 text-white' : 'hover:bg-gray-100'"
+                :class="model?.width.unit === 'px' ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)]' : 'hover:bg-gray-100'"
                 @click="() => { model.width.unit = 'px'; emits('update:modelValue', {...model}) }"
               >px</div>
               <div
                 class="px-4 py-2 cursor-pointer text-sm"
-                :class="model?.width.unit === '%' ? 'bg-indigo-500 text-white' : 'hover:bg-gray-100'"
+                :class="model?.width.unit === '%' ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)]' : 'hover:bg-gray-100'"
                 @click="() => { model.width.unit = '%'; emits('update:modelValue', {...model}) }"
               >%</div>
             </PopoverPanel>

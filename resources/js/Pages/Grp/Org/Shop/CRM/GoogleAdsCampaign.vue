@@ -20,7 +20,7 @@ import GoogleAdsDuplicateAd from "@/Components/DataDisplay/Dashboard/Widget/Goog
 import GoogleAdsNegativeKeywords from "@/Components/DataDisplay/Dashboard/Widget/GoogleAdsNegativeKeywords.vue"
 import GoogleAdsSearchTerms from "@/Components/DataDisplay/Dashboard/Widget/GoogleAdsSearchTerms.vue"
 import GoogleAdsAddKeyword from "@/Components/DataDisplay/Dashboard/Widget/GoogleAdsAddKeyword.vue"
-import ConfirmDialog from "primevue/confirmdialog"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import GoogleAdsMetric from "@/Components/DataDisplay/Dashboard/Widget/GoogleAdsMetric.vue"
 import TableGoogleAdsOrders from "@/Components/Tables/Grp/Org/CRM/TableGoogleAdsOrders.vue"
 import type { GoogleAdsProfitSummary } from "@/Components/Tables/Grp/Org/CRM/TableGoogleAdsCampaigns.vue"

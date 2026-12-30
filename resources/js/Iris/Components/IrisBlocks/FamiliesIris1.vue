@@ -133,7 +133,7 @@ const families = computed<FamilyOrCollectionItem[]>(
             <div :class="['grid gap-8', responsiveGridClass]">
 
                 <template v-if="showOverviewButton">
-                    <LinkIris :href="overviewUrl" type="internal" class="block">
+                    <LinkIris :href="overviewUrl" type="internal" class="block min-w-0">
                         <div class="relative w-full bg-white rounded-md shadow-md overflow-hidden">
                             <div :style="buttonStyles" class="aspect-[1/1] flex items-center justify-center bg-gray-50 hover:bg-gray-100">
                                 <span class="text-base font-semibold text-center">
@@ -152,7 +152,7 @@ const families = computed<FamilyOrCollectionItem[]>(
                     type="internal"
                     @start="() => idxSlideLoading = `family${index}`"
                     @finish="() => idxSlideLoading = null"
-                    class="relative"
+                    class="relative min-w-0"
                 >
                     <template #default>
                         <Family1Render :data="item" />

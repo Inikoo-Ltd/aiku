@@ -18,7 +18,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue";
 import Publish from "@/Components/Publish.vue";
 import PublishScheduleButton from "@/Components/Workshop/Blog/PublishScheduleButton.vue";
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue";
-import ConfirmDialog from 'primevue/confirmdialog';
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
 import EmailWorkshop from '@/Components/CMS/Website/Outboxes/EmailWorkshop/EmailWorkshop.vue'
 
 // FontAwesome

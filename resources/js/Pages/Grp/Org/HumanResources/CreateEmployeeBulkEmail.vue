@@ -5,7 +5,7 @@ import InputText from '@/Components/Pure/InputText.vue'
 import Select from '@/Components/Pure/Select.vue'
 import Checkbox from 'primevue/checkbox'
 import FileUpload from 'primevue/fileupload'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirm } from "@/Composables/useConfirm"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'

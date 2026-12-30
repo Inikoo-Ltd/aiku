@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref, computed } from "vue"
 import { router } from "@inertiajs/vue3"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from "@kyvg/vue3-notification"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

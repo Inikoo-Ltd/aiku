@@ -37,7 +37,7 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import { Button as ButtonPrime, RadioButton } from 'primevue'
 import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Menu from 'primevue/menu'
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import Badge from 'primevue/badge'
 import Dropdown from '@/Components/Pure/Select.vue'
 import MultiSelect from '@/Components/Pure/MultiSelect.vue'
@@ -246,7 +246,7 @@ const availableFilters = computed(() => {
                 list.push({
                     label: filter.label,
                     description: filter.description,
-                    icon: filter.icon ?? 'pi pi-filter',
+                    icon: filter.icon ?? faFilter,
                     command: () => addFilter(key, filter)
                 })
             }
@@ -445,17 +445,17 @@ watch(
                     </label>
                 </div>
 
-                <Menu :model="availableFilters" popup ref="filterMenu">
+                <FloatingMenu :model="availableFilters" ref="filterMenu">
                     <template #item="{ item, props: itemProps }">
                         <a v-bind="itemProps.action" class="flex items-center gap-2">
-                            <span v-if="item.icon" :class="item.icon" />
+                            <FontAwesomeIcon v-if="item.icon" :icon="item.icon" class="text-gray-500" fixed-width aria-hidden="true" />
                             <span class="grow">{{ ctrans(item.label) }}</span>
                             <FontAwesomeIcon v-if="item.description" :icon="faInfoCircle"
                                 v-tooltip="{ content: ctrans(item.description), placement: 'right' }"
                                 class="text-gray-400 hover:text-gray-600" fixed-width />
                         </a>
                     </template>
-                </Menu>
+                </FloatingMenu>
 
                 <Button @click="filterMenu.toggle($event)" class="!h-[30px] px-2.5 !text-xs" :type="'secondary'">
                     <FontAwesomeIcon :icon="faPlus" fixed-width />

@@ -10,8 +10,8 @@ import { faPencil, faReply, faCheck, faReplyAll, faArrowUp, faArrowDown, faExcla
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import ConfirmPopup from "primevue/confirmpopup"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import { ref } from "vue"
 import { Rating } from "primevue"
 

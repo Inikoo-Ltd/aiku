@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
-import ConfirmDialog from "primevue/confirmdialog"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import { ctrans } from "@/Composables/useTrans"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"

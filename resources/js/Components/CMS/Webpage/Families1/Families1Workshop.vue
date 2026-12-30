@@ -95,7 +95,7 @@ function activateBlock() {
       <h2 class="text-2xl font-bold mb-6">{{ ctrans("Browse By Product Lines") }}:</h2>
 
       <div :class="['grid gap-8', responsiveGridClass]">
-        <div>
+        <div class="min-w-0">
           <div class="relative w-full bg-white rounded-md shadow-md overflow-hidden">
             <div class="aspect-[1/1] flex items-center justify-center bg-gray-50 hover:bg-gray-100" :style="{
               ...getStyles(
@@ -110,7 +110,7 @@ function activateBlock() {
           </div>
         </div>
 
-        <div v-for="(item, index) in allItems" :key="`item-${index}`">
+        <div v-for="(item, index) in allItems" :key="`item-${index}`" class="min-w-0">
           <Family1Render :data="item" />
         </div>
       </div>

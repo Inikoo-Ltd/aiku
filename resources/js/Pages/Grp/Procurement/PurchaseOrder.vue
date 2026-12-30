@@ -42,7 +42,7 @@ import InputIcon from "primevue/inputicon"
 import InputText from "@/Components/Pure/InputText.vue"
 import RadioButton from "primevue/radiobutton"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import ConfirmDialog from "primevue/confirmdialog"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "@/Components/Pure/Select.vue"
@@ -69,7 +69,7 @@ import PurchaseOrderChangeSupplierDialog from "@/Components/Procurement/Purchase
 import PingIcon from "@/Components/Utils/PingIcon.vue"
 import ZoomableImage from "@/Components/Utils/ZoomableImage.vue"
 import ButtonDownloadWithOptions from "@/Components/Utils/ButtonDownloadWithOptions.vue"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 
 import { useLocaleStore } from "@/Stores/locale"
 import { useTabChange } from "@/Composables/tab-change"
@@ -770,7 +770,7 @@ const confirmConfirmPurchaseOrder = (action: any) => {
 		message: ctrans("Are you sure the supplier confirmed they will fulfil this purchase order?"),
 		header: ctrans("Confirm Purchase Order"),
 		rejectProps: { label: ctrans("Cancel"), severity: "secondary", outlined: true },
-		acceptProps: { label: ctrans("Yes, confirm"), class: "buttonPrimary" },
+		acceptProps: { label: ctrans("Yes, confirm") },
 		accept: () => {
 			router.patch(route(action.route.name, action.route.parameters), {
 				estimated_receiving_date: formatDate(estimatedReceivingDate.value),

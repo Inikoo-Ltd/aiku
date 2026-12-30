@@ -4,7 +4,7 @@ import { ref, provide, inject, computed } from "vue"
 import Editor from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"
 import draggable from "vuedraggable"
 import { v4 as uuidv4 } from "uuid"
-import ContextMenu from "primevue/contextmenu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue"
 import { getStyles } from "@/Composables/styles"
 import Image from "@common/Components/Image.vue"
@@ -393,16 +393,8 @@ provide("onSaveWorkshop", () => {})
             </div>
         </div>
 
-        <ContextMenu ref="menuContext" :model="menuContextItems">
-            <template #itemicon="{ item }">
-                <FontAwesomeIcon :icon="item.icon" fixed-width />
-            </template>
-        </ContextMenu>
-        <ContextMenu ref="subMenuContext" :model="subMenuContextItems">
-            <template #itemicon="{ item }">
-                <FontAwesomeIcon :icon="item.icon" fixed-width />
-            </template>
-        </ContextMenu>
+        <FloatingMenu ref="menuContext" :model="menuContextItems" atPointer />
+        <FloatingMenu ref="subMenuContext" :model="subMenuContextItems" atPointer />
     </div>
 </template>
 

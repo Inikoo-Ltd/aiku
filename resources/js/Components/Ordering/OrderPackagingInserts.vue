@@ -47,6 +47,7 @@ interface PackagingInserts {
     selected_leaflet_ids: number[]
     insert_files: Record<string, number>
     files_in_use: Record<string, number | null>
+    default_files: Record<string, Record<string, number>>
     customer_files: InsertLeaflet[]
     personalised_message: string | null
     offers_personalised_message: boolean
@@ -107,18 +108,24 @@ const availableLeaflets = computed(() =>
     )
 )
 
+const defaultFileOf = (leafletId: number) => {
+    const mediaId = props.data.default_files[leafletId]?.[selectedFamily.value ?? props.data.packaging_family_code ?? ""]
+
+    return filesOf(leafletId).find(file => file.media_id === mediaId) ?? null
+}
+
 const fileOptions = (leafletId: number) => {
     const files = filesOf(leafletId)
-    const defaultFile = files.find(file => file.is_default)
+    const defaultFile = defaultFileOf(leafletId)
 
     return [
         { value: 0, label: defaultFile ? ctrans("Default: :name", { name: defaultFile.name }) : ctrans("Default file") },
-        ...files.filter(file => !file.is_default).map(file => ({ value: file.id, label: file.name })),
+        ...files.filter(file => file.can_be_picked && file.id !== defaultFile?.id).map(file => ({ value: file.id, label: file.name })),
     ]
 }
 
 const selectedFileOption = (leafletId: number) =>
-    filesOf(leafletId).some(file => file.id === chosenFiles.value[leafletId] && !file.is_default)
+    filesOf(leafletId).some(file => file.id === chosenFiles.value[leafletId] && file.can_be_picked && file.id !== defaultFileOf(leafletId)?.id)
         ? chosenFiles.value[leafletId]
         : 0
 

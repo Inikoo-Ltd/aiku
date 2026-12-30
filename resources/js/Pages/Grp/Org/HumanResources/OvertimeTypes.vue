@@ -11,7 +11,7 @@ import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from '@/Components/Pure/Textarea.vue'
 import Select from '@/Components/Pure/Select.vue'
 import Checkbox from 'primevue/checkbox'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from '@kyvg/vue3-notification'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import Button from '@/Components/Elements/Buttons/Button.vue'

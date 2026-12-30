@@ -38,6 +38,9 @@ export const blueprint = (data: {} | undefined, id: number) => {
 				label: "Banner dimension",
 				type: "dimension",
 				useIn: ["desktop", "tablet", "mobile"],
+				props_data: {
+					maxPercentHeight: 100,
+				},
 			},
 			{
 				name: "Layout",

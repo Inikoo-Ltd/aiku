@@ -12,8 +12,12 @@ use App\Actions\OrgAction;
 use App\Models\Catalogue\CatalogueTextVersion;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
+use App\Models\Masters\MasterAsset;
+use App\Models\Masters\MasterProductCategory;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
@@ -25,6 +29,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class TranslateFromMaster extends OrgAction
 {
+    private const array MASTER_PAGE_URLS = ['/models/master-', '/models/mater-department/'];
+
     /** @var array<int, string> the fields that kept their text because the translation could not be used */
     private array $keptFields = [];
 
@@ -71,8 +77,10 @@ class TranslateFromMaster extends OrgAction
     /**
      * A queue job is recorded under the user who set it off, a master edit or the follow master
      * switch, so its records never count as text that user wrote (HELP-5352). Histories fetched
-     * from Aurora do count: they name the person who typed the text there. The audit log leaves out
-     * the title and extra description, so the text versions are asked as well.
+     * from Aurora do count: they name the person who typed the text there. A save on a master page
+     * counts too, because its form could carry the text of one language, unless the shop text still
+     * is the master's own English, copied down. The audit log leaves out the title and extra
+     * description, so the text versions are asked as well.
      *
      * @return array<int, string>
      */
@@ -84,6 +92,7 @@ class TranslateFromMaster extends OrgAction
             ->distinct()
             ->pluck('field')
             ->all();
+        $master = $model instanceof Product ? $model->masterProduct : $model->masterProductCategory;
 
         return array_values(array_filter(RecordTranslationReview::FIELDS, fn (string $field) => in_array($field, $typedFields) || DB::table('audits')
             ->where('auditable_type', $model->getMorphClass())
@@ -94,7 +103,21 @@ class TranslateFromMaster extends OrgAction
             ->where(fn ($query) => $query->whereNull('url')->orWhere(fn ($query) => $query
                 ->where('url', 'not like', '%/translate-from-master')
                 ->where('url', 'not like', 'artisan horizon:work%')))
-            ->exists()));
+            ->pluck('url')
+            ->pipe(fn (Collection $urls) => $urls->contains(fn (?string $url) => !Str::contains((string) $url, self::MASTER_PAGE_URLS))
+                || ($urls->isNotEmpty() && !($master && self::isMasterText($master, $field, $model->{$field}))))));
+    }
+
+    /**
+     * Word for word the English the master holds now, or held before according to its audit log.
+     */
+    public static function isMasterText(MasterAsset|MasterProductCategory $master, string $field, ?string $text): bool
+    {
+        return filled($text) && ($text === SyncTextFromMaster::englishText($master, $field) || DB::table('audits')
+            ->where('auditable_type', $master->getMorphClass())
+            ->where('auditable_id', $master->id)
+            ->where(fn ($query) => $query->where("new_values->$field", $text)->orWhere("old_values->$field", $text))
+            ->exists());
     }
 
     public function authorize(ActionRequest $request): bool

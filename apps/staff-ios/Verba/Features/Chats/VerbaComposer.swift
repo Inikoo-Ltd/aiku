@@ -24,6 +24,7 @@ struct VerbaComposer: View {
     var fileLimit = VerbaUploadFile.verbaFileCount
     let onSend: () -> Void
     @State private var showsFormatting = true
+    @State private var addsLink = false
     @State private var recorder = VerbaVoiceRecorder()
     @State private var isStartingRecording = false
 
@@ -350,6 +351,13 @@ struct VerbaComposer: View {
             markButton("bold", label: "Bold", marker: "*")
             markButton("italic", label: "Italic", marker: "_")
             markButton("strikethrough", label: "Strikethrough", marker: "~")
+            if textLimit == .verba {
+                formatButton(label: "Link", isOn: false) {
+                    addsLink = true
+                } icon: {
+                    Image(systemName: "link")
+                }
+            }
             Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16).padding(.horizontal, 5)
             lineButton("list.number", label: "Numbered list", prefix: "1. ")
             lineButton("list.bullet", label: "Bullet list", prefix: "- ")
@@ -365,6 +373,15 @@ struct VerbaComposer: View {
         .font(.system(size: 14))
         .padding(.horizontal, 4)
         .frame(height: 34)
+        .verbaSheet(isPresented: $addsLink) {
+            VerbaLinkSheet { markup in
+                draft = VerbaLinkMarkup.appending(markup, to: draft)
+                addsLink = false
+                isFocused.wrappedValue = true
+            } onClose: {
+                addsLink = false
+            }
+        }
     }
 
     private func markButton(_ systemName: String, label: String, marker: String) -> some View {
@@ -822,5 +839,93 @@ enum VerbaComposerFormat {
 
     static func togglingBlock(in text: String) -> String {
         text + (text.isEmpty || text.hasSuffix("\n") ? "" : "\n") + "```\n"
+    }
+}
+
+enum VerbaLinkMarkup {
+    static func webAddress(of typed: String) -> String? {
+        let address = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "(", with: "%28")
+            .replacingOccurrences(of: ")", with: "%29")
+        let withScheme: String
+        if let scheme = address.range(of: "^https?://", options: [.regularExpression, .caseInsensitive]) {
+            withScheme = address[scheme].lowercased() + address[scheme.upperBound...]
+        } else {
+            withScheme = "https://" + address
+        }
+        let isWebAddress = withScheme.range(of: #"^https?://[^\s<>"]+\.[^\s<>"]+$"#, options: .regularExpression) != nil
+        return isWebAddress ? withScheme : nil
+    }
+
+    static func markup(text: String, address: String) -> String {
+        let label = text.replacingOccurrences(of: #"[\[\]\s]+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+        return !label.isEmpty && label != address ? "[\(label)](\(address))" : address
+    }
+
+    static func appending(_ markup: String, to draft: String) -> String {
+        guard let last = draft.last, !last.isWhitespace else { return draft + markup }
+        return draft + " " + markup
+    }
+}
+
+struct VerbaLinkSheet: View {
+    let onInsert: (String) -> Void
+    let onClose: () -> Void
+    @State private var text = ""
+    @State private var address = ""
+    @State private var problem: String?
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case text
+        case address
+    }
+
+    var body: some View {
+        VerbaSheet(title: "Add a link") {
+            VerbaFieldLabel(title: "Text to show")
+            field(text: $text, placeholder: "", for: .text)
+            HStack(spacing: 2) {
+                VerbaFieldLabel(title: "Web address")
+                Text(verbatim: "*").font(.system(size: 13, weight: .bold)).foregroundStyle(VerbaColor.badge).padding(.bottom, 4)
+            }
+            .padding(.top, 6)
+            field(text: $address, placeholder: "https://", for: .address)
+                .keyboardType(.URL)
+                .onChange(of: address) { problem = nil }
+            if let problem {
+                Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
+            }
+            HStack(spacing: 8) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: "Add link", isCompact: true, action: addLink)
+            }
+            .padding(.top, 10)
+        }
+        .onAppear { focusedField = .text }
+    }
+
+    private func field(text: Binding<String>, placeholder: String, for kind: Field) -> some View {
+        TextField(placeholder, text: text)
+            .font(.system(size: 14))
+            .autocorrectionDisabled(kind == .address)
+            .textInputAutocapitalization(kind == .address ? .never : .sentences)
+            .focused($focusedField, equals: kind)
+            .submitLabel(kind == .text ? .next : .done)
+            .onSubmit { kind == .text ? (focusedField = .address) : addLink() }
+            .padding(.horizontal, 12)
+            .frame(height: 42)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(kind == .address && problem != nil ? VerbaColor.badge : VerbaColor.lineStrong))
+    }
+
+    private func addLink() {
+        guard let webAddress = VerbaLinkMarkup.webAddress(of: address) else {
+            problem = L10n.text("Enter a web address, such as https://www.example.com")
+            focusedField = .address
+            return
+        }
+        onInsert(VerbaLinkMarkup.markup(text: text, address: webAddress))
     }
 }

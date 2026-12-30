@@ -9,7 +9,7 @@
 import { computed, ref, watch } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import axios from "axios"
-import Drawer from "primevue/drawer"
+import Drawer from "@/Components/Utils/Drawer.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"

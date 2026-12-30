@@ -139,7 +139,7 @@ class UpdateOffer extends OrgAction
 
         if ($offer->wasChanged(['trigger_data']) || $allowancesChanged) {
             $this->handleOfferSideEffects($offer, $offer->status);
-        } elseif ($offer->wasChanged(['label'])) {
+        } elseif ($offer->wasChanged(['label', 'start_at', 'end_at'])) {
             if ($offer->hydratesCatalogueOffersData()) {
                 UpdateProductCategoryOffersData::run($offer);
             }
