@@ -9,7 +9,7 @@
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { notify } from "@kyvg/vue3-notification"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@common/Components/Image.vue"
 import TicketAttachmentPreview, { type TicketAttachment } from "@/Components/Tickets/TicketAttachmentPreview.vue"

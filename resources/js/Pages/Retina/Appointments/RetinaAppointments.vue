@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import AppointmentSlotPicker from "@/Components/CMS/Webpage/Appointment/AppointmentSlotPicker.vue"

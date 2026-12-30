@@ -14,7 +14,7 @@ import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 import { indicativeAmount } from "@/Composables/useDisplayCurrency"
 import Select from "@/Components/Pure/Select.vue"
 import Checkbox from "primevue/checkbox"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import {

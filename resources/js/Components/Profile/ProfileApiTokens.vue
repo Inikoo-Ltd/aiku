@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import Checkbox from 'primevue/checkbox'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'

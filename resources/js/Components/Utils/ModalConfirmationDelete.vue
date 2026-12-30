@@ -12,7 +12,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PureInput from "../Pure/PureInput.vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import { notify } from "@kyvg/vue3-notification"
 library.add(faTimes, faExclamationTriangle, faAsterisk)
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Chip from "primevue/chip"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus } from "@fal"

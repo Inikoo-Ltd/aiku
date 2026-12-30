@@ -7,7 +7,7 @@
 import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import type { ContentSuggestion, ContentSuggestions } from "@/Components/Seo/types"

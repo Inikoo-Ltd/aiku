@@ -15,7 +15,7 @@ import TrialRunBrief, { type TrialRunBriefData } from '@/Components/Production/T
 import TrialRunFormulation from '@/Components/Production/TrialRunFormulation.vue'
 import DevelopmentFeedback from '@/Components/Production/DevelopmentFeedback.vue'
 import Select from '@/Components/Pure/Select.vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import Checkbox from 'primevue/checkbox'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'

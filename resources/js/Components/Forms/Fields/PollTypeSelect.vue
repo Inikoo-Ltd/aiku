@@ -4,7 +4,7 @@ import { faInfoCircle } from '@fal'
 import { faFacebook, faLinkedin, faGoogle, faTwitter } from '@fortawesome/free-brands-svg-icons'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { ctrans } from '@/Composables/useTrans'
-import { InputText } from 'primevue'
+import InputText from '@/Components/Pure/InputText.vue'
 import Select from '@/Components/Pure/Select.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 

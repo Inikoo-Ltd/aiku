@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import axios from "axios"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPaperPlane, faHatWizard, faHeadset } from "@fortawesome/free-solid-svg-icons"
 import Image from "@common/Components/Image.vue"

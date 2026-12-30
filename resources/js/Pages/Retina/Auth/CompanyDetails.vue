@@ -2,7 +2,7 @@
 import { Head, useForm } from "@inertiajs/vue3"
 import RetinaShowIris from "@/Layouts/RetinaShowIris.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import InputError from "@/Components/InputError.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheckCircle, faSave, faSignIn } from "@fal"

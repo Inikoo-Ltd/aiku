@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { Switch } from "@headlessui/vue"
 import { ctrans } from "@/Composables/useTrans"
 

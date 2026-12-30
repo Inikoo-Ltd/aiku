@@ -9,7 +9,7 @@ import { notify } from '@kyvg/vue3-notification'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Textarea from 'primevue/textarea'
+import Textarea from '@/Components/Pure/Textarea.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { routeType } from '@/types/route'

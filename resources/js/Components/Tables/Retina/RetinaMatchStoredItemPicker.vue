@@ -8,7 +8,7 @@ import { debounce } from "lodash-es"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
 import { router } from "@inertiajs/vue3"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 
 library.add(faLink, faSpinner, faTimes, faCheck)

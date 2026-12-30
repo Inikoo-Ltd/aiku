@@ -34,7 +34,8 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faFilter, faTimes, faPlus } from "@fas"
 import MultiselectTagsInfiniteScroll from '@/Components/Forms/Fields/MultiselectTagsInfiniteScroll.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { Button as ButtonPrime, InputText, RadioButton } from 'primevue'
+import { Button as ButtonPrime, RadioButton } from 'primevue'
+import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Menu from 'primevue/menu'
 import Badge from 'primevue/badge'
@@ -848,7 +849,7 @@ watch(
 }
 
 .filter-card :deep(.p-calendar-input),
-.filter-card :deep(.p-inputtext),
+.filter-card :deep(.app-input-text),
 .filter-card :deep(.app-input-number-input) {
     width: 100% !important;
 }

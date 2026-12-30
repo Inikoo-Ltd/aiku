@@ -14,7 +14,7 @@ import { faTimes, faPlus, faUser } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import Modal from "@/Components/Utils/Modal.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import type { StaffCoworker } from "@/Stores/staff-messaging"
 
 library.add(faTimes, faPlus, faUser)

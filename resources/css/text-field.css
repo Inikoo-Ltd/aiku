@@ -1,0 +1,105 @@
+/*
+    * Author: Vika Aqordi
+    * Created on: 2026-12-30 08:48
+    * Github: https://github.com/aqordeon
+    * Copyright: 2026
+*/
+
+:is(input, textarea).app-text-field {
+    font-family: inherit;
+    font-feature-settings: inherit;
+    font-size: 1rem;
+    color: theme('textColor.slate.700');
+    background: theme('backgroundColor.white');
+    padding: 0.5rem 0.75rem;
+    border: 1px solid theme('borderColor.slate.300');
+    border-radius: 0.375rem;
+    outline-color: transparent;
+    box-shadow: 0 1px 2px 0 rgb(18 18 23 / 0.05);
+    appearance: none;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, outline-color 0.2s, box-shadow 0.2s;
+}
+
+:is(input, textarea).app-text-field-small {
+    font-size: 0.875rem;
+    padding: 0.375rem 0.625rem;
+}
+
+:is(input, textarea).app-text-field-large {
+    font-size: 1.125rem;
+    padding: 0.625rem 0.875rem;
+}
+
+:is(input, textarea).app-text-field-fluid {
+    width: 100%;
+}
+
+:is(input, textarea).app-text-field::placeholder {
+    color: theme('textColor.slate.500');
+}
+
+:is(input, textarea).app-text-field.app-text-field-invalid {
+    border-color: theme('borderColor.red.400');
+}
+
+:is(input, textarea).app-text-field.app-text-field-invalid::placeholder {
+    color: theme('textColor.red.600');
+}
+
+:is(input, textarea).app-text-field:disabled {
+    opacity: 1;
+    color: theme('textColor.slate.500');
+    background: theme('backgroundColor.slate.200');
+}
+
+:is(input, textarea).app-text-field:enabled:hover {
+    border-color: theme('borderColor.slate.400');
+}
+
+:is(input, textarea).app-text-field:enabled:focus {
+    border-color: var(--app-accent, var(--theme-color-0, #6b7280));
+    outline: 0 none transparent;
+    outline-offset: 0;
+    box-shadow: none;
+}
+
+textarea.app-textarea-auto-resize {
+    overflow: hidden;
+    resize: none;
+}
+
+.p-iconfield input.app-text-field:not(:first-child) {
+    padding-inline-start: 2.5rem;
+}
+
+.p-iconfield input.app-text-field:not(:last-child) {
+    padding-inline-end: 2.5rem;
+}
+
+.p-iconfield:has(.app-text-field-small) .p-inputicon {
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-top: -0.4375rem;
+    font-size: 0.875rem;
+}
+
+.p-inputgroup > input.app-text-field {
+    flex: 1 1 auto;
+    width: 1%;
+    margin: 0;
+    border-radius: 0;
+}
+
+.p-inputgroup > input.app-text-field:first-child {
+    border-start-start-radius: 0.375rem;
+    border-end-start-radius: 0.375rem;
+}
+
+.p-inputgroup > input.app-text-field:last-child {
+    border-start-end-radius: 0.375rem;
+    border-end-end-radius: 0.375rem;
+}
+
+.p-inputgroup > input.app-text-field:focus {
+    z-index: 1;
+}

@@ -280,7 +280,7 @@ watch(
 }
 
 :deep(.p-calendar-input),
-:deep(.p-inputtext),
+:deep(.app-input-text),
 :deep(.app-input-number-input) {
     width: 100% !important;
 }

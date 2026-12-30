@@ -4,7 +4,7 @@ import { ref, computed } from 'vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from 'primevue/checkbox'
 import { useConfirm } from 'primevue/useconfirm'

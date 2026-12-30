@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import Select from '@/Components/Pure/Select.vue'
 import Checkbox from 'primevue/checkbox'
 import FileUpload from 'primevue/fileupload'

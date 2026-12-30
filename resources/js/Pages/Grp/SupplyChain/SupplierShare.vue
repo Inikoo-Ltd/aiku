@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
 import { Head, router } from "@inertiajs/vue3"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SalesDashboard from "@/Components/Procurement/SalesDashboard.vue"
 import SupplierPortalDetails from "@/Components/Procurement/SupplierPortalDetails.vue"

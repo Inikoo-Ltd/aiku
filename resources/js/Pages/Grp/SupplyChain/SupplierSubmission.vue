@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import { Head, Link, useForm } from "@inertiajs/vue3"
 import Select from "@/Components/Pure/Select.vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Checkbox from "primevue/checkbox"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"

@@ -13,7 +13,7 @@ import PureInput from "@/Components/Pure/PureInput.vue";
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { routeType } from "@/types/route";
-import { Textarea } from "primevue";
+import Textarea from "@/Components/Pure/Textarea.vue";
 import axios from "axios";
 import SideEditorInputHTML from "@/Components/CMS/Fields/SideEditorInputHTML.vue";
 

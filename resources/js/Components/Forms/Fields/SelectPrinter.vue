@@ -21,7 +21,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { ref, computed, onMounted } from "vue"
 import Dialog from '@/Components/Utils/Dialog.vue'
 import Tag from '@/Components/Tag.vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import { ctrans } from "@/Composables/useTrans"
 
 library.add(faChevronDown)

@@ -16,7 +16,7 @@ import type { QuickLookTab } from "@/types/QuickLookCatalogue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import Select from "@/Components/Pure/Select.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { dateLocale } from "@/Composables/dateLocale"
 
 type Granularity = "month" | "quarter" | "year"

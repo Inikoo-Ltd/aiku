@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from "vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPaperPlane } from "@fal"

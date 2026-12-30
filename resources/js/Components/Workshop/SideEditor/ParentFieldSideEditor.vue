@@ -136,7 +136,7 @@ const isFutureDatePassed = (futureDate: string) => {
 }
 
 /* Input width standardization */
-.p-inputtext {
+.app-input-text {
   width: 100%;
 }
 

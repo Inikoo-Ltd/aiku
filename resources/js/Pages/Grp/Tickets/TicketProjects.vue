@@ -7,7 +7,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { Head, Link, useForm } from "@inertiajs/vue3"
-import { InputText, Textarea } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"

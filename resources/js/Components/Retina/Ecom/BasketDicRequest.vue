@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faFileInvoice, faCheck, faClock, faUser } from "@fal"

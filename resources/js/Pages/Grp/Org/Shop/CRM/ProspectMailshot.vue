@@ -22,7 +22,8 @@ import Button from "@/Components/Elements/Buttons/Button.vue";
 import axios from "axios"
 import { notify } from '@kyvg/vue3-notification'
 import { routeType } from "@/types/route";
-import { ToggleSwitch, InputText } from "primevue";
+import { ToggleSwitch } from "primevue";
+import InputText from "@/Components/Pure/InputText.vue";
 import InputNumber from "@/Components/Pure/InputNumber.vue";
 import Popover from "@/Components/Utils/AnchoredPopover.vue";
 import { VueDatePicker } from '@vuepic/vue-datepicker';

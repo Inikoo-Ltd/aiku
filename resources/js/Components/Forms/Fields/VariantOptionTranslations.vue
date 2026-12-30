@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { ctrans } from "@/Composables/useTrans"
 
 const props = defineProps<{

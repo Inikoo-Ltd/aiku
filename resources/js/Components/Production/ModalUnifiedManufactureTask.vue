@@ -3,7 +3,7 @@ import { Link, router } from '@inertiajs/vue3'
 import { computed, nextTick, ref, watch } from 'vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import ToggleSwitch from 'primevue/toggleswitch'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import Select from '@/Components/Pure/Select.vue'
 import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

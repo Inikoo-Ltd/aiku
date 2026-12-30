@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans";
 import Button from '@/Components/Elements/Buttons/Button.vue';
-import InputText from 'primevue/inputtext';
+import InputText from '@/Components/Pure/InputText.vue';
 
 const props = defineProps<{
     modelValue: any[],
@@ -51,8 +51,7 @@ const removeItem = (index: number) => {
 </template>
 
 <style scoped>
-/* Optional: Custom styling for PrimeVue InputText */
-.p-inputtext {
+.app-input-text {
     background-color: #f9fafb; /* Light background */
     color: #374151; /* Text color */
 }

@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import type { Editor } from "@tiptap/vue-3"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBold, faItalic, faUnderline, faStrikethrough, faListUl, faListOl, faLink } from "@fortawesome/free-solid-svg-icons"

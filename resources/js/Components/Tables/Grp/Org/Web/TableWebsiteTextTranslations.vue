@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPencil, faTimes, faCheck } from "@fal"
 import Table from "@/Components/Table/Table.vue"

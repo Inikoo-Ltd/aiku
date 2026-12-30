@@ -8,7 +8,7 @@
 import { ref } from "vue"
 import axios from "axios"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"

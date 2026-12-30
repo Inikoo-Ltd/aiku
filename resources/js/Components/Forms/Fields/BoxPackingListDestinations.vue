@@ -2,7 +2,7 @@
 import { reactive, computed, watch } from "vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus, faTrashAlt, faInfoCircle } from "@fal"

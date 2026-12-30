@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Checkbox from "primevue/checkbox"
 import { VueTelInput } from "vue-tel-input"
 import "vue-tel-input/vue-tel-input.css"
@@ -159,7 +159,6 @@ const submit = async () => {
     isSubmitting.value = false
 }
 
-const fieldPt = { root: { class: "w-full" } }
 </script>
 
 <template>
@@ -286,12 +285,12 @@ const fieldPt = { root: { class: "w-full" } }
 
                 <div class="text-sm">
                     <label for="appointment-name" class="mb-1.5 block font-bold text-slate-800">{{ ctrans("Name") }} *</label>
-                    <InputText id="appointment-name" v-model="form.contact_name" required autocomplete="name" :pt="fieldPt" :invalid="!!errors.contact_name" />
+                    <InputText id="appointment-name" v-model="form.contact_name" required autocomplete="name" class="w-full" :invalid="!!errors.contact_name" />
                     <span v-if="errors.contact_name" class="mt-1 block text-red-600">{{ errors.contact_name }}</span>
                 </div>
                 <div class="text-sm">
                     <label for="appointment-email" class="mb-1.5 block font-bold text-slate-800">{{ ctrans("Email") }} *</label>
-                    <InputText id="appointment-email" v-model="form.email" type="email" required autocomplete="email" :pt="fieldPt" :invalid="!!errors.email" />
+                    <InputText id="appointment-email" v-model="form.email" type="email" required autocomplete="email" class="w-full" :invalid="!!errors.email" />
                     <span v-if="errors.email" class="mt-1 block text-red-600">{{ errors.email }}</span>
                 </div>
                 <div class="text-sm">

@@ -6,7 +6,7 @@
 
 <script setup lang="ts" generic="T extends Record<string, any>">
 import { computed, ref, watch } from "vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
