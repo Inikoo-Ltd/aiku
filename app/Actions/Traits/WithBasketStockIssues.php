@@ -22,7 +22,7 @@ trait WithBasketStockIssues
      * A short line is sent as far as possible and the rest credited; an out of stock line has
      * been zeroed by SyncBasketLinesWithProductStock and carries the quantity it will get back.
      *
-     * @return array{low_stock: list<array{transaction_id:int, product_id:int, code:string, name:string, quantity_ordered:float, held_quantity:float, available_quantity:float}>, out_of_stock: list<array{transaction_id:int, product_id:int, code:string, name:string, quantity_ordered:float, held_quantity:float, available_quantity:float}>}
+     * @return array{low_stock: list<array{transaction_id:int, product_id:int, code:string, name:string, quantity_ordered:float, held_quantity:float, available_quantity:float, has_reminder:bool}>, out_of_stock: list<array{transaction_id:int, product_id:int, code:string, name:string, quantity_ordered:float, held_quantity:float, available_quantity:float, has_reminder:bool}>}
      */
     protected function getBasketStockIssues(Order $order, ?array $basketPreOrders = null): array
     {
@@ -50,16 +50,26 @@ trait WithBasketStockIssues
                 'transactions.quantity_ordered',
                 'transactions.data',
                 'products.available_quantity',
-            ])
-            ->map(fn ($line) => [
-                'transaction_id'     => $line->transaction_id,
-                'product_id'         => $line->product_id,
-                'code'               => $line->code,
-                'name'               => $line->name,
-                'quantity_ordered'   => (float) $line->quantity_ordered,
-                'held_quantity'      => (float) Arr::get(json_decode($line->data ?? '{}', true), SyncBasketLinesWithProductStock::HELD_QUANTITY_KEY, 0),
-                'available_quantity' => max(0, (float) $line->available_quantity),
             ]);
+
+        $remindedProductIds = $lines->isEmpty()
+            ? []
+            : DB::table('back_in_stock_reminders')
+                ->where('customer_id', $order->customer_id)
+                ->whereIn('product_id', $lines->pluck('product_id'))
+                ->pluck('product_id')
+                ->all();
+
+        $lines = $lines->map(fn ($line) => [
+            'transaction_id'     => $line->transaction_id,
+            'product_id'         => $line->product_id,
+            'code'               => $line->code,
+            'name'               => $line->name,
+            'quantity_ordered'   => (float) $line->quantity_ordered,
+            'held_quantity'      => (float) Arr::get(json_decode($line->data ?? '{}', true), SyncBasketLinesWithProductStock::HELD_QUANTITY_KEY, 0),
+            'available_quantity' => max(0, (float) $line->available_quantity),
+            'has_reminder'       => in_array($line->product_id, $remindedProductIds),
+        ]);
 
         return [
             'low_stock'    => $lines->where('available_quantity', '>', 0)->values()->all(),

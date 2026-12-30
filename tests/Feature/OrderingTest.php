@@ -9,6 +9,8 @@
 /** @noinspection PhpUnhandledExceptionInspection */
 
 use App\Models\Inventory\OrgStock;
+use App\Actions\Comms\BackInStockReminder\DeleteBackInStockReminder;
+use App\Actions\Comms\BackInStockReminder\StoreBackInStockReminder;
 use App\Actions\Accounting\Invoice\RefundClaimToBalance;
 use App\Actions\Ordering\UpcomingTransaction\StoreClaimFollowOns;
 use App\Actions\Accounting\Invoice\PayInvoice;
@@ -5801,8 +5803,14 @@ test('a basket line may exceed stock, is zeroed while out of stock and restored 
         ->and((float) Arr::get($lowStockLine->data, SyncBasketLinesWithProductStock::HELD_QUANTITY_KEY))->toBe(7.0)
         ->and($issues()['low_stock'])->toBe([])
         ->and($issues()['out_of_stock'][0]['code'])->toBe($lowStock->code)
-        ->and($issues()['out_of_stock'][0]['held_quantity'])->toBe(7.0);
+        ->and($issues()['out_of_stock'][0]['held_quantity'])->toBe(7.0)
+        ->and($issues()['out_of_stock'][0]['has_reminder'])->toBeFalse();
     Event::assertDispatched(RetinaBasketChangedEvent::class, fn (RetinaBasketChangedEvent $event) => $event->orderId == $basket->id && $event->customerId == $basket->customer_id);
+
+    $reminder = StoreBackInStockReminder::make()->action($basket->customer, $lowStock->fresh(), []);
+    expect($issues()['out_of_stock'][0]['has_reminder'])->toBeTrue();
+    DeleteBackInStockReminder::make()->action($reminder);
+    expect($issues()['out_of_stock'][0]['has_reminder'])->toBeFalse();
 
     Event::fake([RetinaBasketChangedEvent::class]);
     SyncBasketLinesWithProductStock::run($lowStock->fresh());
