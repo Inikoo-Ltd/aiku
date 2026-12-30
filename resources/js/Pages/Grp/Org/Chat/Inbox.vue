@@ -25,7 +25,7 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import ChatInboxRow from "@/Components/Chat/ChatInboxRow.vue"
 import { onChatDraftingWhisper } from "@/Composables/useChatDrafting"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSearch, faTimes, faArrowUp } from "@far"
@@ -2715,13 +2715,6 @@ watch(pickedView, () => {
 
 const toggleShopChecked = (shopId: number) => pickShop(shopId, { ctrlKey: true } as MouseEvent)
 
-const shopCheckboxPt = {
-    box: ({ context }: { context: { checked: boolean } }) => ({
-        class: context.checked ? "!border-[var(--app-accent)] !bg-[var(--app-accent)]" : "!border-gray-300",
-    }),
-    icon: { class: "!text-[var(--app-accent-text)]" },
-}
-
 const isMyShopsView = computed(() =>
     !agentView.value && !spamView.value && !trashView.value && !unclaimedView.value && !highlightView.value && !carrierView.value && !colleagueView.value
     && selectedShopIds.value.length === myShops.value.length && myShops.value.every((id) => selectedShopIds.value.includes(id))
@@ -3901,7 +3894,7 @@ onUnmounted(() => {
                             class="flex h-8 w-[calc(100%-0.5rem)] items-center gap-2.5 rounded-r-full pl-5 pr-3 text-sm text-gray-700 transition-colors hover:bg-gray-100">
                             <Checkbox :model-value="shopIsOn(inbox.id)" binary size="small" :input-id="`rail-shop-${inbox.id}`"
                                 :disabled="shopIsOn(inbox.id) && selectedShopIds.length === 1"
-                                :aria-label="ctrans('Include :shop', { shop: inbox.name })" :pt="shopCheckboxPt"
+                                :aria-label="ctrans('Include :shop', { shop: inbox.name })"
                                 @update:model-value="toggleShopChecked(inbox.id)" />
                             <span class="h-2.5 w-2.5 shrink-0 rounded-[3px]" :style="shopDotStyle(inbox)" aria-hidden="true" />
                             <button type="button" class="min-w-0 flex-1 truncate text-left" :class="shopIsOn(inbox.id) ? 'font-medium text-gray-900' : ''"

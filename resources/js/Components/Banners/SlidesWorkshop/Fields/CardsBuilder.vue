@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Card, Divider, ToggleButton, Slider, RadioButton } from 'primevue'
+import { Card, Divider, ToggleButton, Slider } from 'primevue'
+import RadioButton from '@/Components/Pure/RadioButton.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import { faTrashAlt } from '@fal'
 import ColorPicker from './ColorPicker.vue'

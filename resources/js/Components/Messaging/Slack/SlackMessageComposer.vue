@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import axios from "axios"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"

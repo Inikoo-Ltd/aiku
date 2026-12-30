@@ -15,8 +15,8 @@ import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import InputText from "@/Components/Pure/InputText.vue"
 import AutoComplete from "@/Components/Pure/AutoComplete.vue"
-import Checkbox from "primevue/checkbox"
-import RadioButton from "primevue/radiobutton"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes, faExclamationTriangle, faPlus, faExternalLink, faCodeBranch } from "@fal"
@@ -88,7 +88,6 @@ const visible = defineModel<boolean>("visible", { default: false })
 
 const locale = useLocaleStore()
 
-const checkboxAccentClass = "[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]"
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 const productFields = ["code", "name", "cost", "units_per_carton"]
@@ -381,7 +380,7 @@ function submit() {
 					<FontAwesomeIcon :icon="faExternalLink" fixed-width aria-hidden="true" />
 				</a>
 				<label class="flex cursor-pointer items-center gap-2 text-xs text-gray-600 w-fit">
-					<Checkbox v-model="onlySuppliersWithProducts" binary size="small" :class="checkboxAccentClass" />
+					<Checkbox v-model="onlySuppliersWithProducts" binary size="small" />
 					{{ itemsToMatch.length > 1
 						? ctrans("Only suppliers that sell all :count products", { count: itemsToMatch.length })
 						: ctrans("Only suppliers that sell this product") }}
@@ -518,7 +517,7 @@ function submit() {
 
 			<div v-if="isSplit && createsNewOrder" class="space-y-1">
 				<label class="flex w-fit cursor-pointer items-center gap-2 text-xs text-gray-700">
-					<Checkbox v-model="copyStages" binary size="small" :class="checkboxAccentClass" />
+					<Checkbox v-model="copyStages" binary size="small" />
 					{{ ctrans("Copy the sample and production start dates") }}
 				</label>
 				<span class="block text-xs text-gray-500">{{ ctrans("Later dates, like QC and hand over, are never copied.") }}</span>

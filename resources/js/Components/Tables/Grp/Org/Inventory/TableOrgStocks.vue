@@ -35,7 +35,7 @@ import { layoutStructure } from "@/Composables/useLayoutStructure"
 import OrgStockDiscontinuePreviewModal from "@/Components/Warehouse/Inventory/OrgStockDiscontinuePreviewModal.vue"
 import { routeType } from "@/types/route"
 import { faBan } from "@fal"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 
 library.add(faCheckCircle, faTimesCircle, faPauseCircle, faExclamationCircle, faTriangle, faEquals, faMinus, faUnlink)

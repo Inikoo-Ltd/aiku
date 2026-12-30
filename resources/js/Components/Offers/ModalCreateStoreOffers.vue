@@ -4,7 +4,7 @@ import { offerEndAt, offerQuickIntervalEnd } from "@/Composables/useOffers"
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { ref, computed, inject, watch, nextTick } from 'vue'
-import { RadioButton } from 'primevue'
+import RadioButton from '@/Components/Pure/RadioButton.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

@@ -12,7 +12,7 @@
 import { Link } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faInventory } from "@fal"
-import { RadioButton } from "primevue"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 import { twBreakPoint } from "@/Composables/useWindowSize"
 import { RouteParams } from "@/types/route-params"
 import { ctrans } from "@/Composables/useTrans"

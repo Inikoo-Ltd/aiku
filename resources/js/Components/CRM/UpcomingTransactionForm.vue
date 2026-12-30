@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, inject } from "vue"
-import { RadioButton } from "primevue"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

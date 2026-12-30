@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import LoginPassword from '@/Components/Auth/LoginPassword.vue'
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import ValidationErrors from '@/Components/ValidationErrors.vue'
 import { ctrans } from '@/Composables/useTrans'

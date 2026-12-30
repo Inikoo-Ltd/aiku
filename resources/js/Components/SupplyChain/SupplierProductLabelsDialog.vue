@@ -12,7 +12,7 @@ import { useLocalStorage } from "@vueuse/core"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPrint, faTimes } from "@fal"
@@ -73,7 +73,6 @@ const organisationId = ref<number | null>(null)
 const sizes = computed(() => lastUsed.value.sizes)
 const copies = ref(1)
 const unitContent = computed(() => lastUsed.value.unitContent)
-const checkboxAccentClass = "[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]"
 
 const fetchPlan = async (organisation: number | null = null) => {
 	isLoading.value = true
@@ -194,7 +193,7 @@ const printLabels = () => {
 				<div class="mb-1 text-xs font-semibold text-gray-600">{{ ctrans("Print on the label") }}</div>
 				<div class="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
 					<label v-for="option in plan.unit_content" :key="option.key" class="flex cursor-pointer items-center gap-2 text-gray-700">
-						<Checkbox v-model="unitContent[option.key]" binary :class="checkboxAccentClass" />
+						<Checkbox v-model="unitContent[option.key]" binary />
 						{{ option.label }}
 					</label>
 				</div>

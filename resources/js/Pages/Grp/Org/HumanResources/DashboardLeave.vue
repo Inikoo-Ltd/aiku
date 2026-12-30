@@ -15,12 +15,12 @@ import { useLayoutStore } from "@/Stores/layout"
 import { useLocaleStore } from "@/Stores/locale"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
-import { isoToDate, dateToIso, fieldFocusClass, checkboxAccentClass } from "@/Composables/useHrFormControls"
+import { isoToDate, dateToIso, fieldFocusClass } from "@/Composables/useHrFormControls"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { useConfirm } from "@/Composables/useConfirm"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
@@ -1373,8 +1373,7 @@ const submitExport = () => {
 					<Checkbox
 						v-model="exportForm.include_summary"
 						inputId="leave-export-include-summary"
-						binary
-						:class="checkboxAccentClass" />
+						binary />
 					<label for="leave-export-include-summary" class="cursor-pointer text-sm text-gray-700">
 						{{ ctrans("Include Summary") }}
 					</label>
@@ -1384,8 +1383,7 @@ const submitExport = () => {
 					<Checkbox
 						v-model="exportForm.print_view"
 						inputId="leave-export-print-view"
-						binary
-						:class="checkboxAccentClass" />
+						binary />
 					<label for="leave-export-print-view" class="cursor-pointer text-sm text-gray-700">
 						{{ ctrans("Print View") }}
 					</label>

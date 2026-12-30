@@ -28,7 +28,7 @@ import { faCommentAltExclamation as fasCommentAltExclamation } from '@fas'
 import { faExclamationCircle, faSpinner } from '@fas'
 import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import Select from '@/Components/Pure/Select.vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import { useConfirm } from "@/Composables/useConfirm"

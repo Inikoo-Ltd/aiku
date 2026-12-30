@@ -7,7 +7,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faExclamationTriangle, faQuestionCircle, faLink, faInfoCircle, faCheckCircle, faSpinnerThird, faMinusCircle, faTimes, faChevronDown } from "@fal"
@@ -624,28 +624,20 @@ const money = (value: number | null | undefined, symbol = "") => (value === null
 </template>
 
 <style scoped>
-.upload-accept-checkbox:deep(.p-checkbox-box) {
-    transition: background-color 0.2s, border-color 0.2s;
+.upload-accept-checkbox {
+    --app-check-color: #16a34a;
+    --app-check-hover-color: #15803d;
+    --app-check-text-color: #fff;
 }
 
-.upload-accept-checkbox:not(.p-checkbox-checked):hover :deep(.p-checkbox-box) {
+input.upload-accept-checkbox:not(.app-check-checked):enabled:hover {
     border-color: #16a34a;
 }
 
-.upload-accept-checkbox.p-checkbox-checked :deep(.p-checkbox-box) {
-    background-color: #16a34a;
-    border-color: #16a34a;
-}
-
-.upload-accept-checkbox.p-checkbox-checked:hover :deep(.p-checkbox-box) {
-    background-color: #15803d;
-    border-color: #15803d;
-}
-
-.upload-accept-checkbox :deep(.p-checkbox-input:focus-visible + .p-checkbox-box) {
+input.upload-accept-checkbox.app-checkbox:enabled:focus-visible {
     outline: 2px solid #86efac;
-    outline-offset: 2px;
 }
+
 .upload-ai-progress {
     animation: upload-ai-progress 1.6s ease-in-out infinite;
 }

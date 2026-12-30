@@ -8,7 +8,7 @@
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import Select from "@/Components/Pure/Select.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

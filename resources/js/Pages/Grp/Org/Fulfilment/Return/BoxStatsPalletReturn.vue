@@ -21,7 +21,7 @@ import Modal from "@/Components/Utils/Modal.vue"
 import { routeType } from "@/types/route"
 import OrderSummary from "@/Components/Summary/OrderSummary.vue"
 import ToggleSwitch from "primevue/toggleswitch"
-import RadioButton from "primevue/radiobutton"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 import Popover from '@/Components/Popover.vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faQuestionCircle, faPencil, faPenSquare, faCalendarDay, faExternalLink, faExchange, faHashtag, faShippingFast, faGift, faPrint, faBrowser, faCheck, faHourglassHalf } from "@fal"
@@ -741,11 +741,11 @@ const base64HtmlToPdf = async (base64: string, index) => {
 						<span>{{ ctrans("Collection by:") }}</span>
 						<div class="flex gap-x-4">
 							<div class="inline-flex items-center">
-								<RadioButton v-model="collectionBy" inputId="collection-by-myself" value="myself" class="return-radio" @change="updateCollectionType" />
+								<RadioButton v-model="collectionBy" inputId="collection-by-myself" value="myself" @change="updateCollectionType" />
 								<label for="collection-by-myself" class="ml-2 cursor-pointer">{{ ctrans("My Self") }}</label>
 							</div>
 							<div class="inline-flex items-center">
-								<RadioButton v-model="collectionBy" inputId="collection-by-third-party" value="thirdParty" class="return-radio" @change="updateCollectionType" />
+								<RadioButton v-model="collectionBy" inputId="collection-by-third-party" value="thirdParty" @change="updateCollectionType" />
 								<label for="collection-by-third-party" class="ml-2 cursor-pointer">{{ ctrans("Third Party") }}</label>
 							</div>
 						</div>
@@ -1276,14 +1276,5 @@ const base64HtmlToPdf = async (base64: string, index) => {
 	--p-toggleswitch-checked-background: var(--app-accent);
 	--p-toggleswitch-checked-hover-background: var(--app-accent-strong);
 	--p-toggleswitch-focus-ring-color: var(--app-accent);
-}
-
-:deep(.return-radio) {
-	--p-radiobutton-checked-background: var(--app-accent);
-	--p-radiobutton-checked-border-color: var(--app-accent);
-	--p-radiobutton-checked-hover-background: var(--app-accent-strong);
-	--p-radiobutton-checked-hover-border-color: var(--app-accent-strong);
-	--p-radiobutton-icon-checked-color: var(--app-accent-text);
-	--p-radiobutton-focus-ring-color: var(--app-accent);
 }
 </style>

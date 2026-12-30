@@ -1,5 +1,5 @@
 <script setup lang='ts'>
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { ALERT_EVENT_WAYS, type AlertEvent, type AlertWay } from '@/Composables/useNotificationSound'
 
@@ -33,12 +33,6 @@ const setOn = (event: AlertEvent, way: AlertWay, on: boolean) => {
     props.form[props.fieldName] = { ...current, [event]: { ...(current[event] ?? {}), [way]: on } }
 }
 
-const checkboxPt = {
-    box: ({ context }: { context: { checked: boolean } }) => ({
-        class: context.checked ? '!border-[var(--app-accent)] !bg-[var(--app-accent)]' : '!border-gray-300',
-    }),
-    icon: { class: '!text-[var(--app-accent-text)]' },
-}
 </script>
 
 <template>
@@ -59,7 +53,7 @@ const checkboxPt = {
                     <td v-for="way in ways" :key="way.key" class="px-2 py-3 text-center">
                         <Checkbox v-if="ALERT_EVENT_WAYS[event.key].includes(way.key)" binary
                             :input-id="`alert-${event.key}-${way.key}`" :aria-label="`${event.label}: ${way.label}`"
-                            :model-value="isOn(event.key, way.key)" :pt="checkboxPt"
+                            :model-value="isOn(event.key, way.key)"
                             @update:model-value="(on: boolean) => setOn(event.key, way.key, on)" />
                         <span v-else class="text-gray-300" :aria-label="ctrans('Not available')">–</span>
                     </td>

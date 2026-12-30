@@ -4,7 +4,7 @@ import { ref, computed } from 'vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from '@/Components/Pure/InputText.vue'
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -14,7 +14,7 @@ import Table from '@/Components/Table/Table.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { capitalize } from '@/Composables/capitalize'
 import { ctrans } from '@/Composables/useTrans'
-import { isoToDate, dateToIso, fieldFocusClass, inputFocusClass, checkboxAccentClass } from '@/Composables/useHrFormControls'
+import { isoToDate, dateToIso, fieldFocusClass, inputFocusClass } from '@/Composables/useHrFormControls'
 import { PageHeadingTypes } from '@/types/PageHeading'
 
 library.add(faCheck, faTimes, faTachometerAlt, faList, faLayerGroup, faCalendarAlt, faPlus, faPencil)
@@ -213,7 +213,6 @@ const toggleAccentClass = '[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg
                     v-model="form.is_active"
                     inputId="holiday-year-is-active"
                     binary
-                    :class="checkboxAccentClass"
                 />
                 <label for="holiday-year-is-active" class="cursor-pointer text-sm text-gray-700">
                     {{ ctrans('Set as active holiday year') }}

@@ -34,7 +34,8 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faFilter, faTimes, faPlus } from "@fas"
 import MultiselectTagsInfiniteScroll from '@/Components/Forms/Fields/MultiselectTagsInfiniteScroll.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { Button as ButtonPrime, RadioButton } from 'primevue'
+import { Button as ButtonPrime } from 'primevue'
+import RadioButton from '@/Components/Pure/RadioButton.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
@@ -42,7 +43,7 @@ import Badge from 'primevue/badge'
 import Dropdown from '@/Components/Pure/Select.vue'
 import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import ToggleButton from 'primevue/togglebutton'
 import { routeType } from '@/types/route'

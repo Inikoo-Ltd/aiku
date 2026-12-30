@@ -3,7 +3,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import Select from '@/Components/Pure/Select.vue'
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import FileUpload from 'primevue/fileupload'
 import { useConfirm } from "@/Composables/useConfirm"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
@@ -190,8 +190,6 @@ const fileUploadPt = {
     header: { class: '!p-0 !border-0 !bg-transparent' },
     content: { class: '!p-0 !pt-2 !border-0 !bg-transparent' },
 }
-const checkboxAccentClass =
-    '[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]'
 </script>
 
 <template layout="Grp">
@@ -353,7 +351,6 @@ const checkboxAccentClass =
                             :inputId="`bulk-email-employee-${employee.id}`"
                             :value="employee.id"
                             :disabled="!employee.has_email"
-                            :class="checkboxAccentClass"
                         />
                         <EmployeeAvatar :name="employee.name" :image="employee.avatar" size="sm" />
                         <span class="min-w-0 flex-1">

@@ -11,7 +11,7 @@ import { faCheckCircle as faCheckCircleSolid } from "@fas"
 import { faThumbtack, faPencil, faHouse, faTrashAlt, faTruck, faTruckCouch, faCheckCircle } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { cloneDeep, isEqual } from "lodash-es"
-import { Checkbox } from "primevue"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import InformationIcon from "./InformationIcon.vue"
 
 library.add(faThumbtack, faPencil, faHouse, faTrashAlt, faTruck, faTruckCouch, faCheckCircle, faThumbtack, faCheckCircleSolid)
