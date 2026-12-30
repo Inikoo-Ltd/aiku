@@ -2881,6 +2881,7 @@ test('cash shows what the connected banks hold: the group in its currency for th
     }
     CurrencyExchange::updateOrCreate(['currency_id' => $foreign->id, 'date' => $today], ['exchange' => 4, 'source' => 'test']);
 
+    \App\Models\Accounting\BankBalance::where('date', '<', now()->subDays(8)->toDateString())->delete();
     $mine   = bankMatchingConnection($this->organisation);
     $theirs = bankMatchingConnection($otherOrganisation);
     $held   = fn (BankConnection $bankConnection, int $currencyId, float $amount, \Illuminate\Support\Carbon $takenAt, float $reserved = 0) => \App\Models\Accounting\BankBalance::factory()->of($bankConnection)->create([

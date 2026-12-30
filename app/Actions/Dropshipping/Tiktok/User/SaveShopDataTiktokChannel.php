@@ -23,7 +23,7 @@ class SaveShopDataTiktokChannel
 
     public function handle(TiktokUser $tiktokUser): array
     {
-        $shopData = [];
+        $shopData = ['data' => $tiktokUser->data ?? []];
         $tiktokShop = $tiktokUser->getAuthorizedShop();
         data_set($shopData, 'data.authorized_shop', Arr::get($tiktokShop, 'data.shops'));
 
