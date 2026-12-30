@@ -173,6 +173,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Copy text copies the message as formatted text (M21); the phones copy plain text, and the web has no Copy text action (selecting and copying works) | Android, iOS, web | The phone message boxes are plain text, so formatting has nowhere to go. Android copies `text` for a V·Desk message, which may be empty for a message aiku sends only as parts: not checked |
 | Live cards for order, ticket and task links, and the chips of a message's own tickets and tasks | Verba Desktop | None recorded |
 | Change who may open a V·Desk | Verba Desktop | None recorded |
+| A Verba admin archives the chats of people who left (Settings › People who left, `verba/leavers`, INI-753; iOS since 30 Dec 2026) | Web, Android | None recorded |
 | Connect a V·Desk to Slack, move one to Verba, show or hide a private one's name | Verba Desktop | None recorded |
 | Ask a colleague to bring their missing Slack messages | Verba Desktop | None recorded |
 | Add someone to My team or take them out | Verba Desktop | None recorded |

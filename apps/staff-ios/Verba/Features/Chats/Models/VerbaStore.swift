@@ -97,6 +97,7 @@ final class VerbaStore {
     var loadProblem: String?
     var deskDirectory: [VerbaDeskListing] = []
     var canCreateDesks = false
+    var isVerbaAdmin: Bool { canCreateDesks }
     var aikuUserID: Int?
     var deskDirectoryProblem: String?
     var loadingChatIDs: Set<String> = []
@@ -715,6 +716,19 @@ final class VerbaStore {
                 }
             }
         }
+    }
+
+    func leaversWithChats() async throws -> [VerbaAPILeaverWithChats] {
+        try await api.leaversWithChats()
+    }
+
+    func archiveChats(of leaver: VerbaAPILeaverWithChats) async throws {
+        try await api.archiveLeaverChats(userID: leaver.id)
+        await refresh()
+    }
+
+    func shownName(of leaver: VerbaAPILeaverWithChats) -> String {
+        nicknames[leaver.id] ?? leaver.name
     }
 
     func shownName(for name: String) -> String {

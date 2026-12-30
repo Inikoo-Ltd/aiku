@@ -581,6 +581,18 @@ struct VerbaAPISlackChannel: Codable, Hashable, Sendable {
     var lastMessage: String?
 }
 
+struct VerbaAPILeaverWithChats: Codable, Hashable, Sendable, Identifiable {
+    let id: Int
+    var name: String
+    var username: String?
+    var directChats: Int?
+    var groupChats: Int?
+}
+
+struct VerbaAPILeavers: Codable, Sendable {
+    var data: [VerbaAPILeaverWithChats]
+}
+
 struct VerbaAPISlackDesks: Codable, Sendable {
     var slackChannels: [VerbaAPISlackChannel]?
     var slackPrivateChannels: [VerbaAPISlackChannel]?
@@ -1353,6 +1365,14 @@ struct VerbaAPI: Sendable {
 
     func detachPreview(slackChannelID: Int) async throws -> VerbaAPIDetachPreview {
         try await client.send(Endpoint(path: path("slack/\(slackChannelID)/detach")), as: VerbaAPIDetachPreview.self)
+    }
+
+    func leaversWithChats() async throws -> [VerbaAPILeaverWithChats] {
+        try await client.send(Endpoint(path: path("leavers")), as: VerbaAPILeavers.self).data
+    }
+
+    func archiveLeaverChats(userID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("leavers/\(userID)/archive-chats"), method: .post, body: json([:])))
     }
 
     func detach(slackChannelID: Int) async throws {
