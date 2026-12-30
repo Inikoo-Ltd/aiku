@@ -599831,6 +599831,226 @@
         }
       }
     },
+    "Offline. Showing saved messages; new ones appear when Verba reconnects." : {
+      "localizations" : {
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Няма връзка. Показват се запазени съобщения; новите ще се появят, когато Verba се свърже отново."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অফলাইন। সংরক্ষিত মেসেজ দেখানো হচ্ছে; Verba আবার সংযুক্ত হলে নতুন মেসেজ আসবে।"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Zobrazují se uložené zprávy; nové se objeví, až se Verba znovu připojí."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Viser gemte beskeder; nye vises, når Verba får forbindelse igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Gespeicherte Nachrichten werden angezeigt; neue erscheinen, sobald Verba wieder verbunden ist."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εκτός σύνδεσης. Εμφανίζονται τα αποθηκευμένα μηνύματα· τα νέα θα εμφανιστούν όταν επανασυνδεθεί το Verba."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin conexión. Se muestran los mensajes guardados; los nuevos aparecerán cuando Verba se vuelva a conectar."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Võrguühendus puudub. Näidatakse salvestatud sõnumeid; uued ilmuvad, kui Verba uuesti ühendub."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei yhteyttä. Näytetään tallennetut viestit; uudet näkyvät, kun Verba saa taas yhteyden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hors ligne. Messages enregistrés affichés ; les nouveaux arriveront quand Verba sera reconnecté."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऑफ़लाइन। सहेजे गए संदेश दिख रहे हैं; Verba के फिर से जुड़ने पर नए दिखेंगे।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izvan mreže. Prikazuju se spremljene poruke; nove će se pojaviti kad se Verba ponovno poveže."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Mentett üzenetek láthatók; az újak akkor jelennek meg, amikor a Verba újra csatlakozik."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Menampilkan pesan tersimpan; pesan baru muncul saat Verba terhubung lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Vengono mostrati i messaggi salvati; i nuovi arriveranno quando Verba si riconnette."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフラインです。保存済みのメッセージを表示しています。Verba が再接続すると新しいメッセージが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오프라인입니다. 저장된 메시지를 표시합니다. 새 메시지는 Verba가 다시 연결되면 나타납니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neprisijungta. Rodomos išsaugotos žinutės; naujos atsiras, kai Verba prisijungs iš naujo."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bezsaistē. Tiek rādītas saglabātās ziņas; jaunās parādīsies, kad Verba atkal savienosies."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luar talian. Memaparkan mesej yang disimpan; mesej baharu muncul apabila Verba disambungkan semula."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frakoblet. Viser lagrede meldinger; nye vises når Verba har koblet til igjen."
+          }
+        },
+        "ne" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अफलाइन। सुरक्षित सन्देश देखाइँदै; Verba फेरि जोडिएपछि नयाँ देखिनेछन्।"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Opgeslagen berichten worden getoond; nieuwe verschijnen zodra Verba weer verbinding heeft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Wyświetlane są zapisane wiadomości; nowe pojawią się, gdy Verba ponownie się połączy."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. A mostrar mensagens guardadas; as novas aparecem quando o Verba voltar a ligar-se."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Se afișează mesajele salvate; cele noi apar când Verba se reconectează."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет сети. Показаны сохраненные сообщения; новые появятся, когда Verba восстановит соединение."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Zobrazujú sa uložené správy; nové sa zobrazia, keď sa Verba znova pripojí."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brez povezave. Prikazana so shranjena sporočila; nova se prikažejo, ko se Verba znova poveže."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offline. Sparade meddelanden visas; nya visas när Verba ansluter igen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ออฟไลน์ กำลังแสดงข้อความที่บันทึกไว้ ข้อความใหม่จะปรากฏเมื่อ Verba เชื่อมต่อได้อีกครั้ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çevrimdışı. Kaydedilmiş mesajlar gösteriliyor; yeniler Verba yeniden bağlandığında görünecek."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає з’єднання. Показано збережені повідомлення; нові з’являться, коли Verba знову під’єднається."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngoại tuyến. Đang hiển thị tin nhắn đã lưu; tin mới xuất hiện khi Verba kết nối lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "离线中。正在显示已保存的消息；Verba 重新连接后会显示新消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "離線中。目前顯示已儲存的訊息，Verba 重新連線後會顯示新訊息。"
+          }
+        }
+      }
+    },
     "Often used": {
       "extractionState": "manual",
       "localizations": {
