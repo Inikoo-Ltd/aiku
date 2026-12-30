@@ -138,7 +138,7 @@ fun VerbaDeskHistoryScreen(route: VerbaDeskHistoryRoute) {
         activeTab = MainTab.Verba,
         spacing = 14.dp,
         contentPadding = PaddingValues(16.dp),
-        refresh = PullRefresh(isRefreshing = hub.isLoading && conversation != null, onRefresh = hubController::refresh),
+        refresh = PullRefresh(isRefreshing = hub.isRefreshingByHand && conversation != null, onRefresh = hubController::refreshByHand),
     ) {
         if (conversation == null && hub.isLoading) {
             SkeletonListCard()

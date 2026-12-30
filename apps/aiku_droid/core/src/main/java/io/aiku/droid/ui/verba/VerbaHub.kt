@@ -61,6 +61,7 @@ data class VerbaHubState(
     val coworkers: List<VerbaCoworker> = emptyList(),
     val listAvatars: Map<String, io.aiku.droid.data.api.VerbaAvatar?> = emptyMap(),
     val isLoading: Boolean = false,
+    val isRefreshingByHand: Boolean = false,
     val hasLoaded: Boolean = false,
     val problem: GoodsOutProblem? = null,
     val isSessionExpired: Boolean = false,
@@ -175,6 +176,7 @@ data class VerbaHubState(
 interface VerbaHubController {
     val state: StateFlow<VerbaHubState>
     fun refresh()
+    fun refreshByHand() = refresh()
     fun toggleStar(key: String, onDone: (isStarred: Boolean) -> Unit = {})
     fun saveSettings(changes: JsonObject, onDone: (Boolean) -> Unit = {})
     fun replaceSettings(settings: VerbaSettings)
@@ -533,6 +535,11 @@ class VerbaHubViewModel(
         }
     }
 
+    override fun refreshByHand() {
+        mutableState.update { it.copy(isRefreshingByHand = true) }
+        refresh()
+    }
+
     override fun refresh() {
         if (refreshJob?.isActive == true) {
             isRefreshWanted = true
@@ -560,6 +567,7 @@ class VerbaHubViewModel(
                     coworkers = (coworkers.await() as? GoodsOutResult.Loaded)?.value?.data ?: current.coworkers,
                     myPresence = (coworkers.await() as? GoodsOutResult.Loaded)?.value?.me?.takeUnless { isOvertaken } ?: current.myPresence,
                     isLoading = false,
+                    isRefreshingByHand = current.isRefreshingByHand && (isOvertaken || isRefreshWanted),
                     hasLoaded = true,
                     problem = failure?.problem(),
                     isSessionExpired = failure is GoodsOutResult.SessionExpired,

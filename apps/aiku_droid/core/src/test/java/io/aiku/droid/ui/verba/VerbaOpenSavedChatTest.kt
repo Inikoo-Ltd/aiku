@@ -23,6 +23,7 @@ import io.aiku.droid.data.session.SavedVerbaDraft
 import io.aiku.droid.data.session.VerbaDraftStore
 import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.FakeSessions
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -48,9 +49,11 @@ class VerbaOpenSavedChatTest {
         val answers = mutableMapOf<String, GoodsOutResult<String>>()
         val asked = mutableListOf<Pair<String, List<Pair<String, String>>>>()
         val posted = mutableListOf<String>()
+        var answering = CompletableDeferred(Unit)
 
         override suspend fun get(token: String, path: String, parameters: List<Pair<String, String>>): GoodsOutResult<String> {
             asked += path to parameters
+            answering.await()
             return answers[path] ?: GoodsOutResult.Unreachable
         }
 
@@ -358,6 +361,25 @@ class VerbaOpenSavedChatTest {
         assertEquals(listOf(1L, 2L, 3L), store.ordersOf(CHAT))
         advanceTimeBy(VerbaRecentChats.FETCH_AGAIN_AFTER_MILLIS + 1)
         assertEquals((1L..9L).toList(), store.ordersOf(CHAT))
+    }
+
+    @Test
+    fun `only a refresh asked for by hand shows as refreshing, not one after a push`() = runChat { saved, _ ->
+        answerLists()
+        val hub = VerbaHubViewModel(VerbaClient(api, sessions), 1, VerbaFront(), saved)
+        hub.refresh()
+
+        api.answering = CompletableDeferred()
+        hub.refresh()
+        assertTrue(hub.state.value.isLoading)
+        assertFalse(hub.state.value.isRefreshingByHand)
+
+        hub.refreshByHand()
+        assertTrue(hub.state.value.isRefreshingByHand)
+
+        api.answering.complete(Unit)
+        assertFalse(hub.state.value.isLoading)
+        assertFalse(hub.state.value.isRefreshingByHand)
     }
 
     private companion object {
