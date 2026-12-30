@@ -2,8 +2,8 @@
 import { ref, computed } from "vue"
 import draggable from "vuedraggable"
 import Drawer from "@/Components/Utils/Drawer.vue"
-import ConfirmPopup from "primevue/confirmpopup"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 
 import cloneDeep from "lodash-es/cloneDeep"
 import { ulid } from "ulid"

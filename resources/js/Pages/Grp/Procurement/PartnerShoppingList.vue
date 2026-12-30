@@ -34,10 +34,10 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import ConfirmDialog from "primevue/confirmdialog"
-import ConfirmPopup from "primevue/confirmpopup"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import ProgressBar from "primevue/progressbar"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 
 const props = defineProps<{
 	pageHead: PageHeadingTypes
@@ -360,11 +360,10 @@ function confirmStopSuggesting(event: MouseEvent, item: { id: number; org_stock_
 			"Remove :code and never suggest it again? You can unblock it later from the Blocked tab.",
 			{ code: item.org_stock_code }
 		),
-		icon: "pi pi-exclamation-triangle",
+		icon: "fal fa-exclamation-triangle",
 		acceptLabel: ctrans("Don't suggest again"),
 		rejectLabel: ctrans("Cancel"),
-		acceptClass: "p-button-danger",
-		rejectClass: "p-button-text",
+		acceptProps: { severity: "danger" },
 		accept: () => deleteItem(item, true),
 	})
 }

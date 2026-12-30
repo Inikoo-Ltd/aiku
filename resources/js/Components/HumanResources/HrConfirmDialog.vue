@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import ConfirmDialog from "primevue/confirmdialog"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faExclamationTriangle, faTimes, faCheck } from "@fal"

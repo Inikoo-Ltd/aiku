@@ -10,8 +10,8 @@ import Accordion from "@/Components/Pure/Accordion/Accordion.vue";
 import AccordionPanel from "@/Components/Pure/Accordion/AccordionPanel.vue";
 import AccordionHeader from "@/Components/Pure/Accordion/AccordionHeader.vue";
 import AccordionContent from "@/Components/Pure/Accordion/AccordionContent.vue";
-import ConfirmPopup from "primevue/confirmpopup";
-import { useConfirm } from "primevue/useconfirm";
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue";
+import { useConfirm } from "@/Composables/useConfirm";
 
 import Modal from "@/Components/Utils/Modal.vue";
 import BlockList from "@/Components/CMS/Webpage/BlockList.vue";

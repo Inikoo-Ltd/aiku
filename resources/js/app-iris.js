@@ -21,7 +21,6 @@ import IrisLayout from "@/Layouts/Iris.vue";
 import PrimeVue from "primevue/config";
 import Aura from "@primevue/themes/aura";
 import { definePreset } from "@primevue/themes";
-import ConfirmationService from "primevue/confirmationservice";
 import { ctrans } from "@/Composables/useTrans";
 import { mirrorBlockStylesFor } from "@/Composables/styles";
 import { irisI18nOptions, loadLocaleMessages, normalizeLocale } from "@/Composables/useIrisTranslations";
@@ -152,7 +151,6 @@ createInertiaApp(
         use(ZiggyVue, ziggyConfig).
         use(Notifications).
         use(FloatingVue).
-        use(ConfirmationService).
         use(PrimeVue, {
           locale: {
             firstDayOfWeek: 1,

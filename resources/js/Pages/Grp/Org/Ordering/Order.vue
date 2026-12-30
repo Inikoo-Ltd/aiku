@@ -99,8 +99,8 @@ import { faSpinnerThird } from "@far"
 import DeliveryAddressManagementModal from "@/Components/Utils/DeliveryAddressManagementModal.vue"
 import UploadExcel from "@/Components/Upload/UploadExcel.vue"
 import TablePayments from "@/Components/Tables/Grp/Org/Accounting/TablePayments.vue"
-import { useConfirm } from "primevue/useconfirm";
-import ConfirmDialog from 'primevue/confirmdialog';
+import { useConfirm } from "@/Composables/useConfirm";
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
 import Icon from "@/Components/Icon.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import OrderMoveWarehouse from "@/Components/Ordering/OrderMoveWarehouse.vue"

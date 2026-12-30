@@ -836,7 +836,9 @@ test('an audit exports as a PDF with the figures and sources of its snapshot, th
 
     expect($spanish)->toContain('15 de dic. de 2026')->toContain('16 de dic. de 2026')->toContain('1 de dic. de 2026')
         ->toContain(e(__('Source: DataForSEO Domain Analytics, :date.', ['date' => '-'], 'es')))
-        ->not->toContain('2026-12-');
+        ->not->toContain('2026-12-')
+        ->toContain('(IA)')
+        ->not->toContain('(AI)');
 
     Pest\Laravel\actingAs($this->user);
     $overview = Pest\Laravel\get(route('grp.seo.sites.show', $site->id))->assertOk()->viewData('page')['props'];

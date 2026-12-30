@@ -10,6 +10,7 @@ namespace App\Actions\Procurement\OrgAgent\UI;
 
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\OrgAgent\ShareAgentPurchaseOrderMainNumber;
 use App\Actions\Procurement\OrgAgent\WithAgentShoppingSubNavigation;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\Procurement\OrgAgent\OrgAgentOrderContainerEnum;
@@ -261,6 +262,7 @@ class ShowAgentDraftsToSend extends OrgAction
                     'short' => str_replace(['ft_hc', 'ft'], [' ft HC', ' ft'], $this->orgAgent->order_container->value),
                 ],
                 'canSend'     => $request->user()->authTo("procurement.{$this->organisation->id}.edit"),
+                'recentMainNumbers' => fn () => ShareAgentPurchaseOrderMainNumber::make()->recentMainNumbers($this->orgAgent),
                 'tellRoute'   => [
                     'name'       => 'grp.org.procurement.org_agents.show.shopping.drafts.tell',
                     'parameters' => [$this->organisation->slug, $this->orgAgent->slug],

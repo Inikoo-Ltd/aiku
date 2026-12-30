@@ -6,8 +6,8 @@ import cloneDeep from 'lodash-es/cloneDeep'
 
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import ConfirmPopup from 'primevue/confirmpopup'
-import { useConfirm } from 'primevue/useconfirm'
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import DialogEditLink from '@/Components/CMS/Website/Menus/EditMode/DialogEditLink.vue'
 import IconPicker from '@/Components/Pure/IconPicker.vue'
 import UploadImage from '@/Components/Pure/UploadImage.vue'

@@ -68,7 +68,7 @@ const bottomNavigation = computed(() => [
                 <MenuButton v-tooltip="bottomNav.label" :aria-label="bottomNav.label"
                     class="rounded-md flex flex-col items-center justify-center gap-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/75"
                     :class="[
-                        open ? 'bg-indigo-400 rounded-md text-white' : bottomNav.activeState ? 'text-white' :  'text-indigo-300 hover:text-white',
+                        open ? 'bg-indigo-400 rounded-md text-white' : bottomNav.activeState ? 'text-white' :  'text-indigo-300 night:text-indigo-600 hover:text-white',
                         layout.leftSidebar.show ? 'px-4 py-2 ' : 'px-2 py-2',
                     ]">
                     <FontAwesomeIcon :icon='bottomNav.icon' class='leading-none' fixed-width aria-hidden='true' />

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
-import PrimeImage from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faExternalLink } from "@fal"
@@ -39,7 +39,7 @@ const locale = useLocaleStore()
             <div class="text-xs text-gray-500">{{ item.master_asset_name }}</div>
         </template>
         <template #cell(screenshot)="{ item }">
-            <PrimeImage v-if="item.screenshot" :src="item.screenshot_thumbnail?.original" :previewSrc="item.screenshot.original" :alt="ctrans('Their listing on :date', { date: useFormatTime(item.checked_at) })" preview imageClass="h-12 w-20 rounded border border-gray-200 object-cover object-top cursor-zoom-in" />
+            <PreviewableImage v-if="item.screenshot" :src="item.screenshot_thumbnail?.original" :previewSrc="item.screenshot.original" :alt="ctrans('Their listing on :date', { date: useFormatTime(item.checked_at) })" imageClass="h-12 w-20 rounded border border-gray-200 object-cover object-top cursor-zoom-in" />
             <span v-else class="text-xs text-gray-400">{{ ctrans("No screenshot") }}</span>
         </template>
         <template #cell(competitor_product_name)="{ item }">

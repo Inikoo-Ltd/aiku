@@ -37,6 +37,7 @@ use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Traits\WithMasterAssetTradeUnits;
 use App\Actions\Web\Webpage\UpdateWebpage;
+use App\Actions\Web\Webpage\UpdateWebpageTitleFromName;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Catalogue\Product\ProductStatusEnum;
 use App\Enums\Catalogue\Product\ProductTradeConfigEnum;
@@ -205,6 +206,7 @@ class UpdateProduct extends OrgAction
         }
 
         if (Arr::has($changed, 'name')) {
+            UpdateWebpageTitleFromName::run($product);
             UpdateProductAndMasterTranslations::make()->action($product, [
                 'translations' => [
                     'name' => [$product->shop->language->code => Arr::pull($modelData, 'name')]

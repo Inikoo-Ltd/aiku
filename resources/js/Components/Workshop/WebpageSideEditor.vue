@@ -4,7 +4,7 @@ import { ref, inject, onMounted, onUnmounted, computed, watch, nextTick, Ref } f
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import draggable from 'vuedraggable'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirm } from "@/Composables/useConfirm"
 import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
@@ -14,7 +14,7 @@ import VisibleCheckmark from '@/Components/CMS/Fields/VisibleCheckmark.vue'
 import RevealOnClick from '@/Components/CMS/Fields/RevealOnClick.vue'
 import SideEditor from '@/Components/Workshop/SideEditor/SideEditor.vue'
 import SiteSettings from '@/Components/Workshop/SiteSettings.vue'
-import ConfirmPopup from 'primevue/confirmpopup'
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import { useLayoutStore } from '@/Stores/layout'
 import { getRevealSetting } from '@/Composables/Workshop'
 import {

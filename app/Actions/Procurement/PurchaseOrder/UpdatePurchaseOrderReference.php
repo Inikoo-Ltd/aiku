@@ -38,16 +38,24 @@ class UpdatePurchaseOrderReference extends OrgAction
         }
 
         $data                          = $purchaseOrder->data ?? [];
-        $data['previous_references']   = [
-            ...($data['previous_references'] ?? []),
-            ['reference' => $previousReference, 'by' => $user?->id, 'at' => now()->toIso8601String()],
-        ];
+        $data['previous_references']   = self::previousReferencesWith($purchaseOrder, $previousReference, $user);
         $purchaseOrder->data = $data;
 
         $purchaseOrder->generateSlug();
         $purchaseOrder->save();
 
         return $purchaseOrder;
+    }
+
+    /**
+     * @return array<int, array{reference: string, by: int|null, at: string}>
+     */
+    public static function previousReferencesWith(PurchaseOrder $purchaseOrder, string $previousReference, ?User $user): array
+    {
+        return [
+            ...($purchaseOrder->data['previous_references'] ?? []),
+            ['reference' => $previousReference, 'by' => $user?->id, 'at' => now()->toIso8601String()],
+        ];
     }
 
     public static function conflictingPurchaseOrder(PurchaseOrder $purchaseOrder, string $reference): ?PurchaseOrder

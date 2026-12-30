@@ -11,6 +11,7 @@ namespace App\Actions\Procurement\OrgSupplier\UI;
 use App\Actions\SupplyChain\Agent\UpdateAgentMonthlyBilling;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Procurement\WithProcurementSerialReferences;
 use App\Actions\SupplyChain\Supplier\UI\WithSupplierEditFields;
 use App\Models\Procurement\OrgAgent;
@@ -26,6 +27,7 @@ use Lorisleiva\Actions\ActionRequest;
 class EditOrgSupplier extends OrgAction
 {
     use WithProcurementAuthorisation;
+    use WithAgentOrganisation;
     use WithProcurementSerialReferences;
     use WithSupplierEditFields;
 
@@ -37,6 +39,7 @@ class EditOrgSupplier extends OrgAction
     public function asController(Organisation $organisation, OrgSupplier $orgSupplier, ActionRequest $request): OrgSupplier
     {
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle($orgSupplier);
     }
@@ -45,6 +48,7 @@ class EditOrgSupplier extends OrgAction
     public function inOrgAgent(Organisation $organisation, OrgAgent $orgAgent, OrgSupplier $orgSupplier, ActionRequest $request): OrgSupplier
     {
         $this->initialisation($organisation, $request);
+        $this->authorizeProcurementRecord($orgSupplier);
 
         return $this->handle($orgSupplier);
     }

@@ -17,7 +17,7 @@ import {
 import { faCircle, faPlay, faTrash, faPlus, faBarcode } from "@fas"
 import TradeUnitMasterProductSummary from "@/Components/Goods/TradeUnitMasterProductSummary.vue"
 import AttachmentCard from "@/Components/AttachmentCard.vue"
-import ImagePrime from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import Image from "@common/Components/Image.vue"
 import { ctrans } from "@/Composables/useTrans"
 import ProductCategoryCard from "@/Components/ProductCategoryCard.vue"
@@ -138,7 +138,7 @@ const validImages = computed(() =>
 					</div>
 				</template>
 				<template v-if="props.data?.main_image?.webp" #image>
-					<ImagePrime :src="props.data.main_image.webp" :alt="props?.data?.tradeUnit?.name" preview
+					<PreviewableImage :src="props.data.main_image.webp" :alt="props?.data?.tradeUnit?.name"
 						class="block w-full" imageClass="w-full aspect-square object-contain" />
 				</template>
 			</ProductCategoryCard>

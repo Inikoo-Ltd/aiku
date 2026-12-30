@@ -6,11 +6,11 @@ import { faChevronCircleLeft, faChevronCircleRight, faImage, faExclamationTriang
 import GalleryDialog from '@/Components/Utils/GalleryManagement/GalleryDialog.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import PureInput from '@/Components/Pure/PureInput.vue'
-import { useConfirm } from "primevue/useconfirm";
+import { useConfirm } from "@/Composables/useConfirm";
 import { router, useForm } from "@inertiajs/vue3"
 import { routeType } from '@/types/route'
 import PureTextarea from '@/Components/Pure/PureTextarea.vue'
-import ConfirmDialog from 'primevue/confirmdialog';
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
 import { faEdit } from "@fal";
 import ToggleSwitch from 'primevue/toggleswitch';
 import { notify } from "@kyvg/vue3-notification";
@@ -88,7 +88,7 @@ const confirmSave = () => {
     confirm.require({
         message: ctrans('Save changes? This will affect all webpages.'),
         header: ctrans('Confirm Save'),
-        icon: 'pi pi-exclamation-triangle',
+        icon: 'fal fa-exclamation-triangle',
         group: "alert-save",
         rejectProps: {
             label: ctrans('Cancel'),

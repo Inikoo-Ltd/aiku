@@ -7,7 +7,7 @@ import { Head, router } from '@inertiajs/vue3'
 import { ref, inject, onMounted, watch, computed } from 'vue'
 import axios from 'axios'
 import { notify } from '@kyvg/vue3-notification'
-import Image from 'primevue/image'
+import PreviewableImage from '@/Components/Utils/PreviewableImage.vue'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import CustomerTimeline from '@/Components/Showcases/Grp/CustomerTimeline.vue'
 import ChatActivityTimeline from '@/Components/Chat/ChatActivityTimeline.vue'
@@ -342,10 +342,9 @@ function getInitials(name: string): string {
 
                             <template v-if="attachmentList(msg).length">
                                 <template v-for="attachment in attachmentList(msg)" :key="attachment.id">
-                                    <Image
+                                    <PreviewableImage
                                         v-if="attachment.is_image && attachment.media_url"
                                         :src="attachment.media_url.webp ?? attachment.media_url.original"
-                                        preview
                                         imageClass="rounded-lg max-w-full max-h-64 object-contain cursor-pointer"
                                         class="mt-1"
                                     />
