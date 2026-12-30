@@ -18181,6 +18181,7 @@
     "Adding…": "Γίνεται προσθήκη…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Έχει ήδη γίνει η συλλογή: τα επιπλέον είδη μπαίνουν σε νέα παραγγελία που η αποθήκη στέλνει στο ίδιο δέμα",
     "Already refunded": "Έγινε ήδη επιστροφή χρημάτων",
+    "Replaced by :code ×:quantity on :reference": "Αντικαταστάθηκε με :code ×:quantity στο :reference",
     "Already replaced": "Έγινε ήδη αντικατάσταση",
     "Asked to have their data deleted, in chat conversation :ulid": "Ζήτησε τη διαγραφή των δεδομένων του, στη συνομιλία :ulid",
     "Assign to an agent": "Ανάθεση σε εκπρόσωπο",

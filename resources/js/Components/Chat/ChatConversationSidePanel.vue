@@ -232,7 +232,7 @@ interface CustomerProfile {
         orders: string[]
         max_age_days: number
         photos: number
-        lines: { id: number, transaction_id: number | null, org_stock_id: number | null, code: string | null, name: string | null, ordered: number, dispatched: number, sent: number, claimable: number, mentioned: boolean }[]
+        lines: { id: number, transaction_id: number | null, org_stock_id: number | null, code: string | null, name: string | null, ordered: number, dispatched: number, sent: number, claimable: number, mentioned: boolean, substitutes: { code: string | null, quantity: number, reference: string }[] }[]
         reason: string
         reasons: { value: string, label: string }[]
         replacement: { name: string, parameters: Record<string, any> }
@@ -1142,19 +1142,23 @@ const copyChatId = async () => {
                             <span v-else>{{ ctrans("Tick what to send again") }}</span>
                         </p>
                         <div class="max-h-56 space-y-1 overflow-y-auto">
-                            <label v-for="line in customerProfile.claim.lines" :key="line.id"
-                                class="flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white"
-                                :class="line.mentioned ? 'font-medium' : ''">
-                                <input type="checkbox" :checked="line.id in claimPicked" :disabled="customerProfile.claim.order.too_old || line.claimable <= 0" @change="toggleClaimLine(line)" />
-                                <span class="shrink-0 text-gray-800">{{ line.code }}</span>
-                                <span class="truncate text-gray-500" :title="line.name ?? ''">{{ line.name }}</span>
-                                <DiscontinueSuggestion v-if="line.org_stock_id" class="shrink-0" :orgStockId="line.org_stock_id" :code="line.code" source="customer_services" :label="ctrans('Bad product')" />
-                                <span class="ml-auto shrink-0 tabular-nums" :class="line.dispatched < line.ordered ? 'text-red-600' : 'text-gray-400'"
-                                    v-tooltip="ctrans('Ordered, sent')">{{ line.ordered }}/{{ line.dispatched }}</span>
-                                <span v-if="line.claimable < line.sent" class="shrink-0 text-amber-700" v-tooltip="ctrans('Left to claim, the rest is already replaced, refunded or waiting in their next order')">{{ ctrans(":count left", { count: String(line.claimable) }) }}</span>
-                                <input v-if="line.id in claimPicked" v-model.number="claimPicked[line.id]" type="number" min="0" step="1" :max="line.claimable"
-                                    class="w-12 shrink-0 rounded border-gray-300 px-1 py-0 text-xs" />
-                            </label>
+                            <div v-for="line in customerProfile.claim.lines" :key="line.id">
+                                <label class="flex items-center gap-1.5 rounded px-1 py-0.5 hover:bg-white"
+                                    :class="line.mentioned ? 'font-medium' : ''">
+                                    <input type="checkbox" :checked="line.id in claimPicked" :disabled="customerProfile.claim.order.too_old || line.claimable <= 0" @change="toggleClaimLine(line)" />
+                                    <span class="shrink-0 text-gray-800">{{ line.code }}</span>
+                                    <span class="truncate text-gray-500" :title="line.name ?? ''">{{ line.name }}</span>
+                                    <DiscontinueSuggestion v-if="line.org_stock_id" class="shrink-0" :orgStockId="line.org_stock_id" :code="line.code" source="customer_services" :label="ctrans('Bad product')" />
+                                    <span class="ml-auto shrink-0 tabular-nums" :class="line.dispatched < line.ordered ? 'text-red-600' : 'text-gray-400'"
+                                        v-tooltip="ctrans('Ordered, sent')">{{ line.ordered }}/{{ line.dispatched }}</span>
+                                    <span v-if="line.claimable < line.sent" class="shrink-0 text-amber-700" v-tooltip="ctrans('Left to claim, the rest is already replaced, refunded or waiting in their next order')">{{ ctrans(":count left", { count: String(line.claimable) }) }}</span>
+                                    <input v-if="line.id in claimPicked" v-model.number="claimPicked[line.id]" type="number" min="0" step="1" :max="line.claimable"
+                                        class="w-12 shrink-0 rounded border-gray-300 px-1 py-0 text-xs" />
+                                </label>
+                                <p v-for="substitute in line.substitutes" :key="`${substitute.reference}-${substitute.code}`" class="pb-0.5 pl-6 text-amber-700">
+                                    {{ ctrans("Replaced by :code ×:quantity on :reference", { code: substitute.code ?? "", quantity: String(substitute.quantity), reference: substitute.reference }) }}
+                                </p>
+                            </div>
                         </div>
                         <div class="flex items-center gap-2">
                             <select v-model="claimReason" class="flex-1 rounded border-gray-300 py-0.5 text-xs">

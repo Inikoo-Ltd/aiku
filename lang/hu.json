@@ -11983,6 +11983,7 @@
     "Adding…": "Hozzáadás…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Már komissiózva: a további tételek új rendelésre kerülnek, amelyet a raktár ugyanabban a csomagban ad fel",
     "Already refunded": "Már visszatérítve",
+    "Replaced by :code ×:quantity on :reference": "Helyettesítve: :code ×:quantity, :reference",
     "Already replaced": "Már cserélve",
     "Asked to have their data deleted, in chat conversation :ulid": "Adatai törlését kérte a(z) :ulid csevegésben",
     "Assign to an agent": "Hozzárendelés ügynökhöz",

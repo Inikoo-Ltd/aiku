@@ -5210,6 +5210,7 @@
     "Already poked in the last hour": "过去一小时内已催促过",
     "Already put away": "已上架",
     "Already refunded": "已退款",
+    "Replaced by :code ×:quantity on :reference": "已在 :reference 中替换为 :code ×:quantity",
     "Already replaced": "已补发",
     "Already requested": "已申领",
     "Already reviewed by user": "用户已审核",

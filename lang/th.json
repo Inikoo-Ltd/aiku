@@ -18181,6 +18181,7 @@
     "Adding…": "กำลังเพิ่ม…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "หยิบแล้ว: รายการเพิ่มเติมจะอยู่ในคำสั่งซื้อใหม่ ซึ่งคลังสินค้าจะส่งในพัสดุเดียวกัน",
     "Already refunded": "คืนเงินแล้ว",
+    "Replaced by :code ×:quantity on :reference": "แทนด้วย :code ×:quantity ใน :reference",
     "Already replaced": "ส่งสินค้าทดแทนแล้ว",
     "Asked to have their data deleted, in chat conversation :ulid": "ขอให้ลบข้อมูลของตน ในการสนทนาแชต :ulid",
     "Assign to an agent": "มอบหมายให้เจ้าหน้าที่แชต",

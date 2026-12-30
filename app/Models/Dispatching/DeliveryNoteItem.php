@@ -122,6 +122,8 @@ class DeliveryNoteItem extends Model
     use BroadcastsMobileRecordChanges;
     use InShop;
 
+    public const string SUBSTITUTE_FOR = 'substitute_for_delivery_note_item_id';
+
     protected $table = 'delivery_note_items';
 
     protected $casts = [
@@ -200,6 +202,15 @@ class DeliveryNoteItem extends Model
         static::deleted(
             fn (DeliveryNoteItem $deliveryNoteItem) => OrgStockHydrateQuantityInLocations::dispatch($deliveryNoteItem->org_stock_id)->delay(2)
         );
+    }
+
+    /**
+     * INI-809. The line of the same note this one was sent instead of, when customer services swapped its product. A
+     * substitute swapped again still points at the line the customer first had.
+     */
+    public function substituteFor(): ?int
+    {
+        return $this->data[self::SUBSTITUTE_FOR] ?? null;
     }
 
     public function pickings(): HasMany

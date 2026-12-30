@@ -13000,6 +13000,7 @@
     "Adding…": "Додавання…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Уже скомплектовано: додаткові товари потраплять у нове замовлення, яке склад відправить тією самою посилкою",
     "Already refunded": "Уже повернено кошти",
+    "Replaced by :code ×:quantity on :reference": "Замінено на :code ×:quantity у :reference",
     "Already replaced": "Уже замінено",
     "Asked to have their data deleted, in chat conversation :ulid": "Запит на видалення даних у розмові чату :ulid",
     "Assign to an agent": "Призначити агенту",

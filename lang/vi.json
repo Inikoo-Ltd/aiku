@@ -18181,6 +18181,7 @@
     "Adding…": "Đang thêm…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Đã soạn hàng: các mặt hàng thêm được đưa vào đơn hàng mới, kho gửi chung trong cùng kiện hàng",
     "Already refunded": "Đã hoàn tiền",
+    "Replaced by :code ×:quantity on :reference": "Đã thay bằng :code ×:quantity trong :reference",
     "Already replaced": "Đã thay thế",
     "Asked to have their data deleted, in chat conversation :ulid": "Đã yêu cầu xóa dữ liệu, trong cuộc trò chuyện :ulid",
     "Assign to an agent": "Giao cho nhân viên hỗ trợ",

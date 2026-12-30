@@ -18181,6 +18181,7 @@
     "Adding…": "추가 중…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "이미 피킹 완료: 추가 품목은 창고가 같은 소포로 보내는 새 주문에 담깁니다",
     "Already refunded": "이미 환불됨",
+    "Replaced by :code ×:quantity on :reference": ":reference에서 :code ×:quantity(으)로 교체됨",
     "Already replaced": "이미 교환 처리됨",
     "Asked to have their data deleted, in chat conversation :ulid": "채팅 대화 :ulid에서 데이터 삭제를 요청함",
     "Assign to an agent": "상담원에게 배정",

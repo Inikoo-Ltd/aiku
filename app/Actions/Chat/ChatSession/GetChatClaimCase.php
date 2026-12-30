@@ -20,9 +20,11 @@ use App\Actions\Ordering\Order\CheckClaimCompensation;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\MetaChatSession;
 use App\Models\CRM\Customer;
+use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\UpcomingTransaction;
+use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -53,8 +55,10 @@ class GetChatClaimCase
         $left  = CheckClaimCompensation::run($order);
         $items = $this->deliveredItems($order);
 
+        $substitutes = $this->substitutes($order);
+
         $lines = $items
-            ->map(function (DeliveryNoteItem $item) use ($text, $left) {
+            ->map(function (DeliveryNoteItem $item) use ($text, $left, $substitutes) {
                 $code = $item->transaction?->asset?->code ?? $item->orgStock?->code;
 
                 return [
@@ -68,6 +72,8 @@ class GetChatClaimCase
                     'sent'       => $sent = CheckClaimCompensation::stockLineSent($item),
                     'claimable'  => floor(($left[$item->transaction_id] ?? 0) * $sent * 1000 + 0.001) / 1000,
                     'mentioned'  => $code !== null && str_contains($text, mb_strtolower($code)),
+                    'substitutes' => $substitutes->where('transaction_id', $item->transaction_id)->where('org_stock_id', $item->org_stock_id)
+                        ->map(fn (array $substitute) => Arr::only($substitute, ['code', 'quantity', 'reference']))->values()->all(),
                 ];
             })
             ->values()
@@ -95,7 +101,10 @@ class GetChatClaimCase
                 ->all(),
             'photos'          => $details['photos'],
             'lines'           => $lines,
-            'products'        => $this->products($items, $text, $left, CheckClaimCompensation::dispatched($order)),
+            'products'        => array_map(fn (array $product) => $product + [
+                'substitutes' => $substitutes->where('transaction_id', $product['transaction_id'])
+                    ->map(fn (array $substitute) => Arr::only($substitute, ['code', 'quantity', 'reference']))->unique()->values()->all(),
+            ], $this->products($items, $text, $left, CheckClaimCompensation::dispatched($order))),
             'reason'          => $this->reason($text)->value,
             'reasons'         => collect(DeliveryNoteItemReplacementReasonEnum::cases())
                 ->map(fn (DeliveryNoteItemReplacementReasonEnum $reason) => ['value' => $reason->value, 'label' => $reason->label()])
@@ -143,6 +152,37 @@ class GetChatClaimCase
             ->with(['transaction.asset', 'orgStock'])
             ->orderBy('id')
             ->get();
+    }
+
+    /**
+     * INI-809. The products sent on a replacement instead of the one claimed, by the order line and
+     * stock they stand in for: that line reads as never sent, and stays claimable in case the
+     * substitute arrived broken, so whoever settles the claim has to see it.
+     *
+     * @return \Illuminate\Support\Collection<int, array{transaction_id: ?int, org_stock_id: ?int, code: ?string, quantity: float, reference: string}>
+     */
+    private function substitutes(Order $order)
+    {
+        $replacements = $order->deliveryNotes()
+            ->where('type', DeliveryNoteTypeEnum::REPLACEMENT)
+            ->where('state', '!=', DeliveryNoteStateEnum::CANCELLED)
+            ->with('deliveryNoteItems.transaction.asset')
+            ->get();
+
+        return $replacements->toBase()->flatMap(function (DeliveryNote $replacement) {
+            $items = $replacement->deliveryNoteItems->keyBy('id');
+
+            return $items->toBase()
+                ->filter(fn (DeliveryNoteItem $item) => $items->has($item->substituteFor()) && (float) $item->quantity_required > (float) $item->quantity_not_picked)
+                ->unique(fn (DeliveryNoteItem $item) => $item->substituteFor().'-'.$item->transaction_id)
+                ->map(fn (DeliveryNoteItem $item) => [
+                    'transaction_id' => $items[$item->substituteFor()]->transaction_id,
+                    'org_stock_id'   => $items[$item->substituteFor()]->org_stock_id,
+                    'code'           => $item->transaction?->asset?->code,
+                    'quantity'       => round(((float) $item->transaction?->quantity_ordered + (float) $item->transaction?->quantity_bonus) * (1 - (float) $item->quantity_not_picked / (float) $item->quantity_required), 3),
+                    'reference'      => $replacement->reference,
+                ]);
+        })->values();
     }
 
     /**

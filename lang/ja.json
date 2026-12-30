@@ -16465,6 +16465,7 @@
     "Adding…": "追加中…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "ピッキング済み: 追加分は新しい注文となり、倉庫が同じ荷物で出荷します",
     "Already refunded": "返金済み",
+    "Replaced by :code ×:quantity on :reference": ":reference で :code ×:quantity に交換済み",
     "Already replaced": "交換対応済み",
     "Asked to have their data deleted, in chat conversation :ulid": "チャット会話 :ulid でデータの削除を依頼",
     "Assign to an agent": "エージェントに割り当てる",

@@ -135,6 +135,11 @@ class ReplaceWaitingCrmItemProduct extends OrgAction
                             ];
 
                             $replacementDeliveryNoteItem = StoreDeliveryNoteItem::make()->action($deliveryNoteItem->deliveryNote, $deliveryNoteItemData);
+                            $replacementDeliveryNoteItem->update([
+                                'data' => array_merge($replacementDeliveryNoteItem->data ?? [], [
+                                    DeliveryNoteItem::SUBSTITUTE_FOR => $deliveryNoteItem->substituteFor() ?? $deliveryNoteItem->id,
+                                ]),
+                            ]);
                             WorkNotifier::modified($deliveryNoteItem->deliveryNote, 'lines');
 
                             /*

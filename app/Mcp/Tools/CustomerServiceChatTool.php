@@ -476,6 +476,7 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
                         'dispatched' => $product['dispatched'],
                         'claimable' => $product['claimable'],
                         'mentioned_by_customer' => $product['mentioned'],
+                        ...($product['substitutes'] ? ['already_replaced_by_another_product' => $product['substitutes']] : []),
                     ])
                     ->values()
                     ->all(),

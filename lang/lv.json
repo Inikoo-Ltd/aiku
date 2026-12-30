@@ -16498,6 +16498,7 @@
     "Adding…": "Notiek pievienošana…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Jau nokomplektēts: papildu preces nonāk jaunā pasūtījumā, ko noliktava nosūta tajā pašā pakā",
     "Already refunded": "Jau atmaksāts",
+    "Replaced by :code ×:quantity on :reference": "Aizstāts ar :code ×:quantity sūtījumā :reference",
     "Already replaced": "Jau aizstāts",
     "Asked to have their data deleted, in chat conversation :ulid": "Pieprasīja savu datu dzēšanu tērzēšanas sarunā :ulid",
     "Assign to an agent": "Piešķirt operatoram",

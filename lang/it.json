@@ -10528,6 +10528,7 @@
     "Adding…": "Aggiunta in corso…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Già prelevato: gli articoli extra vanno in un nuovo ordine che il magazzino spedisce nello stesso pacco",
     "Already refunded": "Già rimborsato",
+    "Replaced by :code ×:quantity on :reference": "Sostituito con :code ×:quantity in :reference",
     "Already replaced": "Già sostituito",
     "Asked to have their data deleted, in chat conversation :ulid": "Ha chiesto l'eliminazione dei propri dati, nella conversazione chat :ulid",
     "Assign to an agent": "Assegna a un operatore",

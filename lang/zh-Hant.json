@@ -18181,6 +18181,7 @@
     "Adding…": "新增中…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "已揀貨：額外品項會列在新訂單上，由倉庫裝在同一包裹寄出",
     "Already refunded": "已退款",
+    "Replaced by :code ×:quantity on :reference": "已在 :reference 中替換為 :code ×:quantity",
     "Already replaced": "已補寄",
     "Asked to have their data deleted, in chat conversation :ulid": "於聊天對話 :ulid 中要求刪除個人資料",
     "Assign to an agent": "指派給客服人員",

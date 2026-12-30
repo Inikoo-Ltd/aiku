@@ -29317,6 +29317,7 @@
     "Adding…": "Dodawanie…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Już skompletowane: dodatkowe pozycje trafią do nowego zamówienia, które magazyn wyśle w tej samej paczce",
     "Already refunded": "Już zwrócono",
+    "Replaced by :code ×:quantity on :reference": "Zastąpiono przez :code ×:quantity w :reference",
     "Already replaced": "Już wymieniono",
     "Asked to have their data deleted, in chat conversation :ulid": "Poproszono o usunięcie danych, w rozmowie na czacie :ulid",
     "Assign to an agent": "Przypisz do agenta",

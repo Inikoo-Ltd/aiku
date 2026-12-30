@@ -26306,6 +26306,7 @@
     "Adding…": "Ajout…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Déjà préparée : les articles supplémentaires vont sur une nouvelle commande que l'entrepôt expédie dans le même colis",
     "Already refunded": "Déjà remboursé",
+    "Replaced by :code ×:quantity on :reference": "Remplacé par :code ×:quantity dans :reference",
     "Already replaced": "Déjà remplacé",
     "Asked to have their data deleted, in chat conversation :ulid": "A demandé la suppression de ses données, dans la conversation de chat :ulid",
     "Assign to an agent": "Attribuer à un agent",

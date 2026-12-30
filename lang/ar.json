@@ -18181,6 +18181,7 @@
     "Adding…": "جارٍ الإضافة…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "تم الانتقاء بالفعل: تُضاف الأصناف الإضافية إلى طلب جديد يرسله المستودع في الطرد نفسه",
     "Already refunded": "تم استرداد المبلغ من قبل",
+    "Replaced by :code ×:quantity on :reference": "استُبدل بـ :code ×:quantity في :reference",
     "Already replaced": "تم الاستبدال من قبل",
     "Asked to have their data deleted, in chat conversation :ulid": "طلب حذف بياناته، في المحادثة :ulid",
     "Assign to an agent": "إسناد إلى موظف خدمة عملاء",

@@ -18181,6 +18181,7 @@
     "Adding…": "যোগ করা হচ্ছে…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "ইতিমধ্যে পিক করা হয়েছে: অতিরিক্ত আইটেমগুলো একটি নতুন অর্ডারে যাবে, গুদাম তা একই পার্সেলে পাঠাবে",
     "Already refunded": "ইতিমধ্যে রিফান্ড করা হয়েছে",
+    "Replaced by :code ×:quantity on :reference": ":reference-এ :code ×:quantity দিয়ে বদলি করা হয়েছে",
     "Already replaced": "ইতিমধ্যে বদলি দেওয়া হয়েছে",
     "Asked to have their data deleted, in chat conversation :ulid": "চ্যাট কথোপকথনে (:ulid) নিজের ডেটা মুছে ফেলতে বলেছেন",
     "Assign to an agent": "একজন এজেন্টকে দায়িত্ব দিন",

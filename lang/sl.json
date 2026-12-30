@@ -17321,6 +17321,7 @@
     "Adding…": "Dodajanje…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Že komisionirano: dodatni artikli gredo v novo naročilo, ki ga skladišče pošlje v istem paketu",
     "Already refunded": "Že povrnjeno",
+    "Replaced by :code ×:quantity on :reference": "Zamenjano z :code ×:quantity v :reference",
     "Already replaced": "Že nadomeščeno",
     "Asked to have their data deleted, in chat conversation :ulid": "Zahteval(a) izbris svojih podatkov v klepetu :ulid",
     "Assign to an agent": "Dodeli agentu",

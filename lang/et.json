@@ -18181,6 +18181,7 @@
     "Adding…": "Lisamine…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Juba komplekteeritud: lisaartiklid lähevad uuele tellimusele, mille ladu saadab samas postipakis",
     "Already refunded": "Juba tagasi makstud",
+    "Replaced by :code ×:quantity on :reference": "Asendatud tootega :code ×:quantity saadetises :reference",
     "Already replaced": "Juba asendatud",
     "Asked to have their data deleted, in chat conversation :ulid": "Palus vestluses :ulid oma andmed kustutada",
     "Assign to an agent": "Määra klienditeenindajale",

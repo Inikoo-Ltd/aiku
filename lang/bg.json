@@ -11824,6 +11824,7 @@
     "Adding…": "Добавяне…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Вече е комплектована: допълнителните артикули отиват в нова поръчка, която складът изпраща в същия колет",
     "Already refunded": "Вече възстановена сума",
+    "Replaced by :code ×:quantity on :reference": "Заменено с :code ×:quantity в :reference",
     "Already replaced": "Вече заменено",
     "Asked to have their data deleted, in chat conversation :ulid": "Искане за изтриване на данните, отправено в чат разговор :ulid",
     "Assign to an agent": "Възложи на агент",

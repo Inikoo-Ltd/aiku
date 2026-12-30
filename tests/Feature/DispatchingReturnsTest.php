@@ -497,6 +497,60 @@ test('replacing a waiting item on a replacement note keeps it free', function ()
         ->and((float)$replacement->quantity_bonus)->toBe(1.0);
 });
 
+test('the claim panel shows the product sent instead on a replacement, also after a second swap (INI-809)', function () {
+    $settings = $this->organisation->settings;
+    data_set($settings, 'orders.allow_waiting', true);
+    $this->organisation->update(['settings' => $settings]);
+
+    [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
+    $order = $deliveryNote->orders()->first();
+    $item->update(['quantity_dispatched' => $item->quantity_required]);
+    $item->transaction->update(['quantity_dispatched' => $item->transaction->quantity_ordered]);
+    $order->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, 'dispatched_at' => now()]);
+    $this->product2->orgStocks()->syncWithoutDetaching([$item->org_stock_id => ['quantity' => 1]]);
+
+    post(route('grp.models.order.replacement_delivery_note.store', [$order->id]), [
+        'reference'           => 'R'.Str::random(6),
+        'warehouse_id'        => $this->warehouse->id,
+        'delivery_note_items' => [['id' => $item->id, 'quantity' => 2, 'reason' => 'damaged_in_transit']],
+    ])->assertSessionHasNoErrors();
+    $replacement = $order->deliveryNotes()->where('type', \App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum::REPLACEMENT)->sole();
+    $replacement->update(['state' => DeliveryNoteStateEnum::HANDLING]);
+    $waiting = $replacement->deliveryNoteItems()->sole();
+
+    $session = \App\Models\Chat\ChatSession::create([
+        'ulid'    => (string) Str::ulid(),
+        'status'  => \App\Enums\CRM\Livechat\ChatSessionStatusEnum::WAITING,
+        'channel' => \App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE,
+        'shop_id' => $this->shop->id,
+    ]);
+    $claim = fn () => \App\Actions\Chat\ChatSession\GetChatClaimCase::run($session, $order->customer, $order->reference);
+    $swap  = function (\App\Models\Dispatching\DeliveryNoteItem $line, float $quantity) use ($replacement) {
+        $line->update(['quantity_waiting_crm' => $line->quantity_required, 'quantity_picked' => 0, 'locked_at' => null]);
+        \App\Actions\Ordering\WaitingCrmItem\ReplaceWaitingCrmItemProduct::run($line->refresh(), $this->user, [
+            'products' => [['id' => $this->product2->id, 'quantity' => $quantity]],
+        ]);
+
+        return $replacement->deliveryNoteItems()->latest('id')->first();
+    };
+    $shown = fn (float $quantity) => [['code' => $this->product2->code, 'quantity' => $quantity, 'reference' => $replacement->reference]];
+
+    expect(collect($claim()['lines'])->firstWhere('id', $item->id)['substitutes'])->toBe([]);
+
+    $substitute = $swap($waiting, 2);
+    expect($substitute->substituteFor())->toBe($waiting->id)
+        ->and(collect($claim()['lines'])->firstWhere('id', $item->id)['substitutes'])->toEqual($shown(2));
+
+    $second = $swap($substitute, 3);
+    $replacement->update(['state' => DeliveryNoteStateEnum::DISPATCHED]);
+    $case = $claim();
+
+    expect($second->substituteFor())->toBe($waiting->id)
+        ->and(collect($case['lines'])->firstWhere('id', $item->id)['substitutes'])->toEqual($shown(3))
+        ->and(collect($case['products'])->firstWhere('transaction_id', $item->transaction_id)['substitutes'])->toEqual($shown(3))
+        ->and(collect($case['products'])->firstWhere('transaction_id', $item->transaction_id)['claimable'])->toBeGreaterThan(0);
+});
+
 test('a replacement added while the note is being picked is just another line to pick', function () {
     $settings = $this->organisation->settings;
     data_set($settings, 'orders.allow_waiting', true);

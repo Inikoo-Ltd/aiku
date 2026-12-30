@@ -18181,6 +18181,7 @@
     "Adding…": "Добавление…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Уже собрано: дополнительные позиции попадут в новый заказ, который склад отправит в той же посылке",
     "Already refunded": "Средства уже возвращены",
+    "Replaced by :code ×:quantity on :reference": "Заменено на :code ×:quantity в :reference",
     "Already replaced": "Уже заменено",
     "Asked to have their data deleted, in chat conversation :ulid": "Запрос на удаление данных в беседе чата :ulid",
     "Assign to an agent": "Назначить оператору чата",

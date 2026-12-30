@@ -23936,6 +23936,7 @@
     "Already on the board once": "Panoda zaten bir kez var",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Zaten toplandı: ek ürünler, deponun aynı pakette gönderdiği yeni bir siparişe eklenir",
     "Already refunded": "Para iadesi zaten yapıldı",
+    "Replaced by :code ×:quantity on :reference": ":reference içinde :code ×:quantity ile değiştirildi",
     "Already replaced": "Zaten değiştirildi",
     "Already reviewed by user": "Kullanıcı tarafından zaten incelendi",
     "Already submitted": "Zaten gönderildi",

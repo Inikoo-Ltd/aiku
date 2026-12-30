@@ -18181,6 +18181,7 @@
     "Adding…": "Legger til…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Allerede plukket: de ekstra varene legges på en ny ordre som lageret sender i samme pakke",
     "Already refunded": "Allerede refundert",
+    "Replaced by :code ×:quantity on :reference": "Erstattet av :code ×:quantity på :reference",
     "Already replaced": "Allerede erstattet",
     "Asked to have their data deleted, in chat conversation :ulid": "Ba om å få dataene sine slettet, i chatsamtale :ulid",
     "Assign to an agent": "Tildel en kundebehandler",

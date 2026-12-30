@@ -18181,6 +18181,7 @@
     "Adding…": "Lisätään…",
     "Already picked: the extra items go on a new order the warehouse sends in the same parcel": "Jo kerätty: lisätuotteet tulevat uudelle tilaukselle, jonka varasto lähettää samassa paketissa",
     "Already refunded": "Jo hyvitetty",
+    "Replaced by :code ×:quantity on :reference": "Korvattu tuotteella :code ×:quantity lähetyksessä :reference",
     "Already replaced": "Jo korvattu",
     "Asked to have their data deleted, in chat conversation :ulid": "Pyysi tietojensa poistamista chat-keskustelussa :ulid",
     "Assign to an agent": "Määritä asiakaspalvelijalle",
