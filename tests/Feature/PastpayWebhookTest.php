@@ -12,22 +12,28 @@ use App\Actions\Accounting\OrderPaymentApiPoint\StoreOrderPaymentApiPoint;
 use App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\PastpayOrderPaymentFailure;
 use App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\PastpayOrderPaymentSuccess;
 use App\Actions\Accounting\Invoice\StoreInvoice;
+use App\Actions\Accounting\Invoice\StoreRefund;
 use App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider;
 use App\Actions\Accounting\CreditTransaction\StoreCreditTransaction;
 use App\Actions\Accounting\Payment\PastPay\FinalizeOrderWithPastpay;
 use App\Actions\Accounting\Payment\PastPay\PayOrderWithPastpay;
+use App\Actions\Accounting\Payment\RefundPaymentByApi;
+use App\Actions\Accounting\Payment\RefundPaymentToBalance;
 use App\Actions\Accounting\PaymentAccount\StorePaymentAccount;
 use App\Actions\Accounting\PaymentAccountShop\StorePaymentAccountShop;
 use App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopData;
 use App\Actions\Accounting\PaymentAccountShop\UpdatePaymentAccountShop;
 use App\Actions\Billables\Charge\StoreCharge;
 use App\Actions\Ordering\Adjustment\StoreAdjustment;
+use App\Actions\Ordering\Order\AddBalanceFromExcessPaymentOrder;
 use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
 use App\Actions\Ordering\Order\StoreOrder;
+use App\Actions\Ordering\Order\UpdateState\CancelOrder;
 use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Actions\Ordering\Transaction\StoreTransactionFromAdjustment;
 use App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum;
 use App\Enums\Accounting\OrderPaymentApiPoint\OrderPaymentApiPointStateEnum;
+use App\Enums\Accounting\Payment\PaymentStateEnum;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
 use App\Enums\Accounting\PaymentAccountShop\PaymentAccountShopStateEnum;
 use App\Enums\Catalogue\Charge\ChargeStateEnum;
@@ -44,6 +50,7 @@ use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Sentry\Laravel\Facade as Sentry;
 
 use function Pest\Laravel\actingAs;
@@ -499,6 +506,91 @@ test('european decimal comma charges are normalised when saving credit terms', f
     ]);
 });
 
+test('cancelling an order reserved with pastpay cancels its payment and gives no store credit', function () {
+    createWarehouse();
+    $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);
+
+    if ((float) $this->customer->balance != 0.0) {
+        StoreCreditTransaction::make()->action($this->customer, [
+            'amount' => -(float) $this->customer->balance,
+            'type'   => CreditTransactionTypeEnum::REMOVE_FUNDS_OTHER,
+        ]);
+        $this->customer->refresh();
+    }
+
+    list($order, $orderPaymentApiPoint) = createOrderWithPastpayApiPoint($this->customer, $this->product, $paymentAccountShop);
+
+    PastpayOrderPaymentSuccess::partialMock()
+        ->shouldReceive('pastpayGetOrder')
+        ->andReturn(fakePastpayOrder($order, 'reserved'));
+    PastpayOrderPaymentSuccess::make()->handle($orderPaymentApiPoint);
+    $order->refresh();
+
+    $payment            = $order->payments()->where('reference', $order->reference)->firstOrFail();
+    $balance            = (float) $this->customer->refresh()->balance;
+    $creditTransactions = $this->customer->creditTransactions()->count();
+
+    expect((float) $order->payment_amount)->toBe(25.0)
+        ->and($order->hasMoneyToGiveBackOnCancel())->toBeFalse();
+
+    $invoice = StoreInvoice::make()->action($order, Invoice::factory()->definition());
+    $invoice->update(['is_pastpay' => true, 'in_process' => false]);
+    $invoice->delete();
+
+    expect(fn () => CancelOrder::make()->action($order->fresh()))->toThrow(ValidationException::class, 'PastPay already has an invoice')
+        ->and($order->fresh()->state)->not->toBe(OrderStateEnum::CANCELLED)
+        ->and($payment->fresh()->state)->toBe(PaymentStateEnum::COMPLETED);
+
+    $invoice->forceDelete();
+
+    $order = CancelOrder::make()->action($order)->refresh();
+
+    expect($order->state)->toBe(OrderStateEnum::CANCELLED)
+        ->and((float) $order->payment_amount)->toBe(0.0)
+        ->and($order->payments()->count())->toBe(1)
+        ->and($payment->refresh()->state)->toBe(PaymentStateEnum::CANCELLED)
+        ->and((float) $this->customer->refresh()->balance)->toBe($balance)
+        ->and($this->customer->creditTransactions()->count())->toBe($creditTransactions);
+});
+
+test('the unused part of a pastpay reservation is never moved to the customer balance, a credit note is', function () {
+    createWarehouse();
+    $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);
+
+    list($order, $orderPaymentApiPoint) = createOrderWithPastpayApiPoint($this->customer, $this->product, $paymentAccountShop);
+    $order->customer->update(['balance' => 0]);
+    $orderPaymentApiPoint->setRelation('order', $order);
+
+    PastpayOrderPaymentSuccess::partialMock()
+        ->shouldReceive('pastpayGetOrder')
+        ->andReturn(fakePastpayOrder($order, 'reserved'));
+    PastpayOrderPaymentSuccess::make()->handle($orderPaymentApiPoint);
+
+    $payment = $order->payments()->where('reference', $order->reference)->firstOrFail();
+    $order->payments()->where('payments.id', '!=', $payment->id)->get()->each->update(['state' => PaymentStateEnum::CANCELLED]);
+    DB::table('orders')->where('id', $order->id)->update(['total_amount' => 20, 'payment_amount' => 25]);
+    $order->refresh();
+
+    $creditTransactions = $this->customer->creditTransactions()->count();
+    AddBalanceFromExcessPaymentOrder::make()->action($order);
+
+    expect($order->unusedPastpayReservation())->toBe(5.0)
+        ->and(RefundPaymentByApi::orderExcess($order->fresh()))->toEqual(0)
+        ->and(fn () => RefundPaymentToBalance::make()->handle($payment, ['amount' => 5]))->toThrow(ValidationException::class)
+        ->and($this->customer->creditTransactions()->count())->toBe($creditTransactions);
+
+    $invoice = StoreInvoice::make()->action($order, Invoice::factory()->definition());
+    $invoice->update(['total_amount' => 20, 'in_process' => false]);
+    $refund = StoreRefund::make()->action($invoice, []);
+    $refund->update(['order_id' => $order->id, 'total_amount' => -3, 'in_process' => false]);
+
+    AddBalanceFromExcessPaymentOrder::make()->action($order->fresh());
+
+    expect($this->customer->creditTransactions()->count())->toBe($creditTransactions + 1)
+        ->and((float) $this->customer->creditTransactions()->latest('id')->first()->amount)->toBe(3.0)
+        ->and(RefundPaymentByApi::orderExcess($order->fresh()))->toEqual(0);
+});
+
 test('order partially paid with balance is financed by pastpay only for the remainder', function () {
     createWarehouse();
     $paymentAccountShop = createPastpayPaymentAccountShop($this->organisation, $this->shop);
@@ -590,7 +682,15 @@ test('order partially paid with balance is financed by pastpay only for the rema
         ->and($order->state)->toBe(OrderStateEnum::IN_WAREHOUSE)
         ->and((float) $pastpayPayment->amount)->toBe($expectedToPay)
         ->and((float) $order->payment_amount)->toBeGreaterThanOrEqual((float) $order->total_amount)
-        ->and((float) $this->customer->balance)->toBe($startingBalance);
+        ->and((float) $this->customer->balance)->toBe($startingBalance)
+        ->and($order->hasMoneyToGiveBackOnCancel())->toBeTrue();
+
+    $order = CancelOrder::make()->action($order->fresh())->refresh();
+
+    expect($order->state)->toBe(OrderStateEnum::CANCELLED)
+        ->and((float) $order->payment_amount)->toBe(0.0)
+        ->and($pastpayPayment->refresh()->state)->toBe(PaymentStateEnum::CANCELLED)
+        ->and((float) $this->customer->refresh()->balance)->toBe($balance);
 });
 
 test('unprocessed pastpay status marks api point as failure', function () {

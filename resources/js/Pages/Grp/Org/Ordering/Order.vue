@@ -665,8 +665,8 @@ const onSubmitCancelOrder = () => {
             onSuccess: () => {
                 isModalCancelOrder.value = false
             },
-            onError: () => {
-                reportError(ctrans("Failed to cancel order"), ctrans("Error"))
+            onError: (errors) => {
+                reportError(errors.messages ?? ctrans("Failed to cancel order"), ctrans("Error"))
             }
         }
     )
