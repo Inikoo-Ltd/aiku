@@ -55,7 +55,7 @@ const onUpdateQuantity = (routeUpdate: routeType, idTransaction: number, value: 
             },
             onStart: () => isLoading.value = 'quantity' + idTransaction,
             onFinish: () => isLoading.value = false,
-            only: ['transactions', 'box_stats', 'total_to_pay', 'balance'],
+            only: ['transactions', 'box_stats', 'total_to_pay', 'balance', 'stock_issues'],
             preserveScroll: true,
         }
     )

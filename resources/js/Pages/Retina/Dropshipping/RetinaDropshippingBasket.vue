@@ -51,6 +51,7 @@ import GiftMessagePanel from '@/Components/Order/GiftMessagePanel.vue'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import RetinaTableOrderProduct from '@/Components/Tables/Retina/RetinaTableOrderProduct.vue'
 import BasketPreOrders, { BasketPreOrders as BasketPreOrdersData } from "@/Components/Retina/Basket/BasketPreOrders.vue"
+import BasketStockIssues, { StockIssues } from "@/Components/Retina/Basket/BasketStockIssues.vue"
 import IndicativePrice from "@/Components/Utils/IndicativePrice.vue"
 import PacketaPickupPoint from "@/Components/Retina/Dropshipping/PacketaPickupPoint.vue"
 
@@ -136,6 +137,7 @@ const props = defineProps<{
     balance: string
     total_to_pay: number
     pre_orders?: BasketPreOrdersData | null
+    stock_issues?: StockIssues
     address_management: AddressManagement
     packeta_pickup_point?: {
         api_key: string | null
@@ -283,7 +285,7 @@ const onAddProducts = async (product: { historic_asset_id: number }) => {
         routePost.route_post,
         routePost.body,
         {
-            only: ['transactions', 'box_stats', 'total_products', 'balance', 'total_to_pay', 'packeta_pickup_point'],
+            only: ['transactions', 'box_stats', 'total_products', 'balance', 'total_to_pay', 'packeta_pickup_point', 'stock_issues'],
             onStart: () => {
                 listLoadingProducts.value[`id-${product.historic_asset_id}`] = 'loading'
             },
@@ -678,6 +680,10 @@ const onChangeInsurance = async (val: boolean) => {
           :updateRoute="{ name: 'retina.models.order.update_packaging', parameters: { order: data.data.id } }"
         />
       </div>
+    </div>
+
+    <div class="px-4 py-4 space-y-3 empty:hidden">
+        <BasketStockIssues :stock_issues @backInStock="router.reload()" />
     </div>
 
     <div v-if="total_products > 0" class="flex flex-col md:flex-row justify-end px-4 md:px-6 gap-4">        

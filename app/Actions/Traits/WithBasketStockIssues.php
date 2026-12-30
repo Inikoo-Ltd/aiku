@@ -72,7 +72,7 @@ trait WithBasketStockIssues
         ]);
 
         return [
-            'low_stock'    => $lines->where('available_quantity', '>', 0)->values()->all(),
+            'low_stock'    => $lines->filter(fn (array $line) => $line['available_quantity'] > 0 && $line['available_quantity'] < $line['quantity_ordered'])->values()->all(),
             'out_of_stock' => $lines->where('available_quantity', '<=', 0)->values()->all(),
         ];
     }

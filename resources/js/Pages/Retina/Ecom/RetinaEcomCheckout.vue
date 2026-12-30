@@ -124,7 +124,7 @@ const locale = inject("locale", aikuLocaleStructure)
 
     <div v-else class="w-full px-4 xmt-8">
 
-        <div v-if="stock_issues?.out_of_stock?.length" class="md:px-4 mb-4 space-y-3">
+        <div class="md:px-4 mb-4 space-y-3 empty:hidden">
             <BasketStockIssues :stock_issues="{ ...stock_issues, low_stock: [] }" />
         </div>
 

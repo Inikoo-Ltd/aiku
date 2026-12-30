@@ -36,6 +36,7 @@ use App\Models\Dropshipping\CustomerClient;
 use App\Models\Dropshipping\Platform;
 use App\Models\Dropshipping\Portfolio;
 use App\Actions\Ordering\Transaction\StoreTransaction;
+use App\Actions\Ordering\Transaction\SyncBasketLinesWithProductStock;
 use App\Models\Ordering\Order;
 use Illuminate\Support\Facades\DB;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
@@ -1464,6 +1465,43 @@ test('a retina customer cannot open the order pages of another customer', functi
     $this->get(route('retina.dropshipping.checkout.show', [$otherOrder->slug]))->assertForbidden();
 
     $this->get(route('retina.dropshipping.customer_sales_channels.orders.show', [$this->dropshippingChannel->slug, $ownOrder->slug]))->assertOk();
+});
+
+test('the dropshipping basket page tells which products are out of stock and which alerts are on', function () {
+    $website = createWebsite($this->dropshippingShop);
+    if ($website->state != \App\Enums\Web\Website\WebsiteStateEnum::LIVE) {
+        \App\Actions\Web\Website\LaunchWebsite::make()->action($website);
+    }
+    \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($website);
+    \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Retina')]);
+
+    $client = StoreCustomerClient::make()->action($this->dropshippingChannel, CustomerClient::factory()->definition());
+    $order  = StoreOrder::make()->action($client, [
+        'platform_id'               => $this->dropshippingChannel->platform_id,
+        'customer_sales_channel_id' => $this->dropshippingChannel->id,
+    ]);
+    StoreTransaction::make()->action($order, $this->product->currentHistoricProduct, ['quantity_ordered' => 3]);
+    DB::table('products')->where('id', $this->product->id)->update(['available_quantity' => 0]);
+    SyncBasketLinesWithProductStock::run($this->product->fresh());
+
+    \Pest\Laravel\actingAs(createWebUser($this->dropshippingCustomer), 'retina');
+
+    $this->get(route('retina.dropshipping.customer_sales_channels.basket.show', [$this->dropshippingChannel->slug, $order->slug]))
+        ->assertOk()
+        ->assertInertia(
+            fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->component('Dropshipping/RetinaDropshippingBasket')
+                ->where('stock_issues.low_stock', [])
+                ->has('stock_issues.out_of_stock', 1)
+                ->where('stock_issues.out_of_stock.0.code', $this->product->code)
+                ->where('stock_issues.out_of_stock.0.held_quantity', 3)
+                ->where('stock_issues.out_of_stock.0.has_reminder', false)
+        );
+
+    $this->post(route('retina.models.remind_back_in_stock.store', [$this->product->id]))->assertSessionHasNoErrors();
+
+    $this->get(route('retina.dropshipping.customer_sales_channels.basket.show', [$this->dropshippingChannel->slug, $order->slug]))
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('stock_issues.out_of_stock.0.has_reminder', true));
 });
 
 test('every tab of the dropshipping order review page brings its own page heading', function () {

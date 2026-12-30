@@ -31,10 +31,14 @@ defineProps<{
     stock_issues?: StockIssues
 }>()
 
+const emit = defineEmits<{
+    backInStock: []
+}>()
+
 const locale = inject('locale', aikuLocaleStructure)
 
 const savingReminderProductId = ref<number | null>(null)
-const reminderErrors = ref<Record<number, string>>({})
+const backInStockCode = ref<string | null>(null)
 
 const saveReminder = (line: StockIssueLine) => {
     router.post(route('retina.models.remind_back_in_stock.store', { product: line.product_id }), {}, {
@@ -43,10 +47,11 @@ const saveReminder = (line: StockIssueLine) => {
         preserveState: true,
         onStart: () => {
             savingReminderProductId.value = line.product_id
-            delete reminderErrors.value[line.product_id]
+            backInStockCode.value = null
         },
-        onError: (errors) => {
-            reminderErrors.value[line.product_id] = errors.product || ctrans('Something went wrong')
+        onError: () => {
+            backInStockCode.value = line.code
+            emit('backInStock')
         },
         onFinish: () => {
             savingReminderProductId.value = null
@@ -56,6 +61,10 @@ const saveReminder = (line: StockIssueLine) => {
 </script>
 
 <template>
+    <div v-if="backInStockCode" role="status" class="rounded border border-green-300 bg-green-50 text-green-800 px-4 py-3 text-sm font-semibold">
+        <FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /> {{ ctrans('Back in stock: :codes', { codes: backInStockCode }) }}
+    </div>
+
     <div v-if="stock_issues?.out_of_stock?.length" class="rounded border border-red-300 bg-red-50 text-red-700 px-4 py-3 text-sm space-y-1">
         <div class="font-semibold flex items-center gap-x-2">
             <FontAwesomeIcon icon="fas fa-exclamation-triangle" fixed-width aria-hidden="true" />
@@ -74,7 +83,6 @@ const saveReminder = (line: StockIssueLine) => {
                 <Link :href="route('retina.models.transaction.delete', { transaction: line.transaction_id })" method="delete" as="button" preserve-scroll class="py-1 underline text-xs">
                     <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" /> {{ ctrans('Remove from basket') }}
                 </Link>
-                <span v-if="reminderErrors[line.product_id]" role="alert" class="w-full text-xs text-red-600">{{ reminderErrors[line.product_id] }}</span>
             </li>
         </ul>
         <div>{{ ctrans('These items went out of stock, so their quantity is set to 0 and they are not charged. You can still place the order. If they are back in stock before you do, your quantity is put back automatically.') }}</div>

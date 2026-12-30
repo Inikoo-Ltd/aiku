@@ -20,6 +20,7 @@ use App\Actions\Ordering\Transaction\UI\IndexIndexTransactionsInBasket;
 use App\Actions\Retina\Dropshipping\Basket\UI\IndexRetinaBaskets;
 use App\Actions\Retina\UI\Layout\GetPlatformLogo;
 use App\Actions\Traits\HasBasketDetails;
+use App\Actions\Traits\WithBasketStockIssues;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithOrderSummaryPackaging;
 use App\Enums\Ordering\Order\OrderStateEnum;
@@ -46,6 +47,7 @@ class ShowRetinaDropshippingBasket extends RetinaAction
     use WithRetinaRouteModelOwnershipCheck;
     use \App\Actions\Traits\WithLineTaxCategories;
     use HasBasketDetails;
+    use WithBasketStockIssues;
     use GetPlatformLogo;
     use WithOrderForbiddenCountryCheck;
     use WithOrderSummaryPackaging;
@@ -82,6 +84,8 @@ class ShowRetinaDropshippingBasket extends RetinaAction
         \Sentry\traceMetrics()->count('visit.basket.ds', 1, ['shop' => $this->shop->slug]);
 
         $orderBanStatus = $this->isForbiddenDetailed($order);
+
+        $basketPreOrders = $order->shop->hasPreOrders() ? GetBasketPreOrders::run($order) : null;
 
         return Inertia::render(
             'Dropshipping/RetinaDropshippingBasket',
@@ -216,7 +220,8 @@ class ShowRetinaDropshippingBasket extends RetinaAction
                 'is_in_basket'   => OrderStateEnum::CREATING == $order->state,
                 'balance'        => $order->customer?->balance,
                 'total_to_pay'   => round(max(0, $order->total_amount - $order->payment_amount - $order->customer->balance), 2),
-                'pre_orders'     => $order->shop->hasPreOrders() ? GetBasketPreOrders::run($order) : null,
+                'pre_orders'     => $basketPreOrders,
+                'stock_issues'   => fn () => $this->getBasketStockIssues($order, $basketPreOrders),
                 'total_products' => $order->transactions->whereIn('model_type', ['Product', 'Service'])->count(),
 
                 BasketTabsEnum::TRANSACTIONS->value => $this->tab == BasketTabsEnum::TRANSACTIONS->value ?

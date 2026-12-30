@@ -5817,6 +5817,7 @@ test('a basket line may exceed stock, is zeroed while out of stock and restored 
     Event::assertNotDispatched(RetinaBasketChangedEvent::class);
 
     DB::table('products')->where('id', $lowStock->id)->update(['available_quantity' => 5]);
+    expect($issues())->toBe(['low_stock' => [], 'out_of_stock' => []]);
     SyncBasketLinesWithProductStock::run($lowStock->fresh());
     $lowStockLine = $lowStockLine->fresh();
 

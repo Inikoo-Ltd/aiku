@@ -993,8 +993,8 @@ const onChangeInsurance = async (val: boolean) => {
                 </div>
             </div>
 
-            <div v-if="stock_issues?.out_of_stock?.length || stock_issues?.low_stock?.length" class="px-4 md:px-8 pb-4 space-y-3">
-                <BasketStockIssues :stock_issues />
+            <div class="px-4 md:px-8 pb-4 space-y-3 empty:hidden">
+                <BasketStockIssues :stock_issues @backInStock="router.reload()" />
             </div>
 
             <div v-if="pre_orders?.has_pre_orders" class="px-4 md:px-8 pb-4">
