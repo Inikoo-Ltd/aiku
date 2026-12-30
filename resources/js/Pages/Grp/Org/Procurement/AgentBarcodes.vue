@@ -6,7 +6,8 @@ import { debounce } from "lodash-es"
 import InputText from "primevue/inputtext"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
-import Paginator from "primevue/paginator"
+import Pagination from "@/Components/Table/Pagination.vue"
+import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
 import Checkbox from "primevue/checkbox"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -57,10 +58,7 @@ const props = defineProps<{
 	bulk_labels: BulkLabels
 	data: {
 		data: AgentBarcodeRow[]
-		current_page: number
-		per_page: number
-		total: number
-	}
+	} & PageLinks
 }>()
 
 const levelLabels: Record<string, string> = {
@@ -84,7 +82,12 @@ watch(search, debounce(() => visit(filters()), 400))
 
 watch(organisation, () => visit(filters()))
 
-const onPage = (event: { page: number }) => visit({ ...filters(), page: event.page + 1 })
+const openPage = (url: string | null) => {
+	const page = pageOfLink(url)
+	if (page) {
+		visit({ ...filters(), page })
+	}
+}
 
 const selected = ref<Record<number, boolean>>({})
 
@@ -230,11 +233,7 @@ const openLabelModal = async (row: AgentBarcodeRow, level: string) => {
 			</ul>
 		</div>
 
-		<Paginator v-if="data.total > data.per_page"
-			:rows="data.per_page"
-			:totalRecords="data.total"
-			:first="(data.current_page - 1) * data.per_page"
-			@page="onPage" />
+		<Pagination v-if="data.total > data.per_page" :meta="data" :hasData="true" :perPageOptions="[]" :onClick="openPage" />
 	</div>
 
 	<OrgStockLabelModal

@@ -2,9 +2,9 @@
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import { ref, computed, inject, watch } from "vue"
-import Tabs from "primevue/tabs"
-import TabList from "primevue/tablist"
-import Tab from "primevue/tab"
+import Tabs from "@/Components/Pure/Tabs/Tabs.vue"
+import TabList from "@/Components/Pure/Tabs/TabList.vue"
+import Tab from "@/Components/Pure/Tabs/Tab.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { Link } from "@inertiajs/vue3"
@@ -358,7 +358,7 @@ const showsPartnersNote = computed(() => !!props.settings.partners_type && props
 	</div>
 </template>
 <style scoped>
-:deep(.p-tab) {
+:deep(.app-tab) {
 	@apply py-2.5 px-3 md:py-4 md:px-4;
 }
 

@@ -5,7 +5,8 @@ import { debounce } from "lodash-es"
 import InputText from "primevue/inputtext"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
-import Paginator from "primevue/paginator"
+import Pagination from "@/Components/Table/Pagination.vue"
+import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faFilePdf, faSearch } from "@fal"
@@ -42,10 +43,7 @@ const props = defineProps<{
 	filters: { label: string; value: string }[]
 	data: {
 		data: InvoiceRow[]
-		current_page: number
-		per_page: number
-		total: number
-	}
+	} & PageLinks
 }>()
 
 const locale = inject("locale", aikuLocaleStructure)
@@ -68,7 +66,12 @@ const visit = (parameters: Record<string, string | number>) =>
 watch(search, debounce(() => visit(query()), 400))
 watch(filter, () => visit(query()))
 
-const onPage = (event: { page: number }) => visit(query({ page: event.page + 1 }))
+const openPage = (url: string | null) => {
+	const page = pageOfLink(url)
+	if (page) {
+		visit(query({ page }))
+	}
+}
 </script>
 
 <template>
@@ -135,7 +138,7 @@ const onPage = (event: { page: number }) => visit(query({ page: event.page + 1 }
 				</table>
 			</div>
 
-			<Paginator v-if="data.total > data.per_page" :rows="data.per_page" :totalRecords="data.total" :first="(data.current_page - 1) * data.per_page" @page="onPage" />
+			<Pagination v-if="data.total > data.per_page" :meta="data" :hasData="true" :perPageOptions="[]" :onClick="openPage" />
 		</div>
 	</div>
 </template>

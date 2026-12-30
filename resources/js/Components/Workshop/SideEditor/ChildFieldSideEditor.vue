@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import ParentFieldSideEditor from '@/Components/Workshop/SideEditor/ParentFieldSideEditor.vue'
-import Accordion from 'primevue/accordion'
-import { ref } from 'vue'
+import Accordion from '@/Components/Pure/Accordion/Accordion.vue'
 
 import { routeType } from '@/types/route'
 import { getFieldKey } from '@/Composables/SideEditorHelper'
@@ -17,13 +16,12 @@ const emits = defineEmits<{
     (e: 'update:modelValue', value: number): void
 }>()
 const modelValue = defineModel()
-const openPanel = ref(0)
 
 </script>
 
 <template>
     <div v-for="(form, index) in blueprint.replaceForm.filter(f => f.type !== 'hidden')" :key="getFieldKey(form.key, index)">
-        <Accordion v-if="form.name" class="w-full" v-model="openPanel">
+        <Accordion v-if="form.name" class="w-full">
             <template #default>
                 <div v-if="form.label" class="my-2 text-xs font-semibold">{{ form.label }}</div>
                 <ParentFieldSideEditor 

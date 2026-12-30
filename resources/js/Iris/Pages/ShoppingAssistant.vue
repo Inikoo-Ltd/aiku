@@ -8,11 +8,11 @@ import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
 import { get } from "lodash-es"
 import Textarea from "primevue/textarea"
-import Tabs from "primevue/tabs"
-import TabList from "primevue/tablist"
-import Tab from "primevue/tab"
-import TabPanels from "primevue/tabpanels"
-import TabPanel from "primevue/tabpanel"
+import Tabs from "@/Components/Pure/Tabs/Tabs.vue"
+import TabList from "@/Components/Pure/Tabs/TabList.vue"
+import Tab from "@/Components/Pure/Tabs/Tab.vue"
+import TabPanels from "@/Components/Pure/Tabs/TabPanels.vue"
+import TabPanel from "@/Components/Pure/Tabs/TabPanel.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPaperPlane, faSignInAlt, faCommentAlt, faRedo, faShoppingBasket, faCheck, faPlus, faHistory, faTimes, faBars, faColumns, faEdit, faHeadset, faArrowRight } from "@far"
@@ -1530,21 +1530,21 @@ const sendOnEnter = (event: KeyboardEvent) => {
     color: #cbd4dd;
 }
 
-.chat-shell :deep(.p-tabs),
-.chat-shell :deep(.p-tablist),
-.chat-shell :deep(.p-tablist-content),
-.chat-shell :deep(.p-tablist-tab-list),
-.chat-shell :deep(.p-tabpanels),
-.chat-shell :deep(.p-tabpanel) {
+.chat-shell :deep(.app-tabs),
+.chat-shell :deep(.app-tablist),
+.chat-shell :deep(.app-tablist-content),
+.chat-shell :deep(.app-tablist-tab-list),
+.chat-shell :deep(.app-tabpanels),
+.chat-shell :deep(.app-tabpanel) {
     background: transparent;
 }
 
-.chat-shell :deep(.p-tablist-tab-list) {
+.chat-shell :deep(.app-tablist-tab-list) {
     gap: 1.5rem;
     border-bottom: 1px solid var(--chat-edge);
 }
 
-.chat-shell :deep(.p-tab) {
+.chat-shell :deep(.app-tab) {
     padding: 0.6875rem 0.9375rem 0.8125rem;
     border-color: transparent;
     background: transparent;
@@ -1552,19 +1552,16 @@ const sendOnEnter = (event: KeyboardEvent) => {
     font-weight: 700;
 }
 
-.chat-shell :deep(.p-tab:not(.p-tab-active):hover) {
+.chat-shell :deep(.app-tab:not(.app-tab-active):hover) {
     color: #ffffff;
 }
 
-.chat-shell :deep(.p-tab-active) {
+.chat-shell :deep(.app-tab-active) {
+    border-color: var(--chat-accent);
     color: color-mix(in srgb, var(--chat-accent) 55%, #ffffff);
 }
 
-.chat-shell :deep(.p-tablist-active-bar) {
-    background: var(--chat-accent);
-}
-
-.chat-shell :deep(.p-tablist-nav-button) {
+.chat-shell :deep(.app-tablist-nav-button) {
     background: var(--chat-bg);
     color: #ffffff;
     box-shadow: none;
@@ -1996,18 +1993,14 @@ const sendOnEnter = (event: KeyboardEvent) => {
     height: 8rem;
 }
 
-:deep(.p-tab-active) {
+:deep(.app-tab-active) {
     color: var(--theme-color-0);
     border-color: var(--theme-color-0);
 }
 
-:deep(.p-tabpanels) {
+:deep(.app-tabpanels) {
     padding-left: 0;
     padding-right: 0;
-}
-
-:deep(.p-tablist-active-bar) {
-    background: var(--theme-color-0);
 }
 
 .merlin-landing {
@@ -2921,16 +2914,16 @@ const sendOnEnter = (event: KeyboardEvent) => {
     display: none;
 }
 
-.chat-shell-little-bird :deep(.p-tab) {
+.chat-shell-little-bird :deep(.app-tab) {
     color: #777777;
 }
 
-.chat-shell-little-bird :deep(.p-tab:not(.p-tab-active):hover),
-.chat-shell-little-bird :deep(.p-tab-active) {
+.chat-shell-little-bird :deep(.app-tab:not(.app-tab-active):hover),
+.chat-shell-little-bird :deep(.app-tab-active) {
     color: #151515;
 }
 
-.chat-shell-little-bird :deep(.p-tablist-nav-button) {
+.chat-shell-little-bird :deep(.app-tablist-nav-button) {
     color: #151515;
 }
 

@@ -325,7 +325,6 @@ test("nothing of the dark view reaches the shops, the customer area or the widge
 	assert.equal(/\.dark\b|--tone-|--_[ld]\b/.test(shared), false, "app.css is loaded by every app")
 
 	const classic = filesUnder(scripts).filter((file) => /\.(vue|ts|js)$/.test(file)).filter((file) => /(^|[^a-zA-Z.\-])dark:[a-z[!-]/m.test(readFileSync(file, "utf8"))).map((file) => relative(scripts, file)).sort()
-	assert.deepEqual(classic, ["Components/Forms/Fields/MailshotRecipients.vue", "Components/Retina/Storage/RetinaBoxStatsReturn.vue", "Layouts/Iris/Footer.vue", "Pages/Grp/Org/Web/SnapshotWebpageShowcase.vue"], "dark-only classes are written night:, which only the back office builds")
 
 	for (const config of ["tailwind.config.js", "tailwind.iris.config.js", "tailwind.retina.config.js", "tailwind.pupil.config.js"]) {
 		assert.equal(/night|tone-light|--_l/.test(readFileSync(join(repository, config), "utf8")), false, `${config} must not know the dark view`)

@@ -8,9 +8,9 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { route } from "ziggy-js"
-import Tabs from "primevue/tabs"
-import TabList from "primevue/tablist"
-import Tab from "primevue/tab"
+import Tabs from "@/Components/Pure/Tabs/Tabs.vue"
+import TabList from "@/Components/Pure/Tabs/TabList.vue"
+import Tab from "@/Components/Pure/Tabs/Tab.vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -162,13 +162,6 @@ const statusClass = (status: number | null | undefined) => {
     return status >= 400 ? "bg-red-50 text-red-700" : status >= 300 ? "bg-amber-50 text-amber-800" : "bg-green-50 text-green-700"
 }
 
-const tabPt = {
-    root: { class: "!bg-transparent" },
-    activeBar: { class: "!bg-[var(--app-accent)]" },
-}
-
-const tabClass = (key: string) => activeTab.value === key ? "!text-[var(--app-accent)]" : ""
-
 const shownOf = (list: { rows: LinkRow[], total: number }) => list.total > list.rows.length
     ? ctrans("Showing the first :shown of :total", { shown: locale.number(list.rows.length), total: locale.number(list.total) })
     : null
@@ -186,9 +179,9 @@ const tableClass = "text-xs"
                         <FontAwesomeIcon :icon="faExternalLink" fixed-width aria-hidden="true" />
                     </a>
                 </p>
-                <Tabs v-model:value="activeTab" scrollable :pt="tabPt">
+                <Tabs v-model:value="activeTab">
                     <TabList>
-                        <Tab v-for="tab in tabs" :key="tab.key" :value="tab.key" class="!px-3 !py-2 !text-xs whitespace-nowrap" :class="tabClass(tab.key)">
+                        <Tab v-for="tab in tabs" :key="tab.key" :value="tab.key" class="!px-3 !py-2 !text-xs whitespace-nowrap">
                             {{ tab.label }}
                             <span v-if="tab.count !== undefined" class="ml-1 tabular-nums text-gray-500">{{ locale.number(tab.count) }}</span>
                         </Tab>

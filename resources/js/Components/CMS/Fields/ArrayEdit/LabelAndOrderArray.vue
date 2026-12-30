@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, toRaw, inject, isRef } from "vue";
-import Accordion from "primevue/accordion";
-import AccordionPanel from "primevue/accordionpanel";
-import AccordionHeader from "primevue/accordionheader";
-import AccordionContent from "primevue/accordioncontent";
+import Accordion from "@/Components/Pure/Accordion/Accordion.vue";
+import AccordionPanel from "@/Components/Pure/Accordion/AccordionPanel.vue";
+import AccordionHeader from "@/Components/Pure/Accordion/AccordionHeader.vue";
+import AccordionContent from "@/Components/Pure/Accordion/AccordionContent.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faPlus, faTrashAlt } from "@fal"
@@ -47,7 +47,6 @@ if (!modelValue.value) modelValue.value = [];
    Helpers for active state
    ----------------------- */
 const readRaw = () => (isRef(injectedActive) ? injectedActive.value : injectedActive);
-const isArrayMode = () => Array.isArray(readRaw());
 const isOpen = (index: number) => {
   const raw = readRaw();
   if (Array.isArray(raw)) return raw.includes(index);
@@ -113,7 +112,7 @@ const onChangeProperty = debounce(updateProperty, 500);
       handle=".drag-handle"
     >
       <template #item="{ element: field, index }">
-        <Accordion :value="isOpen(index) ? [index] : []" :multiple="isArrayMode()" @update:value="toggleActive(index)"
+        <Accordion :value="isOpen(index) ? index : null" @update:value="toggleActive(index)"
           class="border border-gray-200 rounded-none">
           <template #collapseicon>
             <span></span>
@@ -139,7 +138,7 @@ const onChangeProperty = debounce(updateProperty, 500);
               </div>
             </AccordionHeader>
 
-            <AccordionContent v-show="isOpen(index)" class="p-3 bg-gray-50 rounded-b">
+            <AccordionContent class="p-3 bg-gray-50 rounded-b">
               <SideEditorArrayEdit
                 :key="field.ulid"
                 :modelValue="modelValue[index]" 
@@ -165,7 +164,7 @@ const onChangeProperty = debounce(updateProperty, 500);
   font-size: 1rem;
 }
 
-:deep(.p-accordionheader) {
+:deep(.app-accordionheader) {
   @apply flex items-center justify-between bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded-none transition-colors duration-200 text-sm font-medium px-3 py-2;
 }
 

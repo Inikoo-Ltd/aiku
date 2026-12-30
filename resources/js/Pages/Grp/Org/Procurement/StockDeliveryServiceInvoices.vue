@@ -9,7 +9,8 @@ import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Paginator from "primevue/paginator"
+import Pagination from "@/Components/Table/Pagination.vue"
+import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSearch, faPaperclip, faFileInvoiceDollar } from "@fal"
@@ -35,10 +36,7 @@ const props = defineProps<{
 	can_edit: boolean
 	data: {
 		data: ServiceInvoiceRow[]
-		current_page: number
-		per_page: number
-		total: number
-	}
+	} & PageLinks
 }>()
 
 const locale = useLocaleStore()
@@ -77,7 +75,12 @@ const visit = (parameters: Record<string, unknown>) =>
 watch(search, debounce(() => visit(query()), 400))
 watch([type, paid, from, to], () => visit(query()))
 
-const onPage = (event: { page: number }) => visit(query({ page: event.page + 1 }))
+const openPage = (url: string | null) => {
+	const page = pageOfLink(url)
+	if (page) {
+		visit(query({ page }))
+	}
+}
 
 const togglePaid = (row: ServiceInvoiceRow) =>
 	router.patch(route(row.paid_route.name, row.paid_route.parameters), { paid_at: row.paid_at ? null : dateToIso(new Date()) }, {
@@ -171,7 +174,7 @@ const pageTotal = computed(() => props.data.data.reduce((sum, row) => sum + row.
 				</table>
 			</div>
 
-			<Paginator v-if="data.total > data.per_page" :rows="data.per_page" :totalRecords="data.total" :first="(data.current_page - 1) * data.per_page" @page="onPage" />
+			<Pagination v-if="data.total > data.per_page" :meta="data" :hasData="true" :perPageOptions="[]" :onClick="openPage" />
 		</div>
 	</div>
 </template>

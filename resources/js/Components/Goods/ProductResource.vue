@@ -7,7 +7,10 @@ import { faCircle, faPlay, faTrash, faPlus, faBarcode, faCheckCircle } from "@fa
 import { ctrans } from "@/Composables/useTrans"
 import { useStringToHex } from "@/Composables/useStringToHex"
 import { routeType } from "@/types/route"
-import { Accordion, AccordionPanel, AccordionHeader, AccordionContent } from "primevue"
+import Accordion from "@/Components/Pure/Accordion/Accordion.vue"
+import AccordionPanel from "@/Components/Pure/Accordion/AccordionPanel.vue"
+import AccordionHeader from "@/Components/Pure/Accordion/AccordionHeader.vue"
+import AccordionContent from "@/Components/Pure/Accordion/AccordionContent.vue"
 import { faTag } from "@far"
 import { faFileCheck, faFilePdf, faFileWord, faTrash as falTrash, faEdit, faExternalLink, faPuzzlePiece, faShieldAlt, faInfoCircle, faChevronDown, faChevronUp, faBox, faVideo, faStamp, faTimesCircle, faGlobe } from "@fal"
 
@@ -807,15 +810,11 @@ const getIcon = (type?: string) => {
 }
 
 /* Remove all padding from accordion */
-:deep(.p-accordion) {
+:deep(.app-accordion) {
     padding: 0;
 }
 
-:deep(.p-accordion-panel) {
-    border: none;
-}
-
-:deep(.p-accordionheader) {
+:deep(.app-accordionheader) {
     padding: 10px 0;
     background: theme('backgroundColor.slate.50');
     border-radius: 0.5rem;
@@ -823,17 +822,12 @@ const getIcon = (type?: string) => {
     background-color: var(--tone-canvas, #ffffff);
 }
 
-:deep(.p-accordionheader:hover) {
+:deep(.app-accordionheader:hover) {
     background: theme('backgroundColor.slate.200');
 }
 
-:deep(.p-accordioncontent-content) {
+:deep(.app-accordioncontent-content) {
     padding: 0 !important;
     border: none;
-}
-
-:deep(.p-accordionheader-text) {
-    padding: 0.75rem 1rem;
-    width: 100%;
 }
 </style>

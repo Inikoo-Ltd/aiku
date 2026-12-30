@@ -6,10 +6,10 @@ import Draggable from "vuedraggable";
 
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import InputText from "primevue/inputtext";
-import Accordion from "primevue/accordion";
-import AccordionPanel from "primevue/accordionpanel";
-import AccordionHeader from "primevue/accordionheader";
-import AccordionContent from "primevue/accordioncontent";
+import Accordion from "@/Components/Pure/Accordion/Accordion.vue";
+import AccordionPanel from "@/Components/Pure/Accordion/AccordionPanel.vue";
+import AccordionHeader from "@/Components/Pure/Accordion/AccordionHeader.vue";
+import AccordionContent from "@/Components/Pure/Accordion/AccordionContent.vue";
 import ConfirmPopup from "primevue/confirmpopup";
 import { useConfirm } from "primevue/useconfirm";
 
@@ -172,8 +172,8 @@ const updateBlocks = (blocks: any[]) => {
                     class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-200">
                     <Accordion v-model:value="activeAccordion" multiple>
                         <AccordionPanel :value="String(index)">
-                            <AccordionHeader>
-                                <div class="flex items-center w-full gap-2 py-1 pr-2" @click.stop>
+                            <div class="flex items-center gap-2 py-3 pl-4">
+                                <div class="flex min-w-0 flex-1 items-center gap-2">
                                     <div
                                         class="drag-handle flex items-center justify-center w-8 h-8 rounded-lg border border-gray-200 text-gray-500 cursor-move">
                                         <FontAwesomeIcon :icon="faBars" fixed-width />
@@ -186,11 +186,12 @@ const updateBlocks = (blocks: any[]) => {
 
                                     <button type="button"
                                         class="flex items-center justify-center w-8 h-8 rounded-lg text-red-500 hover:bg-red-50 transition"
-                                        @click.stop="removeBlock(index)">
+                                        @click="removeBlock(index)">
                                         <FontAwesomeIcon :icon="faTrashAlt" fixed-width />
                                     </button>
                                 </div>
-                            </AccordionHeader>
+                                <AccordionHeader class="shrink-0" :aria-label="block.name" />
+                            </div>
 
                             <AccordionContent>
                                 <div class="border-t border-gray-100 p-4">
