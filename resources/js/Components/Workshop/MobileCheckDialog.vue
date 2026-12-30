@@ -8,7 +8,7 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PureCheckbox from "@/Components/Pure/PureCheckbox.vue"
 import PureTextarea from "@/Components/Pure/PureTextarea.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { findMobileLayoutIssues, type MobileLayoutIssue } from "@/Composables/mobileLayoutIssues"
+import { findMobileLayoutIssues, type MobileLayoutIssue, type MobileLayoutIssueKind } from "@/Composables/mobileLayoutIssues"
 import type { MobileCheck, MobileCheckPayload, MobileCheckView } from "@/types/MobileCheck"
 
 const props = defineProps<{
@@ -25,6 +25,12 @@ const emit = defineEmits<{
     publish: [payload: MobileCheckPayload]
 }>()
 
+interface FoundIssue {
+    view: MobileCheckView
+    block: string | null
+    kind: MobileLayoutIssueKind
+}
+
 const PHONE_WIDTH = 390
 const POLL_MS = 300
 const VIEW_SETTLE_MS = 1200
@@ -35,7 +41,7 @@ const frameKey = ref(0)
 const isReady = ref(false)
 const currentView = ref<MobileCheckView>("logged_out")
 const seenViews = ref<MobileCheckView[]>([])
-const foundIssues = ref<Array<MobileLayoutIssue & { view: MobileCheckView }>>([])
+const foundIssues = ref<FoundIssue[]>([])
 const isConfirmed = ref(false)
 const isSkipping = ref(false)
 const skipReason = ref("")
