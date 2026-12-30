@@ -2679,6 +2679,98 @@ test('customer services keep several flyers on a customer, pick one per order an
         ->and($printedFlyers())->toBe([$christmas->media_id]);
 });
 
+test('the default flyer of a customer prints in every box, and a flyer set for one box wins in that box', function () {
+    $shop = $this->shop;
+    $shop->update(['settings' => array_replace_recursive($shop->settings ?? [], ['packaging_and_inserts' => ['enabled' => true]])]);
+
+    $suffix   = strtoupper(Str::random(6));
+    $storeBox = fn (string $box) => \App\Actions\Billables\Packaging\StorePackaging::make()->action($shop, [
+        'code'        => "DEF$box-$suffix",
+        'family_code' => "DEF$box$suffix",
+        'name'        => "Box $box",
+        'type'        => \App\Enums\Catalogue\Packaging\PackagingTypeEnum::STANDARD->value,
+        'price'       => $box === 'A' ? 1 : 2,
+        'state'       => \App\Enums\Catalogue\Packaging\PackagingStateEnum::ACTIVE->value,
+    ]);
+    $boxA  = $storeBox('A');
+    $boxB  = $storeBox('B');
+    $flyer = \App\Actions\Billables\Leaflet\StoreLeaflet::make()->action($shop, ['name' => 'Flyer '.$suffix, 'type' => \App\Enums\Catalogue\Leaflet\LeafletTypeEnum::MARKETING_FLYER->value, 'price' => 1]);
+
+    $customer = StoreCustomer::make()->action($shop, \App\Models\CRM\Customer::factory()->definition());
+    foreach ([$boxA, $boxB] as $box) {
+        \App\Models\CRM\CustomerHasPackaging::create(['customer_id' => $customer->id, 'packaging_id' => $box->id, 'data' => []]);
+    }
+
+    $upload   = fn (string $name) => \App\Actions\CRM\Customer\Inserts\StoreCustomerInsertFile::make()->action($customer, ['leaflet_id' => $flyer->id, 'file' => \Illuminate\Http\UploadedFile::fake()->image($name, 1050, 1480), 'name' => $name]);
+    $standard = $upload('default.png');
+
+    $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $customer->id,
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+    ]);
+    $chooseBox = fn ($box) => \App\Actions\Ordering\Order\UpdateOrderInserts::make()->action($order->refresh(), ['packaging_id' => $box->id, 'leaflet_ids' => [$flyer->id]]);
+
+    $expectFileOnEveryScreen = function (int $mediaId, $box) use ($order, $flyer, $shop, $customer) {
+        $order->refresh();
+        $staffPage  = \App\Actions\Ordering\Order\UI\GetOrderPackagingInserts::run($order, true);
+        $retinaFile = collect(\App\Actions\Retina\Dropshipping\Orders\GetRetinaOrderPackagingData::run($shop, $customer, $order)['customerLeaflets'])
+            ->where('leaflet_id', $flyer->id)->where('family_code', $box->family_code)->sole();
+
+        expect($order->packaging_id)->toBe($box->id)
+            ->and($staffPage['files_in_use'])->toEqual((object) [$flyer->id => $mediaId])
+            ->and($staffPage['default_files']->{$flyer->id}[$box->family_code])->toBe($mediaId)
+            ->and(\App\Models\Billables\ModelHasLeaflet::find($retinaFile['id'])->media_id)->toBe($mediaId)
+            ->and(\App\Actions\Ordering\Order\GetOrderInsertsWithoutArtwork::run($order))->toBe([]);
+    };
+
+    $chooseBox($boxA);
+    $expectFileOnEveryScreen($standard->media_id, $boxA);
+    $chooseBox($boxB);
+    $expectFileOnEveryScreen($standard->media_id, $boxB);
+
+    $deliveryNote = \App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote::make()->action($order->refresh(), [
+        'reference'        => 'DEF'.$suffix,
+        'state'            => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::UNASSIGNED,
+        'email'            => 'test@email.com',
+        'phone'            => '+62081353890000',
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'warehouse_id'     => createWarehouse()->id,
+    ]);
+    $noteFiles = fn () => \App\Models\Dispatching\DeliveryNoteLeaflet::where('delivery_note_id', $deliveryNote->id)->pluck('media_id')->all();
+    expect($noteFiles())->toBe([$standard->media_id]);
+
+    $forBoxB = $upload('box-b.png');
+    $forBoxB->replicate()->fill(['packaging_id' => $boxB->id])->save();
+
+    $chooseBox($boxA);
+    $expectFileOnEveryScreen($standard->media_id, $boxA);
+    expect($noteFiles())->toBe([$standard->media_id]);
+
+    $chooseBox($boxB);
+    $expectFileOnEveryScreen($forBoxB->media_id, $boxB);
+    expect($noteFiles())->toBe([$forBoxB->media_id]);
+
+    $files = collect(collect(\App\Actions\CRM\Customer\Inserts\GetCustomerInsertFiles::run($customer))->firstWhere('id', $flyer->id)['files']);
+    expect($files->pluck('can_be_picked')->all())->toBe([true, true]);
+    $forBoxB->delete();
+    $files = collect(collect(\App\Actions\CRM\Customer\Inserts\GetCustomerInsertFiles::run($customer))->firstWhere('id', $flyer->id)['files']);
+    expect($files->firstWhere('media_id', $forBoxB->media_id)['can_be_picked'])->toBeFalse();
+
+    $boxC = $storeBox('C');
+    $chooseBox($boxC);
+    $expectFileOnEveryScreen($standard->media_id, $boxC);
+
+    $defaultOf = fn ($box) => \App\Models\Billables\ModelHasLeaflet::where('model_type', 'Customer')->where('model_id', $customer->id)->where('packaging_id', $box->id);
+    $defaultOf($boxB)->update(['state' => \App\Enums\Catalogue\Leaflet\LeafletStateEnum::ACTIVE]);
+    $expectFileOnEveryScreen($forBoxB->media_id, $boxC);
+
+    $boxB->update(['state' => \App\Enums\Catalogue\Packaging\PackagingStateEnum::DISCONTINUED]);
+    $expectFileOnEveryScreen($standard->media_id, $boxC);
+});
+
 test('platform order counts only count the orders of that platform', function () {
     $shopify  = $this->group->platforms()->where('type', PlatformTypeEnum::SHOPIFY)->firstOrFail();
     $tiktok   = $this->group->platforms()->where('type', PlatformTypeEnum::TIKTOK)->firstOrFail();
