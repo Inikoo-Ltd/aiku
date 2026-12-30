@@ -72,6 +72,8 @@ class StoreBannerSnapshot extends OrgAction
             'publisher_type' => ['sometimes','nullable', 'string'],
             'published_at'   => ['sometimes','nullable', 'date'],
             'first_commit'   => ['sometimes','required', 'boolean'],
+            'mobile_checked_at'        => ['sometimes', 'nullable', 'date'],
+            'mobile_check_skip_reason' => ['sometimes', 'nullable', 'string', 'max:500'],
         ];
     }
 

@@ -10,6 +10,7 @@ namespace App\Actions\Web\Banner\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Http\Resources\Web\BannerResourceForWorkshop;
 use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\Fulfilment;
@@ -24,6 +25,7 @@ use Lorisleiva\Actions\ActionRequest;
 class ShowBannerWorkshop extends OrgAction
 {
     use WithWebEditAuthorisation;
+    use WithMobileCheck;
 
     private Website $parent;
 
@@ -91,6 +93,7 @@ class ShowBannerWorkshop extends OrgAction
                     ],
                 ],
                 'banner'            => BannerResourceForWorkshop::make($banner)->getArray(),
+                'mobile_check' => $this->mobileCheckProps('banner', route('grp.websites.banner.preview', $banner->slug), $request->user(), $banner->shop, false),
                 'autoSaveRoute'     => [
                     'name'       => 'grp.models.banner.layout.update',
                     'parameters' => [

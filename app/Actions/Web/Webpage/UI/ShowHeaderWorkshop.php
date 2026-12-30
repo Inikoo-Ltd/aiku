@@ -10,6 +10,7 @@ namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\Web\Website\GetWebsiteWorkshopHeader;
 use App\Actions\Web\Website\UI\ShowWebsiteWorkshop;
 use App\Http\Resources\Web\WebBlockTypesResource;
@@ -26,6 +27,7 @@ use Illuminate\Support\Arr;
 class ShowHeaderWorkshop extends OrgAction
 {
     use WithHeaderSubNavigation;
+    use WithMobileCheck;
     use WithWebEditAuthorisation;
     use WithWebsiteWorkshop;
 
@@ -114,6 +116,7 @@ class ShowHeaderWorkshop extends OrgAction
                 ],
                 'state'           => $isHeaderActive ?? true,
                 'domain'          => $website->domain,
+                'mobile_check' => $this->mobileCheckProps('header', route('grp.websites.header.preview', ['website' => $website->slug, 'mode' => 'iris']), $request->user(), $website->shop, true),
                 'data'            => GetWebsiteWorkshopHeader::run($website),
                 'web_block_types' => WebBlockTypesResource::collection($webBlockType)->toArray($request)
             ]

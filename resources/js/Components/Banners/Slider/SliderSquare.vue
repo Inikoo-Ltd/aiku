@@ -146,6 +146,16 @@ const bannerHeight = computed(() => {
   )
 })
 
+/**
+ * A fixed height with a 1:1 ratio also fixes the width, which is wider than most phones. On mobile
+ * the width follows the parent and the height setting is only the largest size.
+ */
+const bannerSize = computed(() =>
+  props.view === 'mobile'
+    ? { width: `min(100%, ${bannerHeight.value}px)` }
+    : { height: `${bannerHeight.value}px` }
+)
+
 const getCard = (component: any) => {
   const view = props.view || 'desktop'
   const card = get(component, ['layout', 'card'])
@@ -233,7 +243,7 @@ onMounted(() => {
 
 <template>
  <div class="h-full w-auto relative shadow overflow-hidden mx-auto transition-all duration-200 ease-in-out" :style="{
-        height: bannerHeight + 'px',
+        ...bannerSize,
         backgroundColor: props.data.common.spaceColor,
         aspectRatio:
             $props.view == 'mobile' ? '1/1'
