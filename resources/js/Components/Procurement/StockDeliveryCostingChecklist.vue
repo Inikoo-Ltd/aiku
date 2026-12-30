@@ -19,7 +19,7 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import ServiceInvoiceTypeChip from "@/Components/Procurement/ServiceInvoiceTypeChip.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 

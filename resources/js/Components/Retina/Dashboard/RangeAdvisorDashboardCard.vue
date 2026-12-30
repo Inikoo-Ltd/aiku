@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowRight } from "@far"

@@ -81,7 +81,7 @@ const props = defineProps<{
 </template>
 
 <style scoped>
-:deep(.p-inputtext),
+:deep(.app-input-text),
 :deep(.app-input-number-input) {
     padding: 0.5rem;
     font-size: 0.875rem;
@@ -92,12 +92,12 @@ const props = defineProps<{
     text-align: center;
 }
 
-:deep(.p-inputtext:enabled:hover),
+:deep(.app-input-text:enabled:hover),
 :deep(.app-input-number-input:enabled:hover) {
     border: 1px solid transparent;
 }
 
-:deep(.p-inputtext:enabled:focus),
+:deep(.app-input-text:enabled:focus),
 :deep(.app-input-number-input:enabled:focus) {
     border: 1px solid transparent;
     border-bottom: 1px solid rgb(192, 192, 192);

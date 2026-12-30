@@ -2,7 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3'
 import { computed, reactive, ref, watch } from 'vue'
 import { debounce } from 'lodash-es'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

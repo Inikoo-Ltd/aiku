@@ -26,7 +26,7 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import ProductsSelector from '@/Components/Dropshipping/ProductsSelector.vue'
 import { useEchoGrpPersonal } from '@/Stores/echo-grp-personal'
 import Dialog from "@/Components/Utils/Dialog.vue"
-import { Checkbox } from 'primevue'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import { watch } from 'vue'
 import axios from 'axios'
 import Image from "@common/Components/Image.vue"

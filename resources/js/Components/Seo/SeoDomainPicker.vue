@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"

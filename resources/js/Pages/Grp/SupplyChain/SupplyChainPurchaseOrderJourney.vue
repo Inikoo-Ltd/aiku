@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref, shallowRef, watch } from "vue"
-import { IconField, InputIcon, InputText, Textarea, Checkbox } from "primevue";
+import { IconField, InputIcon } from "primevue";
+import Checkbox from "@/Components/Pure/Checkbox.vue";
+import InputText from "@/Components/Pure/InputText.vue";
+import Textarea from "@/Components/Pure/Textarea.vue";
 import Select from "@/Components/Pure/Select.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"

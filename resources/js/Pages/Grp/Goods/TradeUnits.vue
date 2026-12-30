@@ -15,7 +15,7 @@ import Tabs from "@/Components/Navigation/Tabs.vue";
 import { useTabChange } from "@/Composables/tab-change";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import Dialog from "@/Components/Utils/Dialog.vue";
-import InputText from "primevue/inputtext";
+import InputText from "@/Components/Pure/InputText.vue";
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue";
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue";
 import Image from "@common/Components/Image.vue";

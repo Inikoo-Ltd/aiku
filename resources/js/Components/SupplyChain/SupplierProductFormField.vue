@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faExclamationTriangle, faQuestionCircle, faLink, faInfoCircle } from "@fal"

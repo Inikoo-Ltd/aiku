@@ -11,7 +11,7 @@ import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Image from "@common/Components/Image.vue"
@@ -58,7 +58,6 @@ const locale = useLocaleStore()
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 
-const checkboxAccentClass = "[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]"
 
 const lines = ref<Record<number, ReplacementLine>>({})
 const isSaving = ref(false)
@@ -251,7 +250,7 @@ function submit() {
 
 			<div class="space-y-1 rounded-md border border-gray-200 bg-gray-50 p-3">
 				<label class="flex w-fit cursor-pointer items-center gap-2 text-xs font-medium text-gray-700">
-					<Checkbox v-model="isSubmitNow" binary size="small" :class="checkboxAccentClass" />
+					<Checkbox v-model="isSubmitNow" binary size="small" />
 					{{ ctrans("Submit :reference now", { reference: replacementReference }) }}
 				</label>
 				<span class="block text-xs text-gray-500">

@@ -7,7 +7,7 @@
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, reactive, ref } from "vue"
 import axios from "axios"
-import { Textarea, InputText } from "primevue"
+import Textarea from "@/Components/Pure/Textarea.vue"
+import InputText from "@/Components/Pure/InputText.vue"
 import Button from "../Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faMessage, faPaperPlane, faPaperclip, faXmark, faWandMagicSparkles } from "@fortawesome/free-solid-svg-icons"

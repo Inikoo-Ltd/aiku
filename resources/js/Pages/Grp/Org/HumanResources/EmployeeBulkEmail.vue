@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import PageHeading from '@/Components/Headings/PageHeading.vue'

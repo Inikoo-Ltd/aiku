@@ -18,7 +18,7 @@ export interface SearchMemory {
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronDown, faChevronUp, faSearch, faTimes } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

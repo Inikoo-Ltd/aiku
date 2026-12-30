@@ -8,7 +8,7 @@
 import { computed, defineAsyncComponent, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import Button from "@/Components/Elements/Buttons/Button.vue"

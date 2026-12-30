@@ -8,7 +8,7 @@ import { router, useForm } from '@inertiajs/vue3'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from '@/Components/Pure/Select.vue'
 import MultiSelect from '@/Components/Pure/MultiSelect.vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from 'primevue/toggleswitch'

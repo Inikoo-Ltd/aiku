@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faInboxIn, faClipboardCheck, faChevronDown, faChevronRight, faImage, faBoxCheck, faPencil } from "@fal"
 import { faFilePdf } from "@fas"

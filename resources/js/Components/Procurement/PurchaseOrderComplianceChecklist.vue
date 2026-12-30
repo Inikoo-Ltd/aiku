@@ -9,7 +9,7 @@
 import { computed, onMounted, ref } from "vue"
 import { Link } from "@inertiajs/vue3"
 import axios from "axios"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheckCircle, faDownload, faUpload } from "@fal"
@@ -162,17 +162,16 @@ const checkTooltip = (document: ComplianceChecklistDocument): string | undefined
 									v-tooltip="checkTooltip(document)"
 									aria-hidden="true"
 								/>
-								<Checkbox
-									v-else
-									:modelValue="document.checked"
-									binary
-									size="small"
-									class="mt-0.5"
-									:inputId="`compliance-${rowKey(product, document)}`"
-									:disabled="!data.check_route || savingKey !== null"
-									v-tooltip="checkTooltip(document)"
-									@update:modelValue="(checked: boolean) => toggleCheck(product, document, checked)"
-								/>
+								<span v-else v-tooltip="checkTooltip(document)" class="mt-0.5 inline-flex shrink-0">
+									<Checkbox
+										:modelValue="document.checked"
+										binary
+										size="small"
+										:inputId="`compliance-${rowKey(product, document)}`"
+										:disabled="!data.check_route || savingKey !== null"
+										@update:modelValue="(checked: boolean) => toggleCheck(product, document, checked)"
+									/>
+								</span>
 								<div class="min-w-0 flex-1">
 									<label :for="`compliance-${rowKey(product, document)}`" class="whitespace-nowrap" :class="document.checked ? 'text-gray-800' : 'text-gray-500'">{{ document.label }}</label>
 									<p v-if="document.checked && !document.has_files && document.checked_by" class="text-xs text-gray-400">

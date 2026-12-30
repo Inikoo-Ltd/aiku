@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import AutoComplete from "@/Components/Pure/AutoComplete.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"

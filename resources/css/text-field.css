@@ -1,0 +1,105 @@
+/*
+    * Author: Vika Aqordi
+    * Created on: 2026-12-30 08:48
+    * Github: https://github.com/aqordeon
+    * Copyright: 2026
+*/
+
+:is(.app-text-field, .app-text-field input) {
+    font-family: inherit;
+    font-feature-settings: inherit;
+    font-size: 1rem;
+    color: theme('textColor.slate.700');
+    background: theme('backgroundColor.white');
+    padding: 0.5rem 0.75rem;
+    border: 1px solid theme('borderColor.slate.300');
+    border-radius: 0.375rem;
+    outline-color: transparent;
+    box-shadow: 0 1px 2px 0 rgb(18 18 23 / 5%);
+    appearance: none;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, outline-color 0.2s, box-shadow 0.2s;
+}
+
+:is(.app-text-field-small, .app-text-field input) {
+    font-size: 0.875rem;
+    padding: 0.375rem 0.625rem;
+}
+
+:is(.app-text-field-large, .app-text-field input) {
+    font-size: 1.125rem;
+    padding: 0.625rem 0.875rem;
+}
+
+:is(.app-text-field-fluid, .app-text-field input) {
+    width: 100%;
+}
+
+:is(.app-text-field, .app-text-field input)::placeholder {
+    color: theme('textColor.slate.500');
+}
+
+:is(.app-text-field.app-text-field-invalid, .app-text-field input) {
+    border-color: theme('borderColor.red.400');
+}
+
+:is(.app-text-field.app-text-field-invalid, .app-text-field input)::placeholder {
+    color: theme('textColor.red.600');
+}
+
+:is(.app-text-field, .app-text-field input):disabled {
+    opacity: 1;
+    color: theme('textColor.slate.500');
+    background: theme('backgroundColor.slate.200');
+}
+
+:is(.app-text-field, .app-text-field input):enabled:hover {
+    border-color: theme('borderColor.slate.400');
+}
+
+:is(.app-text-field, .app-text-field input):enabled:focus {
+    border-color: var(--app-accent, var(--theme-color-0, theme('colors.gray.500')));
+    outline: 0 none transparent;
+    outline-offset: 0;
+    box-shadow: none;
+}
+
+:is(.app-textarea-auto-resize, .app-text-field input) {
+    overflow: hidden;
+    resize: none;
+}
+
+.p-iconfield :is(.app-text-field, .app-text-field input):not(:first-child) {
+    padding-inline-start: 2.5rem;
+}
+
+.p-iconfield :is(.app-text-field, .app-text-field input):not(:last-child) {
+    padding-inline-end: 2.5rem;
+}
+
+.p-iconfield:has(.app-text-field-small) .p-inputicon {
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-top: -0.4375rem;
+    font-size: 0.875rem;
+}
+
+.p-inputgroup > :is(.app-text-field, .app-text-field input) {
+    flex: 1 1 auto;
+    width: 1%;
+    margin: 0;
+    border-radius: 0;
+}
+
+.p-inputgroup > :is(.app-text-field, .app-text-field input):first-child {
+    border-start-start-radius: 0.375rem;
+    border-end-start-radius: 0.375rem;
+}
+
+.p-inputgroup > :is(.app-text-field, .app-text-field input):last-child {
+    border-start-end-radius: 0.375rem;
+    border-end-end-radius: 0.375rem;
+}
+
+.p-inputgroup > :is(.app-text-field, .app-text-field input):focus {
+    z-index: 1;
+}

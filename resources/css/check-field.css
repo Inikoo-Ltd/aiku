@@ -1,0 +1,129 @@
+/*
+    * Author: Vika Aqordi
+    * Created on: 2026-12-30 09:31
+    * Github: https://github.com/aqordeon
+    * Copyright: 2026
+*/
+
+.app-check {
+    --app-check-size: 1.25rem;
+    --app-check-fill: var(--app-check-color, var(--app-accent, var(--theme-color-0, theme('colors.gray.500'))));
+}
+
+.app-check-small {
+    --app-check-size: 1rem;
+}
+
+.app-check-large {
+    --app-check-size: 1.5rem;
+}
+
+.app-checkbox {
+    --app-check-mark-size: 0.875rem;
+    --app-check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4.862 11.595a.77.77 0 0 1-.394-.186L.754 7.695A.65.65 0 0 1 1.542 6.952l3.32 3.298 7.778-7.755a.65.65 0 0 1 .787.743l-8.171 8.171a.77.77 0 0 1-.394.186Z'/%3E%3C/svg%3E");
+}
+
+.app-checkbox.app-checkbox-indeterminate {
+    --app-check-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M13.222 7.778H.778a.778.778 0 0 1 0-1.556h12.444a.778.778 0 0 1 0 1.556Z'/%3E%3C/svg%3E");
+}
+
+.app-checkbox.app-check-small {
+    --app-check-mark-size: 0.75rem;
+}
+
+.app-checkbox.app-check-large {
+    --app-check-mark-size: 1rem;
+}
+
+.app-radio-button {
+    --app-check-mark-size: 0.75rem;
+}
+
+.app-radio-button.app-check-small {
+    --app-check-mark-size: 0.5rem;
+}
+
+.app-radio-button.app-check-large {
+    --app-check-mark-size: 1rem;
+}
+
+.app-check.app-check.app-check {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-content: center;
+    width: var(--app-check-size);
+    height: var(--app-check-size);
+    padding: 0;
+    vertical-align: bottom;
+    appearance: none;
+    cursor: pointer;
+    user-select: none;
+    color: var(--app-check-text-color, var(--app-accent-text, theme('colors.white')));
+    background: theme('backgroundColor.white');
+    border: 1px solid theme('borderColor.slate.300');
+    border-radius: 4px;
+    outline: 1px solid transparent;
+    outline-offset: 2px;
+    box-shadow: 0 1px 2px 0 rgb(18 18 23 / 5%);
+    transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s, outline-color 0.2s;
+}
+
+.app-radio-button.app-check.app-check {
+    border-radius: 50%;
+}
+
+.app-check.app-check.app-check::before {
+    content: "";
+    width: var(--app-check-mark-size);
+    height: var(--app-check-mark-size);
+    background-color: transparent;
+}
+
+.app-checkbox.app-check.app-check::before {
+    mask: var(--app-check-mark) center / contain no-repeat;
+}
+
+.app-radio-button.app-check.app-check::before {
+    border-radius: 50%;
+    transform: scale(0.1);
+    transition: transform 0.2s;
+}
+
+.app-check.app-check.app-check-checked::before {
+    background-color: currentcolor;
+    transform: none;
+}
+
+.app-check.app-check.app-check:enabled:hover {
+    border-color: theme('borderColor.slate.400');
+}
+
+.app-check.app-check.app-check-checked:enabled {
+    background: var(--app-check-fill);
+    border-color: var(--app-check-fill);
+}
+
+.app-check.app-check.app-check-checked:enabled:hover {
+    background: var(--app-check-hover-color, var(--app-accent-strong, var(--app-check-fill)));
+    border-color: var(--app-check-hover-color, var(--app-accent-strong, var(--app-check-fill)));
+}
+
+.app-check.app-check.app-check-invalid:enabled {
+    border-color: theme('borderColor.red.400');
+}
+
+.app-check.app-check.app-check:enabled:focus-visible {
+    border-color: theme('borderColor.slate.300');
+    outline-color: var(--app-check-fill);
+}
+
+.app-check.app-check.app-check-checked:enabled:focus-visible {
+    border-color: var(--app-check-fill);
+}
+
+.app-check.app-check.app-check:disabled {
+    cursor: default;
+    color: theme('textColor.slate.500');
+    background: theme('backgroundColor.slate.200');
+    border-color: theme('borderColor.slate.300');
+}

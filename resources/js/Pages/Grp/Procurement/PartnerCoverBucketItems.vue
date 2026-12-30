@@ -14,7 +14,7 @@ import PurchaseOrderItemStockInfo from "@/Components/Procurement/PurchaseOrderIt
 import RenderWhenVisible from "@/Components/Utils/RenderWhenVisible.vue"
 import Table from "@/Components/Table/Table.vue"
 import PillFilterBar from "@/Components/Utils/PillFilterBar.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"

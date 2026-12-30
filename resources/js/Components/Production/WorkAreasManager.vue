@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"

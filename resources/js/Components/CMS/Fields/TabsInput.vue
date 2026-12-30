@@ -5,7 +5,7 @@ import axios from "axios";
 import Draggable from "vuedraggable";
 
 import Button from "@/Components/Elements/Buttons/Button.vue";
-import InputText from "primevue/inputtext";
+import InputText from "@/Components/Pure/InputText.vue";
 import Accordion from "@/Components/Pure/Accordion/Accordion.vue";
 import AccordionPanel from "@/Components/Pure/Accordion/AccordionPanel.vue";
 import AccordionHeader from "@/Components/Pure/Accordion/AccordionHeader.vue";

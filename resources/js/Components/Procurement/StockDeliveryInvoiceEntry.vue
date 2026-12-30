@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"

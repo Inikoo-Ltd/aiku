@@ -19,7 +19,7 @@ import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { router } from "@inertiajs/vue3"
 import ModalConfirmation from "@/Components/Utils/ModalConfirmation.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import axios from "axios"
 
 library.add(faExclamationCircle, faCheckCircle, faSpinnerThird, faCopy)

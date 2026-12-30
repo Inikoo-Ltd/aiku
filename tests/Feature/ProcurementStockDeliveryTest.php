@@ -3295,7 +3295,7 @@ describe('shopping list', function () {
 
 describe('stock delivery costing checklist', function () {
     beforeEach(function () {
-        $orgSupplier = OrgSupplier::first();
+        $orgSupplier = $this->orgSupplier;
         $this->costingStockDelivery = StoreStockDelivery::make()->action($orgSupplier, [
             'reference' => 'COSTING-'.StockDelivery::count(),
             'date'      => date('Y-m-d'),
@@ -3336,7 +3336,7 @@ describe('stock delivery costing checklist', function () {
 
     test('costing a delivery leaves the amounts of its purchase orders as ordered and only tells them they are costed (INI-236)', function () {
         $stockDelivery  = $this->costingStockDelivery;
-        $orgSupplier    = OrgSupplier::first();
+        $orgSupplier    = $this->orgSupplier;
         $costFields     = ['cost_items', 'cost_extra', 'cost_shipping', 'cost_duties', 'cost_tax', 'cost_total'];
         $purchaseOrders = collect([300, 700])->map(function (int $ordered) use ($orgSupplier, $stockDelivery) {
             $purchaseOrder = StorePurchaseOrder::make()->action($orgSupplier, array_merge(PurchaseOrder::factory()->definition(), ['reference' => 'INI-236-'.uniqid()]), strict: false);
@@ -3879,7 +3879,7 @@ describe('stock delivery costing checklist', function () {
 
 describe('stock delivery service invoices', function () {
     beforeEach(function () {
-        $orgSupplier = OrgSupplier::first();
+        $orgSupplier = $this->orgSupplier;
         $this->serviceInvoiceStockDeliveries = collect(['A', 'B'])->map(fn (string $suffix) => StoreStockDelivery::make()->action($orgSupplier, [
             'reference' => 'SVC-'.$suffix.'-'.StockDelivery::withTrashed()->max('id'),
             'date'      => date('Y-m-d'),

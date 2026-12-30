@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
 import SelectButton from "primevue/selectbutton"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBoxFragile, faCheck } from "@fal"

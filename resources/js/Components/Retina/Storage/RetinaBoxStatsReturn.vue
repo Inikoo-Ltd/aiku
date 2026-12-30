@@ -11,7 +11,7 @@ import Popover from "@/Components/Popover.vue";
 import { PalletDelivery, BoxStats, PalletReturn, PDRNotes } from "@/types/Pallet";
 import Modal from "@/Components/Utils/Modal.vue";
 import ToggleSwitch from "primevue/toggleswitch";
-import RadioButton from "primevue/radiobutton";
+import RadioButton from "@/Components/Pure/RadioButton.vue";
 import Select from "@/Components/Pure/Select.vue";
 import { computed, inject, onMounted, onUnmounted, ref } from "vue";
 import { capitalize } from "@/Composables/capitalize";
@@ -22,7 +22,7 @@ import RetinaBoxNote from "@/Components/Retina/Storage/RetinaBoxNote.vue";
 import OrderSummary from "@/Components/Summary/OrderSummary.vue";
 import CustomerAddressManagementModal from "@/Components/Utils/CustomerAddressManagementModal.vue";
 import DeliveryAddressManagementModal from "@/Components/Utils/DeliveryAddressManagementModal.vue";
-import Textarea from "primevue/textarea";
+import Textarea from "@/Components/Pure/Textarea.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faBuilding, faIdCardAlt, faMapMarkerAlt, faPencil, faPenSquare, faCalendarDay, faShippingFast } from "@fal";
 import { library } from "@fortawesome/fontawesome-svg-core";
@@ -379,11 +379,11 @@ const disableBeforeToday = (date: Date) => {
           <span class="block mb-1">{{ ctrans("Collection by:") }}</span>
           <div class="flex space-x-4">
             <div class="inline-flex items-center">
-              <RadioButton v-model="collectionBy" inputId="collection-by-myself" value="myself" class="return-radio" @change="updateCollectionType" />
+              <RadioButton v-model="collectionBy" inputId="collection-by-myself" value="myself" @change="updateCollectionType" />
               <label for="collection-by-myself" class="ml-2 cursor-pointer">{{ ctrans("My Self") }}</label>
             </div>
             <div class="inline-flex items-center">
-              <RadioButton v-model="collectionBy" inputId="collection-by-third-party" value="thirdParty" class="return-radio" @change="updateCollectionType" />
+              <RadioButton v-model="collectionBy" inputId="collection-by-third-party" value="thirdParty" @change="updateCollectionType" />
               <label for="collection-by-third-party" class="ml-2 cursor-pointer">{{ ctrans("Third Party") }}</label>
             </div>
           </div>
@@ -521,14 +521,5 @@ const disableBeforeToday = (date: Date) => {
   --p-toggleswitch-checked-background: var(--app-accent);
   --p-toggleswitch-checked-hover-background: var(--app-accent-strong);
   --p-toggleswitch-focus-ring-color: var(--app-accent);
-}
-
-:deep(.return-radio) {
-  --p-radiobutton-checked-background: var(--app-accent);
-  --p-radiobutton-checked-border-color: var(--app-accent);
-  --p-radiobutton-checked-hover-background: var(--app-accent-strong);
-  --p-radiobutton-checked-hover-border-color: var(--app-accent-strong);
-  --p-radiobutton-icon-checked-color: var(--app-accent-text);
-  --p-radiobutton-focus-ring-color: var(--app-accent);
 }
 </style>

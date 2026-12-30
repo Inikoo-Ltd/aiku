@@ -21,7 +21,7 @@ import { faBadgePercent, faFragile, faExclamationTriangle } from "@fas"
 import { faBan, faPercentage } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Discount from "@/Components/Utils/Label/Discount.vue"
-import { InputText } from "primevue"
+import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 
 const quantityInputWidth = (value: number | string | null | undefined, hasSuffix = false) =>

@@ -76,12 +76,14 @@ return [
         'fetch_records'            => ['model_data'],
         'slack_connections'        => ['token'],
         'claude_routines'          => ['api_key'],
+        'print_stations'           => ['pairing_code_hash', 'token_hash'],
     ],
 
     /*
      * Tables readable only with some columns left out (column-level GRANT SELECT), besides credential_columns.
      */
     'hidden_columns' => [
+        'print_station_jobs' => ['pdf_base64'],
         'users'             => ['reset_password'],
         'web_users'         => ['reset_password'],
         'employees'         => ['salary', 'religion', 'identity_document_type', 'identity_document_number', 'identity_document_issued_by', 'insurance_number', 'bank_account_name', 'bank_account_number'],
@@ -273,7 +275,7 @@ return [
         'engineering' => [
             'users', 'user_*', 'admins', 'roles', 'role_*', 'permissions', 'model_has_permissions', 'model_has_roles', 'job_position_role',
             'audits', 'failed_jobs', 'job_exceptions', 'job_statistics', 'queue_statistics', 'queries', 'query_has_models', 'scheduled_task_logs',
-            'deployments', 'app_deployments', 'ci_runs', 'ci_metric_snapshots', 'committers', 'servers', 'server_metric*', 'disaster_recovery_rehearsals', 'debug_webhooks', 'payment_gateway_logs',
+            'deployments', 'app_deployments', 'ci_runs', 'ci_metric_snapshots', 'committers', 'servers', 'server_metric*', 'disaster_recovery_rehearsals', 'debug_webhooks', 'payment_gateway_logs', 'print_station*',
             'fetch*', 'uploads', 'upload_records', 'mcp_*', 'ai_usages', 'notifications', 'retina_api_requests', 'aiku_*',
             'staff_conversations', 'staff_conversation_participants', 'staff_conversation_events', 'staff_app_devices', 'staff_team_referendums', 'staff_team_referendum_options', 'staff_calls', 'staff_call_participants', 'staff_call_invites', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'verba_agents', 'staff_alerts', 'e_invoice_api_calls', 'mobile_offline_*',
             'model_has_attachments', 'external_subscriber_*', 'web_vital_samples', 'rail_usage', 'ui_usage', 'ui_usage_hours', 'appearance_usage', 'aura_button_usage', 'verba_join_usage', 'restricted_country_region_logs', 'subscription_events',

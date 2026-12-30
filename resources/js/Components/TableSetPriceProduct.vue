@@ -366,7 +366,7 @@ div.grid.min-h-11 {
     }
 }
 
-.table-custom .p-inputtext {
+.table-custom .app-input-text {
     font-size: 11px !important;
 }
 </style>

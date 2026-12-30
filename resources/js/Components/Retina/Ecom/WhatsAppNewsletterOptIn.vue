@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { ctrans as trans } from "@/Composables/useTrans"
-import { Checkbox } from "primevue"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
 import { faCheck } from "@fortawesome/free-solid-svg-icons"

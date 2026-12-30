@@ -9,7 +9,7 @@ import { router, useForm } from "@inertiajs/vue3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
 import { faCheck } from "@fortawesome/free-solid-svg-icons"
-import { Checkbox } from "primevue"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { ctrans } from "@/Composables/useTrans"
 import PhoneField from "@/Components/Forms/Fields/Phone.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -339,7 +339,7 @@ onMounted(() => {
                                 name="whatsapp_optin_notifications"
                                 binary
                                 :invalid="!!form.errors.consent"
-                                :ariaLabelledby="'whatsapp-optin-notifications-label'"
+                                :aria-labelledby="'whatsapp-optin-notifications-label'"
                                 class="mt-0.5 shrink-0"
                             />
                             <label id="whatsapp-optin-notifications-label" for="whatsapp-optin-notifications" class="cursor-pointer">
@@ -355,7 +355,7 @@ onMounted(() => {
                                 name="whatsapp_optin_consent"
                                 binary
                                 :invalid="!!form.errors.consent"
-                                :ariaLabelledby="'whatsapp-optin-consent-label'"
+                                :aria-labelledby="'whatsapp-optin-consent-label'"
                                 class="mt-0.5 shrink-0"
                             />
                             <label id="whatsapp-optin-consent-label" for="whatsapp-optin-consent" class="cursor-pointer">

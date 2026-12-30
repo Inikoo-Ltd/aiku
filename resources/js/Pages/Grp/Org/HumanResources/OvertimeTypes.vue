@@ -6,11 +6,11 @@ import Table from '@/Components/Table/Table.vue'
 import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Textarea from 'primevue/textarea'
+import Textarea from '@/Components/Pure/Textarea.vue'
 import Select from '@/Components/Pure/Select.vue'
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from '@kyvg/vue3-notification'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -122,8 +122,6 @@ const deletingOvertimeTypeId = ref<number | null>(null)
 
 const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
 const inputFocusClass = 'focus:!border-[var(--app-accent)]'
-const checkboxAccentClass =
-    '[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]'
 
 const optionLabel = (options: { value: string; label: string }[], value: string): string =>
     options.find((option) => option.value === value)?.label ?? value
@@ -344,7 +342,7 @@ const modalTitle = computed(() =>
                 </div>
 
                 <div class="flex items-center mt-6">
-                    <Checkbox v-model="form.is_active" inputId="is_active" binary :class="checkboxAccentClass" />
+                    <Checkbox v-model="form.is_active" inputId="is_active" binary />
                     <label for="is_active" class="ml-2 block text-sm text-gray-700">
                         {{ ctrans('Active') }}
                     </label>

@@ -7,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } fr
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
 import { get } from "lodash-es"
-import Textarea from "primevue/textarea"
+import Textarea from "@/Components/Pure/Textarea.vue"
 import Tabs from "@/Components/Pure/Tabs/Tabs.vue"
 import TabList from "@/Components/Pure/Tabs/TabList.vue"
 import Tab from "@/Components/Pure/Tabs/Tab.vue"

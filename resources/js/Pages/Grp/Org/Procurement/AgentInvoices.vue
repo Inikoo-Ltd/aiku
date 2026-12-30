@@ -2,7 +2,7 @@
 import { computed, inject, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { debounce } from "lodash-es"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import Pagination from "@/Components/Table/Pagination.vue"

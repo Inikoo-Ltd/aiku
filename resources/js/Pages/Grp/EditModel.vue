@@ -9,7 +9,7 @@ import { ref, computed, nextTick, onMounted, onBeforeUnmount, inject } from "vue
 import { refDebounced } from "@vueuse/core"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { isDark } from "@/Composables/isDark"
 import { themeInk } from "@/Composables/useNavigationTheme"

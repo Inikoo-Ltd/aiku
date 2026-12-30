@@ -17,8 +17,8 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { faBalanceScale, faClipboardCheck, faRulerTriangle, faFileInvoiceDollar, faBoxCheck, faCheck } from '@fal'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import InputText from 'primevue/inputtext'
-import Textarea from 'primevue/textarea'
+import InputText from '@/Components/Pure/InputText.vue'
+import Textarea from '@/Components/Pure/Textarea.vue'
 import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import FileUpload from '@/Components/Pure/FileUpload.vue'

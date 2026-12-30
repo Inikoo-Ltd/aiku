@@ -7,7 +7,7 @@ import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { faUserTie, faIndustryAlt, faBuilding, faSparkles, faRedoAlt, faChevronRight, faCheck, faExclamationTriangle, faPeopleArrows, faClipboardList, faUser, faTrashAlt, faTag } from "@fal"
 
 library.add(faUserTie, faIndustryAlt, faBuilding, faSparkles, faRedoAlt, faChevronRight, faCheck, faExclamationTriangle, faPeopleArrows, faClipboardList, faUser, faTrashAlt, faTag)
@@ -108,7 +108,7 @@ const isOpen = ref(props.expandAll)
 watch(() => props.expandAll, (value) => (isOpen.value = value))
 
 function toggleFromDetails(event: MouseEvent): void {
-    if ((event.target as HTMLElement).closest("a, button, .p-checkbox") || window.getSelection()?.toString()) {
+    if ((event.target as HTMLElement).closest("a, button, input") || window.getSelection()?.toString()) {
         return
     }
     isOpen.value = !isOpen.value

@@ -21,7 +21,7 @@ import { faCheckSquare, faExclamationTriangle, faChevronDown, faTasks, faPencil,
 import Dialog from '@/Components/Utils/Dialog.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import Popover from '@/Components/Popover.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'

@@ -3,7 +3,7 @@ import { themeInk } from "@/Composables/useNavigationTheme"
 import AuraAvatar from "@/Components/Chat/Agent/AuraAvatar.vue"
 import { faAddressCard as farAddressCard, faComments as farComments, faTicket as farTicket, faChartBar as farChartBar, faStream as farStream, faHistory as farHistory } from "@far"
 import { ref, computed, inject, onMounted, watch } from 'vue'
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

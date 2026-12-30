@@ -604,7 +604,7 @@ trait IsOrder
                 ],
                 'not_picked'       => $this->notPickedSoFar($order, $totalToPay),
                 'excesses_payment' => [
-                    'amount'               => round($order->payment_amount - $order->unusedPastpayReservation() - $totalToPay, 2),
+                    'amount'               => round($order->payment_amount - ($order->payment_amount > 0 ? $order->unusedPastpayReservation() : 0) - $totalToPay, 2),
                     'route_to_add_balance' => [
                         'name'       => 'grp.models.order.return_excess_payment',
                         'parameters' => [

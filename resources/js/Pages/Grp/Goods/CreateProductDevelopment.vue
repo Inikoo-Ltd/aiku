@@ -12,13 +12,13 @@ import { Head, router } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Textarea from "primevue/textarea"
-import RadioButton from "primevue/radiobutton"
+import Textarea from "@/Components/Pure/Textarea.vue"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { useFitToViewport } from "@/Components/Goods/ProductDevelopment/useFitToViewport"
 import ProductDevelopmentRemoteSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRemoteSelect.vue"
 import ProductDevelopmentUserSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentUserSelect.vue"
@@ -699,18 +699,18 @@ function submit() {
 </template>
 
 <style scoped>
-.product-development-form :deep(.p-inputtext),
+.product-development-form :deep(.app-input-text),
 .product-development-form :deep(.app-input-number-input),
 .product-development-form :deep(.app-date-picker input),
 .product-development-form :deep(.app-select-label),
 .product-development-form :deep(.app-multiselect-label),
-.product-development-form :deep(.p-textarea) {
+.product-development-form :deep(.app-textarea) {
     font-size: 0.875rem;
 }
 .product-development-form :deep(.app-select),
 .product-development-form :deep(.app-multiselect),
 .product-development-form :deep(.app-date-picker input),
-.product-development-form :deep(input.p-inputtext),
+.product-development-form :deep(input.app-input-text),
 .product-development-form :deep(input.app-input-number-input) {
     height: 2.5rem;
 }

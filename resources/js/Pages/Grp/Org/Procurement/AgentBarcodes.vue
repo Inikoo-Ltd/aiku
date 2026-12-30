@@ -3,12 +3,12 @@ import { computed, ref, watch } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import axios from "axios"
 import { debounce } from "lodash-es"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import Pagination from "@/Components/Table/Pagination.vue"
 import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faExclamationTriangle, faPrint, faSearch, faTimes } from "@fal"
@@ -108,13 +108,6 @@ const clearSelection = () => {
 
 const isBulkDialogOpen = ref(false)
 
-const checkboxPt = {
-	box: ({ context }: { context: { checked: boolean; indeterminate?: boolean } }) => ({
-		class: context.checked || context.indeterminate ? "!border-[var(--app-accent)] !bg-[var(--app-accent)]" : "",
-	}),
-	icon: { class: "!text-[var(--app-accent-text)]" },
-}
-
 const isLabelModalOpen = ref(false)
 const loadingKey = ref<string | null>(null)
 const labelLevel = ref("unit")
@@ -163,7 +156,7 @@ const openLabelModal = async (row: AgentBarcodeRow, level: string) => {
 			<div v-if="data.data.length" class="flex flex-wrap items-center gap-3 border-b border-gray-100 bg-gray-50 px-4 py-2 text-sm">
 				<label class="flex cursor-pointer items-center gap-2 text-gray-600">
 					<Checkbox v-model="isPageSelected" :binary="true"
-						:indeterminate="pageSelectedCount > 0 && pageSelectedCount < pageIds.length" :pt="checkboxPt" />
+						:indeterminate="pageSelectedCount > 0 && pageSelectedCount < pageIds.length" />
 					{{ ctrans("Select all on this page") }}
 				</label>
 				<template v-if="selectedIds.length">
@@ -189,7 +182,7 @@ const openLabelModal = async (row: AgentBarcodeRow, level: string) => {
 				<li v-for="row in data.data" :key="row.id" class="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center"
 					:class="{ 'bg-[var(--app-accent-soft)]': selected[row.id] }">
 					<div class="flex min-w-0 items-center gap-3 lg:w-96 lg:shrink-0">
-						<Checkbox v-model="selected[row.id]" :binary="true" :pt="checkboxPt" :aria-label="row.code" />
+						<Checkbox v-model="selected[row.id]" :binary="true" :aria-label="row.code" />
 						<ZoomableImage :src="row.image_thumbnail" :full="row.image_full" :alt="row.code" class="h-12 w-12 shrink-0" />
 						<div class="min-w-0">
 							<div class="flex items-center gap-2">

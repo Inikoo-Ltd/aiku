@@ -12,7 +12,7 @@ import { dateToIso, isoToDate } from '@/Composables/datePickerValue'
 import { countLabel, packCount, pieceWord, unitWord } from '@/Composables/packs'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import Password from 'primevue/password'
-import InputText from 'primevue/inputtext'
+import InputText from '@/Components/Pure/InputText.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import TappableArtefactImage from '@/Components/Production/TappableArtefactImage.vue'
 import { QrcodeStream } from 'vue-qrcode-reader'

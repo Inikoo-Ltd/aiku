@@ -8,7 +8,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from "vue"
 import { Head, usePage } from "@inertiajs/vue3"
 import axios from "axios"
-import InputText from "primevue/inputtext"
+import InputText from "@/Components/Pure/InputText.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faVideo, faSignIn, faDoorOpen, faCheck, faTimes } from "@fal"

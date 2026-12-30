@@ -2,7 +2,7 @@
 import { computed, inject, ref, watch } from "vue"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
-import RadioButton from "primevue/radiobutton"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
 import SelectQuery from "@/Components/SelectQuery.vue"

@@ -7,7 +7,7 @@
 import { computed, ref, watch } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import Chart from "@/Components/Utils/Chart.vue"
-import RadioButton from "primevue/radiobutton"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCopy, faPlug, faCheck } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

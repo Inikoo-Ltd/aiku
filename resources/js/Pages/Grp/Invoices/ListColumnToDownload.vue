@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { routeType } from '@/types/route'
-import { Checkbox, InputText } from 'primevue'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
+import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { computed } from 'vue'
 import { ref } from 'vue'
