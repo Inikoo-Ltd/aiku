@@ -27,8 +27,6 @@ export const DROPDOWN_LAYERS = [
 
 export const MODAL_LAYERS = [
     ".p-dialog-mask",
-    ".p-drawer-mask",
-    ".p-drawer",
     ".p-image-mask",
 ]
 

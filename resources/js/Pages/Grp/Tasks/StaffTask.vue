@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, onUnmounted, ref } from "vue"
 import { Head, Link, router, usePage } from "@inertiajs/vue3"
-import { Drawer } from "primevue"
+import Drawer from "@/Components/Utils/Drawer.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

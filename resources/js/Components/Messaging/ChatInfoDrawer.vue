@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Drawer } from "primevue"
+import Drawer from "@/Components/Utils/Drawer.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faUser, faUsers } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -19,7 +19,7 @@ const visible = defineModel<boolean>("visible", { required: true })
 </script>
 
 <template>
-    <Drawer v-model:visible="visible" position="bottom" :header="name" class="!h-auto !max-h-[75dvh] rounded-t-2xl font-desk" :pt="{ header: { class: '!py-2' }, title: { class: '!truncate !text-base !font-semibold' }, content: { class: '!pb-[calc(1rem+env(safe-area-inset-bottom))]' } }">
+    <Drawer v-model:visible="visible" position="bottom" :header="name" class="!h-auto !max-h-[75dvh] !rounded-t-2xl font-desk" :pt="{ header: { class: '!py-2' }, title: { class: '!truncate !text-base !font-semibold' }, content: { class: '!pb-[calc(1rem+env(safe-area-inset-bottom))]' } }">
         <div class="space-y-3 text-sm text-gray-700">
             <p v-if="memberCount" class="flex items-center gap-2">
                 <FontAwesomeIcon icon="fal fa-users" class="text-gray-400" fixed-width aria-hidden="true" />

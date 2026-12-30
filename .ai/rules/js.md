@@ -82,6 +82,12 @@ INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI'
 - Code that looks for an open dialog in the page uses `[data-overlay='dialog']`, never a class name. The scroll lock is `@/Composables/pageScrollLock`.
 - Tests: `node --test tests/JavaScript/dialog.test.ts`.
 
+## Drawers are our Drawer, never primevue/drawer
+INI-774 (29 Dec 2026): `@/Components/Utils/Drawer.vue` is our Dialog against one side of the window, so everything written above about Dialog holds. Its own props are position (left by default, right, bottom), dismissable (a press outside closes it, on by default) and showCloseIcon; all others go to Dialog.
+- Set the width with a class (`w-80`, `!w-full sm:!w-[34rem]`) or a style; without one it is 20rem wide, or 10rem high at the bottom.
+- Code that looks for an open drawer uses `[data-overlay='dialog']`; only a drawer has the class `aiku-drawer`.
+- Tests: `node --test tests/JavaScript/drawer.test.ts`.
+
 ## Popovers are our AnchoredPopover, never primevue/popover
 INI-774 (28 Dec 2026): `import Popover from "@/Components/Utils/AnchoredPopover.vue"`. A ref on it has `toggle(event, target?)`, `show(event, target?)`, `hide()`, `visible` and `container`; it emits show and hide. Props: dismissable, closeOnEscape, placement (default bottom-start), boundary (a selector around the target the box stays inside, `[data-chat-drop]` in the chat) and pt (root, content).
 - It follows its target on scroll, resize and when its content grows, stays inside the window, and closes when the target scrolls out of view: never move it by hand after `show`.
