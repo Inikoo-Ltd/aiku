@@ -12,7 +12,7 @@ import { routeType } from "@/types/route"
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import InputText from "primevue/inputtext"
 import Textarea from "primevue/textarea"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -309,13 +309,6 @@ const openPdf = () => {
     window.open(pdfUrl.value, "_blank")
 }
 
-const checkboxPt = {
-    box: ({ context }: { context: { checked: boolean } }) => ({
-        class: context.checked ? "!border-[var(--app-accent)] !bg-[var(--app-accent)]" : "",
-    }),
-    icon: { class: "!text-[var(--app-accent-text)]" },
-}
-
 </script>
 
 <template>
@@ -404,8 +397,7 @@ const checkboxPt = {
                         <Checkbox
                             v-model="selected[field.key]"
                             :binary="true"
-                            :disabled="!field.available"
-                            :pt="checkboxPt" />
+                            :disabled="!field.available" />
                         <span>{{ field.label }}</span>
                         <span v-if="field.reason" class="text-xs italic text-gray-400">({{ field.reason }})</span>
                     </label>

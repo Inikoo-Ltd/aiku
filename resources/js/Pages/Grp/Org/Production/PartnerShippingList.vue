@@ -31,7 +31,7 @@ import PurchaseOrderItemStockInfo from "@/Components/Procurement/PurchaseOrderIt
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import CantBeDoneButton from "@/Components/Production/CantBeDoneButton.vue"
 import { faCalendarDay, faMagic, faHourglassHalf, faFlask, faCheck } from "@fal"

@@ -4,7 +4,7 @@ import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Dropdown from "@/Components/Pure/Select.vue"
-import RadioButton from "primevue/radiobutton"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 import axios from "axios"
 
 interface WorkSchedule {

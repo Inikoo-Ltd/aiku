@@ -7,7 +7,8 @@ import axios from 'axios'
 import { routeType } from '@/types/route'
 import { debounce } from 'lodash-es'
 import Button from '../Elements/Buttons/Button.vue';
-import { InputText, Textarea, Checkbox, Skeleton } from "primevue"
+import { InputText, Textarea, Skeleton } from "primevue"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -909,7 +910,7 @@ onBeforeUnmount(() => {
                                     class="absolute inset-0 bg-black/40 z-10" />
 
                                 <Checkbox :modelValue="selectedMediaIds.includes(img.key)" binary
-                                    class="absolute top-2 left-2 z-20 bg-white rounded shadow pointer-events-none" />
+                                    class="absolute top-2 left-2 z-20 !shadow pointer-events-none" />
 
                                 <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition z-5" />
 
@@ -956,7 +957,7 @@ onBeforeUnmount(() => {
 
                                 <!-- CHECKBOX (visual only) -->
                                 <Checkbox :modelValue="selectedMediaAIIds.includes(media.key)" binary
-                                    class="absolute top-2 left-2 z-20 bg-white rounded shadow pointer-events-none" />
+                                    class="absolute top-2 left-2 z-20 !shadow pointer-events-none" />
 
                                 <!-- HOVER -->
                                 <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition" />

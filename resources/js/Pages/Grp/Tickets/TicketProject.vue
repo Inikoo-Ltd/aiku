@@ -7,7 +7,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
-import { InputText, Textarea, Checkbox } from "primevue"
+import { InputText, Textarea } from "primevue"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"

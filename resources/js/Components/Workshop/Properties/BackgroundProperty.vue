@@ -7,7 +7,7 @@ import { imageUploadRecommendations } from '@/Composables/imageUploadRecommendat
 import PureRadio from '@/Components/Pure/PureRadio.vue'
 import ColorPicker from '@/Components/Utils/ColorPicker.vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import RadioButton from 'primevue/radiobutton'
+import RadioButton from '@/Components/Pure/RadioButton.vue'
 import PureMultiselect from '@/Components/Pure/PureMultiselect.vue'
 import ColorGradientPicker from '@/Components/Utils/ColorGradientPicker.vue'
 import Popover from "@/Components/Utils/AnchoredPopover.vue"

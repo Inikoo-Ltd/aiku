@@ -8,7 +8,7 @@
 import { computed, reactive, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { useIntersectionObserver } from "@vueuse/core"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"

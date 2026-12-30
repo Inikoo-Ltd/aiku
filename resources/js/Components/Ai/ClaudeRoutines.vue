@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import ToggleSwitch from "primevue/toggleswitch"

@@ -6,7 +6,7 @@ import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -17,7 +17,7 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
 import { capitalize } from '@/Composables/capitalize'
 import { ctrans } from '@/Composables/useTrans'
-import { isoToDate, dateToIso, fieldFocusClass, inputFocusClass, checkboxAccentClass, compactSelectPt } from '@/Composables/useHrFormControls'
+import { isoToDate, dateToIso, fieldFocusClass, inputFocusClass, compactSelectPt } from '@/Composables/useHrFormControls'
 import { PageHeadingTypes } from '@/types/PageHeading'
 
 library.add(faTrashAlt, faPencil, faCheck, faTimes, faUmbrella, faPlus, faUndo, faRedo, faTachometerAlt, faList, faLayerGroup, faCalendar, faCalendarAlt)
@@ -357,7 +357,6 @@ const typeTagClass = (type: string): string => {
                     v-model="form.is_recurring"
                     inputId="holiday-is-recurring"
                     binary
-                    :class="checkboxAccentClass"
                 />
                 <label for="holiday-is-recurring" class="cursor-pointer text-sm text-gray-700">
                     {{ ctrans('Repeats every year (fixed holiday)') }}

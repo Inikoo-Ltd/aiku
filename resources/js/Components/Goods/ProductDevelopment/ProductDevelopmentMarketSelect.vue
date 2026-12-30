@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { ctrans } from "@/Composables/useTrans"
 
 const props = defineProps<{

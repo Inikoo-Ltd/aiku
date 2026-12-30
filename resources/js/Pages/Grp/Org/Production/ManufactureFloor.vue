@@ -16,7 +16,7 @@ import TrialRunFormulation from '@/Components/Production/TrialRunFormulation.vue
 import DevelopmentFeedback from '@/Components/Production/DevelopmentFeedback.vue'
 import Select from '@/Components/Pure/Select.vue'
 import InputText from 'primevue/inputtext'
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'

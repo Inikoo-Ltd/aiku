@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import RadioButton from "primevue/radiobutton"
+import RadioButton from "@/Components/Pure/RadioButton.vue"
 
 const props = defineProps<{
   modelValue?: any

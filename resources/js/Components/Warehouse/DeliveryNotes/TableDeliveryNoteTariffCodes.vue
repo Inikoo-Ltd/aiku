@@ -11,7 +11,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faDownload, faGlobe } from "@fal"
 import { faSkull, faExclamationTriangle } from "@fas"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 
 library.add(faDownload, faGlobe, faSkull, faExclamationTriangle)

@@ -11,7 +11,7 @@ import Image from "@common/Components/Image.vue"
 import { getAnnouncementComponent } from '@/Composables/useAnnouncement'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { AnnouncementData } from '@/types/Announcement'
-import Checkbox from 'primevue/checkbox'
+import Checkbox from '@/Components/Pure/Checkbox.vue'
 import { set } from 'lodash-es'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { Image as ImageTS } from '@/types/Image'

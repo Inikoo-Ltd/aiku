@@ -75,6 +75,13 @@ INI-791, Dec 2026. The back office builds with `tailwind.grp.config.js`, which g
 ## Page labels are translated in PHP and sent as props
 Raul, 25 Dec 2026, for performance: when a page has its own action, its labels, tabs, dropdown options and table headers are translated there with `__()` and passed as props (example: `labels()` in ShowTicketsReports). Use `ctrans` only where no page action can send the text: shared components, and messages that arise in the browser. Never do both for one text: a label already translated in PHP is shown as it is.
 
+## Checkboxes and radio buttons are our Checkbox and RadioButton, never PrimeVue's
+INI-773 (30 Dec 2026): one tick box is `@/Components/Pure/Checkbox.vue` and one radio is `@/Components/Pure/RadioButton.vue`, never `primevue/checkbox` or `primevue/radiobutton`. The root is the native input, so `class`, `name`, `disabled`, `aria-label` and `@change` reach it; there is no `pt`. Props: modelValue, value, inputId (the `<label for>`), size (small, large), invalid, and on Checkbox binary, indeterminate, readonly. A Checkbox is `binary` for true/false; without it the model is an array and `value` is added or removed.
+- Ticked is the organisation's theme by itself: add no accent classes. For a colour that carries meaning set `--app-check-color`, `--app-check-hover-color` and `--app-check-text-color` on it. Scoped CSS targets `.app-checkbox`, `.app-radio-button` and `.app-check-checked`.
+- A disabled input sends no mouse events: put its `v-tooltip` on a `<span class="inline-flex">` around it.
+- PrimeVue's DataTable still draws its own checkboxes (`.p-checkbox`) until INI-778.
+- Tests: `node --test tests/JavaScript/checkField.test.ts`.
+
 ## Dialogs are our Dialog, never primevue/dialog
 INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI's FocusTrap underneath). It takes the PrimeVue Dialog props we used (visible, header, breakpoints, dismissableMask, closable, closeOnEscape, showHeader, contentClass, contentStyle, position, maximizable, pt), the slots header, footer and container, and emits update:visible, show and hide. It differs in one way: `modal` is on by default. The header can be dragged unless the tag says `:draggable="false"`. The compact header is in the component and is the same in every app, shops and Pupil included.
 - A click outside takes the focus, as with PrimeVue: only Tab is kept inside a modal dialog. Never switch Headless UI's `FocusLock` on: it pulls typing back from the page behind a non-modal dialog and from panels floating above a modal one.

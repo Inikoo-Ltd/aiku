@@ -58,7 +58,8 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import axios from "axios"
 import { routeType } from "@/types/route"
-import { InputText, Message, Textarea, Checkbox } from "primevue"
+import { InputText, Message, Textarea } from "primevue"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
@@ -2016,7 +2017,7 @@ onBeforeUnmount(() => {
 					<div v-if="selectedMediaIds.includes(img.key)" class="absolute inset-0 bg-black/40 z-10" />
 
 					<Checkbox :modelValue="selectedMediaIds.includes(img.key)" binary
-						class="absolute top-2 left-2 z-20 bg-white rounded shadow pointer-events-none" />
+						class="absolute top-2 left-2 z-20 !shadow pointer-events-none" />
 
 					<div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition z-5" />
 
@@ -2061,7 +2062,7 @@ onBeforeUnmount(() => {
 
 					<!-- CHECKBOX (visual only) -->
 					<Checkbox :modelValue="selectedMediaAIIds.includes(media.key)" binary
-						class="absolute top-2 left-2 z-20 bg-white rounded shadow pointer-events-none" />
+						class="absolute top-2 left-2 z-20 !shadow pointer-events-none" />
 
 					<!-- HOVER -->
 					<div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition" />

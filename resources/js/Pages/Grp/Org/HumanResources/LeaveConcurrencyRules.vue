@@ -9,8 +9,8 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import Select from "@/Components/Pure/Select.vue"
 import InputText from "primevue/inputtext"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Checkbox from "primevue/checkbox"
-import { checkboxAccentClass, fieldFocusClass, inputFocusClass } from "@/Composables/useHrFormControls"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
+import { fieldFocusClass, inputFocusClass } from "@/Composables/useHrFormControls"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { ctrans } from "@/Composables/useTrans"
@@ -359,7 +359,7 @@ const modalTitle = computed(() =>
 			</div>
 
 			<div class="flex items-center mt-6">
-				<Checkbox v-model="form.is_active" inputId="is_active" binary :class="checkboxAccentClass" />
+				<Checkbox v-model="form.is_active" inputId="is_active" binary />
 				<label for="is_active" class="ml-2 block text-sm text-gray-700">
 					{{ ctrans("Active") }}
 				</label>

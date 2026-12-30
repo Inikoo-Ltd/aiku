@@ -5,7 +5,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { useConfirm } from "primevue/useconfirm"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -16,7 +16,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import HrConfirmDialog from "@/Components/HumanResources/HrConfirmDialog.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
-import { isoToDate, dateToIso, fieldFocusClass, inputFocusClass, checkboxAccentClass } from "@/Composables/useHrFormControls"
+import { isoToDate, dateToIso, fieldFocusClass, inputFocusClass } from "@/Composables/useHrFormControls"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
 library.add(faTrashAlt, faPencil, faCheck, faTimes, faPlus)
@@ -310,7 +310,7 @@ const tagClass = "inline-flex items-center whitespace-nowrap rounded-full px-2.5
 
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<div class="flex items-center gap-2">
-					<Checkbox v-model="form.is_active" inputId="restricted-period-is-active" binary :class="checkboxAccentClass" />
+					<Checkbox v-model="form.is_active" inputId="restricted-period-is-active" binary />
 					<label for="restricted-period-is-active" class="cursor-pointer text-sm text-gray-700">
 						{{ ctrans("Active") }}
 					</label>
@@ -320,8 +320,7 @@ const tagClass = "inline-flex items-center whitespace-nowrap rounded-full px-2.5
 					<Checkbox
 						v-model="form.allow_superuser_override"
 						inputId="restricted-period-superuser-override"
-						binary
-						:class="checkboxAccentClass" />
+						binary />
 					<label for="restricted-period-superuser-override" class="cursor-pointer text-sm text-gray-700">
 						{{ ctrans("Allow Superuser Override") }}
 					</label>

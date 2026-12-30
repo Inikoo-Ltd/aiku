@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from "vue"
 import axios from "axios"
-import Checkbox from "primevue/checkbox"
+import Checkbox from "@/Components/Pure/Checkbox.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
 import SelectButton from "primevue/selectbutton"
@@ -301,13 +301,10 @@ const submit = async () => {
     --claim-accent-text: var(--theme-color-5, var(--app-accent-text, #ffffff));
 }
 
-.customer-claim-form :deep(.p-checkbox-checked .p-checkbox-box) {
-    border-color: var(--claim-accent);
-    background: var(--claim-accent);
-}
-
-.customer-claim-form :deep(.p-checkbox-checked .p-checkbox-icon) {
-    color: var(--claim-accent-text);
+.customer-claim-form :deep(.app-checkbox) {
+    --app-check-color: var(--claim-accent);
+    --app-check-hover-color: var(--claim-accent);
+    --app-check-text-color: var(--claim-accent-text);
 }
 
 .customer-claim-form :deep(.p-togglebutton-checked .p-togglebutton-content) {
