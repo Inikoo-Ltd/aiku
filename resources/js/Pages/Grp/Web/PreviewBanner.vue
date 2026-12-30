@@ -15,7 +15,7 @@ const props = defineProps<{
     layout: { color?: string[] } | null
 }>()
 
-const layout = inject<{ app: { theme: string[] } }>("layout", { app: { theme: [] } })
+const irisLayout = inject<{ app: { theme: string[] } }>("layout", { app: { theme: [] } })
 const banner = ref<BannerWorkshop>()
 
 const visibleSlides = computed(() => (banner.value?.components ?? []).filter((slide) => slide.ulid && slide.visibility))
@@ -30,14 +30,14 @@ const blockForSlide = (slide: BannerWorkshop["components"][number]) => ({
 
 const onMessage = (event: MessageEvent) => {
     if (event.origin === window.location.origin && event.data?.key === "previewData") {
-        banner.value = event.data.value
+        banner.value = JSON.parse(event.data.value)
     }
 }
 
 onMounted(() => {
     window.addEventListener("message", onMessage)
     if (props.layout?.color) {
-        layout.app.theme = props.layout.color
+        irisLayout.app.theme = props.layout.color
         setColorStyleRoot(props.layout.color)
         irisStyleVariables(props.layout.color)
     }
@@ -48,7 +48,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="editor-class" data-mobile-check-ready @click.capture.prevent>
+    <div class="editor-class" data-mobile-check-ready inert>
         <div v-for="(slide, index) in visibleSlides" :key="slide.ulid" class="mb-3" :data-mobile-check-block="ctrans('Slide :number', { number: index + 1 })">
             <WowsbarBannerIris :fieldValue="blockForSlide(slide)" screenType="mobile" :indexBlock="index" />
         </div>

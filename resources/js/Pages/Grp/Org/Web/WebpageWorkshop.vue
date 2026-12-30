@@ -473,9 +473,9 @@ const openMobileCheck = (action: routeType, popover) => {
   isMobileCheckOpen.value = true;
 };
 
-const publishAfterMobileCheck = (mobileCheck: MobileCheckPayload) => {
+const publishAfterMobileCheck = async (mobileCheck: MobileCheckPayload) => {
   if (checkedPublish.value) {
-    onPublish(checkedPublish.value.route, checkedPublish.value.popover, mobileCheck);
+    await onPublish(checkedPublish.value.route, checkedPublish.value.popover, mobileCheck);
   }
 };
 

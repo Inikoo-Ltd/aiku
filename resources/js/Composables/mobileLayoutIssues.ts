@@ -34,7 +34,7 @@ export const isOutside = (inner: Box, outer: Box): boolean =>
 
 export const isTransparent = (color: string): boolean => {
 	const alphaSign = color.startsWith("rgba(") ? "," : "/"
-	return color === "transparent" || (color.includes(alphaSign) && parseFloat(color.slice(color.lastIndexOf(alphaSign) + 1)) === 0)
+	return color === "transparent" || (color.includes(alphaSign) && Number.parseFloat(color.slice(color.lastIndexOf(alphaSign) + 1)) === 0)
 }
 
 const looksLikeBox = (style: CSSStyleDeclaration) =>
@@ -42,12 +42,12 @@ const looksLikeBox = (style: CSSStyleDeclaration) =>
 	&& (
 		!isTransparent(style.backgroundColor)
 		|| style.backgroundImage !== "none"
-		|| (parseFloat(style.borderTopWidth) > 0 && parseFloat(style.borderBottomWidth) > 0)
+		|| (Number.parseFloat(style.borderTopWidth) > 0 && Number.parseFloat(style.borderBottomWidth) > 0)
 	)
 
-const MEDIA_TAGS = ["IMG", "VIDEO", "IFRAME", "CANVAS", "PICTURE"]
+const MEDIA_TAGS = new Set(["IMG", "VIDEO", "IFRAME", "CANVAS", "PICTURE"])
 
-const isMedia = (element: Element) => MEDIA_TAGS.includes(element.tagName)
+const isMedia = (element: Element) => MEDIA_TAGS.has(element.tagName)
 
 /* A closed <details> still gives its content a size, so display alone does not tell that it is hidden. */
 const isRendered = (element: Element) => element.checkVisibility()

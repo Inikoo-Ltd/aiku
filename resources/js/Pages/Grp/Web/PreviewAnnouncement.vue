@@ -20,11 +20,11 @@ const props = defineProps<{
     draft_checksums: Record<string, string>
 }>()
 
-const layout = inject<{ app: { theme: string[] } }>("layout", { app: { theme: [] } })
+const irisLayout = inject<{ app: { theme: string[] } }>("layout", { app: { theme: [] } })
 
 onMounted(() => {
     if (props.layout?.color) {
-        layout.app.theme = props.layout.color
+        irisLayout.app.theme = props.layout.color
         setColorStyleRoot(props.layout.color)
         irisStyleVariables(props.layout.color)
     }
@@ -32,7 +32,7 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="editor-class" data-mobile-check-ready :data-draft-checksums="JSON.stringify(draft_checksums)" @click.capture.prevent>
+    <div class="editor-class" data-mobile-check-ready :data-draft-checksums="JSON.stringify(draft_checksums)" inert>
         <div v-if="announcement.template_code" :data-mobile-check-block="announcement.template_code">
             <component :is="getIrisAnnouncementComponent(announcement.template_code)" :announcementData="announcement" />
         </div>

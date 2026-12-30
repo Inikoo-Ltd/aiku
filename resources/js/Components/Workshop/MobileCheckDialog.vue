@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { computed, onBeforeUnmount, ref, useId, watch } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheckCircle, faCircle, faExclamationTriangle, faRocketLaunch, faSync, faTimes } from "@fal"
 import Dialog from "@/Components/Utils/Dialog.vue"
@@ -36,6 +36,7 @@ const POLL_MS = 300
 const VIEW_SETTLE_MS = 1200
 const MIN_REASON_LENGTH = 5
 
+const confirmInputId = useId()
 const frame = ref<HTMLIFrameElement | null>(null)
 const frameKey = ref(0)
 const isReady = ref(false)
@@ -83,8 +84,8 @@ const issues = computed(() =>
     )
 )
 
-const postToFrame = (key: string, value: unknown) => {
-    frame.value?.contentWindow?.postMessage({ key, value: JSON.parse(JSON.stringify(value)) }, window.location.origin)
+const postToFrame = (key: string, value: string | boolean) => {
+    frame.value?.contentWindow?.postMessage({ key, value }, window.location.origin)
 }
 
 const showView = (view: MobileCheckView) => {
@@ -101,7 +102,7 @@ const startPreview = (page: Document, root: HTMLElement) => {
     page.documentElement.style.scrollbarWidth = "none"
     isReady.value = true
     if (props.previewData !== undefined) {
-        postToFrame("previewData", props.previewData)
+        postToFrame("previewData", JSON.stringify(props.previewData))
     }
     showView(props.check.views[0])
 }
@@ -234,8 +235,8 @@ const publish = () => {
                     </ul>
                 </div>
 
-                <label v-if="!isSkipping" class="flex items-center gap-2" :class="isEverythingSeen ? 'cursor-pointer' : 'opacity-50'">
-                    <PureCheckbox v-model="isConfirmed" :disabled="!isEverythingSeen" />
+                <label v-if="!isSkipping" :for="confirmInputId" class="flex items-center gap-2" :class="isEverythingSeen ? 'cursor-pointer' : 'opacity-50'">
+                    <PureCheckbox :id="confirmInputId" v-model="isConfirmed" :disabled="!isEverythingSeen" />
                     {{ ctrans("I have checked this on mobile") }}
                 </label>
 
