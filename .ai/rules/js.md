@@ -8,13 +8,13 @@ paths:
 ## Buttons have an icon; a dialog's submit is primary and full width
 Vika, 4 Nov 2026 (replaces Raul's 11 Oct rule of white buttons everywhere): every button is `@/Components/Elements/Buttons/Button.vue` with an icon in the `#icon` slot. Outside a dialog footer it is `type="tertiary"` (white/transparent with a border) and the icon carries the colour: red (`text-red-500`, fal fa-times) for cancel, green (`text-green-600`, fal fa-check) for confirm, amber warning for a destructive one. No grey or PrimeVue severity fills.
 A dialog footer is `<div class="flex w-full gap-2">` with Cancel as `type="tertiary" class="shrink-0"` (red fal fa-times) and the submit as `type="primary" full`, its icon without a colour class so it takes the button's text colour on the theme fill (`resources/js/Components/Procurement/AgentWarehouseStockPackDialog.vue` is the reference). A destructive submit keeps `type="tertiary" full` with the amber icon.
-PrimeVue ConfirmDialog renders its own buttons: give it a `#container` slot that draws these buttons (`resources/js/Pages/Grp/Procurement/StockDelivery.vue`), set `group` on every `confirm.require` so the page's dialog takes it, and a fixed width (~28rem) so long messages wrap instead of stretching.
+Our ConfirmDialog and ConfirmPopup already draw these buttons (see "Confirmations are our ConfirmDialog and ConfirmPopup"); set `group` on every `confirm.require` so the page's own dialog takes it.
 
 ## Codes and references never wrap
 Product codes, SKO codes and PO/delivery references never break across lines in tables or lists: render them with `whitespace-nowrap` (a `#cell(code)` slot when the standard Table would otherwise wrap them). A code split at its hyphen, like "ACEBL-BOX-" / "01", reads as two codes. Let the name or description column wrap instead.
 
 ## Dialog headers are compact; table headers never wrap
-Raul, 16 Oct 2026 (since INI-774 built into our Dialog; the preset below only serves PrimeVue's ConfirmDialog until that is replaced): PrimeVue Dialog never uses its default big title and big circled (x): small grey semibold title (text-sm), tight header padding and a small borderless close button (h-7 w-7, grey icon, light grey hover). This is global, in the dialog `css` of `MyPreset` (`resources/js/app-grp.js`): the selector must be `.p-dialog .p-dialog-header .p-dialog-close-button.p-button` with `padding: 0` and no outline or ring on `:focus-visible`, because PrimeVue's button rules otherwise win (a 28x40 oval) and the dialog focuses the close button on open (the dark ring). Do not add per-page `pt` for it.
+Raul, 16 Oct 2026: a dialog never has a big title and a big circled (x): small grey semibold title (text-sm), tight header padding and a small borderless close button. This is built into our Dialog; do not add per-page `pt` for it.
 Table column headers stay on one line: `whitespace-nowrap` on the `<thead>` of hand-built tables ("UNIT / COST" split over two lines is wrong). Let the name/description column wrap instead.
 
 ## No toast notifications: errors show where the user saved
@@ -81,6 +81,13 @@ INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI'
 - Order on the page: dialogs start at z-index 1000 and a later one goes over an earlier one; a popover takes the z-index of what it opens from (at least 1000) and lies over it by page order; menus and dropdowns start at 1001; the calendar is at 99999. Escape closes only the innermost layer. A new kind of floating layer is added to `DROPDOWN_LAYERS` (or `MODAL_LAYERS`, when it covers the page) in `@/Composables/overlayLayers`, the one list dialogs and popovers share.
 - Code that looks for an open dialog in the page uses `[data-overlay='dialog']`, never a class name. The scroll lock is `@/Composables/pageScrollLock`.
 - Tests: `node --test tests/JavaScript/dialog.test.ts`.
+
+## Confirmations are our ConfirmDialog and ConfirmPopup, never primevue/useconfirm
+INI-774 (28 Dec 2026): `useConfirm` from `@/Composables/useConfirm`, `@/Components/Utils/ConfirmDialog.vue` and `@/Components/Utils/ConfirmPopup.vue`. `confirm.require()` takes what it took: group, target, header, message, icon, acceptLabel, rejectLabel, acceptProps, rejectProps, accept, reject, onHide, and any extra field a `#container` or `#message` slot reads.
+- One request is answered by one box: of the boxes with the same `group`, the popup when there is a `target`, else the dialog, and of those the one mounted last. PrimeVue opened all of them.
+- The buttons are ours: `acceptProps: { severity: 'danger' }` gives the amber warning icon and, on the default buttons, starts the focus on No; anything else gets the green check and focus on Yes. `icon` is a FontAwesome icon, never `pi pi-*`.
+- `onHide` runs when the question is closed without an answer (Escape, the x, a click outside a popup).
+- Tests: `node --test tests/JavaScript/confirm.test.ts`.
 
 ## Drawers are our Drawer, never primevue/drawer
 INI-774 (29 Dec 2026): `@/Components/Utils/Drawer.vue` is our Dialog against one side of the window, so everything written above about Dialog holds. Its own props are position (left by default, right, bottom), dismissable (a press outside closes it, on by default) and showCloseIcon; all others go to Dialog.

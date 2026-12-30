@@ -3,10 +3,10 @@ import { ctrans } from "@/Composables/useTrans"
 import SetVisibleList from "@/Components/DepartmentAndFamily/SetVisibleList.vue"
 import EditPreviewBluprintData from "@/Components/DepartmentAndFamily/EditPreviewBluprintData.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import ConfirmDialog from "primevue/confirmdialog"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { router, Head } from "@inertiajs/vue3"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import Message from "primevue/message"
 import SelectButton from "primevue/selectbutton"
 
@@ -78,7 +78,7 @@ const confirmFollowMaster = (item) => {
         header: item
             ? ctrans("Follow Master Data?")
             : ctrans("Set as Stand-alone?"),
-        icon: "pi pi-exclamation-triangle",
+        icon: "fal fa-exclamation-triangle",
         group: "follow-master",
         rejectProps: {
             label: ctrans("Cancel"),

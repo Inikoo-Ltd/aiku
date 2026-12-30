@@ -26,12 +26,12 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faClipboardList, faSeedling, faTruck, faCheck, faClipboardCheck, faCheckDouble, faTimesCircle, faSave, faUndoAlt, faHandHoldingBox, faBoxOpen, faTimes, faPencil, faCommentAltExclamation, faExclamationCircle as falExclamationCircle, faRedoAlt } from '@fal'
 import { faCommentAltExclamation as fasCommentAltExclamation } from '@fas'
 import { faExclamationCircle, faSpinner } from '@fas'
-import ConfirmPopup from 'primevue/confirmpopup'
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from 'primevue/checkbox'
 import Select from '@/Components/Pure/Select.vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirm } from "@/Composables/useConfirm"
 import { ctrans, ctransChoice } from '@/Composables/useTrans'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { skoAndCartonPackingLabel } from '@/Composables/packs'

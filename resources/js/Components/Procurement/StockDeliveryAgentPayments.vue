@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from "vue"
 import { router } from "@inertiajs/vue3"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from "@kyvg/vue3-notification"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import PaymentDialog, { PaymentPayload } from "@/Components/Procurement/PaymentDialog.vue"
@@ -93,7 +93,7 @@ const confirmDeletePayment = (row: Payment) =>
 		header: ctrans("Remove payment"),
 		acceptLabel: ctrans("Remove"),
 		rejectLabel: ctrans("Cancel"),
-		acceptClass: "p-button-danger",
+		acceptProps: { severity: "danger" },
 		accept: () =>
 			router.delete(route(row.delete_route.name, row.delete_route.parameters), {
 				preserveScroll: true,

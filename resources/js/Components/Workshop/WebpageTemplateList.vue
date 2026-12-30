@@ -14,8 +14,8 @@ import {
 	faUser,
 	faTrashAlt,
 } from '@fal'
-import { useConfirm } from 'primevue/useconfirm'
-import ConfirmDialog from 'primevue/confirmdialog'
+import { useConfirm } from "@/Composables/useConfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import {

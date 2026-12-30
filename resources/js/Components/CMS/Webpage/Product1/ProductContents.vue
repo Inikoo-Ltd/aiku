@@ -6,8 +6,8 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { router } from '@inertiajs/vue3'
 import { notify } from '@kyvg/vue3-notification'
 import EditorV2 from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"
-import { useConfirm } from 'primevue/useconfirm'
-import ConfirmDialog from 'primevue/confirmdialog'
+import { useConfirm } from "@/Composables/useConfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import Skeleton from 'primevue/skeleton'
 import { debounce } from 'lodash-es'
 import axios from 'axios'
@@ -149,8 +149,8 @@ const confirmDelete = (id: number) => {
     confirm.require({
         message: ctrans('Are you sure you want to delete this content?'),
         header: ctrans('Confirm Delete'),
-        icon: 'pi pi-exclamation-triangle',
-        acceptClass: 'p-button-danger',
+        icon: 'fal fa-exclamation-triangle',
+        acceptProps: { severity: 'danger' },
         accept: () => onDeleteContent(id),
     })
 }

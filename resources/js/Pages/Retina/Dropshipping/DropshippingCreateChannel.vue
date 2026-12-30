@@ -11,9 +11,9 @@ import { routeType } from "@/types/route"
 
 import Modal from "@/Components/Utils/Modal.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import ConfirmDialog from "primevue/confirmdialog"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import Select from "@/Components/Pure/Select.vue"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import PureInputWithAddOn from "@/Components/Pure/PureInputWithAddOn.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import { notify } from "@kyvg/vue3-notification"
@@ -121,7 +121,7 @@ const confirmCancel = (onAccept: () => void) => {
 	confirm.require({
 		message: ctrans("Are you sure you want to cancel? Your progress will be lost."),
 		header: ctrans("Cancel connection?"),
-		icon: "pi pi-exclamation-triangle",
+		icon: "fal fa-exclamation-triangle",
 		rejectProps: {
 			label: ctrans("No, keep going"),
 			severity: "secondary",

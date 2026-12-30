@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Checkbox from "primevue/checkbox"
 import Image from "@common/Components/Image.vue"
