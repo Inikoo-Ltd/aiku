@@ -20,7 +20,7 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { faCheckSquare, faExclamationTriangle, faChevronDown, faTasks, faPencil, faPlus, faTimes, faCheck } from '@fal'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Select from 'primevue/select'
+import Select from "@/Components/Pure/Select.vue"
 import Checkbox from 'primevue/checkbox'
 import Modal from '@/Components/Utils/Modal.vue'
 import Popover from '@/Components/Popover.vue'

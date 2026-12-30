@@ -8,7 +8,7 @@
 import { ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Button from "@/Components/Elements/Buttons/Button.vue"

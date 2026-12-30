@@ -38,8 +38,8 @@ import { Button as ButtonPrime, InputText, RadioButton } from 'primevue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Menu from 'primevue/menu'
 import Badge from 'primevue/badge'
-import Dropdown from 'primevue/dropdown'
-import MultiSelect from 'primevue/multiselect'
+import Dropdown from '@/Components/Pure/Select.vue'
+import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from 'primevue/checkbox'
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
@@ -841,7 +841,7 @@ watch(
 }
 
 
-.filter-card :deep(.p-multiselect),
+.filter-card :deep(.app-multiselect),
 .filter-card :deep(.p-calendar) {
     width: 100% !important;
     max-width: 100% !important;

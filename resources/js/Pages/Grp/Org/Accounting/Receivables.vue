@@ -16,7 +16,7 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { faHandHoldingUsd, faChartLine, faFileInvoiceDollar, faUserClock, faPiggyBank, faTruck } from "@fal"
 
 library.add(faHandHoldingUsd, faChartLine, faFileInvoiceDollar, faUserClock, faPiggyBank, faTruck)

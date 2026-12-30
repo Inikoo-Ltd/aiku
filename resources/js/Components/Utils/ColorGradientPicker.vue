@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import ColorPicker from '@/Components/Utils/ColorPicker.vue'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import PureRadio from '@/Components/Pure/PureRadio.vue'
 import { set, values } from 'lodash-es'
 import { ctrans } from '@/Composables/useTrans'

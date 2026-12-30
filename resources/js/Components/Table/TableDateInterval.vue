@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeMount, ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -86,12 +86,12 @@ onBeforeMount(() => {
   border-color: var(--app-accent);
 }
 
-:deep(.p-select-label) {
+:deep(.app-select-label) {
   padding: 0 0.5rem;
   color: #374151;
 }
 
-:deep(.p-select-dropdown) {
+:deep(.app-select-dropdown) {
   width: 1.75rem;
 }
 </style>

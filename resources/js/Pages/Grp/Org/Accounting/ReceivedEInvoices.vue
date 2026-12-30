@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputText from "primevue/inputtext"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -342,6 +342,7 @@ const stateClass = (state: string) =>
                         optionValue="value"
                         filter
                         :filterFields="supplierOptionFilterFields"
+                        resetFilterOnHide
                         :filterPlaceholder="ctrans('Code, name, contact or product code')"
                         class="w-full"
                         :placeholder="ctrans('Choose a supplier')"

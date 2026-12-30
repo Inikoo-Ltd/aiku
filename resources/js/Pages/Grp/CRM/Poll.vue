@@ -3,7 +3,7 @@ import { Head } from "@inertiajs/vue3";
 import PageHeading from "@/Components/Headings/PageHeading.vue";
 import { capitalize } from "@/Composables/capitalize";
 import Textarea from "primevue/textarea";
-import Select from "primevue/select";
+import Select from "@/Components/Pure/Select.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue";
 import { ctrans } from "@/Composables/useTrans"

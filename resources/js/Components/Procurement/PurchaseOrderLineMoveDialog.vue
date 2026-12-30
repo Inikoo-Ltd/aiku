@@ -10,11 +10,11 @@ import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import InputText from "primevue/inputtext"
-import AutoComplete from "primevue/autocomplete"
+import AutoComplete from "@/Components/Pure/AutoComplete.vue"
 import Checkbox from "primevue/checkbox"
 import RadioButton from "primevue/radiobutton"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -336,6 +336,7 @@ function submit() {
 					filter
 					autoFilterFocus
 					:filterFields="supplierOptionFilterFields"
+					resetFilterOnHide
 					:loading="isFetching"
 					:placeholder="ctrans('Choose a supplier of the same agent')"
 					:filterPlaceholder="ctrans('Code, name, contact or product code')"

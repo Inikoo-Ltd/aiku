@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, nextTick, watch, computed } from "vue"
 import { useEditor, EditorContent, isNodeSelection } from '@tiptap/vue-3'
 import { BubbleMenu } from '@tiptap/vue-3/menus'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import { fontsForCurrentShop } from '@/Composables/useFont'
 import FontNotFor from "@/Components/Workshop/Properties/FontNotFor.vue"
 

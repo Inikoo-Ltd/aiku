@@ -15,7 +15,7 @@ import FamilyQuickLook from "@/Components/Goods/FamilyQuickLook.vue"
 import type { QuickLookTab } from "@/types/QuickLookCatalogue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputText from "primevue/inputtext"
 import { dateLocale } from "@/Composables/dateLocale"
 

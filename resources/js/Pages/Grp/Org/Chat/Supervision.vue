@@ -3,7 +3,7 @@ import { Head, Link, router, usePoll } from "@inertiajs/vue3"
 import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import axios from "axios"
 import { route } from "ziggy-js"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -284,13 +284,13 @@ const statCards = computed(() => [
     height: 30px;
     font-size: 12px;
 }
-.supervision-assign :deep(.p-select-label) {
+.supervision-assign :deep(.app-select-label) {
     padding: 0 0.625rem;
     display: flex;
     align-items: center;
     font-size: 12px;
 }
-.supervision-assign :deep(.p-select-dropdown) {
+.supervision-assign :deep(.app-select-dropdown) {
     width: 1.75rem;
 }
 </style>

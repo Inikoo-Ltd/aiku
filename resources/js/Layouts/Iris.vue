@@ -25,6 +25,7 @@ import { initialiseIrisVarnish } from '@/Composables/initialiseIrisVarnish'
 import { whenIrisLoggedIn } from '@/Composables/irisAuthFlag'
 import { recordWebVitals } from '@/Composables/recordWebVitals'
 import { setColorStyleRoot } from '@/Composables/useApp'
+import { useAppAccentVariables } from '@/Composables/useAppAccent'
 import { getStyles } from '@/Composables/styles'
 import BreadcrumbsIris from '@/Components/Navigation/BreadcrumbsIris.vue'
 import IrisAnnouncement from './Iris/IrisAnnouncement.vue'
@@ -197,6 +198,8 @@ const containerPaddingCss = (() => {
 })()
 
 layout.app.webpage_layout = theme
+
+useAppAccentVariables(() => theme?.color)
 
 onMounted(() => {
     initialiseIrisVarnish(useIrisLayoutStore)

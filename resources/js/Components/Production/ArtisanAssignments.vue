@@ -8,7 +8,7 @@
 import { router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import { ctrans } from "@/Composables/useTrans"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faUserHardHat, faTimes } from "@fal"

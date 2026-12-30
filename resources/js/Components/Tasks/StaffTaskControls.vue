@@ -9,7 +9,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { addDays, format, parseISO } from "date-fns"
-import { Listbox, Textarea, Button, InputText } from "primevue";
+import { Textarea, Button, InputText } from "primevue";
+import Listbox from "@/Components/Pure/Listbox.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

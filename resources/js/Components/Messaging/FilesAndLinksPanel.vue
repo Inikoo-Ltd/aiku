@@ -29,7 +29,8 @@ export interface SharedItem {
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
 import axios from "axios"
-import { InputText, Select } from "primevue"
+import { InputText } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowDown, faCommentDots, faDownload, faExternalLink, faImage, faLink, faSearch } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -257,11 +258,27 @@ const open = (item: SharedItem) => {
     --p-inputtext-hover-border-color: var(--vx-heat-2, #94a3b8);
     --p-inputtext-focus-border-color: var(--vx-head-accent, #64748b);
     --p-inputtext-placeholder-color: var(--vx-head-muted, #64748b);
-    --p-select-border-color: var(--vx-heat-1, #cbd5e1);
-    --p-select-hover-border-color: var(--vx-heat-2, #94a3b8);
-    --p-select-focus-border-color: var(--vx-head-accent, #64748b);
-    --p-select-color: var(--vx-head-text, #334155);
-    --p-select-dropdown-color: var(--vx-head-muted, #94a3b8);
+}
+
+.verba-files .app-select.app-select {
+    border-color: var(--vx-heat-1, #cbd5e1);
+}
+
+.verba-files .app-select.app-select:not(.app-select-disabled):hover {
+    border-color: var(--vx-heat-2, #94a3b8);
+}
+
+.verba-files .app-select.app-select-focus.app-select-focus,
+.verba-files .app-select.app-select-open.app-select-open {
+    border-color: var(--vx-head-accent, #64748b);
+}
+
+.verba-files .app-select .app-select-label:not(.app-select-placeholder) {
+    color: var(--vx-head-text, #334155);
+}
+
+.verba-files .app-select .app-select-dropdown {
+    color: var(--vx-head-muted, #94a3b8);
 }
 
 .verba-files .segmented-toggle.segmented-toggle {
@@ -281,13 +298,17 @@ const open = (item: SharedItem) => {
     color: var(--vx-head-text, rgb(17 24 39));
 }
 
-.verba-files-sort {
-    --p-select-overlay-border-color: var(--vx-heat-1, #e2e8f0);
-    --p-select-option-focus-background: var(--vx-heat-panel, #f1f5f9);
-    --p-select-option-focus-color: var(--vx-head-text, #1e293b);
-    --p-select-option-selected-background: var(--vx-heat-0, #f1f5f9);
-    --p-select-option-selected-color: var(--vx-head-text, #1e293b);
-    --p-select-option-selected-focus-background: var(--vx-heat-0, #f1f5f9);
-    --p-select-option-selected-focus-color: var(--vx-head-text, #1e293b);
+.verba-files-sort.app-select-overlay {
+    border-color: var(--vx-heat-1, #e2e8f0);
+}
+
+.verba-files-sort .app-select-option.app-select-option-focus {
+    background-color: var(--vx-heat-panel, #f1f5f9);
+    color: var(--vx-head-text, #1e293b);
+}
+
+.verba-files-sort .app-select-option.app-select-option-selected {
+    background-color: var(--vx-heat-0, #f1f5f9);
+    color: var(--vx-head-text, #1e293b);
 }
 </style>

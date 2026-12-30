@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref } from "vue"
 import axios from "axios"
-import AutoComplete from "primevue/autocomplete"
+import AutoComplete from "@/Components/Pure/AutoComplete.vue"
 import Checkbox from "primevue/checkbox"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

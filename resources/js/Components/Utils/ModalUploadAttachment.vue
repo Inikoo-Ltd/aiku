@@ -18,7 +18,7 @@ import { useEchoGrpPersonal } from "@/Stores/echo-grp-personal"
 import Papa from "papaparse"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { notify } from "@kyvg/vue3-notification"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputText from "primevue/inputtext"
 
 library.add(
@@ -208,7 +208,7 @@ onMounted(() => {
 							:emptyFilterMessage="ctrans('No type found')"
 							:placeholder="ctrans('Select a type')"
 							class="w-full md:w-56"
-							:dropdownIcon="typeEmployee.length === 1 ? 's' : 'pi pi-chevron-down'"
+							:dropdownIcon="typeEmployee.length === 1 ? 'hidden' : undefined"
 							xdisabled>
 							<template #optiongroup="slotProps">
 								<div class="flex items-center">
@@ -335,10 +335,3 @@ onMounted(() => {
 	</Modal>
 </template>
 
-<style scoped>
-/* Adjust the selector based on the rendered DOM of PrimeVue's Select.
-   This example assumes the arrow is contained in an element with the class `.p-dropdown-trigger` */
-.no-arrow .p-dropdown-trigger {
-  display: none;
-}
-</style>

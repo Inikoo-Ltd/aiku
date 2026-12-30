@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref, shallowRef, watch } from "vue"
-import { Select, IconField, InputIcon, InputText, Textarea, Checkbox } from "primevue";
+import { IconField, InputIcon, InputText, Textarea, Checkbox } from "primevue";
+import Select from "@/Components/Pure/Select.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
@@ -791,7 +792,7 @@ function saveMark(date: string | null): void {
     border-color: theme('borderColor.gray.500');
 }
 
-.journey-select :deep(.p-select-label) {
+.journey-select :deep(.app-select-label) {
     padding-top: 0.25rem;
     padding-bottom: 0.25rem;
 }

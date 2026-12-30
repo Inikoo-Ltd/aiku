@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import InputChips from 'primevue/inputchips'
+import InputChips from '@/Components/Pure/InputChips.vue'
 import { ctrans } from '@/Composables/useTrans'
 
 const props = defineProps<{
@@ -53,10 +53,10 @@ watch(value, (newValue) => {
             :placeholder="fieldData?.placeholder ?? ctrans('Type and press Enter')"
             :allow-duplicate="false"
             class="w-full"
-            pt:root:class="w-full flex flex-wrap gap-1.5 px-1 py-1 min-h-[38px] bg-transparent"
-            pt:input:class="flex-1 min-w-[120px] outline-none text-sm bg-transparent"
-            pt:chip:class="inline-flex items-center gap-1 bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)] rounded-full px-2 py-0.5 text-xs font-medium"
-            pt:chipicon:class="cursor-pointer hover:text-[var(--app-accent-deep)] text-xs ml-0.5"
+            :pt="{
+                root: { class: 'w-full flex flex-wrap gap-1.5 px-1 py-1 min-h-[38px] bg-transparent' },
+                input: { class: 'flex-1 min-w-[120px] outline-none text-sm bg-transparent' },
+            }"
         />
     </div>
 </template>

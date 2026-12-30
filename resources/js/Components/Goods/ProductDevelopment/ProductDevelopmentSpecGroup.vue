@@ -7,8 +7,8 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-import MultiSelect from "primevue/multiselect"
-import Select from "primevue/select"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
+import Select from "@/Components/Pure/Select.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import IngredientsField from "@/Components/Forms/Fields/IngredientsField.vue"
 import ProductDevelopmentMarketSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentMarketSelect.vue"

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import Toggle from '@/Components/Pure/Toggle.vue'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import { router } from '@inertiajs/vue3'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'

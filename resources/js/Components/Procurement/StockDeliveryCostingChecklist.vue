@@ -20,8 +20,8 @@ import ServiceInvoiceTypeChip from "@/Components/Procurement/ServiceInvoiceTypeC
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
 import InputText from "primevue/inputtext"
-import Select from "primevue/select"
-import MultiSelect from "primevue/multiselect"
+import Select from "@/Components/Pure/Select.vue"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 
 library.add(faCheckCircle, faPlus, faTrashAlt, faUpload, faPaperclip, fasCheckCircle, faExclamationTriangle, faTimes, faCheck, faSquare, faCheckSquare, faPencil, faHistory)
 

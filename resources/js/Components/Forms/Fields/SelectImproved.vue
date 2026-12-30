@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import MultiSelect from 'primevue/multiselect'
-import Select from 'primevue/select'
+import MultiSelect from '@/Components/Pure/MultiSelect.vue'
+import Select from '@/Components/Pure/Select.vue'
 import { ref, computed } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
