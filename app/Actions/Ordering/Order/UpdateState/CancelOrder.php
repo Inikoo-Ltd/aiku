@@ -396,11 +396,11 @@ class CancelOrder extends OrgAction
     {
         $order = $this->order;
         if ($order->state === OrderStateEnum::CANCELLED) {
-            $validator->errors()->add('messages', 'Order is already cancelled.');
+            $validator->errors()->add('messages', __('Order is already cancelled.'));
         } elseif (in_array($order->state, [OrderStateEnum::DISPATCHED, OrderStateEnum::FINALISED])) {
-            $validator->errors()->add('messages', "Cannot cancel an order in '{$order->state->value}' state.");
+            $validator->errors()->add('messages', __("Cannot cancel an order in ':state' state.", ['state' => OrderStateEnum::labels()[$order->state->value]]));
         } elseif ($order->invoices()->count() > 0) {
-            $validator->errors()->add('messages', 'Cannot cancel an order with invoices. Please delete the invoices first.');
+            $validator->errors()->add('messages', __('Cannot cancel an order with invoices. Please delete the invoices first.'));
         } elseif ($order->isPastpayAlreadyInvoiced()) {
             $validator->errors()->add('messages', __('PastPay already has an invoice for this order. Cancel it with PastPay first, then cancel the PastPay payment in Aiku, and then cancel the order.'));
         } elseif (!$this->asAction && in_array($order->preOrder?->state, PreOrderStateEnum::open(), true)) {
@@ -412,7 +412,7 @@ class CancelOrder extends OrgAction
             /** @var \App\Models\Dispatching\DeliveryNote $deliveryNote */
             foreach ($deliveryNotes as $deliveryNote) {
                 if ($deliveryNote->state === DeliveryNoteStateEnum::DISPATCHED) {
-                    $validator->errors()->add('messages', 'Cannot cancel an order with dispatched delivery notes. Please cancel the delivery notes first.');
+                    $validator->errors()->add('messages', __('Cannot cancel an order with dispatched delivery notes. Please cancel the delivery notes first.'));
                 }
             }
         }
