@@ -321,6 +321,32 @@ test('store replacement delivery note ignores items of another order', function 
     expect($order->deliveryNotes()->latest('id')->first()->deliveryNoteItems()->count())->toBe(0);
 });
 
+test('a replacement line that was not picked can be claimed again once the replacement has left without it', function (?float $sent) {
+    [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
+    $item->update(['quantity_dispatched' => $item->quantity_required]);
+    $item->transaction->update(['quantity_dispatched' => $item->transaction->quantity_ordered]);
+    $order    = $deliveryNote->orders()->first();
+    $quantity = (float) $item->quantity_required;
+    $replace  = fn () => post(route('grp.models.order.replacement_delivery_note.store', [$order->id]), [
+        'reference'           => 'R'.Str::random(6),
+        'warehouse_id'        => $this->warehouse->id,
+        'delivery_note_items' => [['id' => $item->id, 'quantity' => $quantity, 'reason' => 'damaged_in_transit']],
+    ]);
+    $left = fn () => \App\Actions\Ordering\Order\CheckClaimCompensation::run($order->refresh())[$item->transaction_id];
+
+    $replace()->assertSessionHasNoErrors();
+    $replacement = $order->deliveryNotes()->where('type', \App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum::REPLACEMENT)->sole();
+    $replacement->deliveryNoteItems()->update(['quantity_dispatched' => $sent, 'quantity_not_picked' => $quantity - (float) $sent]);
+
+    expect($left())->toEqual(0.0);
+
+    $replacement->update(['state' => DeliveryNoteStateEnum::DISPATCHED]);
+
+    expect($left())->toEqual(1.0);
+    $replace()->assertSessionHasNoErrors();
+    expect($left())->toEqual(0.0);
+})->with(['nothing sent' => [null], 'part sent' => [1.0]]);
+
 test('a claimed line is made good once, and a replacement that left the warehouse can be claimed again', function () {
     [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
     $item->update(['quantity_dispatched' => $item->quantity_required]);

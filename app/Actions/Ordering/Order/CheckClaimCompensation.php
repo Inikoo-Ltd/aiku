@@ -25,8 +25,10 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * order, or refunded, in any mix, but never more than what was sent of it (PRE-63): units ordered
  * but never dispatched were not received or paid for, so there is nothing to claim on them. Each
  * is counted as a share of what was sent of the order line: the units replaced or added to the
- * next order, and the part of its invoiced amount refunded. A replacement that has left the warehouse can be claimed again,
- * it may have arrived broken too. Claims are taken for 60 days after the order was dispatched.
+ * next order, and the part of its invoiced amount refunded. Only a replacement still in the
+ * warehouse counts: once it has left, what it carried, the product itself or a substitute, may
+ * have arrived broken too, and a line it left without (PRE-239) is still owed, so both can be
+ * claimed again. Claims are taken for 60 days after the order was dispatched.
  */
 class CheckClaimCompensation
 {
@@ -58,10 +60,11 @@ class CheckClaimCompensation
             return $original > 0 ? $quantity / $original : 0;
         };
 
-        $replacementItems = $deliveryNotes->where('type', DeliveryNoteTypeEnum::REPLACEMENT)
-            ->flatMap(fn ($deliveryNote) => $deliveryNote->deliveryNoteItems->map(fn (DeliveryNoteItem $item) => [$item, $deliveryNote->state === DeliveryNoteStateEnum::DISPATCHED]))
-            ->filter(fn (array $row) => $row[0]->transaction_id)
-            ->groupBy(fn (array $row) => $row[0]->transaction_id);
+        $pendingReplacementItems = $deliveryNotes->where('type', DeliveryNoteTypeEnum::REPLACEMENT)
+            ->where('state', '!=', DeliveryNoteStateEnum::DISPATCHED)
+            ->flatMap->deliveryNoteItems
+            ->whereNotNull('transaction_id')
+            ->groupBy('transaction_id');
 
         $transactions = $order->transactions()->where('model_type', 'Product')->get()->keyBy('id');
         $dispatched   = self::dispatched($order);
@@ -85,17 +88,17 @@ class CheckClaimCompensation
                 ? abs((float) $line->transactionRefunds->where('in_process', false)->sum('net_amount')) / abs((float) $line->net_amount)
                 : 0));
 
-        return $transactions->keys()->mapWithKeys(function (int $transactionId) use ($dispatched, $replacementItems, $shareOfOriginal, $followOns, $refunded) {
+        return $transactions->keys()->mapWithKeys(function (int $transactionId) use ($dispatched, $pendingReplacementItems, $shareOfOriginal, $followOns, $refunded) {
             if (($dispatched[$transactionId] ?? 0) <= 0) {
                 return [$transactionId => 0];
             }
 
-            $replacements = $replacementItems->get($transactionId, collect());
-            $byStock      = $replacements->groupBy(fn (array $row) => $row[0]->org_stock_id);
-            $replaced     = $byStock->map(fn ($rows) => $rows->sum(fn (array $row) => $shareOfOriginal($row[0], (float) $row[0]->quantity_required)))->max() ?? 0;
-            $resent       = $byStock->map(fn ($rows) => $rows->filter(fn (array $row) => $row[1])->sum(fn (array $row) => $shareOfOriginal($row[0], (float) $row[0]->quantity_dispatched)))->max() ?? 0;
+            $beingReplaced = $pendingReplacementItems->get($transactionId, collect())
+                ->groupBy('org_stock_id')
+                ->map(fn ($items) => $items->sum(fn (DeliveryNoteItem $item) => $shareOfOriginal($item, (float) $item->quantity_required)))
+                ->max() ?? 0;
 
-            return [$transactionId => max(0, 1 + $resent - $replaced - ($followOns[$transactionId] ?? 0) - ($refunded[$transactionId] ?? 0))];
+            return [$transactionId => max(0, 1 - $beingReplaced - ($followOns[$transactionId] ?? 0) - ($refunded[$transactionId] ?? 0))];
         })->all();
     }
 
