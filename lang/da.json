@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkter, der allerede findes i din Shopify-butik: :count. Upload opretter dem ikke igen, match dem for at linke dem.",
     ":value visits a month": ":value besøg om måneden",
     ":value AI searches a month": ":value AI-søgninger om måneden",
-    ":value answers": ":value svar"
+    ":value answers": ":value svar",
+    "See wholesale prices": "Se engrospriser"
 }

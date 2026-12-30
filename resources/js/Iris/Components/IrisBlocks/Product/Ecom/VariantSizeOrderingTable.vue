@@ -625,7 +625,7 @@ const onSave = async () => {
                 </li>
             </ul>
             <LinkIris :href="urlLoginWithRedirect()" class="mt-3 block w-full rounded border px-3 py-2 text-center text-sm text-gray-600">
-                {{ ctrans("Login or Register for Wholesale Prices") }}
+                {{ ctrans("See wholesale prices") }}
             </LinkIris>
         </template>
     </div>

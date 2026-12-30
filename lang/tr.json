@@ -40314,5 +40314,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Shopify mağazanızda zaten bulunan ürünler: :count. Yükleme bunları yeniden oluşturmaz, bağlamak için eşleştirin.",
     ":value visits a month": "Ayda :value ziyaret",
     ":value AI searches a month": "Ayda :value AI araması",
-    ":value answers": ":value yanıt"
+    ":value answers": ":value yanıt",
+    "See wholesale prices": "Toptan fiyatları gör"
 }

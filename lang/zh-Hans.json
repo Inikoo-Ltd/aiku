@@ -41709,5 +41709,6 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "您的店铺对该商品保留自己的数量，因为它的库存管理已关闭。请在 WooCommerce 中为该商品开启库存管理，下次同步就会设置其库存。",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "该商品在您店铺的回收站中。请在那里恢复它，或将此条目与您店铺中的其他商品匹配。",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay 不接受此刊登的数量为 0。这通常表示该商品目前没有可售库存。",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "您的 Shopify 商店中已有的商品：:count。上传不会重新创建它们，请进行匹配以关联。"
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "您的 Shopify 商店中已有的商品：:count。上传不会重新创建它们，请进行匹配以关联。",
+    "See wholesale prices": "查看批发价"
 }

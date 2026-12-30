@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "আপনার Shopify স্টোরে আগে থেকেই থাকা পণ্য: :count। আপলোড করলে এগুলো আবার তৈরি হয় না, লিঙ্ক করতে এগুলো মিলিয়ে নিন।",
     ":value visits a month": "মাসে :value ভিজিট",
     ":value AI searches a month": "মাসে :value AI অনুসন্ধান",
-    ":value answers": ":value উত্তর"
+    ":value answers": ":value উত্তর",
+    "See wholesale prices": "পাইকারি মূল্য দেখুন"
 }

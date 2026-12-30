@@ -39735,5 +39735,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Shopifyストアにすでにある商品: :count。アップロードしても再作成されません。マッチングして紐付けてください。",
     ":value visits a month": "月間訪問数 :value",
     ":value AI searches a month": "月間AI検索数 :value",
-    ":value answers": "回答数 :value"
+    ":value answers": "回答数 :value",
+    "See wholesale prices": "卸売価格を見る"
 }

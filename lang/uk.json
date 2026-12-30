@@ -39897,5 +39897,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Товари, які вже є у вашому магазині Shopify: :count. Завантаження не створює їх знову, зіставте їх, щоб пов'язати.",
     ":value visits a month": ":value візитів на місяць",
     ":value AI searches a month": ":value ШІ-запитів на місяць",
-    ":value answers": ":value відповідей"
+    ":value answers": ":value відповідей",
+    "See wholesale prices": "Гуртові ціни"
 }

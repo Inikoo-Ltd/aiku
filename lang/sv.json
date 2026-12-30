@@ -40045,5 +40045,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkter som redan finns i din Shopify-butik: :count. Uppladdning skapar dem inte igen, matcha dem för att länka dem.",
     ":value visits a month": ":value besök per månad",
     ":value AI searches a month": ":value AI-sökningar per månad",
-    ":value answers": ":value svar"
+    ":value answers": ":value svar",
+    "See wholesale prices": "Se grossistpriser"
 }

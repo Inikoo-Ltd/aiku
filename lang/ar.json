@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "منتجات موجودة بالفعل في متجرك على Shopify: :count. الرفع لا ينشئها من جديد، طابقها لربطها.",
     ":value visits a month": ":value زيارة شهريًا",
     ":value AI searches a month": ":value عملية بحث بالذكاء الاصطناعي شهريًا",
-    ":value answers": ":value إجابة"
+    ":value answers": ":value إجابة",
+    "See wholesale prices": "عرض أسعار الجملة"
 }

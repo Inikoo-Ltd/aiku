@@ -40024,5 +40024,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Продукти, които вече са във вашия магазин в Shopify: :count. Качването не ги създава отново, съпоставете ги, за да ги свържете.",
     ":value visits a month": ":value посещения на месец",
     ":value AI searches a month": ":value ИИ търсения на месец",
-    ":value answers": ":value отговора"
+    ":value answers": ":value отговора",
+    "See wholesale prices": "Виж цени на едро"
 }

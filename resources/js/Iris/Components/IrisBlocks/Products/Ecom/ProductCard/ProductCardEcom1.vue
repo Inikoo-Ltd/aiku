@@ -325,7 +325,7 @@ defineExpose({
                 :orderQuantity="onOrderStepQuantity" />
             <div v-else-if="!hideLogin" :key="`price-hidden-${product?.id}`" class="mt-2">
                 <a :href="urlLoginWithRedirect()" class="w-full">
-                    <Button :label="ctrans('Login or Register for Wholesale Prices')" class="rounded-none" full
+                    <Button :label="ctrans('See wholesale prices')" class="rounded-none !px-1.5 !py-1.5 !text-[11px] text-center" full
                         :injectStyle="buttonStyleLogin" />
                 </a>
             </div>

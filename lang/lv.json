@@ -39591,5 +39591,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkti, kas jau ir jūsu Shopify veikalā: :count. Augšupielāde tos neizveido no jauna, saskaņojiet tos, lai tos sasaistītu.",
     ":value visits a month": ":value apmeklējumi mēnesī",
     ":value AI searches a month": ":value MI meklējumi mēnesī",
-    ":value answers": ":value atbildes"
+    ":value answers": ":value atbildes",
+    "See wholesale prices": "Skatīt vairumcenas"
 }

@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Tooted, mis on teie Shopify poes juba olemas: :count. Üleslaadimine ei loo neid uuesti, sobitage need, et need siduda.",
     ":value visits a month": ":value külastust kuus",
     ":value AI searches a month": ":value AI-otsingut kuus",
-    ":value answers": ":value vastust"
+    ":value answers": ":value vastust",
+    "See wholesale prices": "Vaata hulgihindu"
 }

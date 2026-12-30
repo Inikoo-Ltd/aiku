@@ -41536,5 +41536,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produits déjà présents dans votre boutique Shopify : :count. L'envoi ne les crée pas à nouveau, associez-les pour les relier.",
     ":value visits a month": ":value visites par mois",
     ":value AI searches a month": ":value recherches IA par mois",
-    ":value answers": ":value réponses"
+    ":value answers": ":value réponses",
+    "See wholesale prices": "Voir les prix de gros"
 }

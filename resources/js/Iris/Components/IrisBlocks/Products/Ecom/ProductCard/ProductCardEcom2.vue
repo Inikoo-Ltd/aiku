@@ -307,7 +307,7 @@ defineExpose({
         <!-- LOGIN  -->
         <div v-if="!layout?.iris?.is_logged_in" class="px-3">
             <a :href="urlLoginWithRedirect()" class="w-full">
-                <Button :label="ctrans('Login or Register for Wholesale Prices')" class="rounded-none" full :injectStyle="buttonStyleLogin" />
+                <Button :label="ctrans('See wholesale prices')" class="rounded-none !px-1.5 !py-1.5 !text-[11px] text-center" full :injectStyle="buttonStyleLogin" />
             </a>
         </div>
 

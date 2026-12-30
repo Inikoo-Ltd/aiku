@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Προϊόντα που υπάρχουν ήδη στο κατάστημά σας στο Shopify: :count. Η μεταφόρτωση δεν τα δημιουργεί ξανά, αντιστοιχίστε τα για να τα συνδέσετε.",
     ":value visits a month": ":value επισκέψεις τον μήνα",
     ":value AI searches a month": ":value αναζητήσεις AI τον μήνα",
-    ":value answers": ":value απαντήσεις"
+    ":value answers": ":value απαντήσεις",
+    "See wholesale prices": "Δείτε τιμές χονδρικής"
 }

@@ -656,7 +656,7 @@ onMounted(async () => {
                     <LinkIris v-else-if="!showSizesTable" :href="urlLoginWithRedirect()"
                         class="block w-full rounded border px-3 py-2 text-center text-sm text-gray-600"
                         :style="getStyles(fieldValue?.buttonLogin?.properties, screenType)">
-                        {{ ctrans("Login or Register for Wholesale Prices") }}
+                        {{ ctrans("See wholesale prices") }}
                     </LinkIris>
                 </div>
 
@@ -928,7 +928,7 @@ onMounted(async () => {
 
             <LinkIris v-else-if="!showSizesTable" :href="urlLoginWithRedirect()"
                 class="block w-full rounded border px-3 py-2 text-center text-sm text-gray-600">
-                {{ ctrans("Login or Register for Wholesale Prices") }}
+                {{ ctrans("See wholesale prices") }}
             </LinkIris>
 
             <div v-if="!showPriceLadder && !showSizesTable && listProducts?.length && selectedVariantLabel" class="text-sm">

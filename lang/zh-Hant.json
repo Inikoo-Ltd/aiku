@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "您的 Shopify 商店中已有的商品：:count。上傳不會重新建立它們，請進行配對以連結。",
     ":value visits a month": "每月 :value 次造訪",
     ":value AI searches a month": "每月 :value 次 AI 搜尋",
-    ":value answers": ":value 個回答"
+    ":value answers": ":value 個回答",
+    "See wholesale prices": "查看批發價"
 }

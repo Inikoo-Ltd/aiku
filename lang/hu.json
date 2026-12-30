@@ -40011,5 +40011,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "A Shopify áruházában már meglévő termékek: :count. A feltöltés nem hozza létre őket újra, párosítsa őket az összekapcsoláshoz.",
     ":value visits a month": "Havi :value látogatás",
     ":value AI searches a month": "Havi :value MI-keresés",
-    ":value answers": ":value válasz"
+    ":value answers": ":value válasz",
+    "See wholesale prices": "Nagyker árak"
 }

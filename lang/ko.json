@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Shopify 스토어에 이미 있는 상품: :count. 업로드해도 다시 생성되지 않으니, 매칭하여 연결하세요.",
     ":value visits a month": "월 방문 :value회",
     ":value AI searches a month": "월 AI 검색 :value회",
-    ":value answers": "답변 :value개"
+    ":value answers": "답변 :value개",
+    "See wholesale prices": "도매가 보기"
 }

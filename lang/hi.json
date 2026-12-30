@@ -41100,5 +41100,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "आपके Shopify स्टोर में पहले से मौजूद उत्पाद: :count। अपलोड करने से वे दोबारा नहीं बनते, उन्हें लिंक करने के लिए उनका मिलान करें।",
     ":value visits a month": "महीने में :value विज़िट",
     ":value AI searches a month": "महीने में :value AI खोजें",
-    ":value answers": ":value उत्तर"
+    ":value answers": ":value उत्तर",
+    "See wholesale prices": "होलसेल कीमतें देखें"
 }

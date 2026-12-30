@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "สินค้าที่มีอยู่แล้วในร้าน Shopify ของคุณ: :count การอัปโหลดจะไม่สร้างสินค้าเหล่านี้ซ้ำ ให้จับคู่เพื่อเชื่อมโยง",
     ":value visits a month": "เข้าชม :value ครั้งต่อเดือน",
     ":value AI searches a month": "ค้นหาผ่าน AI :value ครั้งต่อเดือน",
-    ":value answers": ":value คำตอบ"
+    ":value answers": ":value คำตอบ",
+    "See wholesale prices": "ดูราคาขายส่ง"
 }

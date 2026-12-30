@@ -529,7 +529,7 @@ onMounted(async () => {
                     <LinkIris v-else :href="urlLoginWithRedirect()"
                         class="w-full block text-center border text-sm px-3 py-2 rounded text-gray-600"
                         :style="getStyles(fieldValue?.buttonLogin?.properties, screenType)">
-                        {{ ctrans("Login or Register for Wholesale Prices") }}
+                        {{ ctrans("See wholesale prices") }}
                     </LinkIris>
                 </div>
 

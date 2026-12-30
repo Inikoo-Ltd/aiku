@@ -41524,5 +41524,6 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "A sua loja mantém a sua própria quantidade para este produto, porque a gestão de stock está desativada para ele. Ative a gestão de stock do produto no WooCommerce e a próxima sincronização definirá o stock.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Este produto está no lixo da sua loja. Restaure-o aí, ou associe este artigo a outro produto da sua loja.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "O eBay não aceita uma quantidade de 0 para este anúncio. Normalmente significa que o produto não tem stock para vender neste momento.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produtos que já estão na sua loja Shopify: :count. O carregamento não os cria de novo, faça a correspondência para os associar."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produtos que já estão na sua loja Shopify: :count. O carregamento não os cria de novo, faça a correspondência para os associar.",
+    "See wholesale prices": "Ver preços por grosso"
 }

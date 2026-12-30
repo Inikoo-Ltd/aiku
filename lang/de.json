@@ -41509,5 +41509,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Produkte, die bereits in Ihrem Shopify-Shop vorhanden sind: :count. Beim Hochladen werden sie nicht erneut angelegt, gleichen Sie sie ab, um sie zu verknüpfen.",
     ":value visits a month": ":value Besuche pro Monat",
     ":value AI searches a month": ":value KI-Suchen pro Monat",
-    ":value answers": ":value Antworten"
+    ":value answers": ":value Antworten",
+    "See wholesale prices": "Großhandelspreise"
 }

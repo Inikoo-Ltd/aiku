@@ -626,7 +626,7 @@ const onCancel = () => {
 
                 <LinkIris v-else-if="!isLoggedIn && displayMode !== 'sizes_table'" :href="urlLoginWithRedirect()"
                     class="button-primary flex flex-1 items-center justify-center rounded-md px-4 py-2 text-sm font-medium sm:px-6 sm:py-2.5 sm:text-base sm:flex-none">
-                    {{ ctrans('Login or Register for Wholesale Prices') }}
+                    {{ ctrans('See wholesale prices') }}
                 </LinkIris>
             </div>
         </div>

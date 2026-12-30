@@ -39502,5 +39502,6 @@
     "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Izdelki, ki so že v vaši trgovini Shopify: :count. Nalaganje jih ne ustvari znova, uskladite jih, da jih povežete.",
     ":value visits a month": ":value obiskov na mesec",
     ":value AI searches a month": ":value iskanj z AI na mesec",
-    ":value answers": ":value odgovorov"
+    ":value answers": ":value odgovorov",
+    "See wholesale prices": "Veleprodajne cene"
 }

@@ -340,13 +340,6 @@ defineExpose({
                     </div>
                 </div>
 
-                <!-- Section: Login (overlay at the bottom of the image) -->
-                <div v-if="!layout?.iris?.is_logged_in && !hideLogin" class="absolute inset-x-0 bottom-2 z-10 px-3 [.iris-logged-in_&]:hidden">
-                    <Button :label="ctrans('Login or Register for Wholesale Prices')"
-                        class="w-full rounded-none text-[9px] md:text-[10px] py-1 leading-tight" full
-                        :injectStyle="buttonStyleLogin" @click.prevent.stop="goToLogin" />
-                </div>
-
             </component>
 
             <div class="mt-2">
@@ -377,6 +370,10 @@ defineExpose({
                       :orderQuantity="onOrderStepQuantity"/>
             </section>
             <section v-else :key="`price-hidden-${product?.id}`" class="text-xs leading-tight space-y-1 [.iris-logged-in_&]:hidden">
+
+                <Button v-if="!layout?.iris?.is_logged_in && !hideLogin" :label="ctrans('See wholesale prices')"
+                    class="mt-1.5 rounded-none !px-1.5 !py-1.5 !text-[11px] text-center" full
+                    :injectStyle="buttonStyleLogin" @click="goToLogin" />
 
                 <!-- CODE + RRP + V2-->
                 <div v-if="product.rrp_per_unit > 0" class="flex items-center text-gray-600 text-[10px] 2xl:text-xs py-1 min-w-0">

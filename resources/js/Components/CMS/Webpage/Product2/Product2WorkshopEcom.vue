@@ -368,7 +368,7 @@ defineOptions({
 
                     <div v-else class="w-full block text-center border text-sm px-3 py-2 rounded text-gray-600"
                         :style="getStyles(modelValue?.buttonLogin?.properties, screenType)">
-                        {{ ctrans("Login or Register for Wholesale Prices") }}
+                        {{ ctrans("See wholesale prices") }}
                     </div>
                 </div>
 
