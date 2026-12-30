@@ -90,9 +90,9 @@ struct AikuButtonStyle: ButtonStyle {
             .foregroundStyle(foreground)
             .padding(.horizontal, 14)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: size.height)
-            .background(background, in: RoundedRectangle(cornerRadius: radius))
+            .background(kind == .primary && configuration.isPressed ? AikuColor.primaryPressed : background, in: RoundedRectangle(cornerRadius: radius))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(border, lineWidth: borderWidth))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.55)
+            .opacity(isEnabled ? (configuration.isPressed && kind != .primary ? 0.85 : 1) : 0.55)
             .contentShape(RoundedRectangle(cornerRadius: radius))
     }
 

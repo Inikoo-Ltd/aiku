@@ -188,7 +188,7 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
         HrDatePickerDialog(
             initial = (if (field == LeaveDateField.Start) startDate else endDate ?: startDate)?.takeIf { !it.isBefore(earliest) },
             yearRange = today.year..today.year + YEARS_AHEAD,
-            isSelectable = { date -> !date.isBefore(earliest) && date !in holidays },
+            isSelectable = { date -> !date.isBefore(earliest) && date !in holidays && date.dayOfWeek !in WeekendDays },
             onPick = { picked ->
                 if (field == LeaveDateField.Start) {
                     startDate = picked

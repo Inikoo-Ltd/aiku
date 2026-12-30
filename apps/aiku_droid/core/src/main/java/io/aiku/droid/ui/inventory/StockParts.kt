@@ -340,16 +340,49 @@ private fun AuditCountRow(line: AuditLine, counted: Double, isEditing: Boolean, 
             StatusBadge(text = deltaText, tone = tone)
         }
         if (isEditing) {
-            QuantityStepper(
-                value = counted,
-                valueText = if (counted == line.current) currentText else countedText(line, counted),
-                onValueChange = onCountedChange,
-                min = 0.0,
-                max = Double.MAX_VALUE,
+            CountSteppers(
+                line = line,
+                counted = counted,
+                countedLabel = if (counted == line.current) currentText else countedText(line, counted),
+                onCountedChange = onCountedChange,
                 modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
             )
         }
     }
+}
+
+@Composable
+internal fun CountSteppers(line: AuditLine, counted: Double, countedLabel: String, onCountedChange: (Double) -> Unit, modifier: Modifier = Modifier) {
+    val units = skoUnits(counted, line.packedIn)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        QuantityStepper(value = counted, valueText = countedLabel, onValueChange = onCountedChange, min = 0.0, max = Double.MAX_VALUE)
+        if (units != null) {
+            QuantityStepper(
+                value = units,
+                valueText = unitsTotalText(units),
+                onValueChange = { onCountedChange(countOfUnits(it, line)) },
+                min = 0.0,
+                max = Double.MAX_VALUE,
+                allowsDecimals = false,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun CountWarningDialog(warning: CountWarning<*>?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    if (warning == null) {
+        return
+    }
+    ConfirmDialog(
+        title = stringResource(R.string.inventory_count_warning_title),
+        body = warning.text,
+        confirmLabel = stringResource(R.string.inventory_audit_save),
+        confirmLook = ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_check),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable

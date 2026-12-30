@@ -247,3 +247,55 @@ final class ShellScanLookup {
         outcome = nil
     }
 }
+
+struct RepeatedScanFilter: Equatable, Sendable {
+    static let quietPeriod: TimeInterval = 2
+
+    private var lastCode: String?
+    private var lastSeenAt = Date.distantPast
+
+    mutating func accepts(_ code: String, at date: Date) -> Bool {
+        let isRepeat = code == lastCode && date.timeIntervalSince(lastSeenAt) <= Self.quietPeriod
+        lastCode = code
+        lastSeenAt = date
+        return !isRepeat
+    }
+}
+
+enum ShellScanStatus: Equatable, Sendable {
+    case listening
+    case lookingUp(code: String)
+    case offline(code: String)
+    case forbidden(code: String)
+    case serverTrouble(code: String)
+
+    static func resolve(lookingUpCode: String?, outcome: ShellScanOutcome?) -> ShellScanStatus {
+        if let lookingUpCode {
+            return .lookingUp(code: lookingUpCode)
+        }
+        guard case .failed(let code, let problem) = outcome else { return .listening }
+        switch problem.code {
+        case .some(.unreachable): return .offline(code: code)
+        case .some(.noAccess): return .forbidden(code: code)
+        default: return .serverTrouble(code: code)
+        }
+    }
+
+    var isFailed: Bool {
+        switch self {
+        case .listening, .lookingUp: false
+        case .offline, .forbidden, .serverTrouble: true
+        }
+    }
+
+    @MainActor
+    var text: String {
+        switch self {
+        case .listening: L10n.text("Listening · camera or scanner device")
+        case .lookingUp(let code): L10n.format("Looking up %@…", code)
+        case .offline(let code): L10n.format("Couldn’t look up %@ · no connection", code)
+        case .forbidden(let code): L10n.format("You can’t look up %@ in this warehouse", code)
+        case .serverTrouble(let code): L10n.format("Couldn’t look up %@ · aiku is having trouble", code)
+        }
+    }
+}

@@ -20,7 +20,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * The V·Desks of the right bar's Channels group (INI-635), as Slack's sidebar lists them: the channels the viewer is a
- * member of or starred, public and private together, never archived ones, with unread and unread mention counts. Names
+ * member of or starred, or that hold something for them alone (verba-platforms.md L28), public and private together, never archived ones, with unread and unread mention counts. Names
  * and counts only, never words. Asked for once after the page has opened (INI-447); new posts then count up in the browser.
  */
 class GetSlackDeskUnread
@@ -52,7 +52,7 @@ class GetSlackDeskUnread
 
         $desks = [
             ...collect($public)->reject(fn (array $channel) => $channel['is_archived'])
-                ->filter(fn (array $channel) => isset($memberOf[$channel['id']]) || isset($starred['slack-'.$channel['id']]))
+                ->filter(fn (array $channel) => isset($memberOf[$channel['id']]) || isset($starred['slack-'.$channel['id']]) || $channel['unread_mentions'] > 0)
                 ->map(fn (array $channel) => $row($channel, false))->values()->all(),
             ...collect($list->channels($user, private: true))->reject(fn (array $channel) => $channel['is_archived'])
                 ->map(fn (array $channel) => $row($channel, true))->values()->all(),

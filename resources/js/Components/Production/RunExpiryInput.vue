@@ -29,7 +29,7 @@ export function expiryFromMonths(months: number | null | undefined, from: Date =
 import { ref, watch } from "vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { faCalendarDay, faHourglassHalf, faBoxOpen } from "@fal"

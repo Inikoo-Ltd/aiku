@@ -94,6 +94,10 @@ enum StockConfirmText {
         L10n.format("%@ from %@ to %@.", quantityLabel(quantity, packedIn: packedIn), source, destination)
     }
 
+    static func consumeSummary(quantity: Double, skoReference: String, location: String, packedIn: Double?) -> String {
+        L10n.format("%1$@ of %2$@ will be taken out of %3$@.", quantityLabel(quantity, packedIn: packedIn), skoReference, location)
+    }
+
     static func removeTitle(_ location: InventorySkoLocation) -> String {
         L10n.format("Remove %@?", location.code)
     }

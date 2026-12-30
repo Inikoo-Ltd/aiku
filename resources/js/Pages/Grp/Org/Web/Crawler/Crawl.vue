@@ -8,7 +8,7 @@
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { Head, Link, router, usePoll } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import ProgressBar from "primevue/progressbar"
 import Menu from "primevue/menu"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

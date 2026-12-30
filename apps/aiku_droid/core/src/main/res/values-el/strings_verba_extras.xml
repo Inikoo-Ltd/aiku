@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">Μετακίνηση επάνω</string>
     <string name="verba_chat_category_move_down">Μετακίνηση κάτω</string>
     <string name="verba_chat_category_delete">Διαγραφή κατηγορίας</string>
+    <string name="verba_chat_category_delete_title">Διαγραφή «%1$s»;</string>
+    <string name="verba_desks_joined">Κανάλια όπου συμμετέχω</string>
+    <string name="verba_desks_public">Δημόσια κανάλια</string>
     <string name="verba_chat_category_delete_note">Οι συνομιλίες της επιστρέφουν στη λίστα. Δεν διαγράφονται.</string>
     <string name="verba_chat_category_options">Κατηγορία %1$s</string>
     <string name="verba_chat_category_empty">Μετακινήστε εδώ μια συνομιλία από το μενού της.</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">Ήσυχα δημόσια V·Desks</string>
     <string name="verba_release_quiet_desks_body">Ένα δημόσιο V·Desk που δεν ακολουθείτε δείχνει μια μικρή κουκκίδα όταν έχει νέα μηνύματα και δεν εμφανίζεται πια με έντονα γράμματα.</string>
     <string name="verba_release_notes_body">Ιδιωτικές σημειώσεις και λίστες ελέγχου για εσάς, με κλειδωμένο φάκελο «Κρυφό».</string>
+    <string name="verba_desks_archived">Αρχειοθετημένα (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

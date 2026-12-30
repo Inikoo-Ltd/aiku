@@ -425,7 +425,6 @@
     "Later": "По-късно",
     "Layout": "Оформление",
     "Leave": "Напусни",
-    "Leave this V·Desk?": "Да напуснете ли този V·Desk?",
     "Left": "Ляво",
     "Light": "Светла",
     "Light mode": "Светъл режим",
@@ -664,6 +663,7 @@
     "Priority": "Приоритет",
     "Private channels": "Лични канали",
     "Public channels": "Публични канали",
+    "Joined channels": "Канали, в които участвам",
     "Private V·Desk": "Личен V·Desk",
     "Product": "Продукт",
     "Profile": "Профил",
@@ -1444,5 +1444,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Тази бележка ще се отваря без вашата парола-фраза и aiku ще може да я чете.",
     "Unhide": "Покажи",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Досега aiku можеше да чете тази бележка. Ако съдържа парола, сменете паролата, след като скриете бележката.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Настроихте ли „Скрито“ на телефона си? Отворете го там и докоснете „Запазване на моите 7 думи“."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Настроихте ли „Скрито“ на телефона си? Отворете го там и докоснете „Запазване на моите 7 думи“.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Спирате да получавате съобщенията му във Verba, но оставате в него в Slack. За да се върнете, пишете в него от Slack.",
+    "Other notes": "Други бележки",
+    "Its notes go back to the list. They are not deleted.": "Бележките ѝ се връщат в списъка. Те не се изтриват.",
+    "Drag notes here, or right-click a note to move it.": "Плъзнете бележки тук или щракнете с десния бутон върху бележка, за да я преместите.",
+    "Your categories could not be saved. Try again.": "Категориите ви не можаха да бъдат запазени. Опитайте отново."
 }

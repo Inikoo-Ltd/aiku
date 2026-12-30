@@ -26,6 +26,9 @@
     <string name="notes_lost_both">He perdido las dos</string>
     <string name="notes_not_now">Ahora no</string>
     <string name="notes_search">Buscar notas</string>
+    <string name="notes_other">Otras notas</string>
+    <string name="notes_category_delete_note">Sus notas vuelven a la lista. No se eliminan.</string>
+    <string name="notes_category_empty">Mantén pulsada una nota para moverla aquí.</string>
     <string name="notes_new_note">Nueva nota</string>
     <string name="notes_new_checklist">Nueva lista</string>
     <string name="notes_empty">Aún no hay nada aquí.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Las he guardado</string>
     <string name="notes_only_here">Solo este teléfono puede abrir estas notas. Si lo pierde, lo borra, le quita el bloqueo de pantalla o elimina Verba, nadie podrá recuperarlas. No se pasan a un teléfono nuevo.</string>
     <string name="notes_words_on_phone">¿Configuró Oculto en su teléfono? Ábralo allí y toque «Guardar mis 7 palabras».</string>
+    <string name="notes_categories_not_saved">No se pudieron guardar tus categorías. Inténtalo de nuevo.</string>
 </resources>

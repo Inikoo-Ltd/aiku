@@ -12,6 +12,7 @@ struct VerbaThreadView: View {
     @State private var sheet: VerbaThreadSheet?
     @State private var showsOriginal: Set<Int> = []
     @State private var isLoadingMore = false
+    @State private var deletingMessage: VerbaMessage?
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
 
@@ -24,6 +25,16 @@ struct VerbaThreadView: View {
                 replyList(parent)
                 if let join = store.directClosedUntilJoined(store.chat(chatID)) {
                     VerbaDirectJoinNotice(join: join)
+                } else if !canWrite {
+                    Text(verbatim: store.deskWriteReasons[chatID] ?? L10n.text("You cannot write in this chat"))
+                        .font(.system(size: 13))
+                        .foregroundStyle(VerbaColor.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(VerbaColor.line).frame(height: 1)
+                        }
                 } else {
                     composer
                 }
@@ -75,6 +86,18 @@ struct VerbaThreadView: View {
         .verbaSheet(item: $sheet) { current in
             sheetContent(current)
         }
+        .aikuConfirm(
+            "Delete message",
+            isPresented: Binding(get: { deletingMessage != nil }, set: { if !$0 { deletingMessage = nil } }),
+            message: L10n.text("Delete this message for everyone?"),
+            confirmTitle: "Delete",
+            isDestructive: true,
+            onConfirm: confirmDelete
+        )
+    }
+
+    private var canWrite: Bool {
+        !(isDeskThread && store.deskCanWrite[chatID] == false)
     }
 
     private var place: VerbaWritingPlace {
@@ -108,8 +131,22 @@ struct VerbaThreadView: View {
                 },
                 onDismiss: { sheet = nil },
                 onForward: message.isSlack && !store.canForwardSlack(message, in: chatID) ? nil : { sheet = .forward(message) },
+                onCreateTask: isDeskThread ? { sheet = .createTask(message) } : nil,
+                onMoreReactions: { sheet = .reactions(message) },
+                onRaiseTicket: isDeskThread ? { sheet = .raiseTicket(message) } : nil,
+                onAddToTicket: isDeskThread ? { sheet = .addToTicket(message) } : nil,
                 onRemind: { date in remind(about: message, at: date) },
-                isThreadReply: true,
+                onRemindAtTime: { sheet = .remindAt(message) },
+                isDesk: isDeskThread,
+                isThreadReply: !isDeskThread,
+                onTogglePin: isDeskThread && canWrite && !message.isDeleted ? {
+                    store.togglePin(message.id, in: chatID)
+                    sheet = nil
+                    toasts.show(L10n.text(message.isPinned ? "Unpinned" : "Pinned to this V·Desk"))
+                } : nil,
+                onEditedVersions: isDeskThread && message.isEdited ? { sheet = .editedVersions(message) } : nil,
+                onEdit: isDeskThread && store.canEdit(message, in: chatID) ? { openEdit(message) } : nil,
+                onDelete: isDeskThread && store.canDelete(message, in: chatID) ? { askDelete(message) } : nil,
                 onCopyImage: VerbaPickerItems.pictureToCopy(in: message).map { picture in
                     {
                         sheet = nil
@@ -121,8 +158,35 @@ struct VerbaThreadView: View {
                             }
                         }
                     }
-                }
+                },
+                isInThread: true
             )
+        case .reactions(let message):
+            VerbaEmojiPickerSheet(offersCustom: true, groups: VerbaPickerItems.reactionGroups) { emoji in
+                react(emoji, on: message)
+                sheet = nil
+            }
+        case .createTask(let message):
+            VerbaCreateTaskSheet(message: message, chatID: chatID, authorName: store.person(message.authorID)?.name ?? "", onCreated: { reference in
+                sheet = nil
+                toasts.show(reference.isEmpty ? L10n.text("Task created") : L10n.format("Task %@ created", reference))
+            }, onClose: { sheet = nil })
+        case .raiseTicket(let message):
+            VerbaRaiseTicketSheet(message: message, chatID: chatID, authorName: store.person(message.authorID)?.name ?? "", onRaised: { reference in
+                sheet = nil
+                toasts.show(L10n.format("Ticket %@ raised", reference))
+            }, onClose: { sheet = nil })
+        case .addToTicket(let message):
+            VerbaAddToTicketSheet(message: message, chatID: chatID, onAdded: { reference in
+                sheet = nil
+                toasts.show(L10n.format("Added to %@", reference))
+            }, onClose: { sheet = nil })
+        case .remindAt(let message):
+            VerbaRemindSheet(onPick: { date in remind(about: message, at: date) }, onClose: { sheet = nil })
+        case .editMessage(let message):
+            VerbaEditMessageSheet(message: message, chatID: chatID, onClose: { sheet = nil })
+        case .editedVersions(let message):
+            VerbaEditedVersionsSheet(message: message, chatID: chatID)
         case .forward(let message):
             VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
                 sheet = nil
@@ -154,7 +218,11 @@ struct VerbaThreadView: View {
         case .changeTime(let id):
             VerbaSendLaterSheet(chatID: chatID, title: "Change time", changingID: id, onPick: { date in
                 sheet = .scheduled
-                Task { await store.reschedule(id, to: date) }
+                Task {
+                    if await store.reschedule(id, to: date) {
+                        toasts.show(L10n.text("Time changed"))
+                    }
+                }
             })
         case .changeScheduledText(let id):
             VerbaScheduledTextSheet(id: id, onClose: { sheet = .scheduled })
@@ -285,6 +353,13 @@ struct VerbaThreadView: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if let sending = store.sendingNote(in: chatID, threadOf: messageID) {
+                Text(verbatim: sending)
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 2)
+            }
             if isDeskThread, work.files.isEmpty {
                 Button {
                     work.alsoToChannel.toggle()
@@ -345,6 +420,37 @@ struct VerbaThreadView: View {
         Task {
             await store.loadThread(of: messageID, in: chatID, more: true)
             isLoadingMore = false
+        }
+    }
+
+    private func openEdit(_ message: VerbaMessage) {
+        Task {
+            do {
+                sheet = .editMessage(try await store.editable(message, in: chatID))
+            } catch {
+                sheet = nil
+                toasts.show(error.shownReason(orElse: L10n.text("The message could not be opened for editing. Try again.")), tone: .danger)
+            }
+        }
+    }
+
+    private func askDelete(_ message: VerbaMessage) {
+        sheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            deletingMessage = message
+        }
+    }
+
+    private func confirmDelete() {
+        guard let message = deletingMessage else { return }
+        deletingMessage = nil
+        Task {
+            if let problem = await store.delete(message.id, in: chatID) {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show("Message deleted")
+            }
         }
     }
 
@@ -461,9 +567,23 @@ enum VerbaThreadSheet: Identifiable {
     case changeTime(Int)
     case changeScheduledText(Int)
     case notifyEveryone(VerbaEveryoneStep)
+    case reactions(VerbaMessage)
+    case createTask(VerbaMessage)
+    case raiseTicket(VerbaMessage)
+    case addToTicket(VerbaMessage)
+    case remindAt(VerbaMessage)
+    case editMessage(VerbaMessage)
+    case editedVersions(VerbaMessage)
 
     var id: String {
         switch self {
+        case .reactions(let message): "reactions-\(message.id)"
+        case .createTask(let message): "task-\(message.id)"
+        case .raiseTicket(let message): "ticket-\(message.id)"
+        case .addToTicket(let message): "addTicket-\(message.id)"
+        case .remindAt(let message): "remind-\(message.id)"
+        case .editMessage(let message): "edit-\(message.id)"
+        case .editedVersions(let message): "versions-\(message.id)"
         case .actions(let message): "actions-\(message.id)"
         case .forward(let message): "forward-\(message.id)"
         case .attach: "attach"

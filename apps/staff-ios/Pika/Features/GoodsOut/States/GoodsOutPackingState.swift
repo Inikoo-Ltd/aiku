@@ -91,11 +91,8 @@ struct GoodsOutRemotePackingStateView: View {
         if !note.packingMaterials.isEmpty {
             GoodsOutPackerMustAdd(materials: note.packingMaterials)
         }
-        Card {
-            ListRow(note.pickedBay ?? "No picked bay", subtitle: "Picked bay", icon: .warehouse)
-            RowDivider()
-            ListRow("Packer", subtitle: note.packer ?? "No packer yet", icon: .person)
-        }
+        GoodsOutPeopleAndEquipment(note: note, present: present)
+        GoodsOutNoteDetails(note: note, present: present)
         GoodsOutInsertsBlock(note: note, opener: opener)
         GoodsOutBoxPackingListBlock(note: note, opener: opener)
         if note.canScanToPack {

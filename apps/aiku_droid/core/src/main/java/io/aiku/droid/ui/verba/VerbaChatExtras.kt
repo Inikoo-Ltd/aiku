@@ -73,6 +73,7 @@ fun VerbaChatMenuSheet(
     onHistory: (() -> Unit)? = null,
     pinnedCount: Int? = null,
     onConnectSlack: (() -> Unit)? = null,
+    onLeave: (() -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(MenuPage.Menu) }
     val canNickname = otherUserId != null && (conversation == null || conversation.isDirect)
@@ -104,6 +105,7 @@ fun VerbaChatMenuSheet(
             onTeamVotes?.let { open -> VerbaSheetAction(icon = R.drawable.ic_verba_group_line, label = stringResource(R.string.verba_team_votes_title), onClick = open) }
             onHistory?.let { open -> VerbaSheetAction(icon = R.drawable.ic_fa_history, label = stringResource(R.string.verba_desk_history), onClick = open) }
             onConnectSlack?.let { open -> VerbaSheetAction(icon = R.drawable.ic_verba_link, label = stringResource(R.string.verba_connect_slack), onClick = open) }
+            onLeave?.let { leave -> VerbaSheetAction(icon = R.drawable.ic_fa_sign_out, label = stringResource(R.string.verba_desk_leave), onClick = leave) }
         }
         MenuPage.Nickname -> VerbaNicknameSheet(userId = otherUserId ?: 0, onDismiss = onDismiss)
         MenuPage.Wallpaper -> VerbaChatWallpaperSheet(conversationUlid = conversation?.ulid, current = conversation?.wallpaper, isSet = conversation?.isWallpaperSet == true, onDismiss = onDismiss)

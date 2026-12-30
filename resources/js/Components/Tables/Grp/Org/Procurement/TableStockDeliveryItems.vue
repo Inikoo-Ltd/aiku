@@ -29,7 +29,7 @@ import { faExclamationCircle, faSpinner } from '@fas'
 import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from 'primevue/checkbox'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import { useConfirm } from "@/Composables/useConfirm"
 import { ctrans, ctransChoice } from '@/Composables/useTrans'

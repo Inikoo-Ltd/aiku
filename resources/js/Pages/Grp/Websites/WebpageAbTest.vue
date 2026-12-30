@@ -2,7 +2,7 @@
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"

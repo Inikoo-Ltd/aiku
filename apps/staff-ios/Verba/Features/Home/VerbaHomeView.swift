@@ -10,7 +10,10 @@ struct VerbaHomeView: View {
     @State private var peopleQuery = ""
     @State private var showsNewChat = false
     @State private var showsBrowseDesks = false
+    @State private var summaryCall: VerbaCallEntry?
+    @Environment(\.openURL) private var openURL
     private let store = VerbaStore.shared
+    private static let storyCardsShown = 3
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +35,9 @@ struct VerbaHomeView: View {
                     Text(L10n.format("%@, %@", greeting, store.me.firstName))
                         .font(.system(size: 24, weight: .heavy))
                         .foregroundStyle(VerbaColor.text)
+                    if let join = store.hubJoin {
+                        VerbaHubJoinCard(join: join)
+                    }
                     HStack(spacing: 10) {
                         homeAction("New Verb", systemImage: "square.and.pencil") { showsNewChat = true }
                         homeAction("Browse V-Desks", systemImage: "number") { showsBrowseDesks = true }
@@ -88,6 +94,9 @@ struct VerbaHomeView: View {
                 showsBrowseDesks = false
                 router.open(VerbaRoute.chat(id: chatID))
             }
+        }
+        .verbaSheet(item: $summaryCall) { call in
+            VerbaCallSummarySheet(call: call) { summaryCall = nil }
         }
         .verbaSheet(item: $callPicker) { kind in
             VerbaCallPersonSheet(kind: kind) { callPicker = nil }
@@ -173,38 +182,41 @@ struct VerbaHomeView: View {
             Text("Highlights")
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(VerbaColor.text)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(categories, id: \.self) { name in
-                        Button {
-                            category = name
-                        } label: {
-                            Text(L10n.text(name))
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(category == name ? VerbaColor.sidebarStrong : VerbaColor.textSoft)
-                                .padding(.horizontal, 12)
-                                .frame(minHeight: 30)
-                                .background(category == name ? VerbaColor.sidebar : VerbaColor.surface, in: Capsule())
-                                .overlay(Capsule().strokeBorder(category == name ? .clear : VerbaColor.lineStrong))
+            if categories.count > 2 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(categories, id: \.self) { name in
+                            Button {
+                                category = name
+                            } label: {
+                                Text(L10n.text(name))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(category == name ? VerbaColor.sidebarStrong : VerbaColor.textSoft)
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 30)
+                                    .background(category == name ? VerbaColor.sidebar : VerbaColor.surface, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(category == name ? .clear : VerbaColor.lineStrong))
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
-            let shown = store.stories.filter { category == "All" || $0.category == category }
+            let shown = store.stories.filter { !$0.isCelebration && (category == "All" || categories.count <= 2 || $0.category == category) }
+            let ordered = shown.filter(\.isImportant) + shown.filter { !$0.isImportant }
             if let problem = store.homeProblem, !store.hasLoadedHome {
                 VerbaLoadProblem(message: problem) {
                     Task { await store.loadHome() }
                 }
             } else if !store.hasLoadedHome {
                 ProgressView().frame(maxWidth: .infinity).padding(24)
-            } else if shown.isEmpty {
+            } else if ordered.isEmpty {
                 Text("Nothing new this week yet.")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
                     .padding(.vertical, 8)
             }
-            ForEach(shown.filter(\.isImportant) + shown.filter { !$0.isImportant && !$0.isCelebration }) { story in
+            ForEach(ordered.prefix(Self.storyCardsShown)) { story in
                 Button {
                     open(story)
                 } label: {
@@ -212,7 +224,15 @@ struct VerbaHomeView: View {
                 }
                 .buttonStyle(.plain)
             }
-            let celebrations = shown.filter(\.isCelebration)
+            ForEach(ordered.dropFirst(Self.storyCardsShown)) { story in
+                Button {
+                    open(story)
+                } label: {
+                    storyLine(story)
+                }
+                .buttonStyle(.plain)
+            }
+            let celebrations = store.stories.filter(\.isCelebration)
             if !celebrations.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(L10n.text("Celebrations"), systemImage: "birthday.cake")
@@ -232,8 +252,8 @@ struct VerbaHomeView: View {
                                     .lineLimit(1)
                             }
                             Spacer(minLength: 0)
-                            if !story.chatID.isEmpty {
-                                VerbaSecondaryButton(title: "Send wishes", systemImage: "gift") { open(story) }
+                            if let personID = story.celebratedPersonID(among: store.coworkers.filter { $0.id != VerbaStore.meID }) {
+                                VerbaSecondaryButton(title: "Send wishes", systemImage: "gift") { openDirect(with: personID) }
                             }
                         }
                         .padding(10)
@@ -249,9 +269,53 @@ struct VerbaHomeView: View {
     }
 
     private func open(_ story: VerbaStory) {
-        if !story.chatID.isEmpty {
-            router.open(VerbaRoute.chat(id: story.chatID))
+        switch VerbaLinkTarget.of(story.url) {
+        case .chat(let ulid, let messageID):
+            let chatID = store.chatID(forULID: ulid) ?? ulid
+            if let messageID {
+                store.jumpTargets[chatID] = messageID
+            }
+            router.open(VerbaRoute.chat(id: chatID))
+        case .slack(let channelID):
+            router.open(VerbaRoute.chat(id: store.chatID(forSlackChannel: channelID) ?? "slack-\(channelID)"))
+        case .callSummary(let callUlid):
+            summaryCall = store.calls.first { $0.callUlid == callUlid }
+                ?? VerbaCallEntry(id: 0, title: L10n.text("Call summary"), initials: "", colourSeed: 0, isVideo: false, outcome: .noAnswer, time: "", callUlid: callUlid)
+        case .meeting, nil:
+            if let link = story.url, let url = URL(string: link) {
+                openURL(url)
+            }
         }
+    }
+
+    private func openDirect(with personID: Int) {
+        if let chatID = store.homePeopleChats[personID], store.chat(chatID) != nil {
+            router.open(VerbaRoute.chat(id: chatID))
+            return
+        }
+        Task {
+            let answer = await store.startChat(with: [personID])
+            if let chatID = answer.chatID {
+                router.open(VerbaRoute.chat(id: chatID))
+            } else if let problem = answer.problem {
+                toasts.show(problem, tone: .danger)
+            }
+        }
+    }
+
+    private func storyLine(_ story: VerbaStory) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            VerbaAvatar(initials: VerbaDeskPhoto.initials(of: story.author.isEmpty ? story.place : story.author), colourSeed: story.id, size: 32)
+            (Text(verbatim: story.headline).bold().foregroundColor(VerbaColor.text) + Text(verbatim: story.blurb.isEmpty ? "" : " \(story.blurb)").foregroundColor(VerbaColor.textSoft))
+                .font(.system(size: 14))
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: VerbaRemote.dayTitle(story.day))
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.muted)
+        }
+        .padding(8)
+        .contentShape(Rectangle())
     }
 
     private func storyCard(_ story: VerbaStory) -> some View {
@@ -294,16 +358,17 @@ struct VerbaHomeView: View {
     }
 
     private var categories: [String] {
-        let order = ["Announcements", "Operations", "People", "Product", "Sales", "Celebrations", "Other"]
-        let present = Set(store.stories.map(\.category))
+        let order = ["Announcements", "Operations", "People", "Product", "Sales", "Other"]
+        let present = Set(store.stories.filter { !$0.isCelebration }.map(\.category))
         return ["All"] + order.filter(present.contains)
     }
 
     private var peopleCard: some View {
         let query = peopleQuery.trimmingCharacters(in: .whitespaces)
-        let starred = store.chats.filter { $0.isStarred }.compactMap(\.directPersonID).compactMap(store.person)
-        let recent = store.recentPeopleIDs.compactMap(store.person)
-        let found = store.coworkers.filter { $0.name.localizedCaseInsensitiveContains(query) }
+        let starred = store.homeStarredPeopleIDs.compactMap(store.person)
+        let starredIDs = Set(starred.map(\.id))
+        let recent = Array(store.recentPeopleIDs.filter { !starredIDs.contains($0) }.compactMap(store.person).prefix(8))
+        let found = Array(store.coworkers.filter { $0.name.localizedCaseInsensitiveContains(query) }.prefix(20))
         return VStack(alignment: .leading, spacing: 10) {
             Label("People", systemImage: "person.2")
                 .font(.system(size: 15, weight: .bold))
@@ -314,7 +379,7 @@ struct VerbaHomeView: View {
                 .frame(height: 36)
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
             if query.isEmpty {
-                peopleGroup("My team", systemImage: "person.3", people: store.team)
+                teamRow
                 peopleGroup("Starred", systemImage: "star.fill", people: starred)
                 peopleGroup("Recent", systemImage: nil, people: recent)
             } else {
@@ -324,6 +389,41 @@ struct VerbaHomeView: View {
         .padding(12)
         .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.line))
+    }
+
+    @ViewBuilder
+    private var teamRow: some View {
+        let team = store.team
+        if !team.isEmpty {
+            HStack(spacing: 4) {
+                Image(systemName: "person.3").font(.system(size: 10))
+                Text("My team")
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(VerbaColor.muted)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(alignment: .top, spacing: 8) {
+                    ForEach(team) { person in
+                        Button {
+                            openDirect(with: person.id)
+                        } label: {
+                            VStack(spacing: 4) {
+                                VerbaAvatar(person, size: 40)
+                                Text(verbatim: person.firstName)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(VerbaColor.textSoft)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 60)
+                            .padding(.vertical, 4)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: person.name))
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -340,20 +440,25 @@ struct VerbaHomeView: View {
         }
         ForEach(people) { person in
             Button {
-                Task {
-                    let answer = await store.startChat(with: [person.id])
-                    if let chatID = answer.chatID {
-                        router.open(VerbaRoute.chat(id: chatID))
-                    } else if let problem = answer.problem {
-                        store.writeProblem = VerbaWriteProblem(text: problem)
-                    }
-                }
+                openDirect(with: person.id)
             } label: {
                 HStack(spacing: 10) {
                     VerbaAvatar(person, size: 26, showsPresence: false)
-                    Text(verbatim: person.name)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(VerbaColor.text)
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 4) {
+                            Text(verbatim: person.name)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(VerbaColor.text)
+                                .lineLimit(1)
+                            VerbaStatusEmoji(person: person, size: 12)
+                        }
+                        if let status = person.shownStatus {
+                            Text(verbatim: status)
+                                .font(.system(size: 12))
+                                .foregroundStyle(VerbaColor.muted)
+                                .lineLimit(1)
+                        }
+                    }
                     Spacer()
                     if store.peopleWithDraft.contains(person.id) {
                         Image(systemName: "pencil")
@@ -364,8 +469,9 @@ struct VerbaHomeView: View {
                     Circle()
                         .fill(person.isQuiet ? VerbaColor.quiet : person.isOnline ? VerbaColor.online : VerbaColor.lineStrong)
                         .frame(width: 8, height: 8)
+                        .accessibilityLabel(Text(verbatim: person.presenceLabel))
                 }
-                .frame(minHeight: 36)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

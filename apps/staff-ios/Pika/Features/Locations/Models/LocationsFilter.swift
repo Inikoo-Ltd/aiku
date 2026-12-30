@@ -101,6 +101,11 @@ struct LocationsFilter: Hashable, Sendable {
         return [filters, sort.sortedByText].joined(separator: " · ")
     }
 
+    @MainActor
+    var activeParts: [String] {
+        [activeCount > 0 ? L10n.format("%lld filters", activeCount) : nil, sort != .code ? L10n.text("sorted") : nil].compactMap { $0 }
+    }
+
     func matches(_ location: LocationsLocation) -> Bool {
         if !areas.isEmpty, !areas.contains(location.areaCode) {
             return false

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import Button from "@/Components/Elements/Buttons/Button.vue"

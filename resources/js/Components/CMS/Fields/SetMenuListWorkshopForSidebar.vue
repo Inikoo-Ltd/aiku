@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import draggable from "vuedraggable"
-import Drawer from 'primevue/drawer';
+import Drawer from '@/Components/Utils/Drawer.vue';
 import { ref, computed } from "vue";
 import EditMode from "../Website/Menus/EditMode/EditMode.vue";
 import { routeType } from "@/types/route";

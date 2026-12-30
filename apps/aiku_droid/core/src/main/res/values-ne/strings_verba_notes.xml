@@ -26,6 +26,9 @@
     <string name="notes_lost_both">मैले दुवै हराएँ</string>
     <string name="notes_not_now">अहिले होइन</string>
     <string name="notes_search">नोट खोज्नुहोस्</string>
+    <string name="notes_other">अन्य नोटहरू</string>
+    <string name="notes_category_delete_note">यसका नोटहरू सूचीमा फर्कन्छन्। ती मेटिँदैनन्।</string>
+    <string name="notes_category_empty">नोट यहाँ सार्न त्यसलाई थिचिराख्नुहोस्।</string>
     <string name="notes_new_note">नयाँ नोट</string>
     <string name="notes_new_checklist">नयाँ चेकलिस्ट</string>
     <string name="notes_empty">यहाँ अहिलेसम्म केही छैन।</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">मैले सुरक्षित गरें</string>
     <string name="notes_only_here">यी नोटहरू यही फोनले मात्र खोल्न सक्छ। फोन हरायो, मेटाउनुभयो, यसको स्क्रिन लक हटाउनुभयो वा Verba मेटाउनुभयो भने कसैले पनि फिर्ता ल्याउन सक्दैन। यी नयाँ फोनमा सर्दैनन्।</string>
     <string name="notes_words_on_phone">के तपाईंले \"लुकाइएको\" आफ्नो फोनमा सेट गर्नुभएको थियो? त्यहाँ खोलेर \"मेरा ७ शब्द सुरक्षित गर्नुहोस्\" मा थिच्नुहोस्।</string>
+    <string name="notes_categories_not_saved">तपाईंका श्रेणीहरू सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।</string>
 </resources>

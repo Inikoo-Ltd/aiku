@@ -426,6 +426,17 @@ final class StoredPalletLive {
         }
     }
 
+    static func doneMessage(_ write: MobileStoredPalletWrite, pallet: MobileStoredPallet) -> String? {
+        switch write {
+        case .move(let body):
+            return L10n.format("%@ moved to %@", pallet.reference, pallet.location?.code ?? body.locationCode ?? "")
+        case .incident(let body):
+            return body.state == "lost" ? L10n.format("%@ set as lost", pallet.reference) : L10n.format("%@ set as damaged", pallet.reference)
+        case .backToStoring:
+            return L10n.format("%@ is back in storage", pallet.reference)
+        }
+    }
+
     private func write(_ write: MobileStoredPalletWrite, key: String) async -> Bool {
         guard pallet != nil, !isWorking else { return false }
         working = key
@@ -436,7 +447,9 @@ final class StoredPalletLive {
             pallet = result.data
             loadError = nil
             let nothingChanged = result.result?.status == "nothing_changed"
-            done = FulfilmentDone(message: result.result?.message ?? "Done", tone: nothingChanged ? .info : .success)
+            let serverMessage = result.result?.message?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let message = serverMessage?.isEmpty == false ? serverMessage : Self.doneMessage(write, pallet: result.data)
+            done = FulfilmentDone(message: message ?? "Done", tone: nothingChanged ? .info : .success)
             return true
         } catch {
             working = nil

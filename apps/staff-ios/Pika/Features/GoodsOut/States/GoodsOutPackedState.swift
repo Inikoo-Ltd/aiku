@@ -73,6 +73,8 @@ struct GoodsOutRemoteShippingStateView: View {
                 detail: [note.shipperTitle, note.parcelCountText, note.shippedWeightText].joined(separator: " · ")
             )
         }
+        GoodsOutPeopleAndEquipment(note: note, present: present)
+        GoodsOutNoteDetails(note: note, present: present)
         if note.isCollection {
             GoodsOutSummaryCard(title: "Collection", detail: "The customer collects it from the warehouse. No shipping, no shipment.", icon: .locations)
         } else if note.shipments.isEmpty {

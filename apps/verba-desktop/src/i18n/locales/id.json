@@ -421,7 +421,6 @@
     "Later": "Nanti",
     "Layout": "Tata letak",
     "Leave": "Keluar",
-    "Leave this V·Desk?": "Keluar dari V·Desk ini?",
     "Left": "Kiri",
     "Light": "Terang",
     "Light mode": "Mode terang",
@@ -660,6 +659,7 @@
     "Priority": "Prioritas",
     "Private channels": "Channel privat",
     "Public channels": "Kanal publik",
+    "Joined channels": "Kanal yang diikuti",
     "Private V·Desk": "V·Desk privat",
     "Product": "Produk",
     "Profile": "Profil",
@@ -1424,5 +1424,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Catatan ini akan terbuka tanpa frasa sandi Anda, dan aiku akan bisa membacanya.",
     "Unhide": "Tampilkan kembali",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Sampai sekarang aiku bisa membaca catatan ini. Jika berisi kata sandi, ganti kata sandi itu setelah menyembunyikan catatan.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Apakah Anda menyiapkan Tersembunyi di ponsel? Buka di sana lalu ketuk “Simpan 7 kata saya”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Apakah Anda menyiapkan Tersembunyi di ponsel? Buka di sana lalu ketuk “Simpan 7 kata saya”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Anda berhenti menerima pesannya di Verba, tetapi tetap berada di dalamnya di Slack. Untuk kembali, tulis di dalamnya dari Slack.",
+    "Other notes": "Catatan lain",
+    "Its notes go back to the list. They are not deleted.": "Catatannya kembali ke daftar. Catatan tidak dihapus.",
+    "Drag notes here, or right-click a note to move it.": "Seret catatan ke sini, atau klik kanan catatan untuk memindahkannya.",
+    "Your categories could not be saved. Try again.": "Kategori Anda tidak dapat disimpan. Coba lagi."
 }

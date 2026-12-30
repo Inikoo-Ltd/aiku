@@ -62,6 +62,15 @@ class AuditDraftTest {
     }
 
     @Test
+    fun `negative stock is counted from zero and asks for a reason`() {
+        val negative = AuditDraft(lines = listOf(AuditLine(locationOrgStockId = 5503, title = "B-01", current = -4.0)))
+
+        assertEquals(0.0, negative.countedOf(negative.lines[0]), 0.0)
+        assertEquals(AuditDirection.Increase, negative.direction(negative.lines[0]))
+        assertNull(negative.counts())
+    }
+
+    @Test
     fun `reasons are offered for the direction of the change`() {
         val reasons = StockMovementReasons(
             increase = listOf(MovementReason("count_gain", "Count Gain")),

@@ -45,7 +45,7 @@ object VerbaListing {
     }
 
     fun isListedDesk(channel: VerbaSlackChannel, starred: Set<String>, categorised: Set<String>): Boolean =
-        channel.isInList || channel.isUnread || channel.starKey in starred || channel.starKey in categorised
+        channel.isInList || (channel.isUnread && !channel.isQuiet(starred)) || channel.starKey in starred || channel.starKey in categorised
 
     fun categorisedDesks(categories: List<VerbaChatCategory>): Set<String> =
         VerbaChatCategoryRules.inSection(categories, VerbaSections.DESKS).flatMap { it.items }.toSet()

@@ -35,7 +35,7 @@ extension GoodsOutStore {
         pickedBays = []
         pickers = []
         listQuery = GoodsOutListQuery()
-        selectedForSession = []
+        clearSessionSelection()
     }
 
     func loadList() async {
@@ -180,6 +180,29 @@ extension GoodsOutStore {
         }
     }
 
+    func pickScanned(_ reference: String, amount: Int?) -> Task<GoodsOutScanReply, Never>? {
+        guard let target = scanTarget(on: reference), !target.isPacking else { return nil }
+        if let amount, amount <= 0 { return nil }
+        let action = GoodsOutNoteAction.scanPick(
+            barcode: target.barcode,
+            quantity: amount.map(Double.init),
+            lineID: target.lineID,
+            locationOrgStockID: target.locationOrgStockID
+        )
+        return enqueueScan(on: reference) {
+            await self.pickByScan(action, code: target.barcode, on: reference)
+        }
+    }
+
+    func packScanned(_ reference: String, amount: Int?) -> Task<GoodsOutPackScanResult, Never>? {
+        guard let target = scanTarget(on: reference), target.isPacking else { return nil }
+        if let amount, amount <= 0 { return nil }
+        let action = GoodsOutNoteAction.scanPack(barcode: target.barcode, quantity: amount.map(Double.init), lineID: target.lineID)
+        return enqueueScan(on: reference) {
+            await self.packByScan(action, code: target.barcode, on: reference)
+        }
+    }
+
     func pickingScreenScan(_ reference: String, code: String) -> Task<GoodsOutScanReply, Never>? {
         guard let note = self.note(reference) else { return nil }
         switch note.pickingScanRoute(canScanToPick: rights.canScanToPick) {
@@ -190,8 +213,8 @@ extension GoodsOutStore {
         }
     }
 
-    private func pickByScan(_ action: GoodsOutNoteAction, code: String, on reference: String) async -> GoodsOutScanReply {
-        if let id = noteID(for: reference), let offlineScan = offlineScanToPick(noteID: id, code: code) {
+    func pickByScan(_ action: GoodsOutNoteAction, code: String, on reference: String) async -> GoodsOutScanReply {
+        if action.body?["delivery_note_item_id"] == nil, let id = noteID(for: reference), let offlineScan = offlineScanToPick(noteID: id, code: code) {
             if case .picked = offlineScan.outcome {} else {
                 scanMissed()
             }
@@ -205,6 +228,10 @@ extension GoodsOutStore {
             let sko = item?.code.flatMap(GoodsOutMapper.nonEmpty) ?? code
             let message = response.result?.message.flatMap(GoodsOutMapper.nonEmpty)
             let status = response.result?.status
+            setScanTarget(
+                GoodsOutScanTarget.after(scanTarget(on: reference), status: status, item: item, barcode: code, isPacking: false),
+                on: reference
+            )
             if let status, status != "picked", !response.isNothingChanged {
                 scanMissed()
             }

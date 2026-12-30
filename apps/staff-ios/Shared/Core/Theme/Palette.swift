@@ -52,6 +52,12 @@ struct Palette: Equatable, Sendable {
     var lime: RGBA
     var limeSoft: RGBA
     var shadow: RGBA
+    var primaryPressed: RGBA
+    var toast: RGBA
+    var onToast: RGBA
+    var toastAction: RGBA
+    var scrim: RGBA
+    var tagline: RGBA
 
     static let readableContrast = 4.5
     private static let darkInk = RGBA(0x111827)
@@ -179,6 +185,10 @@ struct Palette: Equatable, Sendable {
         cautionInk = signals.cautionInk
         cautionSoft = signals.cautionSoft
         cautionBd = signals.cautionBd
+        toast = RGBA(0x1F2937)
+        onToast = RGBA(0xF9FAFB)
+        toastAction = RGBA(0xFDE047)
+        scrim = RGBA(0x111827, alpha: Double(0x8C) / 255)
         if dark {
             let page = RGBA(0x1F1F1F)
             let card = RGBA(0x292A2D)
@@ -218,9 +228,12 @@ struct Palette: Equatable, Sendable {
             lime = RGBA(0xC5E1A5)
             limeSoft = RGBA(0xC5E1A5, alpha: 0.14)
             shadow = RGBA(0x000000, alpha: 0.5)
+            primaryPressed = slots.primary.mixed(0.72, with: page).mixed(0.85, with: .black)
+            tagline = RGBA(0xBDC1C6)
 
             if theme == .pureBw || theme == .blackWhite {
                 primary = RGBA(0xDADCE0)
+                primaryPressed = RGBA(0xBDC1C6)
                 onPrimary = page
                 primaryBd = pale
                 navAct = RGBA(0x3C4043)
@@ -265,6 +278,8 @@ struct Palette: Equatable, Sendable {
             lime = RGBA(0x4D7C0F)
             limeSoft = RGBA(0xF7FEE7)
             shadow = RGBA(0x111827, alpha: 0.08)
+            primaryPressed = slots.primary.mixed(0.85, with: .black)
+            tagline = RGBA(0x4B4458)
         }
     }
 }

@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue"
-import ColorPicker from "primevue/colorpicker"
+import ColorPicker from "@/Components/Pure/ColorPicker.vue"
 import InputText from "primevue/inputtext"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { ctrans } from "@/Composables/useTrans"

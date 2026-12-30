@@ -2,12 +2,15 @@
 import { invoke } from "@tauri-apps/api/core"
 import { getCurrentWebview } from "@tauri-apps/api/webview"
 import { getCurrentWindow } from "@tauri-apps/api/window"
-import { computed, onMounted, ref } from "vue"
+import { computed, nextTick, onMounted, ref, watch } from "vue"
 import { ApiError, apiRequest, useAcceptLanguage, useBearerToken, whenSessionEnds } from "./api/http"
 import type { SignedInUser } from "./api/types"
+import FloatingLayer from "./components/FloatingLayer.vue"
 import Icon from "./components/Icon.vue"
-import { faArrowLeft, faChevronRight, faCopy, faEllipsisH, faLock } from "./icons"
+import PromptDialog from "./components/PromptDialog.vue"
+import { faArrowDown, faArrowLeft, faArrowUp, faCheck, faChevronRight, faCopy, faEllipsisH, faFolder, faFolderPlus, faLock, faPencil, faTrashAlt } from "./icons"
 import { locale, localeTag, t } from "./i18n"
+import { canAddCategory, categories, categoryOf, createCategory, deleteCategory, groupedByCategory, isClosed, moveCategory, moveNoteToCategory, refreshCategories, renameCategory, toggleClosed, withinLimit, type NoteCategory } from "./notes/categories"
 import { copyPrivately } from "./notes/copy"
 import NoteEditor from "./notes/NoteEditor.vue"
 import { cleanPassphrase } from "./notes/cleanPassphrase"
@@ -137,6 +140,7 @@ async function run(work: () => Promise<unknown>) {
 async function load() {
     place.value = "loading"
     try {
+        void refreshCategories().catch(() => undefined)
         await refreshList(false)
         place.value = "open"
     } catch {
@@ -150,6 +154,7 @@ async function goTo(isInHidden: boolean) {
     problem.value = notice.value = ""
     isMenuOpen.value = false
     asked.value = null
+    noteMenu.value = categoryMenu.value = creatingFor.value = deletingCategory.value = null
     notes.isInHidden = isInHidden
     if (!isInHidden) {
         notes.toHide = null
@@ -474,6 +479,118 @@ const listed = computed(() => {
         .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
 })
 
+const hasCategories = computed(() => !notes.isInHidden && categories.isLoaded)
+const isSearching = computed(() => !!search.value.trim())
+const groups = computed(() => groupedByCategory(listed.value, hasCategories.value, isSearching.value))
+const isFolded = (id: string) => !isSearching.value && groups.value.some((group) => group.category) && isClosed(id)
+const canMove = (item: Item) => hasCategories.value && !item.isHidden && item.version > 0
+
+const noteMenu = ref<{ id: string, point: { x: number, y: number } } | null>(null)
+const categoryMenu = ref<{ category: NoteCategory, anchor: HTMLElement } | null>(null)
+const creatingFor = ref<{ noteId: string | null } | null>(null)
+const deletingCategory = ref<NoteCategory | null>(null)
+const renamingId = ref<string | null>(null)
+const renameText = ref("")
+watch(renameText, (typed) => (renameText.value = withinLimit(typed)))
+const draggingId = ref<string | null>(null)
+const dropId = ref<string | null>(null)
+const vSelect = { mounted: (field: HTMLInputElement) => field.select() }
+
+function openNoteMenu(item: Item, event: MouseEvent) {
+    if (canMove(item)) {
+        event.preventDefault()
+        noteMenu.value = { id: item.id, point: { x: event.clientX, y: event.clientY } }
+    }
+}
+
+function askNewCategory(noteId: string | null) {
+    noteMenu.value = null
+    creatingFor.value = { noteId }
+}
+
+function submitNewCategory(values: Record<string, string>) {
+    createCategory(values.name ?? "", creatingFor.value?.noteId)
+    creatingFor.value = null
+}
+
+function chooseCategory(categoryId: string | null) {
+    const id = noteMenu.value?.id
+    noteMenu.value = null
+    if (id) {
+        moveNoteToCategory(id, categoryId)
+    }
+}
+
+function shiftCategory(step: 1 | -1) {
+    const category = categoryMenu.value?.category
+    categoryMenu.value = null
+    if (category) {
+        moveCategory(category.id, step)
+    }
+}
+
+async function startRename() {
+    const category = categoryMenu.value?.category
+    categoryMenu.value = null
+    await nextTick()
+    renameText.value = category?.name ?? ""
+    renamingId.value = category?.id ?? null
+}
+
+function finishRename(isSaving: boolean) {
+    const id = renamingId.value
+    renamingId.value = null
+    if (isSaving && id) {
+        renameCategory(id, renameText.value)
+    }
+}
+
+function askDeleteCategory() {
+    deletingCategory.value = categoryMenu.value?.category ?? null
+    categoryMenu.value = null
+}
+
+function confirmDeleteCategory() {
+    if (deletingCategory.value) {
+        deleteCategory(deletingCategory.value.id)
+    }
+    deletingCategory.value = null
+}
+
+function startDrag(item: Item, event: DragEvent) {
+    if (!event.dataTransfer) {
+        return
+    }
+    draggingId.value = item.id
+    event.dataTransfer.effectAllowed = "move"
+    event.dataTransfer.setData("text/plain", "")
+}
+
+function endDrag() {
+    draggingId.value = dropId.value = null
+}
+
+function dragOver(groupId: string, event: DragEvent) {
+    if (draggingId.value && hasCategories.value) {
+        event.preventDefault()
+        dropId.value = groupId
+    }
+}
+
+function dragLeave(event: DragEvent) {
+    if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) {
+        dropId.value = null
+    }
+}
+
+function dropOn(categoryId: string | null) {
+    const id = draggingId.value
+    endDrag()
+    if (id && hasCategories.value) {
+        moveNoteToCategory(id, categoryId)
+    }
+}
+
 const selected = computed(selectedItem)
 const isListOpen = computed(() => place.value === "open" && (!notes.isInHidden || screen.value === "open"))
 
@@ -580,7 +697,7 @@ async function keyChanged() {
     }
 }
 
-async function onLiveChange(change: { note_id?: string | null, version?: number | null, key_changed?: boolean, plain?: boolean, resync?: boolean }) {
+async function onLiveChange(change: { note_id?: string | null, version?: number | null, key_changed?: boolean, plain?: boolean, resync?: boolean, categories?: boolean }) {
     if (change.key_changed) {
         if (state.value) {
             await keyChanged()
@@ -588,6 +705,8 @@ async function onLiveChange(change: { note_id?: string | null, version?: number 
     } else if (place.value === "open") {
         if (change.resync) {
             await refreshAll()
+        } else if (change.categories) {
+            await refreshCategories()
         } else if (change.note_id && /^[0-9a-hjkmnp-tv-z]{26}$/.test(change.note_id)) {
             await noteChanged(change.note_id, change.version ?? null, !change.plain)
         }
@@ -765,6 +884,7 @@ onMounted(async () => {
             <div class="head">
                 <button v-if="notes.isInHidden" type="button" class="icon-button" :aria-label="t('Back')" @click="goTo(false)"><Icon :icon="faArrowLeft" /></button>
                 <h1>{{ notes.isInHidden ? t("Hidden") : t("My notes") }}</h1>
+                <button v-if="hasCategories" type="button" class="icon-button" :title="t('New category')" :aria-label="t('New category')" :disabled="!canAddCategory()" @click="askNewCategory(null)"><Icon :icon="faFolderPlus" /></button>
                 <div v-if="notes.isInHidden" class="menu-host">
                     <button type="button" class="icon-button" :aria-label="t('Menu')" :aria-expanded="isMenuOpen" @click="isMenuOpen = !isMenuOpen"><Icon :icon="faEllipsisH" /></button>
                     <template v-if="isMenuOpen">
@@ -786,19 +906,32 @@ onMounted(async () => {
                 <button type="button" class="button" @click="add('- [ ] ')">{{ t("New checklist") }}</button>
             </div>
             <p v-if="notes.moveError || notice || problem" class="problem" role="alert">{{ notes.moveError || notice || problem }}</p>
-            <p v-if="!here.length" class="muted-text empty">{{ t("Nothing here yet.") }}</p>
-            <p v-else-if="!listed.length" class="muted-text empty">{{ t("No notes found.") }}</p>
-            <ul>
-                <li v-for="item in listed" :key="item.id">
-                    <button type="button" :class="{ active: item.id === notes.selectedId }" @click="select(item.id)">
-                        <strong>{{ summaryOf(item).title }}</strong>
-                        <span class="line">
-                            <time>{{ dateOf(item.updatedAt) }}</time>
-                            <span class="preview">{{ summaryOf(item).preview }}</span>
-                        </span>
-                    </button>
-                </li>
-            </ul>
+            <p v-if="categories.hasProblem && !notes.isInHidden" class="problem" role="alert">{{ t("Your categories could not be saved. Try again.") }}</p>
+            <p v-if="!here.length && groups.length < 2" class="muted-text empty">{{ t("Nothing here yet.") }}</p>
+            <p v-else-if="!listed.length && isSearching" class="muted-text empty">{{ t("No notes found.") }}</p>
+            <div class="list">
+                <div v-for="group in groups" :key="group.id" class="group" :class="{ 'drop-target': dropId === group.id }" @dragover="dragOver(group.id, $event)" @dragleave="dragLeave" @drop.prevent="dropOn(group.category?.id ?? null)">
+                    <div v-if="groups.length > 1 || group.category" class="group-head">
+                        <input v-if="group.category && renamingId === group.id" v-model="renameText" v-select class="rename-input" :aria-label="t('Category name')" @keydown.enter.prevent="finishRename(true)" @keydown.esc.stop.prevent="finishRename(false)" @blur="finishRename(true)">
+                        <template v-else>
+                            <button type="button" class="group-title" :aria-expanded="!isFolded(group.id)" @click="toggleClosed(group.id)"><Icon :icon="faChevronRight" class="chevron" :class="{ open: !isFolded(group.id) }" /> <span>{{ group.category?.name ?? t("Other notes") }}</span></button>
+                            <button v-if="group.category" type="button" class="group-more" :title="t('Category options')" :aria-label="t('Options for :name', { name: group.category.name })" @click="categoryMenu = { category: group.category, anchor: $event.currentTarget as HTMLElement }"><Icon :icon="faEllipsisH" /></button>
+                        </template>
+                    </div>
+                    <p v-if="group.category && !group.rows.length && !isFolded(group.id)" class="muted-text empty-category">{{ t("Drag notes here, or right-click a note to move it.") }}</p>
+                    <ul v-if="!isFolded(group.id)">
+                        <li v-for="item in group.rows" :key="item.id">
+                            <button type="button" :class="{ active: item.id === notes.selectedId, dragging: item.id === draggingId }" :draggable="canMove(item)" @dragstart="startDrag(item, $event)" @dragend="endDrag" @contextmenu="openNoteMenu(item, $event)" @click="select(item.id)">
+                                <strong>{{ summaryOf(item).title }}</strong>
+                                <span class="line">
+                                    <time>{{ dateOf(item.updatedAt) }}</time>
+                                    <span class="preview">{{ summaryOf(item).preview }}</span>
+                                </span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
             <button v-if="!notes.isInHidden" type="button" class="hidden-row" @click="goTo(true)"><Icon :icon="faLock" /> <span>{{ t("Hidden") }}</span> <Icon :icon="faChevronRight" /></button>
         </aside>
         <section v-if="selected">
@@ -816,6 +949,45 @@ onMounted(async () => {
                 <div><button type="button" class="button danger" @click="asked = 'delete'">{{ t("Delete") }}</button></div>
             </template>
         </section>
+
+        <FloatingLayer v-if="noteMenu" :point="noteMenu.point" @close="noteMenu = null">
+            <div class="menu" role="menu">
+                <p class="menu-title">{{ t("Move to category") }}</p>
+                <button v-for="category in categories.list" :key="category.id" type="button" role="menuitem" @click="chooseCategory(category.id)"><Icon :icon="faFolder" /> <span class="menu-label">{{ category.name }}</span> <Icon v-if="categoryOf(noteMenu.id)?.id === category.id" :icon="faCheck" class="tick" /></button>
+                <p v-if="!categories.list.length" class="menu-title">{{ t("No categories yet") }}</p>
+                <hr>
+                <button v-if="canAddCategory()" type="button" role="menuitem" @click="askNewCategory(noteMenu.id)">{{ t("New category…") }}</button>
+                <button v-if="categoryOf(noteMenu.id)" type="button" role="menuitem" @click="chooseCategory(null)">{{ t("Remove from category") }}</button>
+            </div>
+        </FloatingLayer>
+        <FloatingLayer v-if="categoryMenu" :anchor="categoryMenu.anchor" @close="categoryMenu = null">
+            <div class="menu" role="menu">
+                <button type="button" role="menuitem" @click="startRename"><Icon :icon="faPencil" /> {{ t("Rename") }}</button>
+                <button type="button" role="menuitem" :disabled="categories.list[0]?.id === categoryMenu.category.id" @click="shiftCategory(-1)"><Icon :icon="faArrowUp" /> {{ t("Move up") }}</button>
+                <button type="button" role="menuitem" :disabled="categories.list.at(-1)?.id === categoryMenu.category.id" @click="shiftCategory(1)"><Icon :icon="faArrowDown" /> {{ t("Move down") }}</button>
+                <hr>
+                <button type="button" role="menuitem" class="danger-item" @click="askDeleteCategory"><Icon :icon="faTrashAlt" /> {{ t("Delete category") }}</button>
+            </div>
+        </FloatingLayer>
+        <PromptDialog
+            v-if="creatingFor"
+            :title="t('New category')"
+            :action-label="t('Create')"
+            :note="t('Only you see your categories, on every device you use Verba on.')"
+            :fields="[{ key: 'name', label: t('Name'), required: true }]"
+            @close="creatingFor = null"
+            @submit="submitNewCategory"
+        />
+        <PromptDialog
+            v-if="deletingCategory"
+            danger
+            :title="t('Delete “:name”?', { name: deletingCategory.name })"
+            :action-label="t('Delete category')"
+            :note="t('Its notes go back to the list. They are not deleted.')"
+            :fields="[]"
+            @close="deletingCategory = null"
+            @submit="confirmDeleteCategory"
+        />
 
         <div v-if="confirmation" class="dialog-backdrop" @click.self="asked = null" @keydown.esc="asked = null">
             <div class="dialog" role="alertdialog">
@@ -1000,12 +1172,130 @@ aside {
     text-align: center;
 }
 
+.list {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+}
+
 ul {
     list-style: none;
     margin: 0;
     padding: 0;
-    overflow: auto;
+}
+
+.group {
+    border-radius: 8px;
+}
+
+.group.drop-target {
+    outline: 1px dashed var(--desk-accent);
+    outline-offset: -1px;
+    background: color-mix(in srgb, var(--desk-accent) 18%, transparent);
+}
+
+.group-head {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-top: 6px;
+}
+
+.group-title {
     flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.group-title:hover,
+.group-more:hover {
+    background: var(--surface-hover);
+}
+
+.group-title span,
+.menu-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menu-label {
+    max-width: 220px;
+}
+
+.chevron {
+    flex: none;
+    width: 12px;
+    transition: transform 0.12s ease;
+}
+
+.chevron.open {
+    transform: rotate(90deg);
+}
+
+.group-more {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.rename-input {
+    flex: 1;
+    min-width: 0;
+    padding: 3px 8px;
+    border: 1px solid var(--desk-accent);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--chat-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    outline: none;
+}
+
+.empty-category {
+    margin: 2px 10px 6px 24px;
+    font-size: 12px;
+}
+
+.menu-title {
+    margin: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--chat-muted);
+}
+
+.tick {
+    color: var(--desk-accent);
+}
+
+.danger-item {
+    color: #e5484d;
+}
+
+li button.dragging {
+    opacity: 0.4;
 }
 
 li button {

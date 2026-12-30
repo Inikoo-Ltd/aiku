@@ -7297,3 +7297,210 @@ test('mailshot performance takes empty dates as no dates', function () {
 
     expect($answer(['from' => null, 'to' => null]))->toBe($answer([]));
 });
+
+describe('offers write tool', function () {
+    beforeEach(function () {
+        [, , $this->otherShop] = createOwnShop('offerstool');
+        foreach ([$this->shop, $this->otherShop] as $shop) {
+            App\Actions\Catalogue\Shop\Seeders\SeedShopOfferCampaigns::run($shop);
+        }
+        $this->user->update(['can_use_mcp_offers' => true]);
+
+        $this->prefix     = 'OF'.Illuminate\Support\Str::upper(Illuminate\Support\Str::random(6));
+        $this->makeFamily = function ($shop, string $code, int $stock = 10) {
+            [, $product] = createProduct($shop);
+            $family      = App\Actions\Catalogue\ProductCategory\StoreProductCategory::make()->action($product->department, [
+                'type' => App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum::FAMILY->value,
+                'code' => $this->prefix.$code,
+                'name' => $this->prefix.$code,
+            ]);
+            $item = App\Actions\Catalogue\Product\StoreProduct::make()->action($family, [
+                ...App\Models\Catalogue\Product::factory()->definition(),
+                'code'        => $this->prefix.$code.'-01',
+                'trade_units' => [['id' => $product->tradeUnits->first()->id, 'quantity' => 1]],
+                'price'       => 10,
+            ]);
+            $item->updateQuietly(['is_for_sale' => true, 'available_quantity' => $stock]);
+
+            return $family;
+        };
+        $this->tool   = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\OffersWriteTool::class, ['shop' => $this->shop->slug, ...$arguments]);
+        $this->offers = fn ($shop) => App\Models\Discounts\Offer::where('shop_id', $shop->id)
+            ->whereIn('trigger_id', App\Models\Catalogue\ProductCategory::where('shop_id', $shop->id)->where('code', 'like', $this->prefix.'%')->pluck('id'))
+            ->where('trigger_type', 'ProductCategory')->where('state', '!=', 'finished')->orderBy('id')->get();
+        $this->lastChange = fn () => App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::OFFERS)->latest('id')->first();
+        $this->sale       = [
+            'action'     => 'create',
+            'name'       => $this->prefix.' sale',
+            'percentage' => 30,
+            'start_at'   => now()->subDay()->format('Y-m-d'),
+            'end_at'     => now()->addDays(20)->format('Y-m-d'),
+        ];
+    });
+
+    test('needs its switch and the discounts permission, and plans before it writes', function () {
+        $family = ($this->makeFamily)($this->shop, 'A');
+        $sale   = [...$this->sale, 'families' => [$family->code]];
+
+        $this->user->update(['can_use_mcp_offers' => false]);
+        ($this->tool)([...$sale, 'request_text' => 'yes'])->assertHasErrors(['not enabled']);
+        $this->user->update(['can_use_mcp_offers' => true]);
+
+        $guest = guestWithoutPositions($this->group)->getUser();
+        $guest->update(['can_use_mcp' => true, 'can_use_mcp_offers' => true]);
+        AikuServer::actingAs($guest)->tool(App\Mcp\Tools\OffersWriteTool::class, ['shop' => $this->shop->slug, ...$sale, 'request_text' => 'yes'])->assertHasErrors(['cannot edit the offers']);
+
+        ($this->tool)($sale)->assertOk()->assertSee('30% off')->assertSee('Nothing was changed');
+        ($this->tool)([...$sale, 'percentage' => 0.3, 'request_text' => 'yes'])->assertHasErrors();
+        ($this->tool)([...$sale, 'percentage' => 75, 'request_text' => 'yes'])->assertHasErrors(['more than 60% off']);
+        ($this->tool)([...$sale, 'end_at' => now()->subHours(30)->format('Y-m-d H:i'), 'request_text' => 'yes'])->assertHasErrors(['end date has passed']);
+
+        expect(($this->offers)($this->shop))->toHaveCount(0);
+    });
+
+    test('creates percentage offers, skips families it should not touch, and reverts', function () {
+        $family = ($this->makeFamily)($this->shop, 'A');
+        ($this->makeFamily)($this->shop, 'B');
+        ($this->makeFamily)($this->shop, 'EMPTY', 0);
+        $sale = [
+            ...$this->sale,
+            'families'             => [strtolower($family->code), $this->prefix.'B', $this->prefix.'EMPTY', $this->prefix.'NONE'],
+            'percentage_overrides' => [['family' => $this->prefix.'B', 'percentage' => 10]],
+            'request_text'         => 'yes, set them',
+        ];
+
+        ($this->tool)($sale)->assertOk()->assertSee('no products for sale in stock')->assertSee('no such family')->assertSee('"changed":2');
+
+        $offers = ($this->offers)($this->shop);
+        expect($offers)->toHaveCount(2)
+            ->and($offers[0]->status)->toBeTrue()
+            ->and($offers[0]->type)->toBe('Category Ordered')
+            ->and($offers[0]->offerAllowances->first()->data['percentage_off'])->toEqual(0.3)
+            ->and($offers[1]->offerAllowances->first()->data['percentage_off'])->toEqual(0.1);
+
+        $change = ($this->lastChange)();
+        ($this->tool)($sale)->assertOk()->assertSee('already has a family offer')->assertSee('"changed":0');
+        expect($change->request_text)->toBe('yes, set them')
+            ->and($change->canBeRevertedBy($this->user))->toBeTrue()
+            ->and(($this->lastChange)()->id)->toBe($change->id);
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user);
+        expect(($this->offers)($this->shop))->toHaveCount(0)
+            ->and($offers[0]->fresh()->state->value)->toBe('finished');
+    });
+
+    test('copies a sale with multibuys to another shop with its own name, exclusions and percentages', function () {
+        foreach (['A', 'B', 'C', 'D', 'E'] as $code) {
+            ($this->makeFamily)($this->shop, $code);
+            if ($code !== 'E') {
+                ($this->makeFamily)($this->otherShop, $code);
+            }
+        }
+        $write = [...$this->sale, 'request_text' => 'yes'];
+        ($this->tool)([...$write, 'families' => [$this->prefix.'A', $this->prefix.'B', $this->prefix.'E']])->assertOk();
+        unset($write['percentage']);
+        ($this->tool)([...$write, 'families' => [$this->prefix.'C'], 'offer_type' => 'buy_x_cheapest_free', 'buy_quantity' => 3, 'free_quantity' => 1])->assertOk()->assertSee('buy 3 pay for 2');
+        ($this->tool)([...$write, 'families' => [$this->prefix.'D'], 'offer_type' => 'buy_x_same_product_free', 'buy_quantity' => 1, 'free_quantity' => 1])->assertOk()->assertSee('1 + 1 free');
+
+        $copy = [
+            'action'               => 'copy',
+            'to_shops'             => [['shop' => $this->otherShop->slug, 'name' => 'Offres de janvier']],
+            'offer_names'          => [strtolower($this->prefix)],
+            'exclude_families'     => [$this->prefix.'B', 'NOTONOFFER'],
+            'percentage_overrides' => [['family' => $this->prefix.'A', 'percentage' => 20]],
+        ];
+        ($this->tool)([...$copy, 'percentage_overrides' => [['family' => 'TYPO', 'percentage' => 20]]])->assertHasErrors(['TYPO']);
+        ($this->tool)($copy)->assertOk()->assertSee('no such family')->assertSee('notonoffer');
+        expect(($this->offers)($this->otherShop))->toHaveCount(0);
+
+        ($this->tool)([...$copy, 'request_text' => 'yes, copy'])->assertOk()->assertSee('"changed":3');
+
+        $source = ($this->offers)($this->shop)->first();
+        $copied = ($this->offers)($this->otherShop);
+        $local  = fn ($offer) => $offer->end_at->setTimezone($offer->shop->timezoneName())->toDateTimeString();
+        expect($copied->pluck('name')->unique()->all())->toBe(['Offres de janvier'])
+            ->and($copied[0]->offerAllowances->first()->data['percentage_off'])->toEqual(0.2)
+            ->and($copied[1]->offerAllowances->first()->data)->toMatchArray(['item_quantity' => 3, 'free_quantity' => 1])
+            ->and($copied[2]->offerAllowances->first()->data)->toMatchArray(['same_product' => true, 'quantity' => 1])
+            ->and($local($copied[0]))->toBe($local($source));
+    });
+
+    test('changes percentage and dates, suspends, resumes and ends, and each can be undone', function () {
+        $family = ($this->makeFamily)($this->shop, 'A');
+        ($this->tool)([...$this->sale, 'families' => [$family->code], 'request_text' => 'yes'])->assertOk();
+        $offer  = ($this->offers)($this->shop)->first();
+        $endAt  = $offer->end_at->timestamp;
+        $select = ['families' => [$family->code], 'request_text' => 'yes'];
+        $newEnd = now()->addDays(40)->format('Y-m-d');
+        $revert = fn () => App\Actions\SysAdmin\McpChange\RevertMcpChange::run(($this->lastChange)(), $this->user);
+        $copyOn = fn () => collect($family->fresh()->offers_data['offers'] ?? [])->firstWhere('id', $offer->id) ?? $family->fresh()->offers_data['offers'][$offer->id] ?? null;
+
+        ($this->tool)([...$select, 'action' => 'update', 'end_at' => $newEnd])->assertOk()->assertSee('"changed":1');
+        expect($offer->fresh()->end_at->timestamp)->toBeGreaterThan($endAt)
+            ->and(Illuminate\Support\Carbon::parse($copyOn()['end_at'])->timestamp)->toBe($offer->fresh()->end_at->timestamp);
+
+        ($this->tool)([...$select, 'action' => 'update', 'percentage' => 15])->assertOk()->assertSee('30% to 15%');
+        expect($offer->offerAllowances()->first()->data['percentage_off'])->toEqual(0.15);
+        $revert();
+        expect($offer->offerAllowances()->first()->data['percentage_off'])->toEqual(0.3)
+            ->and($offer->fresh()->allowance_signature)->toContain('0.3');
+
+        ($this->tool)([...$select, 'action' => 'suspend'])->assertOk();
+        expect($offer->fresh()->state->value)->toBe('suspended')->and($offer->fresh()->status)->toBeFalse();
+        ($this->tool)([...$select, 'action' => 'resume'])->assertOk();
+        expect($offer->fresh()->status)->toBeTrue();
+
+        $endAt = $offer->fresh()->end_at->timestamp;
+        ($this->tool)([...$select, 'action' => 'end'])->assertOk();
+        expect($offer->fresh()->state->value)->toBe('finished');
+        $revert();
+        expect($offer->fresh()->status)->toBeTrue()
+            ->and($offer->fresh()->end_at->timestamp)->toBe($endAt)
+            ->and($offer->offerAllowances()->first()->status)->toBeTrue()
+            ->and($copyOn())->not->toBeNull();
+    });
+
+    test('a new offer can be undone after another offer of the family ended or was added', function () {
+        $family = ($this->makeFamily)($this->shop, 'A');
+        $sale   = [...$this->sale, 'families' => [$family->code], 'request_text' => 'yes'];
+        ($this->tool)([...$sale, 'end_at' => now()->addDays(2)->format('Y-m-d')])->assertOk()->assertSee('"changed":1');
+        $christmas = ($this->offers)($this->shop)->first();
+
+        ($this->tool)([...$sale, 'start_at' => now()->addDays(5)->format('Y-m-d')])->assertOk()->assertSee('"changed":1');
+        $january       = ($this->offers)($this->shop)->last();
+        $januaryChange = ($this->lastChange)();
+        ($this->tool)([...$sale, 'start_at' => now()->addDays(30)->format('Y-m-d'), 'end_at' => now()->addDays(40)->format('Y-m-d')])->assertOk()->assertSee('"changed":1');
+        $february = ($this->offers)($this->shop)->last();
+        App\Actions\Discounts\Offer\FinishOffer::run($christmas, false);
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($januaryChange, $this->user);
+
+        expect(array_keys($januaryChange->after['offers']))->toBe([$january->id])
+            ->and(App\Models\Discounts\Offer::find($january->id))->toBeNull()
+            ->and($christmas->fresh()->state->value)->toBe('finished')
+            ->and($february->fresh())->not->toBeNull();
+    });
+
+    test('a long list is written in parts by repeating the same call', function () {
+        $codes = collect(range(1, App\Mcp\Tools\OffersWriteTool::MAX_WRITES + 1))->map(function (int $number) {
+            return App\Models\Catalogue\ProductCategory::factory()->create([
+                'shop_id'         => $this->shop->id,
+                'organisation_id' => $this->shop->organisation_id,
+                'group_id'        => $this->shop->group_id,
+                'code'            => $this->prefix.'N'.$number,
+                'type'            => App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum::FAMILY->value,
+            ]);
+        });
+        [, $product] = createProduct($this->shop);
+        foreach ($codes as $family) {
+            $copy = $product->replicate(['slug', 'search_vector', 'asset_id', 'current_historic_asset_id']);
+            $copy->slug = strtolower($family->code).'-01';
+            $copy->fill(['code' => $family->code.'-01', 'family_id' => $family->id, 'is_for_sale' => true, 'available_quantity' => 5])->saveQuietly();
+        }
+        $sale = [...$this->sale, 'families' => $codes->pluck('code')->all(), 'request_text' => 'yes'];
+
+        ($this->tool)($sale)->assertOk()->assertSee('"remaining":1');
+        ($this->tool)($sale)->assertOk()->assertSee('"changed":1')->assertSee('"remaining":0');
+        expect(($this->offers)($this->shop))->toHaveCount(App\Mcp\Tools\OffersWriteTool::MAX_WRITES + 1);
+    });
+});

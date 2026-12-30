@@ -2,11 +2,16 @@ import SwiftUI
 
 struct VerbaNotesList: View {
     @State private var deleting: String?
+    @State private var moving: VerbaNoteItem?
+    @State private var managed: VerbaNoteCategory?
     private var store: VerbaNotesStore { VerbaNotesStore.shared }
 
     var body: some View {
         @Bindable var store = VerbaNotesStore.shared
         let notes = store.shownNotes
+        let isSearching = !store.search.isEmpty
+        let groups = store.isInHidden ? [] : store.categories.groups(notes, isSearching: isSearching)
+        let hasCategories = groups.contains { $0.category != nil }
         VStack(spacing: 10) {
             TextField(L10n.text("Search"), text: $store.search)
                 .autocorrectionDisabled()
@@ -30,13 +35,33 @@ struct VerbaNotesList: View {
                 LazyVStack(spacing: 8) {
                     if notes.isEmpty, !store.hasLoaded, store.problem == nil {
                         ProgressView().padding(.top, 40)
-                    } else if notes.isEmpty {
+                    } else if notes.isEmpty, !hasCategories {
                         Text(L10n.text(store.search.isEmpty ? "Nothing here yet." : "No notes found."))
                             .font(.system(size: 15))
                             .foregroundStyle(VerbaColor.muted)
                             .padding(.top, 40)
                     }
-                    ForEach(notes) { row($0) }
+                    if !hasCategories {
+                        ForEach(notes) { row($0) }
+                    } else {
+                        ForEach(groups) { group in
+                            let isCollapsed = !isSearching && store.categories.folded.contains(group.id)
+                            VerbaNoteCategoryHeader(category: group.category, isCollapsed: isCollapsed) {
+                                store.categories.toggleFolded(group.id)
+                            } onManage: {
+                                managed = group.category
+                            }
+                            if !isCollapsed {
+                                if group.notes.isEmpty, group.category != nil {
+                                    Text(L10n.text("Touch and hold a note to move it here."))
+                                        .font(.system(size: 13))
+                                        .foregroundStyle(VerbaColor.muted)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                ForEach(group.notes) { row($0) }
+                            }
+                        }
+                    }
                 }
             }
             .scrollDismissesKeyboard(.immediately)
@@ -48,6 +73,12 @@ struct VerbaNotesList: View {
             }
         }
         .padding(14)
+        .verbaSheet(item: $moving) { note in
+            VerbaMoveNoteToCategorySheet(noteID: note.id) { moving = nil }
+        }
+        .verbaSheet(item: $managed) { category in
+            VerbaManageNoteCategorySheet(categoryID: category.id) { managed = nil }
+        }
         .alert(L10n.text("Delete this note? It cannot be brought back."), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { id in
             Button(L10n.text("Delete"), role: .destructive) { Task { await store.delete(id) } }
             Button(L10n.text("Cancel"), role: .cancel) {}
@@ -127,6 +158,11 @@ struct VerbaNotesList: View {
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.line))
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            if !item.isHidden, item.version > 0, store.categories.isLoaded {
+                Button(L10n.text("Move to category"), systemImage: "folder") { moving = item }
+            }
+        }
     }
 }
 
@@ -135,6 +171,7 @@ struct VerbaNoteView: View {
     @State private var focused: Int?
     @State private var asksDelete = false
     @State private var asksMove = false
+    @State private var choosesCategory = false
     private var store: VerbaNotesStore { VerbaNotesStore.shared }
 
     private static let titleLine = -1
@@ -177,6 +214,9 @@ struct VerbaNoteView: View {
                             VerbaSecondaryButton(title: item.isHidden ? "Unhide" : "Hide", systemImage: item.isHidden ? "lock.open" : "lock") { asksMove = true }
                         }
                     }
+                    if !item.isHidden, item.version > 0, store.categories.isLoaded {
+                        VerbaSecondaryButton(title: "Move to category", systemImage: "folder") { choosesCategory = true }
+                    }
                     blocks(note)
                 }
                 .padding(16)
@@ -185,6 +225,9 @@ struct VerbaNoteView: View {
             footer
         }
         .background(VerbaColor.surface)
+        .verbaSheet(isPresented: $choosesCategory) {
+            VerbaMoveNoteToCategorySheet(noteID: item.id) { choosesCategory = false }
+        }
         .alert(L10n.text(item.isHidden ? "Unhide" : "Hide"), isPresented: $asksMove) {
             Button(L10n.text(item.isHidden ? "Unhide" : "Hide")) {
                 Task {
@@ -231,6 +274,20 @@ struct VerbaNoteView: View {
                             replace(block, with: [VerbaChecklist.line(before, done: block.isDone), VerbaChecklist.line(after, done: false)])
                             focused = block.id + 1
                         }
+                    }
+                    if focused.map(block.contains) == true {
+                        Button {
+                            focused = nil
+                            replace(block, with: [])
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(VerbaColor.muted)
+                                .frame(width: 32, height: 32)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(L10n.text("Remove line")))
                     }
                 }
             } else {

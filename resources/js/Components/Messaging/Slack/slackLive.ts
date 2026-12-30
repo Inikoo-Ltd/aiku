@@ -52,7 +52,7 @@ export const reloadSlack = (only: string[]) =>
         only,
         reset: only.includes("slack_messages") ? ["slack_messages"] : [],
         onSuccess: () => {
-            slackReloads.value++
+            if (only.includes("slack_messages")) slackReloads.value++
         },
     })
 

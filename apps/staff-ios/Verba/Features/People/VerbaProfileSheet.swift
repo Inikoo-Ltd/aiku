@@ -12,6 +12,8 @@ struct VerbaProfileSheet: View {
     @State private var nicknameDraft = ""
     @State private var nicknameProblem: String?
     @State private var isSavingNickname = false
+    @State private var cardProblem: String?
+    @State private var cardAttempt = 0
 
     var body: some View {
         if let person = store.person(personID) {
@@ -38,13 +40,34 @@ struct VerbaProfileSheet: View {
                         nicknameEditor(person)
                     }
                 }
+                if let cardProblem, card == nil {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("This profile could not be loaded")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(VerbaColor.text)
+                        Text(verbatim: cardProblem)
+                            .font(.system(size: 13))
+                            .foregroundStyle(VerbaColor.muted)
+                        VerbaSecondaryButton(title: "Try again") { cardAttempt += 1 }
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(VerbaColor.dangerSoft, in: RoundedRectangle(cornerRadius: 8))
+                }
                 details(person)
             }
             .padding(.horizontal, 20)
             .padding(.top, 28)
             .padding(.bottom, 16)
-            .task(id: personID) {
-                card = try? await store.profileCard(of: personID)
+            .task(id: "\(personID)-\(cardAttempt)") {
+                do {
+                    card = try await store.profileCard(of: personID)
+                    cardProblem = nil
+                } catch where error.isCancellation {
+                    return
+                } catch {
+                    cardProblem = error.localizedDescription
+                }
             }
         }
     }
@@ -58,6 +81,8 @@ struct VerbaProfileSheet: View {
     }
 
     private var isMe: Bool { personID == VerbaStore.meID }
+
+    private static let nicknameLength = 40
 
     private func identity(_ person: VerbaPerson) -> some View {
         HStack(alignment: .top, spacing: 14) {
@@ -93,7 +118,7 @@ struct VerbaProfileSheet: View {
                     }
                 }
                 if let ownName = store.ownName(of: personID) {
-                    Text(verbatim: ownName)
+                    Text(L10n.format("%@ · your nickname for them", ownName))
                         .font(.system(size: 13))
                         .foregroundStyle(VerbaColor.textSoft)
                 }
@@ -114,12 +139,31 @@ struct VerbaProfileSheet: View {
                         }
                     }
                 }
-                Text(verbatim: person.presenceLabel)
+                Text(verbatim: presenceText(person))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(person.isQuiet ? VerbaColor.quiet : person.isOnline ? VerbaColor.online : VerbaColor.muted)
+                if let timeZone {
+                    Text(L10n.format("%@ local time", localTime(in: timeZone)))
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.faint)
+                }
             }
             Spacer(minLength: 0)
         }
+    }
+
+    private func presenceText(_ person: VerbaPerson) -> String {
+        if person.isActive {
+            return L10n.text("Online now")
+        }
+        guard !person.isQuiet, let lastActive = card?.lastActiveAt else { return person.presenceLabel }
+        let seconds = Int(Date.now.timeIntervalSince1970 - lastActive)
+        let ago: String = switch VerbaLastSeen(seconds: seconds) {
+        case .minutes(let count): L10n.format("%lld min ago", count)
+        case .hours(let count): L10n.format("%lld h ago", count)
+        case .days(let count): L10n.format("%lld days ago", count)
+        }
+        return L10n.format("Last seen %@", ago)
     }
 
     private func teamButton(_ person: VerbaPerson) -> some View {
@@ -260,9 +304,19 @@ struct VerbaProfileSheet: View {
 
     private func nicknameEditor(_ person: VerbaPerson) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Nickname (only you see it)")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(VerbaColor.textSoft)
+            HStack {
+                Text("Nickname (only you see it)")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(VerbaColor.textSoft)
+                Spacer()
+                Text(L10n.format("%lld / %lld", nicknameDraft.count, Self.nicknameLength))
+                    .font(.system(size: 12).monospacedDigit())
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            Text(L10n.format("Shows instead of the real name in your lists, this chat's header and mentions. Everyone else still sees \"%@\".", store.ownName(of: personID) ?? person.name))
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.muted)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 TextField(store.ownName(of: personID) ?? person.name, text: $nicknameDraft)
                     .font(.system(size: 15))
@@ -270,8 +324,8 @@ struct VerbaProfileSheet: View {
                     .submitLabel(.done)
                     .onSubmit { saveNickname(nicknameDraft) }
                     .onChange(of: nicknameDraft) { _, value in
-                        if value.count > 40 {
-                            nicknameDraft = String(value.prefix(40))
+                        if value.count > Self.nicknameLength {
+                            nicknameDraft = String(value.prefix(Self.nicknameLength))
                         }
                     }
                     .padding(.horizontal, 12)
@@ -369,5 +423,21 @@ struct VerbaProfileSheet: View {
         return difference < 0
             ? L10n.format("%lld h behind you", -difference)
             : L10n.format("%lld h ahead of you", difference)
+    }
+}
+
+enum VerbaLastSeen: Equatable {
+    case minutes(Int)
+    case hours(Int)
+    case days(Int)
+
+    init(seconds: Int) {
+        if seconds < 3600 {
+            self = .minutes(max(1, seconds / 60))
+        } else if seconds < 86400 {
+            self = .hours(seconds / 3600)
+        } else {
+            self = .days(seconds / 86400)
+        }
     }
 }

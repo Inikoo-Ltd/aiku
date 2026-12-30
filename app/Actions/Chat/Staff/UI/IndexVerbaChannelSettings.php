@@ -143,6 +143,7 @@ class IndexVerbaChannelSettings extends OrgAction
             ->teams()
             ->where('group_id', $group->id)
             ->withCount('activeParticipants')
+            ->with(['participants' => fn ($people) => $people->select('users.id')->whereNotNull('staff_conversation_participants.stayed_out_at')])
             ->defaultSort('name')
             ->allowedSorts(['name'])
             ->allowedFilters([$nameMatches])
@@ -155,7 +156,8 @@ class IndexVerbaChannelSettings extends OrgAction
                 'job_position_codes' => $team->team_job_position_codes,
                 'departments'        => $team->team_departments ?? [],
                 'everyone'           => $team->team_everyone,
-                'user_ids'           => $team->team_user_ids ?? [],
+                'user_ids'           => array_values(array_diff($team->team_user_ids ?? [], $team->participants->modelKeys())),
+                'left_user_ids'      => array_values(array_intersect($team->team_user_ids ?? [], $team->participants->modelKeys())),
                 'is_project'         => $team->team_is_project,
                 'organisation_ids'   => $team->team_organisation_ids,
                 'region'             => $team->team_region,

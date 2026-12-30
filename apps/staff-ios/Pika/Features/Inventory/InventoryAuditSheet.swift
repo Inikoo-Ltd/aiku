@@ -5,11 +5,13 @@ struct InventoryAuditSheet: View {
     var onlyLocation: String?
     let reasonChoices: (Double) -> [InventoryReasonChoice]
     let reasonsError: String?
+    let onRetryReasons: () async -> Void
     let onCancel: () -> Void
-    let onSave: ([String: Double], [String: String]) async throws -> String
+    let onSave: ([String: Double], [String: String], String) async throws -> String
     let onDone: (String) -> Void
     @State private var counts: [String: Double]
     @State private var reasons: [String: String] = [:]
+    @State private var note = ""
     @State private var error: String?
     @State private var isSaving = false
     @State private var isConfirming = false
@@ -19,14 +21,16 @@ struct InventoryAuditSheet: View {
         onlyLocation: String? = nil,
         reasonChoices: @escaping (Double) -> [InventoryReasonChoice],
         reasonsError: String? = nil,
+        onRetryReasons: @escaping () async -> Void = {},
         onCancel: @escaping () -> Void,
-        onSave: @escaping ([String: Double], [String: String]) async throws -> String,
+        onSave: @escaping ([String: Double], [String: String], String) async throws -> String,
         onDone: @escaping (String) -> Void
     ) {
         self.sko = sko
         self.onlyLocation = onlyLocation
         self.reasonChoices = reasonChoices
         self.reasonsError = reasonsError
+        self.onRetryReasons = onRetryReasons
         self.onCancel = onCancel
         self.onSave = onSave
         self.onDone = onDone
@@ -46,9 +50,8 @@ struct InventoryAuditSheet: View {
             ForEach(changedLocations) { location in
                 reasonSection(location)
             }
-            if let reasonsError, !changedLocations.isEmpty {
-                FieldError(reasonsError)
-            }
+            AikuTextField("Note (optional)", text: $note, placeholder: "Broken in box")
+                .accessibilityIdentifier("inventory.audit.note")
             if let error {
                 FieldError(error)
             }
@@ -141,11 +144,25 @@ struct InventoryAuditSheet: View {
         let change = change(location)
         return VStack(alignment: .leading, spacing: 8) {
             SheetSectionLabel(change < 0 ? L10n.format("Reason for %@ (decrease)", location.code) : L10n.format("Reason for %@ (increase)", location.code))
-            ForEach(reasonChoices(change)) { reason in
-                RadioCard(reason.title, isSelected: validReason(location) == reason.id) {
-                    reasons[location.code] = reason.id
-                    error = nil
+            let choices = reasonChoices(change)
+            if !choices.isEmpty {
+                ForEach(choices) { reason in
+                    RadioCard(reason.title, isSelected: validReason(location) == reason.id) {
+                        reasons[location.code] = reason.id
+                        error = nil
+                    }
                 }
+            } else if let reasonsError {
+                InlineAlert(tone: .warn, title: "Couldn’t load the reasons", message: reasonsError) {
+                    LinkButton("Try again", size: 13) {
+                        Task { await onRetryReasons() }
+                    }
+                    .frame(minHeight: 44, alignment: .leading)
+                }
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityLabel(L10n.text("Loading"))
             }
         }
     }
@@ -170,11 +187,12 @@ struct InventoryAuditSheet: View {
     private func save() {
         let audited = countedValues
         let chosen = reasons.filter { audited[$0.key] != nil }
+        let typedNote = note
         isSaving = true
         Task {
             defer { isSaving = false }
             do {
-                onDone(try await onSave(audited, chosen))
+                onDone(try await onSave(audited, chosen, typedNote))
             } catch {
                 self.error = InventoryLive.message(for: error)
             }

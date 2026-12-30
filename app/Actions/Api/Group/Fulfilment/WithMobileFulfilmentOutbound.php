@@ -27,16 +27,18 @@ trait WithMobileFulfilmentOutbound
     public const int MAX_ID = 2147483647;
     public const int MAX_PER_PAGE = 100;
     public const int DEFAULT_PER_PAGE = 25;
+    public const int CARRIER_LOCK_SECONDS = 180;
+    public const int CARRIER_LOCK_WAIT_SECONDS = 150;
 
     protected function ensureCanViewFulfilment(User $user, Warehouse $warehouse): void
     {
         $this->ensureFulfilmentAccess($user, $warehouse, self::canViewFulfilment($user, $warehouse));
     }
 
-    protected function underLock(string $model, int $id, Closure $callback): mixed
+    protected function underLock(string $model, int $id, Closure $callback, int $lockSeconds = 10, int $waitSeconds = 5): mixed
     {
         try {
-            return Cache::lock("mobile-fulfilment:$model:$id", 10)->block(5, $callback);
+            return Cache::lock("mobile-fulfilment:$model:$id", $lockSeconds)->block($waitSeconds, $callback);
         } catch (LockTimeoutException) {
             $this->refuseState(__('Someone else is changing this right now. Try again in a moment.'));
         }

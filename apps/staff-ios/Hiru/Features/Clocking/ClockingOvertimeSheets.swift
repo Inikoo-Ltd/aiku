@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct ClockingOvertimeRequestSheet: View {
+    static let shownFields = ["overtime_type_id", "requested_date", "requested_start_at", "requested_end_at", "requested_duration_minutes", "duration_hours", "reason"]
+
     let store: OvertimeStore
     let editing: OvertimeRequestResponse?
     let onClose: (OvertimeRequestResponse?) -> Void
@@ -60,6 +62,10 @@ struct ClockingOvertimeRequestSheet: View {
                     }
                 }
             }
+            if store.typeOptions.isEmpty {
+                HelperText("No overtime types are set up for your organisation.")
+            }
+            fieldError("overtime_type_id")
             VStack(spacing: 0) {
                 DatePicker(L10n.text("Date worked"), selection: dateBinding, displayedComponents: .date)
                     .padding(.horizontal, 14)
@@ -78,12 +84,16 @@ struct ClockingOvertimeRequestSheet: View {
             .tint(AikuColor.primary)
             .environment(\.locale, L10n.formatLocale)
             .cardSurface()
+            fieldError("requested_date")
+            fieldError("requested_start_at")
             Text(durationText)
                 .font(.aiku(13))
                 .foregroundStyle(AikuColor.text3)
+            fieldError("requested_duration_minutes", "duration_hours", "requested_end_at")
             AikuTextArea("Reason", text: $draft.reason, placeholder: "Why did you work overtime?")
-            if let error {
-                InlineAlert(tone: .danger, title: "Can’t send this request", message: error.message)
+            fieldError("reason")
+            if let message = error?.errors.alertMessage(shownFields: Self.shownFields) {
+                InlineAlert(tone: .danger, title: "Can’t send this request", message: message)
             }
         } footer: {
             AikuButton(editing == nil ? "Submit request" : "Update request", icon: .next, isLoading: isSending) {
@@ -100,6 +110,13 @@ struct ClockingOvertimeRequestSheet: View {
             }
             .accessibilityIdentifier("overtime.submit")
             AikuButton("Cancel", kind: .tertiary, size: .small) { onClose(nil) }
+        }
+    }
+
+    @ViewBuilder
+    private func fieldError(_ names: String...) -> some View {
+        if let message = names.lazy.compactMap({ self.error?.errors.field($0) }).first {
+            FieldError(message)
         }
     }
 }

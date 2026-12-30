@@ -67,6 +67,7 @@ internal enum class ClockingErrorKind(
     ),
     NoPin("no_pin", R.string.clocking_error_kicker_pin, R.drawable.ic_ui_pin, Tone.Neutral, R.string.clocking_error_no_pin_title, R.string.clocking_error_no_pin_body),
     Offline("offline", R.string.clocking_error_kicker_qr, R.drawable.ic_ui_wifi_off, Tone.Warn, R.string.clocking_error_offline_title, R.string.clocking_error_offline_body),
+    ServerError("server_error", R.string.clocking_error_kicker_qr, R.drawable.ic_ui_qr, Tone.Warn, R.string.states_server_title, R.string.clocking_form_failed_server),
     CameraBlocked(
         "camera_blocked",
         R.string.clocking_error_kicker_qr,
@@ -83,6 +84,7 @@ internal enum class ClockingErrorKind(
             LocationBlocked -> ErrorCode.ClockingLocationNeeded
             NoPin -> ErrorCode.ClockingNoPin
             Offline -> ErrorCode.Unreachable
+            ServerError -> ErrorCode.ServerError
             CameraBlocked -> ErrorCode.CameraBlocked
         }
 
@@ -128,7 +130,7 @@ internal fun ClockingErrorScreen(error: ClockingErrorKind, message: String?, sca
             ClockingIconCircle(icon = error.icon, tone = error.tone)
             Text(text = stringResource(error.title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.text, textAlign = TextAlign.Center)
             Text(
-                text = stringResource(error.body),
+                text = message?.takeIf { error == ClockingErrorKind.ServerError } ?: stringResource(error.body),
                 fontSize = 15.sp,
                 lineHeight = 22.sp,
                 color = colors.textTertiary,
@@ -161,7 +163,7 @@ internal fun ClockingErrorScreen(error: ClockingErrorKind, message: String?, sca
                         ClockingErrorPrimaryButton(text = stringResource(R.string.clocking_error_open_camera_anyway), onClick = openCameraWithoutLocation)
                         ClockingErrorSecondaryButton(text = stringResource(R.string.clocking_error_try_again), onClick = backToClocking)
                     }
-                    ClockingErrorKind.NoPin -> {
+                    ClockingErrorKind.NoPin, ClockingErrorKind.ServerError -> {
                         ClockingErrorPrimaryButton(text = stringResource(R.string.clocking_error_back_to_clocking), onClick = backToClocking)
                     }
                     ClockingErrorKind.Offline -> {

@@ -120,7 +120,7 @@ data class PalletReturnPage(val rows: List<PalletReturnRow>, val meta: ListMeta,
 
 @Serializable
 data class OutboundPalletRef(
-    val id: Long,
+    val id: Long = 0,
     val reference: String = "",
     @SerialName("customer_reference") val customerReference: String? = null,
     val type: String? = null,
@@ -131,7 +131,7 @@ data class OutboundPalletRef(
 
 @Serializable
 data class OutboundStoredItemRef(
-    val id: Long,
+    val id: Long = 0,
     val reference: String = "",
     val name: String = "",
     val barcode: String? = null,
@@ -150,7 +150,7 @@ data class ReturnPalletLine(
     @SerialName("line_state") val lineState: String = "",
     @SerialName("line_state_label") val lineStateLabel: String = "",
     @SerialName("waiting_customer_service") val waitingCustomerService: Boolean = false,
-    val pallet: OutboundPalletRef,
+    val pallet: OutboundPalletRef = OutboundPalletRef(),
     val location: PlaceRef? = null,
     @SerialName("stored_items") val storedItems: List<ReturnPalletContent> = emptyList(),
     @SerialName("available_actions") val availableActions: List<DeliveryNoteAction> = emptyList(),
@@ -222,8 +222,10 @@ data class ReturnParcel(
     @Serializable(with = LenientDoubleOrNull::class) @SerialName("weight_kg") val weightKg: Double? = null,
     val dimensions: List<Double?> = emptyList(),
     @SerialName("dimensions_cm") val dimensionsCm: List<Double?> = emptyList(),
+    @SerialName("pallet_org_stock_id") val palletOrgStockId: Long? = null,
 ) {
-    fun asParcel(): DeliveryNoteParcel = DeliveryNoteParcel(weightKg = weight ?: weightKg, dimensionsCm = dimensions.ifEmpty { dimensionsCm })
+    fun asParcel(): DeliveryNoteParcel =
+        DeliveryNoteParcel(weightKg = weight ?: weightKg, dimensionsCm = dimensions.ifEmpty { dimensionsCm }, palletOrgStockId = palletOrgStockId)
 }
 
 @Serializable
@@ -315,7 +317,7 @@ sealed interface PalletReturnWrite {
     data class Undo(val lineId: Long) : PalletReturnWrite
     data class PickFromOtherPallet(val palletStoredItemId: Long, val quantity: Int, val fromLineId: Long?, val clientRequestId: String) : PalletReturnWrite
     data class SetParcels(val parcels: List<ParcelWrite>) : PalletReturnWrite
-    data class AddShipment(val shipperId: Long, val tracking: String?) : PalletReturnWrite
+    data class AddShipment(val shipperId: Long, val tracking: String?, val clientRequestId: String? = null) : PalletReturnWrite
     data class DeleteShipment(val shipmentId: Long) : PalletReturnWrite
     data class PrintLabel(val shipmentId: Long) : PalletReturnWrite
     data class SetLeaving(val collection: Boolean, val addressId: Long?) : PalletReturnWrite
@@ -508,7 +510,10 @@ class OkHttpFulfilmentOutboundApi(private val http: OkHttpMobileApi) : Fulfilmen
             ?: GoodsOutResult.Unreachable
 
     override suspend fun writePalletReturn(token: String, warehouseId: Long, returnId: Long, write: PalletReturnWrite): GoodsOutResult<PalletReturnOutcome> =
-        http.execute(http.writeRequest(returnUrl(warehouseId, returnId), FulfilmentOutboundResponses.palletReturnWriteRequest(write), token))
+        http.execute(
+            http.writeRequest(returnUrl(warehouseId, returnId), FulfilmentOutboundResponses.palletReturnWriteRequest(write), token),
+            httpClient = if (write is PalletReturnWrite.AddShipment) http.platformClient else http.streamClient,
+        )
             ?.let { (statusCode, body) -> FulfilmentOutboundResponses.parsePalletReturnWrite(statusCode, body) }
             ?: GoodsOutResult.Unreachable
 

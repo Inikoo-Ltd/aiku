@@ -40,6 +40,8 @@ use App\Models\Inventory\LocationOrgStock;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockMovement;
 use App\Actions\Api\Group\Inventory\IndexMobileOrgStockMovements;
+use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue;
+use App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
@@ -580,6 +582,39 @@ test('mobile SKO audit saves every count or none of them', function () {
         ->and(OrgStockMovement::where('org_stock_id', $orgStock->id)->count())->toBe($before);
 });
 
+test('mobile audits show an app that can confirm it the implausible count warning before saving', function () {
+    [$user, $warehouse] = actingAsMobileWarehouseUser($this->group, RolesEnum::STOCK_CONTROLLER);
+    [$orgStock, $picking, $storing] = mobileInventorySko($warehouse);
+    StoreOrgStockMovement::make()->action($orgStock, $picking->location, [
+        'type'     => OrgStockMovementTypeEnum::PURCHASE->value,
+        'quantity' => 10,
+    ])->update(['cost_per_sku' => 285, 'org_amount' => 2850, 'date' => now()->subMinute()]);
+    OrgStockHydrateSkuValue::run($orgStock->refresh());
+    $before      = (float) $picking->refresh()->quantity;
+    $skoUrl      = route('grp.api.mobile.warehouses.org_stocks.audit', [$warehouse->id, $orgStock->id]);
+    $locationUrl = route('grp.api.mobile.locations.audit', $storing->location_id);
+    $counts      = fn (LocationOrgStock $link, float $quantity) => ['counts' => [['location_org_stock_id' => $link->id, 'quantity' => $quantity, 'reason' => OrgStockMovementReasonEnum::COUNT_GAIN->value]]];
+    $requestId   = (string) Str::uuid();
+
+    foreach ([[$skoUrl, $picking], [$locationUrl, $storing]] as [$url, $link]) {
+        $warning = postJson($url, [...$counts($link, 5000), 'confirm_count_warning' => false, 'client_request_id' => $requestId], mobileInventoryHeaders())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('count_warning')
+            ->json('errors.count_warning');
+        expect($warning)->toHaveCount(2)
+            ->and($warning[1])->toContain($link->location->code)->toContain('5000');
+    }
+    expect((float) $picking->refresh()->quantity)->toBe($before);
+
+    postJson($skoUrl, [...$counts($picking, 5000), 'confirm_count_warning' => true, 'client_request_id' => $requestId], mobileInventoryHeaders())->assertOk();
+    $movement = OrgStockMovement::where('org_stock_id', $orgStock->id)->where('type', OrgStockMovementTypeEnum::AUDIT)->latest('id')->first();
+    expect((float) $picking->refresh()->quantity)->toBe(5000.0)
+        ->and($movement->data['count_warning']['confirmed_by_user_id'])->toBe($user->id);
+
+    postJson($locationUrl, $counts($storing, 5000), mobileInventoryHeaders())->assertOk();
+    expect((float) $storing->refresh()->quantity)->toBe(5000.0);
+});
+
 test('mobile SKO move sends stock to other locations of the same SKO and records the user', function () {
     $otherWarehouse = mobileInventoryOtherWarehouse();
     [$user, $warehouse] = actingAsMobileWarehouseUser($this->group, RolesEnum::STOCK_CONTROLLER);
@@ -626,6 +661,11 @@ test('mobile SKO consume takes stock out of one location for internal use', func
         ->and($movement->reason)->toBe(OrgStockMovementReasonEnum::INTERNAL_USE)
         ->and($movement->note)->toBe('Office tea')
         ->and($movement->user_id)->toBe($user->id);
+
+    $once = ['quantity' => 2, 'client_request_id' => (string) Str::uuid()];
+    postJson($url, [...$once, 'quantity' => 100], mobileInventoryHeaders())->assertUnprocessable();
+    postJson($url, $once, mobileInventoryHeaders())->assertOk()->assertJsonPath('result.status', 'done')->assertJsonPath('data.locations.0.quantity', 24);
+    postJson($url, $once, mobileInventoryHeaders())->assertOk()->assertJsonPath('result.status', 'nothing_changed')->assertJsonPath('data.locations.0.quantity', 24);
 
     postJson($url, ['quantity' => 100], mobileInventoryHeaders())->assertUnprocessable()->assertJsonValidationErrors('quantity');
     postJson($url, ['quantity' => 0], mobileInventoryHeaders())->assertUnprocessable()->assertJsonValidationErrors('quantity');

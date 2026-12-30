@@ -14,7 +14,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faTimes } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
-import { CHAT_CATEGORIES_PER_SECTION, CHAT_CATEGORY_NAME_LENGTH } from "@/Composables/useChatCategories"
+import { CHAT_CATEGORIES_PER_SECTION, withinCategoryLimit } from "@/Composables/useChatCategories"
 
 library.add(faCheck, faTimes)
 
@@ -26,6 +26,7 @@ const props = defineProps<{
 const visible = defineModel<boolean>("visible", { default: false })
 
 const name = ref("")
+watch(name, (typed) => (name.value = withinCategoryLimit(typed ?? "")))
 const error = ref<string | null>(null)
 
 watch(visible, (isOpen) => {
@@ -49,7 +50,7 @@ const submit = () => {
         <form class="space-y-2" @submit.prevent="submit">
             <label class="block text-sm text-gray-700">
                 <span>{{ ctrans("Name") }} <span class="text-red-500">*</span></span>
-                <InputText v-model="name" :maxlength="CHAT_CATEGORY_NAME_LENGTH" autofocus class="mt-1 w-full" :aria-label="ctrans('Category name')" />
+                <InputText v-model="name" autofocus class="mt-1 w-full" :aria-label="ctrans('Category name')" />
             </label>
             <p class="text-xs text-gray-500">{{ ctrans("Only you see your categories, on every device you use Verba on.") }}</p>
             <p v-if="error" class="text-xs text-red-600" role="alert">{{ error }}</p>

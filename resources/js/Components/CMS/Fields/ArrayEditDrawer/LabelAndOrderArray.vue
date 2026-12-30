@@ -8,7 +8,7 @@ import { faPlus, faTrash, faPen } from "@fal";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { cloneDeep, debounce } from "lodash-es";
 import draggable from "vuedraggable";
-import Drawer from "primevue/drawer";
+import Drawer from "@/Components/Utils/Drawer.vue";
 import { routeType } from "@/types/route";
 
 // Add icons to FontAwesome
@@ -121,7 +121,7 @@ watch(
       />
     </div>
 
-    <!-- PrimeVue Drawer -->
+    <!-- Drawer -->
     <Drawer
       v-model:visible="showDrawer"
       position="right"
@@ -140,9 +140,3 @@ watch(
     </Drawer>
   </div>
 </template>
-
-<style scoped>
-:deep(.p-drawer) {
-  border-radius: 0 !important;
-}
-</style>

@@ -38,14 +38,15 @@ trait WithMobileStockWriteRequests
      * @template T
      * @param Closure(): T $write
      * @param Closure(): T $alreadyDone
+     * @param (Closure(mixed): T)|null $respond builds the answer from what $write returned; a failure in it keeps the request done
      * @return T
      *
      * @throws Throwable
      */
-    protected function oncePerClientRequest(User $user, ?string $clientRequestId, Closure $write, Closure $alreadyDone): mixed
+    protected function oncePerClientRequest(User $user, ?string $clientRequestId, Closure $write, Closure $alreadyDone, ?Closure $respond = null): mixed
     {
         if ($clientRequestId === null) {
-            return $write();
+            return $respond ? $respond($write()) : $write();
         }
 
         $cacheKey = self::mobileWriteKey($user->id, $clientRequestId);
@@ -54,11 +55,13 @@ trait WithMobileStockWriteRequests
         }
 
         try {
-            return $write();
+            $written = $write();
         } catch (Throwable $exception) {
             Cache::forget($cacheKey);
 
             throw $exception;
         }
+
+        return $respond ? $respond($written) : $written;
     }
 }

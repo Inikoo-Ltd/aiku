@@ -88,7 +88,7 @@ class IndexInvoiceTransactions extends OrgAction
             $queryBuilder->addSelect([
                 'invoice_transactions.org_net_amount',
                 DB::raw('('.$this->actualCostSql('invoice_transactions.transaction_id').') * invoice_transactions.quantity / NULLIF(margin_transactions.quantity_ordered, 0) as margin_actual_cost'),
-                DB::raw($this->estimatedCostSql('invoice_transactions.quantity').' as margin_estimated_cost'),
+                DB::raw($this->estimatedCostSql('invoice_transactions.quantity', 'margin_transactions.data').' as margin_estimated_cost'),
             ]);
         }
 

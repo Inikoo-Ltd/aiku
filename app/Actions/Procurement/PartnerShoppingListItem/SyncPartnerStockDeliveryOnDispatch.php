@@ -9,6 +9,7 @@
 namespace App\Actions\Procurement\PartnerShoppingListItem;
 
 use App\Actions\Dispatching\BatchCode\StoreBatchCode;
+use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateItems;
 use App\Actions\GoodsIn\StockDeliveryClaim\RequestPartnerClaimReplacement;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -48,24 +49,29 @@ class SyncPartnerStockDeliveryOnDispatch
             'invoice_id'    => $invoice?->id,
         ]);
 
-        $deliveryNoteItemsByStock = $deliveryNote->deliveryNoteItems()
-            ->with('orgStock')
-            ->get()
-            ->groupBy(fn ($item) => $item->orgStock?->stock_id);
+        $deliveryNoteItems        = $deliveryNote->deliveryNoteItems()->with(['transaction', 'orgStock'])->get();
+        $netAmounts               = StorePartnerStockDeliveryFromDeliveryNote::make()->netAmountsByStock($deliveryNote, $deliveryNoteItems, 'quantity_dispatched');
+        $deliveryNoteItemsByStock = $deliveryNoteItems->groupBy(fn ($item) => $item->orgStock?->stock_id);
 
         $dispatchedByStock = $deliveryNoteItemsByStock
             ->map(fn ($items) => (float) $items->sum(fn ($item) => (float) $item->quantity_dispatched * (float) ($item->orgStock?->packed_in ?: 1)));
 
         foreach ($stockDelivery->items as $item) {
+            $netAmount = $netAmounts[$item->stock_id] ?? (float) $item->net_amount;
             $item->update([
-                'state'         => StockDeliveryItemStateEnum::DISPATCHED,
-                'unit_quantity' => $dispatchedByStock->get($item->stock_id, $item->unit_quantity),
+                'state'          => StockDeliveryItemStateEnum::DISPATCHED,
+                'unit_quantity'  => $dispatchedByStock->get($item->stock_id, $item->unit_quantity),
+                'net_amount'     => $netAmount,
+                'org_net_amount' => $netAmount * ($item->org_exchange ?? 1),
+                'grp_net_amount' => $netAmount * ($item->grp_exchange ?? 1),
             ]);
 
             if ($item->org_stock_id) {
                 $this->copySellerBatches($item, $deliveryNoteItemsByStock->get($item->stock_id, collect()));
             }
         }
+
+        StockDeliveriesHydrateItems::dispatch($stockDelivery);
 
         return $stockDelivery;
     }

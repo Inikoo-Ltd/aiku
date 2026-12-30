@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from "vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { ctrans } from "@/Composables/useTrans"
 
 type StaffOption = {

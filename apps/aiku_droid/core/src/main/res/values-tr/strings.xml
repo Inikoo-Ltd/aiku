@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">%1$s için puantaj düzeltme talebiniz geri çekilecek.</string>
     <string name="clocking_adjustments_cancel_title">Bu talep iptal edilsin mi?</string>
     <string name="clocking_adjustments_cancelled">Talep iptal edildi</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku yanıt vermedi. Talep zaten iptal edilmiş olabilir. Listeyi kontrol edin.</string>
     <string name="clocking_adjustments_empty_body">Eksik puantaj kaydı olan günler için gönderdiğiniz talepler burada görünür.</string>
     <string name="clocking_adjustments_empty_title">Puantaj düzeltmesi yok</string>
     <string name="clocking_adjustments_intro">Hiç puantaj kaydı olmayan bir gün için eksik girişi, çıkışı veya her ikisini buradan talep edin. Zaten puantaj kaydı olan bir günü düzeltmek için Puantaj çizelgeleri sekmesindeki Düzeltme talep et seçeneğini kullanın. Talepler en fazla bir ay geriye gidebilir ve onaylandıktan sonra uygulanır.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Mesaj</string>
     <string name="clocking_error_no_pin_body">Sizin için henüz PIN oluşturulmadı. Lütfen İK ile iletişime geçin.</string>
     <string name="clocking_error_no_pin_title">Henüz PIN yok</string>
-    <string name="clocking_error_offline_body">Taradığınızda Aiku cihazın QR kodunu kontrol eder, bu yüzden puantaj için bağlantı gerekir. Hiçbir şey kaydedilmedi.</string>
+    <string name="clocking_error_offline_body">Taradığınızda Aiku cihazın QR kodunu kontrol eder, bu yüzden puantaj için bağlantı gerekir. Yine de kaydedilmiş olabilir. Tekrar denemeden önce kontrol edin.</string>
     <string name="clocking_error_offline_title">Bağlantı yok</string>
     <string name="clocking_error_open_camera_again">Kamerayı tekrar aç</string>
     <string name="clocking_error_open_camera_anyway">Yine de kamerayı aç</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Tarih seçin</string>
     <string name="clocking_form_choose_time">Saat seçin</string>
     <string name="clocking_form_choose_type">Tür seçin</string>
-    <string name="clocking_form_failed_offline">Bağlantı yok. Hiçbir şey gönderilmedi.</string>
-    <string name="clocking_form_failed_server">Aiku yanıt vermedi. Hiçbir şey gönderilmedi. Birazdan tekrar deneyin.</string>
+    <string name="clocking_form_failed_offline">Bağlantı yok. Yine de kaydedilmiş olabilir. Tekrar denemeden önce kontrol edin.</string>
+    <string name="clocking_form_failed_server">Aiku yanıt vermedi. Yine de kaydedilmiş olabilir. Tekrar denemeden önce kontrol edin.</string>
     <string name="clocking_form_refused_fallback">Aiku bu talebi kabul etmedi.</string>
     <string name="clocking_form_save">Değişiklikleri kaydet</string>
     <string name="clocking_form_submit">Talebi gönder</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Tam gün</string>
     <string name="clocking_leave_half_day">Yarım gün</string>
     <string name="clocking_leave_half_day_toggle">Yarım gün</string>
-    <string name="clocking_leave_holidays_hint">Geçmiş günler ve resmi tatiller seçilemez.</string>
+    <string name="clocking_leave_holidays_hint">Geçmiş günler, hafta sonları ve resmi tatiller seçilemez.</string>
     <string name="clocking_leave_medical">Hastalık izni</string>
     <string name="clocking_leave_morning">Sabah</string>
     <string name="clocking_leave_no_types">Organizasyonunuz için tanımlı izin türü yok.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Puantaj kaydedildi</string>
     <string name="clocking_scan_refused_fallback">Aiku bu QR kodu kabul etmedi.</string>
     <string name="clocking_scan_save_note">Notu kaydet</string>
-    <string name="clocking_scan_server_error">Aiku yanıt vermedi (hata %1$d). Hiçbir şey kaydedilmedi.</string>
+    <string name="clocking_scan_server_error">Aiku yanıt vermedi (hata %1$d). Yine de kaydedilmiş olabilir. Tekrar denemeden önce kontrol edin.</string>
     <string name="clocking_scan_title">QR kodu tara</string>
     <string name="clocking_scan_visiting">Hey, yanlış ofistesiniz — ama sorun değil!</string>
     <string name="clocking_scan_working_hours">Çalışma saatleri: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Lokasyon ekle</string>
     <string name="inventory_show_barcode">Barkodu göster</string>
     <string name="inventory_barcode_sko_title">SKO barkodu</string>
+    <string name="inventory_count_warning_title">Kaydetmeden önce bu sayımı kontrol edin</string>
     <string name="inventory_barcode_unit_title">Birim barkodu</string>
     <string name="inventory_barcode_description">Barkod %1$s</string>
     <string name="inventory_barcode_unreadable">Bu kod barkod olarak çizilemiyor. Elle yazın.</string>

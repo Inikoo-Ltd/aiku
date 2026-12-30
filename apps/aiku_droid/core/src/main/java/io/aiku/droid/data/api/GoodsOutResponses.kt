@@ -167,6 +167,7 @@ object GoodsOutResponses {
                         put("weight_kg", quantityValue(parcel.weightKg))
                         putJsonArray("dimensions_cm") { parcel.dimensionsCm.forEach { add(quantityValue(it)) } }
                         put("boxes", parcel.boxes)
+                        put("pallet_org_stock_id", parcel.palletOrgStockId)
                     }
                 }
             }
@@ -202,6 +203,7 @@ object GoodsOutResponses {
             putContact(write.address)
             putAddress(write.address)
             put("override_lock", write.overrideLock)
+            putClientRequestId(write.clientRequestId)
         }
         DeliveryNoteWrite.GetExternalShipment -> post("external-shipment")
         is DeliveryNoteWrite.DeleteShipment -> WriteRequest(WriteMethod.Delete, "shipments/${write.shipmentId}", body = null)
@@ -373,6 +375,8 @@ internal val DeliveryNoteWrite.waitsForPlatform: Boolean
         DeliveryNoteWrite.FinaliseAndDispatch,
         DeliveryNoteWrite.Finalise,
         DeliveryNoteWrite.Dispatch,
+        is DeliveryNoteWrite.AddShipment,
+        is DeliveryNoteWrite.RetryShipmentWithAddress,
         -> true
         else -> false
     }

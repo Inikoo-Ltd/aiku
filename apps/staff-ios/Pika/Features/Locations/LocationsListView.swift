@@ -40,6 +40,9 @@ struct LocationsListView: View {
             }
             .scrollBounceBehavior(.basedOnSize, axes: [.horizontal, .vertical])
             .padding(.horizontal, -16)
+            ActiveFiltersLine(parts: store.listFilter.activeParts) {
+                store.listFilter = .none
+            }
             SearchField(text: $store.listQuery, placeholder: "Location code (starts with)", onScan: { isScanning = true }) {
                 openTypedOrScannedCode(store.listQuery, onlyResult: locations.count == 1 ? locations.first : nil)
             }

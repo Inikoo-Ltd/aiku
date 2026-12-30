@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watch } from "vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Tag from "@/Components/Tag.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { coveredByExplanation } from "@/Composables/useLeaveCovers"

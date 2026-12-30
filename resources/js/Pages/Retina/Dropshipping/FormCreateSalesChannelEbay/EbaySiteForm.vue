@@ -7,7 +7,7 @@
 <script setup lang="ts">
     import { inject, ref } from "vue";
     import { faInfoCircle } from "@fal";
-    import Select from "primevue/select";
+    import Select from "@/Components/Pure/Select.vue";
     import { ctrans } from "@/Composables/useTrans"
     import { useForm } from "@inertiajs/vue3";
     import { library } from "@fortawesome/fontawesome-svg-core";

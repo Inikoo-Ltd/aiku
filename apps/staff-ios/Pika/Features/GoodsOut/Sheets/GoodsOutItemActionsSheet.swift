@@ -11,6 +11,7 @@ struct GoodsOutItemActionsSheet: View {
     @State private var reason: GoodsOutNotPickedReason = .outOfStock
     @State private var amount = 1
     @State private var isChoosingNotPicked = false
+    @State private var notPickedNote = ""
 
     private var canEdit: Bool { note.canWorkLines }
     private var settings: GoodsOutPickingSettings? { note.remote?.settings }
@@ -24,7 +25,44 @@ struct GoodsOutItemActionsSheet: View {
 
     var body: some View {
         SheetScaffold(title: line.pickedTitle, subtitle: "\(line.pickLocation) · \(line.name)") {
-            if store.rights.canViewInventory || store.rights.canViewLocations {
+            HStack(spacing: 12) {
+                ProductThumb(size: 56, label: L10n.format("Product photo of %@", line.sko), url: line.imageURL)
+                VStack(alignment: .leading, spacing: 6) {
+                    if let chip = line.apiID == nil ? line.status.chip : line.remoteChip {
+                        StatusChip(chip, style: .pill)
+                    }
+                    if store.rights.canViewInventory || store.rights.canViewLocations {
+                        openLinks
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let pickerNote = line.noteToPickers {
+                InlineAlert(tone: .info, title: "Note to pickers", message: pickerNote)
+            }
+            if canEdit, line.remaining > 0 {
+                pickSection
+                if allowsNotPicked {
+                    notPickedSection
+                }
+                if allowsWaiting {
+                    waitingSection
+                }
+            }
+            if canEdit, !note.isRemote, line.hasPicked || line.outcome != nil {
+                AikuButton("Clear this line", icon: .undo, kind: .tertiary, isLoading: isWorking) {
+                    clearLine()
+                }
+            }
+            if !line.pickings.isEmpty {
+                pickingsSection
+            }
+        } footer: {
+            AikuButton("Close", kind: .tertiary, action: close)
+        }
+    }
+
+    private var openLinks: some View {
                 HStack(spacing: 16) {
                     if store.rights.canViewInventory {
                         LinkButton(L10n.format("Open %@", line.sko), size: 13) {
@@ -39,29 +77,25 @@ struct GoodsOutItemActionsSheet: View {
                         }
                     }
                 }
-            }
-            if let chip = line.status.chip {
-                StatusChip(chip, style: .pill)
-            }
-            if let pickerNote = line.noteToPickers {
-                InlineAlert(tone: .info, title: "Note to pickers", message: pickerNote)
-            }
-            if canEdit, line.remaining > 0 {
-                pickSection
-                if allowsNotPicked {
-                    notPickedSection
+    }
+
+    @ViewBuilder
+    private var pickingsSection: some View {
+        SheetSectionLabel("Picks on this line")
+        Card {
+            ForEach(Array(line.pickings.enumerated()), id: \.element.id) { index, picking in
+                if index > 0 {
+                    RowDivider()
                 }
-                if allowsWaiting {
-                    waitingSection
-                }
-            }
-            if canEdit, line.hasPicked || line.outcome != nil, !note.isRemote || !line.pickings.isEmpty {
-                AikuButton("Clear this line", icon: .undo, kind: .tertiary, isLoading: isWorking) {
-                    clearLine()
+                ListRow(picking.text, subtitle: picking.detail, icon: picking.isNotPicked ? .warning : .check, iconTone: picking.isNotPicked ? .danger : .success) {
+                    if canEdit {
+                        LinkButton("Undo", size: 14) {
+                            present(.undoPicking(line: line.id, pickingID: picking.id))
+                        }
+                        .frame(minHeight: 44)
+                    }
                 }
             }
-        } footer: {
-            AikuButton("Close", kind: .tertiary, action: close)
         }
     }
 
@@ -112,9 +146,12 @@ struct GoodsOutItemActionsSheet: View {
                 reason = option
             }
         }
+        if note.isRemote {
+            AikuTextField("Note (optional)", text: $notPickedNote)
+        }
         AikuButton(line.notPickedTitle, look: AikuButtonLook(.dangerStrong, icon: .xCircle), isLoading: isWorking) {
             if let lineID = line.apiID {
-                let action = GoodsOutNoteAction.notPicked(line: lineID, quantity: nil, reason: GoodsOutMapper.reasonKey(reason), note: nil)
+                let action = GoodsOutNoteAction.notPicked(line: lineID, quantity: nil, reason: GoodsOutMapper.reasonKey(reason), note: notPickedNote)
                 GoodsOutRun.action(action, on: note.reference, fallback: notPickedMessage, toasts: toasts) { close() }
             } else {
                 let previous = store.markNotPicked(note.reference, line: line.id, reason: reason)

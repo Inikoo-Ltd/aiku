@@ -98,6 +98,9 @@
     <string name="verba_chat_category_move_up">Chuyển lên</string>
     <string name="verba_chat_category_move_down">Chuyển xuống</string>
     <string name="verba_chat_category_delete">Xóa danh mục</string>
+    <string name="verba_chat_category_delete_title">Xóa “%1$s”?</string>
+    <string name="verba_desks_joined">Kênh đã tham gia</string>
+    <string name="verba_desks_public">Kênh công khai</string>
     <string name="verba_chat_category_delete_note">Các cuộc trò chuyện trong đó trở về danh sách. Chúng không bị xóa.</string>
     <string name="verba_chat_category_options">Danh mục %1$s</string>
     <string name="verba_chat_category_empty">Chuyển cuộc trò chuyện vào đây từ menu của cuộc trò chuyện.</string>
@@ -266,4 +269,6 @@
     <string name="verba_release_quiet_desks">V·Desk công khai yên tĩnh</string>
     <string name="verba_release_quiet_desks_body">V·Desk công khai mà bạn không theo dõi sẽ hiện một chấm nhỏ khi có tin nhắn mới, và không còn in đậm.</string>
     <string name="verba_release_notes_body">Ghi chú và danh sách kiểm tra riêng cho bạn, kèm thư mục Đã ẩn có khóa.</string>
+    <string name="verba_desks_archived">Đã lưu trữ (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

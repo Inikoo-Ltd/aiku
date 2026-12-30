@@ -20,6 +20,7 @@ export interface ChatCategory {
 export type MyChatLists = { starred?: string[]; muted?: number[]; categories?: ChatCategory[] }
 
 export const CHAT_CATEGORY_NAME_LENGTH = 40
+export const withinCategoryLimit = (name: string) => [...name].slice(0, CHAT_CATEGORY_NAME_LENGTH).join("")
 export const CHAT_CATEGORIES_PER_SECTION = 30
 export const CHAT_DRAG_TYPE = "application/x-verba-chat"
 
@@ -50,7 +51,7 @@ const cleanCategories = (value: unknown): ChatCategory[] => {
         const { id, section, name, items } = category as Record<string, unknown>
         if (typeof id !== "string" || !CATEGORY_ID.test(id) || ids.has(id)) return []
         if (!SECTIONS.includes(section as ChatCategorySection)) return []
-        const trimmedName = typeof name === "string" ? name.trim().slice(0, CHAT_CATEGORY_NAME_LENGTH) : ""
+        const trimmedName = typeof name === "string" ? [...name.trim()].slice(0, CHAT_CATEGORY_NAME_LENGTH).join("").trim() : ""
         if (!trimmedName) return []
         ids.add(id)
         const keptItems = (Array.isArray(items) ? items : []).filter((key): key is string => typeof key === "string" && CHAT_KEY.test(key) && !placed.has(key))
@@ -159,7 +160,7 @@ export const chatCategoryOf = (section: ChatCategorySection, key: string) => cat
 export const canAddChatCategory = (section: ChatCategorySection) => categoriesOfSection(section).length < CHAT_CATEGORIES_PER_SECTION
 
 export const createChatCategory = (section: ChatCategorySection, name: string, key?: string | null): boolean => {
-    const trimmedName = name.trim().slice(0, CHAT_CATEGORY_NAME_LENGTH)
+    const trimmedName = [...name.trim()].slice(0, CHAT_CATEGORY_NAME_LENGTH).join("").trim()
     if (!trimmedName || !canAddChatCategory(section)) return false
     const base = key ? withoutKey(myChatCategories.value, key) : myChatCategories.value
     saveCategories([...base, { id: newCategoryId(), section, name: trimmedName, items: key ? [key] : [] }])
@@ -167,7 +168,7 @@ export const createChatCategory = (section: ChatCategorySection, name: string, k
 }
 
 export const renameChatCategory = (id: string, name: string) => {
-    const trimmedName = name.trim().slice(0, CHAT_CATEGORY_NAME_LENGTH)
+    const trimmedName = [...name.trim()].slice(0, CHAT_CATEGORY_NAME_LENGTH).join("").trim()
     const category = myChatCategories.value.find((candidate) => candidate.id === id)
     if (!trimmedName || !category || category.name === trimmedName) return
     saveCategories(myChatCategories.value.map((candidate) => (candidate.id === id ? { ...candidate, name: trimmedName } : candidate)))

@@ -32,6 +32,10 @@ struct InventoryFamiliesScreen: View {
             }
             await feed.reload(request, apiClient: apiClient)
         }
+        .screenRefreshable {
+            guard let request else { return }
+            await feed.reload(request, apiClient: apiClient)
+        }
         .reloadOnReturnToApp {
             guard let request else { return }
             await feed.reload(request, apiClient: apiClient)
@@ -46,8 +50,7 @@ struct InventoryFamiliesScreen: View {
             selection: state,
             title: \.title,
             count: { option in
-                let count = feed.counts[option] ?? 0
-                return count > 0 ? count : nil
+                feed.counts[option]
             },
             onSelect: { state = $0 }
         )
@@ -130,15 +133,14 @@ private struct InventoryRemoteFamilyDetail: View {
     var body: some View {
         let summary = feed.summary
         AppScreen(title: family.title, kicker: L10n.format("Stock family · %@", L10n.text(family.state.title))) {
-            StatGrid(columns: 3) {
-                StatTile("\(summary?.numberCurrentOrgStocks ?? family.skoCount)", label: "SKOs")
+            StatGrid(columns: 2) {
+                StatTile((summary?.numberCurrentOrgStocks ?? family.skoCount).grouped, label: "SKOs")
                 StatTile(summary.map { InventoryMoney.label($0.stockValue, currencyCode: $0.currencyCode) } ?? family.stockValueLabel, label: "Stock value")
-                StatTile(family.coverLabel, label: "Cover")
             }
             if let summary {
                 InventoryFamilyStatusSections(skoStatus: summary.skoStatusItems, quantityStatus: summary.quantityStatusItems)
             }
-            SectionHeading("SKOs")
+            SectionHeading("SKOs", detail: feed.total?.grouped)
             if let message = feed.loadError {
                 InlineAlert(title: "Couldn’t load SKOs", problem: message)
             }
@@ -171,6 +173,9 @@ private struct InventoryRemoteFamilyDetail: View {
             }
         }
         .task {
+            await feed.reload(apiClient: apiClient)
+        }
+        .screenRefreshable {
             await feed.reload(apiClient: apiClient)
         }
         .reloadOnReturnToApp {

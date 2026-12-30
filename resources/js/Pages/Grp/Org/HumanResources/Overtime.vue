@@ -11,7 +11,7 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import HrRequestFilters from '@/Components/HumanResources/HrRequestFilters.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
 import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import RadioButton from 'primevue/radiobutton'
 import Textarea from 'primevue/textarea'

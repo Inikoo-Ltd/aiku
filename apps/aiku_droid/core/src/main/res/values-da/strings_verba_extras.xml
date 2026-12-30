@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">Flyt op</string>
     <string name="verba_chat_category_move_down">Flyt ned</string>
     <string name="verba_chat_category_delete">Slet kategori</string>
+    <string name="verba_chat_category_delete_title">Slet “%1$s”?</string>
+    <string name="verba_desks_joined">Kanaler, jeg er med i</string>
+    <string name="verba_desks_public">Offentlige kanaler</string>
     <string name="verba_chat_category_delete_note">Chattene går tilbage til listen. De bliver ikke slettet.</string>
     <string name="verba_chat_category_options">Kategori %1$s</string>
     <string name="verba_chat_category_empty">Flyt en chat hertil fra dens menu.</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">Stille offentlige V·Desks</string>
     <string name="verba_release_quiet_desks_body">En offentlig V·Desk, du ikke følger, viser en lille prik, når der er nye beskeder, og står ikke længere med fed skrift.</string>
     <string name="verba_release_notes_body">Private noter og tjeklister til dig selv med en låst mappe, Skjult.</string>
+    <string name="verba_desks_archived">Arkiveret (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

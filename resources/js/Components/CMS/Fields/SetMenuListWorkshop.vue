@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from "vue"
 import draggable from "vuedraggable"
-import Drawer from "primevue/drawer"
+import Drawer from "@/Components/Utils/Drawer.vue"
 import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import { useConfirm } from "@/Composables/useConfirm"
 

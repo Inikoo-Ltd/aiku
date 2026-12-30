@@ -151,8 +151,10 @@ object VerbaDirectSlackRules {
         else -> slack.writeReason?.let { VerbaDirectSlackNote.Reason(it) }
     }
 
+    fun newestTs(messages: List<VerbaSlackMessage>): String? = messages.maxByOrNull { it.ts.toDoubleOrNull() ?: 0.0 }?.ts
+
     fun newestUnreadTs(slack: VerbaDirectSlack?, messages: List<VerbaSlackMessage>): String? {
-        val newest = messages.maxByOrNull { it.ts.toDoubleOrNull() ?: 0.0 }?.ts ?: return null
+        val newest = newestTs(messages) ?: return null
         val lastRead = slack?.lastReadTs?.toDoubleOrNull() ?: 0.0
         return newest.takeIf { (it.toDoubleOrNull() ?: 0.0) > lastRead }
     }

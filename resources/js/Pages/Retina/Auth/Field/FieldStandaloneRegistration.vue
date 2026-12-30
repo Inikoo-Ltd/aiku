@@ -4,7 +4,7 @@ import { computed, inject, ref, watch } from 'vue'
 
 import Address from "@/Components/Forms/Fields/Address.vue"
 import Textarea from "primevue/textarea"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBuilding, faGlobe, faPhone, faUser } from "@fal"

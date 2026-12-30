@@ -281,6 +281,10 @@ let firstConversationsLoad: Promise<void> | null = null
 const slackDirectsLookedUp = new Set<number>()
 const SLACK_COUNTS_WAIT_MS = 1000
 let slackCountsTimer: ReturnType<typeof setTimeout> | null = null
+const MEMBERS_WAIT_MS = 1000
+let membersTimer: ReturnType<typeof setTimeout> | null = null
+let deskCountsTimer: ReturnType<typeof setTimeout> | null = null
+const desksToCount = new Set<number>()
 
 const currentUserId = (): number | undefined => usePage().props?.auth?.user?.id
 
@@ -615,6 +619,22 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }, SLACK_COUNTS_WAIT_MS)
         },
 
+        slackDeskCountsChanged(channelId: number) {
+            desksToCount.add(channelId)
+            if (deskCountsTimer) clearTimeout(deskCountsTimer)
+            deskCountsTimer = setTimeout(() => {
+                window.dispatchEvent(new CustomEvent("verba:slack-desk-counts", { detail: { channel_ids: [...desksToCount] } }))
+                desksToCount.clear()
+                if (this.slackDesksFetched) this.loadSlackDesks()
+                refreshVerbaCountsSoon()
+            }, SLACK_COUNTS_WAIT_MS)
+        },
+
+        fetchConversationsSoon() {
+            if (membersTimer) clearTimeout(membersTimer)
+            membersTimer = setTimeout(() => this.fetchConversations().catch(() => undefined), MEMBERS_WAIT_MS)
+        },
+
         knowMutedDesks(mutedDesks: number[]) {
             this.slackMutedDesks = mutedDesks
             this.slackMutedDesksKnown = true
@@ -732,8 +752,11 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         handleMembers(e: { conversation_ulid: string; is_open: boolean; participants: StaffParticipant[]; member_events: StaffMemberEvent[]; creator_id?: number | null; members_can_invite?: boolean | null; image?: object | null }) {
             const conversation = this.conversations.find((candidate) => candidate.ulid === e.conversation_ulid)
-            if (!conversation) return
             const myId = usePage().props?.auth?.user?.id
+            if (!conversation) {
+                if (e.participants.some((participant) => participant.id === myId)) this.fetchConversationsSoon()
+                return
+            }
             const wasIn = conversation.participants.some((participant) => participant.id === myId)
             const isIn = e.participants.some((participant) => participant.id === myId)
             conversation.is_open = e.is_open

@@ -2,12 +2,12 @@
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import Tag from "@/Components/Tag.vue"
-import { computed, nextTick, onBeforeUnmount, ref } from "vue"
+import { computed, ref } from "vue"
 import type { Image as ImageProxy } from "@/types/Image"
 import { router } from "@inertiajs/vue3"
 import { Textarea } from "primevue"
 import ImagePrime from "primevue/image"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import axios from "axios"
@@ -81,7 +81,6 @@ const customerSearch = ref("")
 const customerPage = ref(1)
 const customerHasMore = ref(true)
 const isLoadingCustomers = ref(false)
-const customerDropdownElement = ref<HTMLElement | null>(null)
 
 type CustomerOption = {
     customer_id: number
@@ -374,27 +373,9 @@ const fetchCustomers = async (reset: boolean): Promise<void> => {
     }
 }
 
-const findVisibleCustomerDropdownElement = (): HTMLElement | null => {
-    const selectors = [
-        ".p-select-overlay .p-select-list-container",
-        ".p-select-overlay .p-virtualscroller",
-        ".p-select-overlay .p-scroller",
-    ]
-
-    for (const selector of selectors) {
-        const elements = Array.from(document.querySelectorAll(selector)) as HTMLElement[]
-        const visible = elements.find((element) => element.offsetParent !== null)
-        if (visible) {
-            return visible
-        }
-    }
-
-    return null
-}
-
-const onCustomerDropdownScroll = (): void => {
-    const element = customerDropdownElement.value
-    if (!element || isLoadingCustomers.value || !customerHasMore.value) {
+const onCustomerDropdownScroll = (event: Event): void => {
+    const element = event.target as Element
+    if (isLoadingCustomers.value || !customerHasMore.value) {
         return
     }
 
@@ -405,35 +386,13 @@ const onCustomerDropdownScroll = (): void => {
     }
 }
 
-const detachCustomerDropdownScrollListener = (): void => {
-    if (customerDropdownElement.value) {
-        customerDropdownElement.value.removeEventListener("scroll", onCustomerDropdownScroll)
-        customerDropdownElement.value = null
-    }
-}
-
-const attachCustomerDropdownScrollListener = async (): Promise<void> => {
-    await nextTick()
-    detachCustomerDropdownScrollListener()
-    customerDropdownElement.value = findVisibleCustomerDropdownElement()
-    if (customerDropdownElement.value) {
-        customerDropdownElement.value.addEventListener("scroll", onCustomerDropdownScroll)
-    }
-}
-
 const onCustomerSelectShow = async (): Promise<void> => {
     await fetchCustomers(true)
-    await attachCustomerDropdownScrollListener()
-}
-
-const onCustomerSelectHide = (): void => {
-    detachCustomerDropdownScrollListener()
 }
 
 const onCustomerFilter = async (event: { value?: string }): Promise<void> => {
     customerSearch.value = (event?.value ?? "").trim()
     await fetchCustomers(true)
-    await attachCustomerDropdownScrollListener()
 }
 
 const resetForm = (): void => {
@@ -466,7 +425,6 @@ const closeModal = (): void => {
     isOpenModal.value = false
     resetForm()
     errors.value = {}
-    onCustomerSelectHide()
 }
 
 const onSelectImages = (event: Event): void => {
@@ -548,9 +506,6 @@ const submitReview = (): void => {
         })
 }
 
-onBeforeUnmount(() => {
-    detachCustomerDropdownScrollListener()
-})
 </script>
 
 <template>
@@ -701,7 +656,7 @@ onBeforeUnmount(() => {
                                 :loading="isLoadingCustomers"
                                 :placeholder="ctrans('Select customer')"
                                 @show="onCustomerSelectShow"
-                                @hide="onCustomerSelectHide"
+                                :pt="{ listContainer: { onScroll: onCustomerDropdownScroll } }"
                                 @filter="onCustomerFilter"
                             />
                             <div v-if="errors.customer_id?.[0]" class="text-sm text-red-500">{{ errors.customer_id[0] }}</div>

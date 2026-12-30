@@ -121,6 +121,15 @@ struct GoodsOutLine: Identifiable, Hashable, Sendable {
     var noteToPickers: String?
     var barcode: String?
     var packing: GoodsOutLinePacking?
+    var imageURL: String?
+    var unNumbers: String?
+    var replacementReason: String?
+    var isIndivisibleSet = false
+    var quantityNotPicked: Double = 0
+    var quantityNotPickedLabel: String?
+    var quantityWaitingCrm: Double = 0
+    var quantityWaitingWarehouseLabel: String?
+    var quantityWaitingCrmLabel: String?
 
     var id: String { apiID.map { "line-\($0)" } ?? sko }
     var remaining: Int {

@@ -104,7 +104,7 @@
     <string name="clocking_scan_note_saved">Note saved</string>
     <string name="clocking_scan_note_failed">The note was not saved. Try again.</string>
     <string name="clocking_scan_note_offline">No connection. The note was not saved.</string>
-    <string name="clocking_scan_server_error">Aiku didn’t respond (error %1$d). Nothing was saved.</string>
+    <string name="clocking_scan_server_error">Aiku didn’t respond (error %1$d). It may still have been saved. Check before you try again.</string>
     <string name="clocking_scan_refused_fallback">Aiku did not accept this QR code.</string>
 
     <string name="clocking_timesheets_this_week">This week</string>
@@ -188,6 +188,7 @@
     <string name="clocking_adjustments_cancel_body">Your clocking adjustment for %1$s will be withdrawn.</string>
     <string name="clocking_adjustments_keep">Keep request</string>
     <string name="clocking_adjustments_cancelled">Request cancelled</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku didn’t answer. The request may already be cancelled. Check the list.</string>
     <string name="clocking_adjustments_empty_title">No clocking adjustments</string>
     <string name="clocking_adjustments_empty_body">Requests you send for days with missing clockings appear here.</string>
 
@@ -200,8 +201,8 @@
     <string name="clocking_form_choose_type">Choose a type</string>
     <string name="clocking_form_submit">Submit request</string>
     <string name="clocking_form_save">Save changes</string>
-    <string name="clocking_form_failed_offline">No connection. Nothing was sent.</string>
-    <string name="clocking_form_failed_server">Aiku didn’t respond. Nothing was sent. Try again in a moment.</string>
+    <string name="clocking_form_failed_offline">No connection. It may still have been saved. Check before you try again.</string>
+    <string name="clocking_form_failed_server">Aiku didn’t respond. It may still have been saved. Check before you try again.</string>
     <string name="clocking_form_refused_fallback">Aiku did not accept this request.</string>
 
     <string name="clocking_attachments_label">Attachments</string>
@@ -242,7 +243,7 @@
     <string name="clocking_leave_start">Start date</string>
     <string name="clocking_leave_end">End date</string>
     <string name="clocking_leave_date">Date</string>
-    <string name="clocking_leave_holidays_hint">Past days and public holidays can’t be chosen.</string>
+    <string name="clocking_leave_holidays_hint">Past days, weekends and public holidays can’t be chosen.</string>
     <string name="clocking_leave_reason">Reason (optional)</string>
     <string name="clocking_leave_certificate">Medical certificate</string>
     <string name="clocking_leave_upload_certificate">Upload medical certificate</string>
@@ -300,7 +301,7 @@
     <string name="clocking_error_no_pin_title">No PIN yet</string>
     <string name="clocking_error_no_pin_body">No PIN has been generated for you yet. Please contact HR.</string>
     <string name="clocking_error_offline_title">No connection</string>
-    <string name="clocking_error_offline_body">Aiku checks the machine’s QR code when you scan, so clocking needs a connection. Nothing was saved.</string>
+    <string name="clocking_error_offline_body">Aiku checks the machine’s QR code when you scan, so clocking needs a connection. It may still have been saved. Check before you try again.</string>
     <string name="clocking_error_camera_title">Camera access is off</string>
     <string name="clocking_error_camera_body">Aiku needs the camera to scan the clocking machine’s QR code. Turn it on in your phone settings.</string>
     <string name="clocking_error_open_settings">Open settings</string>

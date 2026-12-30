@@ -100,7 +100,7 @@ fun VerbaScreen(section: String) {
     val isVerbaApp = LocalAikuApp.current == AikuApp.Verba
     val toasts = LocalToasts.current
     val resources = LocalResources.current
-    val canMarkAllRead = !VerbaReadAll.planFor(current, hub).isEmpty
+    val canMarkAllRead = VerbaReadAll.hasSomethingUnread(current, hub)
     val isHomePage = isVerbaApp && isVerbaHomePage(current)
     val opener = rememberWebOpener()
     val meetingUrl = hub.settings?.join?.webUrl?.let { "${it.trimEnd('/')}/calls" }
@@ -299,17 +299,48 @@ private fun StarredThenCategories(
     conversations: VerbaCategorySplit<VerbaConversation>,
     channels: VerbaCategorySplit<VerbaSlackChannel>?,
     hub: VerbaHubState,
+    isFiltering: Boolean = false,
 ) {
     val isStarredConversation = { conversation: VerbaConversation -> conversation.starKey in hub.starred }
     val isStarredChannel = { channel: VerbaSlackChannel -> channel.starKey in hub.starred }
-    val restChannels = channels?.rest.orEmpty()
-    if (categories.isEmpty()) {
+    val (archivedChannels, restChannels) = channels?.rest.orEmpty().partition { it.isArchived && !isStarredChannel(it) }
+    val showsJoined = restChannels.any { it.isJoined != null }
+    if (categories.isEmpty() && !showsJoined) {
         ChatLists(section = section, conversations = conversations.rest, channels = restChannels, hub = hub)
+        ArchivedGroup(section = section, channels = archivedChannels, hub = hub, isFiltering = isFiltering)
         return
     }
     ChatLists(section = section, conversations = conversations.rest.filter(isStarredConversation), channels = restChannels.filter(isStarredChannel), hub = hub)
     CategoryGroups(section = section, categories = categories, conversations = conversations, channels = channels, hub = hub)
-    ChatLists(section = section, conversations = conversations.rest.filterNot(isStarredConversation), channels = restChannels.filterNot(isStarredChannel), hub = hub)
+    val otherConversations = conversations.rest.filterNot(isStarredConversation)
+    val (publicChannels, joinedChannels) = restChannels.filterNot(isStarredChannel).partition { it.isJoined == false && !it.isPrivate }
+    if (showsJoined && (otherConversations.isNotEmpty() || joinedChannels.isNotEmpty())) {
+        GroupLabel(text = stringResource(R.string.verba_desks_joined), modifier = Modifier.padding(horizontal = 16.dp))
+    }
+    ChatLists(section = section, conversations = otherConversations, channels = joinedChannels, hub = hub)
+    if (publicChannels.isNotEmpty()) {
+        GroupLabel(text = stringResource(R.string.verba_desks_public), modifier = Modifier.padding(horizontal = 16.dp))
+        ChatLists(section = section, conversations = emptyList(), channels = publicChannels, hub = hub)
+    }
+    ArchivedGroup(section = section, channels = archivedChannels, hub = hub, isFiltering = isFiltering)
+}
+
+@Composable
+private fun ArchivedGroup(section: String, channels: List<VerbaSlackChannel>, hub: VerbaHubState, isFiltering: Boolean) {
+    if (channels.isEmpty()) {
+        return
+    }
+    var isOpen by rememberSaveable { mutableStateOf(false) }
+    val isFolded = !isOpen && !isFiltering
+    VerbaFoldLabel(
+        text = stringResource(R.string.verba_desks_archived, channels.size),
+        isFolded = isFolded,
+        onFold = { isOpen = !isOpen },
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+    )
+    if (!isFolded) {
+        ChatLists(section = section, conversations = emptyList(), channels = channels, hub = hub)
+    }
 }
 
 @Composable
@@ -435,7 +466,7 @@ private fun DesksSection(hub: VerbaHubState) {
     val chosen = DeskFilter.entries[filter]
     val channels = hub.deskChannels
         .filter { it.displayName().contains(query.trim(), ignoreCase = true) && chosen.shows(isPrivate = it.isPrivate) }
-        .sortedWith(compareByDescending<VerbaSlackChannel> { it.starKey in hub.starred }.thenByDescending { it.mentions }.thenByDescending { it.unread }.thenBy { it.name.orEmpty() })
+        .sortedWith(compareByDescending<VerbaSlackChannel> { it.starKey in hub.starred }.thenByDescending { it.mentions }.thenByDescending { if (hub.isQuiet(it)) 0 else it.unread }.thenBy { it.name.orEmpty() })
     val (teams, conversations) = hub.deskConversations
         .filter { it.team != null || chosen.shows(isPrivate = !it.isOpen) }
         .filterByQuery(query, hub)
@@ -475,7 +506,7 @@ private fun DesksSection(hub: VerbaHubState) {
         EmptyState(icon = R.drawable.ic_verba_hashtag, title = stringResource(R.string.verba_desks_empty_title), body = stringResource(R.string.verba_desks_empty_body), modifier = Modifier.padding(horizontal = 16.dp))
         return
     }
-    StarredThenCategories(section = VerbaSections.DESKS, categories = shownCategories, conversations = conversationSplit, channels = channelSplit, hub = hub)
+    StarredThenCategories(section = VerbaSections.DESKS, categories = shownCategories, conversations = conversationSplit, channels = channelSplit, hub = hub, isFiltering = query.isNotBlank())
 }
 
 @Composable
@@ -551,7 +582,7 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
                 preview = channel.lastMessage.orEmpty(),
                 time = VerbaTime.listLabel(channel.lastMessageAt, today, yesterday),
                 unread = hub.deskBadgeOf(channel),
-                isUnread = channel.isUnread && !hub.isDeskMuted(channel) && !hub.hasFaintNew(channel),
+                isUnread = channel.isUnread && !hub.isDeskMuted(channel) && !hub.isQuiet(channel) && !hub.hasFaintNew(channel),
                 hasFaintNew = hub.hasFaintNew(channel),
                 isStarred = channel.starKey in hub.starred,
                 hasMention = channel.mentions > 0 && !hub.isDeskMuted(channel),
@@ -580,6 +611,7 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
             title = title,
             controls = controls,
             isMuted = hub.isDeskMuted(channel),
+            isQuiet = hub.isQuiet(channel),
             onDismiss = { optionsFor = null },
             onMoveToCategory = section?.takeIf { VerbaCategoryKeys.canCategorise(channel) }?.let { categorySection -> { categoryChoice = VerbaCategoryChoice(categorySection, channel.starKey) } },
         )

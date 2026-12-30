@@ -93,13 +93,14 @@ fun QuantityStepper(
     max: Double,
     modifier: Modifier = Modifier,
     helper: String? = null,
+    allowsDecimals: Boolean = true,
 ) {
     StepperLayout(
         value = value,
         shownValue = valueText,
         min = min,
         max = max,
-        allowsDecimals = true,
+        allowsDecimals = allowsDecimals,
         onValueChange = onValueChange,
         modifier = modifier,
         helper = helper,

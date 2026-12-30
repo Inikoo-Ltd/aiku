@@ -425,7 +425,6 @@
     "Later": "Später",
     "Layout": "Layout",
     "Leave": "Verlassen",
-    "Leave this V·Desk?": "Diesen V·Desk verlassen?",
     "Left": "Links",
     "Light": "Hell",
     "Light mode": "Hellmodus",
@@ -664,6 +663,7 @@
     "Priority": "Priorität",
     "Private channels": "Private Kanäle",
     "Public channels": "Öffentliche Kanäle",
+    "Joined channels": "Beigetretene Kanäle",
     "Private V·Desk": "Privater V·Desk",
     "Product": "Produkt",
     "Profile": "Profil",
@@ -1444,5 +1444,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Diese Notiz öffnet sich dann ohne Ihre Passphrase, und aiku kann sie lesen.",
     "Unhide": "Einblenden",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Bisher konnte aiku diese Notiz lesen. Enthält sie ein Passwort, ändern Sie es, nachdem Sie die Notiz versteckt haben.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Haben Sie „Versteckt“ auf Ihrem Telefon eingerichtet? Öffnen Sie es dort und tippen Sie auf „Meine 7 Wörter sichern“."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Haben Sie „Versteckt“ auf Ihrem Telefon eingerichtet? Öffnen Sie es dort und tippen Sie auf „Meine 7 Wörter sichern“.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Sie erhalten seine Nachrichten in Verba nicht mehr, bleiben in Slack aber dabei. Um zurückzukommen, schreiben Sie dort aus Slack.",
+    "Other notes": "Andere Notizen",
+    "Its notes go back to the list. They are not deleted.": "Die Notizen darin kommen zurück in die Liste. Sie werden nicht gelöscht.",
+    "Drag notes here, or right-click a note to move it.": "Ziehen Sie Notizen hierher oder klicken Sie mit der rechten Maustaste auf eine Notiz, um sie zu verschieben.",
+    "Your categories could not be saved. Try again.": "Ihre Kategorien konnten nicht gespeichert werden. Versuchen Sie es erneut."
 }

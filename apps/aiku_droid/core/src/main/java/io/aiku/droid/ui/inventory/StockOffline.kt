@@ -2,6 +2,7 @@ package io.aiku.droid.ui.inventory
 
 import io.aiku.droid.data.api.AuditCount
 import io.aiku.droid.data.api.GoodsOutResponses
+import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.InventoryResponses
 import io.aiku.droid.data.api.LocationDetail
 import io.aiku.droid.data.api.LocationOrgStock
@@ -12,6 +13,7 @@ import io.aiku.droid.data.api.OrgStockDetail
 import io.aiku.droid.data.api.OrgStockLocation
 import io.aiku.droid.data.api.OrgStockWrite
 import io.aiku.droid.data.api.StockMovementReasons
+import io.aiku.droid.data.api.StockWriteErrorKey
 import io.aiku.droid.data.offline.OfflineOperation
 import io.aiku.droid.data.offline.QueuedAction
 import io.aiku.droid.ui.sync.CLIENT_REQUEST_ID
@@ -168,15 +170,37 @@ class MovementReasonsMemory {
     var reasons: StockMovementReasons? = null
 }
 
-fun LocationWrite.withRequestId(newId: () -> String): LocationWrite = when (this) {
-    is LocationWrite.Audit -> copy(clientRequestId = clientRequestId ?: newId())
-    is LocationWrite.MoveAll -> copy(clientRequestId = clientRequestId ?: newId())
-    is LocationWrite.MoveSome -> copy(clientRequestId = clientRequestId ?: newId())
+val LocationWrite.clientRequestId: String?
+    get() = when (this) {
+        is LocationWrite.Audit -> clientRequestId
+        is LocationWrite.MoveAll -> clientRequestId
+        is LocationWrite.MoveSome -> clientRequestId
+        is LocationWrite.RemoveOrgStocks -> null
+    }
+
+fun LocationWrite.withClientRequestId(id: String?): LocationWrite = when (this) {
+    is LocationWrite.Audit -> copy(clientRequestId = id)
+    is LocationWrite.MoveAll -> copy(clientRequestId = id)
+    is LocationWrite.MoveSome -> copy(clientRequestId = id)
     is LocationWrite.RemoveOrgStocks -> this
 }
 
-fun OrgStockWrite.withRequestId(newId: () -> String): OrgStockWrite = when (this) {
-    is OrgStockWrite.Audit -> copy(clientRequestId = clientRequestId ?: newId())
-    is OrgStockWrite.Move -> copy(clientRequestId = clientRequestId ?: newId())
-    else -> this
+val OrgStockWrite.clientRequestId: String?
+    get() = when (this) {
+        is OrgStockWrite.Audit -> clientRequestId
+        is OrgStockWrite.Move -> clientRequestId
+        is OrgStockWrite.Consume -> clientRequestId
+        is OrgStockWrite.AddLocation, is OrgStockWrite.RemoveLocations -> null
+    }
+
+fun OrgStockWrite.withClientRequestId(id: String?): OrgStockWrite = when (this) {
+    is OrgStockWrite.Audit -> copy(clientRequestId = id)
+    is OrgStockWrite.Move -> copy(clientRequestId = id)
+    is OrgStockWrite.Consume -> copy(clientRequestId = id)
+    is OrgStockWrite.AddLocation, is OrgStockWrite.RemoveLocations -> this
 }
+
+data class CountWarning<out T>(val text: String, val confirmed: T)
+
+fun GoodsOutResult<*>.countWarningText(): String? =
+    (this as? GoodsOutResult.Invalid)?.errors?.get(StockWriteErrorKey.COUNT_WARNING)?.joinToString("\n\n")?.takeIf { it.isNotBlank() }

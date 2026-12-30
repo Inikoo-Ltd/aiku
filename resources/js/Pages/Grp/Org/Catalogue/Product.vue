@@ -38,6 +38,7 @@ import TradeUnitImagesManagement from "@/Components/Goods/ImagesManagement.vue"
 import TradeUnitDocuments from "@/Components/Goods/TradeUnitDocuments.vue"
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue";
 import { ctrans } from "@/Composables/useTrans"
+import ProductEditPage from "@/Components/Catalogue/ProductSetting/ProductEditPage.vue"
 import ProductContent from '@/Components/Showcases/Grp/ProductContent.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Action from '@/Components/Forms/Fields/Action.vue'
@@ -98,6 +99,7 @@ const props = defineProps<{
     customers?: {}
     mailshots?: {}
     showcase?: {}
+    edit_page?: {}
     content?: {}
     offers?: {}
     reviews?: {}
@@ -167,6 +169,7 @@ const openDialog = () => {
 const component = computed(() => {
     const components: Record<string, any> = {
         showcase: ProductShowcase,
+        edit_page: ProductEditPage,
         mailshots: TableMailshots,
         customers: TableCustomers,
         orders: TableOrders,

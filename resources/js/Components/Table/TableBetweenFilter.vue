@@ -8,7 +8,7 @@ import '@vuepic/vue-datepicker/dist/main.css'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { TableDatePicker as VueDatePicker, prefetchTableDatePicker } from '@/Components/Table/tableDatePicker'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { useDateIntervals } from '@/Composables/useDateIntervals'
 import Popover from "@/Components/Utils/AnchoredPopover.vue"

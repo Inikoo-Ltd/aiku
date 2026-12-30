@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">您為 %1$s 提出的打卡調整申請將會撤回。</string>
     <string name="clocking_adjustments_cancel_title">要取消此申請嗎？</string>
     <string name="clocking_adjustments_cancelled">已取消申請</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku 沒有回應。申請可能已取消，請查看清單。</string>
     <string name="clocking_adjustments_empty_body">您為缺少打卡記錄的日期送出的申請會顯示在這裡。</string>
     <string name="clocking_adjustments_empty_title">尚無打卡調整</string>
     <string name="clocking_adjustments_intro">若某天完全沒有打卡記錄，請在此申請補登上班打卡、下班打卡或兩者。若要更正已有打卡記錄的日期，請在「工時表」分頁使用「申請更正」。申請最多可回溯一個月，核准後生效。</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">訊息</string>
     <string name="clocking_error_no_pin_body">尚未為您產生 PIN。請聯絡人資部門。</string>
     <string name="clocking_error_no_pin_title">尚未設定 PIN</string>
-    <string name="clocking_error_offline_body">Aiku 會在您掃描時核對打卡機的 QR Code，因此打卡需要網路連線。資料未儲存。</string>
+    <string name="clocking_error_offline_body">Aiku 會在您掃描時核對打卡機的 QR Code，因此打卡需要網路連線。資料可能已儲存。請先檢查再重試。</string>
     <string name="clocking_error_offline_title">沒有網路連線</string>
     <string name="clocking_error_open_camera_again">重新開啟相機</string>
     <string name="clocking_error_open_camera_anyway">仍要開啟相機</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">選擇日期</string>
     <string name="clocking_form_choose_time">選擇時間</string>
     <string name="clocking_form_choose_type">選擇類型</string>
-    <string name="clocking_form_failed_offline">沒有網路連線，未傳送任何資料。</string>
-    <string name="clocking_form_failed_server">Aiku 沒有回應，資料未傳送。請稍後再試。</string>
+    <string name="clocking_form_failed_offline">沒有網路連線。資料可能已儲存。請先檢查再重試。</string>
+    <string name="clocking_form_failed_server">Aiku 沒有回應。資料可能已儲存。請先檢查再重試。</string>
     <string name="clocking_form_refused_fallback">Aiku 不接受此申請。</string>
     <string name="clocking_form_save">儲存變更</string>
     <string name="clocking_form_submit">提交申請</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">全天</string>
     <string name="clocking_leave_half_day">半天</string>
     <string name="clocking_leave_half_day_toggle">半天</string>
-    <string name="clocking_leave_holidays_hint">無法選擇過去的日期和國定假日。</string>
+    <string name="clocking_leave_holidays_hint">無法選擇過去的日期、週末和國定假日。</string>
     <string name="clocking_leave_medical">病假</string>
     <string name="clocking_leave_morning">上午</string>
     <string name="clocking_leave_no_types">您的組織尚未設定任何假別。</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">打卡已儲存</string>
     <string name="clocking_scan_refused_fallback">Aiku 不接受這個 QR Code。</string>
     <string name="clocking_scan_save_note">儲存備註</string>
-    <string name="clocking_scan_server_error">Aiku 沒有回應（錯誤 %1$d）。資料未儲存。</string>
+    <string name="clocking_scan_server_error">Aiku 沒有回應（錯誤 %1$d）。資料可能已儲存。請先檢查再重試。</string>
     <string name="clocking_scan_title">掃描 QR Code</string>
     <string name="clocking_scan_visiting">嘿，您跑錯辦公室了，不過沒關係！</string>
     <string name="clocking_scan_working_hours">工作時間：%1$s</string>
@@ -2389,6 +2390,7 @@
     <string name="inventory_add_location_link">+ 新增儲位</string>
     <string name="inventory_show_barcode">顯示條碼</string>
     <string name="inventory_barcode_sko_title">SKO 條碼</string>
+    <string name="inventory_count_warning_title">儲存前請檢查此清點結果</string>
     <string name="inventory_barcode_unit_title">單件條碼</string>
     <string name="inventory_barcode_description">條碼 %1$s</string>
     <string name="inventory_barcode_unreadable">此代碼無法繪製成條碼，請改用手動輸入。</string>

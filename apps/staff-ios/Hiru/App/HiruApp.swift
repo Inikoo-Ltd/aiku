@@ -2,19 +2,22 @@ import SwiftUI
 
 @main
 struct HiruApp: App {
+    @UIApplicationDelegateAdaptor(HiruAppDelegate.self) private var appDelegate
     private let apiClient = APIClient.shared
     @State private var session = Session()
     @State private var authStore = HiruApp.makeAuthStore()
 
     init() {
         CrashReporting.start()
+        HiruPush.shared.start()
     }
 
     var body: some Scene {
         WindowGroup {
-            StaffRootView(offersSharedSignIn: true, forgetSignedInWork: HiruApp.forgetSignedInWork) {
+            StaffRootView(offersSharedSignIn: true, finishSignedInWork: { await HiruPushCenter.shared.signingOut() }, forgetSignedInWork: HiruApp.forgetSignedInWork) {
                 HiruMainView()
             }
+                .task(id: authStore.isSignedIn) { await HiruPushCenter.shared.setSignedIn(authStore.isSignedIn) }
                 .environment(\.apiClient, apiClient)
                 .environment(session)
                 .environment(authStore)

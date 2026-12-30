@@ -2,7 +2,7 @@
 import { nextTick, onMounted, ref } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
 import { notify } from "@kyvg/vue3-notification"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputText from "primevue/inputtext"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Modal from "@/Components/Utils/Modal.vue"

@@ -123,7 +123,9 @@ export const htmlFields = ["top_desc", "extra_desc"]
 
 export type SharedInformationValue = { value: string, source: "master" | "website" }
 
-export type ProductSettingTab = "setting" | "seo_review" | "validation" | "issues"
+export const productEditPageSections = ["page_setting", "seo_review", "webmaster_validation", "issues"] as const
+
+export type ProductEditPageSection = (typeof productEditPageSections)[number]
 
 export const settingFieldId = (field: string) => `setting-field-${field}`
 

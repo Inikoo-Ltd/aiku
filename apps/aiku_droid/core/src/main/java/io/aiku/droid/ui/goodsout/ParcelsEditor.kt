@@ -76,7 +76,7 @@ internal enum class ParcelListProblem { NoParcels, TooManyParcels }
 
 internal data class ParcelFieldKey(val index: Int, val field: ParcelField)
 
-internal data class ParcelInput(val weight: String, val length: String, val width: String, val height: String, val boxes: String) {
+internal data class ParcelInput(val weight: String, val length: String, val width: String, val height: String, val boxes: String, val palletOrgStockId: Long? = null) {
     fun value(field: ParcelField): String = when (field) {
         ParcelField.Weight -> weight
         ParcelField.Length -> length
@@ -100,6 +100,7 @@ internal data class ParcelInput(val weight: String, val length: String, val widt
             width = parcel.dimensionsCm.getOrNull(1)?.let(::editableNumber).orEmpty(),
             height = parcel.dimensionsCm.getOrNull(2)?.let(::editableNumber).orEmpty(),
             boxes = parcel.boxes?.toString().orEmpty(),
+            palletOrgStockId = parcel.palletOrgStockId,
         )
 
         fun added(estimatedWeightKg: Double?, parcelCount: Int): ParcelInput = ParcelInput(
@@ -148,7 +149,7 @@ internal fun checkParcels(inputs: List<ParcelInput>, withBoxes: Boolean): Parcel
         if (withBoxes && boxesText.isNotEmpty() && (boxes == null || boxes < 1)) {
             fields[ParcelFieldKey(index, ParcelField.Boxes)] = ParcelProblem.BoxesInvalid
         }
-        ParcelWrite(weightKg = weight ?: 0.0, dimensionsCm = dimensions, boxes = boxes)
+        ParcelWrite(weightKg = weight ?: 0.0, dimensionsCm = dimensions, boxes = boxes, palletOrgStockId = input.palletOrgStockId)
     }
     val listProblem = when {
         inputs.isEmpty() -> ParcelListProblem.NoParcels

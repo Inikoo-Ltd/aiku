@@ -185,6 +185,7 @@
     <string name="verba_browse_ask_label">可以申请加入的私有 V·Desks</string>
     <string name="verba_browse_desks">浏览 V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">无法加载 V·Desks</string>
     <string name="verba_browse_groups">开放群组</string>
     <string name="verba_browse_none">没有匹配的 V·Desk。</string>
     <string name="verba_browse_search">名称或主题</string>
@@ -209,12 +210,13 @@
     <string name="verba_join">加入</string>
     <string name="verba_join_failed">无法加入，请稍后重试</string>
     <string name="verba_leave_failed">无法退出，请稍后重试</string>
-    <string name="verba_leave_chat">退出此聊天</string>
+    <string name="verba_leave_title">离开 %1$s？</string>
     <string name="verba_leave_note_record">你将不再收到其消息。要返回，请从该记录中打开聊天。</string>
     <string name="verba_leave_note">你将不再收到其消息。</string>
     <string name="verba_leave_note_group">你将不再收到它的消息。没有人能重新添加你。</string>
     <string name="verba_leave_note_open">您保留到目前为止的消息，并可随时再次加入。</string>
     <string name="verba_leave_note_invite">您保留到目前为止的消息，只有再次受邀才能重新加入。</string>
+    <string name="verba_leave_note_slack">您将不再在 Verba 中收到其消息，但在 Slack 中仍是成员。要返回，请从 Slack 在其中发消息。</string>
     <string name="verba_left_group">你已退出群组</string>
     <string name="verba_mute">静音</string>
     <string name="verba_muted_label">已静音</string>

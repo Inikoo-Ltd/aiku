@@ -597,7 +597,7 @@ class DeliveryNoteViewModelTest {
         api.writeResult = GoodsOutResult.Invalid("The carrier is down", mapOf("message" to listOf("The carrier is down")))
         viewModel.retryShipmentWithAddress(fixed)
 
-        assertEquals(DeliveryNoteWrite.RetryShipmentWithAddress(shipperId = 4, address = fixed), api.writes.last())
+        assertEquals(DeliveryNoteWrite.RetryShipmentWithAddress(shipperId = 4, address = fixed), (api.writes.last() as DeliveryNoteWrite.RetryShipmentWithAddress).copy(clientRequestId = null))
         assertEquals(ShipmentFollowUp.FixAddress(message = "The carrier is down", shipperId = 4), viewModel.state.value.shipmentFollowUp)
 
         viewModel.dismissShipmentFollowUp()
@@ -607,6 +607,27 @@ class DeliveryNoteViewModelTest {
         assertNull(viewModel.state.value.shipmentFollowUp)
         assertEquals(mapOf("tracking" to listOf("Tracking is required")), viewModel.state.value.writeErrors)
         assertEquals(DeliveryNoteEvent.Refused(message = "Tracking is required", problem = GoodsOutProblem.ServerError), viewModel.state.value.event)
+    }
+
+    @Test
+    fun `a shipment without an answer reloads the note and keeps its id until the note shows a change`() {
+        api.note = note(state = "packed")
+        api.writeResult = GoodsOutResult.ServerError(504)
+        val viewModel = loadedViewModel()
+        val loads = api.noteLoads
+        val shipment = DeliveryNoteWrite.AddShipment(shipperId = 4, tracking = null)
+
+        viewModel.act(shipment)
+        viewModel.act(shipment)
+        api.note = note(state = "packed").copy(shipments = listOf(DeliveryNoteShipment(id = 91)))
+        viewModel.retry()
+        viewModel.act(shipment)
+
+        val ids = api.writes.map { (it as DeliveryNoteWrite.AddShipment).clientRequestId }
+        assertTrue(api.noteLoads > loads)
+        assertNotNull(ids[0])
+        assertEquals(ids[0], ids[1])
+        assertNotEquals(ids[0], ids[2])
     }
 
     @Test
@@ -626,7 +647,7 @@ class DeliveryNoteViewModelTest {
         api.writeResult = GoodsOutResult.Loaded(NoteActionOutcome(note = note(state = "packed"), status = "done", message = "Shipment added."))
         viewModel.retryShipmentWithAddress(fixed)
 
-        assertEquals(DeliveryNoteWrite.RetryShipmentWithAddress(shipperId = 9, address = fixed, overrideLock = true), api.writes.last())
+        assertEquals(DeliveryNoteWrite.RetryShipmentWithAddress(shipperId = 9, address = fixed, overrideLock = true), (api.writes.last() as DeliveryNoteWrite.RetryShipmentWithAddress).copy(clientRequestId = null))
         assertNull(viewModel.state.value.shipmentFollowUp)
 
         api.writeResult = GoodsOutResult.Invalid("Invalid postcode", mapOf("address" to listOf("Invalid postcode")))
@@ -634,13 +655,13 @@ class DeliveryNoteViewModelTest {
         api.writeResult = GoodsOutResult.Invalid(lock, mapOf("override_lock" to listOf(lock)))
         viewModel.retryShipmentWithAddress(fixed)
 
-        assertEquals(DeliveryNoteWrite.RetryShipmentWithAddress(shipperId = 4, address = fixed, overrideLock = false), api.writes.last())
+        assertEquals(DeliveryNoteWrite.RetryShipmentWithAddress(shipperId = 4, address = fixed, overrideLock = false), (api.writes.last() as DeliveryNoteWrite.RetryShipmentWithAddress).copy(clientRequestId = null))
         assertEquals(ShipmentFollowUp.ConfirmOverride(message = lock, shipperId = 4, tracking = null, address = fixed), viewModel.state.value.shipmentFollowUp)
 
         api.writeResult = GoodsOutResult.Loaded(NoteActionOutcome(note = note(state = "packed"), status = "done", message = "Shipment added."))
         viewModel.confirmOverrideLock()
 
-        assertEquals(DeliveryNoteWrite.RetryShipmentWithAddress(shipperId = 4, address = fixed, overrideLock = true), api.writes.last())
+        assertEquals(DeliveryNoteWrite.RetryShipmentWithAddress(shipperId = 4, address = fixed, overrideLock = true), (api.writes.last() as DeliveryNoteWrite.RetryShipmentWithAddress).copy(clientRequestId = null))
         assertNull(viewModel.state.value.shipmentFollowUp)
     }
 

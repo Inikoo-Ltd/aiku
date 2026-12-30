@@ -536,7 +536,6 @@
     "Leave": "Lahku",
     "Leave :name?": "Kas lahkuda: :name?",
     "Leave this V·Desk": "Lahku sellest V·Deskist",
-    "Leave this V·Desk?": "Kas lahkuda sellest V·Deskist?",
     "Left": "Vasak",
     "Let everyone speak": "Luba kõigil rääkida",
     "Let speak": "Luba rääkida",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "Tee iseseisvumise ettepanek: :organisation",
     "proposed by :name": "ettepaneku tegi :name",
     "Public channels": "Avalikud kanalid",
+    "Joined channels": "Kanalid, millega olen liitunud",
     "Quick filters": "Kiirfiltrid",
     "Quiet hours end": "Vaikse aja lõpp",
     "Quiet hours every day": "Vaikne aeg iga päev",
@@ -1444,5 +1444,10 @@
         "one": "Ühes sõnumis saab olla kuni :max faili, seega jäi 1 fail välja.",
         "other": "Ühes sõnumis saab olla kuni :max faili, seega jäi :count faili välja."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Kas seadistasite kausta Peidetud telefonis? Avage see seal ja puudutage „Salvesta minu 7 sõna“."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Kas seadistasite kausta Peidetud telefonis? Avage see seal ja puudutage „Salvesta minu 7 sõna“.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Te ei saa enam selle sõnumeid Verbas, kuid jääte sellesse Slackis. Tagasi tulemiseks kirjutage sinna Slackist.",
+    "Other notes": "Muud märkmed",
+    "Its notes go back to the list. They are not deleted.": "Selle märkmed lähevad loendisse tagasi. Neid ei kustutata.",
+    "Drag notes here, or right-click a note to move it.": "Lohista märkmed siia või paremklõpsa märkmel, et seda teisaldada.",
+    "Your categories could not be saved. Try again.": "Teie kategooriaid ei õnnestunud salvestada. Proovige uuesti."
 }

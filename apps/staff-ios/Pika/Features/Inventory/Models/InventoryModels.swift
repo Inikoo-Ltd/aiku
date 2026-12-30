@@ -394,6 +394,10 @@ struct InventorySko: Identifiable, Hashable, Sendable {
 
     var canConsume: Bool { locations.contains { $0.quantity > 0 } }
 
+    var offersMove: Bool { locations.count >= 2 }
+
+    var offersConsume: Bool { !locations.isEmpty }
+
     var stockQuantity: Double { live?.stockQuantity ?? Double(stock) }
 
     var packedIn: Double? {

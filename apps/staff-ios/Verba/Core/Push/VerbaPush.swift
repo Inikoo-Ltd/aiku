@@ -70,12 +70,16 @@ final class VerbaPush: NSObject {
     }
 
     private func showsInFront(_ message: VerbaPushMessage) -> Bool {
-        guard isSignedIn, message.isVerba, !message.isCall else { return false }
+        guard isSignedIn, Self.mayShowMessage(message, isPhonePushOn: VerbaSettings.shared.showsPushOnThisPhone) else { return false }
         let store = VerbaStore.shared
         guard VerbaSettings.shared.quietUntil(in: store.scheduleTimeZone) == nil else { return false }
         guard let chatID = store.chatID(for: message) else { return true }
         let isOnScreen = message.isInThread ? store.isThreadOnScreen(message.threadTS, in: chatID) : store.isOnScreen(chatID)
         return !isOnScreen && store.chat(chatID)?.isMuted != true
+    }
+
+    nonisolated static func mayShowMessage(_ message: VerbaPushMessage, isPhonePushOn: Bool) -> Bool {
+        message.isVerba && !message.isCall && isPhonePushOn
     }
 
     private func presentation(of message: VerbaPushMessage) -> UNNotificationPresentationOptions {

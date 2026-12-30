@@ -77,22 +77,35 @@ enum AikuColor {
     static var lime: Color { palette.lime.color }
     static var limeSoft: Color { palette.limeSoft.color }
     static var shadow: Color { palette.shadow.color }
-
-    static let toastBg = Color(hex: 0x1F2937)
-    static let toastText = Color(hex: 0xF9FAFB)
-    static let badge = Color(hex: 0xEF4444)
+    static var primaryPressed: Color { palette.primaryPressed.color }
+    static var tagline: Color { palette.tagline.color }
+    static var toastBg: Color { palette.toast.color }
+    static var toastText: Color { palette.onToast.color }
+    static var toastAction: Color { palette.toastAction.color }
+    static var badge: Color { palette.dangerDot.color }
     static let onBadge = Color.white
     static let liveDot = Color(hex: 0x22C55E)
-    static let scrim = Color(hex: 0x111827, opacity: 0.55)
+    static var scrim: Color { palette.scrim.color }
     static var navPill: Color { Color.white.opacity(0.12) }
+}
+
+enum AikuFontFamily {
+    static let text = "Inter"
+    static let wordmark = "Bitter"
+    static let tagline = "Caveat"
+    static let files = ["inter.ttf", "bitter.ttf", "caveat.ttf"]
 }
 
 extension Font {
     static func aiku(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
+        .custom(AikuFontFamily.text, size: size, relativeTo: .body).weight(weight)
     }
 
     static func aikuWordmark(_ size: CGFloat) -> Font {
-        .system(size: size, weight: .bold, design: .serif)
+        .custom(AikuFontFamily.wordmark, size: size, relativeTo: .largeTitle).weight(.bold)
+    }
+
+    static func aikuTagline(_ size: CGFloat) -> Font {
+        .custom(AikuFontFamily.tagline, size: size, relativeTo: .title2).weight(.medium)
     }
 }

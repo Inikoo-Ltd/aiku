@@ -98,6 +98,9 @@
     <string name="verba_chat_category_move_up">上移</string>
     <string name="verba_chat_category_move_down">下移</string>
     <string name="verba_chat_category_delete">删除类别</string>
+    <string name="verba_chat_category_delete_title">删除“%1$s”？</string>
+    <string name="verba_desks_joined">已加入的频道</string>
+    <string name="verba_desks_public">公开频道</string>
     <string name="verba_chat_category_delete_note">其中的聊天会回到列表，不会被删除。</string>
     <string name="verba_chat_category_options">类别 %1$s</string>
     <string name="verba_chat_category_empty">可通过聊天的菜单将其移到这里。</string>
@@ -266,4 +269,6 @@
     <string name="verba_release_quiet_desks">安静的公开 V·Desks</string>
     <string name="verba_release_quiet_desks_body">您未关注的公开 V·Desk 有新消息时显示一个小点，不再加粗。</string>
     <string name="verba_release_notes_body">只属于您的私人笔记和清单，带有上锁的隐藏文件夹。</string>
+    <string name="verba_desks_archived">已归档（%1$d）</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

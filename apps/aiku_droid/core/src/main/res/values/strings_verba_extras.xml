@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">Move up</string>
     <string name="verba_chat_category_move_down">Move down</string>
     <string name="verba_chat_category_delete">Delete category</string>
+    <string name="verba_chat_category_delete_title">Delete “%1$s”?</string>
+    <string name="verba_desks_joined">Joined channels</string>
+    <string name="verba_desks_public">Public channels</string>
     <string name="verba_chat_category_delete_note">Its chats go back to the list. They are not deleted.</string>
     <string name="verba_chat_category_options">Category %1$s</string>
     <string name="verba_chat_category_empty">Move a chat here from its menu.</string>
@@ -279,4 +282,6 @@
     <string name="verba_release_quiet_desks">Quiet public V·Desks</string>
     <string name="verba_release_quiet_desks_body">A public V·Desk you do not follow shows a small dot when it has new messages, and is no longer bold.</string>
     <string name="verba_release_notes_body">Private notes and checklists for yourself, with a locked Hidden folder.</string>
+    <string name="verba_desks_archived">Archived (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

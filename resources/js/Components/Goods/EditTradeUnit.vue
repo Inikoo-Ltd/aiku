@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import MultiSelect from 'primevue/multiselect';
+import MultiSelect from '@/Components/Pure/MultiSelect.vue';
 import { ref, watch } from 'vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { ctrans } from '@/Composables/useTrans'

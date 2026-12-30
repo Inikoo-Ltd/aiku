@@ -2,14 +2,14 @@
 import { computed } from "vue"
 import { avatarUrlOf, coworkerById, isOnline, isQuiet, nicknameOf, startChatWith, verba } from "../state/verba"
 import { dayOf, relativeAgo } from "../state/messageText"
-import { faCommentDots, faUserMinus } from "../icons"
+import { faCommentDots, faSignOut, faUserMinus } from "../icons"
 import Icon from "./Icon.vue"
 import type { Participant } from "../api/types"
 import PersonAvatar from "./PersonAvatar.vue"
 import { t, tp } from "../i18n"
 
-const props = defineProps<{ participants: Participant[], creatorId?: number | null, canRemove?: boolean }>()
-const emit = defineEmits<{ person: [userId: number], remove: [person: Participant] }>()
+const props = defineProps<{ participants: Participant[], creatorId?: number | null, canRemove?: boolean, canLeave?: boolean }>()
+const emit = defineEmits<{ person: [userId: number], remove: [person: Participant], leave: [] }>()
 
 const isCreator = (userId: number) => !!props.creatorId && props.creatorId === userId
 
@@ -44,7 +44,10 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
 
 <template>
     <section class="people-view">
-        <p class="summary">{{ tp(":count person", ":count people", people.length) }} · {{ t(":count online", { count: onlineCount }) }}</p>
+        <div class="head">
+            <p class="summary">{{ tp(":count person", ":count people", people.length) }} · {{ t(":count online", { count: onlineCount }) }}</p>
+            <button v-if="canLeave" type="button" class="button" @click="emit('leave')"><Icon :icon="faSignOut" /> {{ t("Leave") }}</button>
+        </div>
         <div class="grid">
             <div v-for="person in people" :key="person.id" class="person" role="button" tabindex="0" @click="emit('person', person.id)" @keydown.enter="emit('person', person.id)">
                 <span class="avatar-wrap">
@@ -71,8 +74,17 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
     padding: 16px 24px 24px;
 }
 
-.summary {
+.head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    max-width: 980px;
     margin: 0 0 12px;
+}
+
+.summary {
+    margin: 0;
     font-size: 13px;
     color: var(--chat-muted);
 }

@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">উপরে সরান</string>
     <string name="verba_chat_category_move_down">নিচে সরান</string>
     <string name="verba_chat_category_delete">ক্যাটাগরি মুছে ফেলুন</string>
+    <string name="verba_chat_category_delete_title">“%1$s” মুছে ফেলবেন?</string>
+    <string name="verba_desks_joined">যোগ দেওয়া চ্যানেল</string>
+    <string name="verba_desks_public">পাবলিক চ্যানেল</string>
     <string name="verba_chat_category_delete_note">এর চ্যাটগুলো তালিকায় ফিরে যাবে। সেগুলো মুছে যাবে না।</string>
     <string name="verba_chat_category_options">ক্যাটাগরি %1$s</string>
     <string name="verba_chat_category_empty">কোনো চ্যাটের মেনু থেকে সেটি এখানে সরিয়ে আনুন।</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">শান্ত পাবলিক V·Desk</string>
     <string name="verba_release_quiet_desks_body">যে পাবলিক V·Desk আপনি অনুসরণ করেন না, সেখানে নতুন মেসেজ এলে ছোট একটি ডট দেখায়, আর সেটি আর বোল্ড হয় না।</string>
     <string name="verba_release_notes_body">নিজের জন্য ব্যক্তিগত নোট ও চেকলিস্ট, সঙ্গে একটি লক করা লুকানো ফোল্ডার।</string>
+    <string name="verba_desks_archived">আর্কাইভ করা (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Jeg har mistet begge</string>
     <string name="notes_not_now">Ikke nå</string>
     <string name="notes_search">Søk i notater</string>
+    <string name="notes_other">Andre notater</string>
+    <string name="notes_category_delete_note">Notatene går tilbage til listen. De blir ikke slettet.</string>
+    <string name="notes_category_empty">Hold inne et notat for å flytte det hit.</string>
     <string name="notes_new_note">Nytt notat</string>
     <string name="notes_new_checklist">Ny sjekkliste</string>
     <string name="notes_empty">Ingenting her ennå.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Jeg har lagret dem</string>
     <string name="notes_only_here">Bare denne telefonen kan åpne disse notatene. Hvis du mister den, nullstiller den, fjerner skjermlåsen eller sletter Verba, kan ingen få dem tilbake. De følger ikke med til en ny telefon.</string>
     <string name="notes_words_on_phone">Satte du opp Skjult på telefonen? Åpne den der, og trykk på «Lagre mine 7 ord».</string>
+    <string name="notes_categories_not_saved">Kategoriene dine kunne ikke lagres. Prøv igjen.</string>
 </resources>

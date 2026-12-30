@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getStyles } from "@/Composables/styles";
+import { fixedBannerHeight } from "@/Composables/bannerDimension";
 import { ref, onMounted, inject, watch, computed, defineAsyncComponent } from "vue";
 import axios from "axios";
 import { notify } from "@kyvg/vue3-notification";
@@ -137,8 +138,9 @@ const bannerStyleForView = (view: 'mobile' | 'desktop'): Record<string, string> 
   }
   // Percentage heights resolve against a parent with no height (= nothing), which
   // collapses the reservation; keep the ratio/fallback geometry in that case.
-  if (dimensions.height && !String(dimensions.height).trim().endsWith('%')) {
-    style.height = dimensions.height
+  const fixedHeight = fixedBannerHeight(dimensions.height)
+  if (fixedHeight) {
+    style.height = fixedHeight
     delete style.aspectRatio
   }
 

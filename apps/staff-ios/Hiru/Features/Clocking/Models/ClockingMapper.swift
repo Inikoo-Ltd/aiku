@@ -50,7 +50,10 @@ enum ClockingMapper {
             place: record.workplace?.name ?? record.clockingMachine?.name ?? L10n.text("Clocking machine"),
             note: record.notes,
             clockingID: record.id,
-            isLate: record.isLate ?? false
+            isLate: record.isLate ?? false,
+            typeKey: record.type,
+            workplace: record.workplace?.name,
+            machine: record.clockingMachine?.name
         )
     }
 
@@ -125,8 +128,11 @@ enum ClockingMapper {
     }
 
     static func weekRange(start: String) -> String {
-        guard let first = parseDay(start) else { return start }
-        let last = first.addingTimeInterval(6 * 86_400)
+        rangeLabel(from: start, to: weekEnd(of: start))
+    }
+
+    static func rangeLabel(from start: String, to end: String) -> String {
+        guard let first = parseDay(start), let last = parseDay(end) else { return start }
         let utc = TimeZone(identifier: "UTC")!
         if L10n.formatLocale.language.languageCode?.identifier != "en" {
             return L10n.dateRange(from: first, to: last, template: "dMMMy", timeZone: utc)
@@ -134,6 +140,26 @@ enum ClockingMapper {
         let sameMonth = formatter("MM", utc).string(from: first) == formatter("MM", utc).string(from: last)
         let firstText = formatter(sameMonth ? "dd" : "dd MMM", utc, locale: L10n.formatLocale).string(from: first)
         return "\(firstText) – \(formatter("dd MMM yyyy", utc, locale: L10n.formatLocale).string(from: last))"
+    }
+
+    static func timesheetStatus(_ timesheet: ClockingTimesheetResponse, today: String) -> ClockingDayStatus {
+        let sessions = timesheet.sessions ?? []
+        if sessions.contains(where: \.isError) { return .error }
+        guard sessions.contains(where: \.isOpen) else { return .ok }
+        return timesheet.date == today ? .open : .error
+    }
+
+    static func timesheetSummary(_ timesheet: ClockingTimesheetResponse, today: String, in timeZone: TimeZone) -> ClockingTimesheetSummary {
+        ClockingTimesheetSummary(
+            date: timesheet.date,
+            status: timesheetStatus(timesheet, today: today),
+            firstIn: secondsSinceMidnight(timesheet.firstClockIn, in: timeZone),
+            lastOut: secondsSinceMidnight(timesheet.lastClockOut, in: timeZone),
+            clockingCount: (timesheet.sessions ?? []).reduce(0) { $0 + $1.clockingCount },
+            workingSeconds: timesheet.workingSeconds,
+            breaksSeconds: timesheet.breaksSeconds,
+            hasPendingAdjustment: timesheet.hasPendingAdjustment == true
+        )
     }
 
     static func method(_ value: String) -> ClockingMethod? {

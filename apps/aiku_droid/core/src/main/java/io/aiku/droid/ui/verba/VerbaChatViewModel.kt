@@ -133,6 +133,7 @@ class VerbaChatViewModel(
     private var refreshJob: Job? = null
     private var keptUnreadFrom: Long? = null
     private var slackMessages: List<VerbaSlackMessage> = emptyList()
+    private var haveSlackThreadsBeenRead = false
     private var myId = 0L
     private var shownDeliveries = 0
     private var loadJob: Job? = null
@@ -169,6 +170,7 @@ class VerbaChatViewModel(
     }
 
     fun catchUp() {
+        haveSlackThreadsBeenRead = false
         if (!hasLoaded) {
             load()
             return
@@ -288,6 +290,13 @@ class VerbaChatViewModel(
         viewModelScope.launch { loadSlack() }
     }
 
+    fun onSlackDeskCounts(channelId: Long?) {
+        if (channelId != null && channelId == mutableState.value.slack?.channelId) {
+            haveSlackThreadsBeenRead = false
+            refreshSlack()
+        }
+    }
+
     private suspend fun reloadRoute() {
         loadConversation()
         loadSlack()
@@ -347,8 +356,11 @@ class VerbaChatViewModel(
         val channelId = slack?.channelId ?: return
         saved.keepSoon(VerbaSavedPlaces.desk(channelId), slackMessages, isWholeChat = !slack.hasOlder)
         if (isMarkingRead && !isOlderPage) {
-            VerbaDirectSlackRules.newestUnreadTs(slack, slackMessages)?.let { ts ->
+            val isForThreads = mutableState.value.conversation?.isSlackAttached == true && !haveSlackThreadsBeenRead
+            val readUpTo = if (isForThreads) VerbaDirectSlackRules.newestTs(slackMessages) else VerbaDirectSlackRules.newestUnreadTs(slack, slackMessages)
+            readUpTo?.let { ts ->
                 if (client.markSlackRead(channelId, ts) is GoodsOutResult.Loaded) {
+                    haveSlackThreadsBeenRead = true
                     mutableState.update { state -> state.copy(slack = state.slack?.copy(lastReadTs = ts)) }
                 }
             }

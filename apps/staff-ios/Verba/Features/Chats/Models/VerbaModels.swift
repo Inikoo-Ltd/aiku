@@ -17,6 +17,10 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
         quietUntil.map { $0 > .now } ?? false
     }
 
+    var isActive: Bool {
+        isOnline && !isQuiet
+    }
+
     var leaveEnd: Date? {
         guard let leaveUntil else { return nil }
         let end = leaveUntil.count == 10 ? VerbaRemote.date(leaveUntil + "T23:59:59Z") : VerbaRemote.date(leaveUntil)
@@ -121,6 +125,20 @@ enum VerbaChatKind: Hashable, Sendable {
 
 struct VerbaChatCategory: Codable, Hashable, Identifiable, Sendable {
     static let nameLength = 40
+
+    static func cleanName(_ name: String) -> String {
+        shortened(name.trimmingCharacters(in: .whitespacesAndNewlines)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// aiku counts code points, and one letter on screen can be several of them.
+    static func shortened(_ name: String) -> String {
+        var length = 0
+        return String(name.prefix { letter in
+            length += letter.unicodeScalars.count
+            return length <= nameLength
+        })
+    }
+
     static let perSection = 30
 
     let id: String
@@ -135,15 +153,108 @@ struct VerbaChatCategory: Codable, Hashable, Identifiable, Sendable {
 
 enum VerbaListGroup: Hashable, Sendable {
     case alerts
+    case notes
     case teams
     case starred
     case category(VerbaChatCategory)
     case work
     case verbs
     case groups
+    case joined
     case general
     case privateDesks
     case archived
+}
+
+enum VerbaOpsFilter: String, CaseIterable, Hashable, Sendable {
+    case all, unread, deliveryNotes, picking, orders, tasks, tickets
+
+    var title: String {
+        switch self {
+        case .all: "All"
+        case .unread: "Unread"
+        case .deliveryNotes: "Delivery notes"
+        case .picking: "Picking"
+        case .orders: "Orders"
+        case .tasks: "Tasks"
+        case .tickets: "Tickets"
+        }
+    }
+
+    var contextTypes: Set<String>? {
+        switch self {
+        case .all, .unread: nil
+        case .deliveryNotes: ["DeliveryNote"]
+        case .picking: ["PickingSession"]
+        case .orders: ["Order"]
+        case .tasks: ["StaffTask"]
+        case .tickets: ["Ticket"]
+        }
+    }
+
+    func keeps(_ chat: VerbaChat) -> Bool {
+        switch self {
+        case .all: true
+        case .unread: chat.unread > 0 || chat.hasMention
+        default: chat.contextType.map { contextTypes?.contains($0) ?? true } ?? false
+        }
+    }
+}
+
+enum VerbaDeskFilter: String, CaseIterable, Hashable, Sendable {
+    case all, open, invited
+
+    var title: String {
+        switch self {
+        case .all: "All"
+        case .open: "Public"
+        case .invited: "Private"
+        }
+    }
+
+    func keeps(_ chat: VerbaChat) -> Bool {
+        switch self {
+        case .all: true
+        case .open: chat.kind == .team || (chat.isDesk && !chat.isPrivateDesk)
+        case .invited: chat.kind == .team || chat.isPrivateDesk || chat.kind == .group
+        }
+    }
+}
+
+enum VerbaListOrder {
+    static func sorted(_ chats: [VerbaChat], isDeskSection: Bool) -> [VerbaChat] {
+        let indexed = Array(chats.enumerated())
+        let byActivity = indexed.filter { !(isDeskSection && $0.element.isSlack) }.sorted { left, right in
+            if left.element.isStarred != right.element.isStarred { return left.element.isStarred }
+            let leftDate = left.element.lastMessageAt ?? .distantPast
+            let rightDate = right.element.lastMessageAt ?? .distantPast
+            if leftDate != rightDate { return leftDate > rightDate }
+            return left.offset < right.offset
+        }
+        let slackDesks = indexed.filter { isDeskSection && $0.element.isSlack }.sorted { left, right in
+            if left.element.isStarred != right.element.isStarred { return left.element.isStarred }
+            if left.element.badge != right.element.badge { return left.element.badge > right.element.badge }
+            if left.element.unread != right.element.unread { return left.element.unread > right.element.unread }
+            let byName = left.element.title.localizedCaseInsensitiveCompare(right.element.title)
+            if byName != .orderedSame { return byName == .orderedAscending }
+            return left.offset < right.offset
+        }
+        return (byActivity + slackDesks).map(\.element)
+    }
+}
+
+enum VerbaContextLabel {
+    static func key(of contextType: String?) -> String {
+        switch contextType {
+        case "DeliveryNote": "Delivery note"
+        case "PickingSession": "Picking session"
+        case "Order": "Order"
+        case "StaffTask": "Task"
+        case "Ticket": "Ticket"
+        case "ChatSession": "Customer chat"
+        default: "Record (thing)"
+        }
+    }
 }
 
 struct VerbaChat: Identifiable, Hashable, Sendable {
@@ -186,16 +297,30 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var slackUnread = 0
     var lastMessageAt: Date?
     var isInList = true
+    var isJoined: Bool?
     var isHidden = false
     var isNotes = false
     var opensFromRecord = false
+    var countsMentions = true
+    var contextType: String?
+    var lastMessage: String?
+    var lastMessageAuthorID: Int?
+    var isLastMessageVoice = false
 
     var canArchive: Bool {
         guard kind != .team, kind != .alerts else { return false }
         return ulid != nil || (kind == .slackDirect && !isNotes)
     }
 
+    var isSlackDesk: Bool { slackChannelID != nil && ulid == nil && isDesk }
+
     @MainActor var leaveNote: String {
+        if isSlackDesk {
+            return L10n.text("You leave it in Slack too.")
+        }
+        if kind == .slackDirect {
+            return L10n.text("You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.")
+        }
         if opensFromRecord {
             return L10n.text("You stop getting its messages. Open the chat from the record itself to come back.")
         }
@@ -205,13 +330,19 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
         if kind == .group && !isNamedGroup {
             return L10n.text("You stop getting its messages. Nobody can add you back.")
         }
-        return isOpenChannel
+        return isOpenChannel || kind == .team
             ? L10n.text("You keep the messages up to now and can join again at any time.")
             : L10n.text("You keep the messages up to now and get back in only if invited again.")
     }
 
     var badgeCount: Int {
-        isMuted || !isMember || (isArchived && !isSlack) ? 0 : badge
+        isMuted || isQuiet || !isMember || (isArchived && !isSlack) ? 0 : badge
+    }
+
+    /// A public V-Desk the person neither joined nor starred is there to be read: it shows only what is for them alone,
+    /// a mention or a reply in their thread.
+    var isQuiet: Bool {
+        isJoined == false && !hasMention && isSlack && isDesk && !isPrivateDesk && !isStarred
     }
 
     var isFollowed: Bool {
@@ -224,7 +355,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     }
 
     var hasFaintNew: Bool {
-        !isFollowed && !isMuted && unread > 0 && !hasMention
+        !isFollowed && !isQuiet && !isMuted && unread > 0 && !hasMention
     }
 
     var isNamedGroup: Bool {
@@ -350,6 +481,26 @@ struct VerbaSharedItem: Identifiable, Hashable, Sendable {
     let url: String
     let previewURL: String?
     let fileName: String?
+    var sentAt: Date?
+
+    func sent(at date: Date?) -> VerbaSharedItem {
+        var item = self
+        item.sentAt = date
+        return item
+    }
+
+    static func byMonth(_ items: [VerbaSharedItem], calendar: Calendar = .current) -> [(month: Date?, items: [VerbaSharedItem])] {
+        var order: [Date?] = []
+        var groups: [Date?: [VerbaSharedItem]] = [:]
+        for item in items {
+            let month = item.sentAt.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }
+            if groups[month] == nil {
+                order.append(month)
+            }
+            groups[month, default: []].append(item)
+        }
+        return order.map { (month: $0, items: groups[$0] ?? []) }
+    }
 }
 
 struct VerbaPendingFile: Identifiable, Hashable, Sendable {
@@ -527,6 +678,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var isGap = false
     var isSystem = false
     var hasAudioFile = false
+    var isImportant = false
 
     var editText: String {
         slackText.map(VerbaRemote.slackBoxText) ?? body
@@ -701,9 +853,53 @@ struct VerbaStory: Identifiable, Hashable, Sendable {
     var imageURL: String?
     var chatID = ""
     var importance = 0
+    var url: String?
 
     var isCelebration: Bool { category == "Celebrations" }
+
+    func celebratedPersonID(among people: [VerbaPerson]) -> Int? {
+        let text = "\(headline) \(blurb)"
+        if let named = people.first(where: { !$0.name.isEmpty && text.localizedCaseInsensitiveContains($0.name) }) {
+            return named.id
+        }
+        return people.first { person in
+            let first = person.firstName
+            return first.count > 2 && text.localizedCaseInsensitiveContains(first)
+        }?.id
+    }
     var isImportant: Bool { !isCelebration && importance >= 4 }
+}
+
+enum VerbaLinkTarget: Hashable, Sendable {
+    case chat(ulid: String, messageID: Int?)
+    case slack(channelID: Int)
+    case callSummary(callUlid: String)
+    case meeting(code: String)
+
+    static func of(_ url: String?) -> VerbaLinkTarget? {
+        guard let url else { return nil }
+        if let code = firstMatch(#"^https?://[^/?#]+/meet/([A-Za-z0-9]{24})(?:[/?#]|$)"#, in: url, ignoringCase: true) {
+            return .meeting(code: code)
+        }
+        if let ulid = firstMatch(#"[?&]summary=([0-9A-Za-z]{26})"#, in: url) {
+            return .callSummary(callUlid: ulid)
+        }
+        if let ulid = firstMatch(#"/vx/(?:ops/|groups/)?c/([0-9A-Za-z]{26})"#, in: url) {
+            return .chat(ulid: ulid, messageID: firstMatch(#"[?&]message=(\d+)"#, in: url).flatMap { Int($0) })
+        }
+        if let id = firstMatch(#"/vx/(?:groups/slack|d/slack|slack)/(\d+)"#, in: url).flatMap({ Int($0) }) {
+            return .slack(channelID: id)
+        }
+        return nil
+    }
+
+    private static func firstMatch(_ pattern: String, in text: String, ignoringCase: Bool = false) -> String? {
+        guard let expression = try? NSRegularExpression(pattern: pattern, options: ignoringCase ? [.caseInsensitive] : []),
+              let match = expression.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              match.numberOfRanges > 1,
+              let range = Range(match.range(at: 1), in: text) else { return nil }
+        return String(text[range])
+    }
 }
 
 struct VerbaStatusPreset: Identifiable, Hashable, Sendable {

@@ -27,7 +27,13 @@ struct GoodsOutCancelledStateView: View {
         if note.isRemote {
             if let reference = note.packingDetails?.returnReference {
                 Card {
-                    ListRow(L10n.format("Picked items go back through return %@", reference), subtitle: note.packingDetails?.returnStateLabel, icon: .undo, iconTone: .warn)
+                    if let returnID = note.packingDetails?.returnID, WarehouseStore.shared.selected?.can.viewReturns == true {
+                        ListRow(L10n.format("Picked items go back through return %@", reference), subtitle: note.packingDetails?.returnStateLabel, icon: .undo, iconTone: .warn, showsChevron: true) {
+                            router.open(GoodsInRoute.returnDetail(id: returnID, reference: reference))
+                        }
+                    } else {
+                        ListRow(L10n.format("Picked items go back through return %@", reference), subtitle: note.packingDetails?.returnStateLabel, icon: .undo, iconTone: .warn)
+                    }
                 }
             }
             HelperText("Take the goods off the trolley or bay. If the order is sent again, the new delivery note can reuse them.")

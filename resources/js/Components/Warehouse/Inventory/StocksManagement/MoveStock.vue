@@ -13,7 +13,7 @@ import NumberWithButtonSave from '@/Components/NumberWithButtonSave.vue'
 import FractionDisplay from '@/Components/DataDisplay/FractionDisplay.vue'
 import { router, useForm } from '@inertiajs/vue3'
 import {formatDistanceStrict} from 'date-fns/formatDistanceStrict'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 library.add(faLongArrowRight, faInfoCircle, faForklift, faTimes)
 
 const props = defineProps<{

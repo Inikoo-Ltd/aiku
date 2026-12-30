@@ -653,10 +653,7 @@ class SendOrderToWarehouse extends OrgAction
 
             /** @var Transaction $transaction */
             foreach ($transactions as $transaction) {
-                $product = Product::find($transaction->model_id);
-
-
-                foreach (ResolveCrossDispatch::make()->orgStocksForDeliveryNote($deliveryNote, $product->orgStocks) as $orgStock) {
+                foreach (ResolveCrossDispatch::make()->orgStocksForDeliveryNote($deliveryNote, $transaction->orgStocksToShip()) as $orgStock) {
                     $quantity             = DeliveryNoteItem::requiredQuantity((float) $orgStock->pivot->quantity, (float) $transaction->quantity_ordered + (float) $transaction->quantity_bonus);
                     $deliveryNoteItemData = [
                         'org_stock_id'               => $orgStock->id,

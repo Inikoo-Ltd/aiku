@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import LiveKit
 
@@ -10,6 +11,37 @@ struct VerbaCallTile: Identifiable {
     let isMuted: Bool
     let video: VideoTrack?
     let screen: VideoTrack?
+    var signal: VerbaCallSignal?
+}
+
+enum VerbaCallSignal: Int, Hashable, Sendable {
+    case lost = 0
+    case weak = 1
+    case good = 2
+    case excellent = 3
+
+    var bars: Int { rawValue }
+
+    var showsOnTile: Bool { self != .excellent }
+
+    var label: String {
+        switch self {
+        case .excellent: "Connection: excellent"
+        case .good: "Connection: good"
+        case .weak: "Connection: weak"
+        case .lost: "Connection lost"
+        }
+    }
+
+    static func of(_ quality: ConnectionQuality) -> VerbaCallSignal? {
+        switch quality {
+        case .excellent: .excellent
+        case .good: .good
+        case .poor: .weak
+        case .lost: .lost
+        default: nil
+        }
+    }
 }
 
 enum VerbaCallDataMode: String, CaseIterable, Sendable {
@@ -145,6 +177,8 @@ final class VerbaCallRoom {
     private var appliedQuality: [String: VideoQuality] = [:]
     private var backgroundProcessor: VerbaCallBackgroundProcessor?
     private var cameraWork: Task<Bool, Never>?
+    var isMetered = false
+    var isFrontCamera = true
 
     init(events: VerbaCallRoomEvents) {
         self.events = events
@@ -211,7 +245,8 @@ final class VerbaCallRoom {
                 return false
             }
         }
-        let options = dataMode == .low ? CameraCaptureOptions(dimensions: .h360_169, fps: 15) : nil
+        let isLow = Self.capturesLow(dataMode, isMetered: isMetered)
+        let options = CameraCaptureOptions(position: isFrontCamera ? .front : .back, dimensions: isLow ? .h360_169 : .h720_169, fps: isLow ? 15 : 30)
         let track = await LocalVideoTrack.createCameraTrack(options: options, processor: backgroundProcessor)
         do {
             _ = try await participant.publish(videoTrack: track)
@@ -237,7 +272,27 @@ final class VerbaCallRoom {
 
     func switchCamera() async {
         let track = room.localParticipant.firstCameraPublication?.track as? LocalVideoTrack
-        _ = try? await (track?.capturer as? CameraCapturer)?.switchCameraPosition()
+        if (try? await (track?.capturer as? CameraCapturer)?.switchCameraPosition()) == true {
+            isFrontCamera.toggle()
+        }
+    }
+
+    nonisolated static func capturesLow(_ dataMode: VerbaCallDataMode, isMetered: Bool) -> Bool {
+        dataMode == .low || isMetered
+    }
+
+    nonisolated static func recordingStarter(fromMetadata metadata: String?) -> String? {
+        guard let data = metadata?.data(using: .utf8), data.count <= 8192,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let recording = object["recording"] as? [String: Any],
+              let starter = (recording["by"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !starter.isEmpty
+        else { return nil }
+        return starter
+    }
+
+    var recordingStarter: String? {
+        Self.recordingStarter(fromMetadata: room.metadata)
     }
 
     func apply(_ dataMode: VerbaCallDataMode) async {
@@ -250,7 +305,7 @@ final class VerbaCallRoom {
                     continue
                 }
                 try? await remote.set(subscribed: true)
-                let quality: VideoQuality = dataMode == .low && !isScreen ? .low : .high
+                let quality: VideoQuality = Self.capturesLow(dataMode, isMetered: isMetered) && !isScreen ? .low : .high
                 if appliedQuality[remote.sid.stringValue] != quality {
                     appliedQuality[remote.sid.stringValue] = quality
                     try? await remote.set(videoQuality: quality)
@@ -292,7 +347,8 @@ final class VerbaCallRoom {
                 isSpeaking: participant.isSpeaking,
                 isMuted: !participant.isMicrophoneEnabled(),
                 video: cameraTrack(of: participant),
-                screen: screenTrack(of: participant)
+                screen: screenTrack(of: participant),
+                signal: VerbaCallSignal.of(participant.connectionQuality)
             )
         }
     }
@@ -342,6 +398,14 @@ private final class VerbaCallRoomListener: NSObject, RoomDelegate, @unchecked Se
         default: loss = .connection
         }
         Task { @MainActor in disconnected(loss) }
+    }
+
+    func room(_ room: Room, didUpdateMetadata metadata: String?) {
+        changed()
+    }
+
+    func room(_ room: Room, participant: Participant, didUpdateConnectionQuality quality: ConnectionQuality) {
+        changed()
     }
 
     func room(_ room: Room, participantDidConnect participant: RemoteParticipant) {

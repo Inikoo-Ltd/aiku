@@ -1,38 +1,61 @@
 import SwiftUI
 
+enum ClockingTimesheetsScope: Hashable, CaseIterable {
+    case week
+    case month
+
+    var title: String {
+        switch self {
+        case .week: "Week"
+        case .month: "Month"
+        }
+    }
+}
+
 struct ClockingTimesheetsView: View {
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
     @Environment(Session.self) private var session
     @State private var store = ClockingStore.shared
-    @State private var weekIndex = 0
+    @State private var scope = ClockingTimesheetsScope.week
+    @State private var requestedWeek: String?
+    @State private var requestedMonth: CalendarMonth?
     @State private var isAdjusting = false
 
+    private var weekStart: String { requestedWeek ?? store.thisWeekStart }
+    private var month: CalendarMonth { requestedMonth ?? store.thisMonth }
+    private var key: ClockingPeriodKey { scope == .week ? .week(starting: weekStart) : .month(month) }
+    private var canGoNext: Bool { scope == .week ? weekStart < store.thisWeekStart : month < store.thisMonth }
+
     var body: some View {
-        let weeks = store.weeks
-        let week = weeks[min(weekIndex, weeks.count - 1)]
+        let key = key
+        let summaries = store.summaries(for: key)
         AppScreen(title: "Timesheets", kicker: ClockingModuleText.kicker(store.organisationName ?? session.profile.organisation)) {
             ClockingSectionTabs(current: .timesheets) { isAdjusting = true }
         } content: {
-            if let error = store.loadError {
-                InlineAlert(tone: .danger, title: "Couldn’t load timesheets", problem: error) {
-                    LinkButton("Try again", size: 13) { Task { await store.load() } }
-                }
-                if let updatedAt = store.lastUpdated {
-                    LastUpdatedNote(date: updatedAt)
+            SegmentedControl(options: ClockingTimesheetsScope.allCases, selection: $scope) { $0.title }
+                .accessibilityIdentifier("clocking.timesheets.scope")
+            switcher
+            if let problem = store.periodProblems[key] {
+                InlineAlert(tone: .danger, title: "Couldn’t load timesheets", problem: problem) {
+                    LinkButton("Try again", size: 13) { Task { await store.loadPeriod(key) } }
                 }
             }
-            weekSwitcher(week, count: weeks.count)
-            summary(week)
-            if let statistics = store.period(for: week)?.statistics {
-                ClockingStatisticsGrid(statistics: statistics)
-            }
-            if week.days.isEmpty {
-                EmptyState(icon: .clock, title: "No clockings this week", message: "Clock in to start this week’s timesheet.")
-            } else {
-                CardList(week.days) { day in
-                    dayRow(day)
+            if let summaries, let period = store.periods[key] {
+                summary(key: key, period: period, summaries: summaries)
+                if let statistics = period.statistics {
+                    ClockingStatisticsGrid(statistics: statistics)
                 }
+                if summaries.isEmpty {
+                    EmptyState(icon: .clock, title: scope == .week ? "No clockings this week" : "No clockings", message: "Days you clock in on appear here.")
+                } else {
+                    CardList(summaries) { day in
+                        dayRow(day)
+                    }
+                }
+            } else if store.periodProblems[key] == nil {
+                SkeletonRow().cardSurface()
+                SkeletonRow().cardSurface()
             }
             Text("Tap a day for its time trackers and clockings. To correct a clocking, request a clocking adjustment.")
                 .font(.aiku(12))
@@ -48,82 +71,110 @@ struct ClockingTimesheetsView: View {
             }
         }
         .task { if !store.hasLoaded { await store.load() } }
-        .task(id: WeekLoad(start: week.start, loadedAt: store.loadedAt)) { await store.loadWeek(week) }
+        .task(id: key) { await store.loadPeriod(key) }
         .screenRefreshable {
             await store.load()
-            await store.loadWeek(week)
+            await store.loadPeriod(key)
         }
     }
 
-    private func weekSwitcher(_ week: ClockingWeek, count: Int) -> some View {
+    private var switcher: some View {
         HStack(spacing: 8) {
-            Button {
-                weekIndex = min(count - 1, weekIndex + 1)
-            } label: {
+            Button(action: showPrevious) {
                 AppIcon.back.image
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(weekIndex < count - 1 ? AikuColor.text2 : AikuColor.faint)
+                    .foregroundStyle(AikuColor.text2)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(weekIndex >= count - 1)
-            .accessibilityLabel("Previous week")
+            .accessibilityLabel(scope == .week ? L10n.text("Previous week") : L10n.text("Previous month"))
             VStack(spacing: 0) {
-                Text(week.title)
+                Text(scope == .week ? weekTitle : monthTitle)
                     .font(.aiku(15, .bold))
                     .foregroundStyle(AikuColor.text)
-                Text(week.range)
+                Text(ClockingMapper.rangeLabel(from: key.from, to: key.to))
                     .font(.aiku(12))
                     .foregroundStyle(AikuColor.text3)
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
-            Button {
-                weekIndex = max(0, weekIndex - 1)
-            } label: {
+            Button(action: showNext) {
                 AppIcon.chevronRight.image
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(weekIndex == 0 ? AikuColor.faint : AikuColor.text2)
+                    .foregroundStyle(canGoNext ? AikuColor.text2 : AikuColor.faint)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .disabled(weekIndex == 0)
-            .accessibilityLabel("Next week")
+            .disabled(!canGoNext)
+            .accessibilityLabel(scope == .week ? L10n.text("Next week") : L10n.text("Next month"))
         }
         .padding(4)
         .background(AikuColor.surface, in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(AikuColor.border))
     }
 
-    private func summary(_ week: ClockingWeek) -> some View {
+    private var weekTitle: String {
+        switch ClockingMapper.weeksAgo(start: weekStart, thisWeekStart: store.thisWeekStart) {
+        case 0?: L10n.text("This week")
+        case 1?: L10n.text("Last week")
+        case let weeks?: L10n.format("%lld weeks ago", weeks)
+        case nil: weekStart
+        }
+    }
+
+    private var monthTitle: String {
+        if month == store.thisMonth { return L10n.text("This month") }
+        if month == store.thisMonth.adding(-1) { return L10n.text("Last month") }
+        return ClockingTimesheetsText.monthTitle(month)
+    }
+
+    private func showPrevious() {
+        switch scope {
+        case .week: requestedWeek = ClockingTimesheetsText.week(weekStart, adding: -1)
+        case .month: requestedMonth = month.adding(-1)
+        }
+    }
+
+    private func showNext() {
+        guard canGoNext else { return }
+        switch scope {
+        case .week: requestedWeek = ClockingTimesheetsText.week(weekStart, adding: 1)
+        case .month: requestedMonth = month.adding(1)
+        }
+    }
+
+    private func summary(key: ClockingPeriodKey, period: ClockingTimesheetsResponse, summaries: [ClockingTimesheetSummary]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Working time")
                 Spacer()
-                if let target = store.period(for: week)?.targetSeconds {
+                if let target = period.targetSeconds {
                     Text(L10n.format("Target %@", ClockingFormat.duration(target)))
                 }
             }
             .font(.aiku(13))
             .foregroundStyle(AikuColor.text3)
-            Text(ClockingFormat.duration(week.working(now: store.now)))
+            Text(ClockingFormat.duration(store.workingSeconds(for: key)))
                 .font(.aiku(30, .bold))
                 .monospacedDigit()
                 .foregroundStyle(AikuColor.text)
-            HStack(alignment: .bottom, spacing: 6) {
-                ForEach(ClockingWeek.weekdays, id: \.self) { weekday in
-                    bar(weekday: weekday, day: week.day(on: weekday))
+            if key.kind == .week {
+                HStack(alignment: .bottom, spacing: 6) {
+                    ForEach(Array(ClockingWeek.weekdays.enumerated()), id: \.offset) { index, weekday in
+                        bar(weekday: weekday, day: summaries.first { $0.date == ClockingTimesheetsText.week(key.from, addingDays: index) })
+                    }
                 }
+                .frame(height: 72)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Hours per day")
             }
-            .frame(height: 72)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Hours per day")
             HStack(spacing: 16) {
-                let breaks = week.breaks > 0 ? ClockingFormat.duration(week.breaks) : "—"
+                let breaksTotal = summaries.reduce(0) { $0 + $1.breaksSeconds }
+                let breaks = breaksTotal > 0 ? ClockingFormat.duration(breaksTotal) : "—"
                 Text.emphasising(breaks, in: L10n.format("Breaks %@", breaks))
-                Text.emphasising(week.daysLabel, in: L10n.format("Days %@", week.daysLabel))
+                Text.emphasising("\(summaries.count)", in: L10n.format("Days %@", "\(summaries.count)"))
             }
             .font(.aiku(12))
             .foregroundStyle(AikuColor.text3)
@@ -132,8 +183,8 @@ struct ClockingTimesheetsView: View {
         .cardSurface()
     }
 
-    private func bar(weekday: String, day: ClockingDay?) -> some View {
-        let hours = Double(day?.working(now: store.now) ?? 0) / 3600
+    private func bar(weekday: String, day: ClockingTimesheetSummary?) -> some View {
+        let hours = Double(day.map { store.workingSeconds($0) } ?? 0) / 3600
         let fraction = min(hours / 9, 1)
         return VStack(spacing: 4) {
             Spacer(minLength: 0)
@@ -147,7 +198,7 @@ struct ClockingTimesheetsView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func barColor(_ day: ClockingDay?) -> Color {
+    private func barColor(_ day: ClockingTimesheetSummary?) -> Color {
         guard let day else { return AikuColor.divider }
         switch day.status {
         case .error: return AikuColor.danger
@@ -156,13 +207,13 @@ struct ClockingTimesheetsView: View {
         }
     }
 
-    private func dayRow(_ day: ClockingDay) -> some View {
+    private func dayRow(_ day: ClockingTimesheetSummary) -> some View {
         Button {
             router.open(ClockingRoute.day(date: day.date))
         } label: {
             HStack(spacing: 12) {
                 VStack(spacing: 0) {
-                    Text(day.weekdayTitle.uppercased(with: L10n.formatLocale))
+                    Text(day.weekday.uppercased(with: L10n.formatLocale))
                         .font(.aiku(11, .bold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -186,7 +237,7 @@ struct ClockingTimesheetsView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(ClockingFormat.duration(day.working(now: store.now)))
+                Text(ClockingFormat.duration(store.workingSeconds(day)))
                     .font(.aiku(15, .bold))
                     .monospacedDigit()
                     .foregroundStyle(AikuColor.text)
@@ -201,12 +252,29 @@ struct ClockingTimesheetsView: View {
         .accessibilityIdentifier("clocking.day.\(day.date)")
     }
 
-    private func summaryColor(_ day: ClockingDay) -> Color {
+    private func summaryColor(_ day: ClockingTimesheetSummary) -> Color {
         switch day.status {
         case .error: AikuColor.danger
         case .open: AikuColor.link
         case .ok: AikuColor.text3
         }
+    }
+}
+
+enum ClockingTimesheetsText {
+    static func week(_ start: String, adding weeks: Int) -> String {
+        week(start, addingDays: weeks * 7)
+    }
+
+    static func week(_ start: String, addingDays days: Int) -> String {
+        guard let first = ClockingMapper.parseDay(start) else { return start }
+        return ClockingMapper.dayString(first.addingTimeInterval(Double(days) * 86_400), in: TimeZone(identifier: "UTC")!)
+    }
+
+    static func monthTitle(_ month: CalendarMonth) -> String {
+        guard let first = ClockingMapper.parseDay(month.firstDay) else { return month.param }
+        let text = CalendarText.format("LLLL yyyy", first)
+        return text.prefix(1).uppercased(with: L10n.formatLocale) + text.dropFirst()
     }
 }
 
@@ -253,9 +321,4 @@ struct ClockingStatisticsGrid: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(AikuColor.border))
         .accessibilityElement(children: .combine)
     }
-}
-
-private struct WeekLoad: Hashable {
-    let start: String
-    let loadedAt: Date?
 }

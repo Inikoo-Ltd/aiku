@@ -28,7 +28,8 @@ abstract class SyncInvoiceTransactionBridges
             return;
         }
 
-        $orgStocks = $product->orgStocks;
+        $onlyOrgStockId = $invoiceTransaction->transaction?->onlyOrgStockId();
+        $orgStocks      = $onlyOrgStockId ? $product->orgStocks->where('id', $onlyOrgStockId) : $product->orgStocks;
 
         if ($orgStocks->isEmpty()) {
             return;

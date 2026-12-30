@@ -103,9 +103,12 @@ const props = defineProps<{
     replyTs?: string | null
     liveChannel?: string | null
     cached?: boolean
+    unreadMentions?: number
+    hasNewMessages?: boolean
+    canLeaveGroup?: boolean
 }>()
 
-const emit = defineEmits<{ (e: "back"): void; (e: "read", ts: string): void }>()
+const emit = defineEmits<{ (e: "back"): void; (e: "read", ts: string | null): void; (e: "leave"): void }>()
 
 const PassThrough: FunctionalComponent<{ data?: string; reverse?: boolean; preserveUrl?: boolean }> = (_, { slots }) => slots.default?.()
 PassThrough.props = ["data", "reverse", "preserveUrl"]
@@ -405,9 +408,23 @@ const scrollToBottom = () => {
 
 let readUpTo = props.channel.last_read_ts ?? ""
 let readTimer: ReturnType<typeof setTimeout> | null = null
+const markThreadsRead = async () => {
+    try {
+        await axios.post(route("grp.chat.staff.slack.read", { slackChannel: props.channel.id }))
+        emit("read", null)
+        refreshVerbaCountsSoon()
+    } catch {
+        return
+    }
+}
 const markRead = async () => {
+    if (document.visibilityState !== "visible" || staffMessaging.isKeptUnread("slack-" + props.channel.id)) return
+    if (props.unreadMentions && !props.hasNewMessages) {
+        await markThreadsRead()
+        return
+    }
     const newest = rows.value[rows.value.length - 1]?.message.ts
-    if (!newest || newest <= readUpTo || document.visibilityState !== "visible" || !isNearBottom() || staffMessaging.isKeptUnread("slack-" + props.channel.id)) return
+    if (!newest || newest <= readUpTo || !isNearBottom()) return
     const previous = readUpTo
     readUpTo = newest
     try {
@@ -430,6 +447,7 @@ const onStreamScroll = () => {
 }
 
 watch(() => props.messages?.data.length, markReadSoon, { immediate: true })
+watch(() => props.unreadMentions, (count) => count && markRead())
 onMounted(() => {
     document.addEventListener("visibilitychange", markReadSoon)
     if (props.cached && !props.aroundTs) nextTick(scrollToBottom)
@@ -566,6 +584,15 @@ const updateListing = (isListed: boolean) => {
                     </Button>
                     <ChatStatsButton :url="route('grp.chat.staff.slack.stats', { slackChannel: channel.id })" :for-name="channel.is_direct || channel.is_private ? channel.name : '#' + (channel.name ?? '')" button-class="text-[var(--vx-head-muted,#616061)] hover:bg-black/5" />
                     <ChatWallpaperButton :slack-channel-id="channel.id" :for-name="channel.is_direct || channel.is_private ? channel.name : '#' + (channel.name ?? '')" :wallpaper="channel.wallpaper" :is-set="!!channel.wallpaper_is_set" @saved="onWallpaperSaved" />
+                    <button
+                        v-if="canLeaveGroup"
+                        type="button"
+                        v-tooltip="ctrans('Leave')"
+                        :aria-label="ctrans('Leave')"
+                        class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[var(--vx-head-muted,#4b5563)] transition duration-200 hover:bg-black/5"
+                        @click="emit('leave')">
+                        <FontAwesomeIcon icon="fal fa-sign-out" fixed-width aria-hidden="true" />
+                    </button>
                     <SlackChannelMenu v-if="write?.allowed && !write.direct && !channel.is_private && !channel.is_archived" :channel="channel" :write="write" />
                     <span v-if="!canWriteNow" class="hidden shrink-0 whitespace-nowrap text-xs text-[var(--vx-head-muted,#616061)] sm:inline">{{ ctrans("Read only, from Slack") }}</span>
                 </div>

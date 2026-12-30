@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Ik ben beide kwijt</string>
     <string name="notes_not_now">Niet nu</string>
     <string name="notes_search">Notities zoeken</string>
+    <string name="notes_other">Andere notities</string>
+    <string name="notes_category_delete_note">De notities gaan terug naar de lijst. Ze worden niet verwijderd.</string>
+    <string name="notes_category_empty">Houd een notitie ingedrukt om die hierheen te verplaatsen.</string>
     <string name="notes_new_note">Nieuwe notitie</string>
     <string name="notes_new_checklist">Nieuwe checklist</string>
     <string name="notes_empty">Nog niets hier.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Ik heb ze bewaard</string>
     <string name="notes_only_here">Alleen deze telefoon kan deze notities openen. Als u hem verliest, wist, de schermvergrendeling verwijdert of Verba verwijdert, kan niemand ze terughalen. Ze gaan niet mee naar een nieuwe telefoon.</string>
     <string name="notes_words_on_phone">Hebt u Verborgen op uw telefoon ingesteld? Open het daar en tik op ‘Mijn 7 woorden bewaren’.</string>
+    <string name="notes_categories_not_saved">Je categorieën konden niet worden opgeslagen. Probeer het opnieuw.</string>
 </resources>

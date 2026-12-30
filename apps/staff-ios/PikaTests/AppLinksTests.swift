@@ -121,4 +121,24 @@ struct AppLinksTests {
         #expect(inbox.pending == nil)
         #expect(inbox.take() == nil)
     }
+
+    @Test func aMeetingLinkJoinsTheMeetingInVerba() throws {
+        let code = "AbCdEfGhIjKlMnOpQrStUvWx"
+        let url = try #require(AppLinks.url(for: .meeting(code: code), isDebug: false))
+        #expect(url.absoluteString == "io.aiku.verba://meet/\(code)")
+        #expect(AppLinks.link(from: url, openedIn: .verba, isDebug: false) == .meeting(code: code))
+        #expect(AppLinks.link(from: url, openedIn: .pika, isDebug: false) == nil)
+
+        let api = try #require(URL(string: "https://aiku.io/app/api"))
+        let onApiHost = try #require(URL(string: "https://aiku.io/meet/\(code)"))
+        let elsewhere = try #require(URL(string: "https://other.example/meet/\(code)"))
+        let shortCode = try #require(URL(string: "https://aiku.io/meet/short"))
+        let conversation = try #require(URL(string: "https://aiku.io/vx/c/\(ulid)"))
+        #expect(AppLinks.meetingLink(from: onApiHost, apiBaseURL: api) == .meeting(code: code))
+        #expect(AppLinks.meetingLink(from: elsewhere, apiBaseURL: api) == nil)
+        #expect(AppLinks.meetingLink(from: shortCode, apiBaseURL: api) == nil)
+        #expect(AppLinks.meetingLink(from: conversation, apiBaseURL: api) == nil)
+        #expect(AppLinks.webURL(for: .meeting(code: code), apiBaseURL: api)?.absoluteString == "https://aiku.io/meet/\(code)")
+        #expect(AppLinks.url(for: .meeting(code: "x"), isDebug: false) == nil)
+    }
 }

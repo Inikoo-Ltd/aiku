@@ -81,7 +81,7 @@ class AddItemNotOnPurchaseOrderToStockDelivery extends OrgAction
                     ->whereExists(fn ($sellerStocks) => $sellerStocks->selectRaw('1')->from('org_stocks as seller_org_stocks')
                         ->where('seller_org_stocks.organisation_id', $orgPartner->partner_id)
                         ->whereColumn('seller_org_stocks.stock_id', 'org_stocks.stock_id')
-                        ->whereRaw('coalesce('.PartnerSkoPrice::pricePerSkoSql('seller_org_stocks.id', GetPartnerSellingShopIds::run($orgPartner->partner), (string) $orgPartner->id).', 0) > 0'))
+                        ->whereRaw('coalesce('.PartnerSkoPrice::pricePerSkoSql('seller_org_stocks.id', GetPartnerSellingShopIds::run($orgPartner->partner), (string) $orgPartner->id, $orgPartner->partner->takesPartnerPurchaseOrders()).', 0) > 0'))
                     ->whereNotIn('org_stocks.id', StockDeliveryItem::where('stock_delivery_id', $stockDelivery->id)->whereNotNull('org_stock_id')->select('org_stock_id')),
                 fn (Builder $query) => $query->whereRaw('false')
             );

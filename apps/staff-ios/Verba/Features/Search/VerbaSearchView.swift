@@ -88,7 +88,7 @@ struct VerbaSearchView: View {
                 }
             }
             heading("Unread")
-            ForEach(store.chats.filter { $0.unread > 0 && !$0.isMuted }.prefix(3)) { chat in
+            ForEach(store.chats.filter { $0.unread > 0 && !$0.isMuted && !$0.isQuiet }.prefix(3)) { chat in
                 chatRow(chat)
             }
             heading("Recent places")
@@ -121,7 +121,15 @@ struct VerbaSearchView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(VerbaColor.muted)
             }
-            if let problem = store.searchProblem {
+            if VerbaSearchWords.isTooShort(query) {
+                Text("Type at least 3 letters")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            nameMatches
+            if VerbaSearchWords.isTooShort(query) {
+                EmptyView()
+            } else if let problem = store.searchProblem {
                 Text(verbatim: problem)
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
@@ -133,7 +141,10 @@ struct VerbaSearchView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
             }
-            ForEach(shown, id: \.message.id) { item in
+            ForEach(Array(shown.enumerated()), id: \.element.message.id) { index, item in
+                if index == 0 || shown[index - 1].chatID != item.chatID {
+                    heading(place(item.chatID, message: item.message))
+                }
                 resultRow(chatID: item.chatID, message: item.message)
             }
             if !showsDeskResults, !inDesks.isEmpty, !outsideDesks.isEmpty {
@@ -203,17 +214,57 @@ struct VerbaSearchView: View {
     @ViewBuilder
     private func metaLine(chatID: String, message: VerbaMessage) -> some View {
         Text(verbatim: store.person(message.authorID)?.name ?? "").font(.system(size: 14, weight: .black))
-        Text(verbatim: place(chatID)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+        Text(verbatim: place(chatID, message: message)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
         Text(L10n.format("%@ at %@", VerbaRemote.dayTitle(message.day), message.time)).font(.system(size: 12)).foregroundStyle(VerbaColor.faint)
     }
 
-    private func place(_ chatID: String) -> String {
+    private func place(_ chatID: String, message: VerbaMessage) -> String {
         guard let chat = store.chat(chatID) else { return "" }
         switch chat.kind {
         case .ops: return "V·Ops · \(chat.title)"
-        case .direct: return L10n.format("Verbs with %@", store.title(of: chat))
+        case .direct, .slackDirect:
+            switch VerbaSearchWords.place(isDirect: true, isMine: message.authorID == VerbaStore.meID, otherName: store.title(of: chat)) {
+            case .verbsWith(let name): return L10n.format("Verbs with %@", name)
+            case .verbsWithYou: return L10n.text("Verbs with you")
+            case .named: return store.title(of: chat)
+            }
         case .desk: return "#\(chat.title)"
         default: return store.title(of: chat)
+        }
+    }
+
+    @ViewBuilder
+    private var nameMatches: some View {
+        let words = query.trimmingCharacters(in: .whitespaces)
+        if words.count >= 2 {
+            let chats = store.chats.filter { $0.kind != .alerts && $0.isMember && store.title(of: $0).localizedCaseInsensitiveContains(words) }.prefix(5)
+            let people = store.coworkers.filter { $0.id != VerbaStore.meID && $0.name.localizedCaseInsensitiveContains(words) }.prefix(5)
+            if !chats.isEmpty {
+                heading("Chats")
+                ForEach(Array(chats)) { chat in
+                    chatRow(chat)
+                }
+            }
+            if !people.isEmpty {
+                heading("People")
+                ForEach(Array(people)) { person in
+                    Button {
+                        Task {
+                            guard let chatID = await store.directChat(with: person.id) else { return }
+                            router.replace(with: VerbaRoute.chat(id: chatID))
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            VerbaAvatar(person, size: 30)
+                            Text(verbatim: person.name).font(.system(size: 14, weight: .bold)).foregroundStyle(VerbaColor.text)
+                            Spacer()
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 

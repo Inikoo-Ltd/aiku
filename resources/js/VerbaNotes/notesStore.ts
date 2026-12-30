@@ -13,6 +13,7 @@ import {
     changePassphrase, newNoteId, openKey, openNote, sealNote, toBase64, RefusedKey, WrongSecret,
     type LockedKey, type NewLockedKey, type OpenKey, type Note, type SealedNote, type Secret,
 } from "@/VerbaNotes/noteCrypto"
+import { forgetCategories, forgetClosed, refreshCategories } from "@/VerbaNotes/noteCategories"
 
 export interface NotesPageData {
     user_id: number
@@ -240,6 +241,7 @@ export async function lockedKey(): Promise<LockedKey> {
 
 export async function load() {
     try {
+        void refreshCategories().catch(() => {})
         await refreshList(false)
         if (state.screen !== "signedOut") {
             state.screen = "open"
@@ -773,6 +775,7 @@ export async function refreshList(isHidden: boolean): Promise<void> {
 }
 
 async function refreshAll() {
+    void refreshCategories().catch(() => {})
     await Promise.all([refreshList(false), refreshList(true)])
 }
 
@@ -960,9 +963,11 @@ function listen() {
         enabledTransports: ["ws", "wss"],
         auth: { headers: { "X-XSRF-TOKEN": cookie("XSRF-TOKEN") } },
     })
-    echo.private(`grp.personal.${page.user_id}`).listen(".staff-notes-changed", (event: { note_id: string | null; version: number | null; key_changed: boolean; plain: boolean }) => {
+    echo.private(`grp.personal.${page.user_id}`).listen(".staff-notes-changed", (event: { note_id: string | null; version: number | null; key_changed: boolean; plain: boolean; categories?: boolean }) => {
         if (event.key_changed) {
             keyMayHaveChanged().catch(() => {})
+        } else if (event.categories) {
+            refreshCategories().catch(() => {})
         } else if (event.note_id) {
             noteChanged(event.note_id, event.version, !event.plain).catch(() => {})
         }
@@ -1016,6 +1021,8 @@ export function lock(isKeyChanged = false) {
 function signedOut() {
     lock()
     stopListening()
+    forgetCategories()
+    forgetClosed()
     state.items = []
     state.selectedId = null
     state.screen = "signedOut"

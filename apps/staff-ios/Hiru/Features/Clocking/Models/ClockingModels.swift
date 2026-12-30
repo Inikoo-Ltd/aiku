@@ -39,8 +39,13 @@ struct ClockingEvent: Identifiable, Hashable, Sendable {
     var note: String?
     var clockingID: Int?
     var isLate = false
+    var isVisiting = false
+    var workingHours: String?
+    var typeKey: String?
+    var workplace: String?
+    var machine: String?
 
-    init(time: Int, kind: ClockingEventKind, viaMobileApp: Bool = true, place: String = "Main Warehouse", note: String? = nil, clockingID: Int? = nil, isLate: Bool = false) {
+    init(time: Int, kind: ClockingEventKind, viaMobileApp: Bool = true, place: String = "Main Warehouse", note: String? = nil, clockingID: Int? = nil, isLate: Bool = false, isVisiting: Bool = false, workingHours: String? = nil, typeKey: String? = nil, workplace: String? = nil, machine: String? = nil) {
         self.id = UUID()
         self.time = time
         self.kind = kind
@@ -49,6 +54,32 @@ struct ClockingEvent: Identifiable, Hashable, Sendable {
         self.note = note
         self.clockingID = clockingID
         self.isLate = isLate
+        self.isVisiting = isVisiting
+        self.workingHours = workingHours
+        self.typeKey = typeKey
+        self.workplace = workplace
+        self.machine = machine
+    }
+
+    static func typeLabel(_ key: String?) -> String? {
+        switch key {
+        case "clocking-machine": "Clocking machine"
+        case "manual": "Manual"
+        case "self-check": "Self check"
+        case "system": "System"
+        default: nil
+        }
+    }
+
+    @MainActor
+    var typeSummary: String {
+        guard let type = Self.typeLabel(typeKey) else { return kind.label }
+        return "\(kind.label) · \(L10n.text(type))"
+    }
+
+    var placeSummary: String? {
+        let names = [workplace, machine].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        return names.isEmpty ? nil : names.joined(separator: " · ")
     }
 
     @MainActor
@@ -60,6 +91,7 @@ struct ClockingEvent: Identifiable, Hashable, Sendable {
 struct ClockingTracker: Hashable, Sendable {
     let inAt: Int
     var outAt: Int?
+    var notes: [String] = []
 
     var isOpen: Bool { outAt == nil }
 
@@ -108,10 +140,11 @@ struct ClockingDay: Identifiable, Hashable, Sendable {
         for event in events.sorted(by: { $0.time < $1.time }) {
             switch event.kind {
             case .clockIn:
-                result.append(ClockingTracker(inAt: event.time))
+                result.append(ClockingTracker(inAt: event.time, notes: Self.noteList(event.note)))
             case .clockOut:
                 if let last = result.indices.last, result[last].isOpen {
                     result[last].outAt = event.time
+                    result[last].notes += Self.noteList(event.note)
                 }
             }
         }
@@ -119,6 +152,11 @@ struct ClockingDay: Identifiable, Hashable, Sendable {
     }
 
     var isClockedIn: Bool { trackers.last?.isOpen ?? false }
+
+    private static func noteList(_ note: String?) -> [String] {
+        guard let note = note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty else { return [] }
+        return [note]
+    }
 
     func working(now: Int?) -> Int {
         trackers.reduce(0) { $0 + $1.duration(now: isToday ? now : nil) }
@@ -166,9 +204,67 @@ struct ClockingDay: Identifiable, Hashable, Sendable {
     }
 }
 
-struct ClockingWeekPeriod: Equatable, Sendable {
-    let statistics: ClockingStatistics?
-    let targetSeconds: Int?
+enum ClockingPeriodKind: String, Hashable, Sendable {
+    case week
+    case month
+}
+
+struct ClockingPeriodKey: Hashable, Sendable {
+    let kind: ClockingPeriodKind
+    let from: String
+    let to: String
+
+    static func week(starting start: String) -> ClockingPeriodKey {
+        ClockingPeriodKey(kind: .week, from: start, to: ClockingMapper.weekEnd(of: start))
+    }
+
+    static func month(_ month: CalendarMonth) -> ClockingPeriodKey {
+        ClockingPeriodKey(kind: .month, from: month.firstDay, to: month.lastDay)
+    }
+
+    func covers(_ date: String) -> Bool { date >= from && date <= to }
+}
+
+struct ClockingTimesheetSummary: Identifiable, Hashable, Sendable {
+    let date: String
+    let status: ClockingDayStatus
+    let firstIn: Int?
+    let lastOut: Int?
+    let clockingCount: Int
+    let workingSeconds: Int
+    let breaksSeconds: Int
+    let hasPendingAdjustment: Bool
+
+    var id: String { date }
+
+    var weekday: String {
+        guard let parsed = ClockingMapper.parseDay(date) else { return date }
+        let short = CalendarText.format("EEE", parsed)
+        return short.count > 4 ? CalendarText.format("EEEEEE", parsed) : short
+    }
+
+    var dayOfMonth: String { String(date.suffix(2)) }
+
+    @MainActor
+    var rangeLabel: String {
+        let start = firstIn.map(ClockingFormat.shortTime) ?? "—"
+        let end: String
+        switch status {
+        case .open: end = L10n.text("now")
+        case .error: end = "—"
+        case .ok: end = lastOut.map(ClockingFormat.shortTime) ?? "—"
+        }
+        return "\(start) → \(end)"
+    }
+
+    @MainActor
+    var summary: String {
+        switch status {
+        case .open: return L10n.format("Open · %lld clockings", clockingCount)
+        case .error: return L10n.text("Error · no clock out")
+        case .ok: return L10n.format("%lld clockings · break %@", clockingCount, breaksSeconds > 0 ? ClockingFormat.duration(breaksSeconds) : "—")
+        }
+    }
 }
 
 struct ClockingWeek: Identifiable, Hashable, Sendable {
@@ -245,10 +341,24 @@ struct ClockingShift: Identifiable, Hashable, Sendable {
 struct ClockingCoordinate: Hashable, Sendable {
     let latitude: Double
     let longitude: Double
+    var accuracyMeters: Int?
 
     var label: String {
-        String(format: "%.4f, %.4f", latitude, longitude)
+        String(format: "%.5f, %.5f", latitude, longitude)
     }
+
+    @MainActor
+    var detail: String {
+        guard let accuracyMeters else { return label }
+        return L10n.format("%1$@ · accurate to %2$lld m", label, accuracyMeters)
+    }
+}
+
+enum ClockingShiftsState: Hashable, Sendable {
+    case idle
+    case loading
+    case failed
+    case loaded
 }
 
 enum ClockingSchedule: Hashable, Sendable {
@@ -295,6 +405,12 @@ enum ClockingAdjustmentError: Error, Hashable, Sendable {
     case missingReason
     case pendingExists
     case server(String)
+    case refused(HrFieldErrors)
+
+    var fieldErrors: HrFieldErrors? {
+        if case .refused(let errors) = self { return errors }
+        return nil
+    }
 
     var message: String {
         switch self {
@@ -305,6 +421,21 @@ enum ClockingAdjustmentError: Error, Hashable, Sendable {
         case .missingReason: "Please explain what happened"
         case .pendingExists: "You already have a pending adjustment request for this date."
         case .server(let message): message
+        case .refused(let errors): errors.message
+        }
+    }
+}
+
+enum ClockingNoteOutcome: Hashable, Sendable {
+    case saved
+    case offline
+    case failed
+
+    var message: String {
+        switch self {
+        case .saved: "Note saved"
+        case .offline: "No connection. The note was not saved."
+        case .failed: "The note was not saved. Try again."
         }
     }
 }

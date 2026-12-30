@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Penyesuaian absensi Anda untuk %1$s akan ditarik.</string>
     <string name="clocking_adjustments_cancel_title">Batalkan permintaan ini?</string>
     <string name="clocking_adjustments_cancelled">Permintaan dibatalkan</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku tidak merespons. Permintaan mungkin sudah dibatalkan. Periksa daftarnya.</string>
     <string name="clocking_adjustments_empty_body">Permintaan yang Anda kirim untuk hari dengan absensi yang terlewat akan muncul di sini.</string>
     <string name="clocking_adjustments_empty_title">Tidak ada penyesuaian absensi</string>
     <string name="clocking_adjustments_intro">Untuk hari tanpa absensi sama sekali, ajukan check-in, check-out, atau keduanya yang terlewat di sini. Untuk mengoreksi hari yang sudah memiliki absensi, gunakan Ajukan koreksi di tab Lembar Waktu. Permintaan dapat mundur hingga satu bulan dan berlaku setelah disetujui.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Pesan</string>
     <string name="clocking_error_no_pin_body">Belum ada PIN yang dibuat untuk Anda. Silakan hubungi HR.</string>
     <string name="clocking_error_no_pin_title">Belum ada PIN</string>
-    <string name="clocking_error_offline_body">Aiku memeriksa kode QR mesin saat Anda memindai, jadi absensi memerlukan koneksi. Tidak ada yang disimpan.</string>
+    <string name="clocking_error_offline_body">Aiku memeriksa kode QR mesin saat Anda memindai, jadi absensi memerlukan koneksi. Mungkin tetap tersimpan. Periksa sebelum mencoba lagi.</string>
     <string name="clocking_error_offline_title">Tidak ada koneksi</string>
     <string name="clocking_error_open_camera_again">Buka kamera lagi</string>
     <string name="clocking_error_open_camera_anyway">Tetap buka kamera</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Pilih tanggal</string>
     <string name="clocking_form_choose_time">Pilih waktu</string>
     <string name="clocking_form_choose_type">Pilih jenis</string>
-    <string name="clocking_form_failed_offline">Tidak ada koneksi. Tidak ada yang terkirim.</string>
-    <string name="clocking_form_failed_server">Aiku tidak merespons. Tidak ada yang terkirim. Coba lagi sebentar lagi.</string>
+    <string name="clocking_form_failed_offline">Tidak ada koneksi. Mungkin tetap tersimpan. Periksa sebelum mencoba lagi.</string>
+    <string name="clocking_form_failed_server">Aiku tidak merespons. Mungkin tetap tersimpan. Periksa sebelum mencoba lagi.</string>
     <string name="clocking_form_refused_fallback">Aiku tidak menerima permintaan ini.</string>
     <string name="clocking_form_save">Simpan perubahan</string>
     <string name="clocking_form_submit">Kirim permintaan</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Sehari penuh</string>
     <string name="clocking_leave_half_day">Setengah hari</string>
     <string name="clocking_leave_half_day_toggle">Setengah hari</string>
-    <string name="clocking_leave_holidays_hint">Hari yang sudah lewat dan hari libur nasional tidak dapat dipilih.</string>
+    <string name="clocking_leave_holidays_hint">Hari yang sudah lewat, akhir pekan, dan hari libur nasional tidak dapat dipilih.</string>
     <string name="clocking_leave_medical">Cuti Sakit</string>
     <string name="clocking_leave_morning">Pagi</string>
     <string name="clocking_leave_no_types">Belum ada jenis cuti yang disiapkan untuk organisasi Anda.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Absensi disimpan</string>
     <string name="clocking_scan_refused_fallback">Aiku tidak menerima kode QR ini.</string>
     <string name="clocking_scan_save_note">Simpan catatan</string>
-    <string name="clocking_scan_server_error">Aiku tidak merespons (kesalahan %1$d). Tidak ada yang disimpan.</string>
+    <string name="clocking_scan_server_error">Aiku tidak merespons (kesalahan %1$d). Mungkin tetap tersimpan. Periksa sebelum mencoba lagi.</string>
     <string name="clocking_scan_title">Pindai Kode QR</string>
     <string name="clocking_scan_visiting">Hai, Anda berada di kantor yang salah — tapi tidak apa-apa!</string>
     <string name="clocking_scan_working_hours">Jam kerja: %1$s</string>
@@ -2389,6 +2390,7 @@
     <string name="inventory_add_location_link">+ Tambah lokasi</string>
     <string name="inventory_show_barcode">Tampilkan barcode</string>
     <string name="inventory_barcode_sko_title">Barcode SKO</string>
+    <string name="inventory_count_warning_title">Periksa hitungan ini sebelum menyimpan</string>
     <string name="inventory_barcode_unit_title">Barcode unit</string>
     <string name="inventory_barcode_description">Barcode %1$s</string>
     <string name="inventory_barcode_unreadable">Kode ini tidak bisa digambar sebagai barcode. Ketik secara manual.</string>

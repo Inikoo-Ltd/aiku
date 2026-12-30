@@ -9,7 +9,7 @@
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import Checkbox from "primevue/checkbox"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { ctrans } from "@/Composables/useTrans"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import ProductDevelopmentLabelPackaging from "@/Components/Goods/ProductDevelopment/ProductDevelopmentLabelPackaging.vue"

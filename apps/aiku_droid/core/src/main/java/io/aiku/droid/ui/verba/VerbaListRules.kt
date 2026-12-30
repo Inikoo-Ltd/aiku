@@ -14,16 +14,20 @@ data class VerbaCategorySplit<T>(val byCategory: Map<String, List<T>>, val rest:
 object VerbaChatCategoryRules {
     const val NAME_LENGTH = 40
     const val PER_SECTION = 30
+    const val NOTES = "notes"
     private const val ID_LENGTH = 24
     private const val RADIX = 36
 
-    val sections = setOf(VerbaSections.OPS, VerbaSections.VERBS, VerbaSections.DESKS)
+    val sections = setOf(VerbaSections.OPS, VerbaSections.VERBS, VerbaSections.DESKS, NOTES)
 
     fun inSection(categories: List<VerbaChatCategory>, section: String): List<VerbaChatCategory> = categories.filter { it.section == section }
 
     fun canAdd(categories: List<VerbaChatCategory>, section: String): Boolean = section in sections && inSection(categories, section).size < PER_SECTION
 
-    fun cleanName(name: String): String = name.trim().take(NAME_LENGTH).trim()
+    fun cleanName(name: String): String = shortened(name.trim()).trim()
+
+    fun shortened(name: String): String =
+        if (name.codePointCount(0, name.length) <= NAME_LENGTH) name else name.substring(0, name.offsetByCodePoints(0, NAME_LENGTH))
 
     fun newId(nowMillis: Long, random: Int): String = ("c" + nowMillis.toString(RADIX) + random.toString(RADIX)).take(ID_LENGTH)
 
@@ -121,6 +125,12 @@ data class VerbaReadAllPlan(
 }
 
 object VerbaReadAll {
+    fun hasSomethingUnread(section: String, hub: VerbaHubState): Boolean {
+        val plan = planFor(section, hub)
+        val quietIds = (hub.desks.everyChannel + hub.desks.directs).filter(hub::isQuiet).map { it.id }.toSet()
+        return plan.conversationUlids.isNotEmpty() || plan.slackChannelIds.any { it !in quietIds }
+    }
+
     fun planFor(section: String, hub: VerbaHubState): VerbaReadAllPlan {
         return when (section) {
             VerbaSections.OPS -> VerbaReadAllPlan(conversationUlids = hub.opsConversations.filter { it.isUnread }.map { it.ulid })

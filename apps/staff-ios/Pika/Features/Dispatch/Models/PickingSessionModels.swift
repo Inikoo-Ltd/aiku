@@ -426,3 +426,10 @@ enum PickingSessionErrorText {
         RequestErrorText.message(error, offline: offline)
     }
 }
+
+enum PickingSessionHandPicking {
+    static func isPickedByHandOnly(_ entry: MobilePickListEntry?, dropshippingByNote: [Int: Bool]) -> Bool {
+        let lines = entry?.lines ?? []
+        return !lines.isEmpty && lines.allSatisfy { dropshippingByNote[$0.deliveryNoteId] == true }
+    }
+}

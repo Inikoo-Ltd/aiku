@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Частни V·Desks, в които можеш да поискаш присъединяване</string>
     <string name="verba_browse_desks">Разгледай V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks не можаха да бъдат заредени</string>
     <string name="verba_browse_groups">Отворени групи</string>
     <string name="verba_browse_none">Няма съвпадащи V·Desks.</string>
     <string name="verba_browse_search">Име или тема</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Присъедини се</string>
     <string name="verba_join_failed">Неуспешно присъединяване, опитай по-късно</string>
     <string name="verba_leave_failed">Неуспешно напускане, опитай по-късно</string>
-    <string name="verba_leave_chat">Напусни този чат</string>
+    <string name="verba_leave_title">Да напуснете ли %1$s?</string>
     <string name="verba_leave_note_record">Спирате да получавате съобщенията му. За да се върнете, отворете чата от самия запис.</string>
     <string name="verba_leave_note">Спирате да получавате съобщенията му.</string>
     <string name="verba_leave_note_group">Спираш да получаваш съобщенията му. Никой не може да те добави отново.</string>
     <string name="verba_leave_note_open">Запазвате съобщенията дотук и можете да се присъедините отново по всяко време.</string>
     <string name="verba_leave_note_invite">Запазвате съобщенията дотук и можете да се върнете само с нова покана.</string>
+    <string name="verba_leave_note_slack">Спирате да получавате съобщенията му във Verba, но оставате в него в Slack. За да се върнете, пишете в него от Slack.</string>
     <string name="verba_left_group">Напусна групата</string>
     <string name="verba_mute">Заглуши</string>
     <string name="verba_muted_label">Заглушено</string>

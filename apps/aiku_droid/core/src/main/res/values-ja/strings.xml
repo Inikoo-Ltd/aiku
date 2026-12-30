@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">%1$sの打刻修正は取り下げられます。</string>
     <string name="clocking_adjustments_cancel_title">この申請を取り消しますか？</string>
     <string name="clocking_adjustments_cancelled">申請を取り消しました</string>
+    <string name="clocking_adjustments_cancel_unsure">Aiku から応答がありません。申請はすでに取り消されている可能性があります。一覧を確認してください。</string>
     <string name="clocking_adjustments_empty_body">打刻漏れの日について送信した申請がここに表示されます。</string>
     <string name="clocking_adjustments_empty_title">打刻修正はありません</string>
     <string name="clocking_adjustments_intro">打刻がまったくない日については、ここで出勤・退勤またはその両方の打刻漏れを申請してください。すでに打刻がある日を修正するには、「勤務表」タブの「修正を申請」を使用してください。申請は1か月前までさかのぼることができ、承認されると反映されます。</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">メッセージ</string>
     <string name="clocking_error_no_pin_body">PINがまだ発行されていません。人事部にお問い合わせください。</string>
     <string name="clocking_error_no_pin_title">PINがまだありません</string>
-    <string name="clocking_error_offline_body">スキャン時にAikuが打刻機のQRコードを確認するため、打刻には接続が必要です。何も保存されていません。</string>
+    <string name="clocking_error_offline_body">スキャン時にAikuが打刻機のQRコードを確認するため、打刻には接続が必要です。保存されている可能性があります。もう一度試す前に確認してください。</string>
     <string name="clocking_error_offline_title">接続がありません</string>
     <string name="clocking_error_open_camera_again">もう一度カメラを開く</string>
     <string name="clocking_error_open_camera_anyway">このままカメラを開く</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">日付を選択</string>
     <string name="clocking_form_choose_time">時刻を選択</string>
     <string name="clocking_form_choose_type">種類を選択</string>
-    <string name="clocking_form_failed_offline">接続がありません。何も送信されていません。</string>
-    <string name="clocking_form_failed_server">Aikuから応答がありません。何も送信されていません。しばらくしてからもう一度お試しください。</string>
+    <string name="clocking_form_failed_offline">接続がありません。保存されている可能性があります。もう一度試す前に確認してください。</string>
+    <string name="clocking_form_failed_server">Aikuから応答がありません。保存されている可能性があります。もう一度試す前に確認してください。</string>
     <string name="clocking_form_refused_fallback">Aikuはこの申請を受け付けませんでした。</string>
     <string name="clocking_form_save">変更を保存</string>
     <string name="clocking_form_submit">申請を送信</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">終日</string>
     <string name="clocking_leave_half_day">半日</string>
     <string name="clocking_leave_half_day_toggle">半日</string>
-    <string name="clocking_leave_holidays_hint">過去の日付と祝日は選択できません。</string>
+    <string name="clocking_leave_holidays_hint">過去の日付、週末、祝日は選択できません。</string>
     <string name="clocking_leave_medical">病気休暇</string>
     <string name="clocking_leave_morning">午前</string>
     <string name="clocking_leave_no_types">組織に休暇の種類が設定されていません。</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">打刻を保存しました</string>
     <string name="clocking_scan_refused_fallback">AikuはこのQRコードを受け付けませんでした。</string>
     <string name="clocking_scan_save_note">メモを保存</string>
-    <string name="clocking_scan_server_error">Aikuから応答がありません（エラー%1$d）。何も保存されていません。</string>
+    <string name="clocking_scan_server_error">Aikuから応答がありません（エラー%1$d）。保存されている可能性があります。もう一度試す前に確認してください。</string>
     <string name="clocking_scan_title">QRコードをスキャン</string>
     <string name="clocking_scan_visiting">おや、いつもと違う事業所ですね。でも大丈夫です！</string>
     <string name="clocking_scan_working_hours">勤務時間: %1$s</string>
@@ -2389,6 +2390,7 @@
     <string name="inventory_add_location_link">+ ロケーションを追加</string>
     <string name="inventory_show_barcode">バーコードを表示</string>
     <string name="inventory_barcode_sko_title">SKOバーコード</string>
+    <string name="inventory_count_warning_title">保存前にこのカウントを確認してください</string>
     <string name="inventory_barcode_unit_title">単品バーコード</string>
     <string name="inventory_barcode_description">バーコード %1$s</string>
     <string name="inventory_barcode_unreadable">このコードはバーコードとして表示できません。手入力してください。</string>

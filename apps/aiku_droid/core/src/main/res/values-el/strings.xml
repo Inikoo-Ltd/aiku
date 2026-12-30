@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">Η διόρθωση καταγραφής παρουσίας σας για %1$s θα αποσυρθεί.</string>
     <string name="clocking_adjustments_cancel_title">Ακύρωση αυτού του αιτήματος;</string>
     <string name="clocking_adjustments_cancelled">Το αίτημα ακυρώθηκε</string>
+    <string name="clocking_adjustments_cancel_unsure">Το Aiku δεν απάντησε. Το αίτημα μπορεί να έχει ήδη ακυρωθεί. Ελέγξτε τη λίστα.</string>
     <string name="clocking_adjustments_empty_body">Τα αιτήματα που στέλνετε για ημέρες με καταγραφές που λείπουν εμφανίζονται εδώ.</string>
     <string name="clocking_adjustments_empty_title">Καμία διόρθωση καταγραφής παρουσίας</string>
     <string name="clocking_adjustments_intro">Για ημέρα χωρίς καμία καταγραφή παρουσίας, ζητήστε εδώ την προσέλευση, την αποχώρηση ή και τις δύο που λείπουν. Για να διορθώσετε ημέρα που έχει ήδη καταγραφές, χρησιμοποιήστε το «Αίτημα διόρθωσης» στην καρτέλα των φύλλων ωρών. Τα αιτήματα μπορούν να αφορούν έως έναν μήνα πίσω και εφαρμόζονται μόλις εγκριθούν.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Μήνυμα</string>
     <string name="clocking_error_no_pin_body">Δεν έχει δημιουργηθεί ακόμη PIN για εσάς. Παρακαλούμε επικοινωνήστε με το τμήμα HR.</string>
     <string name="clocking_error_no_pin_title">Δεν υπάρχει PIN ακόμη</string>
-    <string name="clocking_error_offline_body">Το Aiku ελέγχει τον κωδικό QR της συσκευής κατά τη σάρωση, γι\' αυτό η καταγραφή παρουσίας χρειάζεται σύνδεση. Δεν αποθηκεύτηκε τίποτα.</string>
+    <string name="clocking_error_offline_body">Το Aiku ελέγχει τον κωδικό QR της συσκευής κατά τη σάρωση, γι\' αυτό η καταγραφή παρουσίας χρειάζεται σύνδεση. Μπορεί παρ\' όλα αυτά να αποθηκεύτηκε. Ελέγξτε πριν δοκιμάσετε ξανά.</string>
     <string name="clocking_error_offline_title">Χωρίς σύνδεση</string>
     <string name="clocking_error_open_camera_again">Άνοιγμα κάμερας ξανά</string>
     <string name="clocking_error_open_camera_anyway">Άνοιγμα κάμερας παρ\' όλα αυτά</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Επιλέξτε ημερομηνία</string>
     <string name="clocking_form_choose_time">Επιλογή ώρας</string>
     <string name="clocking_form_choose_type">Επιλέξτε τύπο</string>
-    <string name="clocking_form_failed_offline">Χωρίς σύνδεση. Δεν στάλθηκε τίποτα.</string>
-    <string name="clocking_form_failed_server">Το Aiku δεν απάντησε. Δεν στάλθηκε τίποτα. Δοκιμάστε ξανά σε λίγο.</string>
+    <string name="clocking_form_failed_offline">Χωρίς σύνδεση. Μπορεί παρ\' όλα αυτά να αποθηκεύτηκε. Ελέγξτε πριν δοκιμάσετε ξανά.</string>
+    <string name="clocking_form_failed_server">Το Aiku δεν απάντησε. Μπορεί παρ\' όλα αυτά να αποθηκεύτηκε. Ελέγξτε πριν δοκιμάσετε ξανά.</string>
     <string name="clocking_form_refused_fallback">Το Aiku δεν δέχτηκε αυτό το αίτημα.</string>
     <string name="clocking_form_save">Αποθήκευση αλλαγών</string>
     <string name="clocking_form_submit">Υποβολή αιτήματος</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Ολόκληρη ημέρα</string>
     <string name="clocking_leave_half_day">Μισή ημέρα</string>
     <string name="clocking_leave_half_day_toggle">Μισή ημέρα</string>
-    <string name="clocking_leave_holidays_hint">Δεν μπορούν να επιλεγούν περασμένες ημέρες και αργίες.</string>
+    <string name="clocking_leave_holidays_hint">Δεν μπορούν να επιλεγούν περασμένες ημέρες, Σαββατοκύριακα και αργίες.</string>
     <string name="clocking_leave_medical">Άδεια ασθενείας</string>
     <string name="clocking_leave_morning">Πρωί</string>
     <string name="clocking_leave_no_types">Δεν έχουν ρυθμιστεί τύποι άδειας για τον οργανισμό σας.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Η καταγραφή παρουσίας αποθηκεύτηκε</string>
     <string name="clocking_scan_refused_fallback">Το Aiku δεν δέχτηκε αυτόν τον κωδικό QR.</string>
     <string name="clocking_scan_save_note">Αποθήκευση σημείωσης</string>
-    <string name="clocking_scan_server_error">Το Aiku δεν απάντησε (σφάλμα %1$d). Δεν αποθηκεύτηκε τίποτα.</string>
+    <string name="clocking_scan_server_error">Το Aiku δεν απάντησε (σφάλμα %1$d). Μπορεί παρ\' όλα αυτά να αποθηκεύτηκε. Ελέγξτε πριν δοκιμάσετε ξανά.</string>
     <string name="clocking_scan_title">Σάρωση κωδικού QR</string>
     <string name="clocking_scan_visiting">Γεια, είστε σε λάθος γραφείο — αλλά δεν μας πειράζει!</string>
     <string name="clocking_scan_working_hours">Ωράριο εργασίας: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Προσθήκη θέσης</string>
     <string name="inventory_show_barcode">Εμφάνιση barcode</string>
     <string name="inventory_barcode_sko_title">Barcode SKO</string>
+    <string name="inventory_count_warning_title">Ελέγξτε αυτή την καταμέτρηση πριν από την αποθήκευση</string>
     <string name="inventory_barcode_unit_title">Barcode μονάδας</string>
     <string name="inventory_barcode_description">Barcode %1$s</string>
     <string name="inventory_barcode_unreadable">Αυτός ο κωδικός δεν μπορεί να σχεδιαστεί ως barcode. Πληκτρολογήστε τον.</string>

@@ -75,6 +75,7 @@
     <string name="clocking_adjustments_cancel_body">A(z) %1$s napra vonatkozó munkaidő-korrekciós kérése visszavonásra kerül.</string>
     <string name="clocking_adjustments_cancel_title">Visszavonja ezt a kérést?</string>
     <string name="clocking_adjustments_cancelled">Kérés visszavonva</string>
+    <string name="clocking_adjustments_cancel_unsure">Az Aiku nem válaszolt. Lehet, hogy a kérelmet már visszavonta. Ellenőrizze a listát.</string>
     <string name="clocking_adjustments_empty_body">Itt jelennek meg a hiányzó bejegyzésű napokra küldött kérései.</string>
     <string name="clocking_adjustments_empty_title">Nincs munkaidő-korrekció</string>
     <string name="clocking_adjustments_intro">Ha egy napon egyáltalán nincs bejegyzés, itt kérheti a hiányzó bejelentkezést, kijelentkezést vagy mindkettőt. Olyan nap javításához, amelyen már vannak bejegyzések, használja a Munkaidő-nyilvántartások lapon a Javítás kérése lehetőséget. A kérések legfeljebb egy hónapra visszamenőleg nyújthatók be, és jóváhagyás után lépnek érvénybe.</string>
@@ -143,7 +144,7 @@
     <string name="clocking_error_message">Üzenet</string>
     <string name="clocking_error_no_pin_body">Önnek még nem generáltak PIN-kódot. Forduljon a HR-hez.</string>
     <string name="clocking_error_no_pin_title">Még nincs PIN-kód</string>
-    <string name="clocking_error_offline_body">Az Aiku a beolvasáskor ellenőrzi a gép QR-kódját, ezért a munkaidő-rögzítéshez kapcsolat szükséges. Semmi sem lett mentve.</string>
+    <string name="clocking_error_offline_body">Az Aiku a beolvasáskor ellenőrzi a gép QR-kódját, ezért a munkaidő-rögzítéshez kapcsolat szükséges. Lehet, hogy mégis mentésre került. Ellenőrizze, mielőtt újra próbálja.</string>
     <string name="clocking_error_offline_title">Nincs kapcsolat</string>
     <string name="clocking_error_open_camera_again">Kamera újbóli megnyitása</string>
     <string name="clocking_error_open_camera_anyway">Kamera megnyitása így is</string>
@@ -157,8 +158,8 @@
     <string name="clocking_form_choose_date">Válasszon dátumot</string>
     <string name="clocking_form_choose_time">Válasszon időpontot</string>
     <string name="clocking_form_choose_type">Válasszon típust</string>
-    <string name="clocking_form_failed_offline">Nincs kapcsolat. Semmi sem lett elküldve.</string>
-    <string name="clocking_form_failed_server">Az Aiku nem válaszolt. Semmi sem lett elküldve. Próbálja újra egy perc múlva.</string>
+    <string name="clocking_form_failed_offline">Nincs kapcsolat. Lehet, hogy mégis mentésre került. Ellenőrizze, mielőtt újra próbálja.</string>
+    <string name="clocking_form_failed_server">Az Aiku nem válaszolt. Lehet, hogy mégis mentésre került. Ellenőrizze, mielőtt újra próbálja.</string>
     <string name="clocking_form_refused_fallback">Az Aiku nem fogadta el ezt a kérést.</string>
     <string name="clocking_form_save">Változtatások mentése</string>
     <string name="clocking_form_submit">Kérés elküldése</string>
@@ -184,7 +185,7 @@
     <string name="clocking_leave_full_day">Egész nap</string>
     <string name="clocking_leave_half_day">Fél nap</string>
     <string name="clocking_leave_half_day_toggle">Fél nap</string>
-    <string name="clocking_leave_holidays_hint">Múltbeli napok és munkaszüneti napok nem választhatók.</string>
+    <string name="clocking_leave_holidays_hint">Múltbeli napok, hétvégék és munkaszüneti napok nem választhatók.</string>
     <string name="clocking_leave_medical">Betegszabadság</string>
     <string name="clocking_leave_morning">Délelőtt</string>
     <string name="clocking_leave_no_types">A szervezetében nincsenek szabadságtípusok beállítva.</string>
@@ -252,7 +253,7 @@
     <string name="clocking_scan_recorded">Munkaidő rögzítve</string>
     <string name="clocking_scan_refused_fallback">Az Aiku nem fogadta el ezt a QR-kódot.</string>
     <string name="clocking_scan_save_note">Megjegyzés mentése</string>
-    <string name="clocking_scan_server_error">Az Aiku nem válaszolt (%1$d. hiba). Semmi sem lett mentve.</string>
+    <string name="clocking_scan_server_error">Az Aiku nem válaszolt (%1$d. hiba). Lehet, hogy mégis mentésre került. Ellenőrizze, mielőtt újra próbálja.</string>
     <string name="clocking_scan_title">QR-kód beolvasása</string>
     <string name="clocking_scan_visiting">Hoppá, rossz irodában van – de nem baj!</string>
     <string name="clocking_scan_working_hours">Munkaidő: %1$s</string>
@@ -2499,6 +2500,7 @@
     <string name="inventory_add_location_link">+ Raktárhely hozzáadása</string>
     <string name="inventory_show_barcode">Vonalkód megjelenítése</string>
     <string name="inventory_barcode_sko_title">SKO vonalkód</string>
+    <string name="inventory_count_warning_title">Ellenőrizze ezt a számlálást mentés előtt</string>
     <string name="inventory_barcode_unit_title">Egység vonalkód</string>
     <string name="inventory_barcode_description">Vonalkód: %1$s</string>
     <string name="inventory_barcode_unreadable">Ez a kód nem jeleníthető meg vonalkódként. Írd be kézzel.</string>

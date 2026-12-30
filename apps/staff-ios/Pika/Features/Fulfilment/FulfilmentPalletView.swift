@@ -204,8 +204,16 @@ private struct StoredPalletScreen: View {
                     .disabled(live.isWorking)
                     .accessibilityIdentifier("fulfilment.pallet.audit")
                 }
-                if canSetBackToStoring {
+                if canReport {
                     if canMove || canAudit { RowDivider() }
+                    ListRow("Set as damaged or lost", subtitle: "Report an incident", icon: .warning, iconTone: .danger) {
+                        live.clearSheetError()
+                        isReporting = true
+                    }
+                    .accessibilityIdentifier("fulfilment.pallet.incident")
+                }
+                if canSetBackToStoring {
+                    if canMove || canAudit || canReport { RowDivider() }
                     ListRow("Set back to storing", subtitle: FulfilmentStorageText.backToStoringExplanation, icon: .undo, iconTone: .warn, action: {
                         isConfirmingBackToStoring = true
                     }, trailing: {
@@ -215,14 +223,6 @@ private struct StoredPalletScreen: View {
                     })
                     .disabled(live.isWorking)
                     .accessibilityIdentifier("fulfilment.pallet.backToStoring")
-                }
-                if canReport {
-                    if canMove || canAudit || canSetBackToStoring { RowDivider() }
-                    ListRow("Set as damaged or lost", subtitle: "Report an incident", icon: .warning, iconTone: .danger) {
-                        live.clearSheetError()
-                        isReporting = true
-                    }
-                    .accessibilityIdentifier("fulfilment.pallet.incident")
                 }
             }
         }

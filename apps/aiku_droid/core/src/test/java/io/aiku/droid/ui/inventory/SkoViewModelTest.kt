@@ -117,7 +117,8 @@ class SkoViewModelTest {
             listOf(
                 (writes[0] as OrgStockWrite.Audit).copy(clientRequestId = "req-1"),
                 (writes[1] as OrgStockWrite.Move).copy(clientRequestId = "req-2"),
-            ) + writes.drop(2),
+                (writes[2] as OrgStockWrite.Consume).copy(clientRequestId = "req-3"),
+            ) + writes.drop(3),
             api.orgStockWrites,
         )
         assertEquals(1 + writes.size, api.movementRequests.size)
@@ -134,6 +135,43 @@ class SkoViewModelTest {
         assertEquals(36.0, state.orgStock?.quantityInLocations ?: 0.0, 0.0)
         assertEquals(StockEvent.Refused("This SKO is already in that location", GoodsOutProblem.ServerError), state.event)
         assertEquals(listOf("This SKO is already in that location"), state.writeErrors["location_id"])
+    }
+
+    @Test
+    fun `a write without an answer keeps its id until the SKO shows other stock`() {
+        val sko = loaded()
+        val consume = OrgStockWrite.Consume(locationOrgStockId = 5501, quantity = 1.0, note = null)
+        api.orgStockWriteResult = GoodsOutResult.ServerError(504)
+
+        sko.write(consume)
+        sko.write(consume)
+        sko.refresh()
+        sko.write(consume)
+        api.orgStock = GoodsOutResult.Loaded(detail.copy(locations = listOf(link(5501, 220, 29.0), link(5502, 221, 6.0))))
+        sko.refresh()
+        sko.write(consume)
+
+        val ids = api.orgStockWrites.map { (it as OrgStockWrite.Consume).clientRequestId }
+        assertEquals(listOf("req-1", "req-1", "req-1", "req-2"), ids)
+    }
+
+    @Test
+    fun `an implausible count asks first and is sent again as confirmed`() {
+        val sko = loaded()
+        val audit = OrgStockWrite.Audit(listOf(AuditCount(locationOrgStockId = 5501, quantity = 5000.0, reason = "count_gain", note = null)))
+        api.orgStockWriteResult = GoodsOutResult.Invalid("Implausible", mapOf("count_warning" to listOf("Implausible", "L-220: 5000")))
+
+        sko.write(audit)
+
+        assertEquals("Implausible\n\nL-220: 5000", sko.state.value.countWarning?.text)
+        assertEquals(null, sko.state.value.event)
+        assertFalse(sko.state.value.isWorking)
+
+        api.orgStockWriteResult = GoodsOutResult.Loaded(OrgStockWriteOutcome(orgStock = detail, status = "done", message = null))
+        sko.confirmCountWarning()
+
+        assertEquals(listOf(false, true), api.orgStockWrites.map { (it as OrgStockWrite.Audit).isWarningConfirmed })
+        assertEquals(null, sko.state.value.countWarning)
     }
 
     @Test

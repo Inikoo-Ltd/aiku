@@ -13,7 +13,7 @@ import type { Swiper as SwiperInstance } from "swiper"
 import Image from "@common/Components/Image.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ProductCardEcom3 from "@/Iris/Components/IrisBlocks/Products/Ecom/ProductCard/ProductCardEcom3.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 

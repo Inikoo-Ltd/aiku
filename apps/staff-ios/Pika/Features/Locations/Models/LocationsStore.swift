@@ -36,6 +36,14 @@ final class LocationsStore {
     private(set) var reasons: MobileStockMovementReasons?
     private(set) var reasonsError: String?
     @ObservationIgnored var reasonsMemory = StockMovementReasonsMemory.shared
+    private(set) var tabCounts: [LocationsListTab: Int] = [:]
+    private(set) var tabCountsKey: LocationsListRequest?
+    private(set) var areaCodes: [String] = []
+    private(set) var areaTotal: Int?
+    private(set) var areaPage = 0
+    private(set) var areaLastPage = 0
+    private(set) var loadedAreaCode: String?
+    private(set) var isLoadingAreaMore = false
 
     init(warehouse: LocationsWarehouse = .empty) {
         self.warehouse = warehouse
@@ -55,8 +63,45 @@ final class LocationsStore {
     }
 
     func pillTitle(for tab: LocationsListTab) -> String {
-        guard tab == listTab, let count = loadedCount(for: tab) else { return L10n.text(tab.title) }
+        guard let count = loadedCount(for: tab) ?? countedTotal(for: tab) else { return L10n.text(tab.title) }
         return tab.pillTitle(count: count.locationsGrouped)
+    }
+
+    var countsKey: LocationsListRequest {
+        var request = listRequestKey
+        request.tab = .all
+        return request
+    }
+
+    private func countedTotal(for tab: LocationsListTab) -> Int? {
+        guard source == .remote, tabCountsKey == countsKey else { return nil }
+        return tabCounts[tab]
+    }
+
+    func reloadTabCounts(apiClient: APIClient) async {
+        guard source == .remote, let warehouseID = remoteWarehouse?.id else { return }
+        let key = countsKey
+        let queries = LocationsListTab.allCases.map { tab -> (LocationsListTab, MobileLocationsQuery) in
+            var request = key
+            request.tab = tab
+            return (tab, remoteQuery(for: request, page: 1, perPage: 1))
+        }
+        var counts: [LocationsListTab: Int] = [:]
+        await withTaskGroup(of: (LocationsListTab, Int?).self) { group in
+            for (tab, query) in queries {
+                group.addTask {
+                    (tab, try? await apiClient.fetchLocations(warehouseID: warehouseID, query: query).meta.total)
+                }
+            }
+            for await (tab, total) in group {
+                if let total {
+                    counts[tab] = total
+                }
+            }
+        }
+        guard key == countsKey, !counts.isEmpty else { return }
+        tabCounts = counts
+        tabCountsKey = key
     }
 
     private func loadedCount(for tab: LocationsListTab) -> Int? {
@@ -154,6 +199,7 @@ final class LocationsStore {
 
     func refreshList(apiClient: APIClient) async {
         if await reloadedForChangedWarehouse(apiClient: apiClient) { return }
+        tabCountsKey = nil
         await reloadList(apiClient: apiClient)
     }
 
@@ -209,6 +255,10 @@ final class LocationsStore {
             return
         } catch {
             loadError = LoadProblem(error, error.localizedDescription)
+            return
+        }
+        if tabCountsKey != countsKey {
+            await reloadTabCounts(apiClient: apiClient)
         }
     }
 
@@ -267,19 +317,58 @@ final class LocationsStore {
         }
     }
 
+    var hasMoreAreaPages: Bool {
+        source == .remote && areaPage > 0 && areaPage < areaLastPage
+    }
+
+    func areaLocations(code: String) -> [LocationsLocation]? {
+        guard source == .remote else { return warehouse.locations(inArea: code) }
+        guard loadedAreaCode?.caseInsensitiveCompare(code) == .orderedSame else { return nil }
+        return areaCodes.compactMap(warehouse.location(code:))
+    }
+
     func loadArea(code: String, apiClient: APIClient) async {
         guard let remoteWarehouse, let areaID = warehouse.area(code: code)?.remoteID else { return }
-        var query = MobileLocationsQuery(areaID: areaID, perPage: LocationsListRequest.areaPageSize)
         do {
-            repeat {
-                let page = try await apiClient.fetchLocations(warehouseID: remoteWarehouse.id, query: query)
-                merge(page.data.map(LocationsLocation.init(remote:)), replacingAll: false)
-                guard page.meta.currentPage < page.meta.lastPage, query.page < LocationsListRequest.areaPageLimit else { break }
-                query.page += 1
-            } while true
+            let page = try await apiClient.fetchLocations(
+                warehouseID: remoteWarehouse.id,
+                query: MobileLocationsQuery(areaID: areaID, page: 1, perPage: LocationsListRequest.areaPageSize)
+            )
+            let fetched = page.data.map(LocationsLocation.init(remote:))
+            merge(fetched, replacingAll: false)
+            areaCodes = fetched.map(\.code)
+            applyAreaMeta(page.meta)
+            loadedAreaCode = code
         } catch {
             loadError = error.isCancellation ? loadError : LoadProblem(error, error.localizedDescription)
         }
+    }
+
+    func loadMoreArea(apiClient: APIClient) async {
+        guard hasMoreAreaPages, !isLoadingAreaMore, let code = loadedAreaCode, let remoteWarehouse,
+              let areaID = warehouse.area(code: code)?.remoteID else { return }
+        isLoadingAreaMore = true
+        defer { isLoadingAreaMore = false }
+        do {
+            let page = try await apiClient.fetchLocations(
+                warehouseID: remoteWarehouse.id,
+                query: MobileLocationsQuery(areaID: areaID, page: areaPage + 1, perPage: LocationsListRequest.areaPageSize)
+            )
+            guard loadedAreaCode == code else { return }
+            let fetched = page.data.map(LocationsLocation.init(remote:))
+            merge(fetched, replacingAll: false)
+            let known = Set(areaCodes)
+            areaCodes += fetched.map(\.code).filter { !known.contains($0) }
+            applyAreaMeta(page.meta)
+        } catch {
+            loadError = error.isCancellation ? loadError : LoadProblem(error, error.localizedDescription)
+        }
+    }
+
+    private func applyAreaMeta(_ meta: MobileLocationsPage.Meta) {
+        areaTotal = meta.total
+        areaPage = meta.currentPage
+        areaLastPage = meta.lastPage
     }
 
     func location(code: String) -> LocationsLocation? {
@@ -405,6 +494,13 @@ final class LocationsStore {
         remoteUserID = nil
         reasons = nil
         reasonsError = nil
+        tabCounts = [:]
+        tabCountsKey = nil
+        areaCodes = []
+        areaTotal = nil
+        areaPage = 0
+        areaLastPage = 0
+        loadedAreaCode = nil
     }
 
     func loadReasons(apiClient: APIClient) async {
@@ -639,10 +735,11 @@ final class LocationsStore {
 
     func updateRemotely(sko reference: String, in code: String, settings: LocationsSlotSettings, apiClient: APIClient) async throws {
         guard let location = warehouse.location(code: code), let slot = location.slot(reference), let linkID = slot.remoteLinkID else { throw LocationsActionError.notLoaded }
+        guard let update = LocationsRemoteUpdate.body(from: slot, to: settings) else { return }
         if let id = location.remote?.id {
             try await waitForOfflineWork(locationID: id)
         }
-        applyDetail(try await apiClient.updateLocationOrgStock(linkID: linkID, update: LocationsRemoteUpdate.body(from: slot, to: settings)))
+        applyDetail(try await apiClient.updateLocationOrgStock(linkID: linkID, update: update))
     }
 
     private func moveTarget(code: String, from source: LocationsLocation, apiClient: APIClient) async -> LocationsPlace? {
@@ -836,8 +933,7 @@ enum LocationsDataSource: Sendable {
 
 struct LocationsListRequest: Hashable, Sendable {
     static let pageSize = 100
-    static let areaPageSize = 150
-    static let areaPageLimit = 10
+    static let areaPageSize = 50
 
     var tab: LocationsListTab
     var query: String
@@ -921,20 +1017,33 @@ struct OfflineQueuedStockWrite: Sendable {
 }
 
 enum LocationsRemoteUpdate {
-    static func body(from slot: LocationsSlot, to settings: LocationsSlotSettings) -> MobileLocationOrgStockUpdate {
-        var update = MobileLocationOrgStockUpdate(type: settings.type.rawValue, notes: settings.note)
-        if settings.type == .picking {
-            update.minStock = settings.minStock
-            update.maxStock = settings.maxStock
-            if settings.roles.contains(.wholesale), !slot.roles.contains(.wholesale) {
-                update.setAsPriorityWholesale = true
-            }
-            if settings.roles.contains(.dropshipping), !slot.roles.contains(.dropshipping) {
-                update.setAsPriorityDropshipping = true
-            }
-        } else {
-            update.replenishmentStock = settings.replenishment
+    static func body(from slot: LocationsSlot, to settings: LocationsSlotSettings) -> MobileLocationOrgStockUpdate? {
+        var update = MobileLocationOrgStockUpdate()
+        if settings.type != slot.type {
+            update.type = settings.type.rawValue
         }
-        return update
+        if settings.minStock != slot.minStock {
+            update.minStock = settings.minStock
+            if settings.minStock == nil { update.clearedLevels.insert(.minStock) }
+        }
+        if settings.maxStock != slot.maxStock {
+            update.maxStock = settings.maxStock
+            if settings.maxStock == nil { update.clearedLevels.insert(.maxStock) }
+        }
+        if settings.replenishment != slot.replenishment {
+            update.replenishmentStock = settings.replenishment
+            if settings.replenishment == nil { update.clearedLevels.insert(.replenishmentStock) }
+        }
+        let note = settings.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if note != slot.note.trimmingCharacters(in: .whitespacesAndNewlines) {
+            update.notes = note
+        }
+        if settings.roles.contains(.wholesale), !slot.roles.contains(.wholesale) {
+            update.setAsPriorityWholesale = true
+        }
+        if settings.roles.contains(.dropshipping), !slot.roles.contains(.dropshipping) {
+            update.setAsPriorityDropshipping = true
+        }
+        return update.isEmpty ? nil : update
     }
 }

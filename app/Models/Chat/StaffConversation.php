@@ -120,7 +120,7 @@ class StaffConversation extends Model implements HasMedia
             ->where('staff_conversation_id', $this->id)
             ->whereIn('user_id', $userIds)
             ->whereNotNull('left_at')
-            ->update(['left_at' => null, 'archived_at' => null]);
+            ->update(['left_at' => null, 'archived_at' => null, 'stayed_out_at' => null]);
     }
 
     /**
@@ -253,7 +253,8 @@ class StaffConversation extends Model implements HasMedia
     }
 
     /**
-     * A V·Team: members come only from job positions (SyncStaffTeamMembers), nobody joins, is invited or leaves by hand.
+     * A V·Team: members come only from job positions (SyncStaffTeamMembers), nobody is invited by hand. Someone may leave, and
+     * then stays out until they join again (Louis, 29 Dec 2026).
      */
     public function isTeam(): bool
     {
@@ -292,16 +293,19 @@ class StaffConversation extends Model implements HasMedia
 
     /**
      * An open channel lives only in aiku: anyone in the group may find and join it, but reading still needs joining,
-     * so every read path keeps its membership check.
+     * so every read path keeps its membership check. A V·Team is offered only to someone it takes in who left it, also a
+     * Verba guest, who finds no open channel.
      */
     public function scopeOpenChannelsJoinableBy(Builder $query, User $user): Builder
     {
         return $query->where('group_id', $user->group_id)
-            ->where('is_open', true)
             ->where('type', 'group')
             ->whereNull('context_type')
-            ->whereNull('team_job_position_codes')
             ->whereNotNull('name')
+            ->where(fn (Builder $joinable) => $joinable
+                ->when(self::mayJoinOpenChannels($user), fn (Builder $open) => $open->where(fn (Builder $open) => $open->where('is_open', true)->whereNull('team_job_position_codes')))
+                ->orWhere(fn (Builder $team) => $team->whereNotNull('team_job_position_codes')->whereNull('team_archived_at')
+                    ->whereHas('participants', fn (Builder $participants) => $participants->where('users.id', $user->id)->whereNotNull('staff_conversation_participants.stayed_out_at'))))
             ->whereDoesntHave('participants', fn (Builder $participants) => $participants->where('users.id', $user->id)->whereNull('staff_conversation_participants.left_at'));
     }
 
@@ -331,13 +335,12 @@ class StaffConversation extends Model implements HasMedia
     }
 
     /**
-     * Any group can be left: a V·Desk kept in Verba, a group without a name and a V·Ops chat. Not a direct chat, the Alerts
-     * feed or a V·Team, whose people follow their jobs (they mute it), nor a closed V·Desk connected to Slack, which is left
-     * in Slack. Someone who asked for, does or helps with a task stays in its chat while it is theirs.
+     * Any group can be left: a V·Desk kept in Verba, a V·Team, a group without a name and a V·Ops chat. Not a direct chat, the
+     * Alerts feed, nor a closed V·Desk connected to Slack, which is left in Slack. Someone who asked for, does or helps with a task stays in its chat while it is theirs.
      */
     public function mayBeLeftBy(User $user): bool
     {
-        if ($this->type !== 'group' || $this->isTeam() || $this->isAlertsFeed() || ($this->slack_channel_id !== null && !$this->is_open)) {
+        if ($this->type !== 'group' || $this->team_archived_at !== null || $this->isAlertsFeed() || ($this->slack_channel_id !== null && !$this->is_open)) {
             return false;
         }
 

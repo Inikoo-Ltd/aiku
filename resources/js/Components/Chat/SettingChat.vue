@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, inject, watch } from "vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import Dropdown from "primevue/dropdown"
+import Dropdown from "@/Components/Pure/Select.vue"
 import InputSwitch from "primevue/inputswitch"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import axios from "axios"
@@ -9,7 +9,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useWebPushDevice } from "@/Composables/useWebPushDevice"
 import { playNotificationSoundFile, buildStorageUrl } from "@/Composables/useNotificationSound"
 import { useChatLanguages } from "@/Composables/useLanguages"
-import MultiSelect from "primevue/multiselect"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import { chatMyLanguages, chatOwnLanguage, saveChatTranslation } from "@/Composables/useChatTranslation"
 
 defineProps<{

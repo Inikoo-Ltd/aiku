@@ -75,30 +75,23 @@ struct ClockingLeaveView: View {
     private var balanceCard: some View {
         if let balance = store.balance {
             Card(padding: 14, spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Annual leave left")
-                            .font(.aiku(13))
-                            .foregroundStyle(AikuColor.text3)
-                        Text(LeaveCalculator.daysLabel(balance.annualRemaining))
-                            .font(.aiku(28, .bold))
-                            .foregroundStyle(AikuColor.text)
-                    }
-                    Spacer()
-                    Text("of \(LeaveCalculator.daysLabel(balance.annualDays))")
-                        .font(.aiku(13))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Annual Leave")
+                        .font(.aiku(13, .medium))
+                        .foregroundStyle(AikuColor.text3)
+                    Text(LeaveCalculator.daysNumber(store.remainingAfterSubmission ?? balance.annualRemaining))
+                        .font(.aiku(28, .bold))
+                        .foregroundStyle(AikuColor.text)
+                    Text(LeaveCalculator.submittedLabel(submitted: store.submittedDays ?? 0, of: balance.annualDays))
+                        .font(.aiku(12))
                         .foregroundStyle(AikuColor.text3)
                 }
+                .accessibilityElement(children: .combine)
                 ProgressBar(value: balance.annualDays > 0 ? balance.annualUsed / balance.annualDays : 0)
                 HStack(spacing: 8) {
                     stat(LeaveCalculator.daysLabel(balance.annualUsed), "Annual used")
                     stat(LeaveCalculator.daysLabel(balance.medicalUsed), "Medical")
                     stat(LeaveCalculator.daysLabel(balance.unpaidUsed), "Unpaid")
-                }
-                if let after = store.remainingAfterSubmission, after != balance.annualRemaining {
-                    Text("\(LeaveCalculator.daysLabel(after)) left once pending requests are approved")
-                        .font(.aiku(12))
-                        .foregroundStyle(AikuColor.text4)
                 }
             }
         }
@@ -153,21 +146,31 @@ struct ClockingLeaveView: View {
 
     private func leaveRow(_ leave: LeaveResponse) -> some View {
         let status = leave.status.flatMap(LeaveStatus.init(rawValue:))
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 8) {
+                Circle()
+                    .fill(CalendarText.hexValue(leave.typeColorHex).map { Color(hex: $0) } ?? AikuColor.faint)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
                 Text(leave.typeLabel ?? leave.type ?? L10n.text("Leave"))
                     .font(.aiku(15, .bold))
                     .foregroundStyle(AikuColor.text)
+                    .lineLimit(2)
                 Spacer(minLength: 8)
                 StatusChip(leave.statusLabel ?? leave.status?.capitalized ?? "", tone: status?.tone ?? .neutral)
             }
-            Text("\(LeaveCalculator.rangeLabel(start: leave.startDate, end: leave.endDate)) · \(LeaveCalculator.daysLabel(leave.durationDays ?? 0))")
-                .font(.aiku(13))
-                .foregroundStyle(AikuColor.text3)
+            requestLine("Dates", LeaveCalculator.rangeLabel(start: leave.startDate, end: leave.endDate))
+            requestLine("Duration", L10n.text(leave.isHalfDayDuration ? "Half Day" : "Full Day"))
+            requestLine("Approval", L10n.format("%lld of %lld", leave.approvalCompletedSteps ?? 0, leave.approvalTotalSteps ?? 0))
             if let reason = leave.reason, !reason.isEmpty {
                 Text(reason)
                     .font(.aiku(13))
                     .foregroundStyle(AikuColor.text2)
+            }
+            if status == .rejected, let rejection = leave.rejectionReason, !rejection.isEmpty {
+                Text(L10n.format("Rejected: %@", rejection))
+                    .font(.aiku(13))
+                    .foregroundStyle(AikuColor.dangerInk)
             }
             ClockingAttachmentList(attachments: leave.attachments ?? [])
             if store.canReplaceCertificate(leave) {
@@ -182,41 +185,53 @@ struct ClockingLeaveView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("leave.certificate.\(leave.id)")
             }
-            if status == .rejected, let rejection = leave.rejectionReason, !rejection.isEmpty {
-                Text("Rejected: \(rejection)")
-                    .font(.aiku(12))
-                    .foregroundStyle(AikuColor.danger)
-            } else if status == .pending, let total = leave.approvalTotalSteps, total > 1 {
-                Text("Approval \(leave.approvalCompletedSteps ?? 0) of \(total)")
-                    .font(.aiku(12))
-                    .foregroundStyle(AikuColor.text4)
-            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
+
+    private func requestLine(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(L10n.text(label))
+                .font(.aiku(13))
+                .foregroundStyle(AikuColor.text3)
+                .frame(width: 96, alignment: .leading)
+            Text(value)
+                .font(.aiku(14, .semibold))
+                .foregroundStyle(AikuColor.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
 }
 
 struct ClockingLeaveRequestSheet: View {
+    static let shownFields = ["type", "start_date", "end_date", "duration_days", "session", "reason", "attachments"]
+
     let store: LeaveStore
     let onClose: (LeaveResponse?) -> Void
     @State private var type: String?
     @State private var start = Calendar.current.startOfDay(for: .now)
     @State private var end = Calendar.current.startOfDay(for: .now)
+    @State private var isHalfDay = false
+    @State private var session = LeaveSession.morning
     @State private var reason = ""
     @State private var files: [UploadFile] = []
     @State private var error: LeaveFormError?
     @State private var isSending = false
 
     private var option: LeavesResponse.TypeOption? { store.typeOptions.first { $0.code == type } }
+    private var isSingleDay: Bool { isHalfDay || LeaveCalculator.isSingleDay(option) }
     private var startText: String { ClockingMapper.dayString(start, in: .current) }
-    private var endText: String { LeaveCalculator.isSingleDay(option) ? startText : ClockingMapper.dayString(end, in: .current) }
+    private var endText: String { isSingleDay ? startText : ClockingMapper.dayString(end, in: .current) }
+    private var errors: HrFieldErrors? { error?.errors }
+    private var earliest: Date { Calendar.current.startOfDay(for: .now) }
+    private var latest: Date { ClockingAdjustmentSheet.date(from: store.latestLeaveDate) ?? earliest }
 
     var body: some View {
         SheetScaffold(title: "Request leave", subtitle: "Your manager approves it in Aiku") {
-            SheetSectionLabel("Type")
+            SheetSectionLabel("Leave type")
             VStack(spacing: 8) {
                 ForEach(store.typeOptions, id: \.code) { option in
                     RadioCard(option.label, subtitle: option.category?.capitalized, isSelected: type == option.code) {
@@ -224,13 +239,27 @@ struct ClockingLeaveRequestSheet: View {
                     }
                 }
             }
+            if !store.hasTypeOptions {
+                HelperText("No leave types are set up for your organisation.")
+            } else if let maximum = LeaveCalculator.maxDaysLabel(option) {
+                HelperText(maximum)
+            }
+            fieldError("type")
+            ToggleRow("Half day", isOn: $isHalfDay)
+                .cardSurface()
+                .accessibilityIdentifier("leave.halfDay")
+            if isHalfDay {
+                SegmentedControl(options: [LeaveSession.morning, LeaveSession.afternoon], selection: $session) { $0.title }
+                    .accessibilityIdentifier("leave.session")
+                fieldError("session")
+            }
             VStack(spacing: 0) {
-                DatePicker(LeaveCalculator.isSingleDay(option) ? "Day" : "First day", selection: $start, in: Calendar.current.startOfDay(for: .now)..., displayedComponents: .date)
+                DatePicker(isSingleDay ? L10n.text("Date") : L10n.text("Start date"), selection: $start, in: earliest...max(latest, earliest), displayedComponents: .date)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 52)
-                if !LeaveCalculator.isSingleDay(option) {
+                if !isSingleDay {
                     RowDivider()
-                    DatePicker("Last day", selection: $end, in: start..., displayedComponents: .date)
+                    DatePicker(L10n.text("End date"), selection: $end, in: start...max(latest, start), displayedComponents: .date)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 52)
                 }
@@ -238,22 +267,33 @@ struct ClockingLeaveRequestSheet: View {
             .font(.aiku(15))
             .foregroundStyle(AikuColor.text)
             .tint(AikuColor.primary)
+            .environment(\.locale, L10n.formatLocale)
             .cardSurface()
-            Text(L10n.format("%@ · weekends and public holidays are not counted", LeaveCalculator.daysLabel(LeaveCalculator.days(type: option, start: startText, end: endText, holidays: store.holidayDates))))
+            HelperText("Past days and public holidays can’t be chosen.")
+            if isSingleDay {
+                fieldError("start_date", "end_date")
+            } else {
+                fieldError("start_date")
+                fieldError("end_date")
+            }
+            fieldError("duration_days")
+            Text(L10n.format("%@ · weekends and public holidays are not counted", LeaveCalculator.daysLabel(LeaveCalculator.days(type: option, start: startText, end: endText, holidays: store.holidayDates, isHalfDay: isHalfDay))))
                 .font(.aiku(13))
                 .foregroundStyle(AikuColor.text3)
-            AikuTextArea("Reason", text: $reason, placeholder: "Family event")
+            AikuTextArea("Reason (optional)", text: $reason, placeholder: "Family event")
+            fieldError("reason")
             if store.isMedical(type) {
                 AttachmentPicker("Medical certificate", files: $files)
+                fieldError("attachments")
             }
-            if let error {
-                InlineAlert(tone: .danger, title: "Can’t send this request", message: error.message)
+            if let message = errors?.alertMessage(shownFields: Self.shownFields) {
+                InlineAlert(tone: .danger, title: "Can’t send this request", message: message)
             }
         } footer: {
             AikuButton("Request leave", icon: .next, isLoading: isSending) {
                 isSending = true
                 Task {
-                    switch await store.request(type: type, start: startText, end: endText, reason: reason, attachments: files) {
+                    switch await store.request(type: type, start: startText, end: endText, reason: reason, isHalfDay: isHalfDay, session: session, attachments: files) {
                     case .success(let leave):
                         onClose(leave)
                     case .failure(let failure):
@@ -267,6 +307,13 @@ struct ClockingLeaveRequestSheet: View {
         }
         .onChange(of: start) { _, newStart in
             if end < newStart { end = newStart }
+        }
+    }
+
+    @ViewBuilder
+    private func fieldError(_ names: String...) -> some View {
+        if let message = names.lazy.compactMap({ self.errors?.field($0) }).first {
+            FieldError(message)
         }
     }
 }
@@ -286,8 +333,11 @@ struct ClockingCertificateSheet: View {
                 ClockingAttachmentList(attachments: leave.attachments ?? [])
             }
             AttachmentPicker("Medical certificate", files: $files)
-            if let error {
-                InlineAlert(tone: .danger, title: "Couldn’t save the certificate", message: error.message)
+            if let message = error?.errors.field("attachments") {
+                FieldError(message)
+            }
+            if let message = error?.errors.alertMessage(shownFields: ["attachments"]) {
+                InlineAlert(tone: .danger, title: "Couldn’t save the certificate", message: message)
             }
         } footer: {
             AikuButton("Save certificate", icon: .next, isLoading: isSaving) {

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import axios from 'axios'
 import { debounce } from 'lodash-es'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import { notify } from '@kyvg/vue3-notification'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { routeType } from '@/types/route'

@@ -25,6 +25,7 @@ class OfflineSyncEngine(
 ) {
 
     private val mutex = Mutex()
+    private val refusedWarehouses = mutableSetOf<Pair<Long, Long>>()
 
     suspend fun run(maxBatches: Int, isDone: () -> Boolean = { false }): SyncRunOutcome = withContext(runContext) { runLocked(maxBatches, isDone) }
 
@@ -37,20 +38,28 @@ class OfflineSyncEngine(
         var status = SyncRunStatus.COMPLETE
         val changed = linkedSetOf<Pair<OfflineRecordKey, Long>>()
         val missingAnswers = mutableSetOf<Long>()
+        val skippedWarehouses = mutableSetOf<Long>()
+        val probedWarehouses = refusedWarehouses.filter { it.first == userId }.map { it.second }.toSet()
 
         while (batches < maxBatches && !isDone()) {
             if (sessions.session.value?.token != session.token) {
                 status = SyncRunStatus.STOPPED
                 break
             }
-            val batch = queue.claimBatch(userId, MAX_BATCH_SIZE) { count -> device.reserveSequences(userId, count) }
+            val batch = queue.claimBatch(
+                userId = userId,
+                maxSize = MAX_BATCH_SIZE,
+                skippedWarehouses = skippedWarehouses,
+                probedWarehouses = probedWarehouses,
+            ) { count -> device.reserveSequences(userId, count) }
             if (batch.isEmpty()) {
                 break
             }
             batches++
+            val warehouseId = batch.first().warehouseId
             var missingFrom: Long? = null
             val answer = try {
-                api.sync(session.token, batch.first().warehouseId, batch.map(::requestOf))
+                api.sync(session.token, warehouseId, batch.map(::requestOf))
             } catch (failure: Throwable) {
                 withContext(NonCancellable) { queue.releaseSending(userId) }
                 throw failure
@@ -65,13 +74,16 @@ class OfflineSyncEngine(
             when (answer) {
                 is SyncAnswer.Answered -> {
                     val missing = missingFrom
+                    if (missing == null && batch.any { !it.sendsAsVoid }) {
+                        refusedWarehouses -= userId to warehouseId
+                    }
                     if (missing != null) {
                         val expected = answer.expectedSequence
                         if (expected == null || expected >= missing || !missingAnswers.add(expected)) {
                             status = SyncRunStatus.STOPPED
                             break
                         }
-                        fillFrom(userId, batch.first().warehouseId, expected, missing)
+                        fillFrom(userId, warehouseId, expected, missing, skippedWarehouses)
                     }
                 }
                 SyncAnswer.SessionExpired -> {
@@ -83,17 +95,23 @@ class OfflineSyncEngine(
                     break
                 }
                 is SyncAnswer.Failed -> {
-                    status = if (answer.statusCode >= HTTP_SERVER_ERROR) SyncRunStatus.RETRY else SyncRunStatus.STOPPED
-                    break
+                    if (answer.isTemporary) {
+                        status = SyncRunStatus.RETRY
+                        break
+                    }
+                    refusedWarehouses += userId to warehouseId
+                    skippedWarehouses += warehouseId
                 }
             }
         }
-
         if (status != SyncRunStatus.RETRY && sessions.session.value?.token == session.token) {
             changed.forEach { (record, warehouseId) -> api.refetch(session.token, OfflineRoutes.detailPath(record, warehouseId)) }
             reconcile(session.token, userId)
         }
-        val hasMore = queue.entries().any { it.userId == userId && it.isPendingSend }
+        val hasMore = queue.entries().any { it.userId == userId && it.isPendingSend && it.warehouseId !in skippedWarehouses }
+        if (status == SyncRunStatus.COMPLETE && skippedWarehouses.isNotEmpty() && !hasMore) {
+            status = SyncRunStatus.STOPPED
+        }
         SyncRunOutcome(status = status, newlyNeedingYou = newlyNeedingYou, hasMore = hasMore)
     }
 
@@ -133,11 +151,15 @@ class OfflineSyncEngine(
         else -> QueuedActionState.NEEDS_YOU
     }
 
-    private fun fillFrom(userId: Long, warehouseId: Long, expected: Long, missing: Long) {
+    private fun fillFrom(userId: Long, warehouseId: Long, expected: Long, missing: Long, skippedWarehouses: Set<Long>) {
         val held = queue.entries().filter { it.userId == userId && it.sequence != null }.associateBy { it.sequence }
         (expected until missing).forEach { sequence ->
             val entry = held[sequence]
-            if (entry == null) {
+            val isHeldUp = entry != null && !entry.sendsAsVoid && entry.warehouseId in skippedWarehouses
+            if (entry != null && isHeldUp) {
+                queue.change(entry.localId) { it.copy(sequence = null, state = QueuedActionState.WAITING, syncedAt = null) }
+            }
+            if (entry == null || isHeldUp) {
                 val now = clock()
                 queue.add(
                     QueueEntry(
@@ -161,7 +183,7 @@ class OfflineSyncEngine(
             } else {
                 queue.change(entry.localId) { current ->
                     val resent = if (current.state == QueuedActionState.VOID || current.operation == null) QueuedActionState.VOID else QueuedActionState.WAITING
-                    current.copy(state = resent, syncedAt = null)
+                    current.copy(state = resent, syncedAt = null, warehouseId = if (resent == QueuedActionState.VOID) warehouseId else current.warehouseId)
                 }
             }
         }
@@ -195,8 +217,14 @@ class OfflineSyncEngine(
         payload = if (entry.sendsAsVoid) JsonObject(emptyMap()) else checkNotNull(entry.payload),
     )
 
+    private val SyncAnswer.Failed.isTemporary: Boolean
+        get() = statusCode == HTTP_OK || statusCode >= HTTP_SERVER_ERROR || statusCode == HTTP_TOO_MANY_REQUESTS || statusCode == HTTP_TIMEOUT
+
     companion object {
         const val MAX_BATCH_SIZE = 50
+        private const val HTTP_OK = 200
+        private const val HTTP_TIMEOUT = 408
+        private const val HTTP_TOO_MANY_REQUESTS = 429
         private const val HTTP_SERVER_ERROR = 500
     }
 }

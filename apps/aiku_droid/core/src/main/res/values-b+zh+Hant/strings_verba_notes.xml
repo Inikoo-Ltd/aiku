@@ -26,6 +26,9 @@
     <string name="notes_lost_both">兩者我都遺失了</string>
     <string name="notes_not_now">暫時不要</string>
     <string name="notes_search">搜尋筆記</string>
+    <string name="notes_other">其他筆記</string>
+    <string name="notes_category_delete_note">其中的筆記會回到清單，不會被刪除。</string>
+    <string name="notes_category_empty">按住一則筆記即可移到這裡。</string>
     <string name="notes_new_note">新增筆記</string>
     <string name="notes_new_checklist">新增檢查清單</string>
     <string name="notes_empty">這裡尚無內容。</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">我已儲存</string>
     <string name="notes_only_here">只有此手機能開啟這些筆記。如果您遺失手機、清除手機資料、移除螢幕鎖定或刪除 Verba，任何人都無法找回筆記。筆記不會移轉到新手機。</string>
     <string name="notes_words_on_phone">是否曾在手機上設定「已隱藏」？請在手機上開啟，然後點一下「儲存我的 7 個單字」。</string>
+    <string name="notes_categories_not_saved">您的類別儲存失敗。請再試一次。</string>
 </resources>

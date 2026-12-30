@@ -10,7 +10,7 @@ import { set } from 'lodash-es'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
 import Image from "@common/Components/Image.vue"
-import { Select } from 'primevue'
+import Select from '@/Components/Pure/Select.vue'
 import { isFutureDatePassed } from '@/Composables/useFormatTime'
 import InformationIcon from '@/Components/Utils/InformationIcon.vue'
 
@@ -448,7 +448,7 @@ const listType = [
 </template>
 
 <style lang="scss">
-.p-select-option.p-select-option-selected {
+.app-select-option.app-select-option-selected {
     background: color-mix(in srgb, var(--theme-color-0) 85%, #00000000) !important; /* cc = 80% opacity in hex */
     color: var(--theme-color-1) !important;
 }

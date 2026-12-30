@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
-import AutoComplete from "primevue/autocomplete"
+import AutoComplete from "@/Components/Pure/AutoComplete.vue"
 import { computed, ref, watch } from "vue"
 
 const props = defineProps<{

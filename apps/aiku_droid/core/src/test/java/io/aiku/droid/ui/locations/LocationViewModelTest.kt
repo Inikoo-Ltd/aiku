@@ -12,6 +12,8 @@ import io.aiku.droid.data.api.LocationPage
 import io.aiku.droid.data.api.LocationStockType
 import io.aiku.droid.data.api.LocationSummary
 import io.aiku.droid.data.api.LocationWrite
+import io.aiku.droid.data.api.MoveSomeItem
+import io.aiku.droid.ui.sync.QueueEvent
 import io.aiku.droid.data.api.LocationWriteOutcome
 import io.aiku.droid.data.api.LocationsOverview
 import io.aiku.droid.data.api.OrgStockDetail
@@ -128,6 +130,36 @@ class LocationViewModelTest {
         assertEquals(StockEvent.Done(action = sent), state.event)
         assertFalse(state.isWorking)
         assertEquals(220L to sent, api.locationWrites.single())
+    }
+
+    @Test
+    fun `an implausible count at the location asks first, and dismissing sends nothing more`() {
+        val location = loaded()
+        api.locationWriteResult = GoodsOutResult.Invalid("Implausible", mapOf("count_warning" to listOf("Implausible")))
+
+        location.write(LocationWrite.Audit(listOf(AuditCount(locationOrgStockId = 5501, quantity = 5000.0, reason = "count_gain", note = null))))
+
+        assertEquals("Implausible", location.state.value.countWarning?.text)
+        location.dismissCountWarning()
+        assertEquals(null, location.state.value.countWarning)
+        assertEquals(1, api.locationWrites.size)
+    }
+
+    @Test
+    fun `a move of several SKOs that may be saved is not split into offline moves`() {
+        val offline = FakeOfflineWork()
+        api.location = GoodsOutResult.Loaded(detail(skos = listOf(sko, sko.copy(id = 78, locationOrgStockId = 5502))))
+        val location = LocationViewModel(api, FakeSessions(), warehouseId = 1, locationId = 220, offlineWork = offline).also { it.onStart() }
+        val move = LocationWrite.MoveSome(targetLocationId = 300, items = listOf(MoveSomeItem(orgStockId = 77, quantity = 2.0, removeAfterMove = false), MoveSomeItem(orgStockId = 78, quantity = 2.0, removeAfterMove = false)))
+        api.locationWriteResult = GoodsOutResult.Unreachable
+
+        location.write(move)
+        offline.online.value = false
+        location.write(move)
+
+        assertEquals(0, offline.queued.size)
+        assertEquals(QueueEvent.OnlineOnly, location.state.value.queueEvent)
+        assertFalse(location.state.value.isWorking)
     }
 
     @Test

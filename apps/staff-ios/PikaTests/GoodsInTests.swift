@@ -257,10 +257,59 @@ struct GoodsInTests {
         #expect(try decoder.decode(MobileStockDelivery.self, from: Data(#"{"id":1,"state":"booking_in"}"#.utf8)).closeExceptions.isEmpty)
     }
 
-    @Test func closeExceptionLinesShowExpectedAndReceived() {
-        let line = MobileStockDelivery.CloseException(code: "ABB-07a", expected: 33, received: 35.5, issue: "Over delivered")
+    @Test func closeExceptionLinesAreTintedOrangeOverAndRedUnder() {
+        #expect(MobileStockDelivery.CloseException(code: "A", expected: 33, received: 35.5, issue: "Over delivered").tone == .orange)
+        #expect(MobileStockDelivery.CloseException(code: "B", expected: 4, received: 0, issue: "Not received").tone == .danger)
+    }
 
-        #expect(GoodsInCloseDeliverySheet.quantities(line) == "Expected 33 · Received 35.5")
+    @Test func closeExceptionLinesFindTheirItemBySkoCode() {
+        let sample = delivery("booking_in", items: [item(1), item(2)])
+
+        #expect(sample.item(skoCode: "SKO-2")?.id == 2)
+        #expect(sample.item(skoCode: "SKO-9") == nil)
+    }
+
+    @Test func theDoneTabOffersNextBesideClose() {
+        let placed = [item(1, state: "placed", checked: 10, placed: 10)]
+
+        #expect(delivery("booking_in", items: placed, actions: ["close"]).offersSoftNextDelivery(in: .done))
+        #expect(!delivery("booking_in", items: placed, actions: ["close"]).offersSoftNextDelivery(in: .check))
+        #expect(!delivery("booking_in", items: placed).offersSoftNextDelivery(in: .done))
+    }
+
+    @Test func doneRowsFollowAndroid() {
+        var full = item(1, state: "placed", expected: 10, checked: 10, placed: 10)
+        full.stateLabel = "Placed"
+        var short = item(2, state: "placed", expected: 10, checked: 6, placed: 6)
+        short.stateLabel = "Placed"
+        var cancelled = item(3, state: "cancelled", expected: 10)
+        cancelled.stateLabel = "Cancelled"
+        var rest = item(4, state: "placed", expected: 10, checked: 10, placed: 6)
+        rest.isRestNotReceived = true
+
+        #expect(full.doneLook == GoodsInDoneLook(chip: Chip("Placed", .success), required: "10", quantityTone: .success))
+        #expect(short.doneLook == GoodsInDoneLook(chip: Chip("Placed", .warn), required: "10", quantityTone: .warn))
+        #expect(cancelled.doneLook.chip == Chip("Cancelled", .danger))
+        #expect(rest.doneLook.chip == Chip("Rest not received", .danger))
+    }
+
+    @Test func closeIsOfferedByItselfOnce() async {
+        let closable = delivery("booking_in", items: [item(1, state: "placed", checked: 10, placed: 10)], actions: ["close"])
+        let feed = GoodsInDeliveryFeed(warehouseID: 1, deliveryID: 9001, service: GoodsInService(delivery: { _, _ in closable }))
+
+        #expect(!feed.shouldOfferClose)
+        await feed.load()
+        #expect(feed.shouldOfferClose)
+        feed.closeOffered()
+        #expect(!feed.shouldOfferClose)
+    }
+
+    @Test func closeIsNotOfferedWithoutTheAction() async {
+        let open = delivery("booking_in", items: [item(1, checked: 10, toPlace: 10)], actions: ["place"])
+        let feed = GoodsInDeliveryFeed(warehouseID: 1, deliveryID: 9002, service: GoodsInService(delivery: { _, _ in open }))
+
+        await feed.load()
+        #expect(!feed.shouldOfferClose)
     }
 
     private let placeLocations = [
