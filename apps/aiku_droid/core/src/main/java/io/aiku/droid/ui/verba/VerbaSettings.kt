@@ -95,7 +95,7 @@ fun VerbaSettingsScreen(initialTab: String = VerbaSettingsTabs.LOOK) {
         activeTab = MainTab.Verba,
         spacing = 14.dp,
         contentPadding = PaddingValues(16.dp),
-        refresh = PullRefresh(isRefreshing = hub.isLoading && settings != null, onRefresh = hubController::refresh),
+        refresh = PullRefresh(isRefreshing = hub.isRefreshingByHand && settings != null, onRefresh = hubController::refreshByHand),
     ) {
         SegmentedControl(
             options = listOf(stringResource(R.string.verba_settings_look), stringResource(R.string.profile_notifications), stringResource(R.string.verba_status)),

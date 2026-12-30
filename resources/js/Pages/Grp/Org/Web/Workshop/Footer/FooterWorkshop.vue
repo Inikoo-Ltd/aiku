@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, computed, IframeHTMLAttributes, onMounted, provide, inject, nextTick } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
+import MobileCheckDialog from "@/Components/Workshop/MobileCheckDialog.vue"
+import type { MobileCheck, MobileCheckPayload, PublishPopover } from "@/types/MobileCheck"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { capitalize } from "@/Composables/capitalize"
 import Button from '@/Components/Elements/Buttons/Button.vue';
@@ -24,6 +26,7 @@ import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import Drawer from '@/Components/Utils/Drawer.vue';
 import { getTranslationComponent } from '@/Composables/getWorkshopComponents'
 
+import { route } from "ziggy-js"
 import { routeType } from "@/types/route"
 import { PageHeadingTypes } from '@/types/PageHeading'
 
@@ -48,6 +51,7 @@ const props = defineProps<{
     webBlockTypes: Object
     uploadImageRoute: routeType
     domain: string
+    mobile_check: MobileCheck
 }>()
 const status = ref(!props.status)
 const previewMode = ref(false)
@@ -79,24 +83,37 @@ const onPickTemplate = (footer: Object) => {
     isIframeLoading.value = true
 }
 
-const onPublish = async (action: routeType, popover: Function) => {
+const isMobileCheckOpen = ref(false)
+const mobileCheckError = ref<string | null>(null)
+const publishAction = ref<routeType>()
+const publishPopover = ref<PublishPopover>()
+
+const openMobileCheck = (action: routeType, popover: PublishPopover) => {
+    debouncedSendUpdate.flush()
+    publishAction.value = action
+    publishPopover.value = popover
+    mobileCheckError.value = null
+    isMobileCheckOpen.value = true
+}
+
+const onPublish = async (mobileCheck: MobileCheckPayload) => {
+    const action = publishAction.value
+    mobileCheckError.value = null
     try {
         if (!action || !action.method || !action.name || !action.parameters) {
             throw new Error('Invalid action parameters')
         }
         isLoading.value = true
-        const response = await axios[action.method](route(action.name, action.parameters), {
+        await axios[action.method](route(action.name, action.parameters), {
             comment: comment.value,
-            layout: { ...usedTemplates.value, status: status.value }
+            layout: { ...usedTemplates.value, status: status.value },
+            ...mobileCheck
         })
-        popover.close()
+        comment.value = ''
+        isMobileCheckOpen.value = false
+        publishPopover.value?.close()
     } catch (error) {
-        const errorMessage = error.response?.data?.message || error.message || 'Unknown error occurred'
-        notify({
-            title: ctrans('Something went wrong.'),
-            text: errorMessage,
-            type: 'error',
-        })
+        mobileCheckError.value = error.response?.data?.message || error.message || ctrans('Unknown error occurred')
     } finally {
         isLoading.value = false
     }
@@ -104,6 +121,7 @@ const onPublish = async (action: routeType, popover: Function) => {
 
 
 const autoSave = async (data: Object) => {
+    isSaving.value = true
     router.patch(
         route(props.autosaveRoute.name, props.autosaveRoute.parameters),
         { layout: data },
@@ -210,7 +228,7 @@ const openSidePanel = async (panel: string) => {
     _sideEditor.value?.querySelector('.app-accordionpanel-active')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 const handleIframeMessage = (event: MessageEvent) => {
-    if (event.origin !== window.location.origin) return;
+    if (event.origin !== window.location.origin || isMobileCheckOpen.value) return;
     const { data } = event;
 
     if (data.key === 'autosave') {
@@ -262,7 +280,7 @@ watch(selectedLang, (val) => {
         </template>
         <template #button-publish="{ action }">
             <Publish :isLoading="isLoading || isSaving" :is_dirty="true" v-model="comment"
-                @onPublish="(popover) => onPublish(action.route, popover)" />
+                @onPublish="(popover) => openMobileCheck(action.route, popover)" />
         </template>
         <template #other>
             <div class="px-2 cursor-pointer" v-tooltip="ctrans('Go to website')" @click="openWebsite">
@@ -270,6 +288,9 @@ watch(selectedLang, (val) => {
             </div>
         </template>
     </PageHeading>
+
+    <MobileCheckDialog v-model:visible="isMobileCheckOpen" :check="mobile_check" :isSaving="isSaving"
+        :isPublishing="isLoading" :errorMessage="mobileCheckError" @publish="onPublish" />
 
     <div class="h-[84vh] flex">
         <aside v-if="usedTemplates && isSideEditorOpen" class="w-80 shrink-0 bg-[#F9F9F9] night:bg-gray-50 flex flex-col border-r border-gray-300">

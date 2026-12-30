@@ -75,6 +75,8 @@ class SnapshotResource extends JsonResource
                 'published_at'     => $snapshot->published_at,
                 'published_until'  => $snapshot->published_until,
                 'first_commit'     => $snapshot->first_commit,
+                'mobile_checked_at' => $snapshot->mobile_checked_at,
+                'mobile_check_skip_reason' => $snapshot->mobile_check_skip_reason,
                 'recyclable'       => $snapshot->recyclable,
                 'recyclable_tag'   => $snapshot->recyclable_tag,
                 'layout'           => $webPageLayout ? $webPageLayout : $snapshot->layout,

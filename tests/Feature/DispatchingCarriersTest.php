@@ -1574,3 +1574,208 @@ test('tracking is not corrected before dispatch, on a carrier label, or by someo
     expect($shipment->refresh()->tracking)->toBe('TRK9001');
     \App\Actions\Comms\Email\SendDispatchedOrderEmailToCustomer::assertNotPushed();
 });
+
+function pairedPrintStation($ctx, int $printNodePrinterId): array
+{
+    [$station, $code] = \App\Actions\Dispatching\PrintStation\IssuePrintStationPairingCode::run($ctx->group, 'Bench '.Str::random(8));
+    auth()->forgetGuards();
+
+    $token = $ctx->postJson(route('grp.api.print_station.pair'), ['code' => strtolower($code), 'computer_name' => 'TABLE01'])->assertOk()->json('token');
+
+    $ctx->withToken($token)->putJson(route('grp.api.print_station.printers.sync'), ['printers' => [
+        ['name' => 'Xprinter XP-410B', 'is_default' => true, 'papers' => [['name' => 'A6 105 x 148 mm', 'width' => 1050, 'height' => 1480]]],
+        ['name' => 'Microsoft Print to PDF'],
+    ]])->assertOk()->assertJsonPath('printers.1.is_enabled', false);
+
+    $printer = $station->printers()->where('name', 'Xprinter XP-410B')->firstOrFail();
+    \App\Actions\Dispatching\PrintStation\LinkPrintStationPrinter::run($printer, $printNodePrinterId, true);
+
+    return [$station->refresh(), $printer->refresh(), $token, $code];
+}
+
+function printNodeTraitUser(): object
+{
+    $group = group();
+    $group->update(['settings' => array_replace_recursive($group->settings ?? [], ['printnode' => ['apikey' => 'test-key']])]);
+
+    return new class () {
+        use \App\Actions\Traits\WithPrintNode;
+    };
+}
+
+function printWithPrintNodeTrait(int $printNodePrinterId, string $title): \Rawilk\Printing\Api\PrintNode\Resources\PrintJob
+{
+    return printNodeTraitUser()->printPdf($title, $printNodePrinterId, base64_encode('%PDF-1.4 '.$title), ['paper' => 'A6 105 x 148 mm']);
+}
+
+test('a print station pairs once with its code and its token opens only the print station calls, INI-806', function () {
+    [$station, $printer, $token, $code] = pairedPrintStation($this, random_int(100000, 999999999));
+
+    expect($station->computer_name)->toBe('TABLE01')
+        ->and($station->token_hash)->toBe(hash('sha256', $token))
+        ->and($station->pairing_code_hash)->toBeNull()
+        ->and($station->isOnline())->toBeTrue()
+        ->and($printer->papers)->toBe(['A6 105 x 148 mm' => [1050, 1480]])
+        ->and($station->toArray())->not->toHaveKeys(['token_hash', 'pairing_code_hash']);
+
+    $this->postJson(route('grp.api.print_station.pair'), ['code' => $code])->assertUnprocessable();
+
+    $this->flushHeaders()->postJson(route('grp.api.print_station.jobs.claim'))->assertUnauthorized();
+    $this->withToken('not-a-token')->postJson(route('grp.api.print_station.jobs.claim'))->assertUnauthorized();
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()->assertExactJson(['jobs' => []]);
+    $this->withToken($token)->getJson(route('grp.api.profile'))->assertUnauthorized();
+    $this->withToken($token)->getJson(route('grp.api.shops.index'))->assertUnauthorized();
+
+    $this->withToken($token)->putJson(route('grp.api.print_station.printers.sync'), ['printers' => [['name' => 'Microsoft Print to PDF']]])->assertOk();
+    expect($printer->refresh()->is_connected)->toBeFalse()
+        ->and($printer->printnode_printer_id)->not->toBeNull()
+        ->and(\App\Models\Dispatching\PrintStationPrinter::takingOverFrom($printer->printnode_printer_id))->toBeNull();
+
+    \App\Actions\Dispatching\PrintStation\IssuePrintStationPairingCode::run($this->group, $station->name);
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertUnauthorized();
+});
+
+test('a print for a printer switched over to a station comes out there once and never from PrintNode too, INI-806', function () {
+    Queue::fake();
+    $printNodePrinterId = random_int(100000, 999999999);
+    [$station, $printer, $token] = pairedPrintStation($this, $printNodePrinterId);
+
+    $answer = printWithPrintNodeTrait($printNodePrinterId, 'Label one');
+    $job    = $printer->jobs()->sole();
+
+    expect($answer->id)->toBe($job->id)
+        ->and($answer->source)->toBe('print-station')
+        ->and($job->state)->toBe(\App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum::QUEUED)
+        ->and($job->printnode_printer_id)->toBe($printNodePrinterId);
+    \App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::assertPushed(1);
+
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()
+        ->assertJsonCount(1, 'jobs')
+        ->assertJsonPath('jobs.0.id', $job->id)
+        ->assertJsonPath('jobs.0.printer', 'Xprinter XP-410B')
+        ->assertJsonPath('jobs.0.options.paper', 'A6 105 x 148 mm')
+        ->assertJsonPath('jobs.0.pdf_base64', base64_encode('%PDF-1.4 Label one'));
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()->assertExactJson(['jobs' => []]);
+
+    $fallBack = \App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::partialMock();
+    $fallBack->shouldAllowMockingProtectedMethods();
+    $fallBack->shouldNotReceive('sendToPrintNode');
+    expect(\App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::run($job->id))->toBeFalse();
+
+    [, , $otherToken] = pairedPrintStation($this, random_int(100000, 999999999));
+    $this->withToken($otherToken)->postJson(route('grp.api.print_station.jobs.finish', $job->id), ['printed' => true])->assertNotFound();
+
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.finish', $job->id), ['printed' => true])->assertOk()->assertJsonPath('state', 'done');
+    expect($job->refresh()->pdf_base64)->toBeNull()
+        ->and($job->finished_at)->not->toBeNull();
+
+    $station->update(['last_seen_at' => now()->subMinute()]);
+    expect(\App\Models\Dispatching\PrintStationPrinter::takingOverFrom($printNodePrinterId))->toBeNull();
+    $station->update(['last_seen_at' => now()]);
+    \App\Actions\Dispatching\PrintStation\LinkPrintStationPrinter::run($printer, null, false);
+    expect(\App\Models\Dispatching\PrintStationPrinter::takingOverFrom($printNodePrinterId))->toBeNull()
+        ->and($printer->refresh()->printnode_printer_id)->toBe($printNodePrinterId);
+});
+
+test('a print the station does not take, or says it could not print, goes to PrintNode once, INI-806', function () {
+    Queue::fake();
+    $printNodePrinterId = random_int(100000, 999999999);
+    [, $printer, $token] = pairedPrintStation($this, $printNodePrinterId);
+
+    $sent     = [];
+    $fallBack = \App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::partialMock();
+    $fallBack->shouldAllowMockingProtectedMethods();
+    $fallBack->shouldReceive('sendToPrintNode')->andReturnUsing(function (string $title, int $printId, string $pdfBase64, array $options) use (&$sent) {
+        $sent[] = [$title, $printId, $pdfBase64, $options];
+
+        return \Mockery::mock(\Rawilk\Printing\Api\PrintNode\Resources\PrintJob::class);
+    });
+
+    printWithPrintNodeTrait($printNodePrinterId, 'Label not taken');
+    $notTaken = $printer->jobs()->sole();
+
+    expect(\App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::run($notTaken->id))->toBeTrue()
+        ->and(\App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::run($notTaken->id))->toBeFalse()
+        ->and($sent)->toBe([['Label not taken', $printNodePrinterId, base64_encode('%PDF-1.4 Label not taken'), ['paper' => 'A6 105 x 148 mm']]])
+        ->and($notTaken->refresh()->state)->toBe(\App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum::FELL_BACK)
+        ->and($notTaken->pdf_base64)->toBeNull();
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()->assertExactJson(['jobs' => []]);
+
+    printWithPrintNodeTrait($printNodePrinterId, 'Label refused');
+    $refused = $printer->jobs()->where('title', 'Label refused')->sole();
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()->assertJsonPath('jobs.0.id', $refused->id);
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.finish', $refused->id), ['printed' => false, 'error' => 'The printer is out of paper'])->assertOk()->assertJsonPath('state', 'failed');
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.finish', $refused->id), ['printed' => true])->assertOk()->assertJsonPath('state', 'failed');
+
+    expect(\App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::run($refused->id))->toBeFalse()
+        ->and(\App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::run($refused->id, 'failed'))->toBeTrue()
+        ->and(count($sent))->toBe(2)
+        ->and($sent[1][0])->toBe('Label refused')
+        ->and($refused->refresh()->state)->toBe(\App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum::FELL_BACK)
+        ->and($refused->error)->toBe('The printer is out of paper')
+        ->and($refused->pdf_base64)->toBeNull();
+
+    printWithPrintNodeTrait($printNodePrinterId, 'Label lost with the station');
+    $lost = $printer->jobs()->where('title', 'Label lost with the station')->sole();
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()->assertJsonPath('jobs.0.id', $lost->id);
+    $lost->update(['claimed_at' => now()->subMinutes(\App\Models\Dispatching\PrintStation::FORGET_CLAIMED_AFTER_MINUTES + 1)]);
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()->assertExactJson(['jobs' => []]);
+
+    expect($lost->refresh()->state)->toBe(\App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum::FAILED)
+        ->and($lost->pdf_base64)->toBeNull()
+        ->and(count($sent))->toBe(2);
+});
+
+test('a printer that is not switched over prints through PrintNode as before, and a label behind a link reaches the station as a PDF, INI-806', function () {
+    Queue::fake();
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.printnode.com/printjobs'      => Http::response('4242', 200, ['Content-Type' => 'application/json']),
+        'api.printnode.com/printjobs/4242' => Http::response([['id' => 4242, 'state' => 'new', 'title' => 'From PrintNode']]),
+        'labels.example.test/gone.pdf'     => Http::response('', 404),
+        'labels.example.test/*'            => Http::response('%PDF-1.4 label behind a link'),
+    ]);
+
+    $plainPrinterId = random_int(100000, 999999999);
+    $jobsBefore     = \App\Models\Dispatching\PrintStationJob::count();
+    $plain          = printWithPrintNodeTrait($plainPrinterId, 'Plain label');
+
+    expect($plain->id)->toBe(4242)
+        ->and(\App\Models\Dispatching\PrintStationJob::count())->toBe($jobsBefore);
+    Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && str_ends_with($request->url(), '/printjobs')
+        && $request['printerId'] === $plainPrinterId
+        && $request['contentType'] === 'pdf_base64'
+        && $request['options'] === ['paper' => 'A6 105 x 148 mm']);
+    \App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::assertNotPushed();
+
+    $switchedPrinterId = random_int(100000, 999999999);
+    [, $printer]       = pairedPrintStation($this, $switchedPrinterId);
+
+    $behindLink = printNodeTraitUser()->printPdfFromPdfUri('Label behind a link', $switchedPrinterId, 'https://labels.example.test/label.pdf');
+    $job        = $printer->jobs()->sole();
+
+    expect($behindLink->source)->toBe('print-station')
+        ->and($behindLink->state)->toBe('queued')
+        ->and($job->pdf_base64)->toBe(base64_encode('%PDF-1.4 label behind a link'));
+
+    $unreadable = printNodeTraitUser()->printPdfFromPdfUri('Label that cannot be read', $switchedPrinterId, 'https://labels.example.test/gone.pdf');
+
+    expect($unreadable->id)->toBe(4242)
+        ->and($printer->jobs()->count())->toBe(1);
+    Http::assertSent(fn ($request) => $request->method() === 'POST'
+        && str_ends_with($request->url(), '/printjobs')
+        && $request['printerId'] === $switchedPrinterId
+        && $request['contentType'] === 'pdf_uri');
+});
+
+test('a label that comes as a web page reaches the station as a PDF, INI-806', function () {
+    Queue::fake();
+    $printNodePrinterId = random_int(100000, 999999999);
+    [, $printer]        = pairedPrintStation($this, $printNodePrinterId);
+
+    $answer = printNodeTraitUser()->printRawBase64('Web page label', $printNodePrinterId, base64_encode('<p>label</p>'));
+
+    expect($answer->source)->toBe('print-station')
+        ->and(base64_decode($printer->jobs()->sole()->pdf_base64))->toStartWith('%PDF');
+})->skip(fn () => !is_dir(base_path('node_modules/puppeteer')) && !is_dir(trim((string) shell_exec('npm root -g')).'/puppeteer'), 'puppeteer is not installed');

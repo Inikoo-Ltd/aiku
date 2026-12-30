@@ -28,6 +28,8 @@ test('columns that hold credentials are left out when a record is serialised', f
     [App\Models\Web\Website::class, ['settings', 'cloudflare_token']],
     [App\Models\Dispatching\Shipper::class, ['settings']],
     [App\Models\Dispatching\ShipperAccount::class, ['credentials']],
+    [App\Models\Dispatching\PrintStation::class, ['pairing_code_hash', 'token_hash']],
+    [App\Models\Dispatching\PrintStationJob::class, ['pdf_base64']],
     [App\Models\Accounting\PaymentAccount::class, ['data']],
     [App\Models\Accounting\MitSavedCard::class, ['token']],
     [App\Models\Dropshipping\TiktokUser::class, ['access_token', 'refresh_token']],

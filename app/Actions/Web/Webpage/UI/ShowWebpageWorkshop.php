@@ -10,6 +10,7 @@ namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Enums\Web\Webpage\WebpageSubTypeEnum;
 use App\Http\Resources\Web\WebBlockTypesResource;
 use App\Http\Resources\Web\WebpageWorkshopResource;
@@ -25,6 +26,7 @@ use Lorisleiva\Actions\ActionRequest;
 class ShowWebpageWorkshop extends OrgAction
 {
     use WithWebEditAuthorisation;
+    use WithMobileCheck;
 
     public function asController(Organisation $organisation, Shop $shop, Website $website, Webpage $webpage, ActionRequest $request): Webpage
     {
@@ -111,6 +113,7 @@ class ShowWebpageWorkshop extends OrgAction
                         [
                             'type'  => 'button',
                             'style' => 'save',
+                            'key'   => 'publish',
                             'label' => __('publish'),
                             'route' => [
                                 'name'       => 'grp.models.webpage.publish',
@@ -124,7 +127,8 @@ class ShowWebpageWorkshop extends OrgAction
                 'webpage'       => WebpageWorkshopResource::make($webpage)->getArray(),
                 'lock' => GetWebpageLock::run($webpage, $request->user()),
                 'webBlockTypes' => WebBlockTypesResource::collection($webBlockTypes),
-                'editable'      => $webpage->canBeEditedBy($request->user())
+                'editable'      => $webpage->canBeEditedBy($request->user()),
+                'mobile_check' => $this->mobileCheckProps('webpage', route('grp.websites.preview', ['website' => $website->slug, 'webpage' => $webpage->slug, 'mode' => 'iris']), $request->user(), $website->shop, true),
             ]
         );
     }

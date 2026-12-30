@@ -10,6 +10,7 @@ namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\Web\Website\GetWebsiteWorkshopMenu;
 use App\Actions\Web\Website\UI\ShowWebsiteWorkshop;
 use App\Models\Catalogue\Shop;
@@ -26,6 +27,7 @@ use Illuminate\Support\Arr;
 class ShowMenuWorkshop extends OrgAction
 {
     use WithMenuSubNavigation;
+    use WithMobileCheck;
     use WithWebEditAuthorisation;
     use WithWebsiteWorkshop;
 
@@ -77,6 +79,7 @@ class ShowMenuWorkshop extends OrgAction
                 'shop_type'     => $website->shop->type,
                 'status'        => $isMenuActive ?? true,
                 'domain'        => $website->domain,
+                'mobile_check' => $this->mobileCheckProps('menu', route('grp.websites.header.preview', ['website' => $website->slug, 'mode' => 'iris']), $request->user(), $website->shop, true),
                 'data'          => GetWebsiteWorkshopMenu::run($website),
                 'webBlockTypes' => WebBlockTypesResource::collection(
                     $this

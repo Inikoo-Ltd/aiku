@@ -171,6 +171,16 @@ struct VerbaChatView: View {
 
     @ViewBuilder
     private func messagesTab(_ chat: VerbaChat?) -> some View {
+        if store.savedOnlyChatIDs.contains(chatID), store.chatProblems[chatID] != nil {
+            Text("Offline. Showing saved messages; new ones appear when Verba reconnects.")
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .background(VerbaColor.surfaceSoft)
+        }
         messageList(chat)
         if let typing = store.typingLine(in: chatID) {
             Text(verbatim: typing)

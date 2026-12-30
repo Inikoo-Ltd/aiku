@@ -1,6 +1,6 @@
 import Foundation
 
-enum VerbaJSON: Decodable, Hashable, Sendable {
+enum VerbaJSON: Codable, Hashable, Sendable {
     case string(String)
     case number(Double)
     case bool(Bool)
@@ -22,6 +22,18 @@ enum VerbaJSON: Decodable, Hashable, Sendable {
             self = .array(value)
         } else {
             self = .object(try container.decode([String: VerbaJSON].self))
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .string(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .bool(let value): try container.encode(value)
+        case .array(let value): try container.encode(value)
+        case .object(let value): try container.encode(value)
+        case .null: try container.encodeNil()
         }
     }
 
@@ -91,7 +103,7 @@ enum VerbaJSON: Decodable, Hashable, Sendable {
     private static let childKeys = ["children", "elements", "nodes", "content", "items"]
 }
 
-struct VerbaAPIParticipant: Decodable, Hashable, Sendable {
+struct VerbaAPIParticipant: Codable, Hashable, Sendable {
     let id: Int
     var name: String?
     var handle: String?
@@ -99,12 +111,12 @@ struct VerbaAPIParticipant: Decodable, Hashable, Sendable {
     var lastDeliveredAt: String?
 }
 
-struct VerbaAPITeam: Decodable, Hashable, Sendable {
+struct VerbaAPITeam: Codable, Hashable, Sendable {
     var region: String?
     var isArchived: Bool?
 }
 
-struct VerbaAPIConversation: Decodable, Hashable, Sendable {
+struct VerbaAPIConversation: Codable, Hashable, Sendable {
     let ulid: String
     var type: String?
     var name: String?
@@ -143,7 +155,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var memberEvents: [VerbaAPIMemberEvent]?
 }
 
-struct VerbaAPIConversationTask: Decodable, Hashable, Sendable {
+struct VerbaAPIConversationTask: Codable, Hashable, Sendable {
     var reference: String?
     var isOpen: Bool?
     var statusLabel: String?
@@ -152,7 +164,7 @@ struct VerbaAPIConversationTask: Decodable, Hashable, Sendable {
     var modelUrl: String?
 }
 
-struct VerbaAPIMemberEvent: Decodable, Hashable, Sendable {
+struct VerbaAPIMemberEvent: Codable, Hashable, Sendable {
     var userId: Int?
     var name: String?
     var kind: String?
@@ -161,40 +173,40 @@ struct VerbaAPIMemberEvent: Decodable, Hashable, Sendable {
     var subjectName: String?
 }
 
-struct VerbaAPIWallpaper: Decodable, Hashable, Sendable {
+struct VerbaAPIWallpaper: Codable, Hashable, Sendable {
     var pattern: String?
     var colour: String?
 }
 
-struct VerbaAPIWallpaperPattern: Decodable, Hashable, Sendable {
+struct VerbaAPIWallpaperPattern: Codable, Hashable, Sendable {
     var key: String
     var label: String?
     var isSeasonal: Bool?
     var isNew: Bool?
 }
 
-struct VerbaAPIWallpaperColour: Decodable, Hashable, Sendable {
+struct VerbaAPIWallpaperColour: Codable, Hashable, Sendable {
     var key: String
     var hex: String
 }
 
-struct VerbaAPIWallpaperAnswer: Decodable, Sendable {
+struct VerbaAPIWallpaperAnswer: Codable, Sendable {
     var wallpaper: VerbaAPIWallpaper?
     var isSet: Bool?
 }
 
-struct VerbaAPIConversationList: Decodable, Sendable {
+struct VerbaAPIConversationList: Codable, Sendable {
     var data: [VerbaAPIConversation]?
 }
 
-struct VerbaAPIDetachPreview: Decodable, Sendable {
-    struct Counts: Decodable, Sendable {
+struct VerbaAPIDetachPreview: Codable, Sendable {
+    struct Counts: Codable, Sendable {
         var messages: Int?
         var files: Int?
         var members: Int?
     }
 
-    struct State: Decodable, Sendable {
+    struct State: Codable, Sendable {
         var state: String?
         var reason: String?
     }
@@ -212,27 +224,27 @@ struct VerbaAPIDetachPreview: Decodable, Sendable {
     }
 }
 
-struct VerbaAPIConversationEnvelope: Decodable, Sendable {
+struct VerbaAPIConversationEnvelope: Codable, Sendable {
     let data: VerbaAPIConversation
 }
 
-struct VerbaAPIInviteAnswer: Decodable, Sendable {
+struct VerbaAPIInviteAnswer: Codable, Sendable {
     let data: VerbaAPIConversation
     var notInvited: String?
 }
 
-struct VerbaAPITaskOption: Decodable, Hashable, Sendable {
+struct VerbaAPITaskOption: Codable, Hashable, Sendable {
     let value: String
     let label: String
 }
 
-struct VerbaAPITaskOptions: Decodable, Sendable {
+struct VerbaAPITaskOptions: Codable, Sendable {
     var departments: [VerbaAPITaskOption]?
     var myDepartments: [String]?
     var priorities: [VerbaAPITaskOption]?
 }
 
-struct VerbaAPIOpenChannel: Decodable, Sendable {
+struct VerbaAPIOpenChannel: Codable, Sendable {
     let ulid: String
     var name: String?
     var purpose: String?
@@ -240,18 +252,18 @@ struct VerbaAPIOpenChannel: Decodable, Sendable {
     var isTeam: Bool?
 }
 
-struct VerbaAPIOpenChannels: Decodable, Sendable {
+struct VerbaAPIOpenChannels: Codable, Sendable {
     var data: [VerbaAPIOpenChannel]?
 }
 
-struct VerbaAPIReplyTo: Decodable, Hashable, Sendable {
+struct VerbaAPIReplyTo: Codable, Hashable, Sendable {
     var id: Int?
     var userId: Int?
     var userName: String?
     var text: String?
 }
 
-struct VerbaAPIFile: Decodable, Hashable, Sendable {
+struct VerbaAPIFile: Codable, Hashable, Sendable {
     var name: String?
     var type: String?
     var size: Int?
@@ -260,13 +272,13 @@ struct VerbaAPIFile: Decodable, Hashable, Sendable {
     var url: String?
 }
 
-struct VerbaAPIVoice: Decodable, Hashable, Sendable {
+struct VerbaAPIVoice: Codable, Hashable, Sendable {
     var duration: Double?
     var url: String?
     var status: String?
 }
 
-struct VerbaAPIMessage: Decodable, Hashable, Sendable {
+struct VerbaAPIMessage: Codable, Hashable, Sendable {
     let id: Int
     var conversationUlid: String?
     var userId: Int?
@@ -299,7 +311,7 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     }
 }
 
-struct VerbaAPIQuestion: Decodable, Hashable, Sendable {
+struct VerbaAPIQuestion: Codable, Hashable, Sendable {
     var route: String?
     var status: String?
     var isPrivate: Bool?
@@ -307,21 +319,21 @@ struct VerbaAPIQuestion: Decodable, Hashable, Sendable {
     var asker: String?
 }
 
-struct VerbaAPIAssistant: Decodable, Hashable, Sendable {
+struct VerbaAPIAssistant: Codable, Hashable, Sendable {
     var of: String?
     var share: String?
 }
 
-struct VerbaAPIShared: Decodable, Sendable {
+struct VerbaAPIShared: Codable, Sendable {
     var shared: Bool?
 }
 
-struct VerbaAPIOption: Decodable, Hashable, Sendable {
+struct VerbaAPIOption: Codable, Hashable, Sendable {
     var label: String
     var value: String
 }
 
-struct VerbaAPIMessageDraft: Decodable, Sendable {
+struct VerbaAPIMessageDraft: Codable, Sendable {
     var subject: String?
     var description: String?
     var author: String?
@@ -333,28 +345,28 @@ struct VerbaAPIMessageDraft: Decodable, Sendable {
     var types: [VerbaAPIOption]?
 }
 
-struct VerbaAPIDeskWeek: Decodable, Hashable, Sendable {
+struct VerbaAPIDeskWeek: Codable, Hashable, Sendable {
     var messages: Int?
     var people: Int?
 }
 
-struct VerbaAPIDeskRoom: Decodable, Sendable {
+struct VerbaAPIDeskRoom: Codable, Sendable {
     var week: VerbaAPIDeskWeek?
     var creatorId: Int?
 }
 
-struct VerbaAPIMeetingEnded: Decodable, Sendable {
+struct VerbaAPIMeetingEnded: Codable, Sendable {
     var ended: Bool?
 }
 
-struct VerbaAPIApproval: Decodable, Hashable, Sendable {
+struct VerbaAPIApproval: Codable, Hashable, Sendable {
     let ulid: String
     var status: String?
     var tool: String?
     var details: String?
 }
 
-struct VerbaAPIAlert: Decodable, Hashable, Sendable {
+struct VerbaAPIAlert: Codable, Hashable, Sendable {
     let id: Int
     var status: String?
     var occurrences: Int?
@@ -366,28 +378,28 @@ struct VerbaAPIAlert: Decodable, Hashable, Sendable {
     var resolutionNote: String?
 }
 
-struct VerbaAPIPinAnswer: Decodable, Sendable {
+struct VerbaAPIPinAnswer: Codable, Sendable {
     var pinnedCount: Int?
 }
 
-struct VerbaAPIPolish: Decodable, Sendable {
+struct VerbaAPIPolish: Codable, Sendable {
     var status: String?
     var text: String?
 }
 
-struct VerbaAPIApprovalDecision: Decodable, Sendable {
+struct VerbaAPIApprovalDecision: Codable, Sendable {
     var status: String?
 }
 
-struct VerbaAPIMessages: Decodable, Sendable {
+struct VerbaAPIMessages: Codable, Sendable {
     var data: [VerbaAPIMessage]?
 }
 
-struct VerbaAPIMessageEnvelope: Decodable, Sendable {
+struct VerbaAPIMessageEnvelope: Codable, Sendable {
     let data: VerbaAPIMessage
 }
 
-struct VerbaAPIWallpaperStored: Decodable, Hashable, Sendable {
+struct VerbaAPIWallpaperStored: Codable, Hashable, Sendable {
     var pattern: String?
     var colour: String?
     var bubbleColour: String?
@@ -395,13 +407,13 @@ struct VerbaAPIWallpaperStored: Decodable, Hashable, Sendable {
     var ownSide: String?
 }
 
-struct VerbaAPIWallpaperCatalogue: Decodable, Hashable, Sendable {
+struct VerbaAPIWallpaperCatalogue: Codable, Hashable, Sendable {
     var patterns: [VerbaAPIWallpaperPattern]?
     var colours: [VerbaAPIWallpaperColour]?
     var stored: VerbaAPIWallpaperStored?
 }
 
-struct VerbaAPISettings: Decodable, Hashable, Sendable {
+struct VerbaAPISettings: Codable, Hashable, Sendable {
     let userId: Int
     var chatName: String?
     var starred: [String]?
@@ -421,7 +433,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var join: VerbaAPIJoin?
 }
 
-struct VerbaAPIJoin: Decodable, Hashable, Sendable {
+struct VerbaAPIJoin: Codable, Hashable, Sendable {
     var dm: VerbaJSON?
     var ops: VerbaJSON?
     var deadlinePassed: Bool?
@@ -429,15 +441,15 @@ struct VerbaAPIJoin: Decodable, Hashable, Sendable {
     var opsDeadline: String?
 }
 
-struct VerbaAPINicknames: Decodable, Sendable {
+struct VerbaAPINicknames: Codable, Sendable {
     var nicknames: [String: String]?
 }
 
-struct VerbaAPIVoiceTranscript: Decodable, Sendable {
+struct VerbaAPIVoiceTranscript: Codable, Sendable {
     var text: String?
 }
 
-struct VerbaAPIRecordChip: Decodable, Sendable {
+struct VerbaAPIRecordChip: Codable, Sendable {
     var reference: String
     var statusLabel: String?
     var subject: String?
@@ -451,21 +463,21 @@ struct VerbaAPIRecordChip: Decodable, Sendable {
     }
 }
 
-struct VerbaAPIRecordLinks: Decodable, Sendable {
+struct VerbaAPIRecordLinks: Codable, Sendable {
     var links: [String: [VerbaAPIRecordChip]]?
 }
 
-struct VerbaAPIRecordAmount: Decodable, Sendable {
+struct VerbaAPIRecordAmount: Codable, Sendable {
     var value: Double
     var currency: String?
 }
 
-struct VerbaAPIRecordFigure: Decodable, Sendable {
+struct VerbaAPIRecordFigure: Codable, Sendable {
     var label: String
     var value: Double?
 }
 
-struct VerbaAPIRecordAction: Decodable, Sendable {
+struct VerbaAPIRecordAction: Codable, Sendable {
     var key: String
     var audience: String?
     var contextType: String?
@@ -478,7 +490,7 @@ struct VerbaAPIRecordAction: Decodable, Sendable {
     }
 }
 
-struct VerbaAPIRecordCard: Decodable, Sendable {
+struct VerbaAPIRecordCard: Codable, Sendable {
     var actions: [VerbaAPIRecordAction]?
     var kind: String
     var title: String?
@@ -490,21 +502,21 @@ struct VerbaAPIRecordCard: Decodable, Sendable {
     var figures: [VerbaAPIRecordFigure]?
 }
 
-struct VerbaAPIRecordCards: Decodable, Sendable {
+struct VerbaAPIRecordCards: Codable, Sendable {
     var cards: [String: VerbaAPIRecordCard]?
 }
 
-struct VerbaAPISettingsEnvelope: Decodable, Sendable {
+struct VerbaAPISettingsEnvelope: Codable, Sendable {
     let data: VerbaAPISettings
 }
 
-struct VerbaAPIPresenceStatus: Decodable, Hashable, Sendable {
+struct VerbaAPIPresenceStatus: Codable, Hashable, Sendable {
     var emoji: String?
     var text: String?
     var until: String?
 }
 
-struct VerbaAPICoworker: Decodable, Hashable, Sendable {
+struct VerbaAPICoworker: Codable, Hashable, Sendable {
     let id: Int
     var name: String?
     var isBot: Bool?
@@ -522,19 +534,19 @@ struct VerbaAPICoworker: Decodable, Hashable, Sendable {
     }
 }
 
-struct VerbaAPICoworkers: Decodable, Sendable {
+struct VerbaAPICoworkers: Codable, Sendable {
     var data: [VerbaAPICoworker]?
     var me: VerbaAPIPresence?
 }
 
-struct VerbaAPIPresence: Decodable, Sendable {
-    struct Status: Decodable, Sendable {
+struct VerbaAPIPresence: Codable, Sendable {
+    struct Status: Codable, Sendable {
         var emoji: String?
         var text: String?
         var until: String?
         var clearAfter: String?
     }
-    struct QuietHours: Decodable, Sendable {
+    struct QuietHours: Codable, Sendable {
         var from: String?
         var to: String?
     }
@@ -543,11 +555,11 @@ struct VerbaAPIPresence: Decodable, Sendable {
     var quietHours: QuietHours?
 }
 
-struct VerbaAPIPresenceEnvelope: Decodable, Sendable {
+struct VerbaAPIPresenceEnvelope: Codable, Sendable {
     var data: VerbaAPIPresence?
 }
 
-struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
+struct VerbaAPISlackChannel: Codable, Hashable, Sendable {
     let id: Int
     var name: String?
     var isPrivate: Bool?
@@ -569,7 +581,19 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
     var lastMessage: String?
 }
 
-struct VerbaAPISlackDesks: Decodable, Sendable {
+struct VerbaAPILeaverWithChats: Codable, Hashable, Sendable, Identifiable {
+    let id: Int
+    var name: String
+    var username: String?
+    var directChats: Int?
+    var groupChats: Int?
+}
+
+struct VerbaAPILeavers: Codable, Sendable {
+    var data: [VerbaAPILeaverWithChats]
+}
+
+struct VerbaAPISlackDesks: Codable, Sendable {
     var slackChannels: [VerbaAPISlackChannel]?
     var slackPrivateChannels: [VerbaAPISlackChannel]?
     var slackLiveChannel: String?
@@ -580,8 +604,8 @@ struct VerbaAPISlackDesks: Decodable, Sendable {
     var aikuUserId: Int?
 }
 
-struct VerbaAPIDirectGaps: Decodable, Hashable, Sendable {
-    struct Other: Decodable, Hashable, Sendable {
+struct VerbaAPIDirectGaps: Codable, Hashable, Sendable {
+    struct Other: Codable, Hashable, Sendable {
         let userId: Int
         var name: String?
         var asked: Bool?
@@ -592,21 +616,21 @@ struct VerbaAPIDirectGaps: Decodable, Hashable, Sendable {
     var others: [Other]?
 }
 
-struct VerbaAPIListedDesk: Decodable, Hashable, Sendable {
+struct VerbaAPIListedDesk: Codable, Hashable, Sendable {
     let id: Int
     var name: String?
     var memberCount: Int?
     var requested: Bool?
 }
 
-struct VerbaAPISlackPerson: Decodable, Sendable {
+struct VerbaAPISlackPerson: Codable, Sendable {
     let slackId: String
     var name: String?
     var userId: Int?
 }
 
-struct VerbaAPIConversationHits: Decodable, Sendable {
-    struct Item: Decodable, Sendable {
+struct VerbaAPIConversationHits: Codable, Sendable {
+    struct Item: Codable, Sendable {
         let messageId: Int
         var author: String?
         var sentAt: String?
@@ -616,19 +640,19 @@ struct VerbaAPIConversationHits: Decodable, Sendable {
     var items: [Item]?
 }
 
-struct VerbaAPITeamToggle: Decodable, Sendable {
+struct VerbaAPITeamToggle: Codable, Sendable {
     var inTeam: Bool?
 }
 
-struct VerbaAPIJoinRequest: Decodable, Sendable {
+struct VerbaAPIJoinRequest: Codable, Sendable {
     var requested: Bool?
 }
 
-struct VerbaAPIBookmarks: Decodable, Sendable {
+struct VerbaAPIBookmarks: Codable, Sendable {
     var bookmarks: [VerbaAPISlackBookmark]?
 }
 
-struct VerbaAPISlackDirectoryDesk: Decodable, Hashable, Sendable {
+struct VerbaAPISlackDirectoryDesk: Codable, Hashable, Sendable {
     let id: Int
     var name: String?
     var topic: String?
@@ -636,32 +660,32 @@ struct VerbaAPISlackDirectoryDesk: Decodable, Hashable, Sendable {
     var isMine: Bool?
 }
 
-struct VerbaAPISlackDirectory: Decodable, Sendable {
+struct VerbaAPISlackDirectory: Codable, Sendable {
     var data: [VerbaAPISlackDirectoryDesk]?
 }
 
-struct VerbaAPICreatedDesk: Decodable, Sendable {
+struct VerbaAPICreatedDesk: Codable, Sendable {
     let id: Int
     var warning: String?
 }
 
-struct VerbaAPISlackDesksEnvelope: Decodable, Sendable {
+struct VerbaAPISlackDesksEnvelope: Codable, Sendable {
     let data: VerbaAPISlackDesks
 }
 
-struct VerbaAPISlackAuthor: Decodable, Hashable, Sendable {
+struct VerbaAPISlackAuthor: Codable, Hashable, Sendable {
     var userId: Int?
     var name: String?
     var isBot: Bool?
 }
 
-struct VerbaAPISlackReaction: Decodable, Hashable, Sendable {
+struct VerbaAPISlackReaction: Codable, Hashable, Sendable {
     var name: String?
     var unicode: String?
     var count: Int?
 }
 
-struct VerbaAPISlackMessage: Decodable, Hashable, Sendable {
+struct VerbaAPISlackMessage: Codable, Hashable, Sendable {
     let id: Int
     var ts: String?
     var isDeleted: Bool?
@@ -681,11 +705,11 @@ struct VerbaAPISlackMessage: Decodable, Hashable, Sendable {
     var voiceListenedBy: [Int]?
 }
 
-struct VerbaAPIOwnSlackText: Decodable, Sendable {
+struct VerbaAPIOwnSlackText: Codable, Sendable {
     let text: String
 }
 
-struct VerbaAPISlackFile: Decodable, Hashable, Sendable {
+struct VerbaAPISlackFile: Codable, Hashable, Sendable {
     var id: String?
     var name: String?
     var type: String?
@@ -698,8 +722,8 @@ struct VerbaAPISlackFile: Decodable, Hashable, Sendable {
     var thumbnailUrl: String?
 }
 
-struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
-    struct Person: Decodable, Hashable, Sendable {
+struct VerbaAPISlackWrite: Codable, Hashable, Sendable {
+    struct Person: Codable, Hashable, Sendable {
         let id: String
         var label: String?
     }
@@ -717,42 +741,42 @@ struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
     }
 }
 
-struct VerbaAPIDirectSlackChannel: Decodable, Hashable, Sendable {
+struct VerbaAPIDirectSlackChannel: Codable, Hashable, Sendable {
     let id: Int
     var isArchived: Bool?
     var lastReadTs: String?
     var write: VerbaAPISlackWrite?
 }
 
-struct VerbaAPIDirectSlackPage: Decodable, Sendable {
+struct VerbaAPIDirectSlackPage: Codable, Sendable {
     var sendsTo: String?
     var channel: VerbaAPIDirectSlackChannel?
     var messages: [VerbaAPISlackMessage]?
     var hasMore: Bool?
 }
 
-struct VerbaAPISlackDirectUnread: Decodable, Hashable, Sendable {
+struct VerbaAPISlackDirectUnread: Codable, Hashable, Sendable {
     var channelId: Int?
     var count: Int?
 }
 
-struct VerbaAPISlackDirectUnreadList: Decodable, Sendable {
+struct VerbaAPISlackDirectUnreadList: Codable, Sendable {
     var people: [String: VerbaAPISlackDirectUnread]?
 }
 
-struct VerbaAPIMarkedUnread: Decodable, Sendable {
+struct VerbaAPIMarkedUnread: Codable, Sendable {
     var unreadCount: Int?
     var hasMention: Bool?
     var unreadMentions: Int?
 }
 
-struct VerbaAPIUnreadCounts: Decodable, Sendable {
+struct VerbaAPIUnreadCounts: Codable, Sendable {
     var unread: Int?
     var callSummaries: Int?
     var missedCalls: Int?
 }
 
-struct VerbaAPIRecordingTranslation: Decodable, Sendable {
+struct VerbaAPIRecordingTranslation: Codable, Sendable {
     var text: String?
     var items: [String]?
     var lines: [VerbaAPICallSummary.Line]?
@@ -771,9 +795,20 @@ struct VerbaAPIRecordingTranslation: Decodable, Sendable {
             lines = try? container.decode([VerbaAPICallSummary.Line].self, forKey: .content)
         }
     }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        if let text {
+            try container.encode(text, forKey: .content)
+        } else if let items {
+            try container.encode(items, forKey: .content)
+        } else {
+            try container.encodeIfPresent(lines, forKey: .content)
+        }
+    }
 }
 
-struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
+struct VerbaAPISlackChannelHeader: Codable, Hashable, Sendable {
     var isListed: Bool?
     var directGaps: VerbaAPIDirectGaps?
     var topic: String?
@@ -787,7 +822,7 @@ struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
     var options: VerbaAPISlackDeskOptions?
 }
 
-struct VerbaAPISlackDeskOptions: Decodable, Hashable, Sendable {
+struct VerbaAPISlackDeskOptions: Codable, Hashable, Sendable {
     var canAddPeople: Bool?
     var canChangeTopic: Bool?
     var canRename: Bool?
@@ -797,8 +832,8 @@ struct VerbaAPISlackDeskOptions: Decodable, Hashable, Sendable {
     var canMoveToVerba: Bool?
 }
 
-struct VerbaAPISlackBookmark: Decodable, Hashable, Sendable {
-    struct Emoji: Decodable, Hashable, Sendable {
+struct VerbaAPISlackBookmark: Codable, Hashable, Sendable {
+    struct Emoji: Codable, Hashable, Sendable {
         var unicode: String?
     }
     let id: Int
@@ -808,19 +843,19 @@ struct VerbaAPISlackBookmark: Decodable, Hashable, Sendable {
     var emoji: Emoji?
 }
 
-struct VerbaAPISlackHit: Decodable, Hashable, Sendable {
-    struct Channel: Decodable, Hashable, Sendable {
+struct VerbaAPISlackHit: Codable, Hashable, Sendable {
+    struct Channel: Codable, Hashable, Sendable {
         let id: Int
         var name: String?
     }
 
-    struct Author: Decodable, Hashable, Sendable {
+    struct Author: Codable, Hashable, Sendable {
         var name: String?
         var isBot: Bool?
         var userId: Int?
     }
 
-    struct Segment: Decodable, Hashable, Sendable {
+    struct Segment: Codable, Hashable, Sendable {
         var text: String?
     }
 
@@ -832,24 +867,24 @@ struct VerbaAPISlackHit: Decodable, Hashable, Sendable {
     var segments: [Segment]?
 }
 
-struct VerbaAPISlackHits: Decodable, Sendable {
+struct VerbaAPISlackHits: Codable, Sendable {
     var data: [VerbaAPISlackHit]?
     var nextCursor: String?
 }
 
-struct VerbaAPISlackThread: Decodable, Sendable {
+struct VerbaAPISlackThread: Codable, Sendable {
     var parent: VerbaAPISlackMessage?
     var replies: [VerbaAPISlackMessage]?
     var nextCursor: String?
 }
 
-struct VerbaAPISlackMessages: Decodable, Sendable {
+struct VerbaAPISlackMessages: Codable, Sendable {
     var channel: VerbaAPISlackChannelHeader?
     var data: [VerbaAPISlackMessage]?
     var nextCursor: String?
 }
 
-struct VerbaAPIActivityItem: Decodable, Hashable, Sendable {
+struct VerbaAPIActivityItem: Codable, Hashable, Sendable {
     let key: String
     var kind: String?
     var replies: Int?
@@ -863,18 +898,18 @@ struct VerbaAPIActivityItem: Decodable, Hashable, Sendable {
     var url: String?
 }
 
-struct VerbaAPIActivityPage: Decodable, Sendable {
+struct VerbaAPIActivityPage: Codable, Sendable {
     var items: [VerbaAPIActivityItem]?
     var nextBefore: String?
 }
 
-struct VerbaAPICallPerson: Decodable, Hashable, Sendable {
+struct VerbaAPICallPerson: Codable, Hashable, Sendable {
     var id: Int?
     var name: String?
     var isGuest: Bool?
 }
 
-struct VerbaAPICallRow: Decodable, Hashable, Sendable {
+struct VerbaAPICallRow: Codable, Hashable, Sendable {
     let ulid: String
     var direction: String?
     var who: String?
@@ -892,26 +927,26 @@ struct VerbaAPICallRow: Decodable, Hashable, Sendable {
     var canJoin: Bool?
 }
 
-struct VerbaAPICallSummary: Decodable, Sendable {
-    struct Call: Decodable, Sendable {
+struct VerbaAPICallSummary: Codable, Sendable {
+    struct Call: Codable, Sendable {
         var title: String?
         var kind: String?
         var startedAt: String?
     }
 
-    struct Written: Decodable, Hashable, Sendable {
+    struct Written: Codable, Hashable, Sendable {
         var summary: String?
         var decisions: [String]?
         var actionItems: [String]?
     }
 
-    struct Line: Decodable, Hashable, Sendable {
+    struct Line: Codable, Hashable, Sendable {
         var at: Int?
         var speaker: String?
         var text: String?
     }
 
-    struct Recording: Decodable, Hashable, Sendable {
+    struct Recording: Codable, Hashable, Sendable {
         let ulid: String
         var status: String?
         var startedBy: String?
@@ -930,13 +965,13 @@ struct VerbaAPICallSummary: Decodable, Sendable {
     var recordings: [Recording]?
 }
 
-struct VerbaAPIProfileCard: Decodable, Sendable {
-    struct Organisation: Decodable, Hashable, Sendable {
+struct VerbaAPIProfileCard: Codable, Sendable {
+    struct Organisation: Codable, Hashable, Sendable {
         var code: String?
         var name: String?
     }
 
-    struct Workplace: Decodable, Hashable, Sendable {
+    struct Workplace: Codable, Hashable, Sendable {
         var name: String?
         var locality: String?
         var area: String?
@@ -952,12 +987,12 @@ struct VerbaAPIProfileCard: Decodable, Sendable {
     var lastActiveAt: Double?
 }
 
-struct VerbaAPIProfileCardEnvelope: Decodable, Sendable {
+struct VerbaAPIProfileCardEnvelope: Codable, Sendable {
     let data: VerbaAPIProfileCard
 }
 
-struct VerbaAPISlackVersions: Decodable, Sendable {
-    struct Version: Decodable, Sendable {
+struct VerbaAPISlackVersions: Codable, Sendable {
+    struct Version: Codable, Sendable {
         let id: Int
         var replacedAt: String?
         var nodes: VerbaJSON?
@@ -966,21 +1001,21 @@ struct VerbaAPISlackVersions: Decodable, Sendable {
     var versions: [Version]?
 }
 
-struct VerbaAPIPageMeta: Decodable, Sendable {
+struct VerbaAPIPageMeta: Codable, Sendable {
     var lastPage: Int?
 }
 
-struct VerbaAPICallPage: Decodable, Sendable {
+struct VerbaAPICallPage: Codable, Sendable {
     var data: [VerbaAPICallRow]?
     var meta: VerbaAPIPageMeta?
 }
 
-struct VerbaAPICallGuest: Decodable, Hashable, Sendable {
+struct VerbaAPICallGuest: Codable, Hashable, Sendable {
     let ulid: String
     var name: String?
 }
 
-struct VerbaAPICallInvite: Decodable, Hashable, Sendable {
+struct VerbaAPICallInvite: Codable, Hashable, Sendable {
     let userId: Int
     var name: String?
     var invitedByName: String?
@@ -989,7 +1024,7 @@ struct VerbaAPICallInvite: Decodable, Hashable, Sendable {
     var state: String?
 }
 
-struct VerbaAPICall: Decodable, Hashable, Sendable {
+struct VerbaAPICall: Codable, Hashable, Sendable {
     let ulid: String
     var conversationUlid: String?
     var conversationType: String?
@@ -1040,35 +1075,35 @@ private struct VerbaJoinRefusal: Decodable {
     let reason: String?
 }
 
-struct VerbaAPICallJoin: Decodable, Sendable {
+struct VerbaAPICallJoin: Codable, Sendable {
     let call: VerbaAPICall
     let token: String
     let url: String
 }
 
-struct VerbaAPICallEnvelope: Decodable, Sendable {
+struct VerbaAPICallEnvelope: Codable, Sendable {
     let call: VerbaAPICall
 }
 
-struct VerbaAPILiveCalls: Decodable, Sendable {
+struct VerbaAPILiveCalls: Codable, Sendable {
     var data: [VerbaAPICall]?
     var pingSeconds: Int?
     var ringSeconds: Int?
 }
 
-struct VerbaAPIMeeting: Decodable, Sendable {
+struct VerbaAPIMeeting: Codable, Sendable {
     let url: String
     let code: String
     var title: String?
 }
 
-struct VerbaAPISlackMember: Decodable, Sendable {
+struct VerbaAPISlackMember: Codable, Sendable {
     var userId: Int?
     var name: String?
     var isBot: Bool?
 }
 
-struct VerbaAPISlackUpload: Decodable, Sendable {
+struct VerbaAPISlackUpload: Codable, Sendable {
     let fileId: String
 }
 
@@ -1126,30 +1161,30 @@ private extension APIError {
     }
 }
 
-struct VerbaAPILargeUpload: Decodable, Sendable {
+struct VerbaAPILargeUpload: Codable, Sendable {
     let upload: String
     let partBytes: Int
     let urls: [String]
 }
 
-struct VerbaAPILargeUploadState: Decodable, Sendable {
+struct VerbaAPILargeUploadState: Codable, Sendable {
     let state: String
     var fileId: String?
     var error: String?
 }
 
-struct VerbaAPIChatStats: Decodable, Sendable {
-    struct Day: Decodable, Sendable {
+struct VerbaAPIChatStats: Codable, Sendable {
+    struct Day: Codable, Sendable {
         var day: String?
         var messages: Int?
     }
 
-    struct Burst: Decodable, Sendable {
+    struct Burst: Codable, Sendable {
         var messages: Int?
         var minutes: Int?
     }
 
-    struct Person: Decodable, Sendable {
+    struct Person: Codable, Sendable {
         var name: String?
         var messages: Int?
         var words: Int?
@@ -1330,6 +1365,14 @@ struct VerbaAPI: Sendable {
 
     func detachPreview(slackChannelID: Int) async throws -> VerbaAPIDetachPreview {
         try await client.send(Endpoint(path: path("slack/\(slackChannelID)/detach")), as: VerbaAPIDetachPreview.self)
+    }
+
+    func leaversWithChats() async throws -> [VerbaAPILeaverWithChats] {
+        try await client.send(Endpoint(path: path("leavers")), as: VerbaAPILeavers.self).data
+    }
+
+    func archiveLeaverChats(userID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("leavers/\(userID)/archive-chats"), method: .post, body: json([:])))
     }
 
     func detach(slackChannelID: Int) async throws {

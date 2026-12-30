@@ -10,6 +10,7 @@ namespace App\Actions\Web\Announcement\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Enums\Announcement\AnnouncementStatusEnum;
 use App\Enums\Helpers\Snapshot\SnapshotStateEnum;
 use App\Http\Resources\Web\AnnouncementResource;
@@ -25,6 +26,7 @@ use Lorisleiva\Actions\ActionRequest;
 class ShowAnnouncementWorkshop extends OrgAction
 {
     use WithWebEditAuthorisation;
+    use WithMobileCheck;
 
     private Website $parent;
 
@@ -88,6 +90,7 @@ class ShowAnnouncementWorkshop extends OrgAction
                     'url'  => $announcement->website->getUrl(),
                 ],
                 'is_announcement_dirty'     => $announcement->is_dirty,
+                'mobile_check' => $this->mobileCheckProps('announcement', route('grp.websites.announcement.preview', ['website' => $announcement->website->slug, 'announcement' => $announcement->ulid]), $request->user(), $announcement->website->shop, false),
                 'is_announcement_started'   => $this->isAnnouncementStarted($announcement),
                 'is_announcement_closed'    => $this->isAnnouncementClosed($announcement),
                 'portfolio_website'         => $announcement->website,

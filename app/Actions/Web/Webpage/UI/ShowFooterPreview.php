@@ -9,6 +9,7 @@
 namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
+use App\Actions\Traits\WithMobileCheck;
 use App\Actions\OrgAction;
 use App\Actions\Web\Website\GetWebsiteWorkshopFooter;
 use App\Models\Web\Website;
@@ -22,6 +23,7 @@ class ShowFooterPreview extends OrgAction
 {
     use AsAction;
     use WithWebAuthorisation;
+    use WithMobileCheck;
 
     public function handle(Website $website): Website
     {
@@ -35,6 +37,7 @@ class ShowFooterPreview extends OrgAction
             [
                 'footer' => GetWebsiteWorkshopFooter::run($website),
                 'layout' => Arr::get($website->published_layout, 'theme'),
+                'draft_checksums' => ['footer' => $this->draftChecksum($website->unpublishedFooterSnapshot)],
             ]
         );
     }
