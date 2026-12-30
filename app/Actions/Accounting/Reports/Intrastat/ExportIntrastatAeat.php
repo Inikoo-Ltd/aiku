@@ -108,9 +108,8 @@ class ExportIntrastatAeat extends OrgAction
 
             $rowErrors = $this->validateRow($fields, $destination, $origin, $commodity, $unit, $weightKg, $quantity, $value);
 
-            foreach ($rowErrors as $rowError) {
-                $errors[] = "$source: $rowError";
-                $reason   = preg_replace("/ '[^']*'/", '', $rowError);
+            foreach ($rowErrors as $reason => $rowError) {
+                $errors[]         = "$source: $rowError";
                 $summary[$reason] = ($summary[$reason] ?? 0) + 1;
             }
 
@@ -128,40 +127,49 @@ class ExportIntrastatAeat extends OrgAction
     }
 
     /**
-     * @return list<string>
+     * @return array<string, string> the problems of a row in the reader's language, keyed by the same sentence without its values
      */
     protected function validateRow(array $fields, string $destination, string $origin, string $commodity, ?string $unit, float $weightKg, float $quantity, float $value): array
     {
         $errors = [];
 
         if (count($fields) !== 14) {
-            $errors[] = 'field count is not 14';
+            $errors += $this->problem('field count is not 14');
         }
         if (!preg_match('/^[A-Z]{2}$/', $destination)) {
-            $errors[] = 'destination country code missing';
+            $errors += $this->problem('destination country code missing');
         }
         if (!preg_match('/^[A-Z]{2}$/', $origin)) {
-            $errors[] = 'country of origin missing on the product';
+            $errors += $this->problem('country of origin missing on the product');
         }
         if (!preg_match('/^\d{8}$/', $commodity)) {
-            $errors[] = "commodity code '$commodity' is not eight digits";
+            $errors += $this->problem("commodity code ':code' is not eight digits", ['code' => $commodity]);
         } elseif ($unit === null) {
-            $errors[] = "commodity code '$commodity' is not in the 2026 Combined Nomenclature";
+            $errors += $this->problem("commodity code ':code' is not in the 2026 Combined Nomenclature", ['code' => $commodity]);
         }
         if ($weightKg <= 0) {
-            $errors[] = 'net mass is zero';
+            $errors += $this->problem('net mass is zero');
         }
         if (in_array($unit, ['p/st', 'pa'], true) && $quantity <= 0) {
-            $errors[] = 'supplementary units is zero';
+            $errors += $this->problem('supplementary units is zero');
         }
         if ($value <= 0) {
-            $errors[] = 'invoiced amount is zero';
+            $errors += $this->problem('invoiced amount is zero');
         }
         if (str_contains(implode('', $fields), self::SEPARATOR)) {
-            $errors[] = 'a field contains the separator';
+            $errors += $this->problem('a field contains the separator');
         }
 
         return $errors;
+    }
+
+    /**
+     * @param  array<string, string>  $values
+     * @return array<string, string>
+     */
+    protected function problem(string $text, array $values = []): array
+    {
+        return [trim(preg_replace("/ ?':\w+[^']*'/", '', __($text))) => __($text, $values)];
     }
 
     protected function commodityCode(?string $tariffCode): string

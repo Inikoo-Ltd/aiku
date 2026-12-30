@@ -99,7 +99,7 @@ defineProps<{
         </template>
     </PageHeading>
 
-    <Modal :isOpen="isAeatModalOpen" @onClose="isAeatModalOpen = false" width="w-full max-w-4xl" :isClosableInBackground="false">
+    <Modal :isOpen="isAeatModalOpen" @onClose="isAeatModalOpen = false" width="w-full max-w-4xl">
         <div class="flex items-start gap-4">
             <FontAwesomeIcon icon="fal fa-exclamation-triangle" class="text-red-600 text-2xl shrink-0" fixed-width aria-hidden="true" />
             <div class="min-w-0 flex-1">
@@ -111,11 +111,11 @@ defineProps<{
                     </tr>
                 </table>
                 <pre v-if="aeatRows" class="mt-4 max-h-64 overflow-auto rounded bg-gray-50 p-3 text-xs text-gray-800">{{ aeatErrors.join('\n') }}</pre>
-                <div v-if="aeatRows" class="mt-6 flex w-full gap-2">
-                    <Button type="tertiary" class="shrink-0" @click="isAeatModalOpen = false" :label="ctrans('Fix the data first')">
+                <div class="mt-6 flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" @click="isAeatModalOpen = false" :label="aeatRows ? ctrans('Fix the data first') : ctrans('Close')">
                         <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
                     </Button>
-                    <Button type="primary" full @click="downloadAeat" icon="fal fa-file-export" :label="ctrans('Download without these lines')" />
+                    <Button v-if="aeatRows" type="primary" full @click="downloadAeat" icon="fal fa-file-export" :label="ctrans('Download without these lines')" />
                 </div>
             </div>
         </div>
