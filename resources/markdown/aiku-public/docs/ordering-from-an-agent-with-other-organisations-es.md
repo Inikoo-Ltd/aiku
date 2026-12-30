@@ -46,9 +46,9 @@ Los borradores permanecen ocultos para el agente hasta que se envían. Si envía
 
 ### Un solo número para las órdenes enviadas juntas
 
-Una organización puede dar a sus órdenes a un agente un número principal compartido. Activa **One main number for orders submitted together** en **Editar agente → Purchase order numbers**. Las órdenes enviadas juntas quedan así: AWIndo-274-UK-HS, AWIndo-274-UK-WDI: el mismo número y después el código del proveedor. Cada organización tiene su propio número principal, y cada proveedor sigue teniendo su propia orden de compra.
+Una organización puede dar a sus órdenes a un agente un número principal compartido. Activa **Un número principal para las órdenes enviadas juntas** en **Editar agente → Números de orden de compra**. Las órdenes enviadas juntas quedan así: AWIndo-274-UK-HS, AWIndo-274-UK-WDI: el mismo número y después el código del proveedor. Cada organización tiene su propio número principal, y cada proveedor sigue teniendo su propia orden de compra.
 
-Para añadir un proveedor a órdenes que ya enviaste, elige su número junto a **Number for the orders you submit** antes de enviar. Si no, se usa un número nuevo. Una orden que tú has renombrado conserva su nombre.
+Para añadir un proveedor a órdenes que ya enviaste, elige su número junto a **Número para las órdenes que envía** antes de enviar. Si no, se usa un número nuevo. Una orden que tú has renombrado conserva su nombre.
 
 ## Cuando alguien no está listo
 
