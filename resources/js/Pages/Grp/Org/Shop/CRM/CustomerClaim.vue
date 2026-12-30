@@ -4,7 +4,7 @@ import { Head, Link, router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Textarea from "primevue/textarea"
-import Image from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import Checkbox from "primevue/checkbox"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -221,7 +221,7 @@ const stateClass: Record<string, string> = {
                         <td class="py-2 pr-3">{{ line.reason }}</td>
                         <td class="py-2">
                             <div class="flex flex-wrap gap-1.5">
-                                <Image v-for="photo in line.photos" :key="photo" :src="photo" preview image-class="h-16 w-16 rounded border object-cover" />
+                                <PreviewableImage v-for="photo in line.photos" :key="photo" :src="photo" image-class="h-16 w-16 rounded border object-cover" />
                                 <span v-if="!line.photos.length" class="text-xs text-gray-400">{{ ctrans("None") }}</span>
                             </div>
                         </td>
@@ -232,7 +232,7 @@ const stateClass: Record<string, string> = {
             <div v-if="claim.box_photos.length">
                 <p class="mb-1 text-xs font-semibold text-gray-500">{{ ctrans("Outer box") }}</p>
                 <div class="flex flex-wrap gap-1.5">
-                    <Image v-for="photo in claim.box_photos" :key="photo" :src="photo" preview image-class="h-24 w-24 rounded border object-cover" />
+                    <PreviewableImage v-for="photo in claim.box_photos" :key="photo" :src="photo" image-class="h-24 w-24 rounded border object-cover" />
                 </div>
             </div>
 

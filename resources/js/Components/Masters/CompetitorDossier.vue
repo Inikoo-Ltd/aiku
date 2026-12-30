@@ -8,7 +8,7 @@
 import { computed, inject } from "vue"
 import { Line } from "vue-chartjs"
 import { Chart as ChartJS, LineElement, PointElement, CategoryScale, LinearScale, Tooltip } from "chart.js"
-import PrimeImage from "primevue/image"
+import PreviewableImage from "@/Components/Utils/PreviewableImage.vue"
 import Table from "@/Components/Table/Table.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -146,7 +146,7 @@ const hostOf = (url?: string | null) => {
 
         <div class="grid gap-4 lg:grid-cols-3">
             <div class="rounded-lg border border-gray-200 bg-white p-2 lg:col-span-2">
-                <PrimeImage v-if="screenshot" :src="screenshot.original" :alt="ctrans('Their homepage')" preview imageClass="w-full rounded object-cover cursor-zoom-in" />
+                <PreviewableImage v-if="screenshot" :src="screenshot.original" :alt="ctrans('Their homepage')" imageClass="w-full rounded object-cover cursor-zoom-in" />
                 <div v-else class="flex h-48 items-center justify-center text-gray-400">{{ ctrans("No screenshot yet") }}</div>
             </div>
 

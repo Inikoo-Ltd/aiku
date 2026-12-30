@@ -7,7 +7,6 @@
 import { router, useForm } from "@inertiajs/vue3";
 import { ref, computed, inject } from "vue";
 import Drawer from "@/Components/Utils/Drawer.vue";
-import Image from "primevue/image"; // ✅ added
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import PureInput from "@/Components/Pure/PureInput.vue";
 import { ctrans } from "@/Composables/useTrans"
@@ -223,7 +222,7 @@ const toggleFull = () => {
                                     class="w-full h-full object-cover rounded-xl" />
 
                                 <!-- Gambar lama dari DB -->
-                                <Image v-else-if="form.image" :src="form.image" alt="Existing"
+                                <img v-else-if="form.image" :src="form.image" alt="Existing"
                                     class="w-full h-full object-cover rounded-xl" />
 
                                 <!-- Kalau kosong -->
