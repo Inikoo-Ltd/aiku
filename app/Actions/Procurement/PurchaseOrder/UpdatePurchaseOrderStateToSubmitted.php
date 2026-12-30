@@ -14,6 +14,7 @@ use App\Actions\Procurement\SupplierAgreedTerm\UI\GetPurchaseOrderAgreement;
 use App\Actions\SupplyChain\PackingSpec\GetPurchaseOrderPackingSpecGaps;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\OrgAgent\SendAgentDraftsToAgent;
+use App\Actions\Procurement\OrgAgent\ShareAgentPurchaseOrderMainNumber;
 use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateTransactions;
 use App\Actions\Procurement\PurchaseOrder\Traits\HasPurchaseOrderHydrators;
 use App\Actions\Traits\Hydrators\WithLeadTimeMeasurement;
@@ -28,6 +29,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -41,6 +43,8 @@ class UpdatePurchaseOrderStateToSubmitted extends OrgAction
     use WithLeadTimeMeasurement;
 
     private PurchaseOrder $purchaseOrder;
+
+    private ?string $submittedFromSlug = null;
 
     /** @var array{by: string, at: string, reason: string, organisations: array<int, string>}|null */
     private ?array $sentWithoutWaiting = null;
@@ -105,6 +109,17 @@ class UpdatePurchaseOrderStateToSubmitted extends OrgAction
 
     private function submit(PurchaseOrder $purchaseOrder, ?string $sendVia): PurchaseOrder
     {
+        if ($this->submittedFromSlug !== null) {
+            PurchaseOrder::whereKey($purchaseOrder->id)->lockForUpdate()->firstOrFail();
+            $purchaseOrder->refresh();
+
+            if ($purchaseOrder->state !== PurchaseOrderStateEnum::IN_PROCESS) {
+                throw ValidationException::withMessages(['state' => __('Purchase order can only be submitted if it is in process')]);
+            }
+
+            ShareAgentPurchaseOrderMainNumber::run(collect([$purchaseOrder]), request()->user());
+        }
+
         $purchaseOrder->purchaseOrderTransactions()
             ->where('state', PurchaseOrderTransactionStateEnum::IN_PROCESS)
             ->update([
@@ -220,6 +235,8 @@ class UpdatePurchaseOrderStateToSubmitted extends OrgAction
             ];
         }
 
+        $this->submittedFromSlug = $purchaseOrder->slug;
+
         return $this->handle($purchaseOrder, Arr::get($this->validatedData, 'send_via'));
     }
 
@@ -232,8 +249,15 @@ class UpdatePurchaseOrderStateToSubmitted extends OrgAction
         return $this->handle($purchaseOrder);
     }
 
-    public function htmlResponse(): RedirectResponse
+    /**
+     * The order's page address holds its slug, which changes when it takes a shared main number.
+     */
+    public function htmlResponse(PurchaseOrder $purchaseOrder): RedirectResponse
     {
+        if ($this->submittedFromSlug && $this->submittedFromSlug !== $purchaseOrder->slug) {
+            return Redirect::to(preg_replace('#/'.preg_quote($this->submittedFromSlug, '#').'(?=[/?\#]|$)#', '/'.$purchaseOrder->slug, url()->previous()));
+        }
+
         return Redirect::back();
     }
 

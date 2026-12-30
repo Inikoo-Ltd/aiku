@@ -44,6 +44,12 @@ One card per supplier, with a row per organisation: products, total, volume and 
 
 Drafts are hidden from the agent until they are submitted. If you submit, your organisation's draft goes with it.
 
+### One number for orders submitted together
+
+An organisation can give its orders to an agent one shared main number. Turn on **One main number for orders submitted together** in **Edit agent → Purchase order numbers**. Orders submitted together then read AWIndo-274-UK-HS, AWIndo-274-UK-WDI: the same number, then the supplier code. Each organisation has its own main number, and each supplier still has its own purchase order.
+
+To add a supplier to orders you sent earlier, choose their number next to **Number for the orders you submit** before you submit. Otherwise a new number is used. An order you renamed yourself keeps its name.
+
 ## When someone is not ready
 
 **Submit without waiting** asks you to write why (at least 10 characters). It then sends every organisation's draft for that supplier as it is, so the agent can start on all of it. Nobody can add to those orders afterwards, and this cannot be undone from here. The reason is recorded on each purchase order.

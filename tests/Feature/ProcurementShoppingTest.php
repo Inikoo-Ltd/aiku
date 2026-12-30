@@ -2588,6 +2588,79 @@ test('agent drafts are sent once every organisation is ready, or early with a re
         ->and($theirsAlone->fresh()->state)->toBe(PurchaseOrderStateEnum::IN_PROCESS);
 });
 
+test('drafts submitted together to an agent share one main number per organisation, with the supplier code as suffix', function () {
+    $format = 'MN'.strtoupper(Str::random(5)).'-%03d-UK';
+    $prefix = Str::before($format, '%');
+
+    App\Actions\Procurement\OrgAgent\UpdateOrgAgent::make()->action($this->orgAgent, [
+        'purchase_order_reference_format'  => $format,
+        'purchase_order_last_number'       => 10,
+        'purchase_order_share_main_number' => false,
+    ]);
+    $this->orgAgent->refresh();
+
+    $draft = fn () => createAgentPurchaseOrders($this, $this->orgAgent, 1)[0];
+    $send  = fn (array $orders, ?string $mainNumber = null) => App\Actions\Procurement\OrgAgent\SendAgentDraftsToAgent::make()
+        ->handle($this->orgAgent, array_map(fn (PurchaseOrder $order) => $order->supplier_id, $orders), 'Not waiting for the others', 'tester', auth()->user(), $mainNumber);
+
+    $unshared = $draft();
+    $send([$unshared]);
+    expect($unshared->fresh()->reference)->toBe($prefix.'011-UK');
+
+    App\Actions\Procurement\OrgAgent\UpdateOrgAgent::make()->action($this->orgAgent, ['purchase_order_share_main_number' => true]);
+    $this->orgAgent->refresh();
+
+    [$first, $second, $named] = [$draft(), $draft(), $draft()];
+    App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderReference::make()->action($named, ['reference' => $prefix.'015_UK_Typed']);
+
+    $send([$first, $second, $named]);
+
+    $main = $prefix.'016-UK';
+    expect($first->fresh()->reference)->toBe($main.'-'.$first->parent->supplier->code)
+        ->and($second->fresh()->reference)->toBe($main.'-'.$second->parent->supplier->code)
+        ->and($first->fresh()->data['previous_references'][0]['reference'])->toBe($prefix.'012-UK')
+        ->and($first->fresh()->state)->toBe(PurchaseOrderStateEnum::SUBMITTED)
+        ->and($named->fresh()->reference)->toBe($prefix.'015_UK_Typed')
+        ->and(App\Actions\Procurement\OrgAgent\ShareAgentPurchaseOrderMainNumber::make()->recentMainNumbers($this->orgAgent))->toEqualCanonicalizing([$main, $prefix.'015-UK']);
+
+    $again = StorePurchaseOrder::make()->action($first->parent, [], strict: false);
+    App\Actions\Procurement\OrgAgent\ShareAgentPurchaseOrderMainNumber::run(collect([$again]), null, $main, $again->organisation_id);
+    expect($again->fresh()->reference)->toBe($main.'-'.$first->parent->supplier->code.'-2');
+
+    $late = $draft();
+    expect(fn () => $send([$late], $prefix.'999-UK'))->toThrow(ValidationException::class);
+    $send([$late], $main);
+    expect($late->fresh()->reference)->toBe($main.'-'.$late->parent->supplier->code);
+
+    $renamed = $draft();
+    App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderReference::make()->action($renamed, ['reference' => $prefix.'500-UK']);
+    $send([$renamed->fresh()]);
+    expect($renamed->fresh()->reference)->toBe($prefix.'500-UK');
+
+    $edited = $draft();
+    $this->patch(route('grp.models.purchase-order.update', $edited->id), ['reference' => $prefix.'600-UK'])->assertSessionHasNoErrors();
+    $send([$edited->fresh()]);
+    expect($edited->fresh()->reference)->toBe($prefix.'600-UK')
+        ->and($edited->fresh()->data['previous_references'])->toHaveCount(1);
+
+    $alone   = $draft();
+    $oldSlug = $alone->slug;
+    $this->from('/org/x/purchase-orders/'.$oldSlug.'?tab=items')
+        ->patch(route('grp.models.purchase-order.submit', $alone->id))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/org/x/purchase-orders/'.$alone->fresh()->slug.'?tab=items');
+    expect($alone->fresh()->reference)->toBe($prefix.'022-UK-'.$alone->parent->supplier->code)
+        ->and($alone->fresh()->slug)->not->toBe($oldSlug);
+
+    $stale = $draft();
+    $page  = App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToSubmitted::make();
+    (fn () => $this->submittedFromSlug = $stale->slug)->call($page);
+    $send([$stale]);
+    $sentReference = $stale->fresh()->reference;
+    expect(fn () => $page->handle($stale))->toThrow(ValidationException::class)
+        ->and($stale->fresh()->reference)->toBe($sentReference);
+});
+
 test('agent purchase orders board starts at submitted so the agent never sees a draft', function () {
     $board = App\Actions\Procurement\PurchaseOrder\UI\ShowAgentPurchaseOrdersBoard::make()->handle($this->orgAgent->agent);
 
