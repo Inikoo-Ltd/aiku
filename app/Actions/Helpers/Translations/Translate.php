@@ -15,6 +15,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 use Sentry;
 use VildanBina\LaravelAutoTranslation\TranslationWorkflowService;
 use VildanBina\LaravelAutoTranslation\Services\TranslationEngineService;
@@ -42,7 +43,7 @@ class Translate extends OrgAction
             }
             $cacheKey          = 'translate:'.$translationDriver.':'.sha1($languageFrom->code.'|'.$languageTo->code.'|'.$text.($brief === null ? '' : '|'.$brief));
             $cachedTranslation = Cache::get($cacheKey);
-            if ($cachedTranslation !== null) {
+            if (filled($cachedTranslation)) {
                 return $this->unescapeJsonEchoes($text, str_replace("\0", '', $cachedTranslation));
             }
 
@@ -53,11 +54,16 @@ class Translate extends OrgAction
 
             $qualityCheck = config("auto-translations.drivers.$translationDriver.quality_check");
             $isConfirmed  = (bool) $qualityCheck;
-            if ($qualityCheck && $this->isBelowQuality($text, $translated, $languageFrom, $languageTo, $qualityCheck['min_score'])) {
+            if ($qualityCheck && (blank($translated) || $this->isBelowQuality($text, $translated, $languageFrom, $languageTo, $qualityCheck['min_score']))) {
                 $retried     = rescue(fn () => $this->translateWith($text, $languageFrom, $languageTo, $qualityCheck['retry_driver'], $brief));
+                $retried     = filled($retried) ? $retried : null;
                 $isConfirmed = $retried !== null;
-                $keepsSource = $retried === $text && $translated !== $text && $this->isAlreadyIn($text, $languageTo, $languageFrom);
+                $keepsSource = $retried === $text && $translated !== $text && (blank($translated) || $this->isAlreadyIn($text, $languageTo, $languageFrom));
                 $translated  = $retried !== null && ($retried !== $text || $keepsSource) ? $retried : $translated;
+            }
+
+            if (blank($translated) && filled($text)) {
+                throw new RuntimeException("Translation from $languageFrom->code to $languageTo->code came back blank");
             }
 
             if ($translated !== $text) {
@@ -93,6 +99,7 @@ class Translate extends OrgAction
     /**
      * The package builds the driver itself, so the brief reaches it through the container, bound
      * only for this one call so the next translation in the same worker starts without it.
+     * The driver leaves out a text it could not translate or got back blank: that comes back as ''.
      */
     public function translateWith(string $text, Language $languageFrom, Language $languageTo, string $translationDriver, ?string $brief = null): string
     {
@@ -109,7 +116,7 @@ class Translate extends OrgAction
             app()->forgetInstance(ChatGPT5Driver::BRIEF);
         }
 
-        return str_replace("\0", '', $this->unescapeJsonEchoes($text, Arr::get($translatedTexts, 'text_to_translate', $text)));
+        return str_replace("\0", '', $this->unescapeJsonEchoes($text, Arr::get($translatedTexts, 'text_to_translate', '')));
     }
 
     /**
@@ -135,7 +142,7 @@ class Translate extends OrgAction
                 continue;
             }
             $cached = Cache::get($cacheKey($text));
-            if ($cached !== null) {
+            if (filled($cached)) {
                 $translations[$key] = $cached;
             } else {
                 $missing[$key] = $text;

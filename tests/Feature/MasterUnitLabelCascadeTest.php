@@ -2270,6 +2270,45 @@ test('a master text whose translation fails is not saved over the shop text, and
         ->and($this->product->data['needs_local_check'] ?? [])->toBe([]);
 });
 
+test('a translation that comes back blank is never saved over a shop text nor cached, and the page is flagged', function (string $blank) {
+    $slovak = Language::where('code', 'sk')->first();
+    $this->shop->updateQuietly(['language_id' => $slovak->id]);
+    $family = $this->product->family;
+    $family->updateQuietly(['name' => 'Soli do kúpeľa', 'description' => 'Starý text', 'is_name_reviewed' => false, 'is_description_reviewed' => false, 'data' => []]);
+    Config::set('app.sandbox.translate', true);
+    Cache::flush();
+    Translate::partialMock()->shouldReceive('isBelowQuality')->andReturn(false);
+    $reply = fn (string $text) => Http::response(['choices' => [['message' => ['content' => json_encode(['0' => $text])]]]]);
+    Http::fake(['*' => Http::sequence([$reply($blank), $reply($blank), $reply($blank), $reply($blank), $reply($blank), $reply('Nové soli')])]);
+
+    TranslateModel::run($family->refresh(), ['name' => 'Bath Salts', 'description' => 'Handmade bath salts in a pouch of 800 g']);
+
+    expect($family->refresh()->name)->toBe('Soli do kúpeľa')
+        ->and($family->description)->toBe('Starý text')
+        ->and($family->data['needs_local_check'])->toEqual(['name' => true, 'description' => true]);
+
+    TranslateModel::run($family->refresh(), ['name' => 'Bath Salts']);
+
+    expect($family->refresh()->name)->toBe('Nové soli')
+        ->and($family->data['needs_local_check'])->toBe(['description' => true]);
+    Http::assertSentCount(6);
+})->with(['empty' => [''], 'only spaces' => ['  '], 'an escaped line break' => ['\\n']]);
+
+test('a blank answer of the stronger model does not replace the first translation, and a blank left in the cache is translated again', function () {
+    $english = Language::where('code', 'en')->first();
+    $slovak  = Language::where('code', 'sk')->first();
+    $text    = 'Bath salts '.Str::random(6);
+    Cache::put('translate:catalogue:'.sha1('en|sk|'.$text.'|brief'), '', 60);
+    Config::set('app.sandbox.translate', true);
+    Config::set('auto-translations.terms_in_brief', false);
+
+    $translate = Translate::partialMock();
+    $translate->shouldReceive('isBelowQuality')->once()->andReturn(true);
+    $translate->shouldReceive('translateWith')->twice()->andReturn('Soli do kúpeľa', '');
+
+    expect(Translate::run($text, $english, $slovak, 'catalogue', brief: 'brief'))->toBe('Soli do kúpeľa');
+});
+
 test('the title of a page follows the translated name while it is still the english of the master, and a title written for the page stays', function (string $language, string $title, string $expected) {
     $this->shop->updateQuietly(['language_id' => Language::where('code', $language)->first()->id]);
     $family = $this->product->family;

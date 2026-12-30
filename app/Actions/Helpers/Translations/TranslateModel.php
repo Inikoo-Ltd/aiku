@@ -23,7 +23,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * that shop: two shops of one language get their own wording (HELP-5351). A text the AI cannot adapt
  * keeps what the shop shows; while that is still the English master the shop gets a translation that
  * leaves the UK specifics in. Either way it is flagged in data.needs_local_check.
- * A translation that failed comes back in English and is not saved either: the page stays as it was, flagged.
+ * A translation that failed, or came back in English or blank, is not saved either: the page stays as it was, flagged.
  * The unit is a plain label, the same everywhere.
  */
 class TranslateModel
@@ -43,8 +43,8 @@ class TranslateModel
         $localCheck   = [];
 
         $translate = function (string $field, string $text, ?string $shopText) use ($model, $master, $family, $english, $shopLanguage, $shopBrief, &$localCheck): ?string {
-            $translated = Translate::run($text, $english, $shopLanguage, 'catalogue', brief: $shopBrief);
-            if (SyncTextFromMaster::cameBackInEnglish($text, $translated, $shopLanguage)) {
+            $translated = rescue(fn () => Translate::run($text, $english, $shopLanguage, 'catalogue', throwOnFailure: true, brief: $shopBrief), report: false);
+            if ($translated === null || SyncTextFromMaster::cameBackInEnglish($text, $translated, $shopLanguage)) {
                 $localCheck[$field] = true;
 
                 return null;
@@ -55,7 +55,7 @@ class TranslateModel
             $localCheck[$field] = true;
 
             return blank($shopText) || $shopText === $text || $shopText === $master?->{$field}
-                ? Translate::run($text, $english, $shopLanguage, 'catalogue', brief: GetCatalogueTranslationBrief::run($shopLanguage, $family, $model->shop, false))
+                ? rescue(fn () => Translate::run($text, $english, $shopLanguage, 'catalogue', throwOnFailure: true, brief: GetCatalogueTranslationBrief::run($shopLanguage, $family, $model->shop, false)), report: false)
                 : null;
         };
 
