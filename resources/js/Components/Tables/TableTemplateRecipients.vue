@@ -34,12 +34,11 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faFilter, faTimes, faPlus } from "@fas"
 import MultiselectTagsInfiniteScroll from '@/Components/Forms/Fields/MultiselectTagsInfiniteScroll.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { Button as ButtonPrime } from 'primevue'
 import RadioButton from '@/Components/Pure/RadioButton.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
-import Badge from 'primevue/badge'
+import Badge from '@/Components/Pure/Badge.vue'
 import Dropdown from '@/Components/Pure/Select.vue'
 import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"

@@ -7,7 +7,7 @@ import { faCircle, faPlay, faTrash, faPlus, faBarcode } from "@fas"
 import { ctrans } from "@/Composables/useTrans"
 import { Link } from "@inertiajs/vue3"
 import EditTradeUnit from "@/Components/Goods/EditTradeUnit.vue"
-import { Fieldset } from "primevue"
+import Fieldset from "@/Components/Pure/Fieldset.vue"
 import Select from "@/Components/Pure/Select.vue"
 import { routeType } from "@/types/route"
 
@@ -87,5 +87,3 @@ const compSelectedTradeUnit = computed(() => {
         </Fieldset>
     </div>
 </template>
-
-<style scoped></style>

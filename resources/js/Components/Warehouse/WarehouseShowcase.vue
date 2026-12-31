@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import SimpleBox from "@/Components/DataDisplay/SimpleBox.vue"
 import { routeType } from "@/types/route"
-import Fieldset from "primevue/fieldset"
+import Fieldset from "@/Components/Pure/Fieldset.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faMapMarkedAlt } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'

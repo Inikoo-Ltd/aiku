@@ -36,7 +36,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
-import ProgressBar from "primevue/progressbar"
+import ProgressBar from "@/Components/Pure/ProgressBar.vue"
 import { useConfirm } from "@/Composables/useConfirm"
 
 const props = defineProps<{

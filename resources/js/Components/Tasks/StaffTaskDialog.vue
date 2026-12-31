@@ -12,18 +12,17 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Button from "primevue/button"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
-import AikuButton from "@/Components/Elements/Buttons/Button.vue"
 import TicketComposer from "@/Components/Tickets/TicketComposer.vue"
 import StaffTaskPeoplePicker from "@/Components/Tasks/StaffTaskPeoplePicker.vue"
 import VerticalScrollFade from "@/Components/Utils/VerticalScrollFade.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPlus, faTimes, faUndo } from "@fal"
+import { faPlus, faTimes, faUndo, faCheck } from "@fal"
 import type { StaffCoworker } from "@/Stores/staff-messaging"
-library.add(faPlus, faTimes, faUndo)
+library.add(faPlus, faTimes, faUndo, faCheck)
 
 type Person = Pick<StaffCoworker, "id" | "name" | "avatar">
 
@@ -261,7 +260,7 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
                             <div>
                                 <div class="mb-1 flex items-center justify-between">
                                     <label for="staff-task-assignee" class="text-sm font-semibold text-gray-700">{{ ctrans('Assign to') }}</label>
-                                    <Button v-if="me" type="button" link size="small" class="!p-0 !text-xs" :label="ctrans('For me')" @click="pickMe" />
+                                    <button v-if="me" type="button" class="rounded text-xs font-medium text-[var(--app-accent)] hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]" @click="pickMe">{{ ctrans('For me') }}</button>
                                 </div>
                                 <Select
                                     v-model="form.assignee_id"
@@ -303,7 +302,7 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
                         </div>
                         <div v-if="hasPeopleLoadFailed" class="mt-1 flex items-start gap-2">
                             <small class="min-w-0 flex-1 text-red-600">{{ ctrans('Could not load the options. Please try again.') }}</small>
-                            <AikuButton type="tertiary" size="xs" icon="fal fa-undo" :label="ctrans('Try again')" :loading="isLoadingPeople" class="shrink-0 whitespace-nowrap" @click="loadPeople" />
+                            <Button type="tertiary" size="xs" icon="fal fa-undo" :label="ctrans('Try again')" :loading="isLoadingPeople" class="shrink-0 whitespace-nowrap" @click="loadPeople" />
                         </div>
                         <small v-if="errors.assignee_id || errors.department" class="mt-1 block text-red-600">{{ ctrans('Pick a person, a department, or both') }}</small>
                         <small v-else-if="form.assignee_id && form.department" class="mt-1 block text-gray-500">{{ ctrans('It is on their list and in the department agenda. Only the department can take itself off, with a reason.') }}</small>
@@ -347,9 +346,13 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
             </div>
 
             <small v-if="errors.general || errors['ticket_ids.0']" class="block text-red-600">{{ (errors.general ?? errors['ticket_ids.0'])[0] }}</small>
-            <div class="flex justify-end gap-x-2 pt-2">
-                <Button type="button" text severity="secondary" :label="ctrans('Cancel')" @click="emit('close')" />
-                <Button type="submit" :label="ctrans('Raise task')" :loading="saving" :disabled="saving || !form.subject.trim()" />
+            <div class="flex w-full gap-2 pt-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="emit('close')">
+                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button nativeType="submit" type="primary" full :label="ctrans('Raise task')" :loading="saving" :disabled="saving || !form.subject.trim()">
+                    <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                </Button>
             </div>
         </form>
     </Dialog>

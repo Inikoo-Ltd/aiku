@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { Link } from '@inertiajs/vue3'
-import Skeleton from 'primevue/skeleton'
+import Skeleton from '@/Components/Pure/Skeleton.vue'
 import { computed, ref } from 'vue'
 
 type LocationResult = {

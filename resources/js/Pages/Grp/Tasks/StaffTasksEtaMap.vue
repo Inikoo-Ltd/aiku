@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import axios from "axios"
-import { Button } from "primevue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -21,8 +21,8 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import type { StaffTaskEtaProposal } from "@/types/StaffTaskEta"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCalendarAlt, faCalendarEdit, faBuilding, faUser, faCheck } from "@fal"
-library.add(faCalendarAlt, faCalendarEdit, faBuilding, faUser, faCheck)
+import { faCalendarAlt, faCalendarEdit, faBuilding, faUser, faCheck, faTimes } from "@fal"
+library.add(faCalendarAlt, faCalendarEdit, faBuilding, faUser, faCheck, faTimes)
 
 type Urgency = "overdue" | "critical" | "soon" | "planned" | "none"
 
@@ -169,8 +169,12 @@ const decide = async (task: { id: number; reference: string }, decision: "accept
                         <p class="truncate text-xs text-gray-500" :title="task.proposal.reason">{{ task.proposal.reason }}</p>
                     </div>
                     <div class="flex shrink-0 gap-2">
-                        <Button size="small" :label="ctrans('Accept')" :loading="decidingId === `${task.id}:accept`" :disabled="!!decidingId" @click="decide(task, 'accept')" />
-                        <Button size="small" text severity="secondary" :label="ctrans('Decline')" :loading="decidingId === `${task.id}:decline`" :disabled="!!decidingId" @click="decide(task, 'decline')" />
+                        <Button type="tertiary" size="xs" :label="ctrans('Accept')" :loading="decidingId === `${task.id}:accept`" :disabled="!!decidingId" @click="decide(task, 'accept')">
+                            <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                        </Button>
+                        <Button type="tertiary" size="xs" :label="ctrans('Decline')" :loading="decidingId === `${task.id}:decline`" :disabled="!!decidingId" @click="decide(task, 'decline')">
+                            <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                        </Button>
                     </div>
                 </li>
             </ul>

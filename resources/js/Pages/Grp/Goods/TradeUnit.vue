@@ -13,7 +13,7 @@ import { faInventory, faArrowRight, faBox, faClock, faCameraRetro, faPaperclip, 
 import { computed, ref } from "vue"
 import { useTabChange } from "@/Composables/tab-change"
 import Tabs from "@/Components/Navigation/Tabs.vue"
-import Breadcrumb from 'primevue/breadcrumb'
+import Breadcrumb from '@/Components/Pure/Breadcrumb.vue'
 import { capitalize } from "@/Composables/capitalize"
 import TableAttachments from "@/Components/Tables/Grp/Helpers/TableAttachments.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -149,16 +149,3 @@ const visitTradeUnitFamily = () => {
     <component :is="component" :data="props[currentTab]" :tab="currentTab" :tag_routes :handleTabUpdate="handleTabUpdate" :salesAnalysisTeaser="sales_analysis_teaser"/>
 
 </template>
-<style scoped>
-/* Remove default breadcrumb styles */
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>

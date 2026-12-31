@@ -100,13 +100,12 @@ const onClickCopyButton = async (text: string) => {
     }, 2000)
 }
 
-const checkNumber = (event: KeyboardEvent) => {
-    if (event.key.length === 1 && isNaN(Number(event.key))) {
-        event.preventDefault();
+const blockNonNumberKey = (event: KeyboardEvent) => {
+    const isTypedCharacter = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
+    if (props.type === 'number' && isTypedCharacter && !/[\p{Nd}.,-]/u.test(event.key)) {
+        event.preventDefault()
     }
 }
-
-
 </script>
 
 <template>
@@ -126,7 +125,7 @@ const checkNumber = (event: KeyboardEvent) => {
                 ref="_inputRef"
                 :value="modelValue"
                 @input="onChange"
-                @keydown="type === 'number' ? checkNumber : false"
+                @keydown="blockNonNumberKey"
                 @keyup.enter="(event: any) => emits('onEnter', event.target.value)"
                 @focus="(event: any) => emits('focus', event)"
                 @blur ="(event: Event) => emits('blur', event.target?.value)"

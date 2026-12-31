@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import axios from "axios"
 import draggable from "vuedraggable"
-import { Button } from "primevue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { notify } from "@kyvg/vue3-notification"
@@ -25,11 +25,11 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Icon from "@/Components/Icon.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faColumns, faCalendar, faSpinner, faCircle, faCheckCircle, faBan, faBuilding, faLink, faCheck, faLock, faGripLines, faChevronRight } from "@fal"
+import { faColumns, faCalendar, faSpinner, faCircle, faCheckCircle, faBan, faBuilding, faLink, faCheck, faLock, faGripLines, faChevronRight, faTimes, faExclamationTriangle } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { dateLocale } from "@/Composables/dateLocale"
 
-library.add(faColumns, faCalendar, faSpinner, faCircle, faCheckCircle, faBan, faBuilding, faLink, faCheck, faLock, faGripLines, faChevronRight)
+library.add(faColumns, faCalendar, faSpinner, faCircle, faCheckCircle, faBan, faBuilding, faLink, faCheck, faLock, faGripLines, faChevronRight, faTimes, faExclamationTriangle)
 
 type Column = { status: string; label: string; color: string; icon: any; tasks: any[] }
 
@@ -477,9 +477,13 @@ const subtaskSummary = (task: any) => task.subtasks?.length
             <label v-if="cancelFor?.to === 'done'" class="block text-sm text-gray-600">{{ cancelFor.task.done_note_label }} <span class="text-red-500">*</span></label>
             <label v-else class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
             <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
-            <div class="flex justify-end gap-x-2">
-                <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="abortCancel" />
-                <Button type="submit" :severity="cancelFor?.to === 'done' ? 'success' : 'danger'" :label="cancelFor?.to === 'done' ? ctrans('Done') : ctrans('Confirm')" :disabled="!cancelNote.trim()" />
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="abortCancel">
+                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button :key="String(cancelFor?.to === 'done')" nativeType="submit" :type="cancelFor?.to === 'done' ? 'primary' : 'tertiary'" full :label="cancelFor?.to === 'done' ? ctrans('Done') : ctrans('Confirm')" :disabled="!cancelNote.trim()">
+                    <template #icon><FontAwesomeIcon :icon="cancelFor?.to === 'done' ? 'fal fa-check' : 'fal fa-exclamation-triangle'" :class="cancelFor?.to === 'done' ? '' : 'text-amber-500'" fixed-width aria-hidden="true" /></template>
+                </Button>
             </div>
         </form>
     </Dialog>

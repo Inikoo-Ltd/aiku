@@ -10,7 +10,7 @@ import AddressEditModal from "@/Components/Utils/AddressEditModal.vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 import { get } from "lodash-es"
 import { routeType } from "@/types/route"
-import { Rating } from "primevue"
+import Rating from "@/Components/Pure/Rating.vue"
 import { faStar } from "@fas"
 import { faCube, faFolder } from "@far"
 
@@ -186,7 +186,6 @@ const isModalShippingAddress = ref(false)
 							:modelValue="review_summary?.average_review ?? 0"
 							:readonly="true"
 							:disabled="true"
-							:cancel="false"
 							class="scale-75 origin-right rating" />
 					</div>
 				</div>
@@ -256,9 +255,3 @@ const isModalShippingAddress = ref(false)
 		</Modal>
 	</div>
 </template>
-
-<style scoped>
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-	color: #f59e0b !important;
-}
-</style>

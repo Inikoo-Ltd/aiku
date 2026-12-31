@@ -45,7 +45,7 @@ import { activeSpecialOfferPercentageOff } from "@/Composables/stepDiscountAgain
 import GRAmnestyPriceLabel from "@/Components/Utils/Iris/Family/GRAmnestyPriceLabel.vue"
 import { getBestOffer as getBestOfferfromComposable } from "@/Composables/useOffers"
 import ReviewsIris from "@/Iris/Components/IrisBlocks/ReviewsIris.vue"
-import { Rating } from "primevue"
+import Rating from "@/Components/Pure/Rating.vue"
 
 // Register icons
 library.add(faCube, faLink, faPlus, faMinus)
@@ -348,7 +348,7 @@ onMounted(async () => {
                                 </div>
 
                                 <div class="relative rating" v-if="fieldValue?.reviews?.review_summary > 0">
-                                    <Rating :modelValue="parseInt(fieldValue?.reviews?.review_summary)" readonly :cancel="false"
+                                    <Rating :modelValue="parseInt(fieldValue?.reviews?.review_summary)" readonly
                                         class="review-rating-small absolute -right-9 top-0" />
                                 </div>
 
@@ -946,29 +946,4 @@ onMounted(async () => {
     @apply bg-gray-400 rounded px-2 py-0.5 text-xs md:text-sm text-white w-fit;
 }
 
-:deep(.review-rating .p-rating) {
-    gap: 2px;
-}
-
-:deep(.review-rating-small .p-rating) {
-    gap: 2px;
-}
-
-:deep(.review-rating .p-rating-item-icon) {
-    color: #f59e0b;
-    font-size: 1rem;
-}
-
-:deep(.review-rating-small .p-rating-item-icon) {
-    color: #f59e0b;
-    font-size: 0.8rem;
-}
-
-:deep(.p-rating-item) {
-    margin-right: 1px;
-}
-
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-    color: #f59e0b !important;
-}
 </style>

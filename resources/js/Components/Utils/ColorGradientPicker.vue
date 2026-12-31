@@ -9,7 +9,6 @@ import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import Fieldset from 'primevue/fieldset'
 import Button from '../Elements/Buttons/Button.vue'
 library.add(faPlus)
 

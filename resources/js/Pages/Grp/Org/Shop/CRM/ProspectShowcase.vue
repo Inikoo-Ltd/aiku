@@ -19,7 +19,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { taxNumberCheckResult, taxNumberCheckDisplay } from "@/Composables/useTaxNumberValidation"
 import { inject, ref, computed } from "vue"
 import { Address } from "@/types/PureComponent/Address"
-import Tag from "primevue/tag"
+import Tag from "@/Components/Pure/Tag.vue"
 import { faExclamationCircle, faCheckCircle, faCheck } from "@fas"
 import { faSpinnerThird } from "@fad"
 import { Tooltip } from "floating-vue"
@@ -422,7 +422,3 @@ const contactPreferencesData = computed(() => {
         </div>
     </div>
 </template>
-
-<style scoped>
-
-</style>

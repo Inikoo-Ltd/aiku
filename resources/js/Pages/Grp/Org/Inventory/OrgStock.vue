@@ -30,7 +30,7 @@ faShoppingCart,
 faShoppingBasket,
 faInventory as faInventorySolid,
 } from "@fas"
-import Breadcrumb from 'primevue/breadcrumb'
+import Breadcrumb from '@/Components/Pure/Breadcrumb.vue'
 import { computed, defineAsyncComponent, inject, ref } from "vue"
 import { useTabChange } from "@/Composables/tab-change"
 import Tabs from "@/Components/Navigation/Tabs.vue"
@@ -281,16 +281,3 @@ const component = computed(() => {
 
     <OrgStockRevalueDialog v-if="revalue && isRevalueOpen" v-model:visible="isRevalueOpen" :revalue />
 </template>
-<style scoped>
-/* Remove default breadcrumb styles */
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>

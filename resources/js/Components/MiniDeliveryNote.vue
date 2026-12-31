@@ -23,10 +23,10 @@ import { computed, inject, ref, toRaw } from "vue"
 import { set } from 'lodash-es'
 import { notify } from "@kyvg/vue3-notification"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
-import Skeleton from 'primevue/skeleton';
+import Skeleton from '@/Components/Pure/Skeleton.vue';
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { Fieldset } from "primevue"
+import Fieldset from "@/Components/Pure/Fieldset.vue"
 import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { parcelPresetsOf, findParcelPreset, applyParcelPreset } from "@/Composables/useParcelPresets"

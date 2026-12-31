@@ -4,7 +4,7 @@ import { Collapse } from "vue-collapsed"
 import { set } from "lodash-es"
 import EmployeePosition from "@/Components/Forms/Fields/EmployeePosition.vue"
 import { ctrans } from "@/Composables/useTrans"
-import Fieldset from "primevue/fieldset"
+import Fieldset from "@/Components/Pure/Fieldset.vue"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faHelmetBattle, faStar, faGlobe, faUserHardHat, faUserSlash } from "@fas"

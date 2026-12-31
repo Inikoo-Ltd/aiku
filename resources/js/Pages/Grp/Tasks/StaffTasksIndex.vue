@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
-import { Button } from "primevue";
+import Button from "@/Components/Elements/Buttons/Button.vue";
 import Textarea from "@/Components/Pure/Textarea.vue";
 import Listbox from "@/Components/Pure/Listbox.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
@@ -29,8 +29,8 @@ import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faFlag, faChevronDown, faSpinner, faUsers, faUser, faBuilding } from "@fal"
-library.add(faFlag, faChevronDown, faSpinner, faUsers, faUser, faBuilding)
+import { faFlag, faChevronDown, faSpinner, faUsers, faUser, faBuilding, faTimes, faCheck, faExclamationTriangle } from "@fal"
+library.add(faFlag, faChevronDown, faSpinner, faUsers, faUser, faBuilding, faTimes, faCheck, faExclamationTriangle)
 
 type Option = { label: string; value: string; icon: any }
 
@@ -242,9 +242,13 @@ const readOnlyCellClass = "inline-flex items-center gap-1 p-2"
             <label v-if="noteStatus === 'done'" class="block text-sm text-gray-600">{{ cancelNoteItem?.done_note_label }} <span class="text-red-500">*</span></label>
             <label v-else class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
             <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
-            <div class="flex justify-end gap-x-2">
-                <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="cancelNoteItem = null" />
-                <Button type="submit" :severity="noteStatus === 'done' ? 'success' : 'danger'" :label="noteStatus === 'done' ? ctrans('Done') : ctrans('Confirm')" :disabled="!cancelNote.trim()" />
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="cancelNoteItem = null">
+                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button :key="String(noteStatus === 'done')" nativeType="submit" :type="noteStatus === 'done' ? 'primary' : 'tertiary'" full :label="noteStatus === 'done' ? ctrans('Done') : ctrans('Confirm')" :disabled="!cancelNote.trim()">
+                    <template #icon><FontAwesomeIcon :icon="noteStatus === 'done' ? 'fal fa-check' : 'fal fa-exclamation-triangle'" :class="noteStatus === 'done' ? '' : 'text-amber-500'" fixed-width aria-hidden="true" /></template>
+                </Button>
             </div>
         </form>
     </Dialog>

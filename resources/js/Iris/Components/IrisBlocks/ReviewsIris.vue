@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount, inject } from "vue"
 import axios from "axios"
-import Rating from "primevue/rating"
+import Rating from "@/Components/Pure/Rating.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import {
     faChevronLeft,
@@ -346,7 +346,7 @@ const reviewLink = computed(() => {
                 <div class="grid grid-cols-1 divide-gray-200 lg:grid-cols-4 2xl:grid-cols-5 px-8 lg:px-0">
                     <div v-for="review in visibleReviews" :key="review.id" @click="openReview(review)"
                          class="flex min-h-[170px] flex-col px-5 py-5 transition hover:bg-gray-50">
-                        <Rating :modelValue="review.rating" readonly :cancel="false" class="review-rating-small" />
+                        <Rating :modelValue="review.rating" readonly class="review-rating-small" />
 
                         <div class="mt-2 text-sm font-semibold text-gray-900">
                             {{ review.name }}
@@ -433,7 +433,7 @@ const reviewLink = computed(() => {
                     </div>
 
                     <div class="mt-1 flex items-center gap-2">
-                        <Rating :modelValue="selectedReview.rating" readonly :cancel="false"
+                        <Rating :modelValue="selectedReview.rating" readonly
                                 class="review-rating-small rating" />
 
                         <span class="text-xs font-medium text-gray-600">
@@ -541,32 +541,3 @@ const reviewLink = computed(() => {
         </div>
     </Dialog>
 </template>
-
-
-<style scoped>
-:deep(.review-rating .p-rating) {
-    gap: 2px;
-}
-
-:deep(.review-rating-small .p-rating) {
-    gap: 2px;
-}
-
-:deep(.review-rating .p-rating-item-icon) {
-    color: #f59e0b;
-    font-size: 1rem;
-}
-
-:deep(.review-rating-small .p-rating-item-icon) {
-    color: #f59e0b;
-    font-size: 0.8rem;
-}
-
-:deep(.p-rating-item) {
-    margin-right: 1px;
-}
-
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-    color: #f59e0b !important;
-}
-</style>

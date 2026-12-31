@@ -48,7 +48,6 @@ import CustomerAddressManagementModal from "@/Components/Utils/CustomerAddressMa
 import { Address, AddressManagement } from "@/types/PureComponent/Address"
 import ModalRejected from "@/Components/Utils/ModalRejected.vue"
 import CopyButton from "@/Components/Utils/CopyButton.vue"
-import ButtonPrimeVue from "primevue/button"
 import { Link, router } from "@inertiajs/vue3"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import CountUp from "vue-countup-v3"
@@ -228,7 +227,6 @@ const layout = inject("layout")
 const isModalAddress = ref(false)
 const isModalUploadOpen = ref(false)
 
-const visible = ref(false)
 
 const customerID = ref()
 const customerName = ref()
@@ -449,16 +447,14 @@ const submitNote = async () => {
             <div v-if="data.permissions.edit" class="mt-5 flex justify-center gap-3">
                 <Link :href="route(data.approveRoute.name, data.approveRoute.parameters)" method="patch"
                       :data="{ status: 'approved' }">
-                    <ButtonPrimeVue class="fixed-width-btn" severity="success" size="small" variant="outlined">
-                        <FontAwesomeIcon :icon="faCheck" @click="visible = false" fixed-width />
-                        <span> {{ ctrans("Approve") }} </span>
-                    </ButtonPrimeVue>
+                    <Button type="tertiary" size="s" :label="ctrans('Approve')">
+                        <template #icon><FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </Link>
 
-                <ButtonPrimeVue class="fixed-width-btn" severity="danger" size="small" variant="outlined" @click="() => openRejectedModal(data.customer)">
-                    <FontAwesomeIcon :icon="faTimes" @click="visible = false" fixed-width />
-                    <span> {{ ctrans("Reject") }} </span>
-                </ButtonPrimeVue>
+                <Button type="tertiary" size="s" :label="ctrans('Reject')" @click="() => openRejectedModal(data.customer)">
+                    <template #icon><FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
             </div>
         </div>
     </div>
@@ -1204,14 +1200,13 @@ const submitNote = async () => {
 
             <p v-if="noteError" role="alert" class="mt-3 text-sm text-red-600">{{ noteError }}</p>
 
-            <div class="mt-4 flex justify-end gap-2">
-                <ButtonPrimeVue severity="secondary" size="small" variant="outlined" @click="() => (isModalNote = false)">
-                    {{ ctrans("Cancel") }}
-                </ButtonPrimeVue>
-                <ButtonPrimeVue severity="info" size="small" :disabled="isSubmittingNote || !noteText.trim()" @click="submitNote">
-                    <FontAwesomeIcon v-if="isSubmittingNote" icon="fad fa-spinner-third" class="animate-spin mr-1" fixed-width />
-                    {{ ctrans("Save Note") }}
-                </ButtonPrimeVue>
+            <div class="mt-4 flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="() => (isModalNote = false)">
+                    <template #icon><FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button type="primary" full :label="ctrans('Save Note')" :loading="isSubmittingNote" :disabled="!noteText.trim()" @click="submitNote">
+                    <template #icon><FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" /></template>
+                </Button>
             </div>
         </div>
     </Modal>

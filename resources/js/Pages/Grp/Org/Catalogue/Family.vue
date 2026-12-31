@@ -22,7 +22,7 @@ import { routeType } from "@/types/route"
 import FormCreateMasterProduct from "@/Components/FormCreateMasterProduct.vue"
 import { faOctopusDeploy } from "@fortawesome/free-brands-svg-icons"
 import ImagesManagement from "@/Components/Goods/ImagesManagement.vue"
-import Breadcrumb from "primevue/breadcrumb"
+import Breadcrumb from "@/Components/Pure/Breadcrumb.vue"
 import ProductCategoryContent from "@/Components/Showcases/Grp/ProductCategoryContent.vue"
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue"
 import TableVariants from "@/Components/Tables/Grp/Org/Catalogue/TableVariants.vue"
@@ -287,18 +287,3 @@ const showDialog = ref(false)
     />
 
 </template>
-
-
-<style scoped>
-/* Remove default breadcrumb styles */
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>

@@ -16,7 +16,6 @@ import Tag from "@/Components/Tag.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { get } from "lodash-es"
-import ButtonPrimeVue from "primevue/button"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faLink, faLongArrowRight } from "@far"

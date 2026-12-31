@@ -37,7 +37,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faOctopusDeploy } from "@fortawesome/free-brands-svg-icons";
 import TableDepartments from "@/Components/Tables/Grp/Org/Catalogue/TableDepartments.vue";
 import ImagesManagement from "@/Components/Goods/ImagesManagement.vue";
-import Breadcrumb from 'primevue/breadcrumb'
+import Breadcrumb from '@/Components/Pure/Breadcrumb.vue'
 import axios from "axios"
 import MasterContentProductCategory from "@/Components/Master/MasterContentProductCategory.vue"
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue";
@@ -226,17 +226,3 @@ async function deleteItem() {
     
     <component :is="component" :data="currentData" :tab="currentTab" is-master :salesData="salesData" :salesAnalysisTeaser="sales_analysis_teaser" :breakdownRoute="breakdownRoute"></component>
 </template>
-
-<style scoped>
-/* Remove default breadcrumb styles */
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>

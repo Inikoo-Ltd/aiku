@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
-import Skeleton from 'primevue/skeleton'
+import Skeleton from '@/Components/Pure/Skeleton.vue'
 import Image from '../../Common/Components/Image.vue'
 import { Link } from '@inertiajs/vue3'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

@@ -216,5 +216,3 @@ const updateBlocks = (blocks: any[]) => {
         </Modal>
     </div>
 </template>
-
-<style scoped></style>

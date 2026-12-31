@@ -10,7 +10,7 @@ import Tabs from '@/Components/Navigation/Tabs.vue'
 import { useTabChange } from '@/Composables/tab-change'
 import { capitalize } from '@/Composables/capitalize'
 import { PageHeadingTypes } from '@/types/PageHeading'
-import Breadcrumb from 'primevue/breadcrumb'
+import Breadcrumb from '@/Components/Pure/Breadcrumb.vue'
 
 import TableIrisFamilies from '@/Iris/Components/Catalogue/TableIrisFamilies.vue'
 import TableIrisProducts from '@/Iris/Components/Catalogue/TableIrisProducts.vue'
@@ -119,31 +119,3 @@ const componentProps = computed(() => {
         </div>
     </div>
 </template>
-
-<style scoped>
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-:deep(.p-breadcrumb-list) {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-:deep(.p-breadcrumb-list > li) {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-}
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>

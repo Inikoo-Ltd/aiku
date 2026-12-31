@@ -11,7 +11,7 @@ import {
 } from '@fal'
 import { faWhatsapp } from '@fortawesome/free-brands-svg-icons'
 import { Link } from '@inertiajs/vue3'
-import Skeleton from 'primevue/skeleton'
+import Skeleton from '@/Components/Pure/Skeleton.vue'
 import { computed, ref, watch } from 'vue'
 import Icon from '@/Components/Icon.vue'
 import AddressLocation from '@/Components/Elements/Info/AddressLocation.vue'

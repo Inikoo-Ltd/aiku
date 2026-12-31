@@ -21,7 +21,7 @@ import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { get } from "lodash-es"
 import Toggle from "@/Components/Pure/Toggle.vue"
-import { Rating } from "primevue"
+import Rating from "@/Components/Pure/Rating.vue"
 
 library.add(faIdCardAlt, faWeight, faMapPin)
 
@@ -391,7 +391,6 @@ const onPayWithBalance = () => {
                             :modelValue="review_summary?.average_review ?? 0"
                             :readonly="true"
                             :disabled="true"
-                            :cancel="false"
                             class="scale-75 origin-right rating" />
                     </div>
                 </div>
@@ -415,10 +414,3 @@ const onPayWithBalance = () => {
         </Modal>
     </div>
 </template>
-
-
-<style scoped>
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-	color: #f59e0b !important;
-}
-</style>

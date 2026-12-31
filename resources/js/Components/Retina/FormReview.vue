@@ -2,7 +2,7 @@
 import { computed, watch, ref } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useForm } from "@inertiajs/vue3"
-import Rating from "primevue/rating"
+import Rating from "@/Components/Pure/Rating.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Icon from "@/Components/Icon.vue"
 import type { Image as ImageProxy } from "@/types/Image"
@@ -446,7 +446,7 @@ watch(
 								<Rating :modelValue="activeRatings.length
 										? averageRating || 0
 										: form.rating
-									" :readonly="activeRatings.length > 0" :disabled="disabled" :cancel="false"
+									" :readonly="activeRatings.length > 0" :disabled="disabled"
 									@update:model-value="(e) => (form.rating = e)" />
 							</div>
 						</div>
@@ -479,7 +479,7 @@ watch(
 									</div>
 								</div>
 
-								<Rating v-model="form[item.field]" :disabled="disabled" :cancel="false" />
+								<Rating v-model="form[item.field]" :disabled="disabled" />
 							</div>
 						</div>
 					</div>
@@ -526,7 +526,7 @@ watch(
 									</div>
 								</div>
 
-								<Rating v-model="form[item.field]" :disabled="disabled" :cancel="false" />
+								<Rating v-model="form[item.field]" :disabled="disabled" />
 							</div>
 						</div>
 					</div>
@@ -539,9 +539,3 @@ watch(
 		</div>
 	</div>
 </template>
-
-<style scoped>
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-	color: #f59e0b !important;
-}
-</style>

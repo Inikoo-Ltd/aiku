@@ -9,7 +9,7 @@ import axios from 'axios'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import BundlesSelector from './BundlesSelector.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { Skeleton } from "primevue"
+import Skeleton from "@/Components/Pure/Skeleton.vue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import InputText from "@/Components/Pure/InputText.vue"
