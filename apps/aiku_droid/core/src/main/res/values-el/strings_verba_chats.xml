@@ -32,4 +32,11 @@
     <string name="verba_add_star">Προσθήκη στα «Με αστέρι»</string>
     <string name="verba_remove_star">Αφαίρεση από τα «Με αστέρι»</string>
     <string name="verba_ops_work">Συνομιλίες για τη δουλειά</string>
+    <string name="verba_clear_pick">Επιλέξτε ώρα</string>
+    <string name="verba_status_pick_future">Επιλέξτε μια μελλοντική ώρα.</string>
+    <string name="verba_status_choose_emoji">Επιλογή emoji</string>
+    <string name="verba_emoji_none">Δεν βρέθηκαν emoji</string>
+    <string name="verba_profile_office">Γραφείο</string>
+    <string name="verba_profile_on_leave">Σε άδεια</string>
+    <string name="verba_profile_until">Έως %1$s</string>
 </resources>

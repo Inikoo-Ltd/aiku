@@ -32,4 +32,11 @@
     <string name="verba_add_star">Dodaj med označene z zvezdico</string>
     <string name="verba_remove_star">Odstrani iz označenih z zvezdico</string>
     <string name="verba_ops_work">Klepeti o delu</string>
+    <string name="verba_clear_pick">Izberite uro</string>
+    <string name="verba_status_pick_future">Izberite čas v prihodnosti.</string>
+    <string name="verba_status_choose_emoji">Izberite emoji</string>
+    <string name="verba_emoji_none">Ni najdenih čustvenčkov</string>
+    <string name="verba_profile_office">Pisarna</string>
+    <string name="verba_profile_on_leave">Odsoten</string>
+    <string name="verba_profile_until">Do %1$s</string>
 </resources>

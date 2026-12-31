@@ -32,4 +32,11 @@
     <string name="verba_add_star">Lisää tähdellä merkittyihin</string>
     <string name="verba_remove_star">Poista tähdellä merkityistä</string>
     <string name="verba_ops_work">Työkeskustelut</string>
+    <string name="verba_clear_pick">Valitse aika</string>
+    <string name="verba_status_pick_future">Valitse tuleva ajankohta.</string>
+    <string name="verba_status_choose_emoji">Valitse emoji</string>
+    <string name="verba_emoji_none">Emojeja ei löytynyt</string>
+    <string name="verba_profile_office">Toimisto</string>
+    <string name="verba_profile_on_leave">Poissaololla</string>
+    <string name="verba_profile_until">%1$s asti</string>
 </resources>

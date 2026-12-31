@@ -370,9 +370,11 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
         AppHeader(
             title = title,
             kicker = channel?.let { header ->
+                val now = hub.rememberNow()
+                val otherMark = hub.nameMarksOf(otherPersonId.takeUnless { isPersonalNotes }).firstOrNull { it !is VerbaNameMark.Leave }
                 listOfNotNull(
                     stringResource(if (header.isPrivate) R.string.verba_desks_private_tag else R.string.verba_desks_slack_tag),
-                    otherPersonId?.let { quietLabel(hub.coworker(it)?.quietUntil, java.time.ZonedDateTime.now()) },
+                    otherMark?.line(now),
                     header.memberCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.verba_chat_members, it, it) },
                 ).joinToString(" · ")
             },
@@ -603,7 +605,8 @@ fun SlackMessageRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (isRunStart) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(text = name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(text = name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    VerbaStatusMarks(marks = hub.nameMarksOf(message.author.userId))
                     Text(text = VerbaTime.clockOf(message.sentAt), fontSize = 12.sp, color = colors.textTertiary)
                 }
             }

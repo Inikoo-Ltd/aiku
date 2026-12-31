@@ -32,4 +32,11 @@
     <string name="verba_add_star">तारा लगाइएकोमा थप्नुहोस्</string>
     <string name="verba_remove_star">तारा लगाइएकोबाट हटाउनुहोस्</string>
     <string name="verba_ops_work">कामबारे च्याटहरू</string>
+    <string name="verba_clear_pick">समय छान्नुहोस्</string>
+    <string name="verba_status_pick_future">भविष्यको कुनै समय छान्नुहोस्।</string>
+    <string name="verba_status_choose_emoji">इमोजी छान्नुहोस्</string>
+    <string name="verba_emoji_none">इमोजी भेटिएन</string>
+    <string name="verba_profile_office">कार्यालय</string>
+    <string name="verba_profile_on_leave">बिदामा</string>
+    <string name="verba_profile_until">%1$s सम्म</string>
 </resources>

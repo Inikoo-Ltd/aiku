@@ -3,16 +3,17 @@ package io.aiku.droid.ui.verba
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,21 +39,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaMyPresence
+import io.aiku.droid.data.api.VerbaMyStatus
 import io.aiku.droid.data.api.VerbaQuietHours
 import io.aiku.droid.data.api.clearStatus
 import io.aiku.droid.data.api.updateFocus
 import io.aiku.droid.data.api.updateQuietHours
 import io.aiku.droid.data.api.updateStatus
+import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.FilterChips
 import io.aiku.droid.ui.components.FilterOption
 import io.aiku.droid.ui.components.GroupLabel
 import io.aiku.droid.ui.components.LocalToasts
+import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.ToggleRow
 import io.aiku.droid.ui.goodsout.extra.PlainTextField
 import io.aiku.droid.ui.theme.LocalAikuColors
+import java.time.ZoneId
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalTime
@@ -62,14 +69,16 @@ enum class VerbaClearAfter(val key: String, val label: Int) {
     HalfHour("30", R.string.verba_clear_30),
     Hour("60", R.string.verba_clear_60),
     FourHours("240", R.string.verba_clear_240),
-    Today("today", R.string.verba_clear_today);
+    Today("today", R.string.verba_clear_today),
+    Pick("pick", R.string.verba_clear_pick);
 
-    fun untilOf(now: ZonedDateTime): ZonedDateTime? = when (this) {
+    fun untilOf(now: ZonedDateTime, picked: ZonedDateTime? = null): ZonedDateTime? = when (this) {
         Never -> null
         HalfHour -> now.plusMinutes(30)
         Hour -> now.plusHours(1)
         FourHours -> now.plusHours(4)
         Today -> now.toLocalDate().atTime(LocalTime.of(23, 59, 59)).atZone(now.zone)
+        Pick -> picked
     }
 
     companion object {
@@ -123,6 +132,42 @@ object VerbaPresenceRules {
     fun timeOf(clockText: String?): LocalTime? = clockText?.let { runCatching { LocalTime.parse(it, clock) }.getOrNull() }
 }
 
+data class VerbaStatusDraft(
+    val emoji: String? = null,
+    val text: String = "",
+    val clearAfter: VerbaClearAfter = VerbaClearAfter.Today,
+    val pickedUntil: ZonedDateTime? = null,
+    val isDurationPicked: Boolean = false,
+) {
+    val isEmpty: Boolean get() = emoji.isNullOrBlank() && text.isBlank()
+
+    fun clearingAfter(choice: VerbaClearAfter): VerbaStatusDraft = copy(clearAfter = choice, isDurationPicked = true)
+
+    fun clearingAt(moment: ZonedDateTime): VerbaStatusDraft = copy(clearAfter = VerbaClearAfter.Pick, pickedUntil = moment, isDurationPicked = true)
+
+    fun keepsEndOf(current: VerbaMyStatus?, now: ZonedDateTime): Boolean = !isDurationPicked && current?.until != null && !VerbaNameMarks.hasEnded(current.until, now.toInstant())
+
+    fun untilOf(current: VerbaMyStatus?, now: ZonedDateTime): String? =
+        if (keepsEndOf(current, now)) current?.until else VerbaPresenceRules.wireOf(clearAfter.untilOf(now, pickedUntil))
+
+    fun clearAfterKeyOf(current: VerbaMyStatus?, now: ZonedDateTime): String =
+        current?.clearAfter?.takeIf { keepsEndOf(current, now) } ?: clearAfter.key
+
+    fun hasValidEnd(current: VerbaMyStatus?, now: ZonedDateTime): Boolean =
+        clearAfter != VerbaClearAfter.Pick || keepsEndOf(current, now) || pickedUntil?.isAfter(now) == true
+
+    companion object {
+        fun of(status: VerbaMyStatus?): VerbaStatusDraft {
+            status ?: return VerbaStatusDraft()
+            return VerbaStatusDraft(
+                emoji = status.emoji?.takeIf { it.isNotBlank() },
+                text = status.text.orEmpty(),
+                clearAfter = VerbaClearAfter.of(status.clearAfter) ?: if (status.until == null) VerbaClearAfter.Never else VerbaClearAfter.Pick,
+            )
+        }
+    }
+}
+
 private data class StatusPreset(val emoji: String, val text: Int, val clearAfter: VerbaClearAfter)
 
 private val STATUS_PRESETS = listOf(
@@ -131,8 +176,6 @@ private val STATUS_PRESETS = listOf(
     StatusPreset("🏠", R.string.verba_status_home, VerbaClearAfter.Today),
     StatusPreset("🤒", R.string.verba_status_sick, VerbaClearAfter.Today),
 )
-
-private val STATUS_EMOJIS = listOf("💬", "📅", "🍽️", "🏠", "🤒", "🚗", "🎧", "🌴", "📦", "☕")
 
 @Composable
 fun VerbaAvailabilitySettings() {
@@ -145,10 +188,10 @@ fun VerbaAvailabilitySettings() {
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     val presence = hub.myPresence
-    val status = presence?.status?.takeIf { !it.text.isNullOrBlank() }
-    var emoji by remember(status) { mutableStateOf(status?.emoji ?: STATUS_EMOJIS.first()) }
-    var text by remember(status) { mutableStateOf(status?.text.orEmpty()) }
-    var clearAfter by remember(status) { mutableStateOf(VerbaClearAfter.of(status?.clearAfter) ?: VerbaClearAfter.Today) }
+    val today = hub.rememberNow()
+    val status = VerbaMeRules.statusOf(presence, today.toInstant())
+    var edited by remember { mutableStateOf<VerbaStatusDraft?>(null) }
+    val draft = edited ?: VerbaStatusDraft.of(status)
     var isSaving by remember { mutableStateOf(false) }
     val savedHours = presence?.quietHours
     var hasQuietHours by remember(savedHours) { mutableStateOf(savedHours?.from != null && savedHours.to != null) }
@@ -165,34 +208,54 @@ fun VerbaAvailabilitySettings() {
             toasts.show(reason ?: resources.getString(R.string.verba_settings_save_failed), ToastKind.Error)
         }
     }
+    val saveStatus = { done: Int, call: suspend () -> GoodsOutResult<VerbaMyPresence> ->
+        isSaving = true
+        scope.launch {
+            val result = call()
+            if (result is GoodsOutResult.Loaded) {
+                edited = null
+            }
+            apply(result, done)
+        }
+        Unit
+    }
     val pickTime = { start: LocalTime, onPick: (LocalTime) -> Unit ->
         TimePickerDialog(context, { _, hour, minute -> onPick(LocalTime.of(hour, minute)) }, start.hour, start.minute, DateFormat.is24HourFormat(context)).show()
     }
 
     GroupLabel(text = stringResource(R.string.verba_status))
     Text(text = stringResource(R.string.verba_status_note), fontSize = 13.sp, color = colors.textSecondary)
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        STATUS_EMOJIS.forEach { choice ->
-            val isChosen = choice == emoji
-            Text(
-                text = choice,
-                fontSize = 20.sp,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .then(if (isChosen) Modifier.background(colors.surfaceMuted) else Modifier)
-                    .semantics { selected = isChosen }
-                    .clickable(role = Role.RadioButton) { emoji = choice }
-                    .padding(6.dp),
-            )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        VerbaStatusEmojiButton(emoji = draft.emoji, onPick = { edited = draft.copy(emoji = it) })
+        PlainTextField(
+            value = draft.text,
+            onValueChange = { edited = draft.copy(text = it.take(STATUS_MAX_LENGTH)) },
+            placeholder = stringResource(R.string.verba_status_placeholder),
+            modifier = Modifier.weight(1f),
+        )
+        if (!draft.isEmpty) {
+            HeaderlessIcon(icon = R.drawable.ic_ui_close, description = stringResource(R.string.verba_status_clear), onClick = { edited = draft.copy(emoji = null, text = "") })
         }
     }
-    PlainTextField(value = text, onValueChange = { text = it.take(STATUS_MAX_LENGTH) }, placeholder = stringResource(R.string.verba_status_placeholder))
     Text(text = stringResource(R.string.verba_clear_after), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
+    val pickEnd = rememberMomentPicker(ZoneId.systemDefault()) { moment ->
+        if (moment.isAfter(ZonedDateTime.now())) {
+            edited = (edited ?: VerbaStatusDraft.of(status)).clearingAt(moment)
+        } else {
+            toasts.show(resources.getString(R.string.verba_status_pick_future), ToastKind.Error)
+        }
+    }
     FilterChips(
         options = VerbaClearAfter.entries.map { FilterOption(stringResource(it.label)) },
-        selectedIndex = clearAfter.ordinal,
-        onSelect = { clearAfter = VerbaClearAfter.entries[it] },
+        selectedIndex = draft.clearAfter.ordinal,
+        onSelect = { index ->
+            val choice = VerbaClearAfter.entries[index]
+            if (choice == VerbaClearAfter.Pick) pickEnd() else edited = draft.clearingAfter(choice)
+        },
     )
+    VerbaTime.instantOf(draft.untilOf(status, today))?.takeUnless { draft.isEmpty }?.let { VerbaMeRules.momentOf(it, today) }?.let { end ->
+        Text(text = stringResource(R.string.verba_me_status_until, end), fontSize = 13.sp, color = colors.textSecondary)
+    }
     STATUS_PRESETS.forEach { preset ->
         val label = stringResource(preset.text)
         Row(
@@ -202,9 +265,7 @@ fun VerbaAvailabilitySettings() {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(role = Role.Button) {
-                    emoji = preset.emoji
-                    text = label
-                    clearAfter = preset.clearAfter
+                    edited = VerbaStatusDraft(emoji = preset.emoji, text = label).clearingAfter(preset.clearAfter)
                 }
                 .heightIn(min = 44.dp)
                 .padding(horizontal = 4.dp),
@@ -221,21 +282,17 @@ fun VerbaAvailabilitySettings() {
                 style = ButtonStyle.Outline,
                 enabled = !isSaving,
                 modifier = Modifier.weight(1f),
-                onClick = {
-                    isSaving = true
-                    scope.launch { apply(client.clearStatus(), R.string.verba_status_cleared) }
-                },
+                onClick = { saveStatus(R.string.verba_status_cleared) { client.clearStatus() } },
             )
         }
         AikuButton(
             text = stringResource(R.string.verba_status_save),
-            enabled = text.isNotBlank(),
+            enabled = !draft.isEmpty && draft.hasValidEnd(status, today),
             isLoading = isSaving,
             modifier = Modifier.weight(1f),
             onClick = {
-                isSaving = true
-                val until = VerbaPresenceRules.wireOf(clearAfter.untilOf(ZonedDateTime.now()))
-                scope.launch { apply(client.updateStatus(emoji, text.trim(), until, clearAfter.key), R.string.verba_status_saved) }
+                val now = ZonedDateTime.now()
+                saveStatus(R.string.verba_status_saved) { client.updateStatus(draft.emoji, draft.text.trim(), draft.untilOf(status, now), draft.clearAfterKeyOf(status, now)) }
             },
         )
     }
@@ -247,7 +304,7 @@ fun VerbaAvailabilitySettings() {
         text = when {
             focusEnd == null -> stringResource(R.string.verba_dnd_off_note)
             VerbaPresenceRules.isUntilTurnedOff(focusEnd) -> stringResource(R.string.verba_dnd_until_off_note)
-            else -> stringResource(R.string.verba_dnd_until, VerbaPresenceRules.clockOf(focusEnd.atZone(java.time.ZoneId.systemDefault()).toLocalTime()))
+            else -> stringResource(R.string.verba_dnd_until, VerbaPresenceRules.clockOf(focusEnd.atZone(ZoneId.systemDefault()).toLocalTime()))
         },
         fontSize = 13.sp,
         color = colors.textSecondary,
@@ -284,6 +341,44 @@ fun VerbaAvailabilitySettings() {
             scope.launch { apply(client.updateQuietHours(hours), if (hours == null) R.string.verba_quiet_off else R.string.verba_quiet_saved) }
         },
     )
+}
+
+@Composable
+private fun VerbaStatusEmojiButton(emoji: String?, onPick: (String) -> Unit) {
+    val colors = LocalAikuColors.current
+    val shape = RoundedCornerShape(8.dp)
+    val label = stringResource(R.string.verba_status_choose_emoji)
+    var isOpen by remember { mutableStateOf(false) }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(46.dp)
+            .clip(shape)
+            .background(colors.surface)
+            .border(1.dp, colors.borderStrong, shape)
+            .clickable(role = Role.Button, onClickLabel = label) { isOpen = true }
+            .semantics { contentDescription = listOfNotNull(label, emoji).joinToString(", ") },
+    ) {
+        if (emoji == null) {
+            Icon(painter = painterResource(R.drawable.ic_verba_smile), contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(22.dp))
+        } else {
+            VerbaEmojiGlyph(emoji = emoji, fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics {})
+        }
+    }
+    if (isOpen) {
+        AikuBottomSheet(title = label, onDismiss = { isOpen = false }) {
+            var query by remember { mutableStateOf("") }
+            SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_profile_search))
+            VerbaReactionPicker(
+                query = query,
+                isForStatus = true,
+                onPick = {
+                    onPick(it)
+                    isOpen = false
+                },
+            )
+        }
+    }
 }
 
 private const val STATUS_MAX_LENGTH = 100

@@ -32,4 +32,11 @@
     <string name="verba_add_star">Add to Starred</string>
     <string name="verba_remove_star">Remove from Starred</string>
     <string name="verba_ops_work">Chats about work</string>
+    <string name="verba_clear_pick">Pick a time</string>
+    <string name="verba_status_pick_future">Pick a time in the future.</string>
+    <string name="verba_status_choose_emoji">Choose an emoji</string>
+    <string name="verba_emoji_none">No emoji found</string>
+    <string name="verba_profile_office">Office</string>
+    <string name="verba_profile_on_leave">On leave</string>
+    <string name="verba_profile_until">Until %1$s</string>
 </resources>

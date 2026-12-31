@@ -6,6 +6,7 @@ import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaFile
 import io.aiku.droid.data.api.VerbaPresenceStatus
 import io.aiku.droid.data.api.VerbaWallpaper
+import java.util.Locale
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -21,6 +22,22 @@ import java.time.ZoneId
 data class VerbaOrganisation(val code: String = "", val name: String = "")
 
 @Serializable
+data class VerbaWorkplace(
+    val name: String? = null,
+    val locality: String? = null,
+    val area: String? = null,
+    @SerialName("country_code") val countryCode: String? = null,
+) {
+    val title: String? get() = name?.takeIf { it.isNotBlank() } ?: locality?.takeIf { it.isNotBlank() }
+
+    fun address(locale: Locale = Locale.getDefault()): String? =
+        listOf(locality.takeIf { it != title }, area, countryIn(locale)).filterNot { it.isNullOrBlank() }.distinct().joinToString(", ").ifEmpty { null }
+
+    private fun countryIn(locale: Locale): String? =
+        countryCode?.takeIf { it.isNotBlank() }?.let { code -> runCatching { Locale.Builder().setRegion(code).build().getDisplayCountry(locale) }.getOrNull() }
+}
+
+@Serializable
 data class VerbaProfileCard(
     val id: Long = 0,
     val name: String = "",
@@ -34,6 +51,7 @@ data class VerbaProfileCard(
     @SerialName("leave_until") val leaveUntil: String? = null,
     @SerialName("quiet_until") val quietUntil: String? = null,
     @SerialName("is_outside_hours") val isOutsideHours: Boolean = false,
+    val workplace: VerbaWorkplace? = null,
 ) {
     fun zone(): ZoneId? = timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 }

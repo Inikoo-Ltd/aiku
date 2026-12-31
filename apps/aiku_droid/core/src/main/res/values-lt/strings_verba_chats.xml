@@ -32,4 +32,11 @@
     <string name="verba_add_star">Pridėti prie pažymėtų</string>
     <string name="verba_remove_star">Pašalinti iš pažymėtų</string>
     <string name="verba_ops_work">Darbo pokalbiai</string>
+    <string name="verba_clear_pick">Pasirinkite laiką</string>
+    <string name="verba_status_pick_future">Pasirinkite laiką ateityje.</string>
+    <string name="verba_status_choose_emoji">Pasirinkti jaustuką</string>
+    <string name="verba_emoji_none">Jaustukų nerasta</string>
+    <string name="verba_profile_office">Biuras</string>
+    <string name="verba_profile_on_leave">Atostogauja</string>
+    <string name="verba_profile_until">Iki %1$s</string>
 </resources>

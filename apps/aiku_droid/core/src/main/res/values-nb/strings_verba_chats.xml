@@ -32,4 +32,11 @@
     <string name="verba_add_star">Legg til i Stjernemerkede</string>
     <string name="verba_remove_star">Fjern fra Stjernemerkede</string>
     <string name="verba_ops_work">Chatter om arbeid</string>
+    <string name="verba_clear_pick">Velg et tidspunkt</string>
+    <string name="verba_status_pick_future">Velg et tidspunkt i fremtiden.</string>
+    <string name="verba_status_choose_emoji">Velg en emoji</string>
+    <string name="verba_emoji_none">Fant ingen emoji</string>
+    <string name="verba_profile_office">Kontor</string>
+    <string name="verba_profile_on_leave">Har fravær</string>
+    <string name="verba_profile_until">Til %1$s</string>
 </resources>

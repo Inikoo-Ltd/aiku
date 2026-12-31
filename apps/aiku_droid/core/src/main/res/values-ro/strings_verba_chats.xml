@@ -32,4 +32,11 @@
     <string name="verba_add_star">Adăugați la Favorite</string>
     <string name="verba_remove_star">Eliminați din Favorite</string>
     <string name="verba_ops_work">Conversații despre muncă</string>
+    <string name="verba_clear_pick">Alegeți o oră</string>
+    <string name="verba_status_pick_future">Alegeți o oră din viitor.</string>
+    <string name="verba_status_choose_emoji">Alegeți un emoji</string>
+    <string name="verba_emoji_none">Niciun emoji găsit</string>
+    <string name="verba_profile_office">Birou</string>
+    <string name="verba_profile_on_leave">În concediu</string>
+    <string name="verba_profile_until">Până la %1$s</string>
 </resources>

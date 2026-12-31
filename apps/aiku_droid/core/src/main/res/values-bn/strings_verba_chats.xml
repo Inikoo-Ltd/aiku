@@ -32,4 +32,11 @@
     <string name="verba_add_star">তারকাচিহ্নিত তালিকায় যোগ করুন</string>
     <string name="verba_remove_star">তারকাচিহ্নিত তালিকা থেকে সরান</string>
     <string name="verba_ops_work">কাজ নিয়ে চ্যাট</string>
+    <string name="verba_clear_pick">সময় বেছে নিন</string>
+    <string name="verba_status_pick_future">ভবিষ্যতের একটি সময় বেছে নিন।</string>
+    <string name="verba_status_choose_emoji">একটি ইমোজি বেছে নিন</string>
+    <string name="verba_emoji_none">কোনো ইমোজি পাওয়া যায়নি</string>
+    <string name="verba_profile_office">অফিস</string>
+    <string name="verba_profile_on_leave">ছুটিতে</string>
+    <string name="verba_profile_until">%1$s পর্যন্ত</string>
 </resources>

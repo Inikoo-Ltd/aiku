@@ -41,7 +41,6 @@ import io.aiku.droid.ui.navigation.VerbaCallRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.delay
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -142,20 +141,10 @@ fun VerbaTaskDetails(task: VerbaChatTask) {
 object VerbaOutsideHours {
     const val TICK_MILLIS = 30_000L
     const val TICKS_PER_RELOAD = 10
-    private const val DATE_LENGTH = 10
 
     fun timeThere(card: VerbaProfileCard?, now: Instant): String? {
         val zone = card?.zone()?.takeIf { card.isOutsideHours && card.leaveUntil == null } ?: return null
         return now.atZone(zone).format(DateTimeFormatter.ofPattern("HH:mm"))
-    }
-
-    fun leaveEnd(leaveUntil: String?, zone: ZoneId): String? {
-        leaveUntil ?: return null
-        if (leaveUntil.length == DATE_LENGTH) {
-            return runCatching { LocalDate.parse(leaveUntil).format(DateTimeFormatter.ofPattern("EEE d MMM")) }.getOrNull()
-        }
-        val end = VerbaTime.instantOf(leaveUntil)?.atZone(zone) ?: return null
-        return end.format(DateTimeFormatter.ofPattern(if (end.second == 0) "HH:mm" else "EEE d MMM"))
     }
 }
 
@@ -175,7 +164,7 @@ fun VerbaOutsideHoursNotice(personId: Long, name: String, showsLeave: Boolean) {
             delay(VerbaOutsideHours.TICK_MILLIS)
         }
     }
-    val leaveEnd = VerbaOutsideHours.leaveEnd(card?.leaveUntil, ZoneId.systemDefault()).takeIf { showsLeave }
+    val leaveEnd = VerbaNameMarks.leaveEnd(card?.leaveUntil, now.atZone(ZoneId.systemDefault())).takeIf { showsLeave }
     val timeThere = VerbaOutsideHours.timeThere(card, now)
     val notice = when {
         leaveEnd != null -> "🌴 $name: " + stringResource(R.string.verba_on_leave_until, leaveEnd)

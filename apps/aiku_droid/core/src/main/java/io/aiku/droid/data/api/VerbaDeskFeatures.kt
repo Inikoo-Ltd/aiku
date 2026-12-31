@@ -119,6 +119,7 @@ data class VerbaMyPresence(
     @SerialName("staff_status") val status: VerbaMyStatus? = null,
     @SerialName("focus_until") val focusUntil: String? = null,
     @SerialName("quiet_hours") val quietHours: VerbaQuietHours? = null,
+    val row: VerbaCoworker? = null,
 )
 
 @Serializable
@@ -128,6 +129,8 @@ data class VerbaMyPresenceEnvelope(val data: VerbaMyPresence = VerbaMyPresence()
 data class VerbaCoworkerPage(val data: List<VerbaCoworker> = emptyList(), val me: VerbaMyPresence? = null)
 
 suspend fun VerbaClient.coworkerPage(): GoodsOutResult<VerbaCoworkerPage> = getAs("coworkers")
+
+suspend fun VerbaClient.presencePage(): GoodsOutResult<VerbaCoworkerPage> = getInBackgroundAs("coworkers")
 
 suspend fun VerbaClient.setMuted(ulid: String, isMuted: Boolean): GoodsOutResult<Boolean> =
     postAs<VerbaMuteAnswer>("conversations/$ulid/mute", buildJsonObject { put("is_muted", isMuted) }).map { it.isMuted }
@@ -270,7 +273,7 @@ suspend fun VerbaClient.remindSlack(channelId: Long, ts: String, moment: LocalDa
         put("remind_at", VerbaReminders.wireOf(moment))
     })
 
-suspend fun VerbaClient.updateStatus(emoji: String, text: String, until: String?, clearAfter: String): GoodsOutResult<VerbaMyPresence> =
+suspend fun VerbaClient.updateStatus(emoji: String?, text: String, until: String?, clearAfter: String): GoodsOutResult<VerbaMyPresence> =
     patchAs<VerbaMyPresenceEnvelope>("presence", buildJsonObject {
         put("staff_status", buildJsonObject {
             put("emoji", emoji)

@@ -32,4 +32,11 @@
     <string name="verba_add_star">Csillagozás</string>
     <string name="verba_remove_star">Csillag eltávolítása</string>
     <string name="verba_ops_work">Munkával kapcsolatos csevegések</string>
+    <string name="verba_clear_pick">Időpont választása</string>
+    <string name="verba_status_pick_future">Válasszon jövőbeli időpontot.</string>
+    <string name="verba_status_choose_emoji">Emoji választása</string>
+    <string name="verba_emoji_none">Nincs ilyen emoji</string>
+    <string name="verba_profile_office">Iroda</string>
+    <string name="verba_profile_on_leave">Szabadságon</string>
+    <string name="verba_profile_until">Vége: %1$s</string>
 </resources>

@@ -32,4 +32,11 @@
     <string name="verba_add_star">添加到星标</string>
     <string name="verba_remove_star">从星标中移除</string>
     <string name="verba_ops_work">工作聊天</string>
+    <string name="verba_clear_pick">选择时间</string>
+    <string name="verba_status_pick_future">请选择未来的时间。</string>
+    <string name="verba_status_choose_emoji">选择表情符号</string>
+    <string name="verba_emoji_none">未找到表情符号</string>
+    <string name="verba_profile_office">办公室</string>
+    <string name="verba_profile_on_leave">休假中</string>
+    <string name="verba_profile_until">截至 %1$s</string>
 </resources>

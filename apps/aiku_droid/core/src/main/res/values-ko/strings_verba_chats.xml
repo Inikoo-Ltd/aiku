@@ -32,4 +32,11 @@
     <string name="verba_add_star">즐겨찾기에 추가</string>
     <string name="verba_remove_star">즐겨찾기에서 제거</string>
     <string name="verba_ops_work">업무 관련 채팅</string>
+    <string name="verba_clear_pick">시간 선택</string>
+    <string name="verba_status_pick_future">이후 시간을 선택하세요.</string>
+    <string name="verba_status_choose_emoji">이모지 선택</string>
+    <string name="verba_emoji_none">이모지 없음</string>
+    <string name="verba_profile_office">사무실</string>
+    <string name="verba_profile_on_leave">휴가 중</string>
+    <string name="verba_profile_until">%1$s까지</string>
 </resources>

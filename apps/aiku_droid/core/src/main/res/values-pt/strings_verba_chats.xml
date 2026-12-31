@@ -32,4 +32,11 @@
     <string name="verba_add_star">Marcar com estrela</string>
     <string name="verba_remove_star">Remover a estrela</string>
     <string name="verba_ops_work">Conversas de trabalho</string>
+    <string name="verba_clear_pick">Escolher hora</string>
+    <string name="verba_status_pick_future">Escolha uma hora no futuro.</string>
+    <string name="verba_status_choose_emoji">Escolher um emoji</string>
+    <string name="verba_emoji_none">Nenhum emoji encontrado</string>
+    <string name="verba_profile_office">Escritório</string>
+    <string name="verba_profile_on_leave">De licença</string>
+    <string name="verba_profile_until">Até %1$s</string>
 </resources>

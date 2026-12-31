@@ -1,5 +1,6 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.data.api.presencePage
 import io.aiku.droid.data.live.LiveEvent
 import io.aiku.droid.data.cache.VerbaSavedPlaces
 import io.aiku.droid.data.cache.VerbaSavedLists
@@ -60,6 +61,7 @@ data class VerbaHubState(
     val desks: VerbaSlackDesks = VerbaSlackDesks(),
     val coworkers: List<VerbaCoworker> = emptyList(),
     val listAvatars: Map<String, io.aiku.droid.data.api.VerbaAvatar?> = emptyMap(),
+    val minute: Long = 0,
     val isLoading: Boolean = false,
     val isRefreshingByHand: Boolean = false,
     val hasLoaded: Boolean = false,
@@ -179,6 +181,7 @@ interface VerbaHubController {
     val state: StateFlow<VerbaHubState>
     fun refresh()
     fun refreshByHand() = refresh()
+    fun refreshPresence() = Unit
     fun toggleStar(key: String, onDone: (isStarred: Boolean) -> Unit = {})
     fun saveSettings(changes: JsonObject, onDone: (Boolean) -> Unit = {})
     fun replaceSettings(settings: VerbaSettings)
@@ -278,6 +281,7 @@ class VerbaHubViewModel(
     private val chatsToFetchAgain = mutableMapOf<String, Job>()
     private val fetchedChats = mutableMapOf<String, VerbaFetchedChat>()
     private var recentChatsJob: Job? = null
+    private var presenceJob: Job? = null
     private var unchangedChatsJob: Job? = null
     private var hasFetchedRecentChats = false
     private var hasReconnected = false
@@ -549,7 +553,7 @@ class VerbaHubViewModel(
         }
         isRefreshWanted = false
         refreshJob = viewModelScope.launch {
-            mutableState.update { it.copy(isLoading = true) }
+            mutableState.update { it.copy(isLoading = true, minute = it.minute + 1) }
             val changesAtStart = localChanges
             val startedAt = System.currentTimeMillis()
             val settings = async { client.settings() }
@@ -678,6 +682,23 @@ class VerbaHubViewModel(
 
     override fun replaceSettings(settings: VerbaSettings) {
         mutableState.update { it.copy(settings = keepingWaitingSaves(settings)) }
+    }
+
+    override fun refreshPresence() {
+        mutableState.update { it.copy(minute = it.minute + 1) }
+        if (refreshJob?.isActive == true || presenceJob?.isActive == true) {
+            return
+        }
+        presenceJob = viewModelScope.launch {
+            val changesAtStart = localChanges
+            val page = (client.presencePage() as? GoodsOutResult.Loaded)?.value ?: return@launch
+            mutableState.update { current ->
+                current.copy(
+                    coworkers = VerbaNameMarks.withPresence(current.coworkers, page.data),
+                    myPresence = page.me?.takeIf { localChanges == changesAtStart } ?: current.myPresence,
+                )
+            }
+        }
     }
 
     override fun replacePresence(presence: io.aiku.droid.data.api.VerbaMyPresence) {

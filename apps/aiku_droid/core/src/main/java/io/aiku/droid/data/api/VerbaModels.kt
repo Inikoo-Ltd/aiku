@@ -356,7 +356,7 @@ data class VerbaChatCategory(
 data class VerbaSettingsEnvelope(val data: VerbaSettings)
 
 @Serializable
-data class VerbaPresenceStatus(val emoji: String? = null, val text: String? = null)
+data class VerbaPresenceStatus(val emoji: String? = null, val text: String? = null, val until: String? = null)
 
 @Serializable
 data class VerbaCoworker(
@@ -369,6 +369,7 @@ data class VerbaCoworker(
     @SerialName("slack_active") val isSlackActive: Boolean = false,
     val status: VerbaPresenceStatus? = null,
     @SerialName("quiet_until") val quietUntil: String? = null,
+    @SerialName("leave_until") val leaveUntil: String? = null,
     @SerialName("on_call") val isOnCall: Boolean = false,
 )
 

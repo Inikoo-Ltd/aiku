@@ -32,4 +32,11 @@
     <string name="verba_add_star">スターを付ける</string>
     <string name="verba_remove_star">スターを外す</string>
     <string name="verba_ops_work">仕事のチャット</string>
+    <string name="verba_clear_pick">時間を選ぶ</string>
+    <string name="verba_status_pick_future">未来の時刻を選んでください。</string>
+    <string name="verba_status_choose_emoji">絵文字を選ぶ</string>
+    <string name="verba_emoji_none">絵文字が見つかりません</string>
+    <string name="verba_profile_office">オフィス</string>
+    <string name="verba_profile_on_leave">休職中</string>
+    <string name="verba_profile_until">%1$s まで</string>
 </resources>

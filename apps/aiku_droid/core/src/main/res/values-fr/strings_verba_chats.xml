@@ -32,4 +32,11 @@
     <string name="verba_add_star">Ajouter aux favoris</string>
     <string name="verba_remove_star">Retirer des favoris</string>
     <string name="verba_ops_work">Discussions de travail</string>
+    <string name="verba_clear_pick">Choisir une heure</string>
+    <string name="verba_status_pick_future">Choisissez une heure dans le futur.</string>
+    <string name="verba_status_choose_emoji">Choisir un emoji</string>
+    <string name="verba_emoji_none">Aucun emoji trouvé</string>
+    <string name="verba_profile_office">Bureau</string>
+    <string name="verba_profile_on_leave">En congé</string>
+    <string name="verba_profile_until">Jusqu\'au %1$s</string>
 </resources>

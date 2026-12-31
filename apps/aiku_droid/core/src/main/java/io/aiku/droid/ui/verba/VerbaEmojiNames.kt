@@ -26,6 +26,13 @@ object VerbaEmojiNames {
         return (custom + (starting + others)).distinctBy { it.emoji }.take(MAX_SUGGESTIONS)
     }
 
+    fun found(query: String, hasCustom: Boolean): List<String> {
+        val wanted = query.trim().lowercase().replace(' ', '_')
+        val custom = if (hasCustom) VerbaCustomEmoji.names.filter { wanted in it }.map(VerbaCustomEmoji::codeOf) else emptyList()
+        val (starting, others) = all.filter { wanted in it.name }.partition { it.name.startsWith(wanted) }
+        return (custom + (starting + others).map { it.emoji }).distinct()
+    }
+
     private val all: List<VerbaNamedEmoji> = listOf(
         VerbaNamedEmoji("+1", "👍"),
         VerbaNamedEmoji("thumbsup", "👍"),
@@ -308,5 +315,36 @@ object VerbaEmojiNames {
         VerbaNamedEmoji("broom", "🧹"),
         VerbaNamedEmoji("speech_balloon", "💬"),
         VerbaNamedEmoji("face_exhaling", "😮‍💨"),
+        VerbaNamedEmoji("knife_fork_plate", "🍽️"),
+        VerbaNamedEmoji("lunch", "🍽️"),
+        VerbaNamedEmoji("fork_and_knife", "🍴"),
+        VerbaNamedEmoji("home", "🏠"),
+        VerbaNamedEmoji("headphones", "🎧"),
+        VerbaNamedEmoji("books", "📚"),
+        VerbaNamedEmoji("mortar_board", "🎓"),
+        VerbaNamedEmoji("car", "🚗"),
+        VerbaNamedEmoji("taxi", "🚕"),
+        VerbaNamedEmoji("bus", "🚌"),
+        VerbaNamedEmoji("train", "🚆"),
+        VerbaNamedEmoji("motor_scooter", "🛵"),
+        VerbaNamedEmoji("bike", "🚲"),
+        VerbaNamedEmoji("walking", "🚶"),
+        VerbaNamedEmoji("luggage", "🧳"),
+        VerbaNamedEmoji("palm_tree", "🌴"),
+        VerbaNamedEmoji("beach_with_umbrella", "🏖️"),
+        VerbaNamedEmoji("holiday", "🏖️"),
+        VerbaNamedEmoji("camping", "🏕️"),
+        VerbaNamedEmoji("face_with_thermometer", "🤒"),
+        VerbaNamedEmoji("sick", "🤒"),
+        VerbaNamedEmoji("hospital", "🏥"),
+        VerbaNamedEmoji("tooth", "🦷"),
+        VerbaNamedEmoji("baby", "👶"),
+        VerbaNamedEmoji("school", "🏫"),
+        VerbaNamedEmoji("gym", "🏋️"),
+        VerbaNamedEmoji("runner", "🏃"),
+        VerbaNamedEmoji("soccer", "⚽"),
+        VerbaNamedEmoji("video_game", "🎮"),
+        VerbaNamedEmoji("christmas_tree", "🎄"),
+        VerbaNamedEmoji("dart", "🎯"),
     )
 }

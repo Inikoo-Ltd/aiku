@@ -348,7 +348,7 @@ private fun CategoryGroups(
 private fun VerbsSection(hub: VerbaHubState) {
     val navigator = LocalAppNavigator.current
     var query by rememberSaveable { mutableStateOf("") }
-    val now = remember { Instant.now().epochSecond }
+    val now = hub.rememberNow().toEpochSecond()
     val online = hub.coworkers.filter { it.presence(now) == VerbaPresence.Active }
     val directs = hub.verbConversations.filterByQuery(query, hub)
     val directSlack = hub.separateDirects.filter { hub.isCalled(it.otherUserId, it.name.orEmpty(), query) }
@@ -505,6 +505,7 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
             val title = conversationTitle(conversation, myId, hub)
             VerbaChatRow(
                 title = title,
+                marks = hub.nameMarksOf(VerbaListing.partnerOf(conversation, myId)),
                 preview = conversationPreview(conversation, myId, hub),
                 time = VerbaTime.listLabel(hub.lastActivityOf(conversation), today, yesterday),
                 unread = hub.badgeOf(conversation),
@@ -538,7 +539,7 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
 private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubState, section: String? = null) {
     val navigator = LocalAppNavigator.current
     val directOpener = rememberDirectOpener()
-    val now = remember { Instant.now().epochSecond }
+    val now = hub.rememberNow().toEpochSecond()
     val today = remember { LocalDate.now() }
     val yesterday = stringResource(R.string.verba_yesterday)
     val starToggle = rememberStarToggle()
@@ -558,6 +559,7 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
             val otherId = channel.otherUserId
             VerbaChatRow(
                 title = title,
+                marks = hub.nameMarksOf(otherId.takeUnless { channel.isNotes }),
                 preview = channel.lastMessage.orEmpty(),
                 time = VerbaTime.listLabel(channel.lastMessageAt, today, yesterday),
                 unread = hub.deskBadgeOf(channel),

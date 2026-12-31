@@ -290,7 +290,10 @@ private fun VerbaCallRowItem(call: VerbaCallRow, hub: VerbaHubState) {
     ) {
         VerbaAvatar(name = who, url = call.avatar?.url, size = 40.dp)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = who, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (call.isMissed) colors.danger else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(text = who, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (call.isMissed) colors.danger else colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                VerbaStatusMarks(marks = hub.nameMarksOf(call.otherUserId))
+            }
             Text(text = line, fontSize = 13.sp, color = if (call.isMissed) colors.danger else colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             when (call.summary) {
                 "unread", "read" -> Text(

@@ -73,7 +73,6 @@ import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
 import io.aiku.droid.ui.navigation.VerbaSlackThreadRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 const val LIVE_STAFF_TYPING = "staff-typing"
 const val LIVE_STAFF_READ = "staff-conversation-read"
@@ -189,7 +188,7 @@ fun VerbaNewChatScreen() {
     var picked by rememberSaveable { mutableStateOf(listOf<Long>()) }
     var isStarting by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
-    val now = remember { Instant.now().epochSecond }
+    val now = hub.rememberNow()
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: staff.userId
     val people = hub.coworkers.filter { it.id != myId && hub.isCalled(it.id, it.name, query) }
     val nameOf = { userId: Long -> hub.coworker(userId)?.let { hub.nameOf(it.id, it.name) }.orEmpty() }
@@ -262,9 +261,11 @@ fun VerbaNewChatScreen() {
                 }
                 val name = hub.nameOf(person.id, person.name)
                 val isPicked = person.id in picked
+                val marks = hub.nameMarksOf(person.id)
                 VerbaChatRow(
                     title = name,
-                    preview = person.status?.let { listOfNotNull(it.emoji, it.text).joinToString(" ") }.orEmpty(),
+                    marks = marks,
+                    preview = nameMarksLine(marks, now),
                     time = "",
                     unread = 0,
                     isStarred = false,
@@ -276,7 +277,7 @@ fun VerbaNewChatScreen() {
                     modifier = Modifier.semantics { selected = isPicked },
                     leading = {
                         Box {
-                            VerbaAvatar(name = name, url = person.avatar?.url, presence = person.presence(now))
+                            VerbaAvatar(name = name, url = person.avatar?.url, presence = person.presence(now.toEpochSecond()))
                             if (isPicked) {
                                 Box(
                                     contentAlignment = Alignment.Center,

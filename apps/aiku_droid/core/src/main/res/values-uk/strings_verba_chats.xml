@@ -32,4 +32,11 @@
     <string name="verba_add_star">Позначити зірочкою</string>
     <string name="verba_remove_star">Зняти зірочку</string>
     <string name="verba_ops_work">Робочі чати</string>
+    <string name="verba_clear_pick">Вибрати час</string>
+    <string name="verba_status_pick_future">Виберіть час у майбутньому.</string>
+    <string name="verba_status_choose_emoji">Вибрати емодзі</string>
+    <string name="verba_emoji_none">Емодзі не знайдено</string>
+    <string name="verba_profile_office">Офіс</string>
+    <string name="verba_profile_on_leave">У відпустці</string>
+    <string name="verba_profile_until">До %1$s</string>
 </resources>

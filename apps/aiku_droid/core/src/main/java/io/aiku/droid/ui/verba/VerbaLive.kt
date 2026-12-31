@@ -1,5 +1,10 @@
 package io.aiku.droid.ui.verba
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaMessage
 import androidx.compose.runtime.Composable
@@ -16,6 +21,7 @@ import io.aiku.droid.data.live.LiveChannels
 import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.live.LiveEventEffect
 import io.aiku.droid.ui.live.LiveReconnectEffect
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -115,6 +121,22 @@ object VerbaLive {
     fun channelsOf(myId: Long, vararg names: String?): List<String> =
         (listOf(LiveChannelNames.slackDirects(myId)) + names.filterNotNull().map(LiveChannelNames::private)).distinct()
 }
+
+@Composable
+fun VerbaMinuteEffect(onMinute: () -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latest by rememberUpdatedState(onMinute)
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(MINUTE_MILLIS)
+                latest()
+            }
+        }
+    }
+}
+
+private const val MINUTE_MILLIS = 60_000L
 
 @Composable
 fun VerbaHubLiveEffects(hub: VerbaHubController, userId: Long, live: LiveChannels) {

@@ -587,10 +587,10 @@ private fun headerKicker(conversation: VerbaConversation?, otherId: Long?, hub: 
     conversation ?: return null
     if (otherId != null) {
         val person = hub.coworker(otherId) ?: return null
-        val now = java.time.ZonedDateTime.now()
-        val status = person.status?.let { listOfNotNull(it.emoji, it.text).joinToString(" ") }?.takeIf { it.isNotBlank() }
-        val online = quietLabel(person.quietUntil, now) ?: if (person.presence(now.toEpochSecond()) == VerbaPresence.Active) stringResource(R.string.verba_chat_online) else null
-        return listOfNotNull(online, status).joinToString(" · ").ifBlank { null }
+        val now = hub.rememberNow()
+        val marks = hub.nameMarksOf(otherId).map { it.line(now) }
+        val online = if (person.presence(now.toEpochSecond()) == VerbaPresence.Active) stringResource(R.string.verba_chat_online) else null
+        return (listOfNotNull(online) + marks).joinToString(" · ").ifBlank { null }
     }
     if (conversation.isOps) {
         return stringResource(contextLabelOf(conversation.contextType))
@@ -687,6 +687,7 @@ fun VerbaMessageItem(
     val isBubbles = settings?.isBubbles == true
     val name = if (isMine) settings?.chatName?.takeIf { it.isNotBlank() } ?: message.userName else hub.nameOf(message.userId, message.userName)
     val avatarUrl = hub.avatarOf(message.userId) ?: conversation?.participants?.firstOrNull { it.id == message.userId }?.avatar?.url
+    val marks = if (isRunStart) hub.nameMarksOf(message.userId) else emptyList()
     val navigator = LocalAppNavigator.current
 
     VerbaSwipe(
@@ -720,6 +721,7 @@ fun VerbaMessageItem(
                 BubbleMessage(
                     message = message,
                     name = name,
+                    marks = marks,
                     avatarUrl = avatarUrl,
                     isMine = isMine,
                     isRunStart = isRunStart,
@@ -732,6 +734,7 @@ fun VerbaMessageItem(
                 RowMessage(
                     message = message,
                     name = name,
+                    marks = marks,
                     avatarUrl = avatarUrl,
                     isRunStart = isRunStart,
                     ticks = { if (isMine) ReadTicks(message, conversation, myId) },
@@ -748,6 +751,7 @@ fun VerbaMessageItem(
 private fun RowMessage(
     message: VerbaMessage,
     name: String,
+    marks: List<VerbaNameMark>,
     avatarUrl: String?,
     isRunStart: Boolean,
     ticks: @Composable () -> Unit,
@@ -768,6 +772,7 @@ private fun RowMessage(
             if (isRunStart) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(text = name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    VerbaStatusMarks(marks = marks)
                     Text(text = VerbaTime.clockOf(message.createdAt), fontSize = 12.sp, color = colors.textTertiary)
                     ImportantFlag(message)
                 }
@@ -787,6 +792,7 @@ private fun RowMessage(
 private fun BubbleMessage(
     message: VerbaMessage,
     name: String,
+    marks: List<VerbaNameMark>,
     avatarUrl: String?,
     isMine: Boolean,
     isRunStart: Boolean,
@@ -828,6 +834,7 @@ private fun BubbleMessage(
             if (isRunStart) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(text = name, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = textColour, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    VerbaStatusMarks(marks = marks)
                     Text(text = VerbaTime.clockOf(message.createdAt), fontSize = 11.sp, color = textColour.copy(alpha = 0.7f))
                     ImportantFlag(message)
                 }

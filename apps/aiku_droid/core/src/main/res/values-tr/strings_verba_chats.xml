@@ -32,4 +32,11 @@
     <string name="verba_add_star">Yıldızlılara ekle</string>
     <string name="verba_remove_star">Yıldızlılardan çıkar</string>
     <string name="verba_ops_work">İşle ilgili sohbetler</string>
+    <string name="verba_clear_pick">Zaman seç</string>
+    <string name="verba_status_pick_future">Gelecekte bir saat seçin.</string>
+    <string name="verba_status_choose_emoji">Emoji seç</string>
+    <string name="verba_emoji_none">Emoji bulunamadı</string>
+    <string name="verba_profile_office">Ofis</string>
+    <string name="verba_profile_on_leave">İzinde</string>
+    <string name="verba_profile_until">%1$s tarihine kadar</string>
 </resources>

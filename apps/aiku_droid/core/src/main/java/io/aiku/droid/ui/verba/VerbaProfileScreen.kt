@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,7 +60,6 @@ import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
-import java.time.Instant
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -129,7 +129,7 @@ fun VerbaProfileScreen(userId: Long, conversationUlid: String?) {
             loaded == null && problem != null -> GoodsOutLoadProblem(problem = problem!!, title = stringResource(R.string.verba_profile_failed), onRetry = { attempt += 1 })
             loaded == null -> SkeletonListCard()
             else -> {
-                ProfileHead(card = loaded, nickname = nickname)
+                ProfileHead(card = loaded, nickname = nickname, now = hub.rememberNow())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     ProfileAction(icon = R.drawable.ic_ui_chat, label = stringResource(R.string.verba_profile_message), onClick = openChat, modifier = Modifier.weight(1f))
                     if (hub.settings?.isCallsEnabled == true && !loaded.isMe && direct?.canCall != false) {
@@ -145,6 +145,7 @@ fun VerbaProfileScreen(userId: Long, conversationUlid: String?) {
                         )
                     }
                 }
+                ProfileFacts(card = loaded, now = hub.rememberNow())
                 if (!loaded.isMe && coworker != null) {
                     AikuButton(
                         text = stringResource(if (coworker.isInTeam) R.string.verba_profile_remove_team else R.string.verba_profile_add_team),
@@ -200,17 +201,16 @@ private fun wallpaperName(pattern: String?, isSet: Boolean): String = when {
 }
 
 @Composable
-private fun ProfileHead(card: io.aiku.droid.ui.verba.VerbaProfileCard, nickname: String?) {
+private fun ProfileHead(card: io.aiku.droid.ui.verba.VerbaProfileCard, nickname: String?, now: ZonedDateTime) {
     val colors = LocalAikuColors.current
-    val now = remember { Instant.now() }
-    val presence = card.presence(now.epochSecond)
+    val presence = card.presence(now.toEpochSecond())
     val presenceText = when (presence) {
         VerbaPresence.Active -> stringResource(R.string.verba_profile_online)
-        VerbaPresence.Quiet -> quietLabel(card.quietUntil, ZonedDateTime.now())
-        else -> VerbaShared.lastSeenSeconds(card, now)?.let { seconds -> stringResource(R.string.verba_profile_last_seen, lastSeenText(seconds)) }
+        VerbaPresence.Quiet -> quietLabel(card.quietUntil, now)
+        else -> VerbaShared.lastSeenSeconds(card, now.toInstant())?.let { seconds -> stringResource(R.string.verba_profile_last_seen, lastSeenText(seconds)) }
     }
-    val status = card.status?.let { listOfNotNull(it.emoji, it.text).joinToString(" ") }?.takeIf { it.isNotBlank() }
-    val localTime = card.zone()?.let { zone -> ZonedDateTime.now(zone).format(DateTimeFormatter.ofPattern("HH:mm")) }
+    val status = VerbaNameMarks.statusMark(card.status, now.toInstant())?.line(now)
+    val localTime = card.zone()?.let { zone -> now.withZoneSameInstant(zone).format(DateTimeFormatter.ofPattern("HH:mm")) }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
         LargeAvatar(name = nickname ?: card.name, url = card.avatar?.url, presence = presence)
@@ -226,6 +226,45 @@ private fun ProfileHead(card: io.aiku.droid.ui.verba.VerbaProfileCard, nickname:
             Text(text = line, fontSize = 13.sp, color = if (presence == VerbaPresence.Active) colors.success else colors.textSecondary, textAlign = TextAlign.Center)
         }
         localTime?.let { Text(text = stringResource(R.string.verba_profile_local_time, it), fontSize = 12.sp, color = colors.textTertiary) }
+    }
+}
+
+@Composable
+private fun ProfileFacts(card: VerbaProfileCard, now: ZonedDateTime) {
+    val colors = LocalAikuColors.current
+    val office = card.workplace?.title
+    val leaveEnd = VerbaNameMarks.leaveEnd(card.leaveUntil, now)
+    if (office == null && leaveEnd == null) {
+        return
+    }
+    val shape = RoundedCornerShape(12.dp)
+    Column(modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape)) {
+        if (office != null) {
+            ProfileFact(icon = R.drawable.ic_ui_map_pin, label = stringResource(R.string.verba_profile_office), value = office, note = card.workplace.address())
+        }
+        if (office != null && leaveEnd != null) {
+            RowDivider()
+        }
+        if (leaveEnd != null) {
+            ProfileFact(icon = R.drawable.ic_fa_calendar, label = stringResource(R.string.verba_profile_on_leave), value = stringResource(R.string.verba_profile_until, leaveEnd), note = null)
+        }
+    }
+}
+
+@Composable
+private fun ProfileFact(icon: Int, label: String, value: String, note: String?) {
+    val colors = LocalAikuColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Icon(painter = painterResource(icon), contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(18.dp))
+        Text(text = label, fontSize = 15.sp, color = colors.textSecondary)
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f)) {
+            Text(text = value, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, textAlign = TextAlign.End)
+            note?.let { Text(text = it, fontSize = 13.sp, color = colors.textSecondary, textAlign = TextAlign.End) }
+        }
     }
 }
 

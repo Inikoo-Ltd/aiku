@@ -32,4 +32,11 @@
     <string name="verba_add_star">Thêm vào mục gắn sao</string>
     <string name="verba_remove_star">Gỡ bỏ khỏi mục gắn sao</string>
     <string name="verba_ops_work">Chat về công việc</string>
+    <string name="verba_clear_pick">Chọn giờ</string>
+    <string name="verba_status_pick_future">Chọn một thời điểm trong tương lai.</string>
+    <string name="verba_status_choose_emoji">Chọn emoji</string>
+    <string name="verba_emoji_none">Không tìm thấy emoji</string>
+    <string name="verba_profile_office">Văn phòng</string>
+    <string name="verba_profile_on_leave">Đang nghỉ phép</string>
+    <string name="verba_profile_until">Đến %1$s</string>
 </resources>

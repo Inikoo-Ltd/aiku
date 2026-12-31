@@ -61,7 +61,6 @@ import io.aiku.droid.ui.navigation.VerbaProfileRoute
 import io.aiku.droid.ui.navigation.VerbaSearchRoute
 import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
-import java.time.Instant
 
 @Composable
 fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChannelId: Long?) {
@@ -408,7 +407,7 @@ private fun MemberList(
     onOpen: (VerbaParticipant) -> Unit,
 ) {
     val colors = LocalAikuColors.current
-    val now = remember { Instant.now().epochSecond }
+    val now = hub.rememberNow().toEpochSecond()
     val shape = RoundedCornerShape(12.dp)
     Column(modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape)) {
         members.forEachIndexed { index, member ->
@@ -423,7 +422,10 @@ private fun MemberList(
             ) {
                 VerbaAvatar(name = name, url = member.avatar?.url ?: hub.coworker(member.id)?.avatar?.url, size = 36.dp, presence = hub.presenceOf(member.id, now))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        VerbaStatusMarks(marks = hub.nameMarksOf(member.id))
+                    }
                     member.handle?.let { Text(text = "@$it", fontSize = 12.sp, color = colors.textSecondary, maxLines = 1) }
                 }
                 if (member.id == creatorId) {
