@@ -26,6 +26,10 @@ data class VerbaChatStats(
     @SerialName("best_streak") val bestStreak: Int = 0,
     @SerialName("longest_burst") val longestBurst: VerbaStatsBurst? = null,
     @SerialName("top_people") val topPeople: List<VerbaStatsPerson> = emptyList(),
+    val from: String? = null,
+    val to: String? = null,
+    val days: List<VerbaStatsDay> = emptyList(),
+    val hours: List<List<Int>> = emptyList(),
 )
 
 enum class VerbaStatsRange(val key: String) {
@@ -38,7 +42,9 @@ object VerbaStatsRules {
     fun isEmpty(stats: VerbaChatStats): Boolean = stats.messages == 0
 
     fun busiestDayOf(stats: VerbaChatStats): LocalDate? =
-        stats.busiestDay?.day?.let { runCatching { LocalDate.parse(it.take(ISO_DAY_LENGTH)) }.getOrNull() }
+        dateOf(stats.busiestDay?.day)
+
+    fun dateOf(day: String?): LocalDate? = day?.let { runCatching { LocalDate.parse(it.take(ISO_DAY_LENGTH)) }.getOrNull() }
 
     fun shownBurstOf(stats: VerbaChatStats): VerbaStatsBurst? = stats.longestBurst?.takeIf { it.messages > 0 }
 

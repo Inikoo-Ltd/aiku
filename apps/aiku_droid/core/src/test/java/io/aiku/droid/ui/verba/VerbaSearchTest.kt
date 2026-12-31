@@ -198,4 +198,25 @@ class VerbaSearchTest {
         assertFalse(VerbaChatFocus.needsOlder(focusMessageId = 100, oldestLoadedId = 90, hasOlder = true))
         assertFalse(VerbaChatFocus.needsOlder(focusMessageId = 100, oldestLoadedId = null, hasOlder = true))
     }
+
+    @Test
+    fun `mentions and links search verba only, also without words`() {
+        val mentionsMe = VerbaSearchRules.plan("pallet", VerbaSearchFilter(mentions = me), null)
+        val withLink = VerbaSearchRules.plan("", VerbaSearchFilter(hasLink = true), null)
+
+        assertEquals(listOf("q" to "pallet", "mentions" to "7"), mentionsMe.verbaParameters)
+        assertNull(mentionsMe.slackParameters)
+        assertEquals(listOf("has_link" to "1"), withLink.verbaParameters)
+        assertTrue(VerbaSearchFilter(mentions = me).mentionsMe)
+        assertFalse(VerbaSearchFilter(mentions = sarah).mentionsMe)
+    }
+
+    @Test
+    fun `a chat with a mention or a link uses the verba search limited to it`() {
+        val plan = VerbaSearchRules.plan("pallet", VerbaSearchFilter(place = chat, mentions = sarah, hasLink = true), null)
+
+        assertNull(plan.inChatUlid)
+        assertEquals(listOf("q" to "pallet", "mentions" to "12", "conversation" to chat.ulid, "has_link" to "1"), plan.verbaParameters)
+        assertTrue(VerbaSearchRules.plan("pallet", VerbaSearchFilter(place = desk, hasLink = true), null).isEmpty)
+    }
 }

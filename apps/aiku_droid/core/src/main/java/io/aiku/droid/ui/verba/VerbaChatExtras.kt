@@ -245,7 +245,7 @@ fun Modifier.verbaWallpaper(wallpaper: VerbaWallpaper?, settings: VerbaSettings?
     return drawVerbaWallpaper(look)
 }
 
-fun verbaMediaRoute(title: String, conversationUlid: String?, slackChannelId: Long?, tab: String = VerbaSharedItem.KIND_MEDIA): VerbaMediaRoute =
+fun verbaMediaRoute(title: String, conversationUlid: String?, slackChannelId: Long?, tab: String = VerbaMediaKind.All.key): VerbaMediaRoute =
     VerbaMediaRoute(title = title, conversationUlid = conversationUlid, slackChannelId = slackChannelId, tab = tab)
 
 fun verbaDeskRoute(title: String, conversationUlid: String?, slackChannelId: Long?): VerbaDeskDetailsRoute =

@@ -94,7 +94,7 @@
     <string name="verba_search_before">Przed</string>
     <string name="verba_search_any_date">Dowolna data</string>
     <string name="verba_search_has_file">Zawiera plik</string>
-    <string name="verba_search_from_me_note">Filtr „Ode mnie” przeszukuje tylko Twoje wiadomości w Verba.</string>
+    <string name="verba_search_verba_only_note">Filtr „%1$s” przeszukuje tylko Twoje wiadomości w Verba.</string>
     <string name="verba_search_more_from_desks">Pokaż więcej z V·Desks</string>
     <string name="verba_search_verbs_with">Verbs z: %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs z Tobą</string>
@@ -289,4 +289,17 @@
     <string name="verba_release_notes_body">Prywatne notatki i listy tylko dla Ciebie, z zablokowanym folderem Ukryte.</string>
     <string name="verba_desks_archived">Zarchiwizowane (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Z linkiem</string>
+    <string name="verba_search_mentions_me">Wspomina mnie</string>
+    <string name="verba_activity_filter">Filtruj aktywność</string>
+    <string name="verba_activity_only_unread">Tylko nieprzeczytane</string>
+    <string name="verba_calls_filter">Filtruj rozmowy</string>
+    <string name="verba_media_search">Szukaj plików i linków</string>
+    <string name="verba_media_kind_media">Multimedia</string>
+    <string name="verba_media_kind_files">Pliki</string>
+    <string name="verba_media_kind_links">Linki</string>
+    <string name="verba_filter_no_match">Nic nie pasuje do “%1$s”</string>
+    <string name="verba_ask_aiku">Zapytaj Aiku</string>
+    <string name="verba_stats_per_day">Wiadomości dziennie</string>
+    <string name="verba_stats_when">Kiedy toczą się rozmowy</string>
 </resources>

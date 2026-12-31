@@ -90,7 +90,7 @@
     <string name="verba_search_before">Pirms</string>
     <string name="verba_search_any_date">Jebkurš datums</string>
     <string name="verba_search_has_file">Ir fails</string>
-    <string name="verba_search_from_me_note">Meklējot “No manis”, tiek meklēti tikai jūsu Verba ziņojumi.</string>
+    <string name="verba_search_verba_only_note">Meklējot “%1$s”, tiek meklēti tikai jūsu Verba ziņojumi.</string>
     <string name="verba_search_more_from_desks">Rādīt vairāk no V·Desks</string>
     <string name="verba_search_verbs_with">Verbs ar %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs ar jums</string>
@@ -283,4 +283,17 @@
     <string name="verba_release_notes_body">Privātas piezīmes un saraksti tikai jums, ar aizslēgtu mapi Slēptās.</string>
     <string name="verba_desks_archived">Arhivēti (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Ar saiti</string>
+    <string name="verba_search_mentions_me">Piemin mani</string>
+    <string name="verba_activity_filter">Filtrēt aktivitāti</string>
+    <string name="verba_activity_only_unread">Tikai nelasītie</string>
+    <string name="verba_calls_filter">Filtrēt zvanus</string>
+    <string name="verba_media_search">Meklēt failus un saites</string>
+    <string name="verba_media_kind_media">Multivide</string>
+    <string name="verba_media_kind_files">Faili</string>
+    <string name="verba_media_kind_links">Saites</string>
+    <string name="verba_filter_no_match">Nekas neatbilst “%1$s”</string>
+    <string name="verba_ask_aiku">Jautāt Aiku</string>
+    <string name="verba_stats_per_day">Ziņojumi dienā</string>
+    <string name="verba_stats_when">Kad cilvēki sarakstās</string>
 </resources>

@@ -82,7 +82,7 @@
     <string name="verba_search_before">ก่อน</string>
     <string name="verba_search_any_date">วันที่ใดก็ได้</string>
     <string name="verba_search_has_file">มีไฟล์</string>
-    <string name="verba_search_from_me_note">\"จากฉัน\" ค้นหาเฉพาะข้อความ Verba ของคุณ</string>
+    <string name="verba_search_verba_only_note">\"%1$s\" ค้นหาเฉพาะข้อความ Verba ของคุณ</string>
     <string name="verba_search_more_from_desks">แสดงเพิ่มเติมจาก V·Desks</string>
     <string name="verba_search_verbs_with">Verbs กับ %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs กับคุณ</string>
@@ -271,4 +271,17 @@
     <string name="verba_release_notes_body">โน้ตและเช็กลิสต์ส่วนตัวของคุณ พร้อมโฟลเดอร์ซ่อนที่ล็อกไว้</string>
     <string name="verba_desks_archived">เก็บถาวรแล้ว (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">มีลิงก์</string>
+    <string name="verba_search_mentions_me">กล่าวถึงฉัน</string>
+    <string name="verba_activity_filter">กรองกิจกรรม</string>
+    <string name="verba_activity_only_unread">เฉพาะที่ยังไม่ได้อ่าน</string>
+    <string name="verba_calls_filter">กรองการโทร</string>
+    <string name="verba_media_search">ค้นหาไฟล์และลิงก์</string>
+    <string name="verba_media_kind_media">สื่อ</string>
+    <string name="verba_media_kind_files">ไฟล์</string>
+    <string name="verba_media_kind_links">ลิงก์</string>
+    <string name="verba_filter_no_match">ไม่พบรายการที่ตรงกับ “%1$s”</string>
+    <string name="verba_ask_aiku">ถาม Aiku</string>
+    <string name="verba_stats_per_day">ข้อความต่อวัน</string>
+    <string name="verba_stats_when">ช่วงเวลาที่คนแชตกัน</string>
 </resources>

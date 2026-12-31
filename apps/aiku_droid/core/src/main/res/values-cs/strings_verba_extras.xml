@@ -94,7 +94,7 @@
     <string name="verba_search_before">Před</string>
     <string name="verba_search_any_date">Libovolné datum</string>
     <string name="verba_search_has_file">Obsahuje soubor</string>
-    <string name="verba_search_from_me_note">Filtr „Ode mě“ prohledává jen vaše zprávy ve Verba.</string>
+    <string name="verba_search_verba_only_note">Filtr „%1$s“ prohledává jen vaše zprávy ve Verba.</string>
     <string name="verba_search_more_from_desks">Zobrazit více z V·Desks</string>
     <string name="verba_search_verbs_with">Verbs s: %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs s vámi</string>
@@ -289,4 +289,17 @@
     <string name="verba_release_notes_body">Soukromé poznámky a seznamy jen pro vás, se zamčenou složkou Skryté.</string>
     <string name="verba_desks_archived">Archivované (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Obsahuje odkaz</string>
+    <string name="verba_search_mentions_me">Zmiňuje mě</string>
+    <string name="verba_activity_filter">Filtrovat aktivitu</string>
+    <string name="verba_activity_only_unread">Pouze nepřečtené</string>
+    <string name="verba_calls_filter">Filtrovat hovory</string>
+    <string name="verba_media_search">Hledat soubory a odkazy</string>
+    <string name="verba_media_kind_media">Média</string>
+    <string name="verba_media_kind_files">Soubory</string>
+    <string name="verba_media_kind_links">Odkazy</string>
+    <string name="verba_filter_no_match">“%1$s” nic neodpovídá</string>
+    <string name="verba_ask_aiku">Zeptat se Aiku</string>
+    <string name="verba_stats_per_day">Zpráv za den</string>
+    <string name="verba_stats_when">Kdy lidé píšou</string>
 </resources>

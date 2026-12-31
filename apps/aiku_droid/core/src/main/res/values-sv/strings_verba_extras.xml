@@ -86,7 +86,7 @@
     <string name="verba_search_before">Före</string>
     <string name="verba_search_any_date">Valfritt datum</string>
     <string name="verba_search_has_file">Har en fil</string>
-    <string name="verba_search_from_me_note">Från mig söker bara bland dina Verba-meddelanden.</string>
+    <string name="verba_search_verba_only_note">%1$s söker bara bland dina Verba-meddelanden.</string>
     <string name="verba_search_more_from_desks">Visa fler från V·Desks</string>
     <string name="verba_search_verbs_with">Verbs med %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs med dig</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Privata anteckningar och listor bara för dig, med en låst mapp Dolda.</string>
     <string name="verba_desks_archived">Arkiverade (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Har en länk</string>
+    <string name="verba_search_mentions_me">Nämner mig</string>
+    <string name="verba_activity_filter">Filtrera aktivitet</string>
+    <string name="verba_activity_only_unread">Endast olästa</string>
+    <string name="verba_calls_filter">Filtrera samtal</string>
+    <string name="verba_media_search">Sök filer och länkar</string>
+    <string name="verba_media_kind_media">Media</string>
+    <string name="verba_media_kind_files">Filer</string>
+    <string name="verba_media_kind_links">Länkar</string>
+    <string name="verba_filter_no_match">Inget matchar ”%1$s”</string>
+    <string name="verba_ask_aiku">Fråga Aiku</string>
+    <string name="verba_stats_per_day">Meddelanden per dag</string>
+    <string name="verba_stats_when">När folk chattar</string>
 </resources>

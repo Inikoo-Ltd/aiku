@@ -57,12 +57,18 @@ data class VerbaSearchFilter(
     val after: LocalDate? = null,
     val before: LocalDate? = null,
     val hasFile: Boolean = false,
+    val mentions: VerbaSearchPerson? = null,
+    val hasLink: Boolean = false,
 ) {
     val isFromMe: Boolean get() = person?.isMe == true
 
-    val hasAnyChoice: Boolean get() = place != null || person != null || after != null || before != null || hasFile
+    val mentionsMe: Boolean get() = mentions?.isMe == true
 
-    val narrowsBeyondPlace: Boolean get() = person != null || after != null || before != null || hasFile
+    val searchesVerbaOnly: Boolean get() = isFromMe || mentions != null || hasLink
+
+    val hasAnyChoice: Boolean get() = place != null || narrowsBeyondPlace
+
+    val narrowsBeyondPlace: Boolean get() = person != null || after != null || before != null || hasFile || mentions != null || hasLink
 }
 
 data class VerbaSearchPlan(
@@ -88,7 +94,7 @@ object VerbaSearchRules {
         val desk = filter.place as? VerbaSearchPlace.Desk
         val inChatUlid = chat?.ulid?.takeIf { hasWords && !filter.narrowsBeyondPlace }
         val searchesVerba = inChatUlid == null && desk == null
-        val searchesSlack = hasWords && chat == null && !filter.isFromMe && (filter.person == null || personSlackId != null)
+        val searchesSlack = hasWords && chat == null && !filter.searchesVerbaOnly && (filter.person == null || personSlackId != null)
         return VerbaSearchPlan(
             verbaParameters = if (searchesVerba) verbaParameters(words, filter) else null,
             inChatUlid = inChatUlid,
@@ -101,11 +107,15 @@ object VerbaSearchRules {
             add("q" to words)
         }
         filter.person?.let { add("from" to it.userId.toString()) }
+        filter.mentions?.let { add("mentions" to it.userId.toString()) }
         (filter.place as? VerbaSearchPlace.Chat)?.let { add("conversation" to it.ulid) }
         filter.after?.let { add("after" to it.toString()) }
         filter.before?.let { add("before" to it.toString()) }
         if (filter.hasFile) {
             add("has_file" to "1")
+        }
+        if (filter.hasLink) {
+            add("has_link" to "1")
         }
     }
 

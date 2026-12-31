@@ -82,7 +82,7 @@
     <string name="verba_search_before">之前</string>
     <string name="verba_search_any_date">不限日期</string>
     <string name="verba_search_has_file">含檔案</string>
-    <string name="verba_search_from_me_note">「我傳送的」只會搜尋您的 Verba 訊息。</string>
+    <string name="verba_search_verba_only_note">「%1$s」只會搜尋您的 Verba 訊息。</string>
     <string name="verba_search_more_from_desks">顯示更多 V·Desk 結果</string>
     <string name="verba_search_verbs_with">與 %1$s 的 Verbs</string>
     <string name="verba_search_verbs_with_you">與您的 Verbs</string>
@@ -271,4 +271,17 @@
     <string name="verba_release_notes_body">您專屬的私人筆記和檢查清單，並附有上鎖的隱藏資料夾。</string>
     <string name="verba_desks_archived">已封存（%1$d）</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">含連結</string>
+    <string name="verba_search_mentions_me">提及我</string>
+    <string name="verba_activity_filter">篩選動態</string>
+    <string name="verba_activity_only_unread">僅顯示未讀</string>
+    <string name="verba_calls_filter">篩選通話</string>
+    <string name="verba_media_search">搜尋檔案和連結</string>
+    <string name="verba_media_kind_media">媒體</string>
+    <string name="verba_media_kind_files">檔案</string>
+    <string name="verba_media_kind_links">連結</string>
+    <string name="verba_filter_no_match">沒有符合「%1$s」的項目</string>
+    <string name="verba_ask_aiku">詢問 Aiku</string>
+    <string name="verba_stats_per_day">每日訊息數</string>
+    <string name="verba_stats_when">大家的聊天時段</string>
 </resources>

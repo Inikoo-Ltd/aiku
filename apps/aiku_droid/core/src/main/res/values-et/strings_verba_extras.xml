@@ -86,7 +86,7 @@
     <string name="verba_search_before">Enne</string>
     <string name="verba_search_any_date">Mis tahes kuupäev</string>
     <string name="verba_search_has_file">Sisaldab faili</string>
-    <string name="verba_search_from_me_note">\"Minult\" otsib ainult teie Verba sõnumite seast.</string>
+    <string name="verba_search_verba_only_note">\"%1$s\" otsib ainult teie Verba sõnumite seast.</string>
     <string name="verba_search_more_from_desks">Näita veel V·Deskidest</string>
     <string name="verba_search_verbs_with">Verbs kasutajaga %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs teiega</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Privaatsed märkmed ja kontrollnimekirjad endale, koos lukustatud kaustaga \"Peidetud\".</string>
     <string name="verba_desks_archived">Arhiveeritud (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Sisaldab linki</string>
+    <string name="verba_search_mentions_me">Mainib mind</string>
+    <string name="verba_activity_filter">Filtreeri tegevusi</string>
+    <string name="verba_activity_only_unread">Ainult lugemata</string>
+    <string name="verba_calls_filter">Filtreeri kõnesid</string>
+    <string name="verba_media_search">Otsi faile ja linke</string>
+    <string name="verba_media_kind_media">Meedia</string>
+    <string name="verba_media_kind_files">Failid</string>
+    <string name="verba_media_kind_links">Lingid</string>
+    <string name="verba_filter_no_match">Otsingule “%1$s” ei vasta midagi</string>
+    <string name="verba_ask_aiku">Küsi Aikult</string>
+    <string name="verba_stats_per_day">Sõnumeid päevas</string>
+    <string name="verba_stats_when">Millal vesteldakse</string>
 </resources>

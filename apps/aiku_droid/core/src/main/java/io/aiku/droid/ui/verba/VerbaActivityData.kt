@@ -54,3 +54,13 @@ fun List<VerbaActivityItem>.allRead(): List<VerbaActivityItem> = map { it.copy(i
 
 fun mergeActivity(current: List<VerbaActivityItem>, incoming: List<VerbaActivityItem>): List<VerbaActivityItem> =
     (current + incoming).distinctBy { it.key }
+
+object VerbaActivityRules {
+    fun includes(item: VerbaActivityItem, words: String, onlyUnread: Boolean, shownName: String = item.who): Boolean {
+        if (onlyUnread && !item.isUnread) {
+            return false
+        }
+        val wanted = words.trim()
+        return wanted.isEmpty() || listOfNotNull(shownName, item.who, item.where, item.text).any { it.contains(wanted, ignoreCase = true) }
+    }
+}

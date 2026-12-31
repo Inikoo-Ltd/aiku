@@ -86,7 +86,7 @@
     <string name="verba_search_before">Vor</string>
     <string name="verba_search_any_date">Beliebiges Datum</string>
     <string name="verba_search_has_file">Enthält eine Datei</string>
-    <string name="verba_search_from_me_note">„Von mir“ durchsucht nur Ihre Verba-Nachrichten.</string>
+    <string name="verba_search_verba_only_note">„%1$s“ durchsucht nur Ihre Verba-Nachrichten.</string>
     <string name="verba_search_more_from_desks">Mehr aus V·Desks anzeigen</string>
     <string name="verba_search_verbs_with">Verbs mit %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs mit Ihnen</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Private Notizen und Checklisten nur für Sie, mit einem gesperrten Ordner Versteckt.</string>
     <string name="verba_desks_archived">Archiviert (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Enthält einen Link</string>
+    <string name="verba_search_mentions_me">Erwähnt mich</string>
+    <string name="verba_activity_filter">Aktivität filtern</string>
+    <string name="verba_activity_only_unread">Nur ungelesene</string>
+    <string name="verba_calls_filter">Anrufe filtern</string>
+    <string name="verba_media_search">Dateien und Links durchsuchen</string>
+    <string name="verba_media_kind_media">Medien</string>
+    <string name="verba_media_kind_files">Dateien</string>
+    <string name="verba_media_kind_links">Links</string>
+    <string name="verba_filter_no_match">Nichts passt zu „%1$s“</string>
+    <string name="verba_ask_aiku">Aiku fragen</string>
+    <string name="verba_stats_per_day">Nachrichten pro Tag</string>
+    <string name="verba_stats_when">Wann geschrieben wird</string>
 </resources>

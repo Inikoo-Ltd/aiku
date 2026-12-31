@@ -420,6 +420,7 @@ data class VerbaSlackDesks(
     @SerialName("desk_starred") val starred: List<String> = emptyList(),
     @SerialName("slack_listed_channels") val listedChannels: List<VerbaListedDesk> = emptyList(),
     @SerialName("is_verba_admin") val isVerbaAdmin: Boolean = false,
+    @SerialName("aiku_user_id") val aikuUserId: Long? = null,
 ) {
     val everyChannel: List<VerbaSlackChannel> get() = (channels + privateChannels.map { it.copy(isPrivate = true) }).distinctBy { it.id }
 

@@ -90,7 +90,7 @@
     <string name="verba_search_before">Prima</string>
     <string name="verba_search_any_date">Qualsiasi data</string>
     <string name="verba_search_has_file">Contiene un file</string>
-    <string name="verba_search_from_me_note">«Da me» cerca solo tra i Suoi messaggi Verba.</string>
+    <string name="verba_search_verba_only_note">«%1$s» cerca solo tra i Suoi messaggi Verba.</string>
     <string name="verba_search_more_from_desks">Mostra altro dai V·Desk</string>
     <string name="verba_search_verbs_with">Verbs con %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs con Lei</string>
@@ -283,4 +283,17 @@
     <string name="verba_release_notes_body">Note ed elenchi privati solo per te, con una cartella Nascoste bloccata.</string>
     <string name="verba_desks_archived">Archiviati (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Con link</string>
+    <string name="verba_search_mentions_me">Mi menziona</string>
+    <string name="verba_activity_filter">Filtra attività</string>
+    <string name="verba_activity_only_unread">Solo non letti</string>
+    <string name="verba_calls_filter">Filtra chiamate</string>
+    <string name="verba_media_search">Cerca file e link</string>
+    <string name="verba_media_kind_media">Media</string>
+    <string name="verba_media_kind_files">File</string>
+    <string name="verba_media_kind_links">Link</string>
+    <string name="verba_filter_no_match">Nessun risultato per “%1$s”</string>
+    <string name="verba_ask_aiku">Chiedi ad Aiku</string>
+    <string name="verba_stats_per_day">Messaggi al giorno</string>
+    <string name="verba_stats_when">Quando si scrive</string>
 </resources>

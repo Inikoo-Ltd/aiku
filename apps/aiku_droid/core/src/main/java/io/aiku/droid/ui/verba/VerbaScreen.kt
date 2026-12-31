@@ -1,5 +1,9 @@
 package io.aiku.droid.ui.verba
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -362,7 +366,6 @@ private fun VerbsSection(hub: VerbaHubState) {
     val folds = rememberVerbaFolds(VerbaSections.VERBS)
     val isFiltering = query.isNotBlank()
     val (starred, others) = VerbaChatGroup(directSplit.rest, slackSplit.rest).split { it in hub.starred }
-    FoldGroup(section = VerbaSections.VERBS, key = VerbaFoldRules.STARRED, title = stringResource(R.string.verba_home_starred), group = starred, hub = hub, folds = folds, isFiltering = isFiltering)
     if (query.isNotBlank()) {
         val people = VerbaListing.peopleFound(hub, query, directs, directSlack).take(MAX_PEOPLE_RESULTS)
         if (people.isNotEmpty()) {
@@ -376,6 +379,8 @@ private fun VerbsSection(hub: VerbaHubState) {
     personalNotes?.let { notes ->
         SlackChannelList(channels = listOf(notes), hub = hub)
     }
+    hub.desks.aikuUserId?.takeIf { query.isBlank() }?.let { aikuUserId -> AskAikuRow(aikuUserId = aikuUserId) }
+    FoldGroup(section = VerbaSections.VERBS, key = VerbaFoldRules.STARRED, title = stringResource(R.string.verba_home_starred), group = starred, hub = hub, folds = folds, isFiltering = isFiltering)
     val shownCategories = VerbaChatCategoryRules.shown(categories, isFiltering = query.isNotBlank()) { directSplit.inCategory(it.id).isNotEmpty() || slackSplit.inCategory(it.id).isNotEmpty() }
     CategoryGroups(section = VerbaSections.VERBS, categories = shownCategories, conversations = directSplit, channels = slackSplit, hub = hub, folds = folds, isFiltering = isFiltering)
     if (directs.isEmpty() && directSlack.isEmpty()) {
@@ -394,6 +399,28 @@ private fun VerbsSection(hub: VerbaHubState) {
             .padding(vertical = 8.dp),
     )
 }
+
+@Composable
+private fun AskAikuRow(aikuUserId: Long) {
+    val opener = rememberDirectOpener()
+    val colors = LocalAikuColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.surface)
+            .clickable(role = Role.Button) { opener(aikuUserId, AIKU_NAME) }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(colors.soft)) {
+            Icon(painter = painterResource(R.drawable.ic_verba_at), contentDescription = null, tint = colors.softInk, modifier = Modifier.size(20.dp))
+        }
+        Text(text = stringResource(R.string.verba_ask_aiku), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+    }
+}
+
+private const val AIKU_NAME = "Aiku"
 
 @Composable
 private fun PeopleRow(people: List<VerbaCoworker>, hub: VerbaHubState, now: Long) {

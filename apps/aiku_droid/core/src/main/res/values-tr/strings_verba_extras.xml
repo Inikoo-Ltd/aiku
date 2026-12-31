@@ -86,7 +86,7 @@
     <string name="verba_search_before">Önce</string>
     <string name="verba_search_any_date">Herhangi bir tarih</string>
     <string name="verba_search_has_file">Dosya içeren</string>
-    <string name="verba_search_from_me_note">“Benden” yalnızca Verba mesajlarınızı arar.</string>
+    <string name="verba_search_verba_only_note">“%1$s” yalnızca Verba mesajlarınızı arar.</string>
     <string name="verba_search_more_from_desks">V·Desk\'lerden daha fazla göster</string>
     <string name="verba_search_verbs_with">%1$s ile Verbs</string>
     <string name="verba_search_verbs_with_you">Sizinle Verbs</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Yalnızca size özel notlar ve listeler, kilitli bir Gizli klasörüyle.</string>
     <string name="verba_desks_archived">Arşivlenenler (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Bağlantı içeriyor</string>
+    <string name="verba_search_mentions_me">Benden bahsediyor</string>
+    <string name="verba_activity_filter">Etkinliği filtrele</string>
+    <string name="verba_activity_only_unread">Yalnızca okunmamış</string>
+    <string name="verba_calls_filter">Aramaları filtrele</string>
+    <string name="verba_media_search">Dosya ve bağlantı ara</string>
+    <string name="verba_media_kind_media">Medya</string>
+    <string name="verba_media_kind_files">Dosyalar</string>
+    <string name="verba_media_kind_links">Bağlantılar</string>
+    <string name="verba_filter_no_match">“%1$s” ile eşleşen bir şey yok</string>
+    <string name="verba_ask_aiku">Aiku\'ya sor</string>
+    <string name="verba_stats_per_day">Günlük mesaj sayısı</string>
+    <string name="verba_stats_when">İnsanlar ne zaman yazışıyor</string>
 </resources>

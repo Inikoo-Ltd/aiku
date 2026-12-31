@@ -82,7 +82,7 @@
     <string name="verba_search_before">Sebelum</string>
     <string name="verba_search_any_date">Tanggal apa pun</string>
     <string name="verba_search_has_file">Ada file</string>
-    <string name="verba_search_from_me_note">Dari saya hanya mencari di pesan Verba Anda.</string>
+    <string name="verba_search_verba_only_note">%1$s hanya mencari di pesan Verba Anda.</string>
     <string name="verba_search_more_from_desks">Tampilkan lebih banyak dari V·Desk</string>
     <string name="verba_search_verbs_with">Verbs dengan %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs dengan Anda</string>
@@ -271,4 +271,17 @@
     <string name="verba_release_notes_body">Catatan dan daftar pribadi untuk Anda sendiri, dengan folder Tersembunyi yang terkunci.</string>
     <string name="verba_desks_archived">Diarsipkan (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Ada tautan</string>
+    <string name="verba_search_mentions_me">Menyebut saya</string>
+    <string name="verba_activity_filter">Saring aktivitas</string>
+    <string name="verba_activity_only_unread">Hanya yang belum dibaca</string>
+    <string name="verba_calls_filter">Saring panggilan</string>
+    <string name="verba_media_search">Cari file dan tautan</string>
+    <string name="verba_media_kind_media">Media</string>
+    <string name="verba_media_kind_files">File</string>
+    <string name="verba_media_kind_links">Tautan</string>
+    <string name="verba_filter_no_match">Tidak ada yang cocok dengan “%1$s”</string>
+    <string name="verba_ask_aiku">Tanya Aiku</string>
+    <string name="verba_stats_per_day">Pesan per hari</string>
+    <string name="verba_stats_when">Kapan orang mengobrol</string>
 </resources>

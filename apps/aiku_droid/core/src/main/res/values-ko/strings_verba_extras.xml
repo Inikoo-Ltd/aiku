@@ -82,7 +82,7 @@
     <string name="verba_search_before">이전</string>
     <string name="verba_search_any_date">모든 날짜</string>
     <string name="verba_search_has_file">파일 포함</string>
-    <string name="verba_search_from_me_note">\"내가 보냄\"은 Verba 메시지만 검색합니다.</string>
+    <string name="verba_search_verba_only_note">\"%1$s\"은 Verba 메시지만 검색합니다.</string>
     <string name="verba_search_more_from_desks">V·Desk에서 더 보기</string>
     <string name="verba_search_verbs_with">%1$s 님과의 Verbs</string>
     <string name="verba_search_verbs_with_you">나와의 Verbs</string>
@@ -271,4 +271,17 @@
     <string name="verba_release_notes_body">잠긴 숨김 폴더가 있는 나만의 비공개 메모와 체크리스트입니다.</string>
     <string name="verba_desks_archived">보관됨 (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">링크 포함</string>
+    <string name="verba_search_mentions_me">나를 멘션</string>
+    <string name="verba_activity_filter">활동 필터</string>
+    <string name="verba_activity_only_unread">읽지 않은 항목만</string>
+    <string name="verba_calls_filter">통화 필터</string>
+    <string name="verba_media_search">파일 및 링크 검색</string>
+    <string name="verba_media_kind_media">미디어</string>
+    <string name="verba_media_kind_files">파일</string>
+    <string name="verba_media_kind_links">링크</string>
+    <string name="verba_filter_no_match">“%1$s”와(과) 일치하는 항목이 없습니다</string>
+    <string name="verba_ask_aiku">Aiku에게 질문</string>
+    <string name="verba_stats_per_day">일별 메시지</string>
+    <string name="verba_stats_when">채팅 시간대</string>
 </resources>

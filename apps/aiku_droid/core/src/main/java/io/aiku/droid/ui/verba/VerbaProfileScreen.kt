@@ -325,7 +325,7 @@ fun VerbaSharedSummary(page: VerbaSharedPage?, onOpen: (String) -> Unit) {
     val total = if (page?.cursor != null) "${items.size}+" else items.size.toString()
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape).clickable(role = Role.Button) { onOpen(VerbaSharedItem.KIND_MEDIA) }.padding(14.dp),
+        modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape).clickable(role = Role.Button) { onOpen(VerbaMediaKind.All.key) }.padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text = stringResource(R.string.verba_media_title), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, modifier = Modifier.weight(1f))

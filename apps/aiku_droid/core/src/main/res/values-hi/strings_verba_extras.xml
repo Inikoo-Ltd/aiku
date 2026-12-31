@@ -86,7 +86,7 @@
     <string name="verba_search_before">से पहले</string>
     <string name="verba_search_any_date">कोई भी तारीख</string>
     <string name="verba_search_has_file">फ़ाइल है</string>
-    <string name="verba_search_from_me_note">\"मुझसे\" केवल आपके Verba संदेशों में खोजता है।</string>
+    <string name="verba_search_verba_only_note">\"%1$s\" केवल आपके Verba संदेशों में खोजता है।</string>
     <string name="verba_search_more_from_desks">V·Desks से और दिखाएं</string>
     <string name="verba_search_verbs_with">%1$s के साथ Verbs</string>
     <string name="verba_search_verbs_with_you">आपके साथ Verbs</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">केवल आपके लिए निजी नोट और सूचियाँ, एक लॉक किए हुए छिपे फ़ोल्डर के साथ।</string>
     <string name="verba_desks_archived">संग्रहित (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">लिंक है</string>
+    <string name="verba_search_mentions_me">मेरा उल्लेख है</string>
+    <string name="verba_activity_filter">गतिविधि फ़िल्टर करें</string>
+    <string name="verba_activity_only_unread">केवल अपठित</string>
+    <string name="verba_calls_filter">कॉल फ़िल्टर करें</string>
+    <string name="verba_media_search">फ़ाइलें और लिंक खोजें</string>
+    <string name="verba_media_kind_media">मीडिया</string>
+    <string name="verba_media_kind_files">फ़ाइलें</string>
+    <string name="verba_media_kind_links">लिंक</string>
+    <string name="verba_filter_no_match">“%1$s” से कुछ भी मेल नहीं खाता</string>
+    <string name="verba_ask_aiku">Aiku से पूछें</string>
+    <string name="verba_stats_per_day">प्रति दिन संदेश</string>
+    <string name="verba_stats_when">लोग कब बात करते हैं</string>
 </resources>

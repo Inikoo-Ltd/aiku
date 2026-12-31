@@ -94,7 +94,7 @@
     <string name="verba_search_before">До</string>
     <string name="verba_search_any_date">Будь-яка дата</string>
     <string name="verba_search_has_file">Містить файл</string>
-    <string name="verba_search_from_me_note">Фільтр «Від мене» шукає лише у ваших повідомленнях у Verba.</string>
+    <string name="verba_search_verba_only_note">Фільтр «%1$s» шукає лише у ваших повідомленнях у Verba.</string>
     <string name="verba_search_more_from_desks">Показати більше з V·Desks</string>
     <string name="verba_search_verbs_with">Verbs з %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs з вами</string>
@@ -289,4 +289,17 @@
     <string name="verba_release_notes_body">Приватні нотатки та списки лише для вас, із заблокованою папкою Приховані.</string>
     <string name="verba_desks_archived">В архіві (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Є посилання</string>
+    <string name="verba_search_mentions_me">Згадує мене</string>
+    <string name="verba_activity_filter">Фільтрувати активність</string>
+    <string name="verba_activity_only_unread">Лише непрочитані</string>
+    <string name="verba_calls_filter">Фільтрувати дзвінки</string>
+    <string name="verba_media_search">Шукати файли та посилання</string>
+    <string name="verba_media_kind_media">Медіа</string>
+    <string name="verba_media_kind_files">Файли</string>
+    <string name="verba_media_kind_links">Посилання</string>
+    <string name="verba_filter_no_match">Ніщо не відповідає “%1$s”</string>
+    <string name="verba_ask_aiku">Запитати Aiku</string>
+    <string name="verba_stats_per_day">Повідомлень за день</string>
+    <string name="verba_stats_when">Коли люди пишуть</string>
 </resources>

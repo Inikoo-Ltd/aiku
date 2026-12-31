@@ -86,7 +86,7 @@
     <string name="verba_search_before">Преди</string>
     <string name="verba_search_any_date">Всяка дата</string>
     <string name="verba_search_has_file">Има файл</string>
-    <string name="verba_search_from_me_note">Филтърът От мен търси само във Вашите съобщения във Verba.</string>
+    <string name="verba_search_verba_only_note">Филтърът %1$s търси само във Вашите съобщения във Verba.</string>
     <string name="verba_search_more_from_desks">Покажи още от V·Desks</string>
     <string name="verba_search_verbs_with">Verbs с %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs с Вас</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Лични бележки и списъци за вас, със заключена папка Скрити.</string>
     <string name="verba_desks_archived">Архивирани (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Има връзка</string>
+    <string name="verba_search_mentions_me">Споменава мен</string>
+    <string name="verba_activity_filter">Филтриране на активността</string>
+    <string name="verba_activity_only_unread">Само непрочетени</string>
+    <string name="verba_calls_filter">Филтриране на обажданията</string>
+    <string name="verba_media_search">Търсене на файлове и връзки</string>
+    <string name="verba_media_kind_media">Медия</string>
+    <string name="verba_media_kind_files">Файлове</string>
+    <string name="verba_media_kind_links">Връзки</string>
+    <string name="verba_filter_no_match">Нищо не отговаря на “%1$s”</string>
+    <string name="verba_ask_aiku">Попитай Aiku</string>
+    <string name="verba_stats_per_day">Съобщения на ден</string>
+    <string name="verba_stats_when">Кога хората пишат</string>
 </resources>

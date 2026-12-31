@@ -94,7 +94,7 @@
     <string name="verba_search_before">Iki</string>
     <string name="verba_search_any_date">Bet kokia data</string>
     <string name="verba_search_has_file">Su failu</string>
-    <string name="verba_search_from_me_note">„Nuo manęs“ ieško tik jūsų Verba žinutėse.</string>
+    <string name="verba_search_verba_only_note">„%1$s“ ieško tik jūsų Verba žinutėse.</string>
     <string name="verba_search_more_from_desks">Rodyti daugiau iš V·Desks</string>
     <string name="verba_search_verbs_with">Verbs su kolega %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs su jumis</string>
@@ -289,4 +289,17 @@
     <string name="verba_release_notes_body">Privatūs užrašai ir kontroliniai sąrašai sau, su užrakintu aplanku „Paslėpta“.</string>
     <string name="verba_desks_archived">Archyvuota (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Su nuoroda</string>
+    <string name="verba_search_mentions_me">Mane paminėjo</string>
+    <string name="verba_activity_filter">Filtruoti veiklą</string>
+    <string name="verba_activity_only_unread">Tik neskaityta</string>
+    <string name="verba_calls_filter">Filtruoti skambučius</string>
+    <string name="verba_media_search">Ieškoti failų ir nuorodų</string>
+    <string name="verba_media_kind_media">Medija</string>
+    <string name="verba_media_kind_files">Failai</string>
+    <string name="verba_media_kind_links">Nuorodos</string>
+    <string name="verba_filter_no_match">Niekas neatitinka „%1$s“</string>
+    <string name="verba_ask_aiku">Klausti Aiku</string>
+    <string name="verba_stats_per_day">Žinutės per dieną</string>
+    <string name="verba_stats_when">Kada žmonės bendrauja</string>
 </resources>

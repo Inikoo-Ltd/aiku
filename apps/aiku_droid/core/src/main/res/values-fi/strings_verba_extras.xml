@@ -86,7 +86,7 @@
     <string name="verba_search_before">Ennen</string>
     <string name="verba_search_any_date">Mikä tahansa päivä</string>
     <string name="verba_search_has_file">Sisältää tiedoston</string>
-    <string name="verba_search_from_me_note">\"Minulta\" hakee vain omia Verba-viestejäsi.</string>
+    <string name="verba_search_verba_only_note">\"%1$s\" hakee vain omia Verba-viestejäsi.</string>
     <string name="verba_search_more_from_desks">Näytä lisää V·Deskeistä</string>
     <string name="verba_search_verbs_with">Verbs, osapuolena %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs-keskustelut kanssasi</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Omat yksityiset muistiinpanot ja tarkistuslistat sekä lukittu Piilotettu-kansio.</string>
     <string name="verba_desks_archived">Arkistoidut (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Sisältää linkin</string>
+    <string name="verba_search_mentions_me">Mainitsee minut</string>
+    <string name="verba_activity_filter">Suodata toimintaa</string>
+    <string name="verba_activity_only_unread">Vain lukemattomat</string>
+    <string name="verba_calls_filter">Suodata puheluita</string>
+    <string name="verba_media_search">Hae tiedostoja ja linkkejä</string>
+    <string name="verba_media_kind_media">Media</string>
+    <string name="verba_media_kind_files">Tiedostot</string>
+    <string name="verba_media_kind_links">Linkit</string>
+    <string name="verba_filter_no_match">Mikään ei vastaa hakua ”%1$s”</string>
+    <string name="verba_ask_aiku">Kysy Aikulta</string>
+    <string name="verba_stats_per_day">Viestit päivässä</string>
+    <string name="verba_stats_when">Milloin ihmiset chattailevat</string>
 </resources>

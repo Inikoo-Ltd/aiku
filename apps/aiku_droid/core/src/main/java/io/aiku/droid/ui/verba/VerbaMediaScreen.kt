@@ -1,5 +1,14 @@
 package io.aiku.droid.ui.verba
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import kotlinx.coroutines.delay
+import io.aiku.droid.ui.components.SearchField
+import io.aiku.droid.ui.components.FilterOption
+import io.aiku.droid.ui.components.FilterChips
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -48,7 +57,6 @@ import io.aiku.droid.ui.components.GroupLabel
 import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.PullRefresh
-import io.aiku.droid.ui.components.SegmentedControl
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.rememberFileOpener
@@ -65,75 +73,114 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import androidx.compose.ui.platform.LocalConfiguration
 
-private const val MEDIA_FILES_TAB = "files"
+enum class VerbaMediaKind(val key: String, val label: Int, val itemKind: String?) {
+    All("all", R.string.verba_activity_all, null),
+    Media("media", R.string.verba_media_kind_media, VerbaSharedItem.KIND_MEDIA),
+    Files("files", R.string.verba_media_kind_files, VerbaSharedItem.KIND_FILE),
+    Links("links", R.string.verba_media_kind_links, VerbaSharedItem.KIND_LINK);
 
-private val MEDIA_TABS = listOf(VerbaSharedItem.KIND_MEDIA, MEDIA_FILES_TAB, VerbaSharedItem.KIND_LINK)
+    companion object {
+        fun of(tab: String): VerbaMediaKind = entries.firstOrNull { it.key == tab || it.itemKind == tab } ?: All
+    }
+}
 
-
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VerbaMediaScreen(title: String, conversationUlid: String?, slackChannelId: Long?, initialTab: String) {
     val client = LocalVerbaClient.current
-    var tab by rememberSaveable { mutableIntStateOf(MEDIA_TABS.indexOf(if (initialTab == VerbaSharedItem.KIND_FILE) MEDIA_FILES_TAB else initialTab).coerceAtLeast(0)) }
+    var kind by rememberSaveable { mutableStateOf(VerbaMediaKind.of(initialTab)) }
+    var isOldestFirst by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     var items by remember { mutableStateOf<List<VerbaSharedItem>?>(null) }
     var cursor by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<GoodsOutProblem?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val words = query.trim()
 
     suspend fun loadPage(from: String?) {
+        val asked = Triple(kind, isOldestFirst, query.trim())
         isLoading = true
-        when (val result = client.sharedInChat(conversationUlid, slackChannelId, kind = "all", cursor = from)) {
+        val result = client.sharedInChat(conversationUlid, slackChannelId, kind = asked.first.key, cursor = from, words = asked.third, isOldestFirst = asked.second)
+        if (asked != Triple(kind, isOldestFirst, query.trim())) {
+            return
+        }
+        when (result) {
             is GoodsOutResult.Loaded -> {
-                items = if (from == null) result.value.items else items.orEmpty() + result.value.items
+                items = if (from == null) result.value.items else (items.orEmpty() + result.value.items).distinctBy { it.key }
                 cursor = result.value.cursor
                 problem = null
             }
-            else -> problem = result.problem()
+            else -> {
+                problem = result.problem()
+                if (from == null && asked.third.isNotEmpty()) {
+                    items = null
+                }
+            }
         }
         isLoading = false
     }
 
-    LaunchedEffect(conversationUlid, slackChannelId, attempt) { loadPage(null) }
+    LaunchedEffect(conversationUlid, slackChannelId, kind, isOldestFirst, words, attempt) {
+        if (items != null) {
+            delay(TYPING_PAUSE_MILLIS)
+        }
+        loadPage(null)
+    }
 
     val all = items.orEmpty()
-    val media = all.filter { it.isMedia }
-    val files = all.filter { it.isFile }
-    val links = all.filter { it.isLink }
-    val shown = when (MEDIA_TABS[tab]) {
-        VerbaSharedItem.KIND_MEDIA -> media
-        VerbaSharedItem.KIND_LINK -> links
-        else -> files
-    }
 
     AppScreen(
         header = { AppHeader(title = title, kicker = stringResource(R.string.verba_media_title)) },
+        modifier = Modifier.imePadding(),
         activeTab = MainTab.Verba,
+        showBar = !WindowInsets.isImeVisible,
         spacing = 12.dp,
         contentPadding = PaddingValues(16.dp),
         refresh = PullRefresh(isRefreshing = isLoading && items != null, onRefresh = { attempt += 1 }),
     ) {
-        SegmentedControl(
-            options = listOf(
-                stringResource(R.string.verba_media_tab_media, media.size),
-                stringResource(R.string.verba_media_tab_files, files.size),
-                stringResource(R.string.verba_media_tab_links, links.size),
-            ),
-            selectedIndex = tab,
-            onSelect = { tab = it },
+        SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_media_search))
+        FilterChips(
+            options = VerbaMediaKind.entries.map { FilterOption(stringResource(it.label)) },
+            selectedIndex = kind.ordinal,
+            onSelect = {
+                if (kind.ordinal != it) {
+                    items = null
+                    kind = VerbaMediaKind.entries[it]
+                }
+            },
+        )
+        SortSwitch(
+            isOldestFirst = isOldestFirst,
+            onSwitch = {
+                items = null
+                isOldestFirst = !isOldestFirst
+            },
         )
         when {
-            items == null && problem != null -> GoodsOutLoadProblem(problem = problem!!, title = stringResource(R.string.verba_media_failed), onRetry = { attempt += 1 })
+            items == null && problem != null && !isLoading -> GoodsOutLoadProblem(problem = problem!!, title = stringResource(R.string.verba_media_failed), onRetry = { attempt += 1 })
             items == null -> SkeletonListCard()
-            shown.isEmpty() && cursor == null -> EmptyState(icon = R.drawable.ic_ui_photo, title = stringResource(R.string.verba_media_empty_title), body = stringResource(R.string.verba_media_empty_body))
+            all.isEmpty() && cursor == null -> EmptyState(
+                icon = R.drawable.ic_ui_photo,
+                title = if (words.isEmpty()) stringResource(R.string.verba_media_empty_title) else stringResource(R.string.verba_filter_no_match, words),
+                body = stringResource(R.string.verba_media_empty_body),
+            )
             else -> {
-                VerbaShared.groupByMonth(shown).forEach { group ->
-                    GroupLabel(text = group.month?.let { "${it.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])} ${if (it.year != LocalDate.now().year) it.year else ""}".trim() }.orEmpty())
-                    when (MEDIA_TABS[tab]) {
-                        VerbaSharedItem.KIND_MEDIA -> WithVerbaPhotos(pictures = group.items.mapNotNull(VerbaPictures::of)) { MediaGrid(items = group.items) }
-                        VerbaSharedItem.KIND_LINK -> group.items.forEach { LinkRow(it) }
-                        else -> group.items.forEach { FileRow(it) }
-                    }
+                val media = all.filter { it.isMedia }
+                val files = all.filter { it.isFile }
+                val links = all.filter { it.isLink }
+                if (media.isNotEmpty()) {
+                    SharedHeading(text = stringResource(R.string.verba_media_tab_media, media.size), isShown = kind == VerbaMediaKind.All)
+                    SharedMonths(items = media, isOldestFirst = isOldestFirst) { group -> WithVerbaPhotos(pictures = group.mapNotNull(VerbaPictures::of)) { MediaGrid(items = group) } }
+                }
+                if (files.isNotEmpty()) {
+                    SharedHeading(text = stringResource(R.string.verba_media_tab_files, files.size), isShown = kind == VerbaMediaKind.All)
+                    SharedMonths(items = files, isOldestFirst = isOldestFirst) { group -> group.forEach { FileRow(it) } }
+                }
+                if (links.isNotEmpty()) {
+                    SharedHeading(text = stringResource(R.string.verba_media_tab_links, links.size), isShown = kind == VerbaMediaKind.All)
+                    SharedMonths(items = links, isOldestFirst = isOldestFirst) { group -> group.forEach { LinkRow(it) } }
                 }
                 if (cursor != null) {
                     if (isLoading) {
@@ -151,6 +198,47 @@ fun VerbaMediaScreen(title: String, conversationUlid: String?, slackChannelId: L
         }
     }
 }
+
+@Composable
+private fun SortSwitch(isOldestFirst: Boolean, onSwitch: () -> Unit) {
+    val colors = LocalAikuColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onSwitch).heightIn(min = 40.dp).padding(horizontal = 6.dp),
+    ) {
+        Text(
+            text = stringResource(if (isOldestFirst) R.string.filter_sort_oldest else R.string.goodsin_sort_newest),
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.link,
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_ui_chevron_down),
+            contentDescription = null,
+            tint = colors.link,
+            modifier = Modifier.size(16.dp).rotate(if (isOldestFirst) 180f else 0f),
+        )
+    }
+}
+
+@Composable
+private fun SharedHeading(text: String, isShown: Boolean) {
+    if (isShown) {
+        Text(text = text, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = LocalAikuColors.current.text)
+    }
+}
+
+@Composable
+private fun SharedMonths(items: List<VerbaSharedItem>, isOldestFirst: Boolean, content: @Composable (List<VerbaSharedItem>) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    VerbaShared.groupByMonth(items, isOldestFirst = isOldestFirst).forEach { group ->
+        GroupLabel(text = group.month?.let { "${it.month.getDisplayName(TextStyle.FULL, locale)} ${if (it.year != LocalDate.now().year) it.year else ""}".trim() }.orEmpty())
+        content(group.items)
+    }
+}
+
+private const val TYPING_PAUSE_MILLIS = 350L
 
 @Composable
 private fun MediaGrid(items: List<VerbaSharedItem>) {

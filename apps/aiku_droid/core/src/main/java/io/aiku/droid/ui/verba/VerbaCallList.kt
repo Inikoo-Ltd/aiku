@@ -1,5 +1,8 @@
 package io.aiku.droid.ui.verba
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import io.aiku.droid.ui.components.SearchField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,6 +78,9 @@ import java.time.LocalDate
 
 data class VerbaCallListUiState(
     val filter: VerbaCallFilter = VerbaCallFilter.All,
+    val query: String = "",
+    val words: String = "",
+    val shownWords: String = "",
     val calls: List<VerbaCallRow> = emptyList(),
     val live: List<VerbaLiveCall> = emptyList(),
     val page: Int = 0,
@@ -84,12 +90,30 @@ data class VerbaCallListUiState(
 ) {
     val hasLoaded: Boolean get() = page > 0
     val hasMore: Boolean get() = hasLoaded && page < lastPage
+
+    fun isAsking(filter: VerbaCallFilter, words: String): Boolean = this.filter == filter && this.words == words
 }
 
 class VerbaCallListViewModel(private val client: VerbaClient, private val onCallsSeen: () -> Unit = {}) : ViewModel() {
 
     private val mutableState = MutableStateFlow(VerbaCallListUiState())
     val state: StateFlow<VerbaCallListUiState> = mutableState.asStateFlow()
+
+    private var typing: Job? = null
+
+    fun onQuery(query: String) {
+        typing?.cancel()
+        mutableState.update { it.copy(query = query) }
+        val words = query.trim()
+        if (words == mutableState.value.words) {
+            return
+        }
+        typing = viewModelScope.launch {
+            delay(TYPING_PAUSE_MILLIS)
+            mutableState.update { it.copy(words = words, isLoading = false) }
+            load()
+        }
+    }
 
     fun choose(filter: VerbaCallFilter) {
         if (filter == mutableState.value.filter && mutableState.value.hasLoaded) {
@@ -104,18 +128,29 @@ class VerbaCallListViewModel(private val client: VerbaClient, private val onCall
             return
         }
         val filter = mutableState.value.filter
+        val words = mutableState.value.words
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true) }
             val live = async { client.liveCalls() }
-            val result = client.calls(filter)
+            val result = client.calls(filter, words = words)
             val liveCalls = (live.await() as? GoodsOutResult.Loaded)?.value?.data
-            when (result) {
-                is GoodsOutResult.Loaded -> mutableState.update {
-                    if (it.filter != filter) it else it.copy(calls = result.value.data, page = result.value.meta.currentPage, lastPage = result.value.meta.lastPage, live = liveCalls ?: it.live, isLoading = false, problem = null)
+            mutableState.update {
+                when {
+                    !it.isAsking(filter, words) -> it
+                    result is GoodsOutResult.Loaded -> it.copy(
+                        calls = result.value.data,
+                        page = result.value.meta.currentPage,
+                        lastPage = result.value.meta.lastPage,
+                        shownWords = words,
+                        live = liveCalls ?: it.live,
+                        isLoading = false,
+                        problem = null,
+                    )
+                    it.shownWords != words -> it.copy(calls = emptyList(), page = 0, live = liveCalls ?: it.live, isLoading = false, problem = result.problem())
+                    else -> it.copy(live = liveCalls ?: it.live, isLoading = false, problem = result.problem())
                 }
-                else -> mutableState.update { if (it.filter != filter) it else it.copy(isLoading = false, live = liveCalls ?: it.live, problem = result.problem()) }
             }
-            if (result is GoodsOutResult.Loaded && client.markCallsSeen() is GoodsOutResult.Loaded) {
+            if (words.isEmpty() && result is GoodsOutResult.Loaded && client.markCallsSeen() is GoodsOutResult.Loaded) {
                 onCallsSeen()
             }
         }
@@ -128,13 +163,24 @@ class VerbaCallListViewModel(private val client: VerbaClient, private val onCall
         }
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true) }
-            when (val result = client.calls(current.filter, current.page + 1)) {
-                is GoodsOutResult.Loaded -> mutableState.update {
-                    if (it.filter != current.filter) it else it.copy(calls = (it.calls + result.value.data).distinctBy { call -> call.ulid }, page = result.value.meta.currentPage, lastPage = result.value.meta.lastPage, isLoading = false)
+            val result = client.calls(current.filter, current.page + 1, current.words)
+            mutableState.update {
+                when {
+                    !it.isAsking(current.filter, current.words) -> it
+                    result is GoodsOutResult.Loaded -> it.copy(
+                        calls = (it.calls + result.value.data).distinctBy { call -> call.ulid },
+                        page = result.value.meta.currentPage,
+                        lastPage = result.value.meta.lastPage,
+                        isLoading = false,
+                    )
+                    else -> it.copy(isLoading = false)
                 }
-                else -> mutableState.update { if (it.filter != current.filter) it else it.copy(isLoading = false) }
             }
         }
+    }
+
+    companion object {
+        const val TYPING_PAUSE_MILLIS = 350L
     }
 }
 
@@ -158,6 +204,22 @@ fun VerbaCallListContent() {
         }
     }
 
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        AikuButton(
+            text = stringResource(R.string.verba_calls_new_call),
+            onClick = { isPickerOpen = true },
+            icon = R.drawable.ic_ui_phone,
+            modifier = Modifier.weight(1f),
+        )
+        AikuButton(
+            text = stringResource(R.string.verba_call_new_meeting),
+            onClick = { isMeetingOpen = true },
+            icon = R.drawable.ic_verba_video,
+            style = ButtonStyle.Soft,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    SearchField(value = state.query, onValueChange = calls::onQuery, placeholder = stringResource(R.string.verba_calls_filter), modifier = Modifier.padding(horizontal = 16.dp))
     FilterChips(
         options = listOf(FilterOption(stringResource(R.string.verba_calls_all)), FilterOption(stringResource(R.string.verba_calls_missed))),
         selectedIndex = state.filter.ordinal,
@@ -172,7 +234,7 @@ fun VerbaCallListContent() {
         !state.hasLoaded -> Column(modifier = Modifier.padding(horizontal = 16.dp)) { SkeletonListCard() }
         state.calls.filterNot { it.isLive }.isEmpty() -> EmptyState(
             icon = R.drawable.ic_ui_phone,
-            title = stringResource(R.string.verba_calls_empty_title),
+            title = if (state.shownWords.isEmpty()) stringResource(R.string.verba_calls_empty_title) else stringResource(R.string.verba_filter_no_match, state.shownWords),
             body = stringResource(R.string.verba_calls_empty_body),
             modifier = Modifier.padding(horizontal = 16.dp),
         )
@@ -198,21 +260,6 @@ fun VerbaCallListContent() {
                 )
             }
         }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        AikuButton(
-            text = stringResource(R.string.verba_calls_new_call),
-            onClick = { isPickerOpen = true },
-            icon = R.drawable.ic_ui_phone,
-            modifier = Modifier.weight(1f),
-        )
-        AikuButton(
-            text = stringResource(R.string.verba_call_new_meeting),
-            onClick = { isMeetingOpen = true },
-            icon = R.drawable.ic_verba_video,
-            style = ButtonStyle.Soft,
-            modifier = Modifier.weight(1f),
-        )
     }
     if (isPickerOpen) {
         VerbaPeoplePickerSheet(title = stringResource(R.string.verba_home_pick_call_title), hub = hub, onDismiss = { isPickerOpen = false })

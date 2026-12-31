@@ -108,10 +108,11 @@ data class VerbaWallpaperSaved(val wallpaper: VerbaWallpaper? = null, @SerialNam
 data class VerbaSharedGroup(val month: YearMonth?, val items: List<VerbaSharedItem>)
 
 object VerbaShared {
-    fun groupByMonth(items: List<VerbaSharedItem>, zone: ZoneId = ZoneId.systemDefault()): List<VerbaSharedGroup> =
+    fun groupByMonth(items: List<VerbaSharedItem>, zone: ZoneId = ZoneId.systemDefault(), isOldestFirst: Boolean = false): List<VerbaSharedGroup> =
         items.groupBy { item -> VerbaTime.instantOf(item.sentAt)?.atZone(zone)?.let { YearMonth.from(it) } }
             .map { (month, grouped) -> VerbaSharedGroup(month, grouped) }
             .sortedByDescending { it.month ?: YearMonth.of(1970, 1) }
+            .let { groups -> if (isOldestFirst) groups.reversed() else groups }
 
     fun chatUlidOf(url: String): String? = CHAT_LINK.find(url)?.groupValues?.get(1)
 
@@ -134,7 +135,22 @@ suspend fun VerbaClient.saveChatWallpaper(conversationUlid: String?, slackChanne
         put("colour", colour)
     })
 
-suspend fun VerbaClient.sharedInChat(conversationUlid: String?, slackChannelId: Long?, kind: String = "all", cursor: String? = null): GoodsOutResult<VerbaSharedPage> {
+suspend fun VerbaClient.sharedInChat(
+    conversationUlid: String?,
+    slackChannelId: Long?,
+    kind: String = "all",
+    cursor: String? = null,
+    words: String = "",
+    isOldestFirst: Boolean = false,
+): GoodsOutResult<VerbaSharedPage> {
     val path = if (slackChannelId != null) "slack/$slackChannelId/files-links" else "conversations/$conversationUlid/files-links"
-    return getAs(path, listOfNotNull("kind" to kind, cursor?.let { "cursor" to it }))
+    return getAs(
+        path,
+        listOfNotNull(
+            "kind" to kind,
+            if (isOldestFirst) "sort" to "oldest" else null,
+            words.takeIf { it.isNotEmpty() }?.let { "q" to it },
+            cursor?.let { "cursor" to it },
+        ),
+    )
 }

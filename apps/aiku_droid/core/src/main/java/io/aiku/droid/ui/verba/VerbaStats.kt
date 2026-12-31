@@ -151,6 +151,8 @@ private fun VerbaStatsFigures(stats: VerbaChatStats) {
             }
         }
     }
+    VerbaStatsPerDay(stats = stats)
+    VerbaStatsWhen(stats = stats)
     if (stats.topPeople.isNotEmpty()) {
         val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
         GroupLabel(text = stringResource(R.string.verba_stats_who_writes_most), modifier = Modifier.padding(top = 6.dp))
@@ -160,7 +162,7 @@ private fun VerbaStatsFigures(stats: VerbaChatStats) {
     }
 }
 
-private fun dayLabelOf(day: LocalDate): String {
+fun dayLabelOf(day: LocalDate): String {
     val locale = Locale.getDefault()
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMM")
     return day.format(DateTimeFormatter.ofPattern(pattern, locale))
