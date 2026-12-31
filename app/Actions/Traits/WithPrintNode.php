@@ -8,9 +8,9 @@
 
 namespace App\Actions\Traits;
 
-use App\Actions\Dispatching\PrintStation\QueuePrintStationJob;
-use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
-use App\Models\Dispatching\PrintStationPrinter;
+use App\Actions\Dispatching\Tinta\QueueTintaJob;
+use App\Enums\Dispatching\TintaJob\TintaJobKindEnum;
+use App\Models\Dispatching\TintaPrinter;
 use App\Models\SysAdmin\User;
 use Closure;
 use Exception;
@@ -80,7 +80,7 @@ trait WithPrintNode
     /**
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function printPdf(string $title, int $printId, string $pdfBase64, array $options = [], ?PrintStationJobKindEnum $kind = null): PrintJob
+    public function printPdf(string $title, int $printId, string $pdfBase64, array $options = [], ?TintaJobKindEnum $kind = null): PrintJob
     {
         $this->ensureClientInitialized();
 
@@ -107,10 +107,10 @@ trait WithPrintNode
     }
 
     /**
-     * Hands the print to our own print station when this PrintNode printer has been switched over
+     * Hands the print to Tinta when this PrintNode printer has been switched over
      * to one and that station is online. Null means PrintNode prints it, as it always did: the
      * printer is not switched over, its station is not answering, or anything at all went wrong on
-     * our side, so a fault in the print stations never stops a print.
+     * our side, so a fault in Tinta never stops a print.
      *
      * The station's job is answered in the shape of a PrintNode job, so nothing that prints has to
      * know which of the two took it.
@@ -118,29 +118,29 @@ trait WithPrintNode
      * @param  Closure(): string  $pdfBase64  only called when a station takes the print
      * @param  array<string, mixed>  $options
      */
-    protected function printThroughStation(string $title, int $printId, Closure $pdfBase64, array $options = [], ?PrintStationJobKindEnum $kind = null): ?PrintJob
+    protected function printThroughStation(string $title, int $printId, Closure $pdfBase64, array $options = [], ?TintaJobKindEnum $kind = null): ?PrintJob
     {
         try {
-            $printer = PrintStationPrinter::takingOverFrom($printId);
+            $printer = TintaPrinter::takingOverFrom($printId);
             if ($printer === null) {
                 return null;
             }
 
             $user = request()->user();
-            $job  = QueuePrintStationJob::run($printer, $title, $pdfBase64(), $options, $kind, $user instanceof User ? $user->id : null);
+            $job  = QueueTintaJob::run($printer, $title, $pdfBase64(), $options, $kind, $user instanceof User ? $user->id : null);
         } catch (Throwable $exception) {
             report($exception);
 
             return null;
         }
 
-        return PrintJob::make(['id' => $job->id, 'title' => $job->title, 'state' => $job->state->value, 'source' => 'print-station']);
+        return PrintJob::make(['id' => $job->id, 'title' => $job->title, 'state' => $job->state->value, 'source' => 'tinta']);
     }
 
     /**
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function printRawBase64(string $title, int $printId, string $rawBase64, string $type = 'html', ?PrintStationJobKindEnum $kind = null): PrintJob
+    public function printRawBase64(string $title, int $printId, string $rawBase64, string $type = 'html', ?TintaJobKindEnum $kind = null): PrintJob
     {
         $content = Str::fromBase64($rawBase64);
 
@@ -173,7 +173,7 @@ trait WithPrintNode
     /**
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function printPdfFromPdfUriDpdSk(string $title, int $printId, string $pdfUri, ?PrintStationJobKindEnum $kind = null): PrintJob
+    public function printPdfFromPdfUriDpdSk(string $title, int $printId, string $pdfUri, ?TintaJobKindEnum $kind = null): PrintJob
     {
         $this->ensureClientInitialized();
 
@@ -204,7 +204,7 @@ trait WithPrintNode
     /**
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function printPdfFromPdfUri(string $title, int $printId, string $pdfUri, ?PrintStationJobKindEnum $kind = null): PrintJob
+    public function printPdfFromPdfUri(string $title, int $printId, string $pdfUri, ?TintaJobKindEnum $kind = null): PrintJob
     {
         $this->ensureClientInitialized();
 

@@ -11,14 +11,14 @@ namespace App\Actions\UI\Profile;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\WithChatAgentAuthorisation;
-use App\Actions\Dispatching\PrintStation\TintaInstallers;
+use App\Actions\Dispatching\Tinta\TintaInstallers;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
 use App\Actions\Helpers\Language\UI\GetLanguagesOptions;
 use App\Actions\SysAdmin\User\GetUserOrderAlerts;
 use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Actions\UI\WithInertia;
 use App\Models\Catalogue\Shop;
-use App\Models\Dispatching\PrintStation;
+use App\Models\Dispatching\TintaComputer;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -253,7 +253,7 @@ class EditProfileSettings
                             'preferred_printer' => [
                                 'type'     => 'select_printer',
                                 'label'    => __('Preferred printer'),
-                                'note'     => PrintStation::areAvailable() ? __('Used when you are not at a packing bench.') : null,
+                                'note'     => TintaComputer::areAvailable() ? __('Used when you are not at a packing bench.') : null,
                                 'required' => false,
                                 'options'  => [],
                                 'fetchRoute' => ['name' => 'grp.profile.printers'],
@@ -269,7 +269,7 @@ class EditProfileSettings
                                 'fetchRoute'  => ['name' => 'grp.profile.printers'],
                                 'value'       => Arr::get($user->settings, 'preferred_leaflet_printer_id'),
                             ],
-                            ...$this->printStationFields($user),
+                            ...$this->tintaFields($user),
                         ],
                     ],
                     [
@@ -374,9 +374,9 @@ class EditProfileSettings
     /**
      * @return array<string, array<string, mixed>>
      */
-    private function printStationFields(User $user): array
+    private function tintaFields(User $user): array
     {
-        if (!PrintStation::areAvailable()) {
+        if (!TintaComputer::areAvailable()) {
             return [];
         }
 
@@ -392,7 +392,7 @@ class EditProfileSettings
                 'value'       => Arr::get($user->settings, 'preferred_document_printer_id'),
             ],
             'my_computers' => [
-                'type'         => 'print_stations',
+                'type'         => 'tinta_computers',
                 'noTitle'      => true,
                 'noSaveButton' => true,
                 'downloads'    => TintaInstallers::downloads(),

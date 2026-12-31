@@ -27,7 +27,7 @@ use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Events\StaffChatCategoriesChanged;
 use App\Events\StaffPresenceChanged;
-use App\Models\Dispatching\PrintStationPrinter;
+use App\Models\Dispatching\TintaPrinter;
 use App\Models\Helpers\Language;
 use App\Models\Helpers\Timezone;
 use App\Models\SysAdmin\User;
@@ -517,7 +517,7 @@ class UpdateProfile extends OrgAction
 
     private function printerIsOpen(string $attribute, mixed $printerId, Closure $fail): void
     {
-        if (is_numeric($printerId) && PrintStationPrinter::isClosedTo(request()->user(), (int) $printerId)) {
+        if (is_numeric($printerId) && TintaPrinter::isClosedTo(request()->user(), (int) $printerId)) {
             $fail(__('This printer is only for the people of its computer. Choose another one.'));
         }
     }

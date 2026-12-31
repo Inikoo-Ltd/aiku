@@ -72,7 +72,7 @@ class PackingBench extends Model implements Auditable
 
     public function printsLabels(): bool
     {
-        return PrintStation::areAvailable() && $this->status && !$this->trashed() && $this->label_printer_id !== null;
+        return TintaComputer::areAvailable() && $this->status && !$this->trashed() && $this->label_printer_id !== null;
     }
 
     public function getRouteKeyName(): string

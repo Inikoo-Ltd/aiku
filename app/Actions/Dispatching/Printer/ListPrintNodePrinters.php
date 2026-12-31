@@ -10,7 +10,7 @@
 namespace App\Actions\Dispatching\Printer;
 
 use App\Actions\Dispatching\Printer\Json\GetPrintNodePrinters;
-use App\Models\Dispatching\PrintStationPrinter;
+use App\Models\Dispatching\TintaPrinter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -85,7 +85,7 @@ class ListPrintNodePrinters
     /**
      * The printer PrintNode knows by the same name on the same computer.
      */
-    public function sameAs(PrintStationPrinter $printer): ?int
+    public function sameAs(TintaPrinter $printer): ?int
     {
         $computer = Str::lower((string) $printer->station->computer_name);
         if ($computer === '') {

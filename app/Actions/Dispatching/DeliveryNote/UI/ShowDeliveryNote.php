@@ -51,7 +51,7 @@ use App\Http\Resources\Dispatching\DeliveryNoteItemsStateUnassignedResource;
 use App\Http\Resources\Dispatching\DeliveryNoteResource;
 use App\Http\Resources\Dispatching\DeliveryNoteTariffCodeResource;
 use App\Exports\Dispatching\DeliveryNoteTariffCodesExport;
-use App\Models\Dispatching\PrintStation;
+use App\Models\Dispatching\TintaComputer;
 use App\Models\Helpers\TariffCode;
 use App\Http\Resources\Dispatching\ShipmentsResource;
 use App\Http\Resources\Helpers\AddressResource;
@@ -411,7 +411,7 @@ class ShowDeliveryNote extends OrgAction
                     ->orderBy('code')
                     ->get(['id', 'code'])
                     ->toArray(),
-                'bench_printers_route' => PrintStation::areAvailable() && $deliveryNote->warehouse->packingBenches()->where('status', true)->whereNotNull('label_printer_id')->exists()
+                'bench_printers_route' => TintaComputer::areAvailable() && $deliveryNote->warehouse->packingBenches()->where('status', true)->whereNotNull('label_printer_id')->exists()
                     ? ['name' => 'grp.json.warehouse.packing_bench_printers', 'parameters' => ['warehouse' => $deliveryNote->warehouse_id]]
                     : null,
                 'route'           => [
@@ -432,7 +432,7 @@ class ShowDeliveryNote extends OrgAction
      */
     private function getPrintBenches(DeliveryNote $deliveryNote): ?array
     {
-        if (!PrintStation::areAvailable()) {
+        if (!TintaComputer::areAvailable()) {
             return null;
         }
 

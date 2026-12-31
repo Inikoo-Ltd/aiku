@@ -10,7 +10,7 @@ namespace App\Actions\UI\Grp\Layout;
 
 use App\Actions\UI\Dispatch\ShowDispatchHub;
 use App\Actions\Inventory\WarehouseTeam\UI\ShowWarehouseTeam;
-use App\Models\Dispatching\PrintStation;
+use App\Models\Dispatching\TintaComputer;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -370,14 +370,14 @@ class GetWarehouseNavigation
                                 ],
                             ]
                         ],
-                        PrintStation::areAvailable() ?
+                        TintaComputer::areAvailable() ?
                         [
-                            'label' => __('Print stations'),
+                            'label' => __('Tinta'),
                             'tooltip' => __('Computers that print for aiku'),
                             'icon'  => ['fal', 'fa-print'],
-                            'root'  => 'grp.org.warehouses.show.dispatching.print_stations.',
+                            'root'  => 'grp.org.warehouses.show.dispatching.tinta.',
                             'route' => [
-                                "name"       => "grp.org.warehouses.show.dispatching.print_stations.index",
+                                "name"       => "grp.org.warehouses.show.dispatching.tinta.index",
                                 "parameters" => [
                                     $warehouse->organisation->slug,
                                     $warehouse->slug

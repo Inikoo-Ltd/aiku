@@ -10,8 +10,8 @@
 namespace App\Actions\Dispatching\Printer;
 
 use App\Models\Dispatching\PackingBench;
-use App\Models\Dispatching\PrintStation;
-use App\Models\Dispatching\PrintStationPrinter;
+use App\Models\Dispatching\TintaComputer;
+use App\Models\Dispatching\TintaPrinter;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
@@ -42,7 +42,7 @@ trait WithChosenPrinter
 
     protected function documentPrinterId(User $user): ?int
     {
-        return $this->ownPrinterId($user, PrintStation::areAvailable() ? 'preferred_document_printer_id' : 'preferred_printer_id');
+        return $this->ownPrinterId($user, TintaComputer::areAvailable() ? 'preferred_document_printer_id' : 'preferred_printer_id');
     }
 
     /**
@@ -50,7 +50,7 @@ trait WithChosenPrinter
      */
     protected function ensurePrinterIsOpenTo(User $user, int $printerId): void
     {
-        if (PrintStationPrinter::isClosedTo($user, $printerId)) {
+        if (TintaPrinter::isClosedTo($user, $printerId)) {
             throw ValidationException::withMessages([
                 'messages' => __('This printer is only for the people of its computer. Choose another printer in your personal settings.'),
             ]);

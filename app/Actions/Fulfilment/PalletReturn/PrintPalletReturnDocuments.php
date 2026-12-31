@@ -15,7 +15,7 @@ use App\Actions\Fulfilment\PalletReturnLeaflet\WithPalletReturnLeafletPrinting;
 use App\Actions\Helpers\Media\MergePdfs;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithPrintNode;
-use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
+use App\Enums\Dispatching\TintaJob\TintaJobKindEnum;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
@@ -71,8 +71,8 @@ class PrintPalletReturnDocuments extends OrgAction
 
         $printed = 0;
         $papers  = [
-            [__('Shipping label'), $shippingLabels, $labelPrinterId, PrintStationJobKindEnum::SHIPMENT_LABEL],
-            [__('Documents'), $parcelDocuments, $documentPrinterId, PrintStationJobKindEnum::PALLET_RETURN_PAPERS],
+            [__('Shipping label'), $shippingLabels, $labelPrinterId, TintaJobKindEnum::SHIPMENT_LABEL],
+            [__('Documents'), $parcelDocuments, $documentPrinterId, TintaJobKindEnum::PALLET_RETURN_PAPERS],
         ];
 
         try {

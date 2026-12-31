@@ -10,7 +10,7 @@ namespace App\Actions\Dispatching\DeliveryNoteLeaflet;
 
 use App\Actions\Dispatching\Printer\WithChosenPrinter;
 use App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum;
-use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
+use App\Enums\Dispatching\TintaJob\TintaJobKindEnum;
 use App\Models\Dispatching\DeliveryNoteLeaflet;
 use App\Models\Fulfilment\PalletReturnLeaflet;
 use App\Models\SysAdmin\User;
@@ -52,7 +52,7 @@ trait WithPrintDeliveryNoteLeaflet
             printId: $printerId,
             pdfBase64: base64_encode($pdf),
             options: $this->leafletPaperOption($printerId) + [PrintJobOption::FitToPage->value => false],
-            kind: PrintStationJobKindEnum::LEAFLET
+            kind: TintaJobKindEnum::LEAFLET
         );
 
         $this->markLeafletPrinted($deliveryNoteLeaflet);

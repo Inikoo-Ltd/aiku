@@ -36,7 +36,7 @@ use App\Actions\Dispatching\Shipper\UI\ShowShipper;
 use App\Actions\Dispatching\PackingBench\UI\CreatePackingBench;
 use App\Actions\Dispatching\PackingBench\UI\EditPackingBench;
 use App\Actions\Dispatching\PackingBench\UI\IndexPackingBenches;
-use App\Actions\Dispatching\PrintStation\UI\IndexPrintStations;
+use App\Actions\Dispatching\Tinta\UI\IndexTintaComputers;
 use App\Actions\Dispatching\Trolley\UI\CreateTrolley;
 use App\Actions\Dispatching\Trolley\UI\EditTrolley;
 use App\Actions\Dispatching\Trolley\UI\IndexTrolleys;
@@ -53,7 +53,7 @@ use App\Actions\Dispatching\PartnerShipment\UI\ShowPartnerShipment;
 use App\Actions\Dispatching\PartnerShipment\VoidPartnerShipment;
 use App\Actions\UI\Dispatch\ShowDispatchHub;
 use App\Actions\UI\Dispatch\ShowDispatchReports;
-use App\Http\Middleware\EnsurePrintStationsAreAvailable;
+use App\Http\Middleware\EnsureTintaIsAvailable;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', ShowDispatchHub::class)->name('backlog');
@@ -173,4 +173,4 @@ Route::prefix('packing-benches')->as('packing_benches.')->group(function () {
     Route::get('{packingBench}/edit', EditPackingBench::class)->name('edit');
 });
 
-Route::get('print-stations', IndexPrintStations::class)->name('print_stations.index')->middleware(EnsurePrintStationsAreAvailable::class);
+Route::get('tinta', IndexTintaComputers::class)->name('tinta.index')->middleware(EnsureTintaIsAvailable::class);

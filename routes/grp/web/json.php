@@ -324,11 +324,11 @@ Route::get('order/{order:id}/services', GetOrderServices::class)->name('order.se
 Route::get('order/{order:id}/products-for-modify', GetOrderProductsForModification::class)->name('order.products_for_modify');
 Route::get('organisation/{organisation}/shippers', GetShippers::class)->name('shippers.index');
 Route::get('delivery-note/{deliveryNote:id}/shippers', [GetShippers::class, 'inDeliveryNote'])->name('delivery_note.shippers.index');
-Route::middleware(App\Http\Middleware\EnsurePrintStationsAreAvailable::class)->group(function () {
+Route::middleware(App\Http\Middleware\EnsureTintaIsAvailable::class)->group(function () {
     Route::get('warehouse/{warehouse:id}/packing-bench-printers', App\Actions\Dispatching\PackingBench\Json\GetPackingBenchPrinterStates::class)->name('warehouse.packing_bench_printers');
-    Route::get('print-stations/mine', App\Actions\Dispatching\PrintStation\Json\GetMyPrintStations::class)->name('print_stations.mine');
-    Route::get('print-stations/{printStation:id}', App\Actions\Dispatching\PrintStation\Json\GetPrintStationConnection::class)->name('print_stations.connection');
-    Route::get('print-station-jobs/{printStationJob:id}', App\Actions\Dispatching\PrintStation\Json\GetPrintStationJobOutcome::class)->name('print_station_jobs.outcome');
+    Route::get('tinta/mine', App\Actions\Dispatching\Tinta\Json\GetMyTintaComputers::class)->name('tinta.mine');
+    Route::get('tinta/{tintaComputer:id}', App\Actions\Dispatching\Tinta\Json\GetTintaConnection::class)->name('tinta.connection');
+    Route::get('tinta-jobs/{tintaJob:id}', App\Actions\Dispatching\Tinta\Json\GetTintaJobOutcome::class)->name('tinta.jobs.outcome');
 });
 Route::get('organisation/{organisation:id}/org-stocks', GetOrgStocks::class)->name('org_stocks.index');
 Route::get('organisation/{organisation}/org-suppliers', GetOrgSuppliers::class)->name('org_suppliers.index');

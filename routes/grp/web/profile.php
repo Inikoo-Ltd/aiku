@@ -6,7 +6,7 @@
  *  Copyright (c) 2022, Raul A Perusquia Flores
  */
 
-use App\Actions\Dispatching\PrintStation\DownloadTinta;
+use App\Actions\Dispatching\Tinta\DownloadTinta;
 use App\Actions\UI\Notification\IndexNotification;
 use App\Actions\UI\Notification\IndexNotificationTypes;
 use App\Actions\UI\Profile\DeleteProfileApiToken;
@@ -28,7 +28,7 @@ use App\Actions\UI\Profile\StoreProfileApiToken;
 use App\Actions\UI\Profile\ShowProfileShowcase;
 use App\Actions\UI\Profile\UpdateUserBookmarks;
 use App\Actions\SysAdmin\User\BorrowUserPermissions;
-use App\Http\Middleware\EnsurePrintStationsAreAvailable;
+use App\Http\Middleware\EnsureTintaIsAvailable;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', ShowProfile::class)->name('show');
@@ -36,7 +36,7 @@ Route::delete('/borrowed-permissions', [BorrowUserPermissions::class, 'stop'])->
 Route::get('/borrowable-users', [BorrowUserPermissions::class, 'lenders'])->name('borrowable_users.index');
 Route::get('/edit', EditProfile::class)->name('edit');
 Route::get('/printers', GetProfilePrinterOptions::class)->name('printers');
-Route::get('/tinta/{platform}', DownloadTinta::class)->name('tinta.download')->middleware(EnsurePrintStationsAreAvailable::class);
+Route::get('/tinta/{platform}', DownloadTinta::class)->name('tinta.download')->middleware(EnsureTintaIsAvailable::class);
 Route::get('/appearance', GetProfileAppearance::class)->name('appearance');
 
 Route::patch('/bookmarks', UpdateUserBookmarks::class)->name('bookmarks.update');

@@ -6,11 +6,11 @@ use App\Actions\Dispatching\Shipment\FetchShipmentLabel;
 use App\Actions\OrgAction;
 use App\Actions\Dispatching\Shipment\WithShipmentWorkAuthorisation;
 use App\Actions\Traits\WithPrintNode;
-use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
+use App\Enums\Dispatching\TintaJob\TintaJobKindEnum;
 use App\Enums\Dispatching\Shipment\ShipmentLabelTypeEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\PackingBench;
-use App\Models\Dispatching\PrintStationPrinter;
+use App\Models\Dispatching\TintaPrinter;
 use App\Models\Dispatching\Shipment;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
@@ -65,14 +65,14 @@ class PrintShipmentLabel extends OrgAction
                         title: $shipment->tracking,
                         printId: $printerId,
                         pdfUri: $shipment->combined_label_url,
-                        kind: PrintStationJobKindEnum::SHIPMENT_LABEL
+                        kind: TintaJobKindEnum::SHIPMENT_LABEL
                     );
                 } else {
                     $res = $this->printPdfFromPdfUri(
                         title: $shipment->tracking,
                         printId: $printerId,
                         pdfUri: $shipment->combined_label_url,
-                        kind: PrintStationJobKindEnum::SHIPMENT_LABEL
+                        kind: TintaJobKindEnum::SHIPMENT_LABEL
                     );
                 }
             } elseif ($shipment->label && $shipment->label_type == ShipmentLabelTypeEnum::HTML) {
@@ -81,7 +81,7 @@ class PrintShipmentLabel extends OrgAction
                     title: $shipment->tracking,
                     printId: $printerId,
                     rawBase64: $shipment->label,
-                    kind: PrintStationJobKindEnum::SHIPMENT_LABEL
+                    kind: TintaJobKindEnum::SHIPMENT_LABEL
                 );
             } else {
                 $command?->info('Printing printPdf');
@@ -89,7 +89,7 @@ class PrintShipmentLabel extends OrgAction
                     title: $shipment->tracking,
                     printId: $printerId,
                     pdfBase64: $shipment->label ?? '',
-                    kind: PrintStationJobKindEnum::SHIPMENT_LABEL
+                    kind: TintaJobKindEnum::SHIPMENT_LABEL
                 );
             }
 
@@ -145,7 +145,7 @@ class PrintShipmentLabel extends OrgAction
         $packingBenchId = $this->get('packing_bench');
         $packingBench   = $this->packingBench($this->shipment, $packingBenchId === null ? null : (int) $packingBenchId);
         $printerId      = $this->labelPrinterId($user, $packingBench);
-        $existsPrinter  = $printerId && (PrintStationPrinter::takingOverFrom($printerId) || $this->isExistPrinter($printerId));
+        $existsPrinter  = $printerId && (TintaPrinter::takingOverFrom($printerId) || $this->isExistPrinter($printerId));
         if (!$existsPrinter) {
             throw ValidationException::withMessages([
                 'messages' => $packingBench?->printsLabels()

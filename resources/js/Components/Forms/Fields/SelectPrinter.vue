@@ -8,7 +8,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { usePrinterOptions } from "@/Composables/usePrinterOptions"
-import type { PrinterOption } from "@/types/PrintStation"
+import type { PrinterOption } from "@/types/Tinta"
 
 const props = defineProps<{
 	form: any
@@ -130,7 +130,7 @@ onMounted(load)
 							<span
 								class="shrink-0 whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium"
 								:class="printer.through === 'station' ? 'border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'border-gray-300 bg-gray-100 text-gray-600'">
-								{{ printer.through === "station" ? ctrans("Print station") : ctrans("PrintNode") }}
+								{{ printer.through === "station" ? ctrans("Tinta") : ctrans("PrintNode") }}
 							</span>
 							<span class="flex w-20 shrink-0 items-center gap-1.5" :class="printer.is_online ? 'text-green-700' : 'text-red-700'">
 								<FontAwesomeIcon :icon="printer.is_online ? faCheckCircle : faBan" fixed-width aria-hidden="true" />

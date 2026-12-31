@@ -13,7 +13,7 @@ use App\Actions\Dispatching\Printer\ListPrintNodePrinters;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithDispatchingEquipmentAuthorisation;
 use App\Models\Dispatching\PackingBench;
-use App\Models\Dispatching\PrintStationPrinter;
+use App\Models\Dispatching\TintaPrinter;
 use App\Models\Inventory\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Lorisleiva\Actions\ActionRequest;
@@ -32,7 +32,7 @@ class GetPackingBenchPrinterStates extends OrgAction
     public function handle(Warehouse $warehouse): array
     {
         $benches  = $warehouse->packingBenches()->where('status', true)->get(['id', 'label_printer_id']);
-        $printers = PrintStationPrinter::whereIn('printnode_printer_id', $benches->pluck('label_printer_id')->filter())
+        $printers = TintaPrinter::whereIn('printnode_printer_id', $benches->pluck('label_printer_id')->filter())
             ->where('is_enabled', true)
             ->with('station')
             ->get()
@@ -50,7 +50,7 @@ class GetPackingBenchPrinterStates extends OrgAction
         }])->all();
     }
 
-    private function isStationReady(?PrintStationPrinter $printer): bool
+    private function isStationReady(?TintaPrinter $printer): bool
     {
         return $printer !== null && $printer->is_connected && $printer->station->isOnline();
     }

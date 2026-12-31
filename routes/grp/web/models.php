@@ -280,11 +280,11 @@ use App\Actions\Dispatching\DeliveryNoteItem\UpdateDeliveryNoteItem;
 use App\Actions\Dispatching\DeliveryNoteItem\UpdateDeliveryNoteItemPacking;
 use App\Actions\Dispatching\DeliveryNoteItem\UpdateDeliveryNoteItemUnpack;
 use App\Actions\Dispatching\Printer\PrintShipmentLabel;
-use App\Actions\Dispatching\PrintStation\PrintTestLabel;
-use App\Actions\Dispatching\PrintStation\RenewPrintStationCode;
-use App\Actions\Dispatching\PrintStation\StorePrintStation;
-use App\Actions\Dispatching\PrintStation\UpdatePrintStation;
-use App\Actions\Dispatching\PrintStation\UpdatePrintStationPrinter;
+use App\Actions\Dispatching\Tinta\PrintTestLabel;
+use App\Actions\Dispatching\Tinta\RenewTintaCode;
+use App\Actions\Dispatching\Tinta\StoreTintaComputer;
+use App\Actions\Dispatching\Tinta\UpdateTintaComputer;
+use App\Actions\Dispatching\Tinta\UpdateTintaPrinter;
 use App\Actions\Dispatching\Shipment\CorrectShipmentTracking;
 use App\Actions\Dispatching\Shipment\DeleteShipment;
 use App\Actions\Dispatching\Shipment\DetachShipmentFromPalletReturn;
@@ -1020,7 +1020,7 @@ use App\Actions\Web\Webpage\ApproveWebpageEditAccess;
 use App\Actions\Web\Webpage\DeclineWebpageEditAccess;
 use App\Actions\Web\Webpage\LockMasterFamilyWebpages;
 use App\Actions\Web\Webpage\UnlockMasterFamilyWebpages;
-use App\Http\Middleware\EnsurePrintStationsAreAvailable;
+use App\Http\Middleware\EnsureTintaIsAvailable;
 use App\Http\Middleware\EnsureWebpageIsNotLocked;
 use App\Actions\Web\Webpage\WebpageWorkshopCheckWebBlock;
 use App\Actions\Web\Website\AutosaveWebsiteMarginal;
@@ -1677,12 +1677,12 @@ Route::name('printing.')->prefix('printing/{shipment:id}')->group(function () {
     Route::post('', PrintShipmentLabel::class)->name('shipment.label');
 });
 
-Route::name('print_station.')->prefix('print-station')->middleware(EnsurePrintStationsAreAvailable::class)->group(function () {
-    Route::post('', StorePrintStation::class)->name('store');
-    Route::patch('printers/{printStationPrinter:id}', UpdatePrintStationPrinter::class)->name('printer.update');
-    Route::post('printers/{printStationPrinter:id}/test', PrintTestLabel::class)->name('printer.test');
-    Route::patch('{printStation:id}', UpdatePrintStation::class)->name('update');
-    Route::post('{printStation:id}/code', RenewPrintStationCode::class)->name('code');
+Route::name('tinta.')->prefix('tinta')->middleware(EnsureTintaIsAvailable::class)->group(function () {
+    Route::post('', StoreTintaComputer::class)->name('store');
+    Route::patch('printers/{tintaPrinter:id}', UpdateTintaPrinter::class)->name('printer.update');
+    Route::post('printers/{tintaPrinter:id}/test', PrintTestLabel::class)->name('printer.test');
+    Route::patch('{tintaComputer:id}', UpdateTintaComputer::class)->name('update');
+    Route::post('{tintaComputer:id}/code', RenewTintaCode::class)->name('code');
 });
 
 Route::prefix('rental-agreement/{rentalAgreement:id}')->group(function () {

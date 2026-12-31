@@ -10,8 +10,8 @@ namespace App\Actions\UI\Profile;
 
 use App\Actions\Chat\Staff\SetStaffNickname;
 use App\Actions\Dispatching\Printer\ListPrintNodePrinters;
-use App\Models\Dispatching\PrintStation;
-use App\Models\Dispatching\PrintStationPrinter;
+use App\Models\Dispatching\TintaComputer;
+use App\Models\Dispatching\TintaPrinter;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\Log;
 use Lorisleiva\Actions\ActionRequest;
@@ -46,15 +46,15 @@ class GetProfilePrinterOptions
             abort(503, __('The printers could not be loaded, open the list to try again'));
         }
 
-        $areAvailable = PrintStation::areAvailable();
+        $areAvailable = TintaComputer::areAvailable();
 
-        $switched  = !$areAvailable ? collect() : PrintStationPrinter::whereIn('printnode_printer_id', array_column($known, 'id'))->with('station.user')->get()->keyBy('printnode_printer_id');
-        $computers = !$areAvailable ? collect() : PrintStation::where('group_id', $user->group_id)
+        $switched  = !$areAvailable ? collect() : TintaPrinter::whereIn('printnode_printer_id', array_column($known, 'id'))->with('station.user')->get()->keyBy('printnode_printer_id');
+        $computers = !$areAvailable ? collect() : TintaComputer::where('group_id', $user->group_id)
             ->whereIn('computer_name', array_column($known, 'computer'))
             ->with('user')
             ->orderByRaw('user_id nulls last')
             ->get()
-            ->filter(fn (PrintStation $station) => $station->isPaired() && $station->isOpenTo($user))
+            ->filter(fn (TintaComputer $station) => $station->isPaired() && $station->isOpenTo($user))
             ->keyBy('computer_name');
         $nicknames = SetStaffNickname::of($user);
 
@@ -83,7 +83,7 @@ class GetProfilePrinterOptions
                     'group'      => $group,
                     'through'    => $stationPrinter?->is_enabled ? 'station' : 'printnode',
                     'is_online'  => ($stationPrinter?->is_enabled && $stationPrinter->is_connected && $station->isOnline()) || $printer['is_online'],
-                    'is_virtual' => PrintStationPrinter::isVirtual($printer['name']),
+                    'is_virtual' => TintaPrinter::isVirtual($printer['name']),
                 ];
             })
             ->filter()
@@ -97,7 +97,7 @@ class GetProfilePrinterOptions
      * @param  array<int, string>  $nicknames
      * @return array{0: int, 1: string}
      */
-    private function group(PrintStation $station, User $user, array $nicknames): array
+    private function group(TintaComputer $station, User $user, array $nicknames): array
     {
         $computer = $station->computerLabel();
 

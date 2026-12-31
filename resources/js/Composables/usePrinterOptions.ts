@@ -8,7 +8,7 @@
 import axios from "axios"
 import { computed, ref } from "vue"
 import { ctrans } from "@/Composables/useTrans"
-import type { PrinterOption } from "@/types/PrintStation"
+import type { PrinterOption } from "@/types/Tinta"
 
 const requests = new Map<string, Promise<PrinterOption[]>>()
 

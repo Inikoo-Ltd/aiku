@@ -11,7 +11,7 @@ namespace App\Actions\Dispatching\PackingBench\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Inventory\WithWarehouseEditAuthorisation;
 use App\Models\Dispatching\PackingBench;
-use App\Models\Dispatching\PrintStation;
+use App\Models\Dispatching\TintaComputer;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
 use Inertia\Inertia;
@@ -27,7 +27,7 @@ class EditPackingBench extends OrgAction
      */
     public static function printerFields(?PackingBench $packingBench = null): array
     {
-        if (!PrintStation::areAvailable()) {
+        if (!TintaComputer::areAvailable()) {
             return [];
         }
 

@@ -42,7 +42,7 @@ const size = computed(() => (twBreakPoint().includes("lg") ? "xs" : undefined))
 const followUp = (jobId: number, asked: number, timesLeft: number) => {
 	asking = setTimeout(async () => {
 		try {
-			const { data } = await axios.get(route("grp.json.print_station_jobs.outcome", { printStationJob: jobId }))
+			const { data } = await axios.get(route("grp.json.tinta.jobs.outcome", { tintaJob: jobId }))
 			if (asked !== printNumber) {
 				return
 			}
@@ -75,7 +75,7 @@ const print = async () => {
 			return
 		}
 		sentTo.value = bench.value ? ctrans("Label sent to the printer at :bench", { bench: bench.value.code }) : ctrans("Label sent to the printer")
-		if (data.source === "print-station") {
+		if (data.source === "tinta") {
 			followUp(data.id, asked, ASK_TIMES)
 		}
 	} catch (error) {

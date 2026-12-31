@@ -24,7 +24,7 @@ use App\Actions\Dispatching\Shipper\StoreShipper;
 use App\Actions\Dispatching\Shipper\UpdateShipper;
 use App\Actions\Dispatching\PackingBench\DeletePackingBench;
 use App\Actions\Dispatching\PackingBench\StorePackingBench;
-use App\Actions\Dispatching\PrintStation\StorePrintStation;
+use App\Actions\Dispatching\Tinta\StoreTintaComputer;
 use App\Actions\Dispatching\PackingBench\UpdatePackingBench;
 use App\Actions\Dispatching\Trolley\DeleteTrolley;
 use App\Actions\Dispatching\Trolley\StoreTrolley;
@@ -50,7 +50,7 @@ use App\Actions\Inventory\Warehouse\UpdateWarehouseAutoDisassociateEmptyLocation
 use App\Actions\Inventory\WarehouseArea\ImportWarehouseArea;
 use App\Actions\Inventory\WarehouseArea\StoreWarehouseArea;
 use App\Actions\Inventory\Location\BulkDeleteLocations;
-use App\Http\Middleware\EnsurePrintStationsAreAvailable;
+use App\Http\Middleware\EnsureTintaIsAvailable;
 use Illuminate\Support\Facades\Route;
 
 Route::post('organisation/{organisation:id}/warehouse', StoreWarehouse::class)->name('warehouse.store');
@@ -80,7 +80,7 @@ Route::name('warehouse.')->prefix('warehouse/{warehouse:id}')->group(function ()
 
     Route::post('picked-bays', [StorePickedBay::class, 'inWarehouse'])->name('picked_bays.store');
     Route::patch('picked-bays/{pickedBay:id}', UpdatePickedBay::class)->name('picked_bays.update')->withoutScopedBindings();
-    Route::post('print-stations', StorePrintStation::class)->name('print_stations.store')->middleware(EnsurePrintStationsAreAvailable::class);
+    Route::post('tinta', StoreTintaComputer::class)->name('tinta.store')->middleware(EnsureTintaIsAvailable::class);
     Route::post('packing-benches', [StorePackingBench::class, 'inWarehouse'])->name('packing_benches.store');
     Route::patch('packing-benches/{packingBench:id}', UpdatePackingBench::class)->name('packing_benches.update')->withoutScopedBindings();
 });
