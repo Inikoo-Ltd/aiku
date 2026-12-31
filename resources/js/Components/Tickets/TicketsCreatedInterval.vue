@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import SelectButton from "primevue/selectbutton"
+import SelectButton from "@/Components/Pure/SelectButton.vue"
 import { ctrans } from "@/Composables/useTrans"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 
@@ -89,7 +89,7 @@ onMounted(() => {
 	flex-wrap: wrap;
 	gap: 0.25rem;
 }
-.interval-toggle :deep(.p-togglebutton) {
+.interval-toggle :deep(.app-segment) {
 	padding: 0;
 	border: 0;
 	border-radius: 0.375rem;
@@ -100,27 +100,27 @@ onMounted(() => {
 	opacity: 1;
 	transition: background-color 0.15s, color 0.15s;
 }
-.interval-toggle :deep(.p-togglebutton-content) {
+.interval-toggle :deep(.app-segment-content) {
 	padding: 0.25rem 0.75rem;
 	border-radius: 0.375rem;
 	background: transparent;
 	box-shadow: none;
 }
-.interval-toggle-compact :deep(.p-togglebutton-content) {
+.interval-toggle-compact :deep(.app-segment-content) {
 	padding: 0.25rem 0.5rem;
 }
-.interval-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):hover) {
+.interval-toggle :deep(.app-segment:not(.app-segment-checked):hover) {
 	background-color: var(--tone-fill, rgb(243 244 246));
 }
-.interval-toggle :deep(.p-togglebutton-checked) {
+.interval-toggle :deep(.app-segment-checked) {
 	font-weight: 600;
 }
-.interval-toggle :deep(.p-togglebutton-checked .p-togglebutton-content) {
+.interval-toggle :deep(.app-segment-checked .app-segment-content) {
 	background-color: var(--tone-canvas, #fff);
 	color: var(--tone-ink, rgb(17 24 39));
 	box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px var(--tone-line-strong, rgb(209 213 219));
 }
-.interval-toggle :deep(.p-togglebutton:focus-visible) {
+.interval-toggle :deep(.app-segment:focus-visible) {
 	outline: 2px solid theme('borderColor.gray.400');
 	outline-offset: 1px;
 }

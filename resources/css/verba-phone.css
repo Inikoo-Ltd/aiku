@@ -72,7 +72,7 @@
         height: 36px;
     }
 
-    html.verba-phone .desk-palette nav .desk-kind-toggle :is(button, .p-togglebutton-content) {
+    html.verba-phone .desk-palette nav .desk-kind-toggle :is(button, .app-segment-content) {
         min-height: 32px !important;
         padding-block: 0;
         font-size: 14px;

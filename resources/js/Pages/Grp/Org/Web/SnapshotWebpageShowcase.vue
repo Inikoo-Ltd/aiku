@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import BrowserView from '@/Components/Pure/BrowserView.vue'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import InputSwitch from 'primevue/inputswitch'
-import SelectButton from 'primevue/selectbutton'
+import SelectButton from '@/Components/Pure/SelectButton.vue'
 import { Head, router } from "@inertiajs/vue3";
 import PageHeading from "@/Components/Headings/PageHeading.vue";
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -170,8 +170,7 @@ const updateSnapshot = () => {
 
           <!-- Screen Mode SelectButton -->
           <div class="flex items-center">
-            <SelectButton v-model="screenMode" :options="screenModeOptions" optionLabel="label" optionValue="value"
-              class="p-button-outlined">
+            <SelectButton v-model="screenMode" :options="screenModeOptions" optionLabel="label" optionValue="value" :allowEmpty="false">
               <template #option="slotProps">
                 <div class="flex items-center gap-2">
                   <FontAwesomeIcon :icon="slotProps.option.icon" fixed-width />

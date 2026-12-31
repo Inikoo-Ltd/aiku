@@ -1058,23 +1058,23 @@ onUnmounted(() => {
     background-color: var(--chat-bg-alt);
     border: 1px solid var(--chat-line);
 }
-.people-filter.people-filter.segmented-toggle .p-togglebutton {
+.people-filter.people-filter.segmented-toggle .app-segment {
     flex: 1 1 0;
     min-width: 0;
     color: var(--chat-text);
     font-size: 0.6875rem;
 }
-.people-filter.people-filter.segmented-toggle .p-togglebutton-content {
+.people-filter.people-filter.segmented-toggle .app-segment-content {
     justify-content: center;
     padding: 0.125rem 0.375rem;
     white-space: nowrap;
 }
-.people-filter.people-filter.segmented-toggle .p-togglebutton:not(.p-togglebutton-checked):hover {
+.people-filter.people-filter.segmented-toggle .app-segment:not(.app-segment-checked):hover {
     background-color: var(--chat-line);
     color: var(--chat-text);
 }
-.people-filter.people-filter.segmented-toggle .p-togglebutton-checked,
-.people-filter.people-filter.segmented-toggle .p-togglebutton-checked .p-togglebutton-content {
+.people-filter.people-filter.segmented-toggle .app-segment-checked,
+.people-filter.people-filter.segmented-toggle .app-segment-checked .app-segment-content {
     background-color: var(--chat-line);
     color: var(--chat-text);
     font-weight: 600;

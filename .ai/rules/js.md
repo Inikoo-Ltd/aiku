@@ -86,6 +86,12 @@ INI-773 (30 Dec 2026): one tick box is `@/Components/Pure/Checkbox.vue` and one 
 - PrimeVue's DataTable still draws its own checkboxes (`.p-checkbox`) until INI-778.
 - Tests: `node --test tests/JavaScript/checkField.test.ts`.
 
+## Segmented switches are our SegmentedToggle or SelectButton, never PrimeVue's
+INI-773 (31 Dec 2026): a Daily/Weekly style switch is `@/Components/Utils/SegmentedToggle.vue`. When the options need their own markup (`#option` slot) or a look of their own, use `@/Components/Pure/SelectButton.vue`, which SegmentedToggle is built on; one button that is on or off with two labels is `@/Components/Pure/ToggleButton.vue`. Never `primevue/selectbutton` or `primevue/togglebutton`, and there is no `pt`.
+- SelectButton props: modelValue, options, optionLabel, optionValue, optionDisabled, dataKey, multiple, allowEmpty, disabled, size (small, large). `allowEmpty` is on by default: a second press on the selected option gives null, so set `:allowEmpty="false"` where nothing selected makes no sense.
+- Scoped CSS targets `.app-segments` (the group), `.app-segment` (a button), `.app-segment-content` and `.app-segment-checked` through `:deep()`.
+- Tests: `node --test tests/JavaScript/segmentField.test.ts`.
+
 ## Dialogs are our Dialog, never primevue/dialog
 INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI's FocusTrap underneath). It takes the PrimeVue Dialog props we used (visible, header, breakpoints, dismissableMask, closable, closeOnEscape, showHeader, contentClass, contentStyle, position, maximizable, pt), the slots header, footer and container, and emits update:visible, show and hide. It differs in one way: `modal` is on by default. The header can be dragged unless the tag says `:draggable="false"`. The compact header is in the component and is the same in every app, shops and Pupil included.
 - A click outside takes the focus, as with PrimeVue: only Tab is kept inside a modal dialog. Never switch Headless UI's `FocusLock` on: it pulls typing back from the page behind a non-modal dialog and from panels floating above a modal one.
