@@ -13,7 +13,6 @@ import Icon from "@/Components/Icon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faIdCardAlt, faTruck, faWeight, faMapPin, faReceipt } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import ToggleSwitch from 'primevue/toggleswitch';
 import { notify } from "@kyvg/vue3-notification"
 import { routeType } from "@/types/route"
 import { faCheckCircle, faExclamationCircle, faFilePdf } from "@fas"

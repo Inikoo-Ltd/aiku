@@ -5,7 +5,7 @@ import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from '@/Components/Pure/Checkbox.vue'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faPlus, faTrash, faChevronCircleDown, faChevronCircleUp } from '@fal'
@@ -345,7 +345,7 @@ watch(days, () => {
                             >
                                 <FontAwesomeIcon :icon="ui[g.key] ? faChevronCircleUp : faChevronCircleDown" fixed-width />
                             </button>
-                            <ToggleSwitch
+                            <Toggle
                                 :modelValue="groupWorking(g.key)"
                                 v-tooltip="groupWorking(g.key) ? ctrans('Worked') : ctrans('Not worked')"
                                 :aria-label="ctrans('Worked')"
@@ -422,7 +422,7 @@ watch(days, () => {
                     <div v-for="iso in g.isos" :key="iso" class="border-t">
                         <div class="items-center px-4 py-2.5" :style="gridStyle">
                             <div class="flex items-center gap-2 pl-6 text-sm" :class="days[iso].working ? 'text-gray-600' : 'text-gray-400'">
-                                <ToggleSwitch
+                                <Toggle
                                     :modelValue="days[iso].working"
                                     v-tooltip="days[iso].working ? ctrans('Worked') : ctrans('Not worked')"
                                     :aria-label="ctrans('Worked')"

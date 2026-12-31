@@ -19,7 +19,7 @@ import InputText from "@/Components/Pure/InputText.vue"
 import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
@@ -91,11 +91,18 @@ const addKeyword = () => {
     })
 }
 
-const update = (trackedKeyword: Pick<TrackedKeywordRow | TrackedCountry, "update_route">, changes: Record<string, string | boolean>) => {
+const update = (trackedKeyword: Pick<TrackedKeywordRow | TrackedCountry, "update_route">, changes: Record<string, string | boolean>, onFinish?: () => void) => {
     router.patch(route(trackedKeyword.update_route.name, trackedKeyword.update_route.parameters), changes, {
         preserveScroll: true,
         only: ["tracked_keywords"],
+        onFinish,
     })
+}
+
+const savingActiveId = ref<number | null>(null)
+const setActive = (trackedKeyword: TrackedKeywordRow, isActive: boolean) => {
+    savingActiveId.value = trackedKeyword.id
+    update(trackedKeyword, { is_active: isActive, all_countries: true }, () => { savingActiveId.value = null })
 }
 
 const remove = (trackedKeyword: TrackedKeywordRow) => {
@@ -324,11 +331,12 @@ const labelOf = (options: { value: string, label: string }[], value: string) => 
             </template>
 
             <template #cell(is_active)="{ item: trackedKeyword }: { item: TrackedKeywordRow }">
-                <ToggleSwitch
+                <Toggle
                     :modelValue="trackedKeyword.is_active"
                     :disabled="!canEdit"
+                    :loading="savingActiveId === trackedKeyword.id"
                     :aria-label="ctrans('Active')"
-                    @update:modelValue="(value: boolean) => update(trackedKeyword, { is_active: value, all_countries: true })" />
+                    @update:modelValue="(value: boolean) => setActive(trackedKeyword, value)" />
             </template>
 
             <template #cell(actions)="{ item: trackedKeyword }: { item: TrackedKeywordRow }">

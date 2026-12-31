@@ -12,7 +12,7 @@ import { inject, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import Icon from "@/Components/Icon.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faTrashAlt } from "@far"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -93,9 +93,9 @@ const leafletEditRoute = (leaflet: { id: number }) => {
         </template>
         <template #cell(actions)="{ item: leaflet }">
             <div class="flex items-center gap-3 justify-end">
-                <ToggleSwitch
+                <Toggle
                     :modelValue="leaflet.state === 'active'"
-                    :disabled="togglingStateId === leaflet.id"
+                    :loading="togglingStateId === leaflet.id"
                     v-tooltip="leaflet.state === 'active' ? ctrans('Deactivate') : ctrans('Activate')"
                     @update:modelValue="(value: boolean) => toggleState(leaflet, value)"
                 />

@@ -10,7 +10,7 @@ import { route } from "ziggy-js"
 import Select from "@/Components/Pure/Select.vue"
 import Column from "primevue/column"
 import DataTable from "primevue/datatable"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import SeoCard from "@/Components/Seo/Ui/SeoCard.vue"
@@ -629,7 +629,7 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                 <SeoCard class="xl:col-span-2" :title="ctrans('Top organic keywords')" :source="ctrans('By estimated traffic, DataForSEO Labs')" :padded="false">
                     <template #actions>
                         <label class="flex items-center gap-2 text-xs text-gray-600">
-                            <ToggleSwitch v-model="topTenOnly" />
+                            <Toggle v-model="topTenOnly" />
                             {{ ctrans("Top 10 only") }}
                         </label>
                     </template>

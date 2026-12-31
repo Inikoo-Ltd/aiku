@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -59,7 +59,7 @@ function locationRoute(slug: string) {
     <div class="px-4 py-4 grid grid-cols-1 gap-4 lg:grid-cols-3 border-b border-gray-200">
         <div class="lg:col-span-2 space-y-2">
             <div class="flex items-center gap-3">
-                <ToggleSwitch :modelValue="enabled" :disabled="!data.can_edit || saving" @update:modelValue="save" />
+                <Toggle :modelValue="enabled" :disabled="!data.can_edit" :loading="saving" @update:modelValue="save" />
                 <span class="font-semibold">{{ ctrans("Remove empty locations automatically") }}</span>
                 <LoadingIcon v-if="saving" />
             </div>

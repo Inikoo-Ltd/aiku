@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { formatDistanceToNowStrict } from "date-fns"
 import Image from "@/Common/Components/Image.vue"
@@ -214,7 +214,7 @@ const removePhoto = async () => {
                             <span class="block text-gray-800">{{ ctrans("Members can invite people") }}</span>
                             <span class="block text-xs text-gray-500">{{ membersCanInvite ? ctrans("Anyone in it can invite people and open it.") : ctrans("Only you invite people and open it.") }}</span>
                         </span>
-                        <ToggleSwitch v-model="membersCanInvite" :disabled="isSavingSetting" class="shrink-0" />
+                        <Toggle v-model="membersCanInvite" :disabled="isSavingSetting" class="shrink-0" />
                     </label>
                 </section>
 

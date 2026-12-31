@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { cloneDeep, isString, isEqual } from 'lodash-es'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import ScreenView from '@/Components/ScreenView.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faInfoCircle } from '@fal'
@@ -171,7 +171,7 @@ watch(
   <div class="flex flex-col gap-3 bg-gray-100 p-2 rounded" :key="`${sideKey}-${key}`">
     <div class="flex items-center justify-between">
       <label class="font-medium text-xs">{{ ctrans('Responsive Text') }}</label>
-      <ToggleSwitch v-model="normalized.use_responsive" />
+      <Toggle v-model="normalized.use_responsive" />
     </div>
 
     <div class="flex items-center justify-between">

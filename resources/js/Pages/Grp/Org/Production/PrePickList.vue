@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, reactive, ref } from "vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import CantBeDoneButton from "@/Components/Production/CantBeDoneButton.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -200,9 +200,9 @@ function prePick(lines: { id: number; quantity?: number; cancel_shortfall?: bool
 				<label
 					class="flex items-center gap-2 whitespace-nowrap text-sm text-gray-700"
 					:title="ctrans('When on, what a partly covered line misses (plus one) goes to To produce by itself. When off, those lines wait here for the production manager to decide.')">
-					<ToggleSwitch
+					<Toggle
 						:modelValue="shortfallsToProduce.enabled"
-						:disabled="!shortfallsToProduce.route || savingShortfallsSwitch"
+						:disabled="!shortfallsToProduce.route" :loading="savingShortfallsSwitch"
 						@update:modelValue="setShortfallsToProduce" />
 					{{ ctrans("Send shortfalls to To produce") }}
 				</label>

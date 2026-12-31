@@ -13,7 +13,7 @@ import Select from "@/Components/Pure/Select.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -57,7 +57,6 @@ const props = defineProps<{
 const visible = defineModel<boolean>("visible", { default: false })
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
-const toggleClass = "[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]"
 
 const websiteId = ref<number | null>(null)
 const mode = ref<"spider" | "list">("spider")
@@ -307,19 +306,19 @@ const submit = () => {
 
                     <div class="grid grid-cols-1 gap-x-3 gap-y-2.5 sm:grid-cols-2">
                         <label class="flex cursor-pointer items-center gap-2">
-                            <ToggleSwitch v-model="respectRobotsTxt" :class="toggleClass" />
+                            <Toggle v-model="respectRobotsTxt" />
                             <span>{{ ctrans("Respect robots.txt") }}</span>
                         </label>
                         <label class="flex cursor-pointer items-center gap-2">
-                            <ToggleSwitch v-model="crawlSubdomains" :class="toggleClass" />
+                            <Toggle v-model="crawlSubdomains" />
                             <span>{{ ctrans("Crawl subdomains") }}</span>
                         </label>
                         <label class="flex cursor-pointer items-center gap-2">
-                            <ToggleSwitch v-model="checkExternalLinks" :class="toggleClass" />
+                            <Toggle v-model="checkExternalLinks" />
                             <span>{{ ctrans("Check external links") }}</span>
                         </label>
                         <label class="flex cursor-pointer items-center gap-2">
-                            <ToggleSwitch v-model="checkImages" :class="toggleClass" />
+                            <Toggle v-model="checkImages" />
                             <span>{{ ctrans("Check images") }}</span>
                         </label>
                     </div>

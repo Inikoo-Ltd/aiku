@@ -13,7 +13,7 @@ import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
 import ColorPicker from "@/Components/Pure/ColorPicker.vue"
 import FileUpload from "primevue/fileupload"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -143,7 +143,7 @@ const submit = () => {
             </div>
 
             <label class="flex items-center gap-2 text-gray-700">
-                <ToggleSwitch v-model="form.everyone" />
+                <Toggle v-model="form.everyone" />
                 {{ ctrans("Everyone in the organisations") }}
             </label>
 
@@ -178,7 +178,7 @@ const submit = () => {
             <p v-if="form.errors.job_position_codes" class="text-xs text-red-600">{{ form.errors.job_position_codes }}</p>
 
             <label class="flex items-center gap-2 text-gray-700">
-                <ToggleSwitch v-model="form.is_project" />
+                <Toggle v-model="form.is_project" />
                 {{ ctrans("Project: archived after 8 weeks with no messages") }}
             </label>
 
@@ -221,7 +221,7 @@ const submit = () => {
             <p v-if="otherError" class="text-xs text-red-600" role="alert">{{ otherError }}</p>
 
             <label v-if="team" class="flex items-center gap-2 text-gray-700">
-                <ToggleSwitch v-model="form.is_archived" />
+                <Toggle v-model="form.is_archived" />
                 {{ ctrans("Archived: everyone is taken out and keeps the messages up to then") }}
             </label>
         </div>

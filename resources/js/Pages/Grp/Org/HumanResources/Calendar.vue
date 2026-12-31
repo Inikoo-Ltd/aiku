@@ -8,7 +8,7 @@ import { capitalize } from '@/Composables/capitalize'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Select from '@/Components/Pure/Select.vue'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import { fieldFocusClass } from '@/Composables/useHrFormControls'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faChevronLeft, faChevronRight , faDownload } from '@fal'
@@ -153,7 +153,6 @@ const periodTitle = computed(() => {
 
 const periodSelectPt = { label: { class: '!text-base !font-semibold !text-gray-800' } }
 
-const toggleAccentClass = '[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]'
 
 const exportHolidays = () => {
     window.open(
@@ -518,10 +517,9 @@ const goNext = () => {
                 <div class="flex flex-wrap items-center gap-2 sm:justify-end">
                     <div v-if="holidayYearOptions.length" class="flex items-center gap-2 sm:ml-2">
                         <label for="calendar-holiday-year-toggle" class="cursor-pointer text-sm text-gray-600">{{ ctrans('Holiday Year') }}</label>
-                        <ToggleSwitch
+                        <Toggle
                             v-model="useHolidayYearPeriod"
                             inputId="calendar-holiday-year-toggle"
-                            :class="toggleAccentClass"
                         />
                     </div>
                 </div>

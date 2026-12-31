@@ -9,7 +9,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -96,7 +96,7 @@ function publish() {
 				<span v-if="form.errors.body || publishErrors.body" class="text-xs text-red-600">{{ form.errors.body ?? publishErrors.body }}</span>
 			</label>
 			<label v-if="!is_first" class="flex items-center gap-2">
-				<ToggleSwitch v-model="form.requires_reacceptance" />
+				<Toggle v-model="form.requires_reacceptance" />
 				<span class="text-gray-700">{{ ctrans("Suppliers must accept this version again") }}</span>
 			</label>
 			<p v-if="!is_first && !form.requires_reacceptance" class="text-xs text-gray-500">{{ ctrans("For a typo or a clarification: suppliers keep their acceptance and are shown what changed.") }}</p>

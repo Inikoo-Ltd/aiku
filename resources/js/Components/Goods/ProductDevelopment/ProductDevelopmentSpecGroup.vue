@@ -9,7 +9,7 @@
 import { computed } from "vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import IngredientsField from "@/Components/Forms/Fields/IngredientsField.vue"
 import ProductDevelopmentMarketSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentMarketSelect.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -48,7 +48,7 @@ const labelFor = (list: { value: string, label: string }[] | undefined, values: 
                 <label v-for="pictogram in options.pictograms ?? []" :key="pictogram.key" class="flex items-center gap-2 rounded-md border border-gray-200 bg-white px-2 py-1.5">
                     <img :src="pictogram.icon" :alt="pictogram.label" class="h-7 w-7 shrink-0 object-contain" />
                     <span class="min-w-0 flex-1 text-gray-700">{{ pictogram.label }}</span>
-                    <ToggleSwitch v-model="model[pictogram.key]" class="shrink-0" />
+                    <Toggle v-model="model[pictogram.key]" class="shrink-0" />
                 </label>
             </div>
         </template>
@@ -83,7 +83,7 @@ const labelFor = (list: { value: string, label: string }[] | undefined, values: 
                 <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
                     <label v-for="mark in [...marks.presence, { key: 'show_net_quantity', label: ctrans('Net quantity') }, { key: 'packaging_material_codes_show', label: ctrans('Show packaging codes') }]" :key="mark.key" class="flex items-center justify-between gap-2 rounded-md border border-gray-200 bg-white px-3 py-2">
                         <span class="text-gray-700">{{ mark.label }}</span>
-                        <ToggleSwitch v-model="model[mark.key]" class="shrink-0" />
+                        <Toggle v-model="model[mark.key]" class="shrink-0" />
                     </label>
                 </div>
             </div>

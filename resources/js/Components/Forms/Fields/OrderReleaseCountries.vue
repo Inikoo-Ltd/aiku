@@ -7,7 +7,7 @@ import { faCheck } from "@fas"
 import { faArrowDown } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 
 const props = defineProps<{
 	form: any
@@ -127,12 +127,12 @@ watchEffect(() => {
 			}" />
 
 		<label class="flex items-center gap-2 text-sm text-gray-700">
-			<ToggleSwitch v-model="newCustomersOnly" />
+			<Toggle v-model="newCustomersOnly" />
 			<span>{{ ctrans("Apply only for new customers") }}</span>
 		</label>
 
 		<label class="flex items-center gap-2 text-sm text-gray-700">
-			<ToggleSwitch v-model="excludeDropshipping" />
+			<Toggle v-model="excludeDropshipping" />
 			<span>{{ ctrans("Exclude dropshipping orders") }}</span>
 		</label>
 

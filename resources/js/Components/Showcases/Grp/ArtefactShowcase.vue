@@ -3,7 +3,7 @@ import { computed, ref } from "vue"
 import axios from "axios"
 import { Link, router } from "@inertiajs/vue3"
 import { notify } from "@kyvg/vue3-notification"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -214,7 +214,7 @@ const onToggleInDevelopment = async (value: boolean) => {
                 <div>
                     <dt id="artefact-in-development-label" class="text-xs text-gray-500 uppercase tracking-wide">{{ ctrans('In development') }}</dt>
                     <dd class="flex items-center gap-2 text-sm">
-                        <ToggleSwitch v-model="isInDevelopment" :disabled="isSavingInDevelopment" aria-labelledby="artefact-in-development-label" @update:modelValue="onToggleInDevelopment" />
+                        <Toggle v-model="isInDevelopment" :disabled="isSavingInDevelopment" aria-labelledby="artefact-in-development-label" @update:modelValue="onToggleInDevelopment" />
                         <span class="text-xs text-gray-500">{{ isInDevelopment ? ctrans('Being tested: hours paid at the Development rate, no target') : ctrans('Normal pay bands against the target') }}</span>
                     </dd>
                 </div>

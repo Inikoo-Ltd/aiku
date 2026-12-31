@@ -15,7 +15,7 @@ import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, S
 import { select } from "d3-selection"
 import { zoom, zoomIdentity, ZoomBehavior } from "d3-zoom"
 import { drag } from "d3-drag"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -56,7 +56,6 @@ const error = ref<string | null>(null)
 const isContentOnly = ref(true)
 const hovered = ref<{ node: GraphNode, x: number, y: number } | null>(null)
 
-const toggleClass = "[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]"
 
 const depthSteps = computed(() => [
     { label: ctrans("Home"), fill: "var(--app-accent-deep)" },
@@ -263,7 +262,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="flex items-center gap-4 text-xs text-gray-700">
                 <label class="flex cursor-pointer items-center gap-2">
-                    <ToggleSwitch v-model="isContentOnly" :class="toggleClass" />
+                    <Toggle v-model="isContentOnly" />
                     {{ ctrans("Content links only") }}
                 </label>
                 <Button type="transparent" size="xs" :label="ctrans('Reset view')" @click="resetZoom" />

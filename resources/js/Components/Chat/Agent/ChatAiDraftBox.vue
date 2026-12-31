@@ -15,7 +15,6 @@ import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TicketStatusChip from "@/Components/Tickets/TicketStatusChip.vue"
 import AuraAvatar from "@/Components/Chat/Agent/AuraAvatar.vue"
-import ToggleSwitch from "primevue/toggleswitch"
 
 const props = defineProps<{
     sessionUlid?: string | null
@@ -328,12 +327,6 @@ const offerToEditor = async () => {
     emit("use", draft.value.text, draftId, null)
 }
 
-const editSwitchPt = {
-    slider: ({ props }: { props: { modelValue: boolean } }) => ({
-        style: props.modelValue ? { background: "#db2777" } : undefined,
-    }),
-}
-
 const savingEditLanguage = ref(false)
 const setEditInMyLanguage = async (on: boolean) => {
     if (!draft.value || savingEditLanguage.value) return
@@ -414,7 +407,7 @@ const replaceText = (draftId: number, text: string) => {
     showTranslation.value = false
 }
 
-defineExpose({ hasNotes, take, draft, bakingLabel, canSayChecking, isSayingChecking, checkingError, sayChecking, busy, offerToEditor, replaceText, discard: () => decide("discard"), translating, showTranslation, toggleTranslation, savingEditLanguage, setEditInMyLanguage, editSwitchPt })
+defineExpose({ hasNotes, take, draft, bakingLabel, canSayChecking, isSayingChecking, checkingError, sayChecking, busy, offerToEditor, replaceText, discard: () => decide("discard"), translating, showTranslation, toggleTranslation, savingEditLanguage, setEditInMyLanguage })
 </script>
 
 <template>

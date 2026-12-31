@@ -14,7 +14,7 @@ import Checkbox from "@/Components/Pure/Checkbox.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
@@ -1679,7 +1679,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                     <span class="text-xs text-gray-400">{{ ctrans('Guru: extra pay for every hour worked between these dates, on top of the band rate.') }}</span>
                 </div>
                 <label v-if="artisan.agency_route" class="py-2 flex items-center gap-3 border-b border-gray-100 text-sm text-gray-600">
-                    <ToggleSwitch :modelValue="artisan.is_agency_worker" :disabled="processing" @update:modelValue="(isAgencyWorker: boolean) => setAgency(artisan, isAgencyWorker)" />
+                    <Toggle :modelValue="artisan.is_agency_worker" :disabled="processing" @update:modelValue="(isAgencyWorker: boolean) => setAgency(artisan, isAgencyWorker)" />
                     {{ ctrans('Agency worker') }}
                 </label>
             </template>
@@ -1857,7 +1857,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                             <tr v-for="artisan in development_time.artisans" :key="artisan.id" class="border-b border-gray-100">
                                 <td class="py-1.5 pr-3 text-gray-800">{{ artisan.name }}</td>
                                 <td class="py-1.5 px-3">
-                                    <ToggleSwitch :modelValue="artisan.on_tablet" :disabled="processing" :aria-label="ctrans('Development on the tablet for :name', { name: artisan.name })" @update:modelValue="(on: boolean) => setDevelopmentOnTablet(artisan, on)" />
+                                    <Toggle :modelValue="artisan.on_tablet" :disabled="processing" :aria-label="ctrans('Development on the tablet for :name', { name: artisan.name })" @update:modelValue="(on: boolean) => setDevelopmentOnTablet(artisan, on)" />
                                 </td>
                                 <td class="py-1.5 pl-3">
                                     <DatePicker v-model="developmentUntil[artisan.id]" dateFormat="d M yy" :minDate="new Date()" showButtonBar :manualInput="false" :disabled="processing || !artisan.on_tablet" class="w-40" :aria-label="ctrans('Last day')" @update:modelValue="setDevelopmentOnTablet(artisan, true)" />

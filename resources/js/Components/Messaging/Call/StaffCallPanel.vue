@@ -14,7 +14,7 @@ import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import StaffPeoplePicker, { type PickedPerson } from "@/Components/Messaging/Call/StaffPeoplePicker.vue"
 import Select from "@/Components/Pure/Select.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { notify } from "@kyvg/vue3-notification"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -1292,7 +1292,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     <h2 class="text-xs text-gray-400">{{ ctrans("Microphone") }}</h2>
                     <label v-for="option in microphoneCleaningOptions" :key="option.key" class="flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-white/10">
                         {{ option.label }}
-                        <ToggleSwitch v-model="microphoneCleaning[option.key]" @update:model-value="saveMicrophoneCleaning" />
+                        <Toggle v-model="microphoneCleaning[option.key]" @update:model-value="saveMicrophoneCleaning" />
                     </label>
                 </div>
                 <div v-if="callBackground.isSupported" class="flex flex-col gap-1">
@@ -1572,7 +1572,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                 </label>
                 <label v-for="option in microphoneCleaningOptions" :key="option.key" class="flex items-center justify-between gap-2 text-xs text-gray-700">
                     {{ option.label }}
-                    <ToggleSwitch v-model="microphoneCleaning[option.key]" @update:model-value="saveMicrophoneCleaning" />
+                    <Toggle v-model="microphoneCleaning[option.key]" @update:model-value="saveMicrophoneCleaning" />
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans("Camera") }}</span>
