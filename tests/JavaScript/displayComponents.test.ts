@@ -187,3 +187,17 @@ test("nothing takes a display component from PrimeVue or styles its classes", ()
 		})
 	assert.deepEqual(offenders, [])
 })
+
+test("every icon a template uses is imported in that file", () => {
+	const missing = readdirSync(scripts, { recursive: true, encoding: "utf8" })
+		.filter((path) => path.endsWith(".vue"))
+		.flatMap((path) => {
+			const source = readFileSync(join(scripts, path), "utf8").replace(/<!--[\s\S]*?-->/g, "")
+			const imported = (source.match(/import\s[^;]*?from\s*["'][^"']+["']/g) ?? []).join(" ")
+
+			return [...new Set([...source.matchAll(/:icon="(fa[A-Z]\w*)"/g)].map((match) => match[1]))]
+				.filter((icon) => !new RegExp(`\\b${icon}\\b`).test(imported) && !new RegExp(`(?:const|let)\\s+${icon}\\b`).test(source))
+				.map((icon) => `${path}: ${icon}`)
+		})
+	assert.deepEqual(missing, [])
+})

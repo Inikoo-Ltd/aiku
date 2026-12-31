@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faPlus } from "@fal"
+import { faPlus, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 
@@ -33,7 +33,6 @@ const add = () => {
 const remove = (keyword: string) => {
     keywords.value = keywords.value.filter((existing) => existing !== keyword)
 }
-
 </script>
 
 <template>
