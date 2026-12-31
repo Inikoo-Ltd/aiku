@@ -46,6 +46,7 @@ use App\Models\Inventory\Warehouse;
 use App\Models\SupplyChain\Supplier;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -835,6 +836,45 @@ test('mobile checklist records a pass, needs a note to fail and opens an inciden
     mobileGoodsInPost('checklist', $this->warehouse, $stockDelivery, ['key' => $key, 'result' => 'passed'])
         ->assertOk()
         ->assertJsonPath('data.checklist.sections.0.checks.0.result', 'passed');
+});
+
+test('mobile delivery feedback is offered once the delivery is checked and is sent once, by whoever books in', function () {
+    $orgStock      = mobileGoodsInSko($this->organisation);
+    $stockDelivery = mobileGoodsInReceived(mobileGoodsInDelivery($this->organisation, [[$orgStock, 10]]));
+
+    $user = mobileGoodsInClerk($this);
+    mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk()->assertJsonPath('data.feedback', null);
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 5])->assertUnprocessable()->assertJsonValidationErrors(['rating']);
+
+    $stockDelivery->update(['state' => StockDeliveryStateEnum::CHECKED]);
+    $form = mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk()->json('data.feedback');
+    expect($form['is_sent'])->toBeFalse()
+        ->and($form['rating'])->toBeNull()
+        ->and(array_column($form['ratings'], 'rating'))->toBe([5, 4, 3, 2, 1])
+        ->and($form['ratings'][0]['default_comment'])->not->toBeNull()
+        ->and(array_column($form['topic_options'], 'key'))->toContain('packing')
+        ->and($form['max_photos'])->toBe(10);
+
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 3])->assertUnprocessable()->assertJsonValidationErrors(['comment']);
+
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 3, 'topics' => ['packing'], 'comment' => 'Two cartons crushed', 'photos' => [UploadedFile::fake()->image('carton.jpg')]])
+        ->assertOk()
+        ->assertJsonPath('result.status', 'done')
+        ->assertJsonPath('data.feedback.is_sent', true)
+        ->assertJsonPath('data.feedback.rating', 3)
+        ->assertJsonPath('data.feedback.topics', ['packing'])
+        ->assertJsonPath('data.feedback.comment', 'Two cartons crushed');
+
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 5])
+        ->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('data.feedback.rating', 3);
+    expect($stockDelivery->refresh()->feedback->author_id)->toBe($user->id)
+        ->and($stockDelivery->attachments()->count())->toBe(1);
+
+    mobileGoodsInClerk($this, [], ["incoming.{$this->warehouse->id}.view"]);
+    mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk()->assertJsonPath('data.feedback', null);
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 5])->assertForbidden();
 });
 
 test('mobile scan finds a stock delivery by reference or agent reference and lets a goods in user scan', function () {

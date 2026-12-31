@@ -147,10 +147,6 @@ trait WithOfflineDeliveryNoteLine
             ]), $requestedQuantity, null, $this->lineState($deliveryNoteItem));
         }
 
-        if ($deliveryNote->pickingSessions()->exists()) {
-            return MobileOfflineOutcome::refused('in_picking_session', $instruction, __('Delivery note :reference is in a picking session: do this line online.', ['reference' => $deliveryNote->reference]), $requestedQuantity);
-        }
-
         if (!$this->isHandledBy($deliveryNote, $user)) {
             $handler = User::find(self::deliveryNoteHandlerId($deliveryNote));
 

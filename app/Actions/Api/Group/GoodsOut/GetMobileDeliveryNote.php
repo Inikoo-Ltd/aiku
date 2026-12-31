@@ -508,6 +508,7 @@ class GetMobileDeliveryNote
             'indivisible_set'            => !empty($row['indivisible_set']),
             'barcodes'                   => $offline['is_scannable'] && $row['barcode'] ? [(string) $row['barcode']] : [],
             'in_picking_session'         => $offline['in_picking_session'],
+            'can_work_offline'           => true,
         ];
     }
 
