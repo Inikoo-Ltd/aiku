@@ -191,6 +191,8 @@ test('a period already worked is recorded for a customer and refused when it ove
 });
 
 test('hours count only the time on the clock, and the dashboard splits them by person, activity and customer', function () {
+    FulfilmentWorkSession::running()->update(['ended_at' => now()]);
+
     $clocking = ($this->newWorker)();
     $noClock  = ($this->newWorker)();
     $start    = now()->subHours(5)->startOfMinute();
