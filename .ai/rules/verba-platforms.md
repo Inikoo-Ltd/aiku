@@ -175,6 +175,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Live cards for order, ticket and task links, and the chips of a message's own tickets and tasks | Verba Desktop | None recorded |
 | Change who may open a V·Desk | Verba Desktop | None recorded |
 | A Verba admin archives the chats of people who left (Settings › People who left, `verba/leavers`, INI-753; iOS since 30 Dec 2026) | Web, Android | None recorded |
+| A call entry in a chat is a card: the outcome, how long it lasted or who called, and Call back (a call from someone else) or Call again (my own), which starts a voice or video call in that chat like the header's buttons and is off while a call is running (Verba Desktop; iOS since 31 Dec 2026) | web, Android | None recorded |
 | Pasting a picture or file adds it to the message as an attachment, the same limits as picking one, and never sends it by itself (web, Verba Desktop; iOS since 31 Dec 2026, as Paste in Add photos or files, because a SwiftUI text field on iOS 17 cannot take a pasted picture) | Android | None recorded |
 | Show in chat from a chat's Files & links: a picture, file or link opens the Messages tab at the message it came from, loading older messages until it is there (web, Verba Desktop; iOS since 31 Dec 2026) | Android | None recorded |
 | The full emoji picker: every emoji with Find an emoji, Recently used, categories and a skin tone kept for the next pick (web, Verba Desktop; iOS since 31 Dec 2026) | Android | None recorded |

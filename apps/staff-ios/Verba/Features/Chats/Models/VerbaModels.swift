@@ -679,6 +679,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var voiceURL: String?
     var sentAt: Date?
     var isCallEntry = false
+    var callCard: VerbaCallEntryCard?
     var isSlack = false
     var slackText: String?
     var slackNodes: VerbaJSON?
@@ -691,6 +692,73 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
 
     var editText: String {
         slackText.map(VerbaRemote.slackBoxText) ?? body
+    }
+}
+
+struct VerbaCallEntryCard: Hashable, Sendable {
+    enum Kind: String, Sendable {
+        case voice, video, screen
+    }
+
+    enum Outcome: String, Sendable {
+        case answered, declined, missed, cancelled
+    }
+
+    let kind: Kind
+    let outcome: Outcome
+    let isStartedByMe: Bool
+    let durationSeconds: Int
+
+    init(kind: Kind, outcome: Outcome, isStartedByMe: Bool, durationSeconds: Int) {
+        self.kind = kind
+        self.outcome = outcome
+        self.isStartedByMe = isStartedByMe
+        self.durationSeconds = durationSeconds
+    }
+
+    init(_ call: VerbaJSON, myUserID: Int?) {
+        kind = Kind(rawValue: call["kind"]?.string ?? "") ?? .voice
+        outcome = Outcome(rawValue: call["outcome"]?.string ?? "") ?? .answered
+        isStartedByMe = myUserID != nil && call["started_by_user_id"]?.int == myUserID
+        durationSeconds = call["duration_seconds"]?.int ?? 0
+    }
+
+    var callsByVideo: Bool { kind == .video }
+
+    var titleKey: String {
+        switch (kind, outcome) {
+        case (.screen, .answered): "Screen share"
+        case (.screen, .declined): "Screen share declined"
+        case (.screen, .missed): isStartedByMe ? "Screen share not answered" : "Missed screen share"
+        case (.screen, .cancelled): "Screen share cancelled"
+        case (.video, .answered): "Video call"
+        case (_, .answered): "Voice call"
+        case (_, .declined): "Call declined"
+        case (_, .missed): isStartedByMe ? "No answer" : "Missed call"
+        case (_, .cancelled): "Call cancelled"
+        }
+    }
+
+    var actionKey: String { isStartedByMe ? "Call again" : "Call back" }
+
+    var systemImage: String {
+        guard outcome == .answered else { return "phone.down.fill" }
+        return switch kind {
+        case .screen: "display"
+        case .video: "video.fill"
+        case .voice: "phone.fill"
+        }
+    }
+
+    var actionImage: String { callsByVideo ? "video.fill" : "phone.fill" }
+
+    @MainActor func detail(callerName: String) -> String {
+        if outcome == .answered, durationSeconds > 0 {
+            if durationSeconds < 60 { return L10n.format("%lld s", durationSeconds) }
+            if durationSeconds < 3600 { return L10n.format("%lld min", Int((Double(durationSeconds) / 60).rounded())) }
+            return L10n.format("%1$lld h %2$lld min", durationSeconds / 3600, Int((Double(durationSeconds % 3600) / 60).rounded()))
+        }
+        return isStartedByMe ? L10n.text("You called") : L10n.format("%@ called you", callerName)
     }
 }
 

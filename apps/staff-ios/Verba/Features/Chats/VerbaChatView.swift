@@ -326,7 +326,7 @@ struct VerbaChatView: View {
                     }
                     .frame(width: 34)
                 }
-                if chat.directPersonID != nil || chat.kind == .group || chat.kind == .team {
+                if Self.canCall(in: chat) {
                     VerbaIconButton(systemName: "phone", label: "Call", tint: VerbaColor.muted) {
                         startCall(in: chat, isVideo: false)
                     }
@@ -407,6 +407,15 @@ struct VerbaChatView: View {
 
     private func startCall(in chat: VerbaChat, isVideo: Bool) {
         VerbaCallCenter.shared.start(in: chat, isVideo: isVideo)
+    }
+
+    private static func canCall(in chat: VerbaChat) -> Bool {
+        chat.directPersonID != nil || chat.kind == .group || chat.kind == .team
+    }
+
+    private func callBack(in chat: VerbaChat?) -> ((Bool) -> Void)? {
+        guard let chat, store.callsEnabled, Self.canCall(in: chat) else { return nil }
+        return { isVideo in startCall(in: chat, isVideo: isVideo) }
     }
 
     private func openThread(_ messageID: Int) {
@@ -607,7 +616,8 @@ struct VerbaChatView: View {
                             repeatsGap: previous?.isGap == true && previous?.day == message.day,
                             onOpenQuote: { quotedID in store.jumpTargets[chatID] = quotedID },
                             onSwipeReply: message.isDeleted || message.alert != nil ? nil : { reply(to: message, in: chat) },
-                            onSwipeForward: canForward(message) ? { sheet = .forward(message) } : nil
+                            onSwipeForward: canForward(message) ? { sheet = .forward(message) } : nil,
+                            onCallBack: callBack(in: chat)
                         )
                         .background(highlightedID == message.id ? VerbaColor.mentionSoft : Color.clear)
                         .id(message.id)

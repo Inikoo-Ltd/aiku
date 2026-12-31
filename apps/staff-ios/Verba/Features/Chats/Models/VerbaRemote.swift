@@ -276,6 +276,7 @@ enum VerbaRemote {
         mapped.voiceURL = message.voice?.url
         mapped.sentAt = created
         mapped.isCallEntry = message.call != nil
+        mapped.callCard = message.call.flatMap { $0["outcome"]?.string == nil ? nil : VerbaCallEntryCard($0, myUserID: identity.myUserID) }
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)
         mapped.assistant = assistantNote(of: message)

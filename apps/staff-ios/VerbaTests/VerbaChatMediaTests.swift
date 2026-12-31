@@ -53,6 +53,24 @@ struct VerbaChatMediaTests {
         #expect(VerbaPastedFiles.type(of: provider) == nil)
     }
 
+    @Test func aCallEntryCardNamesTheOutcomeAndOffersTheRightCall() throws {
+        let missed = try JSONDecoder().decode(VerbaJSON.self, from: Data(#"{"kind":"video","outcome":"missed","started_by_user_id":291}"#.utf8))
+        let mineMissed = VerbaCallEntryCard(missed, myUserID: 291)
+        #expect(mineMissed.titleKey == "No answer")
+        #expect(mineMissed.actionKey == "Call again")
+        #expect(mineMissed.callsByVideo)
+        let theirsMissed = VerbaCallEntryCard(missed, myUserID: 7)
+        #expect(theirsMissed.titleKey == "Missed call")
+        #expect(theirsMissed.actionKey == "Call back")
+        #expect(VerbaCallEntryCard(kind: .screen, outcome: .answered, isStartedByMe: false, durationSeconds: 30).titleKey == "Screen share")
+        #expect(!VerbaCallEntryCard(kind: .screen, outcome: .answered, isStartedByMe: false, durationSeconds: 30).callsByVideo)
+    }
+
+    @MainActor @Test func aCallEntryCardSaysHowLongOrWhoCalled() {
+        #expect(VerbaCallEntryCard(kind: .voice, outcome: .answered, isStartedByMe: true, durationSeconds: 3_900).detail(callerName: "Eka") == "1 h 5 min")
+        #expect(VerbaCallEntryCard(kind: .voice, outcome: .declined, isStartedByMe: false, durationSeconds: 0).detail(callerName: "Eka") == "Eka called you")
+    }
+
     @Test func aSealedDraftOpensOnlyWithItsKey() throws {
         let key = SymmetricKey(size: .bits256)
         let other = SymmetricKey(size: .bits256)
