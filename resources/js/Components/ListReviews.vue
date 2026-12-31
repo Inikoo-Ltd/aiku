@@ -3,8 +3,8 @@ import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import { Table as TableTS } from "@/types/Table"
 import { GridProducts } from "@/Components/Product"
-import Tag from "primevue/tag"
-import Rating from "primevue/rating"
+import Tag from "@/Components/Pure/Tag.vue"
+import Rating from "@/Components/Pure/Rating.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { router } from "@inertiajs/vue3"
@@ -192,7 +192,7 @@ const toggleReaction = (item: any, target: "review" | "review_reply", isLike: bo
 								</div>
 
 								<div class="flex shrink-0 items-center gap-2">
-									<Rating :modelValue="item.review.rating" readonly :cancel="false" />
+									<Rating :modelValue="item.review.rating" readonly />
 
 									<span class="text-sm font-semibold text-amber-600">
 										{{ item.review.rating }}/5
@@ -379,8 +379,3 @@ const toggleReaction = (item: any, target: "review" | "review_reply", isLike: bo
 		</Dialog>
 	</div>
 </template>
-<style scoped>
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-	color: #f59e0b !important;
-}
-</style>

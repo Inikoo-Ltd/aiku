@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import Rating from "primevue/rating"
+import Rating from "@/Components/Pure/Rating.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 
 
@@ -252,7 +252,7 @@ const deleteReply = async () => {
                     {{ averageRating ?? "0.0" }}
                 </div>
 
-                <Rating :modelValue="averageRating || 0" readonly :cancel="false" />
+                <Rating :modelValue="averageRating || 0" readonly />
             </div>
         </div>
 
@@ -272,7 +272,7 @@ const deleteReply = async () => {
                     </div>
                 </div>
 
-                <Rating :modelValue="props.modelValue?.[item.field]" readonly :cancel="false" />
+                <Rating :modelValue="props.modelValue?.[item.field]" readonly />
             </div>
         </div>
 
@@ -406,9 +406,3 @@ const deleteReply = async () => {
         <!-- Images -->
     </div>
 </template>
-
-<style scoped>
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-    color: #f59e0b !important;
-}
-</style>

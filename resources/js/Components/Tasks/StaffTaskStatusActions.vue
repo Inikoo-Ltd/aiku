@@ -7,15 +7,15 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import axios from "axios"
-import { Button } from "primevue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPlay, faPause, faCheck, faTimes, faUndo, faSpinner } from "@fal"
-library.add(faPlay, faPause, faCheck, faTimes, faUndo, faSpinner)
+import { faPlay, faPause, faCheck, faTimes, faUndo, faSpinner, faExclamationTriangle } from "@fal"
+library.add(faPlay, faPause, faCheck, faTimes, faUndo, faSpinner, faExclamationTriangle)
 
 type StatusAction = { status: string; label: string; icon: string; class: string }
 
@@ -122,9 +122,13 @@ const confirmDone = () => {
             <form class="space-y-3" @submit.prevent="confirmDone">
                 <label class="block text-sm text-gray-600">{{ task.done_note_label }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="doneNote" rows="4" maxlength="1000" autofocus autoResize fluid />
-                <div class="flex justify-end gap-x-2">
-                    <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="doneNoteOpen = false" />
-                    <Button type="submit" severity="success" :label="ctrans('Done')" :disabled="!doneNote.trim()" />
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="doneNoteOpen = false">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button nativeType="submit" type="primary" full :label="ctrans('Done')" :disabled="!doneNote.trim()">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
             </form>
         </Dialog>
@@ -139,9 +143,13 @@ const confirmDone = () => {
             <form class="space-y-3" @submit.prevent="confirmCancel">
                 <label class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
-                <div class="flex justify-end gap-x-2">
-                    <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="cancelNoteOpen = false" />
-                    <Button type="submit" severity="danger" :label="ctrans('Confirm')" :disabled="!cancelNote.trim()" />
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="cancelNoteOpen = false">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button nativeType="submit" type="tertiary" full :label="ctrans('Confirm')" :disabled="!cancelNote.trim()">
+                        <template #icon><FontAwesomeIcon icon="fal fa-exclamation-triangle" class="text-amber-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
             </form>
         </Dialog>

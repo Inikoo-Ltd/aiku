@@ -11,7 +11,7 @@ import { ctrans } from '@/Composables/useTrans'
 import { dateToIso, isoToDate } from '@/Composables/datePickerValue'
 import { countLabel, packCount, pieceWord, unitWord } from '@/Composables/packs'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import Password from 'primevue/password'
+import Password from '@/Components/Pure/Password.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import TappableArtefactImage from '@/Components/Production/TappableArtefactImage.vue'
@@ -548,10 +548,7 @@ function closeSession(outcome: 'complete' | 'carry_over' | null = null, manager:
 
             <form v-else ref="pinField" class="mt-4" @submit.prevent="managerPin && closeSession(pendingOutcome, { manager_code: managerPin, manager_method: 'pin' })">
                 <div v-if="cameraError" class="mb-2 text-sm text-gray-500">{{ ctrans('Camera not available') }}</div>
-                <Password v-model="managerPin" :feedback="false" toggleMask fluid
-                    :inputProps="{ autocapitalize: 'characters', autocomplete: 'off' }"
-                    inputClass="text-center text-3xl tracking-widest"
-                    />
+                <Password v-model="managerPin" autocapitalize="characters" autocomplete="off" class="text-center text-3xl tracking-widest" />
                 <button type="submit" class="mt-3 w-full rounded-lg bg-[var(--app-accent)] py-4 text-xl font-semibold text-[var(--app-accent-text)] disabled:opacity-40"
                     :disabled="processing || !managerPin">
                     {{ ctrans('Verify PIN') }}

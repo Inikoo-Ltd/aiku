@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Tag from "primevue/tag"
+import Tag from "@/Components/Pure/Tag.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 
@@ -78,7 +78,7 @@ const signed = (value: number) => (value > 0 ? "+" : "") + value
                     <div class="truncate text-sm">
                         <span class="font-semibold">{{ streamLabel[row.stream] }}</span>
                     </div>
-                    <Tag :value="statusLabel[row.status]" :pt="{ root: { class: ['shrink-0 !text-xs !font-medium', statusClass[row.status]] } }" />
+                    <Tag :value="statusLabel[row.status]" :class="['shrink-0 !text-xs !font-medium', statusClass[row.status]]" />
                 </div>
 
                 <dl class="mt-2 grid grid-cols-4 gap-2 text-xs">

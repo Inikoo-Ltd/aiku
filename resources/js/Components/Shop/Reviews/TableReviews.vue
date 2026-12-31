@@ -13,7 +13,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import { useConfirm } from "@/Composables/useConfirm"
 import { ref } from "vue"
-import { Rating } from "primevue"
+import Rating from "@/Components/Pure/Rating.vue"
 
 library.add(
     faPencil,
@@ -232,9 +232,3 @@ const rejectReview = (event: MouseEvent, item: any) => {
         </div>
     </Dialog>
 </template>
-
-<style scoped>
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-    color: #f59e0b !important;
-}
-</style>

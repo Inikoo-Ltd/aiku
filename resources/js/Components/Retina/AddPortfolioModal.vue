@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ref, computed, watch, onUnmounted, onMounted, inject } from "vue"
 import { router } from "@inertiajs/vue3"
 import { Dialog, DialogPanel, DialogTitle, TransitionRoot, TransitionChild } from "@headlessui/vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import ProgressSpinner from "primevue/progressspinner"
 
 const props = defineProps<{
 	channels: Array<{
@@ -157,7 +157,7 @@ onUnmounted(() => {
 						<div
 							v-if="isRunning"
 							class="mt-4 flex flex-col items-center justify-center">
-							<ProgressSpinner style="width: 60px; height: 60px" />
+							<LoadingIcon class="text-5xl text-[var(--app-accent)]" />
 							<div class="mt-2 text-sm font-semibold text-gray-700">
 								{{ progress }}%
 							</div>

@@ -7,7 +7,7 @@ import PureInput from "@/Components/Pure/PureInput.vue"
 import SelectQuery from "@/Components/SelectQuery.vue"
 import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
 import { set } from "lodash-es"
-import { Panel } from "primevue"
+import Panel from "@/Components/Pure/Panel.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { resolveInternalLinkRoute } from "@/Components/Forms/Fields/BubleTextEditor/internalLinkRoute"
 
@@ -205,7 +205,7 @@ const cleanCanonicalPath = (url) => {
       </div>
 
       <!-- ADVANCED TOGGLE -->
-      <Panel toggleable collapsed>
+      <Panel collapsed>
         <template #header>
           <div class="flex w-full items-center justify-between">
             <span class="text-sm font-medium text-gray-700">

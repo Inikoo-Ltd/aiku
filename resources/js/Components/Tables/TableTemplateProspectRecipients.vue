@@ -29,7 +29,7 @@ import { faChevronDown, faFilter, faTimes, faPlus } from "@fas"
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
-import Badge from 'primevue/badge'
+import Badge from '@/Components/Pure/Badge.vue'
 import Dropdown from '@/Components/Pure/Select.vue'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
 import ToggleButton from 'primevue/togglebutton'

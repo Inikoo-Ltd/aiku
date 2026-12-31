@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref } from "vue"
 import { Head } from "@inertiajs/vue3"
 import axios from "axios"
-import Rating from "primevue/rating"
+import Rating from "@/Components/Pure/Rating.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@/Common/Components/Image.vue"
@@ -145,7 +145,7 @@ const send = async () => {
                                 {{ item.scope === "order" ? ctrans("How would you rate :shop?", { shop: item.name }) : item.name }}
                             </div>
                             <div v-if="item.code" class="whitespace-nowrap text-xs text-slate-500">{{ item.code }}</div>
-                            <Rating v-model="item.rating" :cancel="false" class="review-stars mt-2" />
+                            <Rating v-model="item.rating" class="review-stars mt-2" />
                         </div>
                     </div>
                     <Textarea
@@ -187,12 +187,12 @@ const send = async () => {
     background: #f8fafc;
 }
 
-.review-stars :deep(.p-rating-icon) {
+.review-stars :deep(.app-rating-icon) {
     width: 1.5rem;
     height: 1.5rem;
 }
 
-.review-stars :deep(.p-rating-option-active .p-rating-icon) {
+.review-stars :deep(.app-rating-icon-filled) {
     color: #f5b301;
 }
 </style>

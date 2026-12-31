@@ -3,7 +3,7 @@ import { computed, watch } from "vue"
 import { useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import FileUpload from "primevue/fileupload"
-import Rating from "primevue/rating"
+import Rating from "@/Components/Pure/Rating.vue"
 import SelectButton from "primevue/selectbutton"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -160,7 +160,7 @@ const submit = () => {
 .feedback-rating {
 	gap: 0.5rem;
 }
-.feedback-rating :deep(.p-rating-icon) {
+.feedback-rating :deep(.app-rating-icon) {
 	width: 1.75rem;
 	height: 1.75rem;
 }

@@ -19,7 +19,6 @@ import { Link } from "@inertiajs/vue3";
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure";
 import Dialog from "@/Components/Utils/Dialog.vue";
 import { get } from "lodash-es";
-import ButtonPrimeVue from "primevue/button";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faLink, faLongArrowRight } from "@far";
 
@@ -225,25 +224,14 @@ const isModalBalanceIncrease = ref(false)
             :href="route(data.approveRoute.name, data.approveRoute.parameters)"
             method="patch"
             :data="{ status: 'approved' }">
-            <ButtonPrimeVue
-              class="fixed-width-btn"
-              severity="success"
-              size="small"
-              variant="outlined">
-              <FontAwesomeIcon :icon="faCheck" @click="visible = false" fixed-width />
-              <span> {{ ctrans("Approve") }} </span>
-            </ButtonPrimeVue>
+            <Button type="tertiary" size="s" :label="ctrans('Approve')">
+                <template #icon><FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" /></template>
+            </Button>
           </Link>
 
-          <ButtonPrimeVue
-            class="fixed-width-btn"
-            severity="danger"
-            size="small"
-            variant="outlined"
-            @click="() => openRejectedModal(data.fulfilment_customer.customer)">
-            <FontAwesomeIcon :icon="faTimes" @click="visible = false" fixed-width />
-            <span> {{ ctrans("Reject") }} </span>
-          </ButtonPrimeVue>
+          <Button type="tertiary" size="s" :label="ctrans('Reject')" @click="() => openRejectedModal(data.fulfilment_customer.customer)">
+              <template #icon><FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" /></template>
+          </Button>
         </div>
       </div>
     </div>

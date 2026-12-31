@@ -9,7 +9,7 @@ import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
-import Password from "primevue/password"
+import Password from "@/Components/Pure/Password.vue"
 import Select from "@/Components/Pure/Select.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -111,7 +111,7 @@ defineExpose({ openCreate, openEdit })
 					<span v-if="!editing" class="text-red-500">*</span>
 					<span v-else class="text-gray-400">({{ ctrans("leave empty to keep it") }})</span>
 				</span>
-				<Password v-model="form.password" :feedback="false" toggleMask :inputClass="[fieldFocusClass, dirtyClass('password')]" fluid :inputProps="{ autocomplete: 'new-password' }" />
+				<Password v-model="form.password" :class="[fieldFocusClass, dirtyClass('password')]" autocomplete="new-password" />
 				<span v-if="errors.password" class="block text-xs text-red-500">{{ errors.password }}</span>
 			</label>
 

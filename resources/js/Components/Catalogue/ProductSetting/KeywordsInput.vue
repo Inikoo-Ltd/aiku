@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import InputText from "@/Components/Pure/InputText.vue"
-import Chip from "primevue/chip"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -35,10 +34,6 @@ const remove = (keyword: string) => {
     keywords.value = keywords.value.filter((existing) => existing !== keyword)
 }
 
-const chipPt = {
-    root: { class: "!rounded-full !border !border-[var(--app-accent-muted)] !bg-[var(--app-accent-soft)] !px-3 !py-1 !text-xs !font-medium !text-[var(--app-accent-strong)]" },
-    removeIcon: { class: "!text-[var(--app-accent-strong)] hover:opacity-70" },
-}
 </script>
 
 <template>
@@ -60,7 +55,12 @@ const chipPt = {
         </div>
 
         <div v-if="keywords.length" class="flex flex-wrap gap-2">
-            <Chip v-for="keyword in keywords" :key="keyword" :label="keyword" :removable="!disabled" :pt="chipPt" @remove="remove(keyword)" />
+            <span v-for="keyword in keywords" :key="keyword" class="inline-flex items-center gap-2 rounded-full border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-3 py-1 text-xs font-medium text-[var(--app-accent-strong)]">
+                {{ keyword }}
+                <button v-if="!disabled" type="button" class="hover:opacity-70" :aria-label="ctrans('Remove :keyword', { keyword })" @click="remove(keyword)">
+                    <FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />
+                </button>
+            </span>
         </div>
 
         <p class="text-xs" :class="isFull ? 'font-medium text-green-700' : 'text-gray-500'">

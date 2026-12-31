@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { addDays, format, parseISO } from "date-fns"
-import { Button } from "primevue";
+import Button from "@/Components/Elements/Buttons/Button.vue";
 import Textarea from "@/Components/Pure/Textarea.vue";
 import InputText from "@/Components/Pure/InputText.vue";
 import Listbox from "@/Components/Pure/Listbox.vue"
@@ -20,7 +20,6 @@ import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Icon from "@/Components/Icon.vue"
-import AikuButton from "@/Components/Elements/Buttons/Button.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import StaffTaskPeoplePicker from "@/Components/Tasks/StaffTaskPeoplePicker.vue"
 import StaffTaskEtaDialog from "@/Components/Tasks/StaffTaskEtaDialog.vue"
@@ -28,8 +27,8 @@ import { useStaffMessaging } from "@/Stores/staff-messaging"
 import type { StaffTaskDueAccess, StaffTaskEtaProposal } from "@/types/StaffTaskEta"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBuilding, faBell, faCalendar, faCalendarEdit, faUser, faSpinner, faPlay, faPause, faCheck, faTimes, faUndo, faCircle, faCheckCircle, faBan, faExchangeAlt, faHandsHelping, faProjectDiagram, faFlag } from "@fal"
-library.add(faBuilding, faBell, faCalendar, faCalendarEdit, faUser, faSpinner, faPlay, faPause, faCheck, faTimes, faUndo, faCircle, faCheckCircle, faBan, faExchangeAlt, faHandsHelping, faProjectDiagram, faFlag)
+import { faBuilding, faBell, faCalendar, faCalendarEdit, faUser, faSpinner, faPlay, faPause, faCheck, faTimes, faUndo, faCircle, faCheckCircle, faBan, faExchangeAlt, faHandsHelping, faProjectDiagram, faFlag, faExclamationTriangle } from "@fal"
+library.add(faBuilding, faBell, faCalendar, faCalendarEdit, faUser, faSpinner, faPlay, faPause, faCheck, faTimes, faUndo, faCircle, faCheckCircle, faBan, faExchangeAlt, faHandsHelping, faProjectDiagram, faFlag, faExclamationTriangle)
 
 type Person = { id: number; name: string; avatar: any }
 type Option = { label: string; value: string; icon: any }
@@ -408,7 +407,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
                         </div>
                         <div v-else-if="hasCoworkersLoadFailed" class="space-y-2 p-2">
                             <p class="text-xs text-red-600">{{ ctrans("Could not load the options. Please try again.") }}</p>
-                            <AikuButton type="tertiary" size="xs" icon="fal fa-undo" :label="ctrans('Try again')" class="whitespace-nowrap" @click="loadCoworkers" />
+                            <Button type="tertiary" size="xs" icon="fal fa-undo" :label="ctrans('Try again')" class="whitespace-nowrap" @click="loadCoworkers" />
                         </div>
                         <p v-else-if="!assigneeCandidates.length" class="p-2 text-gray-400">{{ ctrans("No colleague found") }}</p>
                     </div>
@@ -475,7 +474,9 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
                         <FontAwesomeIcon :icon="isPending(`status:${action.status}`) ? 'fal fa-spinner' : action.icon" :spin="isPending(`status:${action.status}`)" fixed-width />
                     </button>
                 </template>
-                <Button v-else-if="canClaim" type="button" size="small" severity="secondary" :label="ctrans('I will do it')" :loading="isPending('status:in_progress')" @click="runStatusAction('in_progress')" />
+                <Button v-else-if="canClaim" type="tertiary" size="s" :label="ctrans('I will do it')" :loading="isPending('status:in_progress')" @click="runStatusAction('in_progress')">
+                    <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                </Button>
             </div>
             <button
                 v-if="canAskForHelp"
@@ -522,8 +523,12 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
                 </p>
                 <p class="mt-1.5 whitespace-pre-line text-gray-700">{{ task.eta_proposal.reason }}</p>
                 <div v-if="canSetDue" class="mt-2 flex gap-2">
-                    <Button size="small" :label="ctrans('Accept')" :loading="isPending('eta:accept')" @click="decideEta('accept')" />
-                    <Button size="small" text severity="secondary" :label="ctrans('Decline')" :loading="isPending('eta:decline')" @click="decideEta('decline')" />
+                    <Button type="tertiary" size="xs" :label="ctrans('Accept')" :loading="isPending('eta:accept')" @click="decideEta('accept')">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button type="tertiary" size="xs" :label="ctrans('Decline')" :loading="isPending('eta:decline')" @click="decideEta('decline')">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
                 <p v-else class="mt-1.5 text-xs text-amber-700">{{ ctrans("Waiting for :name to answer", { name: task.requester?.name ?? ctrans("the requester") }) }}</p>
             </div>
@@ -616,9 +621,13 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
             <form class="space-y-3" @submit.prevent="askForHelp">
                 <p class="text-sm text-gray-600">{{ ctrans(":name and the supervisors will be told. Say what is stopping you, if you can.", { name: task.requester?.name ?? ctrans("The requester") }) }}</p>
                 <Textarea v-model="helpNote" rows="3" maxlength="500" autofocus autoResize fluid :placeholder="ctrans('What is stopping you? (optional)')" />
-                <div class="flex justify-end gap-x-2">
-                    <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="helpDialogOpen = false" />
-                    <Button type="submit" :label="ctrans('Ask for help')" />
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="helpDialogOpen = false">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button nativeType="submit" type="primary" full :label="ctrans('Ask for help')">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
             </form>
         </Dialog>
@@ -636,9 +645,13 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
                 </p>
                 <label class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="departmentRemovalReason" rows="3" maxlength="1000" autofocus autoResize fluid :placeholder="ctrans('Why is it not for this department?')" />
-                <div class="flex justify-end gap-x-2">
-                    <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="departmentRemovalOpen = false" />
-                    <Button type="submit" severity="danger" :label="ctrans('Take it off')" :disabled="!departmentRemovalReason.trim() || !task.assignee" />
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="departmentRemovalOpen = false">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button nativeType="submit" type="tertiary" full :label="ctrans('Take it off')" :disabled="!departmentRemovalReason.trim() || !task.assignee">
+                        <template #icon><FontAwesomeIcon icon="fal fa-exclamation-triangle" class="text-amber-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
             </form>
         </Dialog>
@@ -653,9 +666,13 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
             <form class="space-y-3" @submit.prevent="confirmDone">
                 <label class="block text-sm text-gray-600">{{ task.done_note_label }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="doneNote" rows="4" maxlength="1000" autofocus autoResize fluid />
-                <div class="flex justify-end gap-x-2">
-                    <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="doneNoteOpen = false" />
-                    <Button type="submit" severity="success" :label="ctrans('Done')" :disabled="!doneNote.trim()" />
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="doneNoteOpen = false">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button nativeType="submit" type="primary" full :label="ctrans('Done')" :disabled="!doneNote.trim()">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
             </form>
         </Dialog>
@@ -670,9 +687,13 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
             <form class="space-y-3" @submit.prevent="confirmCancel">
                 <label class="block text-sm text-gray-600">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
                 <Textarea v-model="cancelNote" rows="3" maxlength="1000" autofocus autoResize fluid />
-                <div class="flex justify-end gap-x-2">
-                    <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="cancelNoteOpen = false" />
-                    <Button type="submit" severity="danger" :label="ctrans('Confirm')" :disabled="!cancelNote.trim()" />
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="cancelNoteOpen = false">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button nativeType="submit" type="tertiary" full :label="ctrans('Confirm')" :disabled="!cancelNote.trim()">
+                        <template #icon><FontAwesomeIcon icon="fal fa-exclamation-triangle" class="text-amber-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
             </form>
         </Dialog>

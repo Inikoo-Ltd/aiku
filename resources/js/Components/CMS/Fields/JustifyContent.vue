@@ -33,7 +33,3 @@ const options = [
         </SelectButton>
     </div>
 </template>
-
-<style scoped>
-</style>
-

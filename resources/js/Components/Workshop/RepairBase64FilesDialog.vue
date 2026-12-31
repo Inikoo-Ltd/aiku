@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import ProgressBar from "primevue/progressbar"
+import ProgressBar from "@/Components/Pure/ProgressBar.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { ScriptBase64File } from "@/Composables/Workshop"

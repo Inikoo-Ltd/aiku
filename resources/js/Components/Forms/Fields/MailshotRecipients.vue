@@ -18,7 +18,6 @@ import Tag from '@/Components/Tag.vue';
 import PureInput from '@/Components/Pure/PureInput.vue';
 import PureMultiselect from '@/Components/Pure/PureMultiselect.vue';
 import Popover from "@/Components/Utils/AnchoredPopover.vue";
-import Avatar from 'primevue/avatar';
 import Icon from '@/Components/Icon.vue';
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { Link, router } from '@inertiajs/vue3'
@@ -295,11 +294,7 @@ onMounted(() => {
 
             <template #option="{ option, selected }">
                 <div class="flex flex-wrap p-1 items-center gap-4 w-full">
-                    <Avatar :icon="option.state" class="mr-2" size="small">
-                        <template #icon>
-                            <Icon :data="option.state_icon"></Icon>
-                        </template>
-                    </Avatar>
+                    <Icon :data="option.state_icon" class="mr-2" />
                     <div class="flex-1 flex flex-col">
                         <span class="font-medium text-sm">{{ option.name }}</span>
                         <span
