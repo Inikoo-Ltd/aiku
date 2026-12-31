@@ -198,7 +198,10 @@ struct GoodsOutFastPickingView: View {
     private func sendInBackground(_ action: GoodsOutNoteAction, line: GoodsOutLine, change: GoodsOutQuickLineChange, on reference: String) {
         open = nil
         Task {
-            switch await store.quickLine(action, line: line.id, change: change, on: reference) {
+            let outcome = await store.quickLine(action, line: line.id, change: change, on: reference) { warning in
+                toasts.show("\(line.sko): \(warning)", tone: .warn)
+            }
+            switch outcome {
             case .failed(let message) where !message.isEmpty:
                 toasts.show("\(line.sko): \(message)", tone: .danger)
             case .nothingChanged(let message?):

@@ -60,6 +60,7 @@ private struct GoodsInDeliveryContent: View {
     @State private var isConfirmingReceive = false
     @State private var confirmingUnreceive: MobileGoodsInAction?
     @State private var confirmingCancel: MobileGoodsInAction?
+    @State private var undoingPlacement: MobileGoodsInPlacement?
 
     private var view: GoodsInDeliveryView? { feed.view }
     private var unreceive: MobileGoodsInAction? { delivery.availableActions.action(GoodsInActionKey.unreceive) }
@@ -93,6 +94,9 @@ private struct GoodsInDeliveryContent: View {
                     toasts.show(sheetProblem, tone: .info)
                 }
                 closeSheet()
+            }
+            .goodsInUndoPlacementConfirm($undoingPlacement) { placement in
+                Task { await feed.undoPlacement(placement.id) }
             }
             .aikuSheet(item: $sheet) { current in
                 sheetContent(current)
@@ -200,12 +204,13 @@ private struct GoodsInDeliveryContent: View {
             GoodsInCheckItems(
                 delivery: delivery,
                 onScan: { router.open(GoodsInRoute.checkScan(deliveryID: delivery.id, reference: delivery.reference)) },
-                onOpen: { open(.check(itemID: $0.id)) }
+                onOpen: { open(.check(itemID: $0.id)) },
+                onUndo: { undoingPlacement = $0 }
             )
         case .place:
-            GoodsInPlaceItems(delivery: delivery, onOpen: openPlace)
+            GoodsInPlaceItems(delivery: delivery, onOpen: openPlace, onUndo: { undoingPlacement = $0 })
         case .done:
-            GoodsInDoneItems(delivery: delivery)
+            GoodsInDoneItems(delivery: delivery, onUndo: { undoingPlacement = $0 })
         case .checklist:
             if let checklist = delivery.checklist {
                 GoodsInChecklistView(
@@ -495,6 +500,8 @@ private struct GoodsInDeliveryContent: View {
             return result == .passed ? "Check passed" : "Check recorded as failed"
         case .restNotReceived(let itemID):
             return L10n.format("%@ · rest set as not received", current.item(itemID)?.code ?? "")
+        case .undoPlacement:
+            return L10n.text("Undone")
         case .place, .placeAll, .addItem, .close:
             return nil
         }
@@ -618,6 +625,7 @@ private struct GoodsInCheckItems: View {
     let delivery: MobileStockDelivery
     let onScan: () -> Void
     let onOpen: (MobileStockDeliveryItem) -> Void
+    let onUndo: (MobileGoodsInPlacement) -> Void
 
     var body: some View {
         let items = delivery.items(for: .check)
@@ -641,6 +649,7 @@ private struct GoodsInCheckItems: View {
                 imageURL: item.sko?.imageUrl,
                 action: delivery.canCheck ? { onOpen(item) } : nil
             )
+            GoodsInPlacementUndoRows(delivery: delivery, item: item, onUndo: onUndo)
         }
         GoodsInHelper("Tap an item to set its checked quantity in SKOs. Checking an item as 0 marks it Not received. Checked items can be placed straight away.")
     }
@@ -649,6 +658,7 @@ private struct GoodsInCheckItems: View {
 private struct GoodsInPlaceItems: View {
     let delivery: MobileStockDelivery
     let onOpen: (MobileStockDeliveryItem) -> Void
+    let onUndo: (MobileGoodsInPlacement) -> Void
 
     var body: some View {
         let items = delivery.items(for: .place)
@@ -668,6 +678,7 @@ private struct GoodsInPlaceItems: View {
                 imageURL: item.sko?.imageUrl,
                 action: delivery.canPlace && item.canBePlaced ? { onOpen(item) } : nil
             )
+            GoodsInPlacementUndoRows(delivery: delivery, item: item, onUndo: onUndo)
         }
         GoodsInHelper("Place each checked item. You can only place what was checked. When every item is placed the delivery becomes Booked in by itself.")
     }
@@ -688,6 +699,7 @@ private struct GoodsInPlaceItems: View {
 
 private struct GoodsInDoneItems: View {
     let delivery: MobileStockDelivery
+    let onUndo: (MobileGoodsInPlacement) -> Void
 
     var body: some View {
         let items = delivery.items(for: .done)
@@ -706,10 +718,56 @@ private struct GoodsInDoneItems: View {
                 quantityTone: look.quantityTone,
                 imageURL: item.sko?.imageUrl
             )
+            GoodsInPlacementUndoRows(delivery: delivery, item: item, onUndo: onUndo)
         }
         if delivery.state == GoodsInDeliveryStateKey.bookedIn || delivery.state == GoodsInDeliveryStateKey.placed {
             GoodsInHelper("All items placed, so the delivery is Booked in by itself.")
         }
+    }
+}
+
+private struct GoodsInPlacementUndoRows: View {
+    let delivery: MobileStockDelivery
+    let item: MobileStockDeliveryItem
+    let onUndo: (MobileGoodsInPlacement) -> Void
+
+    var body: some View {
+        let placements = delivery.undoablePlacements(of: item)
+        if !placements.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(placements, id: \.id) { placement in
+                    GoodsInUndoableRow(
+                        text: L10n.format("%@ in %@", GoodsInText.quantity(placement.quantity, label: placement.quantityLabel), placement.location?.code ?? ""),
+                        identifier: "goodsIn.placement.undo.\(placement.id)",
+                        onUndo: { onUndo(placement) }
+                    )
+                }
+            }
+            .padding(.horizontal, 14)
+        }
+    }
+}
+
+private struct GoodsInUndoPlacementConfirm: ViewModifier {
+    @Binding var placement: MobileGoodsInPlacement?
+    let onConfirm: (MobileGoodsInPlacement) -> Void
+
+    func body(content: Content) -> some View {
+        let undoing = placement
+        content.aikuConfirm(
+            "Undo this?",
+            isPresented: Binding(get: { placement != nil }, set: { if !$0 { placement = nil } }),
+            message: undoing.map { L10n.format("%@ is taken back out of %@ and has to be placed again.", GoodsInText.quantity($0.quantity, label: $0.quantityLabel), $0.location?.code ?? "") } ?? "",
+            confirmTitle: "Undo"
+        ) {
+            if let undoing { onConfirm(undoing) }
+        }
+    }
+}
+
+private extension View {
+    func goodsInUndoPlacementConfirm(_ placement: Binding<MobileGoodsInPlacement?>, onConfirm: @escaping (MobileGoodsInPlacement) -> Void) -> some View {
+        modifier(GoodsInUndoPlacementConfirm(placement: placement, onConfirm: onConfirm))
     }
 }
 

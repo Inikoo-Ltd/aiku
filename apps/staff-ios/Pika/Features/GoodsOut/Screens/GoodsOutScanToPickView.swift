@@ -192,6 +192,9 @@ struct GoodsOutScanToPickView: View {
         Task {
             let result = await queued.value
             record(result.outcome, code: code, in: note, message: result.message)
+            if let warning = result.warning {
+                toasts.show(warning, tone: .warn)
+            }
             if case .picked(let sko, _) = result.outcome, let updated = store.note(note.reference) {
                 focusLine = updated.lines.first { $0.sko == sko }?.id
             }

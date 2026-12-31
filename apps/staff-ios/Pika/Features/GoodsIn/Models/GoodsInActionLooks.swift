@@ -7,6 +7,7 @@ enum GoodsInActionKey {
     static let place = "place"
     static let check = "check"
     static let setAsReturned = "set_as_returned"
+    static let returnAll = "return_all"
     static let unreceive = "unreceive"
     static let undo = "undo"
     static let checklist = "checklist"
@@ -22,7 +23,7 @@ enum GoodsInActionKey {
         switch key {
         case Self.receive, Self.start, Self.putBack: Self.mainStep
         case Self.place: AikuButtonLook(.primary, icon: .pin)
-        case Self.check: AikuButtonLook(.secondary, icon: .checkDouble)
+        case Self.check, Self.returnAll: AikuButtonLook(.secondary, icon: .checkDouble)
         case Self.setAsReturned: AikuButtonLook(.finish, icon: .check)
         case Self.unreceive, Self.undo: Self.stepBack
         case Self.cancel: AikuButtonLook(.danger, icon: .xCircle)

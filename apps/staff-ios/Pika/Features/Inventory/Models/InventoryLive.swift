@@ -260,14 +260,24 @@ enum InventoryLive {
         return value > 0 ? "+\(magnitude)" : value < 0 ? "−\(magnitude)" : "0"
     }
 
-    static func auditCounts(for sko: InventorySko, counted: [String: Double], reasons: [String: String], note: String = "") -> [MobileOrgStockAuditCount] {
+    static func auditCounts(
+        for sko: InventorySko,
+        counted: [String: Double],
+        reasons: [String: String],
+        note: String = "",
+        seen: [String: Double] = [:]
+    ) -> [MobileOrgStockAuditCount] {
         let sharedNote = nonEmpty(note)
         return sko.locations.compactMap { location in
             guard let link = location.link, let count = counted[location.code] else { return nil }
-            if count == location.quantity {
-                return MobileOrgStockAuditCount(locationOrgStockId: link.linkID, quantity: link.exactQuantity, note: sharedNote)
-            }
-            return MobileOrgStockAuditCount(locationOrgStockId: link.linkID, quantity: count, reason: reasons[location.code], note: sharedNote)
+            let base = seen[location.code] ?? link.exactQuantity
+            return MobileOrgStockAuditCount(
+                locationOrgStockId: link.linkID,
+                quantity: count,
+                reason: count == base ? nil : reasons[location.code],
+                note: sharedNote,
+                seenQuantity: base
+            )
         }
     }
 
@@ -504,6 +514,7 @@ final class InventorySkoFeed {
     private(set) var reasons: MobileStockMovementReasons?
     private(set) var reasonsError: String?
     private(set) var recentMovements: [InventoryMovementDisplay]?
+    private(set) var reloadsAfterRefusal = 0
     @ObservationIgnored private let service: InventoryService
     @ObservationIgnored private let reasonsMemory: StockMovementReasonsMemory
     @ObservationIgnored private var isFollowingOfflineWork = false
@@ -602,9 +613,9 @@ final class InventorySkoFeed {
         reasons.map { InventoryLive.reasonChoices($0, change: change) } ?? []
     }
 
-    func audit(counted: [String: Double], reasons chosen: [String: String], note: String = "") async throws -> String {
+    func audit(counted: [String: Double], reasons chosen: [String: String], note: String = "", seen: [String: Double] = [:]) async throws -> String {
         let (sko, id) = try current()
-        let counts = InventoryLive.auditCounts(for: sko, counted: counted, reasons: chosen, note: note)
+        let counts = InventoryLive.auditCounts(for: sko, counted: counted, reasons: chosen, note: note, seen: seen)
         guard !counts.isEmpty else { throw InventoryStockError.nothingSelected }
         let requestID = GoodsInText.newRequestID()
         let payload = detail.flatMap { StockOfflinePayloads.auditOrgStock(orgStockID: id, counts: counts, versions: $0.versions, clientRequestID: requestID) }
@@ -613,21 +624,18 @@ final class InventorySkoFeed {
         } fallback: { "Audit saved" }
     }
 
-    func move(from source: String, to destination: String, quantity: Double) async throws -> String {
+    func move(from source: String, targets: [InventoryMoveTarget]) async throws -> String {
         let (sko, _) = try current()
-        guard source != destination else { throw InventoryStockError.sameLocation }
-        guard quantity > 0 else { throw InventoryStockError.quantityMustBePositive }
+        guard !targets.isEmpty else { throw InventoryStockError.nothingSelected }
+        guard targets.allSatisfy({ $0.code != source }) else { throw InventoryStockError.sameLocation }
+        guard targets.allSatisfy({ $0.quantity > 0 }) else { throw InventoryStockError.quantityMustBePositive }
         let from = try link(source, in: sko)
-        let to = try link(destination, in: sko)
-        let target = MobileOrgStockMoveTarget(locationOrgStockId: to.linkID, quantity: quantity)
+        let moves = try targets.map { try StockOfflineMove(linkID: link($0.code, in: sko).linkID, quantity: $0.quantity) }
+        let remoteTargets = moves.map { MobileOrgStockMoveTarget(locationOrgStockId: $0.linkID, quantity: $0.quantity) }
         let requestID = GoodsInText.newRequestID()
-        let payload = StockOfflinePayloads.moveToRows(
-            sourceLinkID: from.linkID,
-            moves: [StockOfflineMove(linkID: to.linkID, quantity: quantity)],
-            clientRequestID: requestID
-        )
+        let payload = StockOfflinePayloads.moveToRows(sourceLinkID: from.linkID, moves: moves, clientRequestID: requestID)
         return try await write(.moveStock, payload: payload) {
-            try await service.move(from.linkID, [target], requestID)
+            try await service.move(from.linkID, remoteTargets, requestID)
         } fallback: { "Stock moved" }
     }
 
@@ -681,7 +689,19 @@ final class InventorySkoFeed {
                 return OfflineRecordText.queued
             }
             throw APIError.offline
+        } catch {
+            if !error.isCancellation {
+                await reloadAfterRefusal()
+            }
+            throw error
         }
+    }
+
+    private func reloadAfterRefusal() async {
+        guard let orgStockID, let fresh = try? await service.orgStock(warehouseID, orgStockID) else { return }
+        apply(fresh)
+        copyAt = nil
+        reloadsAfterRefusal += 1
     }
 
     private func waitForOfflineWork() async throws {

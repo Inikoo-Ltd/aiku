@@ -30,7 +30,7 @@ private let sessionJSON = """
     "settings": {"allow_scan_to_pick": true, "allow_scan_to_pack": true, "allow_waiting": true, "allow_picker_set_not_picked": false},
     "available_actions": [{"key": "scan_pick", "label": "Scan to pick"}],
     "delivery_notes": [
-      {"id": 100, "reference": "AR100", "state": "handling", "state_label": "Picking", "number_items": 3, "picking_percentage": 66.7, "packing_percentage": 0, "has_waiting_items": false, "is_for_collection": false},
+      {"id": 100, "reference": "AR100", "state": "handling", "state_label": "Picking", "number_items": 3, "picking_percentage": 66.7, "packing_percentage": 0, "has_waiting_items": false, "can_be_packed": true, "is_for_collection": false},
       {"id": 101, "reference": "AR101", "state": "handling", "state_label": "Picking", "number_items": 2, "picking_percentage": 0, "packing_percentage": 0, "has_waiting_items": true, "is_for_collection": true}
     ],
     "pick_list": [
@@ -159,6 +159,8 @@ struct PickingSessionTests {
         #expect(decoded.pickList[0].detail == "SKO-50 × 1 · 1 delivery note")
         #expect(decoded.deliveryNotes[1].subtitle(isPacking: false) == "2 items · 0% picked · Collection · waiting")
         #expect(decoded.waitingDeliveryNoteCount == 1)
+        #expect(decoded.deliveryNotes[0].canBePacked)
+        #expect(!decoded.deliveryNotes[1].canBePacked)
     }
 
     @Test("Session rows read like the Android list and mark the signed-in picker")
@@ -331,6 +333,23 @@ struct PickingSessionTests {
         #expect(store.event == .feedback("9999 is not in this picking session.", .danger))
         #expect(store.scanLog.first?.result == .refused)
         #expect(store.scanMisses == 1)
+    }
+
+    @Test("A session scan that saved less than asked shows Aiku's warning")
+    func shortSessionScan() async {
+        let current = session(pickList: [entry("a", location: "A-01", toPick: 3, itemID: 1, noteID: 100)])
+        let short = MobilePickingSessionOutcome(
+            session: current,
+            result: MobilePickingSessionResult(status: "picked", item: MobileSessionScanItem(id: 1, code: "SKO-1", quantityPicked: 1, quantityToPick: 3), warning: "Only 1 of 3 could be picked from A-01.")
+        )
+        let store = PickingSessionStore(sessionID: 42, service: service(pickOutcomes: [short]))
+        store.adopt(current)
+
+        store.scanToPick("5050")
+        await store.waitForScans()
+
+        #expect(store.event == .feedback("Only 1 of 3 could be picked from A-01.", .warn))
+        #expect(store.scanLog.first?.result == .done)
     }
 
     @Test("A replayed session scan that Aiku already applied is information, not a miss")

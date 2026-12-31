@@ -474,6 +474,7 @@ struct MobileOrgStockAuditCount: Encodable, Sendable, Equatable {
     let quantity: Double
     var reason: String? = nil
     var note: String? = nil
+    var seenQuantity: Double? = nil
 }
 
 struct MobileOrgStockAuditBody: Encodable, Sendable {

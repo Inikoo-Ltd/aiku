@@ -11,31 +11,35 @@ struct LocationsAuditSheet: View {
     var onlySko: String?
     var onFindSko: ((String) async -> LocationsFoundSko)?
     let reasons: LocationsAuditReasons
-    let onSave: ([LocationsAuditCount]) -> Void
+    let reloadsAfterRefusal: Int
+    let onSave: ([LocationsAuditCount]) async throws -> Void
     let onCancel: () -> Void
+    @State private var onlySlots: [LocationsSlot]
 
     init(
         location: LocationsLocation,
         onlySko: String? = nil,
         onFindSko: ((String) async -> LocationsFoundSko)? = nil,
         reasons: LocationsAuditReasons,
-        onSave: @escaping ([LocationsAuditCount]) -> Void,
+        reloadsAfterRefusal: Int = 0,
+        onSave: @escaping ([LocationsAuditCount]) async throws -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.location = location
         self.onlySko = onlySko
         self.onFindSko = onFindSko
         self.reasons = reasons
+        self.reloadsAfterRefusal = reloadsAfterRefusal
         self.onSave = onSave
         self.onCancel = onCancel
+        _onlySlots = State(initialValue: location.slots.filter { $0.skoReference == onlySko })
     }
 
     var body: some View {
         if let onlySko {
-            let slots = location.slots.filter { $0.skoReference == onlySko }
             LocationsAuditReviewSheet(
-                slots: slots,
-                counted: Dictionary(slots.map { ($0.skoReference, max($0.quantity, 0)) }, uniquingKeysWith: { first, _ in first }),
+                slots: onlySlots,
+                counted: Dictionary(onlySlots.map { ($0.skoReference, max($0.quantity, 0)) }, uniquingKeysWith: { first, _ in first }),
                 title: L10n.format("Audit %@ in %@", onlySko, location.code),
                 subtitle: "Count this SKO in the location",
                 cancelTitle: "Cancel",
@@ -43,8 +47,11 @@ struct LocationsAuditSheet: View {
                 onSave: onSave,
                 onCancel: onCancel
             )
+            .onChange(of: reloadsAfterRefusal) {
+                onlySlots = location.slots.filter { $0.skoReference == onlySko }
+            }
         } else {
-            LocationsBlindAuditSheet(location: location, onFindSko: onFindSko, reasons: reasons, onSave: onSave, onCancel: onCancel)
+            LocationsBlindAuditSheet(location: location, onFindSko: onFindSko, reasons: reasons, reloadsAfterRefusal: reloadsAfterRefusal, onSave: onSave, onCancel: onCancel)
         }
     }
 }
@@ -53,9 +60,11 @@ private struct LocationsBlindAuditSheet: View {
     let location: LocationsLocation
     let onFindSko: ((String) async -> LocationsFoundSko)?
     let reasons: LocationsAuditReasons
-    let onSave: ([LocationsAuditCount]) -> Void
+    let reloadsAfterRefusal: Int
+    let onSave: ([LocationsAuditCount]) async throws -> Void
     let onCancel: () -> Void
     @State private var counted: [String: Double] = [:]
+    @State private var seen: [String: LocationsSlot] = [:]
     @State private var editing: String?
     @State private var isSummary = false
     @State private var isScanning = false
@@ -65,27 +74,46 @@ private struct LocationsBlindAuditSheet: View {
     @State private var lastRefusedCode: String?
     @State private var typedCode = ""
 
-    private var slots: [LocationsSlot] { location.slots }
+    private var slots: [LocationsSlot] { location.slots.map { seen[$0.skoReference] ?? $0 } }
 
     private var leftToCount: Int {
         slots.filter { counted[$0.skoReference] == nil }.count
     }
 
     var body: some View {
-        if isSummary {
-            LocationsAuditReviewSheet(
-                slots: slots.filter { counted[$0.skoReference] != nil },
-                counted: counted,
-                title: L10n.format("%@: counted vs Aiku", location.code),
-                subtitle: "Check each difference, give its reason, then save.",
-                cancelTitle: "Back",
-                reasonOptions: reasons,
-                onSave: onSave,
-                onCancel: { isSummary = false }
-            )
-        } else {
-            counting
+        Group {
+            if isSummary {
+                summary
+            } else {
+                counting
+            }
         }
+        .onChange(of: reloadsAfterRefusal) {
+            seen = Dictionary(
+                location.slots.filter { counted[$0.skoReference] != nil }.map { ($0.skoReference, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
+        }
+    }
+
+    private var summary: some View {
+        LocationsAuditReviewSheet(
+            slots: slots.filter { counted[$0.skoReference] != nil },
+            counted: counted,
+            title: L10n.format("%@: counted vs Aiku", location.code),
+            subtitle: "Check each difference, give its reason, then save.",
+            cancelTitle: "Back",
+            reasonOptions: reasons,
+            onSave: onSave,
+            onCancel: { isSummary = false }
+        )
+    }
+
+    private func count(_ slot: LocationsSlot, as quantity: Double) {
+        if seen[slot.skoReference] == nil {
+            seen[slot.skoReference] = slot
+        }
+        counted[slot.skoReference] = quantity
     }
 
     private var counting: some View {
@@ -187,7 +215,7 @@ private struct LocationsBlindAuditSheet: View {
                 DecimalQuantityStepper(value: countBinding(slot), valueText: quantityText(value ?? 0, slot: slot), packedIn: slot.packedIn)
                     .accessibilityLabel(L10n.format("Counted in %@", slot.skoReference))
                 AikuButton(L10n.format("Done: %@", quantityText(value ?? 0, slot: slot)), icon: .check, kind: .secondary) {
-                    counted[slot.skoReference] = value ?? 0
+                    count(slot, as: value ?? 0)
                     editing = nil
                 }
                 .accessibilityIdentifier("locations.audit.done")
@@ -206,7 +234,7 @@ private struct LocationsBlindAuditSheet: View {
         Binding {
             counted[slot.skoReference] ?? 0
         } set: { newValue in
-            counted[slot.skoReference] = newValue
+            count(slot, as: newValue)
             showsNothingCounted = false
         }
     }
@@ -253,12 +281,14 @@ private struct LocationsAuditReviewSheet: View {
     let subtitle: String
     let cancelTitle: String
     let reasonOptions: LocationsAuditReasons
-    let onSave: ([LocationsAuditCount]) -> Void
+    let onSave: ([LocationsAuditCount]) async throws -> Void
     let onCancel: () -> Void
     @State private var counted: [String: Double]
     @State private var reasons: [String: String] = [:]
     @State private var note = ""
     @State private var isConfirming = false
+    @State private var isSaving = false
+    @State private var error: String?
 
     init(
         slots: [LocationsSlot],
@@ -267,7 +297,7 @@ private struct LocationsAuditReviewSheet: View {
         subtitle: String,
         cancelTitle: String,
         reasonOptions: LocationsAuditReasons,
-        onSave: @escaping ([LocationsAuditCount]) -> Void,
+        onSave: @escaping ([LocationsAuditCount]) async throws -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.slots = slots
@@ -316,14 +346,24 @@ private struct LocationsAuditReviewSheet: View {
             }
             HelperText("Each difference needs a reason: decreases such as Count shortage or Damaged stock, increases such as Count gain (stock found). A note is optional.")
             AikuTextField("Note (optional)", text: $note, placeholder: "Broken in box")
+            if let error {
+                FieldError(error)
+            }
         } footer: {
-            AikuButton(missingReasons > 0 ? "Choose a reason for each difference" : "Save audit", look: AikuButtonLook(.primary, icon: .check)) {
+            AikuButton(saveTitle, look: AikuButtonLook(.primary, icon: .check)) {
                 isConfirming = true
             }
-            .disabled(missingReasons > 0)
+            .disabled(slots.isEmpty || missingReasons > 0 || isSaving)
             .accessibilityIdentifier("locations.audit.save")
             AikuButton(cancelTitle, kind: .tertiary, action: onCancel)
+                .disabled(isSaving)
                 .accessibilityIdentifier("locations.audit.cancel")
+        }
+        .onChange(of: counted) {
+            error = nil
+        }
+        .onChange(of: reasons) {
+            error = nil
         }
         .aikuConfirm("Save this count?", isPresented: $isConfirming, message: auditSummary, confirmTitle: "Save audit") {
             save()
@@ -331,6 +371,11 @@ private struct LocationsAuditReviewSheet: View {
         .task {
             await reasonOptions.load()
         }
+    }
+
+    private var saveTitle: String {
+        if isSaving { return "Saving…" }
+        return missingReasons > 0 ? "Choose a reason for each difference" : "Save audit"
     }
 
     private var auditSummary: String {
@@ -349,14 +394,25 @@ private struct LocationsAuditReviewSheet: View {
     }
 
     private func save() {
-        onSave(slots.map {
+        let counts = slots.map {
             LocationsAuditCount(
                 skoReference: $0.skoReference,
                 counted: countedValue($0),
                 reason: reasons[$0.skoReference],
-                note: note.trimmingCharacters(in: .whitespacesAndNewlines)
+                note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                seen: $0.quantity
             )
-        })
+        }
+        isSaving = true
+        error = nil
+        Task {
+            defer { isSaving = false }
+            do {
+                try await onSave(counts)
+            } catch {
+                self.error = InventoryLive.message(for: error)
+            }
+        }
     }
 
     private func row(_ slot: LocationsSlot) -> some View {

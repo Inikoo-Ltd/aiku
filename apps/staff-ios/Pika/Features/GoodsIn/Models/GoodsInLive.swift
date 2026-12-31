@@ -289,6 +289,11 @@ extension MobileStockDelivery {
         view == .place ? items.filter(\.canBePlaced) : items(for: .check)
     }
 
+    func undoablePlacements(of item: MobileStockDeliveryItem) -> [MobileGoodsInPlacement] {
+        guard canUndoPlacements, item.state != GoodsInDeliveryStateKey.cancelled else { return [] }
+        return item.placements.filter { $0.quantity > 0 }
+    }
+
     var isBeforeReceiving: Bool { GoodsInDeliveryStateKey.beforeReceiving.contains(state) }
 
     func offersSoftNextDelivery(in view: GoodsInDeliveryView?) -> Bool {
@@ -507,6 +512,11 @@ final class GoodsInDeliveryFeed {
 
     func placeAll(itemID: Int, target: GoodsInPlaceTarget, setAsPickingLocation: Bool) async {
         await act(.placeAll(itemID: itemID, target: target, setAsPickingLocation: setAsPickingLocation, clientRequestID: GoodsInText.newRequestID()))
+    }
+
+    func undoPlacement(_ placementID: Int) async {
+        await act(.undoPlacement(placementID: placementID))
+        if case .refused = event { await load() }
     }
 
     func retryPlacement() async {
@@ -731,6 +741,10 @@ final class GoodsInReturnFeed {
 
     func undo(putID: Int) async { await act(.undoPut(putID: putID)) }
     func setAsReturned() async { await act(.setAsReturned) }
+    func returnAll() async {
+        await act(.returnAll)
+        if case .refused = event { await load() }
+    }
 
     func clearWriteErrors() {
         writeErrors = [:]

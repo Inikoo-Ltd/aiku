@@ -193,9 +193,10 @@ enum StockOfflineText {
             return L10n.format("Count · %@", counted.isEmpty ? L10n.text(entry.operation?.label ?? "") : counted.joined(separator: ", "))
         }
         let source = entry.payloadInt(OfflinePayloadKey.locationOrgStockID)
-        if let target = StockOfflineOverlay.moves(entry).first {
+        let targets = StockOfflineOverlay.moves(entry)
+        if !targets.isEmpty {
             let from = source.flatMap(names.linkLocation) ?? ""
-            let to = names.linkLocation(target.linkID) ?? ""
+            let to = targets.compactMap { names.linkLocation($0.linkID) }.joined(separator: ", ")
             return L10n.format("Move · %@ from %@ to %@", quantity, from, to)
         }
         let sko = source.flatMap(names.sko) ?? ""

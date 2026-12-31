@@ -207,6 +207,7 @@ struct MobileLocationAuditCount: Encodable, Sendable, Equatable {
     let quantity: Double
     let reason: String
     let note: String?
+    var seenQuantity: Double? = nil
 }
 
 struct MobileLocationAuditBody: Encodable, Sendable {

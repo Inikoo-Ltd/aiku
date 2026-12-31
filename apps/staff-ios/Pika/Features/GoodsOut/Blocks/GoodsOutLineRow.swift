@@ -87,6 +87,7 @@ struct GoodsOutLinesCard: View {
     var detail: ((GoodsOutLine) -> String?)?
     var onTap: ((GoodsOutLine) -> Void)?
     var showsBoxes = false
+    var canTap: (GoodsOutLine) -> Bool = { _ in true }
 
     var body: some View {
         Card {
@@ -99,7 +100,7 @@ struct GoodsOutLinesCard: View {
                     detail: detail?(line),
                     showsLocationStock: showsLocationStock,
                     showsChip: showsChip,
-                    action: onTap.map { tap in { tap(line) } },
+                    action: canTap(line) ? onTap.map { tap in { tap(line) } } : nil,
                     showsBoxes: showsBoxes
                 )
             }

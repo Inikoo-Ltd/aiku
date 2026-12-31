@@ -194,6 +194,9 @@ struct GoodsOutPackingTests {
 
     @Test func packingActionsSendTheApiFields() throws {
         #expect(Endpoint.goodsOutNoteAction(noteID: 700, .startPacking).path == "mobile/delivery-notes/700/start-packing")
+        #expect(Endpoint.goodsOutNoteAction(noteID: 700, .startPacking(packingBenchID: 4)).path == "mobile/delivery-notes/700/start-packing")
+        #expect(try bodyText(.startPacking(packingBenchID: 4)) == #"{"packing_bench_id":4}"#)
+        #expect(Endpoint.goodsOutNoteAction(noteID: 700, .undoWaiting(line: 22)).path == "mobile/delivery-notes/700/lines/22/undo-waiting")
         #expect(try bodyText(.parcels([GoodsOutParcelInput(weightKg: 1.5, dimensionsCm: [30, 20, 10], boxes: nil)])) == #"{"parcels":[{"boxes":null,"dimensions_cm":[30,20,10],"weight_kg":1.5}]}"#)
         #expect(try bodyText(.scanPack(barcode: "5001", clientRequestID: "request-1")) == #"{"barcode":"5001","client_request_id":"request-1","quantity":1}"#)
         #expect(Endpoint.goodsOutNoteAction(noteID: 700, .pack(line: 22, quantity: nil)).path == "mobile/delivery-notes/700/lines/22/pack")

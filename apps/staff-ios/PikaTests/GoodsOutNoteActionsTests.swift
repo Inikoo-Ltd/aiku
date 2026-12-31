@@ -148,6 +148,42 @@ struct GoodsOutNoteActionsTests {
         #expect(dropshipping.footerStep(for: GoodsOutAvailableAction(key: "start_picking", label: "Start picking"), isOnline: true) == .run(.startPicking))
     }
 
+    @Test("Start packing asks for the bench only when the warehouse has benches")
+    func startPackingAsksForTheBench() throws {
+        let start = GoodsOutAvailableAction(key: "start_packing", label: "Start packing")
+        let actions = #"[{"key": "start_packing", "label": "Start packing"}]"#
+        let withoutBenches = try note(state: "picked", actions: actions)
+        #expect(withoutBenches.footerStep(for: start, isOnline: true) == .run(.startPacking))
+
+        let withBenches = try note(state: "picked", actions: actions, flags: #""packing_benches": [{"id": 4, "code": "B1"}],"#)
+        #expect(withBenches.remote?.packingBenches == [GoodsOutPackingBench(id: 4, code: "B1")])
+        #expect(withBenches.footerStep(for: start, isOnline: true) == .sheet(.packingBench))
+        #expect(withBenches.footerStep(for: start, isOnline: false) == .needsConnection)
+    }
+
+    @Test("A waiting line can be undone only when the server says so")
+    func undoWaitingFlag() throws {
+        let json = noteJSON(state: "handling_blocked", actions: "[]")
+        let older = GoodsOutMapper.note(from: try decodeNote(GoodsOutDeliveryNoteDTO.self, json), currentUserID: 7, currentUser: "Artha", now: Date())
+        #expect(older.lines.first?.canUndoWaiting == false)
+
+        let flagged = json.replacingOccurrences(of: #""quantity_to_pick": 2,"#, with: #""quantity_to_pick": 0, "quantity_waiting_warehouse": 2, "can_undo_waiting": true,"#)
+        let waiting = GoodsOutMapper.note(from: try decodeNote(GoodsOutDeliveryNoteDTO.self, flagged), currentUserID: 7, currentUser: "Artha", now: Date())
+        #expect(waiting.lines.first?.canUndoWaiting == true)
+        #expect(waiting.lines.first?.waitingWarehouseText == "Waiting · warehouse · 2")
+    }
+
+    @Test("The chosen packing bench shows with the people and equipment")
+    func packingBenchRow() throws {
+        let packing = try note(state: "packing", actions: "[]", flags: #""packing_bench": {"id": 4, "code": "B1"},"#)
+        let row = try #require(packing.peopleRows(currentUserID: 7).last)
+        #expect(row.kind == .packingBench)
+        #expect(row.title == "B1")
+        #expect(row.subtitle == "Packing bench")
+        let withoutBench = try note(state: "packing", actions: "[]")
+        #expect(!withoutBench.peopleRows(currentUserID: 7).map(\.kind).contains(.packingBench))
+    }
+
     @Test("Take over, set as packed, put back incomplete sets, auto finish waiting and the undo steps ask first")
     func confirmations() throws {
         let asking: [GoodsOutActionKey] = [.takeOver, .setAsPacked, .putBackIncompleteSets, .autoFinishWaiting, .undoSetAsPicked, .undoPacking, .unpack, .backToPicking, .finalise, .dispatch, .finaliseAndDispatch, .cancel]
@@ -171,6 +207,10 @@ struct GoodsOutNoteActionsTests {
         #expect(packing.confirmText(for: .setAsPacked)?.title == "Set AR800 as packed?")
         #expect(packing.confirmText(for: .setAsPacked)?.hint.hasPrefix("Lines not packed yet") == true)
         #expect(packing.confirmText(for: .startPacking) == nil)
+        let pickedInSession = try note(state: "picked", actions: #"[{"key": "set_as_packed", "label": "Set as packed"}]"#)
+        #expect(pickedInSession.confirmText(for: .setAsPacked)?.hint.hasPrefix("Lines not packed yet") == true)
+        let dropshippingNote = try note(state: "handling", actions: #"[{"key": "set_as_packed", "label": "Set as packed"}]"#, shop: "dropshipping")
+        #expect(dropshippingNote.confirmText(for: .setAsPacked)?.hint.hasPrefix("Dropshipping notes") == true)
 
         let putBack = try note(state: "handling_blocked", actions: #"[{"key": "put_back_incomplete_sets", "label": "Put back set parts"}]"#)
         let putBackText = try #require(putBack.confirmText(for: .putBackIncompleteSets))

@@ -168,6 +168,19 @@ struct GoodsInTests {
         #expect(old.skoOutstanding == 0 && !old.isRestNotReceived && !old.canSetRestNotReceived)
     }
 
+    @Test func placementsAreUndoneOnlyWhenAikuAllowsIt() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let items = #""items":[{"id":1,"state":"checked","placements":[{"id":71,"quantity":4,"quantity_label":"4","location":{"id":7,"code":"67A6"}},{"id":72,"quantity":0,"location":null}]},{"id":2,"state":"cancelled","placements":[{"id":73,"quantity":1}]}]"#
+        let allowed = try decoder.decode(MobileStockDelivery.self, from: Data((#"{"id":1,"can_undo_placements":true,"# + items + "}").utf8))
+        let old = try decoder.decode(MobileStockDelivery.self, from: Data((#"{"id":1,"# + items + "}").utf8))
+
+        #expect(allowed.undoablePlacements(of: allowed.items[0]).map(\.id) == [71])
+        #expect(allowed.undoablePlacements(of: allowed.items[1]).isEmpty)
+        #expect(old.items[0].placements.count == 2)
+        #expect(old.undoablePlacements(of: old.items[0]).isEmpty)
+    }
+
     @Test func partlyPlacedLineNeedsAnotherCount() {
         #expect(MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 7, skoPlaced: 7, skoToPlace: 0, skoOutstanding: 23).needsCheck)
         #expect(!MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 7, skoPlaced: 0, skoToPlace: 7, skoOutstanding: 23).needsCheck)

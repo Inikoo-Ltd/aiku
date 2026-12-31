@@ -230,6 +230,8 @@ final class PickingSessionStore {
             event = .nowWaiting
         } else if nextKey == nil || updated.isPickingOver {
             event = .allPicked
+        } else if let warning = outcome.result.warning, !warning.isEmpty {
+            event = .feedback(warning, .warn)
         } else if let finishedLocation {
             event = .locationDone(finishedLocation.title)
         } else if let item, toPick <= 0 {

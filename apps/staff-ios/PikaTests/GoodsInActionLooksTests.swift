@@ -11,6 +11,7 @@ struct GoodsInActionLooksTests {
             "place": AikuButtonLook(.primary, icon: .pin),
             "check": AikuButtonLook(.secondary, icon: .checkDouble),
             "set_as_returned": AikuButtonLook(.finish, icon: .check),
+            "return_all": AikuButtonLook(.secondary, icon: .checkDouble),
             "unreceive": AikuButtonLook(.caution, icon: .undo),
             "undo": AikuButtonLook(.caution, icon: .undo),
             "cancel": AikuButtonLook(.danger, icon: .xCircle),

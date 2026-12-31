@@ -26,9 +26,10 @@ struct InventorySkoActions {
     var reasonChoices: (Double) -> [InventoryReasonChoice]
     var reasonsError: () -> String? = { nil }
     var loadReasons: () async -> Void = {}
-    var audit: ([String: Double], [String: String], String) async throws -> String
+    var reloadsAfterRefusal: () -> Int = { 0 }
+    var audit: ([String: Double], [String: String], String, [String: Double]) async throws -> String
     var showsMoveReasons = true
-    var move: (String, String, Double, InventoryMoveReason) async throws -> String
+    var move: (String, [InventoryMoveTarget], InventoryMoveReason) async throws -> String
     var consume: (String, Double, String) async throws -> String
     var locationOptions: (String) async throws -> [InventoryLocationOption]
     var addLocation: (InventoryLocationOption, InventoryLocationType) async throws -> String
@@ -117,9 +118,10 @@ private struct InventoryLiveSkoDetail: View {
             reasonChoices: { feed.reasonChoices(change: $0) },
             reasonsError: { feed.reasonsError },
             loadReasons: { await feed.loadReasons() },
-            audit: { try await feed.audit(counted: $0, reasons: $1, note: $2) },
+            reloadsAfterRefusal: { feed.reloadsAfterRefusal },
+            audit: { try await feed.audit(counted: $0, reasons: $1, note: $2, seen: $3) },
             showsMoveReasons: false,
-            move: { from, to, quantity, _ in try await feed.move(from: from, to: to, quantity: quantity) },
+            move: { from, targets, _ in try await feed.move(from: from, targets: targets) },
             consume: { try await feed.consume(location: $0, quantity: $1, note: $2) },
             locationOptions: { try await feed.locationOptions(search: $0) },
             addLocation: { try await feed.addLocation($0, type: $1) },
@@ -411,6 +413,7 @@ private struct InventorySkoDetailView: View {
             reasonChoices: actions.reasonChoices,
             reasonsError: actions.reasonsError(),
             onRetryReasons: actions.loadReasons,
+            reloadsAfterRefusal: actions.reloadsAfterRefusal(),
             onCancel: closeSheet,
             onSave: actions.audit,
             onDone: finish

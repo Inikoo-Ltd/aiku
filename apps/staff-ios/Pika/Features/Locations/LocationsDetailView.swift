@@ -171,9 +171,10 @@ struct LocationsDetailView: View {
             LocationsAuditSheet(
                 location: location,
                 onFindSko: store.isRemote ? { code in await store.findSkoForAudit(code, in: location.code, apiClient: apiClient) } : nil,
-                reasons: LocationsAuditText.reasons(store: store, apiClient: apiClient)
+                reasons: LocationsAuditText.reasons(store: store, apiClient: apiClient),
+                reloadsAfterRefusal: store.auditReloadsAfterRefusal
             ) { counts in
-                saveAudit(location: location, counts: counts)
+                try await saveAudit(location: location, counts: counts)
             } onCancel: {
                 sheet = nil
             }
@@ -199,24 +200,22 @@ struct LocationsDetailView: View {
         }
     }
 
-    private func saveAudit(location: LocationsLocation, counts: [LocationsAuditCount]) {
-        sheet = nil
+    private func saveAudit(location: LocationsLocation, counts: [LocationsAuditCount]) async throws {
         guard store.isRemote else {
+            sheet = nil
             let differences = store.audit(location: location.code, counts: counts)
             toasts.show(LocationsToastText.audit(location: location.code, differences: Int(differences)))
             return
         }
-        Task {
-            do {
-                switch try await store.auditRemotely(location: location.code, counts: counts, apiClient: apiClient) {
-                case .saved(let differences):
-                    toasts.show(LocationsToastText.audit(location: location.code, differences: Int(differences)))
-                case .queued:
-                    toasts.show(OfflineRecordText.queued, tone: .info)
-                }
-            } catch {
-                toasts.show(L10n.format("Audit not saved: %@", error.localizedDescription), tone: .danger)
+        do {
+            let outcome = try await store.auditRemotely(location: location.code, counts: counts, apiClient: apiClient)
+            sheet = nil
+            LocationsToastText.showAudit(outcome, location: location.code, toasts: toasts)
+        } catch {
+            if sheet == nil {
+                toasts.show(L10n.format("Audit not saved: %@", InventoryLive.message(for: error)), tone: .danger)
             }
+            throw error
         }
     }
 
@@ -274,6 +273,15 @@ enum LocationsToastText {
         differences == 0
             ? L10n.format("Audit saved · %@ · no differences", location)
             : L10n.format("Audit saved · %@ · %lld differences", location, differences)
+    }
+
+    static func showAudit(_ outcome: LocationsWriteOutcome, location: String, toasts: ToastCenter) {
+        switch outcome {
+        case .saved(let differences):
+            toasts.show(audit(location: location, differences: Int(differences)))
+        case .queued:
+            toasts.show(OfflineRecordText.queued, tone: .info)
+        }
     }
 
     @MainActor

@@ -115,8 +115,8 @@ enum GoodsOutRun {
         onDone: @escaping @MainActor () -> Void = {}
     ) {
         Task {
-            let outcome = await GoodsOutStore.shared.perform(actions, on: reference)
-            if GoodsOutRemoteFeedback.show(outcome, fallback: fallback, toasts: toasts) {
+            let result = await GoodsOutStore.shared.perform(actions, on: reference)
+            if GoodsOutWriteFeedback.show(result, fallback: fallback, toasts: toasts) {
                 onDone()
             }
         }

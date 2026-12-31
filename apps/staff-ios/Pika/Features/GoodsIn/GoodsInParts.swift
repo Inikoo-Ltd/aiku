@@ -123,6 +123,30 @@ struct GoodsInCardList<Item: Identifiable, Row: View>: View {
     }
 }
 
+struct GoodsInUndoableRow: View {
+    let text: String
+    let identifier: String
+    let onUndo: (() -> Void)?
+
+    var body: some View {
+        RowDivider()
+        HStack {
+            Text(text)
+                .font(.aiku(13))
+                .foregroundStyle(AikuColor.text2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let onUndo {
+                Button("Undo", action: onUndo)
+                    .font(.aiku(14, .semibold))
+                    .foregroundStyle(AikuColor.cautionInk)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityIdentifier(identifier)
+            }
+        }
+        .frame(minHeight: 44)
+    }
+}
+
 struct GoodsInViewTabs<Option: Hashable>: View {
     let options: [(Option, String)]
     let active: Option?

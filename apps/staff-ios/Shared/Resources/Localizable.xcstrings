@@ -2297,6 +2297,227 @@
         }
       }
     },
+    "%@ is taken back out of %@ and has to be placed again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ се изважда от %2$@ и трябва да се складира отново."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$@ থেকে %1$@ বের করে নেওয়া হবে এবং আবার লোকেশনে রাখতে হবে।"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ se odebere z lokace %2$@ a musí se znovu umístit."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ tages ud af %2$@ igen og skal lægges på lokation på ny."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ wird wieder aus %2$@ entnommen und muss erneut eingelagert werden."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Η ποσότητα %1$@ αφαιρείται από τη θέση %2$@ και πρέπει να τοποθετηθεί ξανά."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Se retira %1$@ de %2$@ y hay que volver a ubicarlo."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ võetakse asukohast %2$@ tagasi välja ja tuleb uuesti paigutada."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ otetaan pois paikasta %2$@ ja on hyllytettävä uudelleen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ est retiré de %2$@ et doit être rangé à nouveau."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ को %2$@ से वापस निकाला जाता है और फिर से रखना होगा।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ se vadi s lokacije %2$@ i mora se ponovno smjestiti."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ kikerül innen: %2$@, és újra el kell helyezni."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ dikeluarkan lagi dari %2$@ dan harus ditempatkan ulang."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ viene tolto da %2$@ e deve essere stoccato di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ を %2$@ から取り出します。もう一度格納する必要があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$@에서 %1$@을(를) 다시 꺼내며, 다시 적치해야 합니다."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ išimama iš %2$@ ir turi būti vėl padėta į vietą."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ tiek izņemts no %2$@ un ir jāizvieto vēlreiz."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ dikeluarkan semula dari %2$@ dan perlu ditempatkan sekali lagi."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ tas ut av %2$@ igjen og må settes på lokasjon på nytt."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ लाई %2$@ बाट फेरि निकालिन्छ र पुनः राख्नुपर्छ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ wordt weer uit %2$@ gehaald en moet opnieuw worden geplaatst."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ zostanie zabrane z %2$@ i trzeba to ponownie rozlokować."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ é retirado de %2$@ e tem de ser colocado novamente."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ se scoate din %2$@ și trebuie plasat din nou."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ изымается из %2$@, и это нужно разместить заново."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ sa odoberie z lokácie %2$@ a musí sa znova uložiť."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ se vzame z lokacije %2$@ in je treba znova uskladiščiti."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ tas ut från %2$@ igen och måste placeras på nytt."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ จะถูกนำออกจาก %2$@ และต้องจัดเก็บใหม่"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@, %2$@ lokasyonundan geri alınır ve yeniden yerleştirilmesi gerekir."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ вилучається з %2$@, і це потрібно розмістити знову."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ được lấy ra khỏi %2$@ và phải xếp lại."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ 将从 %2$@ 取出，需要重新上架。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ 會從 %2$@ 取出，需要重新上架。"
+          }
+        }
+      }
+    },
     "%@ is too big. A ticket file can be up to %lld MB.": {
       "extractionState": "manual",
       "localizations": {
@@ -8571,6 +8792,227 @@
         }
       }
     },
+    "Are you sure want to undo quantity waiting for warehouse?": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Сигурни ли сте, че искате да отмените количеството, чакащо за склада?"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "আপনি কি নিশ্চিত যে গুদামের অপেক্ষায় থাকা পরিমাণ পূর্বাবস্থায় ফেরাতে চান?"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Opravdu chcete vrátit zpět množství čekající na sklad?"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Er du sikker på, at du vil fortryde antallet, der venter på lageret?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Möchten Sie die auf das Lager wartende Menge wirklich rückgängig machen?"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Θέλετε σίγουρα να αναιρέσετε την ποσότητα σε αναμονή της αποθήκης;"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "¿Está seguro de que desea deshacer la cantidad en espera del almacén?"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kas soovite kindlasti ladu ootava koguse tagasi võtta?"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haluatko varmasti kumota varastoa odottavan määrän?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Êtes-vous sûr de vouloir annuler la quantité en attente dans l’entrepôt ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "क्या आप निश्चित रूप से गोदाम की प्रतीक्षा वाली मात्रा पूर्ववत करना चाहते हैं?"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jeste li sigurni da želite poništiti količinu čekanja u skladištu?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Biztosan vissza szeretné vonni a raktárra várakozó mennyiséget?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Apakah Anda yakin ingin mengurungkan kuantitas yang menunggu gudang?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "È sicuro di voler annullare la quantità in attesa di magazzino?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "倉庫待ちの数量を元に戻しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "창고 대기 수량을 실행 취소하시겠습니까?"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ar tikrai norite atšaukti sandėlio laukiantį kiekį?"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vai tiešām vēlaties atsaukt noliktavu gaidošo daudzumu?"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Adakah anda pasti mahu membuat asal kuantiti yang menunggu gudang?"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Er du sikker på at du vil angre antallet som venter på lageret?"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "के तपाईं गोदाम पर्खिरहेको परिमाण पूर्ववत् गर्न निश्चित हुनुहुन्छ?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Weet je zeker dat je het aantal dat op het magazijn wacht ongedaan wilt maken?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Czy na pewno chcesz cofnąć ilość oczekującą na magazyn?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tem a certeza de que deseja anular a quantidade a aguardar o armazém?"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sigur doriți să anulați cantitatea care așteaptă în depozit?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Вы уверены, что хотите отменить количество в ожидании склада?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Naozaj chcete vrátiť späť množstvo čakajúce na sklad?"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ali res želite razveljaviti količino, ki čaka na skladišče?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Är du säker på att du vill ångra den kvantitet som väntar på lager?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "แน่ใจหรือไม่ว่าต้องการเลิกทำจำนวนที่รอคลังสินค้า?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Depo için bekleyen miktarı geri almak istediğinizden emin misiniz?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ви впевнені, що хочете скасувати кількість в очікуванні складу?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bạn có chắc chắn muốn hoàn tác số lượng đang chờ kho không?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "您确定要撤销等待仓库处理的数量吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "確定要取消等待倉庫的數量嗎？"
+          }
+        }
+      }
+    },
     "Attachment": {
       "extractionState": "manual",
       "localizations": {
@@ -9009,6 +9451,227 @@
           "stringUnit": {
             "state": "translated",
             "value": "音訊"
+          }
+        }
+      }
+    },
+    "Between its locations": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Между неговите локации"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "এর লোকেশনগুলোর মধ্যে"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mezi jeho lokacemi"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mellem dens lokationer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zwischen seinen Lagerplätzen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Μεταξύ των θέσεών του"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Entre sus ubicaciones"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Selle asukohtade vahel"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sen varastopaikkojen välillä"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Entre ses emplacements"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "इसकी लोकेशन के बीच"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Između njegovih lokacija"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A raktárhelyei között"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Antara lokasi-lokasinya"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tra le sue ubicazioni"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ロケーション間"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "이 SKO의 로케이션 간"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tarp jo vietų"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Starp tā vietām"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Antara lokasi-lokasinya"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mellom lokasjonene"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यसका लोकेसनहरूबीच"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tussen zijn locaties"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Między jego lokalizacjami"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Entre as suas localizações"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Între locațiile sale"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Между его ячейками"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Medzi jeho lokáciami"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Med njegovimi lokacijami"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mellan dess lagerplatser"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ระหว่างตำแหน่งจัดเก็บของ SKO นี้"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lokasyonları arasında"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Між його комірками"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Giữa các vị trí của SKO"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "在其库位之间"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "在其儲位之間"
           }
         }
       }
@@ -17628,6 +18291,227 @@
           "stringUnit": {
             "state": "translated",
             "value": "請輸入 0 或以上的數字"
+          }
+        }
+      }
+    },
+    "Every item still to do goes back to its default location. Items without a location stay to do.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Всеки артикул, който остава за изпълнение, се връща в локацията си по подразбиране. Артикулите без локация остават за изпълнение."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "বাকি থাকা প্রতিটি আইটেম তার ডিফল্ট লোকেশনে ফিরে যায়। লোকেশন নেই এমন আইটেম বাকি থাকে।"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Každá dosud nevyřízená položka se vrátí na svou výchozí lokaci. Položky bez lokace zůstanou k vyřízení."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alle endnu ubehandlede varer går tilbage til deres standardlokation. Varer uden lokation forbliver ubehandlede."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jeder noch offene Artikel kommt zurück auf seinen Standard-Lagerplatz. Artikel ohne Lagerplatz bleiben offen."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Κάθε είδος που απομένει επιστρέφει στην προεπιλεγμένη θέση του. Τα είδη χωρίς θέση παραμένουν σε εκκρεμότητα."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cada artículo aún por hacer vuelve a su ubicación por defecto. Los artículos sin ubicación siguen por hacer."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kõik veel tegemata artiklid lähevad tagasi oma vaikeasukohta. Asukohata artiklid jäävad tegemata."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jokainen vielä käsittelemätön tuote palautetaan oletusvarastopaikalleen. Tuotteet, joilla ei ole varastopaikkaa, jäävät käsiteltäviksi."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Chaque article restant à traiter retourne à son emplacement par défaut. Les articles sans emplacement restent à traiter."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "बाकी हर आइटम अपनी डिफ़ॉल्ट लोकेशन पर वापस जाता है। बिना लोकेशन वाले आइटम बाकी रहते हैं।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Svaki artikl koji još treba obraditi vraća se na svoju zadanu lokaciju. Artikli bez lokacije ostaju neobrađeni."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Minden még hátralévő tétel visszakerül az alapértelmezett raktárhelyére. A raktárhely nélküli tételek hátralévők maradnak."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Setiap item yang masih harus dikerjakan kembali ke lokasi bawaannya. Item tanpa lokasi tetap harus dikerjakan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ogni articolo ancora da fare torna nella sua ubicazione predefinita. Gli articoli senza ubicazione restano da fare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "残りのアイテムはすべて既定のロケーションに戻ります。ロケーションのないアイテムは未処理のままです。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "아직 처리하지 않은 모든 품목이 기본 로케이션으로 돌아갑니다. 로케이션이 없는 품목은 처리 대상으로 남습니다."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Visos dar neatliktos prekės grąžinamos į numatytąją vietą. Prekės be vietos lieka neatliktos."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Visas vēl neapstrādātās preces atgriežas noklusējuma noliktavas vietā. Preces bez noliktavas vietas paliek neapstrādātas."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Setiap item yang masih perlu dibuat dikembalikan ke lokasi lalainya. Item tanpa lokasi kekal perlu dibuat."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alle varer som gjenstår, går tilbake til standardlokasjonen sin. Varer uten lokasjon blir stående igjen."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अझै गर्न बाँकी हरेक वस्तु आफ्नो पूर्वनिर्धारित लोकेसनमा फर्किन्छ। लोकेसन नभएका वस्तु बाँकी नै रहन्छन्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Elk artikel dat nog te doen is gaat terug naar zijn standaardlocatie. Artikelen zonder locatie blijven te doen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Każda pozycja pozostała do zrobienia wraca do swojej domyślnej lokalizacji. Pozycje bez lokalizacji pozostają do zrobienia."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cada artigo ainda por tratar volta à sua localização predefinida. Os artigos sem localização ficam por tratar."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fiecare articol rămas de făcut se întoarce la locația sa implicită. Articolele fără locație rămân de făcut."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Все еще не обработанные позиции возвращаются в свои основные ячейки. Позиции без ячейки остаются необработанными."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Každá položka, ktorú ešte treba vybaviť, sa vráti na svoju predvolenú lokáciu. Položky bez lokácie zostanú na vybavenie."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vsak še neobdelan artikel se vrne na svojo privzeto lokacijo. Artikli brez lokacije ostanejo za obdelavo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Varje artikel som återstår går tillbaka till sin standardlagerplats. Artiklar utan lagerplats står kvar att göra."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ทุกรายการที่ยังต้องดำเนินการจะกลับไปยังตำแหน่งจัดเก็บเริ่มต้น รายการที่ไม่มีตำแหน่งจัดเก็บจะยังค้างอยู่"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yapılacak her kalem varsayılan lokasyonuna döner. Lokasyonu olmayan kalemler yapılacak olarak kalır."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Кожен ще не опрацьований товар повертається у свою комірку за замовчуванням. Товари без комірки залишаються неопрацьованими."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mọi mặt hàng còn phải xử lý sẽ về vị trí mặc định. Mặt hàng không có vị trí vẫn chờ xử lý."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "所有待处理的货品都会退回其默认库位。没有库位的货品仍为待处理。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "所有尚未處理的品項將退回其預設儲位。沒有儲位的品項仍維持待處理。"
           }
         }
       }
@@ -28633,6 +29517,227 @@
         }
       }
     },
+    "No location of this SKO has stock to move.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Нито една локация на този SKO няма наличност за преместване."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "এই SKO-র কোনো লোকেশনে সরানোর মতো স্টক নেই।"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Žádná lokace tohoto SKO nemá zásoby k přesunu."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ingen lokation for denne SKO har lagerbeholdning at flytte."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kein Lagerplatz dieses SKO hat Bestand zum Umlagern."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Καμία θέση αυτού του SKO δεν έχει απόθεμα για μετακίνηση."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ninguna ubicación de este SKO tiene stock para mover."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ühelgi selle SKO asukohal pole teisaldatavat laoseisu."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yhdessäkään tämän SKO-nimikkeen varastopaikassa ei ole siirrettävää saldoa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aucun emplacement de ce SKO n'a de stock à déplacer."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "इस SKO की किसी भी लोकेशन में ले जाने के लिए स्टॉक नहीं है।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nijedna lokacija ovog SKO-a nema zalihu za premještanje."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ennek az SKO-nak egyik raktárhelyén sincs áthelyezhető készlet."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tidak ada lokasi SKO ini yang memiliki stok untuk dipindahkan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nessuna ubicazione di questo SKO ha stock da spostare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このSKOには移動できる在庫のあるロケーションがありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "이 SKO의 로케이션 중 이동할 재고가 있는 곳이 없습니다."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nė vienoje šio SKO vietoje nėra atsargų, kurias būtų galima perkelti."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nevienā šī SKO vietā nav krājuma, ko pārvietot."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tiada lokasi bagi SKO ini yang mempunyai stok untuk dipindahkan."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ingen lokasjon for denne SKO-en har beholdning å flytte."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यो SKO को कुनै पनि लोकेसनमा सार्न मिल्ने स्टक छैन।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Geen locatie van deze SKO heeft voorraad om te verplaatsen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Żadna lokalizacja tego SKO nie ma zapasów do przeniesienia."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nenhuma localização deste SKO tem stock para mover."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nicio locație a acestui SKO nu are stoc de mutat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Нет ячеек этого SKO с запасом для перемещения."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Žiadna lokácia tohto SKO nemá zásoby na presun."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nobena lokacija tega SKO-ja nima zaloge za premik."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ingen lagerplats för den här SKO:n har lager att flytta."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ไม่มีตำแหน่งจัดเก็บใดของ SKO นี้ที่มีสต็อกให้ย้าย"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bu SKO'nun taşınacak stoğu olan bir lokasyonu yok."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Жодна комірка цього SKO не має запасу для переміщення."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Không có vị trí nào của SKO này còn tồn kho để chuyển."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "此 SKO 没有可移动库存的库位。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "此 SKO 沒有任何儲位有可移動的庫存。"
+          }
+        }
+      }
+    },
     "No V·Desks": {
       "extractionState": "manual",
       "localizations": {
@@ -35042,6 +36147,227 @@
         }
       }
     },
+    "Packing bench": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Опаковъчна маса"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "প্যাকিং বেঞ্চ"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Balicí stůl"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pakkebord"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Packtisch"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Πάγκος συσκευασίας"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mesa de embalaje"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pakkimislaud"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pakkauspiste"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Poste d'emballage"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "पैकिंग बेंच"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pakirni stol"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Csomagolóasztal"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Meja kemas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Banco di imballaggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "梱包台"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "포장대"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pakavimo stalas"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Iepakošanas galds"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Meja pembungkusan"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pakkebord"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "प्याकिङ टेबल"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inpaktafel"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stanowisko pakowania"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bancada de embalagem"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Masă de ambalare"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Упаковочный стол"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Baliace pracovisko"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pakirna miza"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Packbord"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "โต๊ะแพ็กสินค้า"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Paketleme tezgâhı"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Пакувальний стіл"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bàn đóng gói"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "打包台"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "打包台"
+          }
+        }
+      }
+    },
     "Packing now": {
       "extractionState": "manual",
       "localizations": {
@@ -40791,6 +42117,448 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢復通知"
+          }
+        }
+      }
+    },
+    "Return all": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Върни всички"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "সব রিটার্ন করুন"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vrátit vše"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Returner alt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alle zurücklegen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Επιστροφή όλων"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Devolver todo"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tagasta kõik"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Palauta kaikki"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tout remettre en stock"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सब वापस करें"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vrati sve"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Összes visszahelyezése"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kembalikan semua"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Riponi tutto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "すべて返品"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "전체 되돌려 놓기"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Grąžinti viską"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Atgriezt visu"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pulangkan semua"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Returner alt"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सबै फिर्ता गर्नुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alles retourneren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zwróć wszystko"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Devolver tudo"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Returnați tot"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Вернуть все"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vrátiť všetko"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vrni vse"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Returnera alla"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "คืนทั้งหมด"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tümünü geri yerleştir"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Повернути все"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Trả về tất cả"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "全部退回"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "全部退回"
+          }
+        }
+      }
+    },
+    "Return all items to their locations?": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Да се върнат ли всички артикули в локациите им?"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "সব আইটেম তাদের লোকেশনে ফেরত পাঠাবেন?"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vrátit všechny položky na jejich lokace?"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Returner alle varer til deres lokationer?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alle Artikel auf ihre Lagerplätze zurücklegen?"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Επιστροφή όλων των ειδών στις θέσεις τους;"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "¿Devolver todos los artículos a sus ubicaciones?"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kas tagastada kõik artiklid nende asukohtadesse?"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Palautetaanko kaikki tuotteet varastopaikoilleen?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Retourner tous les articles à leurs emplacements ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सभी आइटम उनकी लोकेशन पर लौटाएँ?"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vratiti sve artikle na njihove lokacije?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Visszaküldi az összes tételt a raktárhelyére?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kembalikan semua item ke lokasinya?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vuole riportare tutti gli articoli nelle loro ubicazioni?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "すべてのアイテムをロケーションに戻しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "모든 품목을 해당 로케이션으로 되돌리시겠습니까?"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Grąžinti visas prekes į jų vietas?"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vai atgriezt visas preces to noliktavas vietās?"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pulangkan semua item ke lokasinya?"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vil du legge alle varer tilbake på lokasjonene sine?"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सबै वस्तु तिनका लोकेसनमा फिर्ता गर्ने?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alle artikelen terugbrengen naar hun locaties?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zwrócić wszystkie pozycje do ich lokalizacji?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Devolver todos os artigos às suas localizações?"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Returnați toate articolele la locațiile lor?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Вернуть все позиции в их ячейки?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vrátiť všetky položky na ich lokácie?"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vrniti vse artikle na njihove lokacije?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vill du lägga tillbaka alla artiklar på sina lagerplatser?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ต้องการคืนทุกรายการกลับตำแหน่งจัดเก็บหรือไม่?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tüm kalemler lokasyonlarına geri konulsun mu?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Повернути всі товари до їхніх комірок?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Trả tất cả mặt hàng về vị trí của chúng?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "确定要将所有货品退回其库位吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "要將所有品項退回其儲位嗎？"
           }
         }
       }
@@ -50519,6 +52287,227 @@
         }
       }
     },
+    "To (one or more)": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "До (една или повече)"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "কোথায় (এক বা একাধিক)"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Do (jedna nebo více)"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Til (en eller flere)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nach (einer oder mehrere)"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Προς (μία ή περισσότερες)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A (una o varias)"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kuhu (üks või mitu)"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mihin (yksi tai useampi)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "À (un ou plusieurs)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "गंतव्य (एक या अधिक)"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Do (jedna ili više)"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hová (egy vagy több)"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ke (satu atau lebih)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A (una o più)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "移動先（1つ以上）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "도착(하나 이상)"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Į vietą (vieną ar kelias)"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Uz (vienu vai vairākām)"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ke (satu atau lebih)"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Til (én eller flere)"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "गन्तव्य (एक वा बढी)"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Naar (een of meer)"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Do (jedna lub więcej)"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Para (uma ou mais)"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La (una sau mai multe)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Куда (одна или несколько)"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Do (jedna alebo viac)"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Na lokacijo (eno ali več)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Till (en eller flera)"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ไปยัง (หนึ่งตำแหน่งขึ้นไป)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nereye (bir veya daha fazla)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "До (одна або кілька)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Đến (một hoặc nhiều)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "移入（一个或多个）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "目的地（一個或多個）"
+          }
+        }
+      }
+    },
     "To remove": {
       "extractionState": "manual",
       "localizations": {
@@ -55156,6 +57145,227 @@
           "stringUnit": {
             "state": "translated",
             "value": "打卡地點"
+          }
+        }
+      }
+    },
+    "Which bench are you packing on?": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "На коя маса опаковате?"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "আপনি কোন বেঞ্চে প্যাকিং করছেন?"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Na kterém balicím stole balíte?"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hvilket pakkebord pakker du ved?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "An welchem Packtisch verpacken Sie?"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Σε ποιον πάγκο συσκευάζετε;"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "¿En qué mesa está embalando?"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Millisel pakkelaual te pakite?"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Millä pakkauspisteellä pakkaat?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sur quel poste d'emballage travaillez-vous ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आप किस बेंच पर पैकिंग कर रहे हैं?"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Na kojem stolu pakirate?"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Melyik csomagolóasztalnál dolgozik?"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Di meja kemas mana Anda mengemas?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Su quale banco sta imballando?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "どの梱包台で梱包しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "어느 작업대에서 포장합니까?"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Prie kurio pakavimo stalo pakuojate?"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pie kura iepakošanas galda jūs strādājat?"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Di meja manakah anda membungkus?"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hvilken pakkebenk pakker du på?"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईं कुन बेन्चमा प्याकिङ गर्दै हुनुहुन्छ?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aan welke paktafel pak je in?"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Przy którym stanowisku pakujesz?"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Em que bancada está a embalar?"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La ce masă de ambalare lucrați?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "На каком упаковочном столе вы работаете?"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Na ktorom pracovisku balíte?"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Na kateri pakirni mizi pakirate?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vid vilket packbord packar du?"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "คุณแพ็กสินค้าที่โต๊ะใด?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hangi tezgâhta paketliyorsunuz?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "За яким столом ви пакуєте?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bạn đang đóng gói ở bàn nào?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "您在哪个打包台打包？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "您在哪個打包台作業？"
           }
         }
       }
@@ -83177,6 +85387,227 @@
           "stringUnit": {
             "state": "translated",
             "value": "是"
+          }
+        }
+      }
+    },
+    "Yes, undo waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Да, отмени изчакването"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "হ্যাঁ, অপেক্ষা পূর্বাবস্থায় ফেরান"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ano, vrátit zpět čekání"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, fortryd ventestatus"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, Warten rückgängig machen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ναι, αναίρεση αναμονής"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sí, deshacer espera"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jah, võta ootele panek tagasi"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kyllä, kumoa odotus"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Oui, annuler l’attente"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "हाँ, प्रतीक्षा पूर्ववत करें"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Da, poništi čekanje"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Igen, a várakozó állapot visszavonása."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ya, batalkan status menunggu"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sì, annulla attesa"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "はい、待機を取り消す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "예, 대기를 실행 취소합니다"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Taip, atšaukti laukimą"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jā, atsaukt gaidīšanu"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ya, buat asal menunggu"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, angre venting"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "हो, प्रतीक्षा पूर्ववत गर्नुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, wachtend ongedaan maken"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tak, cofnij czekanie"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sim, anular a espera"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Da, anulează așteptarea"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Да, отменить ожидание"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Áno, zrušiť čakanie"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Da, razveljavi čakanje"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ja, ångra väntetid"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ใช่ เลิกทำการรอ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Evet, beklemeyi geri al"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Так, скасувати очікування"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Có, hoàn tác trạng thái chờ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "是的，撤销等待"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "是，取消等待"
           }
         }
       }
@@ -627585,6 +630016,227 @@
           "stringUnit": {
             "state": "translated",
             "value": "其他"
+          }
+        }
+      }
+    },
+    "Other people may on the progress to picking this item, you need to tell the others about this action": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Други хора може би в момента комплектоват този артикул, трябва да ги уведомите за това действие"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "অন্যরাও এই আইটেমটি পিক করার কাজে থাকতে পারেন, এই কাজের কথা অন্যদের জানাতে হবে"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ostatní lidé mohou být v průběhu výběru této položky, musíte o této akci informovat ostatní."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Andre kan være i gang med at plukke denne vare, så du skal fortælle dem om denne handling"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Andere Personen könnten ebenfalls an der Auswahl dieses Artikels beteiligt sein; Sie müssen die anderen über diese Aktion informieren."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ίσως άλλα άτομα συλλέγουν ήδη αυτό το είδος, πρέπει να τους ενημερώσετε για αυτή την ενέργεια"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Es posible que otras personas estén preparando este artículo; debe informarles de esta acción"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Teised inimesed võivad parajasti seda artiklit komplekteerida, teavitage neid sellest toimingust"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Muut saattavat olla keräämässä tätä tuotetta, kerro heille tästä toimenpiteestä"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "D’autres personnes sont peut-être en train de préparer cet article. Veuillez les informer de cette action."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "हो सकता है अन्य लोग इस आइटम को पिक कर रहे हों, आपको उन्हें इस कार्रवाई के बारे में बताना होगा"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Drugi korisnici možda trenutno biraju ovaj artikl, trebate ih obavijestiti o ovoj akciji"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mások is éppen folyamatban lévő komissiózásban lehetnek ennél a tételnél, ezért tájékoztatnia kell őket erről a műveletről."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Orang lain mungkin sedang dalam proses mengambil item ini, Anda perlu memberi tahu yang lain tentang tindakan ini"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Altri utenti potrebbero essere in attesa di prelevare questo articolo; è necessario informarli di questa azione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "他の人がこのアイテムをピッキング中の可能性があります。この操作を他の人に伝えてください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "다른 사람이 이 품목을 피킹하는 중일 수 있으니 이 작업을 다른 사람들에게 알려야 합니다"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Šią prekę šiuo metu gali rinkti kiti žmonės, apie šį veiksmą turite jiems pranešti"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Iespējams, citi jau komplektē šo preci; jums par šo darbību jāpaziņo pārējiem"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Orang lain mungkin sedang mengambil item ini, anda perlu memberitahu yang lain tentang tindakan ini"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Andre kan være i gang med å plukke denne varen, du må informere de andre om denne handlingen"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अरू व्यक्तिहरूले यो वस्तु पिक गरिरहेका हुन सक्छन्, यस कार्यबारे तपाईंले उनीहरूलाई जानकारी दिनुपर्छ"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anderen zijn dit artikel mogelijk al aan het picken; laat hen weten wat je doet"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inne osoby mogą być w trakcie kompletowania tego przedmiotu, należy poinformować je o tej czynności"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Outras pessoas podem estar a preparar este artigo; tem de informar as outras sobre esta ação"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Este posibil ca alte persoane să fie informate despre progresul alegerii acestui articol, trebuie să le spui celorlalți despre această acțiune."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Возможно, эту позицию уже собирают другие сотрудники, сообщите им об этом действии"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Túto položku môžu práve vychystávať aj iní, o tomto kroku ich musíte informovať"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ta artikel morda komisionirajo tudi drugi, zato jih morate o tem dejanju obvestiti"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Andra personer kan vara på väg att välja det här föremålet, du måste berätta för de andra om den här åtgärden."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "คนอื่นอาจกำลังหยิบรายการนี้อยู่ คุณต้องแจ้งให้คนอื่นทราบถึงการดำเนินการนี้"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bu ürünün toplanması üzerinde başka kişiler çalışıyor olabilir, bu işlemi diğerlerine bildirmeniz gerekir"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Інші люди можуть зараз комплектувати цей товар, повідомте їх про цю дію"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Người khác có thể đang soạn mặt hàng này, bạn cần báo cho họ về thao tác này"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "其他人可能正在拣货此物品，您需要将此操作告知他们"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "其他人可能正在揀取此品項，請將此操作告知其他人"
           }
         }
       }

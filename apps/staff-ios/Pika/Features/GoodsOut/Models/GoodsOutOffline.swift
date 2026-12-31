@@ -375,31 +375,31 @@ extension GoodsOutStore {
         guard offlineWork.shouldQueue(record), let copy = GoodsOutOfflineCopies.shared.copy(noteID) else { return nil }
         let shown = GoodsOutOfflineOverlay.apply(offlineWork.shown(for: record), to: copy.dto, copySeenAt: copy.seenAt)
         let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard GoodsOutOfflinePlanner.workingStates.contains(shown.state) else { return (.notPicking, nil) }
+        guard GoodsOutOfflinePlanner.workingStates.contains(shown.state) else { return GoodsOutScanReply(.notPicking, nil) }
         let line: GoodsOutLineDTO
         switch GoodsOutOfflineScan.match(scanned, in: shown) {
         case .notOnNote:
-            return (.notOnNote(code: scanned), nil)
+            return GoodsOutScanReply(.notOnNote(code: scanned), nil)
         case .onlineOnly:
-            return (.failed(code: scanned), "This needs a connection")
+            return GoodsOutScanReply(.failed(code: scanned), "This needs a connection")
         case .nothingLeft(let sko):
-            return (.lineComplete(sko: sko), nil)
+            return GoodsOutScanReply(.lineComplete(sko: sko), nil)
         case .line(let matched):
             line = matched
         }
         let sko = line.orgStock?.code ?? scanned
         guard let location = GoodsOutOfflinePlanner.pickLocation(line: line, requested: nil) else {
-            return (.failed(code: scanned), "This needs a connection")
+            return GoodsOutScanReply(.failed(code: scanned), "This needs a connection")
         }
         let current = line.locations?.first { $0.locationOrgStockId == location }?.quantityPicked ?? 0
         switch queueOffline(.pick(line: line.id, locationOrgStockID: location, quantity: current + 1), noteID: noteID) {
         case .done:
             let left = GoodsOutMapper.quantity(max(0, (line.quantityToPick ?? 0) - 1))
-            return (.picked(sko: sko, left: left), "+1 · waiting to sync")
+            return GoodsOutScanReply(.picked(sko: sko, left: left), "+1 · waiting to sync")
         case .failed(let message):
-            return (.failed(code: scanned), message)
+            return GoodsOutScanReply(.failed(code: scanned), message)
         case .nothingChanged, nil:
-            return (.lineComplete(sko: sko), nil)
+            return GoodsOutScanReply(.lineComplete(sko: sko), nil)
         }
     }
 

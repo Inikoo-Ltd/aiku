@@ -4,11 +4,11 @@ struct InventoryMoveSheet: View {
     let sko: InventorySko
     var showsReasons = true
     let onCancel: () -> Void
-    let onSave: (String, String, Double, InventoryMoveReason) async throws -> String
+    let onSave: (String, [InventoryMoveTarget], InventoryMoveReason) async throws -> String
     let onDone: (String) -> Void
     @State private var source: String
-    @State private var destination: String
-    @State private var quantity: Double
+    @State private var chosen: [InventoryMoveTarget]
+    @State private var pending: [InventoryMoveTarget] = []
     @State private var reason: InventoryMoveReason = .warehouseTransfer
     @State private var error: String?
     @State private var isSaving = false
@@ -18,7 +18,7 @@ struct InventoryMoveSheet: View {
         sko: InventorySko,
         showsReasons: Bool = true,
         onCancel: @escaping () -> Void,
-        onSave: @escaping (String, String, Double, InventoryMoveReason) async throws -> String,
+        onSave: @escaping (String, [InventoryMoveTarget], InventoryMoveReason) async throws -> String,
         onDone: @escaping (String) -> Void
     ) {
         self.sko = sko
@@ -26,35 +26,25 @@ struct InventoryMoveSheet: View {
         self.onCancel = onCancel
         self.onSave = onSave
         self.onDone = onDone
-        let from = sko.locations.first { $0.quantity > 0 } ?? sko.locations.first
-        let to = sko.locations.first { $0.code != from?.code && $0.type == .storing }
-            ?? sko.locations.first { $0.code != from?.code }
+        let from = sko.locations.first { $0.quantity > 0 }
         _source = State(initialValue: from?.code ?? "")
-        _destination = State(initialValue: to?.code ?? "")
-        _quantity = State(initialValue: min(1, max(0, from?.quantity ?? 0)))
+        _chosen = State(initialValue: from.map { Self.onlyTarget(of: $0, in: sko) } ?? [])
     }
 
     var body: some View {
-        SheetScaffold(title: L10n.format("Move stock · %@", sko.reference), subtitle: "Between two of its locations") {
+        SheetScaffold(title: L10n.format("Move stock · %@", sko.reference), subtitle: "Between its locations") {
             SheetSectionLabel("From")
-            ForEach(sko.locations.filter { $0.quantity > 0 }) { location in
+            if sources.isEmpty {
+                HelperText("No location of this SKO has stock to move.")
+            }
+            ForEach(sources) { location in
                 RadioCard(L10n.format("From %@", location.code), subtitle: L10n.format("%@ in location", location.quantityText), isSelected: location.code == source) {
                     selectSource(location)
                 }
             }
-            SheetSectionLabel("To")
-            ForEach(sko.locations.filter { $0.code != source }) { location in
-                RadioCard(L10n.format("To %@", location.code), subtitle: L10n.format("%@ in location", location.quantityText), isSelected: location.code == destination) {
-                    destination = location.code
-                    error = nil
-                }
-            }
-            InventoryQuantityField(title: "Quantity", value: $quantity, range: 0...max(0, available), packedIn: sko.packedIn)
-            if available > 0, quantity != available {
-                LinkButton(L10n.format("Move all %@", StockConfirmText.quantityLabel(available, packedIn: sko.packedIn))) {
-                    quantity = available
-                }
-                .frame(minHeight: 44)
+            SheetSectionLabel(destinations.count > 1 ? "To (one or more)" : "To")
+            ForEach(destinations) { location in
+                destinationRow(location)
             }
             if showsReasons {
                 SheetSectionLabel("Reason")
@@ -68,7 +58,8 @@ struct InventoryMoveSheet: View {
                 FieldError(error)
             }
         } footer: {
-            AikuButton(isSaving ? "Moving…" : moveTitle, icon: .next) {
+            AikuButton(isSaving ? "Moving…" : moveTitle(moves), icon: .next) {
+                pending = moves
                 isConfirming = true
             }
             .disabled(!canSave || isSaving)
@@ -78,40 +69,106 @@ struct InventoryMoveSheet: View {
         .aikuConfirm(
             "Move this stock?",
             isPresented: $isConfirming,
-            message: StockConfirmText.moveSummary(quantity: quantity, from: source, to: destination, packedIn: sko.packedIn),
-            confirmTitle: moveTitle
+            message: StockConfirmText.moveSummary(pending, from: source, packedIn: sko.packedIn),
+            confirmTitle: moveTitle(pending)
         ) {
             save()
         }
     }
 
-    private var moveTitle: String {
-        L10n.format("Move %@", StockConfirmText.quantityLabel(quantity, packedIn: sko.packedIn))
+    @ViewBuilder
+    private func destinationRow(_ location: InventorySkoLocation) -> some View {
+        let target = quantities.first { $0.code == location.code }
+        let left = InventoryMoveSplit.left(quantities, except: location.code, inSource: available)
+        RadioCard(L10n.format("To %@", location.code), subtitle: L10n.format("%@ in location", location.quantityText), isSelected: target != nil) {
+            toggle(location, left: left)
+        }
+        if let target {
+            InventoryQuantityField(title: "Quantity", value: quantityBinding(target), range: 0...left, packedIn: sko.packedIn)
+            HelperText(L10n.format("up to %@", StockConfirmText.quantityLabel(left, packedIn: sko.packedIn)))
+            if quantities.count == 1, left > 0, target.quantity != left {
+                LinkButton(L10n.format("Move all %@", StockConfirmText.quantityLabel(left, packedIn: sko.packedIn))) {
+                    setQuantity(left, for: location.code)
+                }
+                .frame(minHeight: 44)
+            }
+        }
+    }
+
+    private func quantityBinding(_ target: InventoryMoveTarget) -> Binding<Double> {
+        Binding {
+            target.quantity
+        } set: { newValue in
+            setQuantity(newValue, for: target.code)
+        }
+    }
+
+    private func setQuantity(_ quantity: Double, for code: String) {
+        chosen = quantities.map { $0.code == code ? InventoryMoveTarget(code: code, quantity: quantity) : $0 }
+        error = nil
+    }
+
+    private func toggle(_ location: InventorySkoLocation, left: Double) {
+        if quantities.contains(where: { $0.code == location.code }) {
+            chosen = quantities.filter { $0.code != location.code }
+        } else {
+            chosen = quantities + [InventoryMoveTarget(code: location.code, quantity: min(1, left))]
+        }
+        error = nil
+    }
+
+    private static func onlyTarget(of source: InventorySkoLocation, in sko: InventorySko) -> [InventoryMoveTarget] {
+        let others = sko.locations.filter { $0.code != source.code }
+        guard others.count == 1, let only = others.first else { return [] }
+        return [InventoryMoveTarget(code: only.code, quantity: min(1, max(0, source.quantity)))]
+    }
+
+    private func moveTitle(_ targets: [InventoryMoveTarget]) -> String {
+        let total = targets.reduce(0) { $0 + $1.quantity }
+        return L10n.format("Move %@", StockConfirmText.quantityLabel(DecimalQuantityStepper.clean(total), packedIn: sko.packedIn))
+    }
+
+    private var sources: [InventorySkoLocation] {
+        sko.locations.filter { $0.quantity > 0 }
+    }
+
+    private var destinations: [InventorySkoLocation] {
+        sko.locations.filter { $0.code != source }
+    }
+
+    private var quantities: [InventoryMoveTarget] {
+        let known = Set(destinations.map(\.code))
+        return InventoryMoveSplit.fitted(chosen.filter { known.contains($0.code) }, inSource: available)
+    }
+
+    private var moves: [InventoryMoveTarget] {
+        InventoryMoveSplit.exact(quantities, inSource: available, packedIn: sko.packedIn)
     }
 
     private var available: Double {
-        sko.location(source)?.quantity ?? 0
+        max(0, sko.location(source)?.quantity ?? 0)
     }
 
     private var canSave: Bool {
-        !source.isEmpty && !destination.isEmpty && source != destination && quantity > 0 && quantity <= available
+        !moves.isEmpty && moves.allSatisfy { $0.quantity > 0 }
     }
 
     private func selectSource(_ location: InventorySkoLocation) {
         source = location.code
-        if destination == location.code {
-            destination = sko.locations.first { $0.code != location.code }?.code ?? ""
+        chosen = chosen.filter { $0.code != location.code }
+        if chosen.isEmpty {
+            chosen = Self.onlyTarget(of: location, in: sko)
         }
-        quantity = min(quantity, max(0, location.quantity))
         error = nil
     }
 
     private func save() {
+        let targets = pending
         isSaving = true
         Task {
             defer { isSaving = false }
             do {
-                onDone(try await onSave(source, destination, quantity, reason))
+                onDone(try await onSave(source, targets, reason))
             } catch {
                 self.error = InventoryLive.message(for: error)
             }

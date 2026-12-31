@@ -6,10 +6,12 @@ struct InventoryAuditSheet: View {
     let reasonChoices: (Double) -> [InventoryReasonChoice]
     let reasonsError: String?
     let onRetryReasons: () async -> Void
+    let reloadsAfterRefusal: Int
     let onCancel: () -> Void
-    let onSave: ([String: Double], [String: String], String) async throws -> String
+    let onSave: ([String: Double], [String: String], String, [String: Double]) async throws -> String
     let onDone: (String) -> Void
-    @State private var counts: [String: Double]
+    @State private var seenLocations: [InventorySkoLocation]
+    @State private var counts: [String: Double] = [:]
     @State private var reasons: [String: String] = [:]
     @State private var note = ""
     @State private var error: String?
@@ -22,8 +24,9 @@ struct InventoryAuditSheet: View {
         reasonChoices: @escaping (Double) -> [InventoryReasonChoice],
         reasonsError: String? = nil,
         onRetryReasons: @escaping () async -> Void = {},
+        reloadsAfterRefusal: Int = 0,
         onCancel: @escaping () -> Void,
-        onSave: @escaping ([String: Double], [String: String], String) async throws -> String,
+        onSave: @escaping ([String: Double], [String: String], String, [String: Double]) async throws -> String,
         onDone: @escaping (String) -> Void
     ) {
         self.sko = sko
@@ -31,10 +34,11 @@ struct InventoryAuditSheet: View {
         self.reasonChoices = reasonChoices
         self.reasonsError = reasonsError
         self.onRetryReasons = onRetryReasons
+        self.reloadsAfterRefusal = reloadsAfterRefusal
         self.onCancel = onCancel
         self.onSave = onSave
         self.onDone = onDone
-        _counts = State(initialValue: Dictionary(sko.locations.map { ($0.code, $0.quantity) }, uniquingKeysWith: { first, _ in first }))
+        _seenLocations = State(initialValue: sko.locations)
     }
 
     var body: some View {
@@ -66,10 +70,30 @@ struct InventoryAuditSheet: View {
         .aikuConfirm(
             "Save this count?",
             isPresented: $isConfirming,
-            message: StockConfirmText.auditSummary(sko, counts: countedValues),
+            message: StockConfirmText.auditSummary(seenSko, counts: countedValues),
             confirmTitle: "Save audit"
         ) {
             save()
+        }
+        .onChange(of: sko.locations) { _, live in
+            follow(live)
+        }
+        .onChange(of: reloadsAfterRefusal) {
+            seenLocations = sko.locations
+        }
+    }
+
+    private var seenSko: InventorySko {
+        var seen = sko
+        seen.locations = seenLocations
+        return seen
+    }
+
+    private func follow(_ live: [InventorySkoLocation]) {
+        guard !isConfirming else { return }
+        seenLocations = live.map { location in
+            guard counts[location.code] != nil else { return location }
+            return seenLocations.first { $0.code == location.code } ?? location
         }
     }
 
@@ -81,8 +105,8 @@ struct InventoryAuditSheet: View {
     }
 
     private var auditedLocations: [InventorySkoLocation] {
-        guard let onlyLocation else { return sko.locations }
-        return sko.locations.filter { $0.code == onlyLocation }
+        guard let onlyLocation else { return seenLocations }
+        return seenLocations.filter { $0.code == onlyLocation }
     }
 
     private var countedValues: [String: Double] {
@@ -90,7 +114,7 @@ struct InventoryAuditSheet: View {
     }
 
     private func counted(_ location: InventorySkoLocation) -> Double {
-        counts[location.code] ?? location.quantity
+        counts[location.code] ?? max(location.quantity, 0)
     }
 
     private func change(_ location: InventorySkoLocation) -> Double {
@@ -188,11 +212,12 @@ struct InventoryAuditSheet: View {
         let audited = countedValues
         let chosen = reasons.filter { audited[$0.key] != nil }
         let typedNote = note
+        let seen = Dictionary(auditedLocations.map { ($0.code, $0.exactQuantity) }, uniquingKeysWith: { first, _ in first })
         isSaving = true
         Task {
             defer { isSaving = false }
             do {
-                onDone(try await onSave(audited, chosen, typedNote))
+                onDone(try await onSave(audited, chosen, typedNote, seen))
             } catch {
                 self.error = InventoryLive.message(for: error)
             }

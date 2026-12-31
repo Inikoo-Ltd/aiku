@@ -136,9 +136,13 @@ private struct LocationsStockEditForm: View {
         .aikuSheet(item: $sheet) { kind in
             switch kind {
             case .audit:
-                LocationsAuditSheet(location: location, onlySko: slot.skoReference, reasons: LocationsAuditText.reasons(store: store, apiClient: apiClient)) { counts in
-                    sheet = nil
-                    audit(counts)
+                LocationsAuditSheet(
+                    location: location,
+                    onlySko: slot.skoReference,
+                    reasons: LocationsAuditText.reasons(store: store, apiClient: apiClient),
+                    reloadsAfterRefusal: store.auditReloadsAfterRefusal
+                ) { counts in
+                    try await audit(counts)
                 } onCancel: {
                     sheet = nil
                 }
@@ -344,23 +348,22 @@ private struct LocationsStockEditForm: View {
         }
     }
 
-    private func audit(_ counts: [LocationsAuditCount]) {
+    private func audit(_ counts: [LocationsAuditCount]) async throws {
         guard store.isRemote else {
+            sheet = nil
             let differences = store.audit(location: location.code, counts: counts)
             toasts.show(LocationsToastText.audit(location: location.code, differences: Int(differences)))
             return
         }
-        Task {
-            do {
-                switch try await store.auditRemotely(location: location.code, counts: counts, apiClient: apiClient) {
-                case .saved(let differences):
-                    toasts.show(LocationsToastText.audit(location: location.code, differences: Int(differences)))
-                case .queued:
-                    toasts.show(OfflineRecordText.queued, tone: .info)
-                }
-            } catch {
-                toasts.show(L10n.format("Audit not saved: %@", error.localizedDescription), tone: .danger)
+        do {
+            let outcome = try await store.auditRemotely(location: location.code, counts: counts, apiClient: apiClient)
+            sheet = nil
+            LocationsToastText.showAudit(outcome, location: location.code, toasts: toasts)
+        } catch {
+            if sheet == nil {
+                toasts.show(L10n.format("Audit not saved: %@", InventoryLive.message(for: error)), tone: .danger)
             }
+            throw error
         }
     }
 

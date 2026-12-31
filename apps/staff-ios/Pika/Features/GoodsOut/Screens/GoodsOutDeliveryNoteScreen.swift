@@ -19,6 +19,8 @@ enum GoodsOutNoteSheet: Identifiable, Hashable {
     case editNote(GoodsOutNoteField)
     case confirm(GoodsOutActionKey)
     case undoPicking(line: GoodsOutLine.ID, pickingID: Int)
+    case undoWaiting(line: GoodsOutLine.ID)
+    case packingBench
 
     var id: String { String(describing: self) }
 }
@@ -218,6 +220,10 @@ struct GoodsOutNoteSheetView: View {
                         GoodsOutItemActionsSheet(note: note, line: found, present: present, close: close)
                     }
                 }
+            case .undoWaiting(let line):
+                lineSheet(note, line) { GoodsOutUndoWaitingSheet(note: note, line: $0, present: present, close: close) }
+            case .packingBench:
+                GoodsOutPackingBenchSheet(note: note, close: close)
             }
         }
     }

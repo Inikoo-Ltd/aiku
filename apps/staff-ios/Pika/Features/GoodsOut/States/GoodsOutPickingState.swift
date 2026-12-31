@@ -72,6 +72,9 @@ struct GoodsOutPickingStateView: View {
         GoodsOutLinesCard(lines: note.linesInPickRoute, showsLocationStock: true, onTap: note.canWorkLines ? { line in
             present(.itemActions(line: line.id))
         } : nil)
+        if note.editsParcelsBeforePacking {
+            GoodsOutRemoteParcelsEditor(note: note)
+        }
         HelperText(note.allLinesHandled
             ? "Set as picked only appears once every line is picked, not picked or waiting. Dropshipping notes skip packing, so they show Set as packed here instead."
             : "Scan to pick shows only when the organisation allows it. Tap a line for Pick all, another location, Not picked or Set as waiting.")
@@ -114,6 +117,9 @@ enum GoodsOutScanFeedback {
             toasts.show(reply.message ?? L10n.text("Nothing changed"), tone: .info, sticky: false)
         case .failed:
             toasts.show(reply.message ?? L10n.text("Could not pick"), tone: .danger, sticky: false)
+        }
+        if let warning = reply.warning {
+            toasts.show(warning, tone: .warn)
         }
     }
 }

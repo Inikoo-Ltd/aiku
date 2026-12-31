@@ -218,12 +218,14 @@ struct FulfilmentReturnsAPITests {
         let amount = try body(transport.requests.last)
         #expect(amount["quantity"] as? Int == 3)
         #expect(amount["all"] == nil)
+        #expect(amount["quantity_picked_seen"] as? Int == 2)
         #expect(amount["client_request_id"] as? String == "11111111-1111-4111-8111-111111111111")
 
         #expect(await live.pickItem(900, quantity: nil))
         let all = try body(transport.requests.last)
         #expect(all["all"] as? Bool == true)
         #expect(all["quantity"] == nil)
+        #expect(all["quantity_picked_seen"] == nil)
         #expect(live.event == .done("Picked 3 × SI-55.", .success))
     }
 
@@ -231,7 +233,9 @@ struct FulfilmentReturnsAPITests {
         let (live, transport) = await live(6385)
 
         #expect(await live.notPicked(900, quantity: 2))
-        #expect(try body(transport.requests.last)["quantity"] as? Int == 2)
+        let notPicked = try body(transport.requests.last)
+        #expect(notPicked["quantity"] as? Int == 2)
+        #expect(notPicked["quantity_not_picked_seen"] as? Int == 0)
         #expect(await live.undo(900))
         #expect(await live.pickFromOtherPallet(77, quantity: 3, fromLineID: 900))
         let other = try body(transport.requests.last)
@@ -244,6 +248,37 @@ struct FulfilmentReturnsAPITests {
             "/app/api/\(Self.base)/6385/lines/900/undo",
             "/app/api/\(Self.base)/6385/pallet-stored-items/77/pick"
         ])
+    }
+
+    @Test func aLineThatChangedMeanwhileShowsAikusSentenceAndReloads() async throws {
+        let message = "This line changed meanwhile. Check the quantities and try again."
+        let refusal = #"{"message":"This line changed meanwhile. Check the quantities and try again.","errors":{"quantity":["This line changed meanwhile. Check the quantities and try again."]}}"#
+        let (live, transport) = await live(6385, refusals: [Self.pickPath: refusal])
+
+        #expect(await live.pickItem(900, quantity: 3) == false)
+
+        #expect(live.sheetError == message)
+        #expect(live.event == .done(message, .danger))
+        #expect(live.unsure == nil)
+        #expect(transport.requests.last?.httpMethod == "GET")
+        #expect(transport.requests.last?.url?.path.hasSuffix("/pallet-returns/6385") == true)
+    }
+
+    @Test func aNotPickedWithoutAnAnswerIsReadAgain() async throws {
+        let (live, transport) = await live(6385)
+        let path = "\(Self.base)/6385/lines/900/not-picked"
+        transport.fail(path, status: 502)
+
+        #expect(await live.notPicked(900, quantity: 2) == false)
+        #expect(live.sheetError != nil)
+
+        let saved = Self.itemsReturn.replacingOccurrences(of: #""quantity_not_picked":0"#, with: #""quantity_not_picked":2"#)
+        transport.fail("\(Self.base)/6385", status: 200, body: #"{"data":"# + saved + "}")
+        #expect(await live.notPicked(900, quantity: 2))
+
+        #expect(live.sheetError == nil)
+        #expect(live.event == .done("SI-55 set as not picked", .info))
+        #expect(live.detail?.itemLine(900)?.1.quantityNotPicked == 2)
     }
 
     @Test func returnStateWritesHitTheirEndpoints() async {
@@ -291,7 +326,7 @@ struct FulfilmentReturnsAPITests {
         transport.fail(Self.pickPath, status: 502)
 
         #expect(await live.pickItem(900, quantity: 3) == false)
-        #expect(live.unsure == .pickItem(lineID: 900, quantity: 3, requestID: RequestIDSequence.id(1)))
+        #expect(live.unsure == .pickItem(lineID: 900, quantity: 3, requestID: RequestIDSequence.id(1), quantityPickedSeen: 2))
         #expect(PalletReturnText.unsureMessage(try #require(live.unsure)) == "The pick didn’t get an answer. Try again; it is not picked twice.")
         #expect(!live.isWorking)
 

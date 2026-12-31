@@ -35,6 +35,7 @@ final class LocationsStore {
     private(set) var copyDates: [String: Date] = [:]
     private(set) var reasons: MobileStockMovementReasons?
     private(set) var reasonsError: String?
+    private(set) var auditReloadsAfterRefusal = 0
     @ObservationIgnored var reasonsMemory = StockMovementReasonsMemory.shared
     private(set) var tabCounts: [LocationsListTab: Int] = [:]
     private(set) var tabCountsKey: LocationsListRequest?
@@ -630,17 +631,18 @@ final class LocationsStore {
         guard let location = warehouse.location(code: code), let id = location.remote?.id else { throw LocationsActionError.notLoaded }
         let changes = counts.compactMap { count -> MobileLocationAuditCount? in
             guard let slot = location.slot(count.skoReference), let linkID = slot.remoteLinkID else { return nil }
-            let difference = count.counted - slot.quantity
+            let seen = count.seen ?? slot.quantity
             return MobileLocationAuditCount(
                 locationOrgStockId: linkID,
                 quantity: count.counted,
-                reason: difference == 0 ? LocationsAuditReason.unchangedRemoteValue : (count.reason ?? LocationsAuditReason.unchangedRemoteValue),
-                note: count.note.isEmpty ? nil : count.note
+                reason: count.counted == seen ? LocationsAuditReason.unchangedRemoteValue : (count.reason ?? LocationsAuditReason.unchangedRemoteValue),
+                note: count.note.isEmpty ? nil : count.note,
+                seenQuantity: seen
             )
         }
         guard !changes.isEmpty, let queue = offlineQueue(locationID: id) else { throw LocationsActionError.notLoaded }
         let differences = counts.filter { count in
-            location.slot(count.skoReference).map { count.counted != $0.quantity } ?? false
+            location.slot(count.skoReference).map { count.counted != (count.seen ?? $0.quantity) } ?? false
         }.count
         let requestID = queue.newClientRequestID()
         let payload = offlineBases[code].flatMap { StockOfflinePayloads.auditLocation(locationID: id, counts: changes, versions: $0.versions, clientRequestID: requestID) }
@@ -651,8 +653,19 @@ final class LocationsStore {
         } catch APIError.offline {
             guard queueAfterLostConnection(queued, on: queue) else { throw APIError.offline }
             return .queued
+        } catch {
+            if !error.isCancellation {
+                await reloadAfterRefusedAudit(locationID: id, apiClient: apiClient)
+            }
+            throw error
         }
         return .saved(Double(differences))
+    }
+
+    private func reloadAfterRefusedAudit(locationID: Int, apiClient: APIClient) async {
+        guard let fresh = try? await apiClient.fetchLocation(id: locationID) else { return }
+        applyDetail(fresh)
+        auditReloadsAfterRefusal += 1
     }
 
     func findSkoForAudit(_ code: String, in locationCode: String, apiClient: APIClient) async -> LocationsFoundSko {

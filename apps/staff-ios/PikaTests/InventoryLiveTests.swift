@@ -252,8 +252,8 @@ struct InventoryLiveTests {
 
         #expect(message == "Stock count saved.")
         #expect(await calls.audits.first == [
-            MobileOrgStockAuditCount(locationOrgStockId: 43286, quantity: 40.5),
-            MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 58, reason: "damaged"),
+            MobileOrgStockAuditCount(locationOrgStockId: 43286, quantity: 40.5, seenQuantity: 40.5),
+            MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 58, reason: "damaged", seenQuantity: 60),
         ])
         #expect(UUID(uuidString: await calls.requestIDs.first ?? "") != nil)
     }
@@ -274,7 +274,75 @@ struct InventoryLiveTests {
         _ = try await feed.audit(counted: ["C-01": 58], reasons: ["C-01": "damaged"])
 
         #expect(await calls.audits.first == [
-            MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 58, reason: "damaged"),
+            MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 58, reason: "damaged", seenQuantity: 60),
+        ])
+    }
+
+    @Test func aCountIsSentWithTheStockSeenWhenCountingNotWithALaterReload() throws {
+        let sko = InventoryLive.sko(try Self.detail(), canEditStocks: true)
+
+        let counts = InventoryLive.auditCounts(for: sko, counted: ["8v5": 38, "C-01": 60], reasons: ["8v5": "damaged", "C-01": "count_gain"], seen: ["8v5": 38, "C-01": 55])
+
+        #expect(counts == [
+            MobileOrgStockAuditCount(locationOrgStockId: 43286, quantity: 38, seenQuantity: 38),
+            MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 60, reason: "count_gain", seenQuantity: 55),
+        ])
+    }
+
+    @Test func aRefusedCountShowsTheServersSentenceAndReloadsTheStock() async throws {
+        let detail = try Self.detail()
+        let changed = try decode(MobileOrgStockDetail.self, Self.detailJSON.replacingOccurrences(of: #""quantity":60,"quantity_label":"60""#, with: #""quantity":55,"quantity_label":"55""#))
+        let calls = Calls()
+        let refusal = APIError.validation(message: "The stock changed while you were counting.", code: nil)
+        let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
+            orgStock: { _, _ in await calls.audits.isEmpty ? detail : changed },
+            audit: { _, _, counts, requestID in
+                await calls.audit(counts, requestID)
+                throw refusal
+            }
+        ))
+        await feed.load()
+
+        await #expect(throws: refusal) {
+            try await feed.audit(counted: ["C-01": 58], reasons: ["C-01": "damaged"])
+        }
+        #expect(feed.reloadsAfterRefusal == 1)
+        #expect(feed.sko?.location("C-01")?.quantity == 55)
+        #expect(InventoryLive.message(for: refusal) == "The stock changed while you were counting.")
+    }
+
+    @Test func aMoveToSeveralLocationsNeverTakesMoreThanTheSourceHas() {
+        let source = 2.916667
+
+        #expect(InventoryMoveSplit.fitted([InventoryMoveTarget(code: "A", quantity: 2), InventoryMoveTarget(code: "B", quantity: 5)], inSource: source) == [
+            InventoryMoveTarget(code: "A", quantity: 2), InventoryMoveTarget(code: "B", quantity: 0.916667),
+        ])
+        #expect(InventoryMoveSplit.exact([InventoryMoveTarget(code: "A", quantity: 1.333333), InventoryMoveTarget(code: "B", quantity: 1.583333)], inSource: source, packedIn: 12) == [
+            InventoryMoveTarget(code: "A", quantity: 1.333333), InventoryMoveTarget(code: "B", quantity: 1.583334),
+        ])
+        #expect(InventoryMoveSplit.exact([InventoryMoveTarget(code: "A", quantity: 0.33)], inSource: source, packedIn: 3) == [InventoryMoveTarget(code: "A", quantity: 0.333333)])
+        #expect(InventoryMoveSplit.exact([], inSource: source, packedIn: 12).isEmpty)
+    }
+
+    @Test func aMoveToSeveralLocationsIsOneRequest() async throws {
+        let detail = try decode(MobileOrgStockDetail.self, Self.detailJSON.replacingOccurrences(of: #"],"can":"#, with: #",{"location_org_stock_id":99,"type":"storing","quantity":0,"location":{"id":7,"code":"D-02","status":"operational","allow_stocks":true}}],"can":"#))
+        let calls = Calls()
+        let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
+            orgStock: { _, _ in detail },
+            move: { link, targets, requestID in
+                await calls.move(link, targets, requestID)
+                return try Self.written(nil)
+            }
+        ))
+        await feed.load()
+
+        _ = try await feed.move(from: "8v5", targets: [InventoryMoveTarget(code: "C-01", quantity: 5), InventoryMoveTarget(code: "D-02", quantity: 2)])
+
+        #expect(await calls.moves.count == 1)
+        #expect(await calls.moves.first?.0 == 43286)
+        #expect(await calls.moves.first?.1 == [
+            MobileOrgStockMoveTarget(locationOrgStockId: 157741, quantity: 5),
+            MobileOrgStockMoveTarget(locationOrgStockId: 99, quantity: 2),
         ])
     }
 
@@ -299,10 +367,10 @@ struct InventoryLiveTests {
         await feed.load()
 
         _ = try await feed.audit(counted: ["8v5": 39.5], reasons: ["8v5": "damaged"])
-        _ = try await feed.move(from: "8v5", to: "C-01", quantity: 40.5)
+        _ = try await feed.move(from: "8v5", targets: [InventoryMoveTarget(code: "C-01", quantity: 40.5)])
         _ = try await feed.consume(location: "8v5", quantity: 0.5, note: "")
 
-        #expect(await calls.audits.first == [MobileOrgStockAuditCount(locationOrgStockId: 43286, quantity: 39.5, reason: "damaged")])
+        #expect(await calls.audits.first == [MobileOrgStockAuditCount(locationOrgStockId: 43286, quantity: 39.5, reason: "damaged", seenQuantity: 40.5)])
         #expect(await calls.moves.first?.1 == [MobileOrgStockMoveTarget(locationOrgStockId: 157741, quantity: 40.5)])
         #expect(await calls.consumes.first?.1 == MobileOrgStockConsumeBody(quantity: 0.5, note: nil))
     }
@@ -350,7 +418,7 @@ struct InventoryLiveTests {
         ))
         await feed.load()
 
-        #expect(try await feed.move(from: "8v5", to: "C-01", quantity: 5) == "Moved 5 from 8v5.")
+        #expect(try await feed.move(from: "8v5", targets: [InventoryMoveTarget(code: "C-01", quantity: 5)]) == "Moved 5 from 8v5.")
         #expect(try await feed.consume(location: "C-01", quantity: 2, note: "  ") == "Consumption recorded")
         let option = InventoryLocationOption(code: "A-01", detail: "empty", locationID: 900)
         #expect(try await feed.addLocation(option, type: .picking) == "Added to A-01 as the picking location; 8v5 is now storing.")

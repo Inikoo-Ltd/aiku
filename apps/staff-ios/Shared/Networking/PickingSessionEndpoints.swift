@@ -131,10 +131,11 @@ struct MobileSessionDeliveryNote: Decodable, Sendable, Equatable, Identifiable {
     var pickingPercentage: Double = 0
     var packingPercentage: Double = 0
     var hasWaitingItems = false
+    var canBePacked = false
     var isForCollection = false
 
     private enum CodingKeys: String, CodingKey {
-        case id, reference, state, stateLabel, numberItems, pickingPercentage, packingPercentage, hasWaitingItems, isForCollection
+        case id, reference, state, stateLabel, numberItems, pickingPercentage, packingPercentage, hasWaitingItems, canBePacked, isForCollection
     }
 
     init(
@@ -146,6 +147,7 @@ struct MobileSessionDeliveryNote: Decodable, Sendable, Equatable, Identifiable {
         pickingPercentage: Double = 0,
         packingPercentage: Double = 0,
         hasWaitingItems: Bool = false,
+        canBePacked: Bool = false,
         isForCollection: Bool = false
     ) {
         self.id = id
@@ -156,6 +158,7 @@ struct MobileSessionDeliveryNote: Decodable, Sendable, Equatable, Identifiable {
         self.pickingPercentage = pickingPercentage
         self.packingPercentage = packingPercentage
         self.hasWaitingItems = hasWaitingItems
+        self.canBePacked = canBePacked
         self.isForCollection = isForCollection
     }
 
@@ -169,6 +172,7 @@ struct MobileSessionDeliveryNote: Decodable, Sendable, Equatable, Identifiable {
         pickingPercentage = try container.decodeIfPresent(Double.self, forKey: .pickingPercentage) ?? 0
         packingPercentage = try container.decodeIfPresent(Double.self, forKey: .packingPercentage) ?? 0
         hasWaitingItems = try container.decodeIfPresent(Bool.self, forKey: .hasWaitingItems) ?? false
+        canBePacked = try container.decodeIfPresent(Bool.self, forKey: .canBePacked) ?? false
         isForCollection = try container.decodeIfPresent(Bool.self, forKey: .isForCollection) ?? false
     }
 }
@@ -324,6 +328,7 @@ struct MobilePickingSessionResult: Decodable, Sendable, Equatable {
     var message: String?
     var item: MobileSessionScanItem?
     var deliveryNote: MobileSessionScanDeliveryNote?
+    var warning: String?
 }
 
 struct MobilePickingSessionOutcome: Decodable, Sendable, Equatable {

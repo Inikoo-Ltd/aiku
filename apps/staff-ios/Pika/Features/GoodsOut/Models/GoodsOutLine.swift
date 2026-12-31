@@ -130,6 +130,7 @@ struct GoodsOutLine: Identifiable, Hashable, Sendable {
     var quantityWaitingCrm: Double = 0
     var quantityWaitingWarehouseLabel: String?
     var quantityWaitingCrmLabel: String?
+    var canUndoWaiting = false
 
     var id: String { apiID.map { "line-\($0)" } ?? sko }
     var remaining: Int {

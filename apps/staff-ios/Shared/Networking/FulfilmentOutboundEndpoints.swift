@@ -276,8 +276,8 @@ enum MobilePalletReturnWrite: Equatable, Sendable {
     case dispatch
     case printInserts
     case pickPallet(lineID: Int, requestID: String)
-    case pickItem(lineID: Int, quantity: Int?, requestID: String)
-    case notPicked(lineID: Int, quantity: Int?)
+    case pickItem(lineID: Int, quantity: Int?, requestID: String, quantityPickedSeen: Int? = nil)
+    case notPicked(lineID: Int, quantity: Int?, quantityNotPickedSeen: Int? = nil)
     case undo(lineID: Int)
     case pickFromOtherPallet(palletStoredItemID: Int, quantity: Int, fromLineID: Int?, requestID: String)
     case scan(barcode: String, requestID: String)
@@ -292,7 +292,7 @@ enum MobilePalletReturnWrite: Equatable, Sendable {
     private var withoutRequestID: MobilePalletReturnWrite {
         switch self {
         case .pickPallet(let line, _): .pickPallet(lineID: line, requestID: "")
-        case .pickItem(let line, let quantity, _): .pickItem(lineID: line, quantity: quantity, requestID: "")
+        case .pickItem(let line, let quantity, _, _): .pickItem(lineID: line, quantity: quantity, requestID: "")
         case .pickFromOtherPallet(let item, let quantity, let line, _): .pickFromOtherPallet(palletStoredItemID: item, quantity: quantity, fromLineID: line, requestID: "")
         case .scan(let barcode, _): .scan(barcode: barcode, requestID: "")
         default: self
@@ -308,11 +308,13 @@ private struct LeavingBody: Encodable, Sendable {
 private struct PickBody: Encodable, Sendable {
     var quantity: Int?
     var all: Bool?
+    var quantityPickedSeen: Int?
     let clientRequestId: String
 }
 
 private struct NotPickedBody: Encodable, Sendable {
     var quantity: Int?
+    var quantityNotPickedSeen: Int?
 }
 
 private struct OtherPalletBody: Encodable, Sendable {
@@ -388,10 +390,10 @@ extension Endpoint {
         case .printInserts: return .jsonBody("\(base)/inserts/print", method: .post, MobileEmptyBody())
         case .pickPallet(let lineID, let requestID):
             return .jsonBody("\(base)/lines/\(lineID)/pick", method: .post, PickBody(quantity: nil, all: true, clientRequestId: requestID))
-        case .pickItem(let lineID, let quantity, let requestID):
-            return .jsonBody("\(base)/lines/\(lineID)/pick", method: .post, PickBody(quantity: quantity, all: quantity == nil ? true : nil, clientRequestId: requestID))
-        case .notPicked(let lineID, let quantity):
-            return .jsonBody("\(base)/lines/\(lineID)/not-picked", method: .post, NotPickedBody(quantity: quantity))
+        case .pickItem(let lineID, let quantity, let requestID, let quantityPickedSeen):
+            return .jsonBody("\(base)/lines/\(lineID)/pick", method: .post, PickBody(quantity: quantity, all: quantity == nil ? true : nil, quantityPickedSeen: quantityPickedSeen, clientRequestId: requestID))
+        case .notPicked(let lineID, let quantity, let quantityNotPickedSeen):
+            return .jsonBody("\(base)/lines/\(lineID)/not-picked", method: .post, NotPickedBody(quantity: quantity, quantityNotPickedSeen: quantityNotPickedSeen))
         case .undo(let lineID): return .jsonBody("\(base)/lines/\(lineID)/undo", method: .post, MobileEmptyBody())
         case .pickFromOtherPallet(let palletStoredItemID, let quantity, let fromLineID, let requestID):
             return .jsonBody("\(base)/pallet-stored-items/\(palletStoredItemID)/pick", method: .post, OtherPalletBody(quantity: quantity, fromLineId: fromLineID, clientRequestId: requestID))
