@@ -412,7 +412,7 @@ const onShipInsteadOfCollection = () => {
 // Section: Collection toggle feature
 const isCollection = ref<boolean>(props.boxStats?.is_collection || false)
 
-const updateCollection = async (isCollecting: boolean) => {
+const updateCollection = (isCollecting: boolean) => {
     const payload = {
         collection_address_id: isCollecting ? props.boxStats.customer.address.id : null
     }

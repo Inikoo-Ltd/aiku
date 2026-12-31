@@ -787,7 +787,7 @@ const isShippingExternal = ref<boolean>(!!props.delivery_address_management.addr
 const collectionBy = ref<string>(props.box_stats?.shipping_notes ? 'thirdParty' : 'myself')
 const textValue = ref<string | null>(props.box_stats?.shipping_notes)
 const labelPercentage = ref("")
-const updateCollection = async (isCollecting: boolean) => {
+const updateCollection = (isCollecting: boolean) => {
     const payload = {
         collection_address_id: isCollecting ? props.delivery_address_management.addresses.shop_collection_address_id : null
     }

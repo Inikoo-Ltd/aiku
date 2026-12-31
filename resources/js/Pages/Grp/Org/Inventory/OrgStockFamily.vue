@@ -49,9 +49,8 @@ const breakdownRoute = (row: { slug: string | null }) => {
 }
 
 const isSavingGbPallet = ref(false)
-const setGbPallet = (value: boolean) => {
-    if (!props.gb_pallet) return
-    router.patch(route(props.gb_pallet.route.name, props.gb_pallet.route.parameters), { gb_separate_pallet: value }, {
+const setGbPallet = (url: string, value: boolean) => {
+    router.patch(url, { gb_separate_pallet: value }, {
         preserveScroll: true,
         onStart: () => { isSavingGbPallet.value = true },
         onFinish: () => { isSavingGbPallet.value = false },
@@ -73,7 +72,7 @@ const component = computed(() => {
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
     <div v-if="gb_pallet" class="mx-4 mt-3 flex items-center gap-3 text-sm">
-        <Toggle :modelValue="gb_pallet.value" :disabled="!gb_pallet.can_edit" :loading="isSavingGbPallet" inputId="gb_separate_pallet" @update:modelValue="setGbPallet" />
+        <Toggle :modelValue="gb_pallet.value" :disabled="!gb_pallet.can_edit" :loading="isSavingGbPallet" inputId="gb_separate_pallet" @update:modelValue="(value: boolean) => setGbPallet(route(gb_pallet.route.name, gb_pallet.route.parameters), value)" />
         <label for="gb_separate_pallet" class="font-medium">{{ ctrans("Send on separate GB pallet") }}</label>
         <span class="text-gray-500">{{ ctrans(":count GB-origin SKOs", { count: String(gb_pallet.gb_org_stocks) }) }}</span>
     </div>
