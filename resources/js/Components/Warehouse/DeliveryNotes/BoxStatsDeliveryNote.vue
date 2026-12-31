@@ -20,7 +20,8 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ModalConfirmation from "@/Components/Utils/ModalConfirmation.vue"
-import { Fieldset, ToggleSwitch } from "primevue"
+import { Fieldset } from "primevue"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { faMoneyBill1Wave } from "@fortawesome/free-solid-svg-icons"
 import ChangePickedBays from "@/Components/DeliveryNote/ChangePickedBays.vue"
@@ -411,10 +412,9 @@ const onShipInsteadOfCollection = () => {
 // Section: Collection toggle feature
 const isCollection = ref<boolean>(props.boxStats?.is_collection || false)
 
-const updateCollection = async (e: Event) => {
-    const target = e.target as HTMLInputElement
+const updateCollection = async (isCollecting: boolean) => {
     const payload = {
-        collection_address_id: target.checked ? props.boxStats.customer.address.id : null
+        collection_address_id: isCollecting ? props.boxStats.customer.address.id : null
     }
     try {
         router.patch(route(props.routes.update.name, props.routes.update.parameters), {
@@ -557,7 +557,7 @@ function returnNoteRoute(returnDeliveryNote) {
                         class="!mt-2 flex items w-full flex-none gap-x-2 items-center pl-1">
                         <FontAwesomeIcon icon='fal fa-map-marker-alt' class='text-gray-400' fixed-width
                             aria-hidden='true' />
-                        <ToggleSwitch v-model="isCollection" @change="updateCollection" />
+                        <Toggle v-model="isCollection" @update:modelValue="updateCollection" />
                         <span class="text-sm text-gray-500">{{ ctrans("Collection") }}</span>
                     </div>
                 </div>
@@ -1257,9 +1257,3 @@ function returnNoteRoute(returnDeliveryNote) {
         </div>
     </Dialog>
 </template>
-
-<style scoped>
-.p-toggleswitch {
-    --p-toggleswitch-checked-background: #374151;
-}
-</style>

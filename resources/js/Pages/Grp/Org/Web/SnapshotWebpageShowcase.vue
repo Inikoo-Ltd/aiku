@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import BrowserView from '@/Components/Pure/BrowserView.vue'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
-import InputSwitch from 'primevue/inputswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import SelectButton from 'primevue/selectbutton'
 import { Head, router } from "@inertiajs/vue3";
 import PageHeading from "@/Components/Headings/PageHeading.vue";
@@ -162,7 +162,7 @@ const updateSnapshot = () => {
           <!-- Logged In / Logged Out Switch -->
           <div class="flex items-center gap-3">
             <FontAwesomeIcon :icon="['fal', filterBlock ? 'user' : 'user-slash']" fixed-width />
-            <InputSwitch v-model="filterBlock" :true-value="true" :false-value="false" />
+            <Toggle v-model="filterBlock" :true-value="true" :false-value="false" />
             <span class="text-sm font-medium text-gray-800">
               {{ filterBlock ? ctrans('Logged In') : ctrans('Logged Out') }}
             </span>

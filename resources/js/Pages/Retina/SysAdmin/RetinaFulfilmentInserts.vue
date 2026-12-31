@@ -16,7 +16,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faDownload, faFileImage, faFilePdf, faGift, faInfoCircle, faPencil, faPlus, faTimes, faTrashAlt, faUpload } from "@fal"
@@ -179,9 +179,9 @@ const fileIcon = (insert: Insert) => (insert.mime_type?.startsWith("image/") ? "
                     </td>
                     <td class="py-3 pr-4 whitespace-nowrap">{{ insert.uploaded_at ?? "-" }}</td>
                     <td class="py-3 pr-4">
-                        <ToggleSwitch
+                        <Toggle
                             :modelValue="insert.included"
-                            :disabled="togglingInsertId === insert.id"
+                            :loading="togglingInsertId === insert.id"
                             @update:modelValue="(included: boolean) => toggleIncluded(insert, included)" />
                     </td>
                     <td class="py-3 text-right whitespace-nowrap">
@@ -241,7 +241,7 @@ const fileIcon = (insert: Insert) => (insert.mime_type?.startsWith("image/") ? "
                 <p class="mt-1 text-xs text-gray-500">{{ ctrans("Inserts are printed at A6, 105 × 148 mm. Supported formats: PDF, JPG, PNG (max 20MB).") }}</p>
             </div>
             <div class="flex items-center gap-3">
-                <ToggleSwitch v-model="formIncluded" inputId="insert-included" />
+                <Toggle v-model="formIncluded" inputId="insert-included" />
                 <label for="insert-included" class="text-sm">{{ ctrans("Pack in every order") }}</label>
             </div>
         </div>

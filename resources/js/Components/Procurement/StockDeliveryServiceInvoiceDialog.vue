@@ -9,7 +9,7 @@ import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import FileUpload from "primevue/fileupload"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -207,7 +207,7 @@ const save = () => {
 				<span class="text-gray-600">{{ ctrans("Containers") }} <span class="text-red-500">*</span></span>
 				<MultiSelect v-model="form.stock_delivery_ids" :options="deliveryOptions" optionLabel="reference" optionValue="id" filter display="chip" class="mt-1 w-full" :class="fieldFocusClass" :invalid="Boolean(errors.allocations)" />
 				<div v-if="form.stock_delivery_ids.length > 1" class="mt-2 flex items-center gap-2">
-					<ToggleSwitch v-model="form.split_by_value" inputId="service-invoice-split" />
+					<Toggle v-model="form.split_by_value" inputId="service-invoice-split" />
 					<label for="service-invoice-split" class="text-gray-600">{{ ctrans("Split by the value of each container's goods") }}</label>
 				</div>
 				<div v-if="isHandSplit" class="mt-2 space-y-1.5">
@@ -223,7 +223,7 @@ const save = () => {
 			</div>
 
 			<div class="flex items-center gap-2">
-				<ToggleSwitch v-model="form.is_paid" inputId="service-invoice-paid" @update:modelValue="(isPaid: boolean) => { if (isPaid && !form.paid_at) form.paid_at = new Date() }" />
+				<Toggle v-model="form.is_paid" inputId="service-invoice-paid" @update:modelValue="(isPaid: boolean) => { if (isPaid && !form.paid_at) form.paid_at = new Date() }" />
 				<label for="service-invoice-paid" class="text-gray-600">{{ ctrans("Paid") }}</label>
 			</div>
 			<span v-if="form.is_paid" class="block text-gray-600">{{ ctrans("Paid on") }} <span class="text-red-500">*</span></span>

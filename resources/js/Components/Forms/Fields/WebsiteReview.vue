@@ -7,7 +7,7 @@ import { faInfoCircle } from '@fal'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import PureInput from '@/Components/Pure/PureInput.vue'
-import InputSwitch from 'primevue/inputswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 
 library.add(faTimes, faCheck, faInfoCircle)
 defineOptions({ inheritAttrs: false })
@@ -130,7 +130,7 @@ const fieldNameString = computed(() =>
 
         <div class="flex flex-col gap-1">
             <label class="text-sm">{{ ctrans('Enable') }}</label>
-            <InputSwitch v-model="enabled" />
+            <Toggle v-model="enabled" />
         </div>
 
 

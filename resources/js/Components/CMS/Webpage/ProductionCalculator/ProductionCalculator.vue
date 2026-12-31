@@ -6,7 +6,7 @@ import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import RadioButton from "@/Components/Pure/RadioButton.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import FileUpload from "primevue/fileupload"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -307,7 +307,7 @@ const fieldPt = { root: { class: "w-full" } }
 
                 <div class="flex items-center justify-between gap-4">
                     <label for="production-new" class="text-sm font-semibold">{{ ctrans("New fragrance or new mould?") }}</label>
-                    <ToggleSwitch inputId="production-new" v-model="input.is_new" />
+                    <Toggle inputId="production-new" v-model="input.is_new" />
                 </div>
             </div>
 

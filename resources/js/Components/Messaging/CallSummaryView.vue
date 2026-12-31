@@ -39,7 +39,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import { nameFor } from "@/Composables/useStaffNicknames"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 
@@ -168,7 +168,7 @@ const playFrom = (seconds: number) => {
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h3 class="flex items-center gap-x-2 font-semibold text-[var(--summary-strong)]"><FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />{{ ctrans("Transcript") }}</h3>
                 <label v-if="fillerCount" class="flex items-center gap-x-2 text-xs">
-                    <ToggleSwitch v-model="showAllLines" class="scale-75" />
+                    <Toggle v-model="showAllLines" class="scale-75" />
                     {{ ctrans("Show all lines (:count hidden)", { count: String(fillerCount) }) }}
                 </label>
             </div>

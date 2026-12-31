@@ -4,7 +4,7 @@ import { router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Tag from "primevue/tag"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -46,7 +46,6 @@ const props = defineProps<{
 }>()
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const toggleClass = "[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]"
 
 const isSaving = ref(false)
 const errors = ref<Record<string, string>>({})
@@ -143,10 +142,9 @@ const save = (changes: Record<string, unknown>) => {
 
                         <label class="flex items-center gap-2 text-sm text-gray-700">
                             <LoadingIcon v-if="isSaving" />
-                            <ToggleSwitch
+                            <Toggle
                                 :modelValue="data.is_active"
-                                :disabled="!data.can_edit || isSaving"
-                                :class="toggleClass"
+                                :disabled="!data.can_edit" :loading="isSaving"
                                 @update:modelValue="(value: boolean) => save({ state: value })"
                             />
                             <span>{{ ctrans("Active") }}</span>

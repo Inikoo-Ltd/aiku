@@ -6,7 +6,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -504,7 +504,7 @@ const dateFormat = "d M yy"
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <ToggleSwitch :modelValue="form.is_all_day" inputId="calendar-event-all-day" @update:modelValue="onAllDayToggled" />
+                    <Toggle :modelValue="form.is_all_day" inputId="calendar-event-all-day" @update:modelValue="onAllDayToggled" />
                     <label for="calendar-event-all-day" class="text-gray-700">{{ ctrans("All day") }}</label>
                 </div>
 

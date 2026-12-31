@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { useFormatTime } from '@/Composables/useFormatTime'
@@ -45,6 +45,6 @@ const retry = () => {
             </p>
             <Button v-if="settings.on && settings.history && !settings.history.finished && settings.retry_route" type="tertiary" size="xs" class="mt-2" :label="ctrans('Try again now')" :loading="isRetrying" @click="retry" />
         </div>
-        <ToggleSwitch v-if="!settings.on" :model-value="false" :aria-label="ctrans('Private conversations')" @update:model-value="$emit('open')" />
+        <Toggle v-if="!settings.on" :model-value="false" :aria-label="ctrans('Private conversations')" @update:model-value="$emit('open')" />
     </div>
 </template>

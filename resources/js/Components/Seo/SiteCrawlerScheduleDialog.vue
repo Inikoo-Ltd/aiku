@@ -11,7 +11,7 @@ import { route } from "ziggy-js"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -48,7 +48,6 @@ const props = defineProps<{
 const visible = defineModel<boolean>("visible", { default: false })
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const toggleClass = "[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]"
 
 const websiteId = ref<number | null>(null)
 const frequency = ref<"daily" | "weekly" | "monthly">("weekly")
@@ -166,7 +165,7 @@ const removeSchedule = () => {
             <p v-if="frequency === 'monthly' && dayOfMonth > 28" class="text-xs text-gray-600">{{ ctrans("In months without this day, the crawl runs on the last day of the month.") }}</p>
 
             <label class="flex cursor-pointer items-center gap-2">
-                <ToggleSwitch v-model="isActive" :class="toggleClass" />
+                <Toggle v-model="isActive" />
                 <span>{{ ctrans("Active") }}</span>
             </label>
 
