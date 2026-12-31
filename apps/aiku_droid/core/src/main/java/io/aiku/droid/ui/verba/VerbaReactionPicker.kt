@@ -45,6 +45,7 @@ enum class VerbaReactionGroup(@StringRes val label: Int, val emojis: List<String
         R.string.verba_reactions_hearts,
         listOf("❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "💔", "💕"),
     ),
+    Custom(R.string.verba_emoji_custom, VerbaCustomEmoji.names.map(VerbaCustomEmoji::codeOf)),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,7 +65,7 @@ fun VerbaReactionPicker(onPick: (String) -> Unit, modifier: Modifier = Modifier)
                         .clip(CircleShape)
                         .clickable(role = Role.Button, onClickLabel = emoji) { onPick(emoji) },
                 ) {
-                    Text(text = emoji, fontSize = 26.sp)
+                    VerbaEmojiGlyph(emoji = emoji, fontSize = 26.sp)
                 }
             }
         }

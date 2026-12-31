@@ -390,6 +390,11 @@ extension MobilePalletReturnWrite {
         return false
     }
 
+    var isNotPicked: Bool {
+        if case .notPicked = self { return true }
+        return false
+    }
+
     var isResentWhenUnsure: Bool {
         switch self {
         case .scan, .pickItem, .pickFromOtherPallet: true
@@ -501,8 +506,14 @@ final class PalletReturnLive {
     func dispatch() async -> Bool { await act(.dispatch) }
     func printInserts() async -> Bool { await act(.printInserts) }
     func pickPallet(_ lineID: Int) async -> Bool { await act(.pickPallet(lineID: lineID, requestID: makeRequestID())) }
-    func pickItem(_ lineID: Int, quantity: Int?) async -> Bool { await act(.pickItem(lineID: lineID, quantity: quantity, requestID: makeRequestID())) }
-    func notPicked(_ lineID: Int, quantity: Int? = nil) async -> Bool { await act(.notPicked(lineID: lineID, quantity: quantity)) }
+    func pickItem(_ lineID: Int, quantity: Int?) async -> Bool {
+        let seen = quantity == nil ? nil : detail?.itemLine(lineID)?.1.quantityPicked
+        return await act(.pickItem(lineID: lineID, quantity: quantity, requestID: makeRequestID(), quantityPickedSeen: seen))
+    }
+    func notPicked(_ lineID: Int, quantity: Int? = nil) async -> Bool {
+        let seen = quantity == nil ? nil : detail?.itemLine(lineID)?.1.quantityNotPicked
+        return await act(.notPicked(lineID: lineID, quantity: quantity, quantityNotPickedSeen: seen))
+    }
     func undo(_ lineID: Int) async -> Bool { await act(.undo(lineID: lineID)) }
     func pickFromOtherPallet(_ palletStoredItemID: Int, quantity: Int, fromLineID: Int?) async -> Bool {
         await act(.pickFromOtherPallet(palletStoredItemID: palletStoredItemID, quantity: quantity, fromLineID: fromLineID, requestID: makeRequestID()))
@@ -700,6 +711,11 @@ final class PalletReturnLive {
             }
             return .saved
         } catch {
+            if write.isNotPicked, await isSetAsNotPicked(write), let detail {
+                working = nil
+                event = .done(Self.doneMessage(write, palletReturn: detail) ?? "Done", .info)
+                return .saved
+            }
             working = nil
             let message = PalletDeliveryText.message(for: error)
             sheetError = message
@@ -711,9 +727,23 @@ final class PalletReturnLive {
                 fieldErrors = fields
             }
             event = .done(message, .danger)
-            await reloadQuietly()
+            if !write.isNotPicked {
+                await reloadQuietly()
+            }
             return .refused
         }
+    }
+
+    private func isSetAsNotPicked(_ write: MobilePalletReturnWrite) async -> Bool {
+        guard case .notPicked(let lineID, let quantity, _) = write, let before = detail else { return false }
+        await reloadQuietly()
+        guard let after = detail else { return false }
+        if let palletLine = after.palletLine(lineID) {
+            return palletLine.lineState == "not_picked" || palletLine.waitingCustomerService
+        }
+        guard let lineBefore = before.itemLine(lineID)?.1, let lineAfter = after.itemLine(lineID)?.1 else { return false }
+        let added = quantity ?? lineBefore.quantityToPick
+        return added > 0 && lineAfter.quantityNotPicked == lineBefore.quantityNotPicked + added
     }
 
     static func doneMessage(_ write: MobilePalletReturnWrite, palletReturn: MobilePalletReturnDetail) -> String? {
@@ -734,12 +764,12 @@ final class PalletReturnLive {
             return L10n.text("Customer inserts sent to the printer")
         case .pickPallet(let lineID, _):
             return L10n.format("%@ picked", palletReturn.palletLine(lineID)?.pallet?.reference ?? "")
-        case .pickItem(let lineID, let quantity, _):
+        case .pickItem(let lineID, let quantity, _, _):
             if let quantity {
                 return L10n.format("%lld × %@ picked", quantity, itemReference(lineID))
             }
             return L10n.format("%@ picked", itemReference(lineID))
-        case .notPicked(let lineID, _):
+        case .notPicked(let lineID, _, _):
             return L10n.format("%@ set as not picked", lineReference(lineID))
         case .undo(let lineID):
             return L10n.format("Pick of %@ undone", lineReference(lineID))

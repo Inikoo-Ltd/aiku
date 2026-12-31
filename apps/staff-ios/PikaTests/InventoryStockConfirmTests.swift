@@ -36,6 +36,12 @@ struct InventoryStockConfirmTests {
         #expect(StockConfirmText.moveSummary(quantity: 1, from: "W9C2", to: "58A7", packedIn: nil) == "1 from W9C2 to 58A7.")
     }
 
+    @Test func moveConfirmHasOneLinePerTarget() {
+        let targets = [InventoryMoveTarget(code: "58A7", quantity: 1), InventoryMoveTarget(code: "C-01", quantity: 2)]
+
+        #expect(StockConfirmText.moveSummary(targets, from: "W9C2", packedIn: nil) == "1 from W9C2 to 58A7.\n2 from W9C2 to C-01.")
+    }
+
     @Test func removingALocationWithStockStatesTheWriteOff() {
         let location = InventorySkoLocation(code: "58A7", type: .storing, quantity: 1)
 

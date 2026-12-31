@@ -24,6 +24,7 @@ use App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock;
 use App\Actions\Inventory\OrgStock\StoreOrgStock;
 use App\Actions\Inventory\Warehouse\StoreWarehouse;
 use App\Enums\Inventory\LocationStock\LocationStockTypeEnum;
+use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Models\Goods\Stock;
 use App\Models\Inventory\Location;
 use App\Models\Inventory\LocationOrgStock;
@@ -700,6 +701,9 @@ test('the waiting notice queues a check that asks the warehouse only when the pe
         ->and($task->subject)->toStartWith('Offline actions of ')
         ->and($task->description)->toContain(' left 3 actions unsent on a shared phone, the oldest done ');
 
+    expect(CheckMobileOfflineWaitingNotice::make()->handle($this->device, $absent->id, $this->user->id, 3, null, $noticedAt))->toBeNull();
+
+    $task->update(['status' => StaffTaskStatusEnum::DONE]);
     $single = CheckMobileOfflineWaitingNotice::make()->handle($this->device, $absent->id, $this->user->id, 1, null, $noticedAt);
     expect($single->subject)->toStartWith('An offline action of ')
         ->and($single->description)->toContain(' left 1 action unsent on a shared phone, done ')

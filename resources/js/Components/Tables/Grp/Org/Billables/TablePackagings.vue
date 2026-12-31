@@ -12,7 +12,7 @@ import { inject } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import Icon from "@/Components/Icon.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faTrashAlt } from "@far"
 import { faFileAlt, faPrint, faStar as faStarOutline } from "@fal"
@@ -144,9 +144,9 @@ const packagingEditRoute = (packaging: { slug: string }) => {
                         ? ctrans('The default packaging stays active as the fallback')
                         : packaging.state === 'active' ? ctrans('Deactivate') : ctrans('Activate')"
                 >
-                    <ToggleSwitch
+                    <Toggle
                         :modelValue="packaging.state === 'active'"
-                        :disabled="togglingStateId === packaging.id || packaging.state === 'discontinued' || packaging.is_default"
+                        :disabled="packaging.state === 'discontinued' || packaging.is_default" :loading="togglingStateId === packaging.id"
                         @update:modelValue="(value: boolean) => toggleState(packaging, value)"
                     />
                 </span>

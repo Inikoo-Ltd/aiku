@@ -19,7 +19,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import Select from "@/Components/Pure/Select.vue"
 import InputText from "@/Components/Pure/InputText.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -814,7 +814,7 @@ function supplierPriceChangeLabel(count: number): string {
             class="flex h-[30px] cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs text-gray-700"
             :class="filters.no_stock ? activeFilterClass : ''"
         >
-            <ToggleSwitch v-model="filterState.no_stock" class="scale-75" :disabled="loading" :aria-label="ctrans('No stock')" @update:modelValue="load()" />
+            <Toggle v-model="filterState.no_stock" class="scale-75" :disabled="loading" :aria-label="ctrans('No stock')" @update:modelValue="load()" />
             {{ ctrans("No stock") }}
         </label>
         <InputText

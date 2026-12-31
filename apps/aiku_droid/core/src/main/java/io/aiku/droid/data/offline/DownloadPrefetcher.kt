@@ -18,9 +18,9 @@ class DownloadPrefetcher(
     private var running: Job? = null
 
     @Synchronized
-    fun prefetch(request: DownloadPrefetch) {
+    fun prefetch(request: DownloadPrefetch): Boolean {
         if (running?.isActive == true) {
-            return
+            return false
         }
         running = scope.launch(ioDispatcher) {
             val freshFrom = downloads.now() - FRESH_FOR
@@ -37,6 +37,7 @@ class DownloadPrefetcher(
                 }
             }
         }
+        return true
     }
 
     private companion object {

@@ -79,8 +79,10 @@ extension GoodsOutDeliveryNote {
         switch key {
         case .startPicking:
             return remote?.isDropshipping == true ? .run(.startPicking) : .sheet(.trolley(startsPicking: true))
-        case .resumePicking, .startPacking:
+        case .resumePicking:
             return .run(key)
+        case .startPacking:
+            return remote?.packingBenches.isEmpty == false ? .sheet(.packingBench) : .run(.startPacking)
         case .setAsPicked:
             return .sheet(.pickedBay(setsPicked: true))
         case .backToPicking:
@@ -143,6 +145,8 @@ extension GoodsOutDeliveryNote {
 
     var isPackingStage: Bool { state == .packing || state == .packed }
 
+    var editsParcelsBeforePacking: Bool { packingDetails?.parcelsEditable == true && action(.setAsPacked) != nil }
+
     var handlerForTakeOver: String? {
         let name = isPackingStage ? (packer ?? picker) : picker
         guard let name, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
@@ -190,9 +194,9 @@ extension GoodsOutDeliveryNote {
             return GoodsOutConfirmText(
                 title: L10n.format("Set %@ as packed?", reference),
                 subtitle: nil,
-                hint: state == .packing
-                    ? L10n.text("Lines not packed yet are packed in full. Every parcel needs its length, width and height first.")
-                    : L10n.text("Dropshipping notes skip the Picked and Packing steps.")
+                hint: state != .packing && remote?.isDropshipping != false
+                    ? L10n.text("Dropshipping notes skip the Picked and Packing steps.")
+                    : L10n.text("Lines not packed yet are packed in full. Every parcel needs its length, width and height first.")
             )
         case .autoFinishWaiting:
             return GoodsOutConfirmText(

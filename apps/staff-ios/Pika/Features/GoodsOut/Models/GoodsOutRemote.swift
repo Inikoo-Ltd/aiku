@@ -39,6 +39,11 @@ struct GoodsOutAvailableAction: Hashable, Sendable {
     var disabledReason: String?
 }
 
+struct GoodsOutPackingBench: Identifiable, Hashable, Sendable {
+    let id: Int
+    let code: String
+}
+
 struct GoodsOutPickingSettings: Hashable, Sendable {
     var allowScanToPick = false
     var allowWaiting = false
@@ -74,6 +79,8 @@ struct GoodsOutRemoteDetails: Hashable, Sendable {
     var orderReference: String?
     var externalEngineLabel: String?
     var inPickingSession = false
+    var packingBenches: [GoodsOutPackingBench] = []
+    var packingBenchCode: String?
 
     static let replacementType = "replacement"
 
@@ -330,6 +337,8 @@ enum GoodsOutMapper {
         remote.orderReference = nonEmpty(dto.order?.reference)
         remote.externalEngineLabel = nonEmpty(dto.shipping?.external?.engineLabel)
         remote.inPickingSession = (dto.lines ?? []).contains { $0.inPickingSession == true }
+        remote.packingBenches = (dto.packingBenches ?? []).map { GoodsOutPackingBench(id: $0.id, code: nonEmpty($0.code) ?? "#\($0.id)") }
+        remote.packingBenchCode = nonEmpty(dto.packingBench?.code)
 
         var stateDates: [GoodsOutDeliveryNoteState: Date] = [:]
         for entry in timeline where entry.state != "unassigned" {
@@ -487,6 +496,7 @@ enum GoodsOutMapper {
         line.quantityWaitingCrm = dto.quantityWaitingCrm ?? 0
         line.quantityWaitingWarehouseLabel = FractionGlyphs.apply(nonEmpty(dto.quantityWaitingWarehouseLabel))
         line.quantityWaitingCrmLabel = FractionGlyphs.apply(nonEmpty(dto.quantityWaitingCrmLabel))
+        line.canUndoWaiting = dto.canUndoWaiting ?? false
         return line
     }
 

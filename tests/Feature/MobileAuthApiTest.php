@@ -11,6 +11,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\SysAdmin\User\UpdateUserPassword;
 use App\Models\SysAdmin\User;
 use App\Notifications\MobilePasswordResetCodeNotification;
 use Illuminate\Support\Facades\Bus;
@@ -35,10 +36,10 @@ function mobileLoginBody(User $user, array $extra = []): array
     ], $extra);
 }
 
-function postMobileAuth(string $routeName, array $body, ?string $token = null): TestResponse
+function postMobileAuth(string $routeName, array $body, ?string $token = null, array $extraHeaders = []): TestResponse
 {
     app('auth')->forgetGuards();
-    $headers = ['X-Aiku-App-Key' => 'mobile-test-key'];
+    $headers = ['X-Aiku-App-Key' => 'mobile-test-key', ...$extraHeaders];
     if ($token !== null) {
         $headers['Authorization'] = 'Bearer '.$token;
     }
@@ -371,6 +372,92 @@ test('mobile change password keeps this phone signed in and signs out the others
         'X-Aiku-App-Key' => 'mobile-test-key',
         'Authorization'  => 'Bearer '.$thisPhone->plainTextToken,
     ])->assertOk();
+});
+
+test('mobile sign-in on a second phone of the same model keeps the first one signed in', function (string $phone, string $otherPhone) {
+    $user   = createMobileAppUser($this->group);
+    $signIn = fn (?string $sent) => PersonalAccessToken::findToken(
+        postMobileAuth('grp.api.mobile.login', mobileLoginBody($user), null, $sent ? ['X-Aiku-Phone' => $sent] : [])->assertOk()->json('token')
+    );
+
+    $first      = $signIn($phone);
+    $second     = $signIn($otherPhone);
+    $firstAgain = $signIn($phone);
+
+    expect(PersonalAccessToken::find($first->id))->toBeNull()
+        ->and(PersonalAccessToken::find($second->id))->not->toBeNull()
+        ->and($firstAgain->name)->toBe('mobile|Pixel 8 · Android 15')
+        ->and($firstAgain->can('mobile'))->toBeTrue();
+
+    $oldApp      = $signIn(null);
+    $oldAppAgain = $signIn(null);
+
+    expect(PersonalAccessToken::find($oldApp->id))->toBeNull()
+        ->and(PersonalAccessToken::find($oldAppAgain->id))->not->toBeNull()
+        ->and(PersonalAccessToken::find($second->id))->not->toBeNull()
+        ->and(PersonalAccessToken::find($firstAgain->id))->not->toBeNull();
+})->with([
+    'Android' => [str_repeat('a', 64), str_repeat('b', 64)],
+    'iPhone'  => ['6f1c2f0e-8f0a-4a57-9b52-0d7f3c1a9e11', 'b3d4a1c8-52e7-4c0b-8a6e-91f2d7c0e422'],
+]);
+
+test('mobile change password keeps the other apps on this phone and says why to the phones it signs out', function (string $phone, string $otherPhoneCode) {
+    $user       = createMobileAppUser($this->group);
+    $pika       = $user->createToken('mobile|Pixel 8 · Pika', ['mobile', 'phone:'.$phone]);
+    $hiru       = $user->createToken('mobile|Pixel 8 · Hiru', ['mobile', 'phone:'.$phone])->accessToken;
+    $otherPhone = $user->createToken('mobile|Pixel 8 · Pika', ['mobile', 'phone:'.$otherPhoneCode]);
+
+    postMobileAuth('grp.api.mobile.password.update', [
+        'current_password'      => 'mobile-app-password',
+        'password'              => 'new-secret-1',
+        'password_confirmation' => 'new-secret-1',
+    ], $pika->plainTextToken, ['X-Aiku-Phone' => $phone])->assertOk();
+
+    expect(PersonalAccessToken::find($pika->accessToken->id))->not->toBeNull()
+        ->and(PersonalAccessToken::find($hiru->id))->not->toBeNull()
+        ->and(PersonalAccessToken::find($otherPhone->accessToken->id))->toBeNull();
+
+    $ask = function (string $token): TestResponse {
+        app('auth')->forgetGuards();
+
+        return getJson(route('grp.api.mobile.permissions'), ['X-Aiku-App-Key' => 'mobile-test-key', 'Authorization' => 'Bearer '.$token]);
+    };
+
+    $ask($otherPhone->plainTextToken)->assertUnauthorized()->assertJsonPath('code', 'password_changed');
+    $ask($otherPhone->accessToken->id.'|guessed')->assertUnauthorized()->assertJsonMissingPath('code');
+})->with([
+    'Android' => [str_repeat('a', 64), str_repeat('b', 64)],
+    'iPhone'  => ['6f1c2f0e-8f0a-4a57-9b52-0d7f3c1a9e11', 'b3d4a1c8-52e7-4c0b-8a6e-91f2d7c0e422'],
+]);
+
+test('mobile change password refuses a password used before', function () {
+    $user  = createMobileAppUser($this->group);
+    $token = $user->createToken('mobile|Pixel 8', ['mobile'])->plainTextToken;
+
+    postMobileAuth('grp.api.mobile.password.update', [
+        'current_password'      => 'mobile-app-password',
+        'password'              => 'mobile-app-password',
+        'password_confirmation' => 'mobile-app-password',
+    ], $token)->assertUnprocessable()->assertJsonValidationErrors('password');
+});
+
+test('a password changed on the website signs out every phone', function () {
+    $user     = createMobileAppUser($this->group);
+    $phone    = $user->createToken('mobile|Pixel 8', ['mobile'])->accessToken;
+    $apiToken = $user->createToken('reporting', ['read'])->accessToken;
+
+    UpdateUserPassword::make()->action($user, ['password' => 'new-secret-1']);
+
+    expect(PersonalAccessToken::find($phone->id))->toBeNull()
+        ->and(PersonalAccessToken::find($apiToken->id))->not->toBeNull();
+});
+
+test('a missing record on a mobile route answers a sentence, never the class name', function () {
+    $token = createMobileAppUser($this->group)->createToken('mobile|Pixel 8', ['mobile'])->plainTextToken;
+
+    getJson(route('grp.api.mobile.delivery_notes.show', 999999999), ['X-Aiku-App-Key' => 'mobile-test-key', 'Authorization' => 'Bearer '.$token, 'Accept-Language' => 'es'])
+        ->assertNotFound()
+        ->assertJsonPath('message', __('This record no longer exists.', [], 'es'));
 });
 
 test('mobile change password follows the web password rule', function () {

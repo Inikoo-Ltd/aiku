@@ -239,6 +239,7 @@ class IndexOvertime extends OrgAction
                     $request->route()->originalParameters()
                 ),
                 'title'       => __('Overtime'),
+                'timezone'    => $this->organisation->timezone?->name,
                 'pageHead'    => [
                     'icon'          => [
                         'icon'  => ['fal', 'fa-user-hard-hat'],

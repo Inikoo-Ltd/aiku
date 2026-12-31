@@ -4,7 +4,7 @@ import { router } from '@inertiajs/vue3'
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Select from "@/Components/Pure/Select.vue"
 import InputText from '@/Components/Pure/InputText.vue'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -151,11 +151,11 @@ function update(item: Note, payload: Record<string, unknown>) {
                     </div>
                     <div v-if="options" class="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <label class="flex items-center gap-2">
-                            <ToggleSwitch v-model="note.is_pinned" />
+                            <Toggle v-model="note.is_pinned" />
                             <span>{{ ctrans('Pin: show on purchase orders') }}</span>
                         </label>
                         <label v-if="options.organisation_id && !options.organisation_is_fixed" class="flex items-center gap-2">
-                            <ToggleSwitch v-model="note.only_this_organisation" />
+                            <Toggle v-model="note.only_this_organisation" />
                             <span>{{ ctrans('Only for this organisation') }}</span>
                         </label>
                     </div>

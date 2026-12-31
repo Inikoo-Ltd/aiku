@@ -7,12 +7,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.aiku.droid.R
+import io.aiku.droid.data.api.DeliveryNoteLine
 import io.aiku.droid.data.api.LinePicking
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.goodsout.ActionProblem
 import io.aiku.droid.ui.goodsout.pickingText
+import io.aiku.droid.ui.goodsout.quantityText
 
 internal enum class UndoStep(
     @StringRes val title: Int,
@@ -68,6 +70,39 @@ internal fun UndoStepConfirmSheet(
             )
             AikuButton(
                 text = stringResource(R.string.dialog_cancel),
+                onClick = onBack,
+                style = ButtonStyle.Outline,
+                height = 52.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun UndoWaitingSheet(line: DeliveryNoteLine, isWorking: Boolean, problem: String?, onConfirm: () -> Unit, onBack: () -> Unit) {
+    AikuBottomSheet(
+        title = stringResource(R.string.goodsout_undo_waiting_title),
+        subtitle = listOf(
+            line.orgStock?.code.orEmpty(),
+            stringResource(R.string.goodsout_line_waiting_warehouse, quantityText(line.quantityWaitingWarehouse, line.quantityWaitingWarehouseLabel)),
+        ).filter { it.isNotBlank() }.joinToString(KICKER_SEPARATOR),
+        onDismiss = onBack,
+    ) {
+        HintText(text = stringResource(R.string.goodsout_undo_waiting_hint))
+        ActionProblem(problem)
+        SheetButtons {
+            AikuButton(
+                text = stringResource(R.string.goodsout_undo_waiting_confirm),
+                onClick = onConfirm,
+                style = ButtonStyle.Caution,
+                icon = R.drawable.ic_ui_undo,
+                isLoading = isWorking,
+                height = 52.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            AikuButton(
+                text = stringResource(R.string.goodsout_back),
                 onClick = onBack,
                 style = ButtonStyle.Outline,
                 height = 52.dp,

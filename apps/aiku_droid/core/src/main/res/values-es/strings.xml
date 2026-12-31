@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Muestre este código QR a la cámara para fichar entrada o salida</string>
     <string name="clocking_clock_in">Hora de entrada</string>
     <string name="clocking_clock_out">Hora de salida</string>
+    <string name="clocking_confirm_clock_out">Ha fichado la entrada hace un momento, a las %1$s. ¿Fichar la salida ahora?</string>
+    <string name="clocking_confirm_clock_in">Ha fichado la salida hace un momento, a las %1$s. ¿Fichar la entrada ahora?</string>
     <string name="clocking_clockings">Fichajes</string>
     <string name="clocking_correction_pending">Corrección pendiente</string>
     <string name="clocking_correction_pending_body">RR. HH. la revisa antes de que cambie su registro horario.</string>
     <string name="clocking_day_back_to_history">Volver al historial</string>
     <string name="clocking_day_clock_in_out">Entradas / salidas</string>
+    <string name="clocking_day_scheduled">Programado</string>
+    <string name="clocking_day_paid">Tiempo remunerado</string>
     <string name="clocking_day_closed">Cerrado</string>
     <string name="clocking_day_empty_body">No hay registro horario para este día.</string>
     <string name="clocking_day_empty_title">No hay fichajes este día</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Vacaciones anuales</string>
     <string name="clocking_leave_approval">Aprobación</string>
     <string name="clocking_leave_approval_progress">%1$d de %2$d</string>
+    <string name="clocking_leave_approval_completed">Terminado</string>
     <string name="clocking_leave_certificate">Certificado médico</string>
     <string name="clocking_leave_certificate_current">Archivos actuales</string>
     <string name="clocking_leave_certificate_missing">Elija al menos un archivo.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Fecha de finalización</string>
     <string name="clocking_leave_full_day">Día completo</string>
     <string name="clocking_leave_half_day">Medio día</string>
-    <string name="clocking_leave_half_day_toggle">Medio día</string>
+    <string name="clocking_leave_half_day_hint">La ausencia de medio día se aplica a una sola fecha.</string>
     <string name="clocking_leave_holidays_hint">No se pueden elegir días pasados, fines de semana ni festivos.</string>
     <string name="clocking_leave_medical">Baja médica</string>
     <string name="clocking_leave_morning">Mañana</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Motivo (opcional)</string>
     <string name="clocking_leave_request">Solicitar ausencia</string>
     <string name="clocking_leave_requested">Ausencia solicitada</string>
+    <string name="clocking_leave_approved">Solicitud de ausencia aprobada</string>
     <string name="clocking_leave_start">Fecha de inicio</string>
     <string name="clocking_leave_type">Tipo de ausencia</string>
     <string name="clocking_leave_unpaid">Permiso no retribuido</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Escanee el código QR de la máquina de fichar. La máquina decide dónde ha fichado.</string>
     <string name="clocking_overtime_date_worked">Fecha trabajada</string>
     <string name="clocking_overtime_duration">Duración</string>
+    <string name="clocking_overtime_too_long">Las horas extra pueden ser de 24 horas como máximo.</string>
+    <string name="clocking_overtime_ends_at">Termina a las %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Termina a las %1$s (día siguiente)</string>
     <string name="clocking_overtime_edit_title">Editar solicitud de horas extra</string>
     <string name="clocking_overtime_empty_body">Aquí aparecen las horas extras que solicite.</string>
     <string name="clocking_overtime_empty_title">No hay solicitudes de horas extras</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">En curso</string>
     <string name="clocking_statistics_early_clock_out">Salida anticipada</string>
     <string name="clocking_statistics_invalid">Inválido</string>
+    <string name="clocking_statistics_absent">Ausente</string>
     <string name="clocking_statistics_late_clock_in">Entrada tardía</string>
     <string name="clocking_statistics_no_clock_out">Sin fichaje de salida</string>
     <string name="clocking_statistics_on_time">A tiempo</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Días</string>
     <string name="clocking_timesheets_empty_body">Aquí aparecen los días en los que ficha.</string>
     <string name="clocking_timesheets_empty_title">No hay fichajes esta semana</string>
+    <string name="clocking_timesheets_empty_month_title">No hay fichajes este mes</string>
     <string name="clocking_timesheets_last_week">Semana pasada</string>
     <string name="clocking_timesheets_next_week">Semana siguiente</string>
     <string name="clocking_timesheets_note">Toque un día para ver sus periodos de trabajo y fichajes. Para corregir un fichaje, solicite un ajuste de fichaje.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Cada devolución son palets completos o artículos almacenados. Las devoluciones de artículos almacenados desde la tienda de un cliente muestran la plataforma.</string>
     <string name="fulfilment_out_save_count">Guardar recuento</string>
     <string name="fulfilment_out_scan_already_picked">%1$s ya está preparado</string>
+    <string name="fulfilment_out_scan_blocked">%1$s no se ha contado. Toque primero «Reintentar».</string>
     <string name="fulfilment_out_scan_no_stock">No queda stock de %1$s por preparar</string>
     <string name="fulfilment_out_scan_wrong_state">Esta devolución no se está preparando</string>
     <string name="fulfilment_out_search_returns">Buscar referencia o cliente</string>
@@ -640,7 +652,21 @@
     <string name="goodsin_camera_next">Siguiente por comprobar</string>
     <string name="goodsin_camera_scanned">Escaneado</string>
     <string name="goodsin_check_all">Comprobar los %1$s</string>
-    <string name="goodsin_check_all_body">La cantidad comprobada de cada artículo se fija en su cantidad prevista.</string>
+    <string name="goodsin_check_all_body">Cada artículo aún sin contar se fija en su cantidad prevista. Los artículos ya contados se quedan como están.</string>
+    <string name="goodsin_booked_in_differences_note">La entrada de la entrega está registrada. Líneas entregadas de más o de menos: %1$d</string>
+    <string name="goodsin_undo_placement_body">Se retira %1$s de %2$s y hay que volver a ubicarlo.</string>
+    <string name="goodsin_confirm_not_received_body">¿Marcar %1$s como no recibido? La entrega se cierra sin él cuando se haya registrado todo lo demás.</string>
+    <string name="goodsin_confirm_rest_body">¿Cerrar %1$s con %2$s recibidos? Los %3$s restantes se registran como no recibidos y la línea sale de Elementos pendientes.</string>
+    <string name="goodsin_finish_booking_in_title">¿Finalizar el registro de entrada?</string>
+    <string name="goodsin_finish_booking_in_confirm">Sí, la entrega está terminada</string>
+    <string name="goodsin_return_all">Devolver todo</string>
+    <string name="goodsin_return_all_title">¿Devolver todos los artículos a sus ubicaciones?</string>
+    <string name="goodsin_return_all_body">Cada artículo aún por hacer vuelve a su ubicación por defecto. Los artículos sin ubicación siguen por hacer.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">Este es el último artículo por ubicar. Se registrará la entrada de la entrega con %d línea entregada de más o de menos. ¿Ha terminado la entrega?</item>
+        <item quantity="many">Este es el último artículo por ubicar. Se registrará la entrada de la entrega con %d líneas entregadas de más o de menos. ¿Ha terminado la entrega?</item>
+        <item quantity="other">Este es el último artículo por ubicar. Se registrará la entrada de la entrega con %d líneas entregadas de más o de menos. ¿Ha terminado la entrega?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Comprobar todos los artículos</string>
     <string name="goodsin_check_all_title">¿Comprobar todos los artículos?</string>
     <string name="goodsin_check_as_zero">Comprobar como 0 · no recibido</string>
@@ -733,7 +759,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Entrega de stock</string>
     <string name="goodsin_line_checked">%1$s comprobado</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Ubicación de preparación</string>
+    <string name="goodsin_location_picking">Preparación</string>
     <string name="goodsin_location_storing">Almacenamiento</string>
     <string name="goodsin_location_wholesale">Mayorista</string>
     <string name="goodsin_mark_received">Marcar como recibida</string>
@@ -825,6 +851,24 @@
     <string name="goodsin_close_acknowledge">He revisado estas líneas</string>
     <string name="goodsin_close_no_differences">Todas las líneas se recibieron tal como se enviaron.</string>
     <string name="goodsin_close_note">Al cerrar se registra la entrada de la entrega y empieza su costeo.</string>
+    <string name="goodsin_feedback_give">Valorar la entrega</string>
+    <string name="goodsin_feedback_items_noted">Notas de artículos que la acompañan: %1$d, cada una para el proveedor de su línea.</string>
+    <string name="goodsin_feedback_for_agent">Para el agente %1$s</string>
+    <string name="goodsin_feedback_for">Para %1$s</string>
+    <string name="goodsin_feedback_how">¿Cómo ha llegado?</string>
+    <string name="goodsin_feedback_choose">Elija de 1 a 5 estrellas</string>
+    <string name="goodsin_feedback_stars">%1$d de 5 estrellas</string>
+    <string name="goodsin_feedback_topics">¿Sobre qué es? (opcional)</string>
+    <string name="goodsin_feedback_comment_agent">Comentario para el agente</string>
+    <string name="goodsin_feedback_comment_supplier">Comentario para el proveedor</string>
+    <string name="goodsin_feedback_photos">Fotos (opcional, hasta %1$d)</string>
+    <string name="goodsin_feedback_photos_hint">JPG, PNG, WEBP, HEIC, PDF · hasta %1$d MB cada uno</string>
+    <string name="goodsin_feedback_photos_too_many">Puede añadir hasta %1$d archivos.</string>
+    <string name="goodsin_feedback_photos_too_big">Cada archivo debe ocupar %1$d MB o menos.</string>
+    <string name="goodsin_feedback_take_photo">Hacer una foto</string>
+    <string name="goodsin_feedback_camera_unavailable">La cámara no está disponible. Revise los ajustes del teléfono o añada un archivo.</string>
+    <string name="goodsin_feedback_send">Enviar valoración</string>
+    <string name="goodsin_feedback_sent">Valoración enviada</string>
     <string name="goodsin_sort_dispatched_date">Fecha de expedición</string>
     <string name="goodsin_sort_items">Artículos</string>
     <string name="goodsin_sort_newest">Más recientes primero</string>
@@ -928,6 +972,8 @@
     <string name="goodsout_bay_set_as_picked">Marcar como preparado · %1$s</string>
     <string name="goodsout_bay_subtitle">Albarán %1$s · deje aquí la mercancía preparada para embalar</string>
     <string name="goodsout_bay_title">Seleccionar zona de preparados</string>
+    <string name="goodsout_bench_title">¿En qué mesa está embalando?</string>
+    <string name="goodsout_packing_bench">Mesa de embalaje</string>
     <string name="goodsout_bay_use">Usar %1$s</string>
     <string name="goodsout_bay_use_none">Quitar la zona</string>
     <string name="goodsout_bay_waiting_for_packing">La mercancía preparada espera aquí para embalarse</string>
@@ -1081,6 +1127,7 @@
     <string name="goodsout_extra_session_kicker">Sesión de picking %1$s</string>
     <string name="goodsout_extra_session_no_notes">Esta sesión no tiene albaranes.</string>
     <string name="goodsout_extra_session_note_waiting">en espera</string>
+    <string name="goodsout_extra_session_set_as_packed">Marcar como embalado</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Todas las líneas de esta sesión están preparadas o en espera.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">No queda nada por preparar</string>
     <string name="goodsout_extra_session_now_waiting">Preparación detenida: la sesión está en espera de algunas líneas</string>
@@ -1210,6 +1257,7 @@
     <string name="goodsout_load_offline_body">No hay conexión. Compruebe el wifi e inténtelo de nuevo.</string>
     <string name="goodsout_load_server_body">aiku tiene problemas. Inténtelo de nuevo en un momento.</string>
     <string name="goodsout_location_empty">Vacía</string>
+    <string name="goodsout_location_no_stock">%1$s no tiene stock de este artículo.</string>
     <string name="goodsout_location_in_stock">%1$s en stock</string>
     <string name="goodsout_location_picked_here">%1$s preparados aquí</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1450,9 @@
     <string name="goodsout_type_replacement">reemplazo</string>
     <string name="goodsout_undo">Deshacer</string>
     <string name="goodsout_undo_not_picked_hint">La cantidad vuelve a estar por preparar.</string>
+    <string name="goodsout_undo_waiting_title">¿Está seguro de que desea deshacer la cantidad en espera del almacén?</string>
+    <string name="goodsout_undo_waiting_hint">Es posible que otras personas estén preparando este artículo; debe informarles de esta acción</string>
+    <string name="goodsout_undo_waiting_confirm">Sí, deshacer espera</string>
     <string name="goodsout_undo_picking_hint">La cantidad vuelve a estar por preparar y su stock vuelve a la ubicación.</string>
     <string name="goodsout_undo_picking_title">¿Deshacer esta preparación?</string>
     <string name="goodsout_unlock">Desbloquear</string>
@@ -1453,7 +1504,7 @@
     <string name="inventory_add_title">Añadir ubicación · %1$s</string>
     <string name="inventory_all">Todos</string>
     <string name="inventory_audit_confirm_reason">Motivo: %1$s</string>
-    <string name="inventory_audit_help">Toque una fila para cambiar su recuento. Cada diferencia necesita un motivo: disminuciones como Faltante en el recuento o Stock dañado, aumentos como Sobrante en el recuento (stock encontrado). Un recuento sin cambios se guarda como recuento de comprobación. La nota es opcional.</string>
+    <string name="inventory_audit_help">Toque una fila para contarla. Solo se guardan las ubicaciones que cuente. Cada diferencia necesita un motivo: disminuciones como Faltante en el recuento o Stock dañado, aumentos como Sobrante en el recuento (stock encontrado). Un recuento sin cambios se guarda como recuento de comprobación. La nota es opcional.</string>
     <string name="inventory_audit_no_change">sin cambios</string>
     <string name="inventory_audit_reason_decrease">Motivo de %1$s (disminución)</string>
     <string name="inventory_audit_reason_increase">Motivo de %1$s (aumento)</string>
@@ -1513,7 +1564,10 @@
     <string name="inventory_move_from_label">De</string>
     <string name="inventory_move_locations_missing">Elija desde dónde y hacia dónde mover.</string>
     <string name="inventory_move_nothing">Ninguna ubicación de este SKO tiene stock para mover.</string>
-    <string name="inventory_move_subtitle">Entre dos de sus ubicaciones</string>
+    <string name="inventory_move_subtitle">Entre sus ubicaciones</string>
+    <string name="inventory_audit_nothing_counted">Cuente primero al menos una ubicación.</string>
+    <string name="inventory_move_to_several_label">A (una o varias)</string>
+    <string name="inventory_move_up_to">hasta %1$s</string>
     <string name="inventory_move_title">Mover stock · %1$s</string>
     <string name="inventory_move_to_label">A</string>
     <string name="inventory_moved">Stock movido</string>
@@ -1713,6 +1767,7 @@
     <string name="locations_tab_partially_empty">Parcialmente vacías</string>
     <string name="locations_to_remove_now">Por quitar ahora</string>
     <string name="locations_type_picking">Preparación</string>
+    <string name="locations_level_min_above_max">El stock mínimo no puede ser mayor que el stock máximo</string>
     <string name="locations_type_picking_help">La otra ubicación de preparación del SKO pasa a almacenamiento</string>
     <string name="locations_type_storing">Almacenamiento</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2023,8 @@
     <string name="states_search_scan_instead">Escanear en su lugar</string>
     <string name="states_server_body">Aiku no ha respondido. Su última acción no se ha guardado. Inténtelo de nuevo en un momento.</string>
     <string name="states_server_title">Algo salió mal</string>
-    <string name="states_session_body">Por seguridad, se ha cerrado su sesión tras mucho tiempo sin actividad. Vuelva a iniciar sesión para continuar. No se ha perdido nada de lo que guardó.</string>
+    <string name="states_session_body">Se ha cerrado su sesión. Vuelva a iniciar sesión para continuar. No se ha perdido nada de lo que guardó.</string>
+    <string name="states_session_password_body">Se ha cambiado su contraseña y por eso se ha cerrado su sesión. Vuelva a iniciar sesión para continuar. No se ha perdido nada de lo que guardó.</string>
     <string name="states_session_sign_in">Volver a iniciar sesión</string>
     <string name="states_session_title">Sesión caducada</string>
     <string name="states_try_again">Reintentar</string>
@@ -1980,6 +2036,7 @@
     <string name="sync_kicker">Perfil</string>
     <string name="sync_now_in_aiku">Ahora en Aiku</string>
     <string name="sync_title">Sin conexión y sincronización</string>
+    <string name="sync_undone_too_late">Una acción que deshizo ya estaba guardada en Aiku. Compruébela y corríjala si es necesario.</string>
     <string name="sync_yours">Lo suyo</string>
     <string name="tab_home">Inicio</string>
     <string name="tab_inbox">Bandeja de entrada</string>

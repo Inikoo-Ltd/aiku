@@ -32,7 +32,7 @@ data class SyncActionRequest(
     val payload: JsonObject,
 )
 
-data class SyncResult(val sequence: Long, val status: String, val result: OfflineResult)
+data class SyncResult(val sequence: Long, val status: String, val result: OfflineResult, val operation: String? = null)
 
 sealed interface SyncAnswer {
     data class Answered(val results: List<SyncResult>, val expectedSequence: Long?) : SyncAnswer
@@ -114,7 +114,7 @@ object OfflineSyncResponses {
                         val item = element as? JsonObject ?: return@mapNotNull null
                         val sequence = item.long("sequence") ?: return@mapNotNull null
                         val result = resultOf(item) ?: return@mapNotNull null
-                        SyncResult(sequence = sequence, status = result.status, result = result)
+                        SyncResult(sequence = sequence, status = result.status, result = result, operation = item.string("operation"))
                     },
                     expectedSequence = data.long("expected_sequence"),
                 )

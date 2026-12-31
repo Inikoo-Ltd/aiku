@@ -273,6 +273,8 @@ class ReturnViewModel(
 
     fun setAsReturned() = act(ReturnWrite.SetAsReturned)
 
+    fun returnAll() = act(ReturnWrite.ReturnAll)
+
     private fun act(requested: ReturnWrite) {
         val token = sessions.session.value?.token ?: return
         val shown = mutableState.value.customerReturn
@@ -315,15 +317,17 @@ class ReturnViewModel(
                     }
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(working = null, isSessionExpired = true) }
-                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued)) unsureWrites.settled(requested) else refuse(result)
+                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(requested) else refuse(result)
                 else -> refuse(result)
             }
         }
     }
 
-    private fun showLive(customerReturn: CustomerReturn) {
+    private fun showLive(customerReturn: CustomerReturn, isAfterRefusal: Boolean = false) {
         base = customerReturn
-        unsureWrites.nowSeenBy { customerReturn.itemOf(it) }
+        if (!isAfterRefusal) {
+            unsureWrites.nowSeenBy { customerReturn.itemOf(it) }
+        }
     }
 
     private fun CustomerReturn.itemOf(write: Any): CustomerReturnItem? = (write as? ReturnWrite)?.putItemId?.let(::item)
@@ -331,8 +335,8 @@ class ReturnViewModel(
     private fun queuedWrite(write: ReturnWrite, shown: CustomerReturn): QueuedReturnWrite? =
         GoodsInOfflinePayloads.returnPut(returnId, write) { itemId -> shown.item(itemId)?.remaining }
 
-    private suspend fun enqueue(queued: QueuedReturnWrite): Boolean {
-        queue.enqueue(queued.operation, queued.payload) ?: return false
+    private suspend fun enqueue(queued: QueuedReturnWrite, mayBeSaved: Boolean = false): Boolean {
+        queue.enqueue(queued.operation, queued.payload, mayBeSaved) ?: return false
         mutableState.update { it.copy(working = null, queueEvent = QueueEvent.Queued(queued.operation)) }
         return true
     }
@@ -341,9 +345,10 @@ class ReturnViewModel(
         mutableState.update {
             it.copy(working = null, writeErrors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty(), event = result.goodsInRefusal())
         }
+        load(isAfterRefusal = true)
     }
 
-    private fun load(isPull: Boolean = false) {
+    private fun load(isPull: Boolean = false, isAfterRefusal: Boolean = false) {
         val token = sessions.session.value?.token ?: return
         loadJob?.cancel()
         mutableState.update { it.copy(isLoading = true, isRefreshing = isPull, problem = null) }
@@ -356,7 +361,7 @@ class ReturnViewModel(
             when (val result = loaded.result) {
                 is GoodsOutResult.Loaded -> {
                     if (loaded.copyAt == null) {
-                        showLive(result.value)
+                        showLive(result.value, isAfterRefusal)
                     } else {
                         base = result.value
                     }

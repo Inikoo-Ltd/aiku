@@ -84,7 +84,7 @@ internal fun ChecklistView(delivery: StockDelivery, checklist: GoodsInChecklist,
                 if (index > 0) {
                     RowDivider()
                 }
-                val difference = differenceOf(checked = item.skoChecked ?: 0.0, expected = item.skoExpected)
+                val difference = differenceOf(checked = item.skoChecked ?: 0.0, expected = item.skoExpected, packedIn = item.sko?.packedIn)
                 ItemRow(code = item.code, subtitle = item.name, chip = difference.chip, chipTone = difference.tone, imageUrl = item.sko?.imageUrl)
             }
         }

@@ -20,6 +20,7 @@ sealed interface OutboundEvent {
     data class LineFound(val lineId: Long) : OutboundEvent
     data class PalletFound(val palletId: Long, val reference: String) : OutboundEvent
     data class NotOnReturn(val code: String) : OutboundEvent
+    data class ScanBlocked(val code: String) : OutboundEvent
 }
 
 internal fun GoodsOutResult<*>.outboundRefusal(action: Any?): OutboundEvent.Refused {
@@ -35,7 +36,7 @@ internal fun GoodsOutResult<*>.outboundRefusal(action: Any?): OutboundEvent.Refu
 internal val OutboundEvent.isScanMiss: Boolean
     get() = when (this) {
         is OutboundEvent.Scanned -> status != PalletReturnScanStatus.PICKED
-        is OutboundEvent.NotOnReturn -> true
+        is OutboundEvent.NotOnReturn, is OutboundEvent.ScanBlocked -> true
         is OutboundEvent.Refused -> message.isNotBlank() && (action as? StoredItemAuditWrite.Add)?.target is AuditItemTarget.Barcode
         else -> false
     }
@@ -76,7 +77,7 @@ internal fun OutboundEvents(
             is OutboundEvent.Scanned -> (event.message ?: otherText(event))?.let { toasts.show(it, scanToastKind(event.status)) }
             is OutboundEvent.LineFound -> onLineFound(event.lineId)
             is OutboundEvent.PalletFound -> otherText(event)?.let { toasts.show(it, ToastKind.Info) }
-            is OutboundEvent.NotOnReturn -> otherText(event)?.let { toasts.show(it, ToastKind.Warning) }
+            is OutboundEvent.NotOnReturn, is OutboundEvent.ScanBlocked -> otherText(event)?.let { toasts.show(it, ToastKind.Warning) }
             null -> return@LaunchedEffect
         }
         onHandled()

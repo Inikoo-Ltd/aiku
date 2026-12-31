@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import { ctrans } from '@/Composables/useTrans'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -48,9 +48,13 @@ const breakdownRoute = (row: { slug: string | null }) => {
         : null
 }
 
-const setGbPallet = (value: boolean) => {
-    if (!props.gb_pallet) return
-    router.patch(route(props.gb_pallet.route.name, props.gb_pallet.route.parameters), { gb_separate_pallet: value }, { preserveScroll: true })
+const isSavingGbPallet = ref(false)
+const setGbPallet = (url: string, value: boolean) => {
+    router.patch(url, { gb_separate_pallet: value }, {
+        preserveScroll: true,
+        onStart: () => { isSavingGbPallet.value = true },
+        onFinish: () => { isSavingGbPallet.value = false },
+    })
 }
 
 const component = computed(() => {
@@ -68,7 +72,7 @@ const component = computed(() => {
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
     <div v-if="gb_pallet" class="mx-4 mt-3 flex items-center gap-3 text-sm">
-        <ToggleSwitch :modelValue="gb_pallet.value" :disabled="!gb_pallet.can_edit" inputId="gb_separate_pallet" @update:modelValue="setGbPallet" />
+        <Toggle :modelValue="gb_pallet.value" :disabled="!gb_pallet.can_edit" :loading="isSavingGbPallet" inputId="gb_separate_pallet" @update:modelValue="(value: boolean) => setGbPallet(route(gb_pallet.route.name, gb_pallet.route.parameters), value)" />
         <label for="gb_separate_pallet" class="font-medium">{{ ctrans("Send on separate GB pallet") }}</label>
         <span class="text-gray-500">{{ ctrans(":count GB-origin SKOs", { count: String(gb_pallet.gb_org_stocks) }) }}</span>
     </div>

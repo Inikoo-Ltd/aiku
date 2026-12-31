@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faAt, faBell, faBellSlash, faComment, faUsers } from "@fal"
@@ -60,11 +60,11 @@ const blockedReason = computed((): string | null => {
                     <span class="block font-medium text-gray-900">{{ kind.label }}</span>
                     <span class="block text-xs text-gray-400">{{ kind.hint }}</span>
                 </span>
-                <ToggleSwitch
+                <Toggle
                     :inputId="`chat-push-${kind.key}`"
                     :aria-label="kind.label"
                     :modelValue="isOn(kind.key)"
-                    class="chat-push-toggle shrink-0"
+                    class="shrink-0"
                     @update:modelValue="(on: boolean) => setOn(kind.key, on)" />
             </label>
         </div>
@@ -83,13 +83,3 @@ const blockedReason = computed((): string | null => {
         </div>
     </div>
 </template>
-
-<style scoped>
-.chat-push-toggle.p-toggleswitch-checked :deep(.p-toggleswitch-slider) {
-    background: var(--app-accent);
-}
-
-.chat-push-toggle.p-toggleswitch-checked:hover :deep(.p-toggleswitch-slider) {
-    background: var(--app-accent-strong);
-}
-</style>

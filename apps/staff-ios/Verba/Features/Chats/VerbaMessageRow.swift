@@ -29,6 +29,7 @@ struct VerbaMessageRow: View {
     var onOpenQuote: ((Int) -> Void)?
     var onSwipeReply: (() -> Void)?
     var onSwipeForward: (() -> Void)?
+    var onCallBack: ((Bool) -> Void)?
     @Environment(\.openURL) private var openURL
     @State private var swipeOffset: CGFloat = 0
     @State private var isSwipeArmed = false
@@ -327,7 +328,9 @@ struct VerbaMessageRow: View {
             if !recordChips.isEmpty {
                 recordChipRow
             }
-            if let note = message.note {
+            if let card = message.callCard {
+                callCard(card)
+            } else if let note = message.note {
                 Text(L10n.text(note))
                     .font(.system(size: 12).italic())
                     .foregroundStyle(VerbaColor.muted)
@@ -1083,5 +1086,49 @@ private struct VerbaSwipeActions: ViewModifier {
                     Button(L10n.text("Forward"), action: onForward)
                 }
             }
+    }
+
+}
+
+extension VerbaMessageRow {
+    fileprivate func callCard(_ card: VerbaCallEntryCard) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: card.systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(card.outcome == .answered ? VerbaColor.online : card.outcome == .cancelled ? VerbaColor.muted : VerbaColor.badge)
+                .frame(width: 34, height: 34)
+                .background(VerbaColor.surfaceSoft, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.text(card.titleKey))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                Text(verbatim: card.detail(callerName: author?.name ?? ""))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 8)
+            if let onCallBack {
+                Button {
+                    onCallBack(card.callsByVideo)
+                } label: {
+                    Label(L10n.text(card.actionKey), systemImage: card.actionImage)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .foregroundStyle(VerbaColor.text)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .overlay(Capsule().strokeBorder(VerbaColor.lineStrong))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(VerbaCallCenter.shared.active != nil)
+            }
+        }
+        .padding(10)
+        .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.line))
     }
 }

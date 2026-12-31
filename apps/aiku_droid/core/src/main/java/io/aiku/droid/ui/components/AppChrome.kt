@@ -51,6 +51,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -155,8 +157,13 @@ fun AppScreen(
 @Composable
 fun ActionFooter(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val colors = LocalAikuColors.current
+    val toasts = LocalToasts.current
+    val owner = remember { Any() }
 
-    Column(modifier = modifier.fillMaxWidth().background(colors.surface)) {
+    DisposableEffect(toasts, owner) {
+        onDispose { toasts.footerGone(owner) }
+    }
+    Column(modifier = modifier.fillMaxWidth().onSizeChanged { toasts.footerShown(owner, it.height) }.background(colors.surface)) {
         HorizontalDivider(thickness = 1.dp, color = colors.border)
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
@@ -549,7 +556,7 @@ private fun RowScope.VerbaBarTabs(active: MainTab?) {
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val items = listOfNotNull(
         BarItem(MainTab.Home, R.string.verba_section_home, R.drawable.ic_ui_home),
-        BarItem(MainTab.VerbaOps, R.string.verba_section_ops, R.drawable.ic_verba_ticket, visibleBadgeCount(hub.unreadOps)),
+        BarItem(MainTab.VerbaOps, R.string.verba_section_ops, R.drawable.ic_verba_ops, visibleBadgeCount(hub.unreadOps)),
         BarItem(MainTab.VerbaVerbs, R.string.verba_section_verbs, R.drawable.ic_ui_chat, visibleBadgeCount(hub.unreadVerbs)),
         BarItem(MainTab.VerbaDesks, R.string.verba_section_desks, R.drawable.ic_verba_hashtag, visibleBadgeCount(hub.unreadDesks), quietBadge = visibleBadgeCount(hub.desksWithNew)),
         BarItem(MainTab.VerbaAlerts, R.string.verba_section_alerts, R.drawable.ic_verba_siren, pulse = R.string.verba_alerts_needs_look.takeIf { hub.hasUnreadAlerts }).takeIf { hub.alertsFeed != null },

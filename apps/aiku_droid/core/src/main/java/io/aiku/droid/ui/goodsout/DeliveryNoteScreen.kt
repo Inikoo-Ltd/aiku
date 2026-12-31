@@ -67,11 +67,13 @@ import io.aiku.droid.ui.goodsout.extra.EditAddressSheet
 import io.aiku.droid.ui.goodsout.extra.IncompleteSetNotice
 import io.aiku.droid.ui.goodsout.extra.UndoStep
 import io.aiku.droid.ui.goodsout.extra.UndoStepConfirmSheet
+import io.aiku.droid.ui.goodsout.extra.UndoWaitingSheet
 import io.aiku.droid.ui.goodsout.extra.joinedWithAnd
 import io.aiku.droid.ui.inventory.fractionGlyphs
 import io.aiku.droid.ui.live.LIVE_RECORD_DELIVERY_NOTE
 import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
 import io.aiku.droid.ui.live.LiveEffect
+import io.aiku.droid.ui.live.LiveStockEffect
 import io.aiku.droid.ui.navigation.AskCrmRoute
 import io.aiku.droid.ui.navigation.FastPickingRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
@@ -103,6 +105,7 @@ fun DeliveryNoteScreen(note: DeliveryNoteViewModel, reference: String) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { note.onStart() }
     LiveEffect(channel = state.note?.id?.let { LiveChannelNames.record(LIVE_RECORD_DELIVERY_NOTE, it) }, events = LIVE_RECORD_EVENTS) { note.onStart() }
+    LiveStockEffect(state.note?.lines.orEmpty().mapNotNull { it.orgStock?.id }.toSet()) { note.onStart() }
 
     RequireAbility(ability = Ability.ViewGoodsOut, title = stringResource(R.string.module_goods_out), activeTab = MainTab.Menu) {
         val loaded = state.note
@@ -292,7 +295,7 @@ private fun DeliveryNoteContent(viewModel: DeliveryNoteViewModel, state: Deliver
         refresh = PullRefresh(isRefreshing = state.isRefreshing, onRefresh = viewModel::refresh, isEnabled = state.canRefresh),
     ) {
         state.problem?.let { GoodsOutLoadProblem(problem = it, title = stringResource(R.string.goodsout_note_refresh_failed_title), onRetry = viewModel::retry) }
-        state.offlineCopy?.let { OfflineCopyNotice(copy = it) }
+        state.offlineCopy?.let { OfflineCopyNotice(copy = it, isOnlineOnly = note.isOnlineOnly) }
         DeliveryNoteNotices(note = note)
         StateStepper(steps = deliveryNoteSteps(current = stage ?: DeliveryNoteStage.ToDo, isComplete = stage == DeliveryNoteStage.Dispatched))
         DeliveryNoteFlags(note = note)
@@ -442,6 +445,13 @@ internal fun NoteSheets(
             },
             onDismiss = onDismiss,
         )
+        NoteSheet.PackingBench -> PackingBenchSheet(
+            note = note,
+            isWorking = isWorking,
+            problem = problem,
+            onChoose = { bench -> viewModel.act(DeliveryNoteWrite.StartPacking(packingBenchId = bench.id)) },
+            onDismiss = onDismiss,
+        )
         NoteSheet.Picker -> PickerSheet(
             note = note,
             assign = note.action(NoteActionKey.ASSIGN_PICKER) ?: note.action(NoteActionKey.CHANGE_PICKER),
@@ -512,6 +522,7 @@ internal fun NoteSheets(
                     queued = state.queuedFor(line.id),
                     isQueueing = state.isQueueing,
                     onUndoQueued = viewModel::undoQueued,
+                    onLocationsChanged = viewModel::retry,
                 )
                 line.canBeOpenedForPacking(note) -> PackLineSheet(
                     note = note,
@@ -523,6 +534,13 @@ internal fun NoteSheets(
                     onDismiss = onDismiss,
                     queued = state.queuedFor(line.id),
                     onUndoQueued = viewModel::undoQueued,
+                )
+                line.canUndoWaiting -> UndoWaitingSheet(
+                    line = line,
+                    isWorking = isWorking,
+                    problem = problem,
+                    onConfirm = { viewModel.act(DeliveryNoteWrite.UndoWaiting(line.id)) },
+                    onBack = onDismiss,
                 )
                 else -> Unit
             }
@@ -859,6 +877,15 @@ private fun PeopleAndEquipment(note: DeliveryNote, onAction: (DeliveryNoteAction
             )
         }
     }
+    note.packingBench?.code?.takeIf { it.isNotBlank() }?.let { bench ->
+        rows += {
+            IconInfoRow(
+                icon = R.drawable.ic_ui_camera,
+                title = bench,
+                subtitle = stringResource(R.string.goodsout_packing_bench),
+            )
+        }
+    }
     if (rows.isEmpty()) {
         return
     }
@@ -996,7 +1023,7 @@ private fun DeliveryNoteLineList(note: DeliveryNote, queued: List<QueuedLineWork
                 line = line,
                 stage = stage,
                 queued = queued.filter { it.lineId == line.id },
-                onClick = if (note.canWorkLines || line.canBeOpenedForPacking(note)) ({ onLineClick(line) }) else null,
+                onClick = if (note.canWorkLines || line.canBeOpenedForPacking(note) || line.canUndoWaiting) ({ onLineClick(line) }) else null,
             )
         }
     }

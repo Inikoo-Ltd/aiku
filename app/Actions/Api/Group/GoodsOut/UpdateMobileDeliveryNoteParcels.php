@@ -32,7 +32,7 @@ class UpdateMobileDeliveryNoteParcels
         /** @var User $user */
         $user = $request->user();
         $this->ensureCanWork($deliveryNote, $user);
-        $this->ensureState($deliveryNote, [DeliveryNoteStateEnum::HANDLING, DeliveryNoteStateEnum::PACKING, DeliveryNoteStateEnum::PACKED]);
+        $this->ensureState($deliveryNote, [DeliveryNoteStateEnum::HANDLING, DeliveryNoteStateEnum::PICKED, DeliveryNoteStateEnum::PACKING, DeliveryNoteStateEnum::PACKED]);
 
         if ($deliveryNote->shipments()->exists()) {
             throw ValidationException::withMessages(['parcels' => __('The parcels can not change once a shipment exists. Delete the shipment first.')]);

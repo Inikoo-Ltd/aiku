@@ -187,6 +187,7 @@
     <string name="locations_max_stock">Max stock</string>
     <string name="locations_replenishment_stock">Replenishment quantity</string>
     <string name="locations_level_invalid">Enter a number of 0 or more</string>
+    <string name="locations_level_min_above_max">Minimum stock cannot be greater than maximum stock</string>
     <string name="locations_level_none">None</string>
     <string name="locations_note">Note</string>
     <string name="locations_sko_help">Storing locations have a replenishment quantity instead of min and max. Needs stock edit rights.</string>

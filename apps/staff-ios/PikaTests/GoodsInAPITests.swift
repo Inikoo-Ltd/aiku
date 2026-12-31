@@ -63,13 +63,16 @@ struct GoodsInAPITests {
         "mobile/warehouses/1/stock-deliveries/36604/check-all": #"{"data":"# + detail + #","result":{"status":"done","message":"1 item checked as expected."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/cancel": #"{"data":"# + detail.replacingOccurrences(of: #""state":"received","state_label":"Received","supplier":{"type""#, with: #""state":"cancelled","state_label":"Cancelled","supplier":{"type""#) + #","result":{"status":"done","message":"Stock delivery cancelled."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/close": #"{"data":"# + detail + #","result":{"status":"done","message":"Delivery note closed. It is booked in and its costing has started."}}"#,
+        "mobile/warehouses/1/stock-deliveries/36604/feedback": #"{"data":"# + detail.replacingOccurrences(of: #""id":36604,"#, with: #""id":36604,"feedback":{"is_sent":true,"rating":4},"#) + #","result":{"status":"done","message":"Feedback sent."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/checklist": #"{"data":"# + detail + #","result":{"status":"done","message":"Check failed"}}"#,
+        "mobile/warehouses/1/stock-deliveries/36604/placements/71": #"{"data":"# + detail + #","result":{"status":"done","message":"Undone: Placed."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/addable-items": #"{"data":[{"id":901,"field":"org_supplier_product_id","code":"SUP-9","name":"Lavender oil","sko":{"id":4242,"code":"LAV-01","name":"Lavender Oil 10ml","packed_in":"6"}},{"id":902,"field":"org_supplier_product_id","code":"LAV-02","name":null,"sko":{"id":4243,"code":"LAV-02"}}]}"#,
         "mobile/warehouses/1/stock-deliveries/36604/items": #"{"data":"# + detail + #","result":{"status":"done","message":"LAV-01 added as an extra item."}}"#,
         "mobile/warehouses/1/scan": #"{"data":{"code":"5099","type":"sko","sko":{"id":4242,"code":"LAV-01"}}}"#,
         "mobile/warehouses/1/returns/635/puts/91": #"{"data":"# + returnDetail + #","result":{"status":"done","message":"Undone: Returned."}}"#,
         "mobile/warehouses/1/returns": #"{"data":[{"id":635,"reference":"GB591132-r2","type":"cancellation","type_label":"Cancellation","state":"received","state_label":"Received","created_at":"2026-10-23T07:44:16+00:00","customer":{"name":"Thimble and Wick"},"delivery_note":null,"number_items":2,"number_handled":0,"handler":null}],"meta":{"current_page":1,"last_page":1,"per_page":150,"total":1},"counts":{"received":14,"returning":21,"returned":99,"done":112,"cancelled":15,"all":261}}"#,
         "mobile/warehouses/1/returns/635": #"{"data":"# + returnDetail + "}",
+        "mobile/warehouses/1/returns/635/return-all": #"{"data":"# + returnDetail + #","result":{"status":"nothing_changed","message":"Nothing changed."}}"#,
         "mobile/warehouses/1/returns/635/start": #"{"data":"# + returnDetail.replacingOccurrences(of: #""state":"received""#, with: #""state":"returning""#) + #","result":{"status":"done","message":"Started"}}"#,
         "mobile/warehouses/1/returns/635/items/6427/returned": #"{"data":"# + returnDetail + #","result":{"status":"done","message":"Returned"}}"#,
     ]
@@ -269,6 +272,36 @@ struct GoodsInAPITests {
         #expect(try body(request)["acknowledge_exceptions"] as? Bool == true)
         #expect(feed.lastWrite == .close(acknowledgeExceptions: true))
         #expect(feed.event == .done(message: "Delivery note closed. It is booked in and its costing has started.", isNothingChanged: false, wasRaised: false))
+    }
+
+    @Test func feedbackIsSentAsAFormWithItsPhotos() async throws {
+        let (feed, transport) = await loadedDelivery()
+        let photo = UploadFile(name: "box.jpg", mimeType: "image/jpeg", data: Data("jpeg".utf8))
+
+        await feed.sendFeedback(GoodsInFeedbackBody(rating: 4, topics: ["packing", "labels"], comment: "Two boxes were wet", photos: [photo]))
+
+        let request = try #require(last(transport, "/stock-deliveries/36604/feedback"))
+        let sent = String(decoding: try #require(request.httpBody), as: UTF8.self)
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)
+        #expect(sent.contains("name=\"rating\"\r\n\r\n4\r\n"))
+        #expect(sent.contains("name=\"topics[]\"\r\n\r\npacking\r\n") && sent.contains("name=\"topics[]\"\r\n\r\nlabels\r\n"))
+        #expect(sent.contains("name=\"comment\"\r\n\r\nTwo boxes were wet\r\n"))
+        #expect(sent.contains("name=\"photos[]\"; filename=\"box.jpg\""))
+        #expect(feed.event == .done(message: "Feedback sent.", isNothingChanged: false, wasRaised: false))
+        #expect(feed.delivery?.feedback?.isSent == true)
+        #expect(feed.lastWrite == nil)
+    }
+
+    @Test func refusedFeedbackShowsAikusReasonAtTheField() async throws {
+        let (feed, transport) = await loadedDelivery()
+        transport.fail("mobile/warehouses/1/stock-deliveries/36604/feedback", status: 422, body: #"{"message":"The comment is too long.","errors":{"comment":["The comment is too long."]}}"#)
+
+        await feed.sendFeedback(GoodsInFeedbackBody(rating: 4, topics: [], comment: "Long"))
+
+        #expect(feed.event == .refused(message: "The comment is too long."))
+        #expect(feed.writeErrors["comment"] == "The comment is too long.")
+        #expect(!feed.isWorking)
     }
 
     @Test func closingWithoutCheckingTheLinesShowsAikusRefusal() async throws {
@@ -479,6 +512,36 @@ struct GoodsInAPITests {
 
         #expect(last(transport, "/returns/635/puts/91")?.httpMethod == "DELETE")
         #expect(feed.event == .done(message: "Undone: Returned.", isNothingChanged: false, wasRaised: false))
+    }
+
+    @Test func returningAllItemsShowsAikusAnswer() async throws {
+        let (feed, transport) = await loadedReturn()
+
+        await feed.returnAll()
+
+        #expect(last(transport, "/returns/635/return-all")?.httpMethod == "POST")
+        #expect(feed.lastWrite == .returnAll)
+        #expect(feed.event == .done(message: "Nothing changed.", isNothingChanged: true, wasRaised: false))
+    }
+
+    @Test func undoingAPlacementDeletesItOnTheServer() async throws {
+        let (feed, transport) = await loadedDelivery()
+
+        await feed.undoPlacement(71)
+
+        #expect(last(transport, "/stock-deliveries/36604/placements/71")?.httpMethod == "DELETE")
+        #expect(last(transport, "/stock-deliveries/36604/placements/71")?.httpBody == nil)
+        #expect(feed.event == .done(message: "Undone: Placed.", isNothingChanged: false, wasRaised: false))
+    }
+
+    @Test func aPlacementAlreadyUndoneReloadsTheDelivery() async throws {
+        let (feed, transport) = await loadedDelivery()
+
+        await feed.undoPlacement(72)
+
+        #expect(transport.requests.last?.httpMethod == "GET")
+        #expect(transport.requests.last?.url?.path.hasSuffix("/stock-deliveries/36604") == true)
+        #expect(feed.event == .refused(message: GoodsInText.notFound))
     }
 
     @Test func returnsListAsksForTheChosenState() async throws {

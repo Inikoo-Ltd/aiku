@@ -68,7 +68,7 @@ class GetMobileDeliveryNote
         $isEditable       = $showDeliveryNote->isEditableInWarehouse($deliveryNote, $user);
         $canHandle        = $this->canHandleDeliveryNote($deliveryNote);
         $order            = $deliveryNote->orders->first();
-        $lines            = $this->lines($deliveryNote);
+        $lines            = $this->lines($deliveryNote, $isEditable && $canHandle);
         $availableActions = $this->availableActions($deliveryNote, $user, $isEditable, $canHandle);
 
         return [
@@ -130,6 +130,8 @@ class GetMobileDeliveryNote
             'allow_actions'           => $isEditable && $canHandle,
             'can_edit_contact'        => $deliveryNote->canBeWorkedOnBy($user),
             'available_actions'       => $availableActions,
+            'packing_benches'         => $this->packingBenches($deliveryNote, $availableActions),
+            'packing_bench'           => $deliveryNote->packingBench ? ['id' => $deliveryNote->packingBench->id, 'code' => $deliveryNote->packingBench->code] : null,
             'settings'                => $this->pickingSettings($deliveryNote->organisation),
             'picking_settings'        => $this->pickingSettings($deliveryNote->organisation),
             'incomplete_sets'         => $this->incompleteSets($deliveryNote),
@@ -311,7 +313,7 @@ class GetMobileDeliveryNote
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function lines(DeliveryNote $deliveryNote): array
+    private function lines(DeliveryNote $deliveryNote, bool $allowsActions): array
     {
         $this->useWebTableParameters([]);
 
@@ -331,6 +333,7 @@ class GetMobileDeliveryNote
             'versions'           => $this->locationVersions($deliveryNote, $items->pluck('org_stock_id')->merge($pickings->pluck('org_stock_id'))),
             'is_scannable'       => $this->isScannableDeliveryNote($deliveryNote),
             'in_picking_session' => $deliveryNote->pickingSessions()->exists(),
+            'can_undo_waiting'   => $allowsActions && in_array($deliveryNote->state, [DeliveryNoteStateEnum::HANDLING, DeliveryNoteStateEnum::HANDLING_BLOCKED], true),
         ];
 
         return $items->map(fn (DeliveryNoteItem $item, int $position) => $this->line($item, $rows[$position], $pickingsByLine->get($item->id, collect()), $locationOrgStockIds, $offline))->all();
@@ -444,11 +447,15 @@ class GetMobileDeliveryNote
      * @param array<string, mixed> $row
      * @param Collection<int, Picking> $pickings
      * @param Collection<string, int> $locationOrgStockIds
-     * @param array{versions: Collection<int, int>, is_scannable: bool, in_picking_session: bool} $offline
+     * @param array{versions: Collection<int, int>, is_scannable: bool, in_picking_session: bool, can_undo_waiting: bool} $offline
      * @return array<string, mixed>
      */
     private function line(DeliveryNoteItem $item, array $row, Collection $pickings, Collection $locationOrgStockIds, array $offline): array
     {
+        $quantityNotPicked        = (float) ($row['quantity_not_picked'] ?? $item->quantity_not_picked);
+        $quantityWaitingWarehouse = (float) ($row['quantity_waiting_warehouse'] ?? $item->quantity_waiting_warehouse);
+        $quantityWaitingCrm       = (float) ($row['quantity_waiting_crm'] ?? $item->quantity_waiting_crm);
+
         $quantityRequired = (float) $row['quantity_required'];
         $quantityPicked   = (float) ($row['quantity_picked'] ?? $item->quantity_picked);
         $quantityToPick   = (float) ($row['quantity_to_pick'] ?? PickDeliveryNoteItemByScan::quantityLeftToPick($item));
@@ -475,13 +482,17 @@ class GetMobileDeliveryNote
             'quantity_picked_label'      => $this->formatScanQuantity($item, $quantityPicked),
             'quantity_to_pick'           => $quantityToPick,
             'quantity_to_pick_label'     => $this->formatScanQuantity($item, $quantityToPick),
-            'quantity_not_picked'        => (float) ($row['quantity_not_picked'] ?? $item->quantity_not_picked),
+            'quantity_not_picked'        => $quantityNotPicked,
+            'quantity_not_picked_label'  => $this->formatScanQuantity($item, $quantityNotPicked),
             'quantity_packed'            => $quantityPacked,
             'quantity_packed_label'      => $this->formatScanQuantity($item, $quantityPacked),
             'quantity_to_pack'           => $quantityToPack,
             'quantity_to_pack_label'     => $this->formatScanQuantity($item, $quantityToPack),
-            'quantity_waiting_warehouse' => (float) ($row['quantity_waiting_warehouse'] ?? $item->quantity_waiting_warehouse),
-            'quantity_waiting_crm'       => (float) ($row['quantity_waiting_crm'] ?? $item->quantity_waiting_crm),
+            'quantity_waiting_warehouse' => $quantityWaitingWarehouse,
+            'quantity_waiting_warehouse_label' => $this->formatScanQuantity($item, $quantityWaitingWarehouse),
+            'quantity_waiting_crm'       => $quantityWaitingCrm,
+            'quantity_waiting_crm_label' => $this->formatScanQuantity($item, $quantityWaitingCrm),
+            'can_undo_waiting'           => $offline['can_undo_waiting'] && $quantityWaitingWarehouse > 0,
             'is_handled'                 => (bool) ($row['is_handled'] ?? $item->is_handled),
             'is_picked'                  => (bool) ($row['is_picked'] ?? $quantityToPick == 0),
             'is_done_packing'            => $isDonePacking,
@@ -497,6 +508,7 @@ class GetMobileDeliveryNote
             'indivisible_set'            => !empty($row['indivisible_set']),
             'barcodes'                   => $offline['is_scannable'] && $row['barcode'] ? [(string) $row['barcode']] : [],
             'in_picking_session'         => $offline['in_picking_session'],
+            'can_work_offline'           => true,
         ];
     }
 

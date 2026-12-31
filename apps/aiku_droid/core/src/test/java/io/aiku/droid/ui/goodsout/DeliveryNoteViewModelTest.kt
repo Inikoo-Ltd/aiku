@@ -20,6 +20,7 @@ import io.aiku.droid.data.api.LineLocation
 import io.aiku.droid.data.api.LineOrgStock
 import io.aiku.droid.data.api.NoteActionKey
 import io.aiku.droid.data.api.NoteActionOutcome
+import io.aiku.droid.data.api.PackingBench
 import io.aiku.droid.data.api.NoteActionStatus
 import io.aiku.droid.data.api.ParcelWrite
 import io.aiku.droid.data.api.PickedBay
@@ -205,7 +206,7 @@ class DeliveryNoteViewModelTest {
     }
 
     @Test
-    fun `an unanswered line pick keeps the note as it was`() {
+    fun `an unanswered line pick reloads the note so it shows what the server did`() {
         api.note = note(state = "handling")
         val viewModel = loadedViewModel()
         api.note = note(state = "picked")
@@ -213,7 +214,29 @@ class DeliveryNoteViewModelTest {
 
         viewModel.act(DeliveryNoteWrite.PickAll(lineId = LINE_ID, locationOrgStockId = null))
 
-        assertEquals(note(state = "handling"), viewModel.state.value.note)
+        assertEquals(note(state = "picked"), viewModel.state.value.note)
+    }
+
+    @Test
+    fun `start packing asks for the bench only when the warehouse has benches`() {
+        val start = DeliveryNoteAction(NoteActionKey.START_PACKING, "Start packing")
+        val picked = note(state = "picked", actions = listOf(start))
+
+        assertEquals(ActionStep.Run(DeliveryNoteWrite.StartPacking()), picked.stepFor(start))
+        assertEquals(ActionStep.Sheet(NoteSheet.PackingBench), picked.copy(packingBenches = listOf(PackingBench(id = 4, code = "B1"))).stepFor(start))
+    }
+
+    @Test
+    fun `a location with stock goes first, the one already picked from before the others`() {
+        val empty = LineLocation(locationOrgStockId = 1, code = "A", stock = 0.0, quantityPicked = 2.0)
+        val full = LineLocation(locationOrgStockId = 2, code = "B", stock = 3.0)
+        val started = LineLocation(locationOrgStockId = 3, code = "C", stock = 1.0, quantityPicked = 1.0)
+
+        assertEquals(started, line().copy(locations = listOf(empty, full, started)).defaultLocation())
+        assertEquals(full, line().copy(locations = listOf(empty, full)).defaultLocation())
+        assertEquals(empty, line().copy(locations = listOf(empty)).defaultLocation())
+        assertEquals(1.0, line(toPick = 5.0).pickableAt(started), 0.0)
+        assertEquals(0.0, line(toPick = 5.0).pickableAt(empty), 0.0)
     }
 
     @Test
@@ -378,7 +401,7 @@ class DeliveryNoteViewModelTest {
         val viewModel = loadedViewModel()
 
         val step = picked.stepFor(picked.footerActions.single())
-        assertEquals(ActionStep.Run(DeliveryNoteWrite.StartPacking), step)
+        assertEquals(ActionStep.Run(DeliveryNoteWrite.StartPacking()), step)
         viewModel.act((step as ActionStep.Run).write)
 
         assertEquals(packing, viewModel.state.value.note)

@@ -52,7 +52,7 @@ private fun OrgStockDetail.defaultDropshipping(): Long? =
         ?: locations.firstOrNull { it.location.id == pickingDropshippingLocation?.id }?.locationOrgStockId
 
 @Composable
-fun SetPickingLocationSheet(orgStockId: Long, code: String, name: String?, imageUrl: String?, onDismiss: () -> Unit) {
+fun SetPickingLocationSheet(orgStockId: Long, code: String, name: String?, imageUrl: String?, onDismiss: () -> Unit, onSaved: () -> Unit = {}) {
     val services = LocalInventoryServices.current
     val warehouse = LocalWarehouse.current
     val sko: SkoViewModel = viewModel(
@@ -79,6 +79,7 @@ fun SetPickingLocationSheet(orgStockId: Long, code: String, name: String?, image
             is StockEvent.Done -> {
                 toasts.show(savedText, ToastKind.Success)
                 sko.eventHandled()
+                onSaved()
                 onDismiss()
             }
             is StockEvent.Refused -> {

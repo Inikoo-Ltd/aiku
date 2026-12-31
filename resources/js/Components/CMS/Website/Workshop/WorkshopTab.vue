@@ -8,7 +8,7 @@ import { ctrans } from '@/Composables/useTrans'
 import { cloneDeep, debounce } from 'lodash-es'
 import axios from 'axios'
 import Drawer from '@/Components/Utils/Drawer.vue'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import ScreenView from '@/Components/ScreenView.vue'
@@ -435,7 +435,7 @@ onMounted(() => {
 
               <div v-else-if="irisLayout" class="flex items-center gap-2">
                 <span class="text-xs font-medium text-gray-600">{{ ctrans('Login') }}</span>
-                <ToggleSwitch v-model="irisLayout.iris.is_logged_in" />
+                <Toggle v-model="irisLayout.iris.is_logged_in" />
               </div>
             </div>
           </header>

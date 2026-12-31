@@ -9,9 +9,9 @@
 
 namespace App\Actions\Api\Group\Inventory;
 
+use App\Actions\Api\Group\GoodsOut\MobileClientRequest;
 use App\Models\SysAdmin\User;
 use Closure;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
 
@@ -19,7 +19,7 @@ trait WithMobileStockWriteRequests
 {
     public static function mobileWriteKey(int $userId, string $clientRequestId): string
     {
-        return 'mobile-write:'.$userId.':'.strtolower($clientRequestId);
+        return MobileClientRequest::keyOf($userId, $clientRequestId);
     }
 
     /**
@@ -45,23 +45,6 @@ trait WithMobileStockWriteRequests
      */
     protected function oncePerClientRequest(User $user, ?string $clientRequestId, Closure $write, Closure $alreadyDone, ?Closure $respond = null): mixed
     {
-        if ($clientRequestId === null) {
-            return $respond ? $respond($write()) : $write();
-        }
-
-        $cacheKey = self::mobileWriteKey($user->id, $clientRequestId);
-        if (!Cache::add($cacheKey, true, now()->addDay())) {
-            return $alreadyDone();
-        }
-
-        try {
-            $written = $write();
-        } catch (Throwable $exception) {
-            Cache::forget($cacheKey);
-
-            throw $exception;
-        }
-
-        return $respond ? $respond($written) : $written;
+        return MobileClientRequest::once($user, $clientRequestId, $write, $alreadyDone, $respond);
     }
 }

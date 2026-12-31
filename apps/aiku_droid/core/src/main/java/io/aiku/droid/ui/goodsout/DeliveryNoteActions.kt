@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -25,12 +29,14 @@ import io.aiku.droid.data.api.DeliveryNoteWrite
 import io.aiku.droid.data.api.IncompleteSetPart
 import io.aiku.droid.data.api.NoteActionKey
 import io.aiku.droid.data.api.NoteField
+import io.aiku.droid.data.api.PackingBench
 import io.aiku.droid.data.api.SessionActionKey
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AlertTone
 import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.DeliveryNoteStage
 import io.aiku.droid.ui.components.InlineAlert
 import io.aiku.droid.ui.components.ItemRow
@@ -102,6 +108,7 @@ internal val DeliveryNote.footerItems: List<FooterItem>
 internal sealed interface NoteSheet {
     data class Trolley(val action: DeliveryNoteAction) : NoteSheet
     data class PickedBay(val action: DeliveryNoteAction) : NoteSheet
+    data object PackingBench : NoteSheet
     data object Picker : NoteSheet
     data class Packer(val action: DeliveryNoteAction) : NoteSheet
     data class Cancel(val action: DeliveryNoteAction) : NoteSheet
@@ -134,7 +141,8 @@ internal fun DeliveryNote.stepFor(action: DeliveryNoteAction): ActionStep = when
     action.isDisabled -> ActionStep.Blocked(action.disabledReason.orEmpty())
     action.key == NoteActionKey.RESUME_PICKING -> ActionStep.Run(DeliveryNoteWrite.StartPicking(trolleyId = null))
     action.key == NoteActionKey.START_PICKING && isDropshipping -> ActionStep.Run(DeliveryNoteWrite.StartPicking(trolleyId = null))
-    action.key == NoteActionKey.START_PACKING -> ActionStep.Run(DeliveryNoteWrite.StartPacking)
+    action.key == NoteActionKey.START_PACKING && packingBenches.isNotEmpty() -> ActionStep.Sheet(NoteSheet.PackingBench)
+    action.key == NoteActionKey.START_PACKING -> ActionStep.Run(DeliveryNoteWrite.StartPacking())
     action.key == NoteActionKey.ADD_SHIPMENT -> ActionStep.Open(AddShipmentRoute(id = id, reference = reference))
     action.key == NoteActionKey.GET_EXTERNAL_SHIPMENT -> ActionStep.Open(ExternalShipmentRoute(id = id, reference = reference))
     else -> ActionStep.Sheet(action.sheet())
@@ -350,13 +358,49 @@ internal fun AutoFinishWaitingSheet(note: DeliveryNote, action: DeliveryNoteActi
 }
 
 @Composable
+internal fun PackingBenchSheet(note: DeliveryNote, isWorking: Boolean, problem: String?, onChoose: (PackingBench) -> Unit, onDismiss: () -> Unit) {
+    var chosenId by remember { mutableStateOf<Long?>(null) }
+
+    AikuBottomSheet(
+        title = stringResource(R.string.goodsout_bench_title),
+        subtitle = stringResource(R.string.goodsout_delivery_note_reference, note.reference),
+        onDismiss = onDismiss,
+        footer = {
+            ActionProblem(problem)
+            AikuButton(
+                text = stringResource(R.string.dialog_cancel),
+                onClick = onDismiss,
+                style = ButtonStyle.Outline,
+                height = 52.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            note.packingBenches.forEach { bench ->
+                ChoiceRow(
+                    title = bench.code,
+                    selected = bench.id == chosenId,
+                    onClick = {
+                        if (!isWorking) {
+                            chosenId = bench.id
+                            onChoose(bench)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 internal fun SetAsPackedSheet(note: DeliveryNote, action: DeliveryNoteAction, isWorking: Boolean, problem: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     ActionConfirmSheet(
         title = stringResource(R.string.goodsout_set_as_packed_title, note.reference),
         subtitle = null,
         confirmLabel = action.label,
         confirmLook = goodsOutActionLook(action.key).forConfirm(),
-        hint = stringResource(if (note.stage == DeliveryNoteStage.Packing) R.string.goodsout_set_as_packed_packing_hint else R.string.goodsout_set_as_packed_hint),
+        hint = stringResource(if (note.isDropshipping && note.stage != DeliveryNoteStage.Packing) R.string.goodsout_set_as_packed_hint else R.string.goodsout_set_as_packed_packing_hint),
         isWorking = isWorking,
         problem = problem,
         onConfirm = onConfirm,

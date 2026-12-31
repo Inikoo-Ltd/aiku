@@ -321,10 +321,10 @@ test('mobile delivery note page sends the header and the lines in walk order whi
         ->and($response->json('data.lines.0.quantity_to_pick'))->toEqualWithDelta(5 / 12, 0.0001)
         ->and(array_keys($response->json('data.lines.0')))->toBe([
             'id', 'state', 'state_label', 'org_stock', 'quantity_required', 'quantity_required_label', 'quantity_picked', 'quantity_picked_label',
-            'quantity_to_pick', 'quantity_to_pick_label', 'quantity_not_picked', 'quantity_packed', 'quantity_packed_label', 'quantity_to_pack',
-            'quantity_to_pack_label', 'quantity_waiting_warehouse', 'quantity_waiting_crm', 'is_handled', 'is_picked', 'is_done_packing', 'is_packed',
+            'quantity_to_pick', 'quantity_to_pick_label', 'quantity_not_picked', 'quantity_not_picked_label', 'quantity_packed', 'quantity_packed_label', 'quantity_to_pack',
+            'quantity_to_pack_label', 'quantity_waiting_warehouse', 'quantity_waiting_warehouse_label', 'quantity_waiting_crm', 'quantity_waiting_crm_label', 'can_undo_waiting', 'is_handled', 'is_picked', 'is_done_packing', 'is_packed',
             'locations', 'pickings', 'boxes', 'warehouse_area', 'note_to_pickers', 'note_to_packers', 'un_numbers', 'replacement_reason', 'indivisible_set',
-            'barcodes', 'in_picking_session',
+            'barcodes', 'in_picking_session', 'can_work_offline',
         ])
         ->and(array_keys($response->json('data.lines.0.locations.0')))->toBe([
             'location_org_stock_id', 'location_id', 'code', 'stock', 'stock_label', 'type', 'quantity_picked', 'picking_id', 'version',
@@ -614,7 +614,17 @@ test('mobile pick sets the absolute quantity taken from a location of the line, 
         ->and($otherLine->is_handled)->toBeTrue();
 
     postGoodsOut('grp.api.mobile.delivery_notes.lines.pick_all', [$deliveryNote->id, $otherLine->id])->assertOk()
-        ->assertJsonPath('result.status', 'nothing_changed');
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('result.message', 'Nothing left to pick on this line.');
+
+    $lastPick = ['location_org_stock_id' => $location->id, 'quantity' => 4, 'client_request_id' => (string) Str::uuid()];
+    $pick($lastPick)->assertOk()->assertJsonPath('result.status', 'done');
+    postGoodsOut('grp.api.mobile.delivery_notes.set_as_picked', $deliveryNote->id)->assertOk();
+    $pick($lastPick)->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('result.message', 'Already done.')
+        ->assertJsonPath('data.state', 'picked');
+    $pick(['location_org_stock_id' => $location->id, 'quantity' => 1, 'client_request_id' => (string) Str::uuid()])->assertUnprocessable()->assertJsonValidationErrors(['state']);
 });
 
 test('mobile pick applies the total of a location to every picking the line has there', function () {
@@ -650,7 +660,11 @@ test('mobile pick applies the total of a location to every picking the line has 
         ->assertJsonPath('result.message', 'Nothing changed on this line.');
     expect($pickings($raised))->toBe([4.0, 3.0]);
 
-    expect($lineOf($pick($raised, 15)->assertOk()->assertJsonPath('result.status', 'done'), $raised)['quantity_picked'])->toEqual(10)
+    $raisedCode = goodsOutLineLocation($raised)->location->code;
+    $askedMore  = $pick($raised, 15)->assertOk()
+        ->assertJsonPath('result.status', 'done')
+        ->assertJsonPath('result.warning', "Only 10 of 15 could be picked from $raisedCode.");
+    expect($lineOf($askedMore, $raised)['quantity_picked'])->toEqual(10)
         ->and($pickings($raised))->toBe([4.0, 6.0])
         ->and((float) goodsOutLineLocation($raised)->quantity)->toBe(20.0);
 
@@ -710,7 +724,18 @@ test('mobile line actions mark a line not picked, set it waiting and undo a pick
 
     $response = postGoodsOut('grp.api.mobile.delivery_notes.lines.waiting', [$deliveryNote->id, $waiting->id], ['kind' => 'crm', 'quantity' => 1])->assertOk();
     expect($lineOf($response, $waiting)['quantity_waiting_warehouse'])->toEqual(3)
-        ->and($lineOf($response, $waiting)['quantity_waiting_crm'])->toEqual(1);
+        ->and($lineOf($response, $waiting)['quantity_waiting_crm'])->toEqual(1)
+        ->and($lineOf($response, $waiting)['quantity_waiting_warehouse_label'])->toBe('3')
+        ->and($lineOf($response, $waiting)['can_undo_waiting'])->toBeTrue();
+
+    $response = postGoodsOut('grp.api.mobile.delivery_notes.lines.undo_waiting', [$deliveryNote->id, $waiting->id])->assertOk()
+        ->assertJsonPath('result', ['status' => 'done', 'message' => 'No longer waiting for the warehouse.']);
+    expect($lineOf($response, $waiting)['quantity_waiting_warehouse'])->toEqual(0)
+        ->and($lineOf($response, $waiting)['quantity_waiting_crm'])->toEqual(1)
+        ->and($lineOf($response, $waiting)['quantity_to_pick'])->toEqual(3)
+        ->and($lineOf($response, $waiting)['can_undo_waiting'])->toBeFalse();
+    postGoodsOut('grp.api.mobile.delivery_notes.lines.undo_waiting', [$deliveryNote->id, $waiting->id])->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed');
 
     postGoodsOut('grp.api.mobile.delivery_notes.lines.pick', [$deliveryNote->id, $undone->id], ['location_org_stock_id' => goodsOutLineLocation($undone)->id, 'quantity' => 2])->assertOk();
     $picking = Picking::where('delivery_note_item_id', $undone->id)->firstOrFail();

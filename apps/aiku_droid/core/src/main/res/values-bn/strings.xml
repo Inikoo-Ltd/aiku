@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">ক্লক ইন বা ক্লক আউট করতে ক্যামেরায় এই QR কোড দেখান</string>
     <string name="clocking_clock_in">ক্লক ইন</string>
     <string name="clocking_clock_out">ক্লক আউট</string>
+    <string name="clocking_confirm_clock_out">আপনি একটু আগে %1$s-এ ক্লক ইন করেছেন। এখন ক্লক আউট করবেন?</string>
+    <string name="clocking_confirm_clock_in">আপনি একটু আগে %1$s-এ ক্লক আউট করেছেন। এখন ক্লক ইন করবেন?</string>
     <string name="clocking_clockings">হাজিরা</string>
     <string name="clocking_correction_pending">সংশোধন অপেক্ষমাণ</string>
     <string name="clocking_correction_pending_body">টাইমশিট বদলানোর আগে HR এটি যাচাই করে।</string>
     <string name="clocking_day_back_to_history">ইতিহাসে ফিরে যান</string>
     <string name="clocking_day_clock_in_out">ক্লক ইন / আউট</string>
+    <string name="clocking_day_scheduled">নির্ধারিত</string>
+    <string name="clocking_day_paid">বেতনযুক্ত সময়</string>
     <string name="clocking_day_closed">বন্ধ হয়েছে</string>
     <string name="clocking_day_empty_body">এই দিনের কোনো টাইমশিট নেই।</string>
     <string name="clocking_day_empty_title">এই দিনে কোনো হাজিরা নেই</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">বার্ষিক ছুটি</string>
     <string name="clocking_leave_approval">অনুমোদন</string>
     <string name="clocking_leave_approval_progress">%2$dটির মধ্যে %1$d</string>
+    <string name="clocking_leave_approval_completed">সম্পূর্ণ</string>
     <string name="clocking_leave_certificate">মেডিকেল সার্টিফিকেট</string>
     <string name="clocking_leave_certificate_current">বর্তমান ফাইল</string>
     <string name="clocking_leave_certificate_missing">অন্তত একটি ফাইল বেছে নিন।</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">শেষের তারিখ</string>
     <string name="clocking_leave_full_day">পূর্ণ দিন</string>
     <string name="clocking_leave_half_day">অর্ধদিন</string>
-    <string name="clocking_leave_half_day_toggle">অর্ধদিন</string>
+    <string name="clocking_leave_half_day_hint">অর্ধদিবস ছুটি শুধু একটি তারিখে প্রযোজ্য।</string>
     <string name="clocking_leave_holidays_hint">অতীতের দিন, সপ্তাহান্ত ও সরকারি ছুটি বেছে নেওয়া যাবে না।</string>
     <string name="clocking_leave_medical">চিকিৎসা ছুটি</string>
     <string name="clocking_leave_morning">সকাল</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">কারণ (ঐচ্ছিক)</string>
     <string name="clocking_leave_request">ছুটির আবেদন করুন</string>
     <string name="clocking_leave_requested">ছুটির আবেদন করা হয়েছে</string>
+    <string name="clocking_leave_approved">ছুটির আবেদন অনুমোদিত হয়েছে</string>
     <string name="clocking_leave_start">শুরুর তারিখ</string>
     <string name="clocking_leave_type">ছুটির ধরন</string>
     <string name="clocking_leave_unpaid">অবৈতনিক ছুটি</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">হাজিরা মেশিনের QR কোড স্ক্যান করুন। আপনি কোথায় হাজিরা দিলেন তা মেশিনই ঠিক করে।</string>
     <string name="clocking_overtime_date_worked">কাজের তারিখ</string>
     <string name="clocking_overtime_duration">সময়কাল</string>
+    <string name="clocking_overtime_too_long">ওভারটাইম সর্বোচ্চ ২৪ ঘণ্টা হতে পারে।</string>
+    <string name="clocking_overtime_ends_at">শেষ হবে %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">শেষ হবে %1$s (পরের দিন)</string>
     <string name="clocking_overtime_edit_title">ওভারটাইম আবেদন সম্পাদনা করুন</string>
     <string name="clocking_overtime_empty_body">আপনার করা ওভারটাইমের আবেদন এখানে দেখা যাবে।</string>
     <string name="clocking_overtime_empty_title">কোনো ওভারটাইমের আবেদন নেই</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">চলমান</string>
     <string name="clocking_statistics_early_clock_out">আগে ক্লক আউট</string>
     <string name="clocking_statistics_invalid">অবৈধ</string>
+    <string name="clocking_statistics_absent">অনুপস্থিত</string>
     <string name="clocking_statistics_late_clock_in">দেরিতে ক্লক ইন</string>
     <string name="clocking_statistics_no_clock_out">ক্লক আউট নেই</string>
     <string name="clocking_statistics_on_time">সময়মতো</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">দিন</string>
     <string name="clocking_timesheets_empty_body">আপনি যেসব দিনে ক্লক ইন করেন, সেগুলো এখানে দেখা যায়।</string>
     <string name="clocking_timesheets_empty_title">এই সপ্তাহে কোনো হাজিরা নেই</string>
+    <string name="clocking_timesheets_empty_month_title">এই মাসে কোনো হাজিরা নেই</string>
     <string name="clocking_timesheets_last_week">গত সপ্তাহ</string>
     <string name="clocking_timesheets_next_week">পরবর্তী সপ্তাহ</string>
     <string name="clocking_timesheets_note">কোনো দিনের টাইম ট্র্যাকার ও হাজিরা দেখতে সেই দিনে ট্যাপ করুন। কোনো হাজিরা সংশোধন করতে হাজিরা সমন্বয়ের আবেদন করুন।</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">প্রতিটি রিটার্নে থাকে সম্পূর্ণ প্যালেট অথবা সংরক্ষিত আইটেম। গ্রাহকের শপ থেকে আসা সংরক্ষিত আইটেমের রিটার্নে প্ল্যাটফর্ম দেখানো হয়।</string>
     <string name="fulfilment_out_save_count">গণনা সংরক্ষণ করুন</string>
     <string name="fulfilment_out_scan_already_picked">%1$s ইতিমধ্যে পিক করা হয়েছে</string>
+    <string name="fulfilment_out_scan_blocked">%1$s গণনা হয়নি। আগে \"আবার চেষ্টা করুন\"-এ ট্যাপ করুন।</string>
     <string name="fulfilment_out_scan_no_stock">পিক করার মতো কোনো স্টক বাকি নেই (%1$s)</string>
     <string name="fulfilment_out_scan_wrong_state">এই রিটার্নটি পিক করা হচ্ছে না</string>
     <string name="fulfilment_out_search_returns">রেফারেন্স বা গ্রাহক খুঁজুন</string>
@@ -640,7 +652,20 @@
     <string name="goodsin_camera_next">পরবর্তী যাচাই</string>
     <string name="goodsin_camera_scanned">স্ক্যান হয়েছে</string>
     <string name="goodsin_check_all">সব %1$s যাচাই করুন</string>
-    <string name="goodsin_check_all_body">প্রতিটি আইটেমের যাচাইকৃত পরিমাণ তার প্রত্যাশিত পরিমাণে নির্ধারণ করা হবে।</string>
+    <string name="goodsin_check_all_body">এখনও গণনা করা হয়নি এমন প্রতিটি আইটেম তার প্রত্যাশিত পরিমাণে নির্ধারণ করা হবে। আগে গণনা করা আইটেম যেমন আছে তেমনই থাকবে।</string>
+    <string name="goodsin_booked_in_differences_note">ডেলিভারিটি স্টকে বুক করা হয়েছে। বেশি বা কম ডেলিভারি হওয়া লাইন: %1$d</string>
+    <string name="goodsin_undo_placement_body">%2$s থেকে %1$s বের করে নেওয়া হবে এবং আবার লোকেশনে রাখতে হবে।</string>
+    <string name="goodsin_confirm_not_received_body">%1$s গ্রহণ করা হয়নি হিসেবে চিহ্নিত করবেন? বাকি সব স্টকে বুক করা হলে এটি ছাড়াই ডেলিভারি বন্ধ হবে।</string>
+    <string name="goodsin_confirm_rest_body">%2$s গ্রহণ করা হয়েছে ধরে %1$s বন্ধ করবেন? বাকি %3$s গ্রহণ করা হয়নি হিসেবে রেকর্ড হবে এবং লাইনটি অপেক্ষমাণ আইটেম থেকে চলে যাবে।</string>
+    <string name="goodsin_finish_booking_in_title">স্টকে বুক করা শেষ করবেন?</string>
+    <string name="goodsin_finish_booking_in_confirm">হ্যাঁ, ডেলিভারি শেষ</string>
+    <string name="goodsin_return_all">সব রিটার্ন করুন</string>
+    <string name="goodsin_return_all_title">সব আইটেম তাদের লোকেশনে ফেরত পাঠাবেন?</string>
+    <string name="goodsin_return_all_body">বাকি থাকা প্রতিটি আইটেম তার ডিফল্ট লোকেশনে ফিরে যায়। লোকেশন নেই এমন আইটেম বাকি থাকে।</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">এটি লোকেশনে রাখার শেষ আইটেম। %dটি লাইনে বেশি বা কম ডেলিভারিসহ ডেলিভারিটি স্টকে বুক করা হবে। ডেলিভারি কি শেষ?</item>
+        <item quantity="other">এটি লোকেশনে রাখার শেষ আইটেম। %dটি লাইনে বেশি বা কম ডেলিভারিসহ ডেলিভারিটি স্টকে বুক করা হবে। ডেলিভারি কি শেষ?</item>
+    </plurals>
     <string name="goodsin_check_all_items">সব আইটেম যাচাই করুন</string>
     <string name="goodsin_check_all_title">সব আইটেম যাচাই করবেন?</string>
     <string name="goodsin_check_as_zero">0 হিসেবে যাচাই করুন · গ্রহণ হয়নি</string>
@@ -733,7 +758,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">স্টক ডেলিভারি</string>
     <string name="goodsin_line_checked">%1$sটি যাচাই করা হয়েছে</string>
     <string name="goodsin_location_dropshipping">ড্রপশিপিং</string>
-    <string name="goodsin_location_picking">পিকিং লোকেশন</string>
+    <string name="goodsin_location_picking">পিকিং</string>
     <string name="goodsin_location_storing">স্টোরেজ</string>
     <string name="goodsin_location_wholesale">পাইকারি</string>
     <string name="goodsin_mark_received">গ্রহণ করা হয়েছে হিসেবে চিহ্নিত করুন</string>
@@ -825,6 +850,24 @@
     <string name="goodsin_close_acknowledge">আমি এই লাইনগুলো যাচাই করেছি</string>
     <string name="goodsin_close_no_differences">প্রতিটি লাইন যেমন পাঠানো হয়েছিল তেমনই গ্রহণ করা হয়েছে।</string>
     <string name="goodsin_close_note">বন্ধ করলে ডেলিভারিটি স্টকে বুক হয় এবং এর খরচ নির্ধারণ শুরু হয়।</string>
+    <string name="goodsin_feedback_give">ডেলিভারি সম্পর্কে মতামত দিন</string>
+    <string name="goodsin_feedback_items_noted">%1$dটি আইটেম নোট এর সঙ্গে যাবে, প্রতিটি তার লাইনের সরবরাহকারীর কাছে।</string>
+    <string name="goodsin_feedback_for_agent">এজেন্ট %1$s-এর জন্য</string>
+    <string name="goodsin_feedback_for">%1$s-এর জন্য</string>
+    <string name="goodsin_feedback_how">এটি কেমন অবস্থায় পৌঁছেছে?</string>
+    <string name="goodsin_feedback_choose">1 থেকে 5টি তারা বেছে নিন</string>
+    <string name="goodsin_feedback_stars">5টির মধ্যে %1$dটি তারা</string>
+    <string name="goodsin_feedback_topics">এটি কী সম্পর্কে? (ঐচ্ছিক)</string>
+    <string name="goodsin_feedback_comment_agent">এজেন্টের জন্য মন্তব্য</string>
+    <string name="goodsin_feedback_comment_supplier">সরবরাহকারীর জন্য মন্তব্য</string>
+    <string name="goodsin_feedback_photos">ছবি (ঐচ্ছিক, সর্বোচ্চ %1$dটি)</string>
+    <string name="goodsin_feedback_photos_hint">JPG, PNG, WEBP, HEIC, PDF · প্রতিটি সর্বোচ্চ %1$d MB</string>
+    <string name="goodsin_feedback_photos_too_many">আপনি সর্বোচ্চ %1$dটি ফাইল যোগ করতে পারবেন।</string>
+    <string name="goodsin_feedback_photos_too_big">প্রতিটি ফাইল %1$d MB বা তার ছোট হতে হবে।</string>
+    <string name="goodsin_feedback_take_photo">ছবি তুলুন</string>
+    <string name="goodsin_feedback_camera_unavailable">ক্যামেরা ব্যবহার করা যাচ্ছে না। ফোনের সেটিংস দেখুন বা একটি ফাইল যোগ করুন।</string>
+    <string name="goodsin_feedback_send">মতামত পাঠান</string>
+    <string name="goodsin_feedback_sent">মতামত পাঠানো হয়েছে</string>
     <string name="goodsin_sort_dispatched_date">ডিসপ্যাচের তারিখ</string>
     <string name="goodsin_sort_items">আইটেম</string>
     <string name="goodsin_sort_newest">নতুনগুলো আগে</string>
@@ -928,6 +971,8 @@
     <string name="goodsout_bay_set_as_picked">পিক করা হয়েছে হিসেবে চিহ্নিত করুন · %1$s</string>
     <string name="goodsout_bay_subtitle">ডেলিভারি নোট %1$s · প্যাকিংয়ের জন্য পিক করা মালামাল এখানে রাখুন</string>
     <string name="goodsout_bay_title">পিক করা মালের স্থান বেছে নিন</string>
+    <string name="goodsout_bench_title">আপনি কোন বেঞ্চে প্যাকিং করছেন?</string>
+    <string name="goodsout_packing_bench">প্যাকিং বেঞ্চ</string>
     <string name="goodsout_bay_use">%1$s ব্যবহার করুন</string>
     <string name="goodsout_bay_use_none">পিক করা মালের স্থান সরান</string>
     <string name="goodsout_bay_waiting_for_packing">পিক করা মালামাল এখানে প্যাকিংয়ের অপেক্ষায় আছে</string>
@@ -1081,6 +1126,7 @@
     <string name="goodsout_extra_session_kicker">পিকিং সেশন %1$s</string>
     <string name="goodsout_extra_session_no_notes">এই সেশনে কোনো ডেলিভারি নোট নেই।</string>
     <string name="goodsout_extra_session_note_waiting">অপেক্ষায়</string>
+    <string name="goodsout_extra_session_set_as_packed">প্যাক করা হয়েছে হিসেবে চিহ্নিত করুন</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">এই সেশনের প্রতিটি লাইন পিক করা হয়েছে বা অপেক্ষায় আছে।</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">পিক করার কিছু বাকি নেই</string>
     <string name="goodsout_extra_session_now_waiting">পিকিং থেমেছে: সেশনটি কিছু লাইনের অপেক্ষায় আছে</string>
@@ -1210,6 +1256,7 @@
     <string name="goodsout_load_offline_body">কোনো সংযোগ নেই। Wi-Fi যাচাই করে আবার চেষ্টা করুন।</string>
     <string name="goodsout_load_server_body">aiku-তে সমস্যা হচ্ছে। কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
     <string name="goodsout_location_empty">খালি</string>
+    <string name="goodsout_location_no_stock">%1$s-এ এই আইটেমের কোনো স্টক নেই।</string>
     <string name="goodsout_location_in_stock">%1$s স্টকে আছে</string>
     <string name="goodsout_location_picked_here">%1$s এখান থেকে পিক করা হয়েছে</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1449,9 @@
     <string name="goodsout_type_replacement">বদলি পণ্য</string>
     <string name="goodsout_undo">পূর্বাবস্থায় ফেরান</string>
     <string name="goodsout_undo_not_picked_hint">পরিমাণটি আবার পিক করার জন্য ফিরে যায়।</string>
+    <string name="goodsout_undo_waiting_title">আপনি কি নিশ্চিত যে গুদামের অপেক্ষায় থাকা পরিমাণ পূর্বাবস্থায় ফেরাতে চান?</string>
+    <string name="goodsout_undo_waiting_hint">অন্যরাও এই আইটেমটি পিক করার কাজে থাকতে পারেন, এই কাজের কথা অন্যদের জানাতে হবে</string>
+    <string name="goodsout_undo_waiting_confirm">হ্যাঁ, অপেক্ষা পূর্বাবস্থায় ফেরান</string>
     <string name="goodsout_undo_picking_hint">পরিমাণটি আবার পিক করার জন্য ফিরে যায় এবং এর স্টক লোকেশনে ফিরে যায়।</string>
     <string name="goodsout_undo_picking_title">এই পিক পূর্বাবস্থায় ফেরাবেন?</string>
     <string name="goodsout_unlock">আনলক করুন</string>
@@ -1453,7 +1503,7 @@
     <string name="inventory_add_title">লোকেশন যোগ করুন · %1$s</string>
     <string name="inventory_all">সব</string>
     <string name="inventory_audit_confirm_reason">কারণ: %1$s</string>
-    <string name="inventory_audit_help">গণনা বদলাতে কোনো সারিতে ট্যাপ করুন। প্রতিটি পার্থক্যের জন্য একটি কারণ লাগে: হ্রাসের কারণ, যেমন গণনায় ঘাটতি বা ক্ষতিগ্রস্ত স্টক; বৃদ্ধির কারণ, যেমন গণনায় বাড়তি (স্টক পাওয়া গেছে)। অপরিবর্তিত গণনা পুনঃগণনা হিসেবে সংরক্ষিত হয়। নোট ঐচ্ছিক।</string>
+    <string name="inventory_audit_help">গণনা করতে কোনো সারিতে ট্যাপ করুন। শুধু আপনার গণনা করা লোকেশনগুলো সংরক্ষিত হয়। প্রতিটি পার্থক্যের জন্য একটি কারণ লাগে: হ্রাসের কারণ, যেমন গণনায় ঘাটতি বা ক্ষতিগ্রস্ত স্টক; বৃদ্ধির কারণ, যেমন গণনায় বাড়তি (স্টক পাওয়া গেছে)। অপরিবর্তিত গণনা পুনঃগণনা হিসেবে সংরক্ষিত হয়। নোট ঐচ্ছিক।</string>
     <string name="inventory_audit_no_change">কোনো পরিবর্তন নেই</string>
     <string name="inventory_audit_reason_decrease">%1$s: হ্রাসের কারণ</string>
     <string name="inventory_audit_reason_increase">%1$s: বৃদ্ধির কারণ</string>
@@ -1513,7 +1563,10 @@
     <string name="inventory_move_from_label">কোথা থেকে</string>
     <string name="inventory_move_locations_missing">কোথা থেকে কোথায় সরাবেন তা বেছে নিন।</string>
     <string name="inventory_move_nothing">এই SKO-র কোনো লোকেশনে সরানোর মতো স্টক নেই।</string>
-    <string name="inventory_move_subtitle">এর দুটি লোকেশনের মধ্যে</string>
+    <string name="inventory_move_subtitle">এর লোকেশনগুলোর মধ্যে</string>
+    <string name="inventory_audit_nothing_counted">আগে অন্তত একটি লোকেশন গণনা করুন।</string>
+    <string name="inventory_move_to_several_label">কোথায় (এক বা একাধিক)</string>
+    <string name="inventory_move_up_to">সর্বোচ্চ %1$s</string>
     <string name="inventory_move_title">স্টক সরান · %1$s</string>
     <string name="inventory_move_to_label">কোথায়</string>
     <string name="inventory_moved">স্টক সরানো হয়েছে</string>
@@ -1713,6 +1766,7 @@
     <string name="locations_tab_partially_empty">আংশিক খালি</string>
     <string name="locations_to_remove_now">এখন সরাতে হবে</string>
     <string name="locations_type_picking">পিকিং</string>
+    <string name="locations_level_min_above_max">সর্বনিম্ন স্টক সর্বোচ্চ স্টকের চেয়ে বেশি হতে পারবে না</string>
     <string name="locations_type_picking_help">SKO-র অন্য পিকিং লোকেশনটি স্টোরেজ লোকেশন হয়ে যায়</string>
     <string name="locations_type_storing">স্টোরেজ</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2022,8 @@
     <string name="states_search_scan_instead">এর বদলে স্ক্যান করুন</string>
     <string name="states_server_body">Aiku সাড়া দেয়নি। আপনার শেষ অ্যাকশনটি সংরক্ষণ হয়নি। একটু পরে আবার চেষ্টা করুন।</string>
     <string name="states_server_title">কোনো সমস্যা হয়েছে</string>
-    <string name="states_session_body">নিরাপত্তার জন্য অনেকক্ষণ কোনো কাজ না করায় আপনাকে লগ আউট করা হয়েছে। চালিয়ে যেতে আবার লগ ইন করুন। আপনার সংরক্ষণ করা কিছুই হারায়নি।</string>
+    <string name="states_session_body">আপনাকে লগ আউট করা হয়েছে। চালিয়ে যেতে আবার লগ ইন করুন। আপনার সংরক্ষণ করা কিছুই হারায়নি।</string>
+    <string name="states_session_password_body">আপনার পাসওয়ার্ড পরিবর্তন করা হয়েছে, তাই আপনাকে লগ আউট করা হয়েছে। চালিয়ে যেতে আবার লগ ইন করুন। আপনার সংরক্ষণ করা কিছুই হারায়নি।</string>
     <string name="states_session_sign_in">আবার লগ ইন করুন</string>
     <string name="states_session_title">সেশনের মেয়াদ শেষ</string>
     <string name="states_try_again">আবার চেষ্টা করুন</string>
@@ -1980,6 +2035,7 @@
     <string name="sync_kicker">প্রোফাইল</string>
     <string name="sync_now_in_aiku">Aiku-তে এখন</string>
     <string name="sync_title">অফলাইন ও সিঙ্ক</string>
+    <string name="sync_undone_too_late">আপনি যে কাজটি বাতিল করেছেন তা আগেই Aiku-তে সংরক্ষিত হয়েছিল। এটি যাচাই করুন এবং প্রয়োজনে সংশোধন করুন।</string>
     <string name="sync_yours">আপনার</string>
     <string name="tab_home">হোম</string>
     <string name="tab_inbox">ইনবক্স</string>

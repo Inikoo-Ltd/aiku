@@ -4,6 +4,9 @@ import io.aiku.droid.data.api.AddableItem
 import io.aiku.droid.data.api.AddableSko
 import io.aiku.droid.data.api.CheckResult
 import io.aiku.droid.data.api.CloseException
+import io.aiku.droid.data.api.DeliveryFeedback
+import io.aiku.droid.data.api.FeedbackPhoto
+import io.aiku.droid.data.api.FeedbackRating
 import io.aiku.droid.data.api.GoodsInActionKey
 import io.aiku.droid.data.api.GoodsInChecklist
 import io.aiku.droid.data.api.GoodsInErrorKey
@@ -16,6 +19,7 @@ import io.aiku.droid.data.api.ScannedSko
 import io.aiku.droid.data.api.StockDelivery
 import io.aiku.droid.data.api.StockDeliveryOutcome
 import io.aiku.droid.data.api.StockDeliveryWrite
+import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.ui.components.StockDeliveryStage
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.problem
@@ -347,11 +351,37 @@ class StockDeliveryViewModelTest {
 
         assertEquals(
             listOf(
-                StockDeliveryWrite.RecordCheck(key = "labels", result = CheckResult.Failed, body = "Torn", incidentType = "damaged", incidentQuantity = 2.0),
-                StockDeliveryWrite.RecordCheck(key = "wrap", result = CheckResult.Passed, body = null, incidentType = null, incidentQuantity = null),
+                StockDeliveryWrite.RecordCheck(key = "labels", result = CheckResult.Failed, body = "Torn", incidentType = "damaged", incidentQuantity = 2.0, clientRequestId = "req-1"),
+                StockDeliveryWrite.RecordCheck(key = "wrap", result = CheckResult.Passed, body = null, incidentType = null, incidentQuantity = null, clientRequestId = "req-2"),
             ),
             api.deliveryWrites,
         )
+    }
+
+    @Test
+    fun `a check without an answer is sent again with the same id and the delivery is loaded again`() {
+        val delivery = viewModel(stockDelivery("received", listOf(deliveryItem(1)), actions = listOf(GoodsInActionKey.CHECKLIST)))
+        api.delivery = GoodsOutResult.Loaded(stockDelivery("received", listOf(deliveryItem(1), deliveryItem(2)), actions = listOf(GoodsInActionKey.CHECKLIST)))
+        api.deliveryWriteResults = { GoodsOutResult.ServerError(504) }
+
+        delivery.recordCheck(key = "labels", result = CheckResult.Failed, body = "Torn", incidentType = null, incidentQuantity = null)
+        delivery.recordCheck(key = "labels", result = CheckResult.Failed, body = "Torn", incidentType = null, incidentQuantity = null)
+
+        assertEquals(listOf("req-1", "req-1"), api.deliveryWrites.map { (it as StockDeliveryWrite.RecordCheck).clientRequestId })
+        assertEquals(2, delivery.state.value.delivery?.items?.size)
+    }
+
+    @Test
+    fun `a place that would be the only location of the SKO becomes its picking location by default`() {
+        val none = deliveryItem(1)
+        val one = deliveryItem(2, locations = listOf(itemLocation(5501, 220, "A-01")))
+        val two = deliveryItem(3, locations = listOf(itemLocation(5501, 220, "A-01"), itemLocation(5502, 221, "A-02")))
+
+        assertTrue(none.isPickingByDefault(isAnotherLocation = true))
+        assertTrue(one.isPickingByDefault(isAnotherLocation = false))
+        assertFalse(one.isPickingByDefault(isAnotherLocation = true))
+        assertFalse(two.isPickingByDefault(isAnotherLocation = false))
+        assertFalse(one.copy(hasPickingLocation = true).isPickingByDefault(isAnotherLocation = false))
     }
 
     @Test
@@ -414,7 +444,7 @@ class StockDeliveryViewModelTest {
         assertEquals(listOf(5L), delivery.state.value.addable.items.map { it.id })
 
         delivery.addItem(itemId = 5, skoQuantity = 2.0)
-        assertEquals(StockDeliveryWrite.AddItem(itemId = 5, skoQuantity = 2.0), api.deliveryWrites.last())
+        assertEquals(StockDeliveryWrite.AddItem(itemId = 5, skoQuantity = 2.0, clientRequestId = "req-1"), api.deliveryWrites.last())
     }
 
     @Test
@@ -445,12 +475,54 @@ class StockDeliveryViewModelTest {
         val untouched = deliveryItem(2, expected = 10.0, checked = 4.0)
 
         assertTrue(partly.needsCheck)
-        assertEquals(23.0, checkSheetStart(partly), 0.0)
+        assertEquals(0.0, checkSheetStart(partly), 0.0)
+        assertEquals(7.0, checkSheetTotal(partly, 0.0), 0.0)
         assertEquals(30.0, checkSheetTotal(partly, 23.0), 0.0)
         assertFalse(counted.needsCheck)
         assertEquals(5.0, checkSheetStart(counted), 0.0)
         assertEquals(12.0, checkSheetTotal(counted, 5.0), 0.0)
         assertEquals(4.0, checkSheetStart(untouched), 0.0)
         assertEquals(4.0, checkSheetTotal(untouched, 4.0), 0.0)
+    }
+
+    private fun feedbackPhoto(source: String): FeedbackPhoto =
+        FeedbackPhoto(source = source, upload = VerbaUpload(name = source, mimeType = "image/jpeg", sizeBytes = 1L) { null })
+
+    @Test
+    fun `feedback without an answer is sent again with the same id, and a changed one gets a new id`() {
+        val delivery = viewModel(stockDelivery("checked", listOf(deliveryItem(1))).copy(feedback = DeliveryFeedback()))
+        api.deliveryWriteResults = { GoodsOutResult.Unreachable }
+
+        delivery.sendFeedback(rating = 2, topics = listOf("packing"), comment = " Torn ", photos = listOf(feedbackPhoto("a")))
+        delivery.sendFeedback(rating = 2, topics = listOf("packing"), comment = "Torn", photos = listOf(feedbackPhoto("a")))
+        delivery.sendFeedback(rating = 2, topics = listOf("packing"), comment = "Torn", photos = listOf(feedbackPhoto("b")))
+
+        val sent = api.deliveryWrites.map { it as StockDeliveryWrite.SendFeedback }
+        assertEquals(listOf("req-1", "req-1", "req-2"), sent.map { it.clientRequestId })
+        assertEquals("Torn", sent.first().comment)
+    }
+
+    @Test
+    fun `refused feedback keeps its field errors`() {
+        val delivery = viewModel(stockDelivery("checked", listOf(deliveryItem(1))).copy(feedback = DeliveryFeedback()))
+        api.deliveryWriteResults = { GoodsOutResult.Invalid("Add a comment.", mapOf(GoodsInErrorKey.COMMENT to listOf("Add a comment."))) }
+
+        delivery.sendFeedback(rating = 3, topics = emptyList(), comment = "", photos = emptyList())
+
+        assertEquals(listOf("Add a comment."), delivery.state.value.writeErrors[GoodsInErrorKey.COMMENT])
+    }
+
+    @Test
+    fun `the default comment comes and goes with its rating and never replaces typed text`() {
+        val feedback = DeliveryFeedback(ratings = listOf(FeedbackRating(rating = 5, defaultComment = "All good"), FeedbackRating(rating = 3)))
+
+        assertEquals("All good", feedback.commentAfterRating("", 5))
+        assertEquals("", feedback.commentAfterRating("All good", 3))
+        assertEquals("Torn", feedback.commentAfterRating("Torn", 5))
+        assertEquals("Torn", feedback.commentAfterRating("Torn", 3))
+        assertFalse(canSendFeedback(null, "Torn"))
+        assertFalse(canSendFeedback(4, " "))
+        assertTrue(canSendFeedback(4, "Torn"))
+        assertTrue(canSendFeedback(5, ""))
     }
 }

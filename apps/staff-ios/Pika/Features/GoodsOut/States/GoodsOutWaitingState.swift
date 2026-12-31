@@ -20,12 +20,16 @@ struct GoodsOutWaitingStateView: View {
                 let progress = line.progressText
                 guard let waitingNote = line.waitingNote, !waitingNote.isEmpty else { return progress }
                 return "\(progress) · “\(waitingNote)”"
-            })
+            }, onTap: { line in
+                present(.undoWaiting(line: line.id))
+            }, canTap: { $0.canUndoWaiting })
         }
         let others = note.linesByLocation.filter { !$0.isWaiting }
         if !others.isEmpty {
             GoodsOutSectionTitle(title: "Picked")
-            GoodsOutLinesCard(lines: others, detail: { $0.name })
+            GoodsOutLinesCard(lines: others, detail: { $0.name }, onTap: { line in
+                present(.undoWaiting(line: line.id))
+            }, canTap: { $0.canUndoWaiting })
         }
         if !note.isRemote {
         Card {

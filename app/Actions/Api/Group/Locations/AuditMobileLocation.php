@@ -9,6 +9,7 @@
 namespace App\Actions\Api\Group\Locations;
 
 use App\Actions\Api\Group\Inventory\WithMobileCountWarnings;
+use App\Actions\Api\Group\Inventory\WithMobileSeenStock;
 use App\Actions\Api\Group\Inventory\WithMobileStockWriteRequests;
 use App\Actions\Inventory\LocationOrgStock\AuditLocationOrgStock;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum;
@@ -28,6 +29,7 @@ class AuditMobileLocation
     use AsController;
     use WithMobileCountWarnings;
     use WithMobileLocationsAccess;
+    use WithMobileSeenStock;
     use WithMobileStockWriteRequests;
 
     /**
@@ -35,18 +37,20 @@ class AuditMobileLocation
      * in it, so every count leaves the same audit movement, reason, note and user as on the web.
      * Like the web audit it needs stock edit rights.
      *
-     * @param array<int, array{location_org_stock_id: int, quantity: float|int, reason: string, note?: string|null}> $counts
+     * @param array<int, array{location_org_stock_id: int, quantity: float|int, seen_quantity?: float|int|null, reason: string, note?: string|null}> $counts
      */
     public function handle(Location $location, array $counts, User $user, ?bool $isCountWarningConfirmed = null): Location
     {
-        $links = LocationOrgStock::where('location_id', $location->id)
-            ->whereIn('id', Arr::pluck($counts, 'location_org_stock_id'))
-            ->get()
-            ->keyBy('id');
+        DB::transaction(function () use ($location, $counts, $user, $isCountWarningConfirmed) {
+            $this->lockCountedStockAsSeen($counts);
 
-        $this->ensureCountWarningsConfirmed($counts, $links, $isCountWarningConfirmed);
+            $links = LocationOrgStock::where('location_id', $location->id)
+                ->whereIn('id', Arr::pluck($counts, 'location_org_stock_id'))
+                ->get()
+                ->keyBy('id');
 
-        DB::transaction(function () use ($counts, $links, $user, $isCountWarningConfirmed) {
+            $this->ensureCountWarningsConfirmed($counts, $links, $isCountWarningConfirmed);
+
             foreach ($counts as $count) {
                 AuditLocationOrgStock::make()->action(
                     $links->get($count['location_org_stock_id']),
@@ -72,6 +76,7 @@ class AuditMobileLocation
             'counts'                         => ['required', 'array', 'min:1'],
             'counts.*.location_org_stock_id' => ['required', 'integer', 'distinct', Rule::exists('location_org_stocks', 'id')->where('location_id', $location->id)],
             'counts.*.quantity'              => ['required', 'numeric', 'gte:0'],
+            'counts.*.seen_quantity'         => ['sometimes', 'nullable', 'numeric'],
             'counts.*.reason'                => ['required', Rule::enum(OrgStockMovementReasonEnum::class)],
             'counts.*.note'                  => ['sometimes', 'nullable', 'string'],
         ])->validate();

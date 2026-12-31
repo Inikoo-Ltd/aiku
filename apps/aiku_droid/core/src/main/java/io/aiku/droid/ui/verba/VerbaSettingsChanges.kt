@@ -33,6 +33,8 @@ object VerbaSettingsChanges {
 
     fun autoTranslate(isOn: Boolean): JsonObject = buildJsonObject { put("chat_auto_translate", isOn) }
 
+    fun sendPickedFiles(isOn: Boolean): JsonObject = buildJsonObject { put("verba_send_on_drop", isOn) }
+
     fun withLook(settings: VerbaSettings, change: (VerbaLookStored) -> VerbaLookStored): VerbaSettings =
         settings.copy(wallpaper = settings.wallpaper.copy(stored = change(settings.wallpaper.stored)))
 

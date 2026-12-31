@@ -339,6 +339,25 @@ class DeliveryNotesViewModelTest {
     }
 
     @Test
+    fun `creating a session again after no answer carries the same request id, and a new one once it was answered`() {
+        api.pages[DeliveryNoteBucket.Unassigned] = listOf(listOf(row(9).copy(canAddToPickingSession = true)))
+        val viewModel = viewModel()
+        viewModel.onStart()
+        viewModel.startSelection(viewModel.state.value.list.notes.single())
+
+        viewModel.submitSelection()
+        pickingSessions.created = GoodsOutResult.Loaded(PickingSession(id = 12, reference = "PS-0012", state = "in_process"))
+        viewModel.submitSelection()
+        viewModel.startSelection(viewModel.state.value.list.notes.single())
+        viewModel.submitSelection()
+
+        val ids = pickingSessions.requestIds
+        assertEquals(3, ids.size)
+        assertEquals(ids[0], ids[1])
+        assertFalse(ids[1] == ids[2])
+    }
+
+    @Test
     fun `adding to a session starts in selection and posts the notes to that session`() {
         api.pages[DeliveryNoteBucket.Unassigned] = listOf(listOf(row(9).copy(canAddToPickingSession = true)))
         pickingSessions.written = GoodsOutResult.Loaded(SessionActionOutcome(session = PickingSession(id = 12), status = "done", message = "1 delivery note added"))
@@ -513,6 +532,7 @@ class DeliveryNotesViewModelTest {
         DeliveryNotesViewModel(api = api, sessions = sessions, warehouseId = WAREHOUSE_ID, today = { today }, pickingSessions = pickingSessions, perPage = PER_PAGE, sessionHandoff = handoff)
 
     private class FakePickingSessions : PickingSessionApi {
+        val requestIds = mutableListOf<String?>()
         var created: GoodsOutResult<PickingSession> = GoodsOutResult.Unreachable
         var written: GoodsOutResult<SessionActionOutcome> = GoodsOutResult.Unreachable
         val creates = mutableListOf<Pair<Long, List<Long>>>()
@@ -523,12 +543,13 @@ class DeliveryNotesViewModelTest {
 
         override suspend fun pickingSession(token: String, sessionId: Long): GoodsOutResult<PickingSession> = GoodsOutResult.Unreachable
 
-        override suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>): GoodsOutResult<PickingSession> {
+        override suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>, requestId: String?): GoodsOutResult<PickingSession> {
             creates += warehouseId to deliveryNoteIds
+            requestIds += requestId
             return created
         }
 
-        override suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite): GoodsOutResult<SessionActionOutcome> {
+        override suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite, requestId: String?): GoodsOutResult<SessionActionOutcome> {
             writes += sessionId to write
             return written
         }

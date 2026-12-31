@@ -102,10 +102,12 @@ data class VerbaChatUiState(
 
     fun textLimit(draft: VerbaDraft): VerbaTextLimit = if (goesToSlack(draft)) VerbaTextLimit.Slack else VerbaTextLimit.Verba
 
-    fun fileRules(draft: VerbaDraft): VerbaFileRules {
+    fun staysInVerba(draft: VerbaDraft): Boolean {
         val isRouteUnknown = slack == null && conversation?.let { VerbaDirectSlackRules.wantsSlack(it.isDirect, it.isSlackAttached, it.isOps) } == true
-        return if (draft.replyTo == null && (isRouteUnknown || slack?.sendsToSlack == true)) (slack?.limits ?: VerbaSlackLimits()).files else VerbaFileRules.Verba
+        return draft.replyTo != null || !(isRouteUnknown || slack?.sendsToSlack == true)
     }
+
+    fun fileRules(draft: VerbaDraft): VerbaFileRules = if (staysInVerba(draft)) VerbaFileRules.Verba else (slack?.limits ?: VerbaSlackLimits()).files
 }
 
 private data class VerbaKeptMessages(val messages: List<VerbaMessage>, val isWholeChat: Boolean)
@@ -468,7 +470,15 @@ class VerbaChatViewModel(
         box.change { it.copy(replyTo = null) }
     }
 
-    fun addAttachments(files: List<VerbaAttachmentDraft>) = box.change { it.attaching(files, mutableState.value.fileRules(it)) }
+    fun addAttachments(files: List<VerbaAttachmentDraft>, isSendingAtOnce: Boolean = false) {
+        box.change { it.attaching(files, mutableState.value.fileRules(it)) }
+        val draft = box.state.value
+        val chat = mutableState.value
+        if (isSendingAtOnce && files.isNotEmpty() && draft.attachments.isNotEmpty() && chat.conversation != null && chat.staysInVerba(draft)) {
+            send()
+            box.change { it.copy(fitted = draft.fitted) }
+        }
+    }
 
     fun toggleTranslation(messageId: Long) {
         mutableState.update {

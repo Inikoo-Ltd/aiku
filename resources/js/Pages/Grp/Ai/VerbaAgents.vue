@@ -12,7 +12,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faPencil, faPlus, faRobot, faTimes } from "@fal"
@@ -184,7 +184,7 @@ const save = () => {
             </label>
 
             <label class="flex items-center gap-2">
-                <ToggleSwitch v-model="form.is_on" />
+                <Toggle v-model="form.is_on" />
                 <span class="text-gray-700">{{ ctrans("On") }}</span>
             </label>
         </form>

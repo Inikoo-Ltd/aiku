@@ -305,7 +305,6 @@ test('offline goods out handlers refuse what the online guards refuse, each with
         'wrong_state'        => $pick($toDoLine),
         'not_handler'        => $pick($theirLine),
         'note_cancelled'     => $pick($cancelledLine),
-        'in_picking_session' => $pick($sessionLine),
         'not_found'          => $pick($mineLine, offlineGoPayload($mineLine, ['delivery_note_id' => $cancelled->id, 'location_org_stock_id' => goodsOutLineLocation($mineLine)->id, 'quantity' => 1])),
     ];
 
@@ -316,7 +315,11 @@ test('offline goods out handlers refuse what the online guards refuse, each with
             ->and($outcome->message)->not->toBeEmpty();
     }
     expect($refusals['not_handler']->conflictingUserId)->toBe($colleague->id)
-        ->and(Picking::whereIn('delivery_note_item_id', [$toDoLine->id, $theirLine->id, $cancelledLine->id, $sessionLine->id, $mineLine->id])->count())->toBe(0);
+        ->and(Picking::whereIn('delivery_note_item_id', [$toDoLine->id, $theirLine->id, $cancelledLine->id, $mineLine->id])->count())->toBe(0);
+
+    $sessionPick = $pick($sessionLine);
+    expect($sessionPick->state)->toBe(MobileOfflineOutcome::APPLIED)
+        ->and((float) $sessionLine->refresh()->quantity_picked)->toBe(1.0);
 
     $outsider = createMobileAppUser($this->group);
     $noRight  = offlineGoApply(offlineGoContext($outsider, $this->warehouse), 'pick', offlineGoPayload($mineLine, ['location_org_stock_id' => goodsOutLineLocation($mineLine)->id, 'quantity' => 1]));
@@ -573,6 +576,7 @@ test('mobile delivery note page sends the location versions, line barcodes, pick
         ->and($lineData['pickings'][0]['version'])->toBe($version)
         ->and($lineData['barcodes'])->toBe([$line->orgStock->barcode])
         ->and($lineData['in_picking_session'])->toBeFalse()
+        ->and($lineData['can_work_offline'])->toBeTrue()
         ->and($response->json('data.picking_settings'))->toBe($response->json('data.settings'))
         ->and(array_keys($response->json('data.picking_settings')))->toBe(['allow_scan_to_pick', 'allow_waiting', 'allow_picker_set_not_picked', 'allow_picker_choose_location', 'allow_scan_to_pack']);
 });

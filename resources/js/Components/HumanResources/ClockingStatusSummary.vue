@@ -6,6 +6,7 @@ import { faTimes, faCheck, faClock, faChevronDown } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { workplaceClock } from "@/Composables/useWorkplaceTime"
 
 interface ClockingRecord {
 	id: number
@@ -51,29 +52,9 @@ const statusText = computed(() =>
 	isClockedIn.value ? ctrans("You're currently clocked in") : ctrans("You're currently clocked out")
 )
 
-const formatInTimezone = (dateString: string | undefined, options: Intl.DateTimeFormatOptions) => {
-	if (!dateString) return "-"
-	return new Date(dateString).toLocaleString("en-US", {
-		...options,
-		timeZone: props.timezone || "UTC",
-	})
-}
+const displayDate = computed(() => useFormatTime(props.todayTimesheet?.date?.slice(0, 10), { formatTime: "PP" }))
 
-const displayDate = computed(() =>
-	formatInTimezone(props.todayTimesheet?.date, {
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-	})
-)
-
-const displayTime = (date?: string) =>
-	formatInTimezone(date, {
-		hour: "numeric",
-		minute: "2-digit",
-		second: "2-digit",
-		hour12: true,
-	})
+const displayTime = (date?: string) => workplaceClock(date, props.timezone, "HH:mm:ss")
 
 const formatDurationLocal = (seconds: number) => {
 	const hours = Math.floor(seconds / 3600)
@@ -114,7 +95,7 @@ const sessionElapsedSeconds = (session: ClockingSession) => {
 						v-if="isClockedIn && activeTimeTracker?.starts_at"
 						class="text-[11px] sm:text-xs text-gray-500 truncate">
 						{{ ctrans("Since") }}:
-						{{ useFormatTime(activeTimeTracker.starts_at, { formatTime: "hms" }) }}
+						{{ displayTime(activeTimeTracker.starts_at) }}
 					</p>
 				</div>
 			</div>
@@ -192,7 +173,7 @@ const sessionElapsedSeconds = (session: ClockingSession) => {
 							<div class="text-center p-1 rounded-lg bg-gray-50">
 								<p class="text-[10px] text-gray-400">{{ ctrans("Clock In") }}</p>
 								<p class="text-xs font-semibold text-gray-800">
-									{{ displayTime(session.clock_in?.clocked_at ?? session.starts_at ?? undefined) }}
+									{{ displayTime(session.starts_at ?? session.clock_in?.clocked_at ?? undefined) }}
 								</p>
 							</div>
 							<div class="text-center p-1 rounded-lg bg-gray-50">
@@ -201,7 +182,7 @@ const sessionElapsedSeconds = (session: ClockingSession) => {
 									{{
 										session.is_open
 											? "—"
-											: displayTime(session.clock_out?.clocked_at ?? session.ends_at ?? undefined)
+											: displayTime(session.ends_at ?? session.clock_out?.clocked_at ?? undefined)
 									}}
 								</p>
 							</div>

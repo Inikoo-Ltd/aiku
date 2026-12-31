@@ -20,11 +20,14 @@ import io.aiku.droid.ui.components.AlertTone
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.InlineAlert
-import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.goodsout.ActionProblem
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.SheetDangerNote
 import io.aiku.droid.ui.inventory.SheetGroupLabel
+import io.aiku.droid.ui.inventory.SkoSteppers
+import io.aiku.droid.ui.inventory.chosenSkos
+import io.aiku.droid.ui.inventory.exactSkos
+import io.aiku.droid.ui.inventory.skoText
 import io.aiku.droid.ui.locations.LIST_SEPARATOR
 
 enum class ReturnItemAction { BackToStock, Damaged, NotReturned }
@@ -48,10 +51,13 @@ internal fun ReturnItemSheet(
     onConfirm: (Double, Long?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val remaining = item.remaining
+    val packedIn = item.sko?.packedIn
+    val remaining = exactSkos(item.remaining, packedIn)
     var quantity by remember(item.id, action) { mutableDoubleStateOf(remaining) }
     var locationOrgStockId by remember(item.id, action) { mutableStateOf(item.locations.firstOrNull()?.locationOrgStockId) }
     val shownQuantity = quantity.coerceIn(0.0, remaining.coerceAtLeast(0.0))
+    val sentQuantity = chosenSkos(shownQuantity, packedIn, all = remaining)
+    val sentText = skoText(sentQuantity, packedIn)
     val location = item.locations.firstOrNull { it.locationOrgStockId == locationOrgStockId }
     val hasNoLocation = action == ReturnItemAction.BackToStock && item.locations.isEmpty()
     val title = stringResource(
@@ -63,9 +69,9 @@ internal fun ReturnItemSheet(
         item.code,
     )
     val confirmLabel = when (action) {
-        ReturnItemAction.BackToStock -> stringResource(R.string.goodsin_return_confirm_back_to_stock, quantityText(shownQuantity), location?.location?.code.orEmpty())
-        ReturnItemAction.Damaged -> stringResource(R.string.goodsin_return_confirm_damaged, quantityText(shownQuantity))
-        ReturnItemAction.NotReturned -> stringResource(R.string.goodsin_return_confirm_not_returned, quantityText(shownQuantity))
+        ReturnItemAction.BackToStock -> stringResource(R.string.goodsin_return_confirm_back_to_stock, sentText, location?.location?.code.orEmpty())
+        ReturnItemAction.Damaged -> stringResource(R.string.goodsin_return_confirm_damaged, sentText)
+        ReturnItemAction.NotReturned -> stringResource(R.string.goodsin_return_confirm_not_returned, sentText)
     }
 
     AikuBottomSheet(
@@ -77,7 +83,7 @@ internal fun ReturnItemSheet(
             if (!hasNoLocation && shownQuantity > 0.0) {
                 AikuButton(
                     text = confirmLabel,
-                    onClick = { onConfirm(shownQuantity, locationOrgStockId) },
+                    onClick = { onConfirm(sentQuantity, locationOrgStockId) },
                     style = if (action == ReturnItemAction.BackToStock) ButtonStyle.Primary else ButtonStyle.DangerStrong,
                     icon = when (action) {
                         ReturnItemAction.BackToStock -> R.drawable.ic_ui_next
@@ -112,12 +118,12 @@ internal fun ReturnItemSheet(
         }
         if (remaining > 0.0) {
             SheetGroupLabel(text = stringResource(R.string.goodsin_quantity))
-            QuantityStepper(
+            SkoSteppers(
                 value = shownQuantity,
-                valueText = quantityText(shownQuantity),
+                packedIn = packedIn,
                 onValueChange = { quantity = it },
-                min = minOf(1.0, remaining),
                 max = remaining,
+                allowsNone = false,
                 helper = stringResource(R.string.goodsin_up_to, quantityText(remaining, item.remainingLabel)),
             )
         }

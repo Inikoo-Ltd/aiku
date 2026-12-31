@@ -36,7 +36,8 @@ extension GoodsOutStore {
         _ action: GoodsOutNoteAction,
         line lineID: GoodsOutLine.ID,
         change: GoodsOutQuickLineChange,
-        on reference: String
+        on reference: String,
+        onWarning: @MainActor (String) -> Void = { _ in }
     ) async -> GoodsOutActionOutcome {
         guard isRemote, let id = noteID(for: reference) else {
             return .failed(message: "This delivery note is not in the selected warehouse.")
@@ -73,6 +74,9 @@ extension GoodsOutStore {
         case .success(let response):
             store(response.data)
             reapplyPendingLines(on: reference)
+            if let warning = GoodsOutMapper.nonEmpty(response.result?.warning) {
+                onWarning(warning)
+            }
             let message = response.result?.message.flatMap(GoodsOutMapper.nonEmpty)
             return response.isNothingChanged ? .nothingChanged(message: message) : .done(message: message)
         case .failure(let error):

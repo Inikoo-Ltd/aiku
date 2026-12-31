@@ -24,6 +24,7 @@ private data class SessionData(val data: PickingSession)
 private data class SessionWriteResult(
     val status: String = "",
     val message: String? = null,
+    val warning: String? = null,
     val item: ScanPickItem? = null,
     @SerialName("delivery_note") val deliveryNote: DeliveryNoteRef? = null,
 )
@@ -119,6 +120,7 @@ object PickingSessionResponses {
                         message = it.result.message?.takeIf(String::isNotBlank),
                         item = it.result.item,
                         deliveryNote = it.result.deliveryNote,
+                        warning = it.result.warning?.takeIf(String::isNotBlank),
                     ),
                 )
             }

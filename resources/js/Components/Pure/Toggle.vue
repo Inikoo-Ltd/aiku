@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Switch } from '@headlessui/vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes } from "@fal"
 import { faCheck } from "@far"
@@ -9,18 +8,22 @@ import LoadingIcon from '../Utils/LoadingIcon.vue'
 library.add(faTimes, faCheck)
 
 const props = withDefaults(defineProps<{
-    modelValue: boolean|undefined
+    modelValue?: unknown
+    trueValue?: unknown
+    falseValue?: unknown
+    inputId?: string | null
     classes?: string
     loading?: boolean
     disabled?: boolean
+    hideIcon?: boolean
     size?: 'sm' | 'md' | 'lg'
 }>(), {
+    trueValue: true,
+    falseValue: false,
     size: 'lg'
 })
 
-const emit = defineEmits<{
-    (e: 'update:modelValue', value: boolean): void
-}>()
+const emit = defineEmits(['update:modelValue'])
 
 const sizeClasses = {
     sm: {
@@ -41,30 +44,43 @@ const sizeClasses = {
 }
 
 const currentSize = computed(() => sizeClasses[props.size] ?? sizeClasses.lg)
+const isOn = computed(() => props.trueValue === true ? Boolean(props.modelValue) : props.modelValue === props.trueValue)
+
+const trackColour = computed(() => {
+    if (props.loading) {
+        return 'bg-slate-500 cursor-not-allowed'
+    }
+
+    return isOn.value ? 'bg-green-500' : 'bg-slate-300'
+})
+
+const onClick = () => {
+    if (!props.loading) {
+        emit('update:modelValue', isOn.value ? props.falseValue : props.trueValue)
+    }
+}
 </script>
 
 
 <template>
-    <Switch
-        :modelValue="modelValue"
-        @update:modelValue="(val) => emit('update:modelValue', val)"
-        :class="[
-            loading
-                ? 'bg-slate-500 cursor-not-allowed'
-                : modelValue
-                    ? 'bg-green-500'
-                    : 'bg-slate-300',
-            currentSize.track,
-            classes,
-        ]"
+    <button
+        :id="inputId ?? undefined"
+        type="button"
+        role="switch"
+        :aria-checked="isOn"
+        :aria-busy="loading || undefined"
         :disabled
-        class="pr-1 relative inline-flex shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-opacity-75"
+        :class="[trackColour, currentSize.track, classes]"
+        class="pr-1 relative inline-flex shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+        @click="onClick"
     >
-        <span aria-hidden="true" :class="modelValue ? [currentSize.knob, 'bg-white'] : ['translate-x-0', 'bg-gray-50 night:bg-gray-400']"
+        <span aria-hidden="true" :class="isOn ? [currentSize.knob, 'bg-white'] : ['translate-x-0', 'bg-gray-50 night:bg-gray-400']"
             class="flex items-center justify-center pointer-events-none h-full w-1/2 transform rounded-full shadow-lg ring-0 transition">
             <LoadingIcon v-if="loading" :class="currentSize.icon" />
-            <FontAwesomeIcon v-else-if="modelValue" icon='far fa-check' :class="['text-green-600', currentSize.icon]" fixed-width aria-hidden='true' />
-            <FontAwesomeIcon v-else icon='fal fa-times' :class="['text-red-500', currentSize.icon]" fixed-width aria-hidden='true' />
+            <template v-else-if="!hideIcon">
+                <FontAwesomeIcon v-if="isOn" icon='far fa-check' :class="['text-green-600', currentSize.icon]" fixed-width aria-hidden='true' />
+                <FontAwesomeIcon v-else icon='fal fa-times' :class="['text-red-500', currentSize.icon]" fixed-width aria-hidden='true' />
+            </template>
         </span>
-    </Switch>
+    </button>
 </template>

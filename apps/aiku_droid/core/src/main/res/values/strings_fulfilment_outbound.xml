@@ -80,6 +80,7 @@
     <string name="fulfilment_out_unsure_other_pallet">The pick from another pallet didn’t get an answer. Try again; it is not picked twice.</string>
 
     <string name="fulfilment_out_scan_already_picked">%1$s is already picked</string>
+    <string name="fulfilment_out_scan_blocked">%1$s wasn’t counted. Tap “Try again” first.</string>
     <string name="fulfilment_out_scan_no_stock">No stock of %1$s left to pick</string>
     <string name="fulfilment_out_scan_wrong_state">This return isn’t being picked</string>
     <string name="fulfilment_out_not_on_return">%1$s isn’t on this return</string>

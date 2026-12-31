@@ -2,10 +2,12 @@
 
 namespace App\Exceptions;
 
+use App\Actions\Api\Group\Auth\EndedMobileSignIn;
 use App\Actions\Helpers\MessageForPeople;
 use App\Actions\Retina\UI\GetRetinaFirstLoadProps;
 use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Actions\UI\Grp\GetFirstLoadProps;
+use App\Http\Middleware\SetMobileApiLocale;
 use App\Models\CRM\WebUser;
 use App\Models\SysAdmin\User;
 use Illuminate\Auth\AuthenticationException;
@@ -74,6 +76,10 @@ class Handler extends ExceptionHandler
 
     protected function unauthenticated($request, AuthenticationException $exception): \Symfony\Component\HttpFoundation\Response
     {
+        if ($request->routeIs('grp.api.mobile.*') && $reason = EndedMobileSignIn::reasonFor($request->bearerToken())) {
+            return response()->json(['message' => $exception->getMessage(), 'code' => $reason], 401);
+        }
+
         if ($request->routeIs('retina.api.*')) {
             return response()->json([
                 'message' => 'Unauthenticated. Send your API token in the Authorization header: "Authorization: Bearer <token>". The base URL is https://api.'.config('app.domain').'. Tokens are generated in your sales channel\'s API section; make sure you copy the whole token including the digits and "|" at the start.',
@@ -109,6 +115,14 @@ class Handler extends ExceptionHandler
             $response->setData([...$response->getData(true), 'reference' => $request->attributes->get('sentry_event_id')]);
         }
 
+        if ($response instanceof JsonResponse
+            && $response->getStatusCode() === 404
+            && $request->routeIs('grp.api.mobile.*')
+            && ($this->isMissingRecord($e) || !Arr::get($response->getData(true), 'message'))
+        ) {
+            $locale = SetMobileApiLocale::requestedLocale($request->header('Accept-Language'));
+            $response->setData([...(array) $response->getData(true), 'message' => __('This record no longer exists.', [], $locale)]);
+        }
 
         if (!app()->environment(['local', 'testing'])
             && in_array($response->getStatusCode(), [500, 503, 404, 403, 422])
@@ -190,6 +204,12 @@ class Handler extends ExceptionHandler
         }
 
         return $response;
+    }
+
+    /** The message of a missing model names its class, which is no text for people. */
+    private function isMissingRecord(Throwable $e): bool
+    {
+        return $e instanceof ModelNotFoundException || $e->getPrevious() instanceof ModelNotFoundException;
     }
 
     private function getApp(): string

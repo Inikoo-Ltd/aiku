@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Vis denne QR-koden til kameraet for å stemple inn eller ut</string>
     <string name="clocking_clock_in">Stemple inn</string>
     <string name="clocking_clock_out">Stemple ut</string>
+    <string name="clocking_confirm_clock_out">Du stemplet inn for et øyeblikk siden, kl. %1$s. Vil du stemple ut nå?</string>
+    <string name="clocking_confirm_clock_in">Du stemplet ut for et øyeblikk siden, kl. %1$s. Vil du stemple inn nå?</string>
     <string name="clocking_clockings">Stemplinger</string>
     <string name="clocking_correction_pending">Ventende korrigering</string>
     <string name="clocking_correction_pending_body">HR kontrollerer den før timelisten din endres.</string>
     <string name="clocking_day_back_to_history">Tilbake til historikken</string>
     <string name="clocking_day_clock_in_out">Stemple inn / ut</string>
+    <string name="clocking_day_scheduled">Planlagt</string>
+    <string name="clocking_day_paid">Betalt tid</string>
     <string name="clocking_day_closed">Lukket</string>
     <string name="clocking_day_empty_body">Det finnes ingen timeliste for denne dagen.</string>
     <string name="clocking_day_empty_title">Ingen stemplinger denne dagen</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Ferie</string>
     <string name="clocking_leave_approval">Godkjenning</string>
     <string name="clocking_leave_approval_progress">%1$d av %2$d</string>
+    <string name="clocking_leave_approval_completed">Fullført</string>
     <string name="clocking_leave_certificate">Legeerklæring</string>
     <string name="clocking_leave_certificate_current">Gjeldende filer</string>
     <string name="clocking_leave_certificate_missing">Velg minst én fil.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Sluttdato</string>
     <string name="clocking_leave_full_day">Hel dag</string>
     <string name="clocking_leave_half_day">Halv dag</string>
-    <string name="clocking_leave_half_day_toggle">Halv dag</string>
+    <string name="clocking_leave_half_day_hint">Halv dags fravær gjelder bare én dato.</string>
     <string name="clocking_leave_holidays_hint">Tidligere dager, helger og helligdager kan ikke velges.</string>
     <string name="clocking_leave_medical">Medisinsk fravær</string>
     <string name="clocking_leave_morning">Formiddag</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Årsak (valgfritt)</string>
     <string name="clocking_leave_request">Søk om fravær</string>
     <string name="clocking_leave_requested">Fraværssøknaden er sendt</string>
+    <string name="clocking_leave_approved">Fraværssøknaden er godkjent</string>
     <string name="clocking_leave_start">Startdato</string>
     <string name="clocking_leave_type">Fraværstype</string>
     <string name="clocking_leave_unpaid">Ulønnet fravær</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Skann QR-koden på stemplingsuret. Stemplingsuret avgjør hvor du stemplet.</string>
     <string name="clocking_overtime_date_worked">Arbeidsdato</string>
     <string name="clocking_overtime_duration">Varighet</string>
+    <string name="clocking_overtime_too_long">Overtid kan være høyst 24 timer.</string>
+    <string name="clocking_overtime_ends_at">Slutter kl. %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Slutter kl. %1$s (neste dag)</string>
     <string name="clocking_overtime_edit_title">Rediger overtidsforespørsel</string>
     <string name="clocking_overtime_empty_body">Overtid du ber om, vises her.</string>
     <string name="clocking_overtime_empty_title">Ingen overtidsforespørsler</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">Pågår</string>
     <string name="clocking_statistics_early_clock_out">Tidlig utstempling</string>
     <string name="clocking_statistics_invalid">Ugyldig</string>
+    <string name="clocking_statistics_absent">Fraværende</string>
     <string name="clocking_statistics_late_clock_in">Forsinket innstempling</string>
     <string name="clocking_statistics_no_clock_out">Ingen utstempling</string>
     <string name="clocking_statistics_on_time">I tide</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Dager</string>
     <string name="clocking_timesheets_empty_body">Dager du stempler inn, vises her.</string>
     <string name="clocking_timesheets_empty_title">Ingen stemplinger denne uken</string>
+    <string name="clocking_timesheets_empty_month_title">Ingen stemplinger denne måneden</string>
     <string name="clocking_timesheets_last_week">Forrige uke</string>
     <string name="clocking_timesheets_next_week">Neste uke</string>
     <string name="clocking_timesheets_note">Trykk på en dag for å se tidsregistreringer og stemplinger. Be om en stemplingsjustering for å korrigere en stempling.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Hver retur består av hele paller eller lagrede varer. Returer av lagrede varer fra en kundes butikk viser plattformen.</string>
     <string name="fulfilment_out_save_count">Lagre telling</string>
     <string name="fulfilment_out_scan_already_picked">%1$s er allerede plukket</string>
+    <string name="fulfilment_out_scan_blocked">%1$s ble ikke talt. Trykk først på «Prøv igjen».</string>
     <string name="fulfilment_out_scan_no_stock">Ingen beholdning av %1$s igjen å plukke</string>
     <string name="fulfilment_out_scan_wrong_state">Denne returen plukkes ikke nå</string>
     <string name="fulfilment_out_search_returns">Søk etter referanse eller kunde</string>
@@ -640,7 +652,20 @@
     <string name="goodsin_camera_next">Neste å kontrollere</string>
     <string name="goodsin_camera_scanned">Skannet</string>
     <string name="goodsin_check_all">Kontroller alle %1$s</string>
-    <string name="goodsin_check_all_body">Kontrollert antall for hver vare settes til forventet antall.</string>
+    <string name="goodsin_check_all_body">Hver vare som ikke er talt ennå, settes til forventet antall. Varer som allerede er talt, endres ikke.</string>
+    <string name="goodsin_booked_in_differences_note">Leveringen er ført inn på lager. Linjer over- eller underlevert: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s tas ut av %2$s igjen og må settes på lokasjon på nytt.</string>
+    <string name="goodsin_confirm_not_received_body">Vil du merke %1$s som ikke mottatt? Leveringen lukkes uten den når alt annet er ført inn på lager.</string>
+    <string name="goodsin_confirm_rest_body">Vil du lukke %1$s med %2$s mottatt? De resterende %3$s registreres som ikke mottatt, og linjen forsvinner fra Ventende varer.</string>
+    <string name="goodsin_finish_booking_in_title">Vil du fullføre innføringen på lager?</string>
+    <string name="goodsin_finish_booking_in_confirm">Ja, leveringen er ferdig</string>
+    <string name="goodsin_return_all">Returner alt</string>
+    <string name="goodsin_return_all_title">Vil du legge alle varer tilbake på lokasjonene sine?</string>
+    <string name="goodsin_return_all_body">Alle varer som gjenstår, går tilbake til standardlokasjonen sin. Varer uten lokasjon blir stående igjen.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">Dette er den siste varen som skal settes på lokasjon. Leveringen føres inn på lager med %d linje over- eller underlevert. Er leveringen ferdig?</item>
+        <item quantity="other">Dette er den siste varen som skal settes på lokasjon. Leveringen føres inn på lager med %d linjer over- eller underlevert. Er leveringen ferdig?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Kontroller alle varer</string>
     <string name="goodsin_check_all_title">Kontrollere alle varer?</string>
     <string name="goodsin_check_as_zero">Kontroller som 0 · ikke mottatt</string>
@@ -733,7 +758,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Varelevering</string>
     <string name="goodsin_line_checked">%1$s kontrollert</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Plukklokasjon</string>
+    <string name="goodsin_location_picking">Plukking</string>
     <string name="goodsin_location_storing">Lagring</string>
     <string name="goodsin_location_wholesale">Engros</string>
     <string name="goodsin_mark_received">Merk som mottatt</string>
@@ -825,6 +850,24 @@
     <string name="goodsin_close_acknowledge">Jeg har kontrollert disse linjene</string>
     <string name="goodsin_close_no_differences">Alle linjer ble mottatt slik de ble sendt.</string>
     <string name="goodsin_close_note">Når du lukker, føres leveringen inn på lager, og kostnadsberegningen starter.</string>
+    <string name="goodsin_feedback_give">Gi tilbakemelding på leveringen</string>
+    <string name="goodsin_feedback_items_noted">Varenotater som følger med: %1$d, hvert til leverandøren av sin linje.</string>
+    <string name="goodsin_feedback_for_agent">Til agenten %1$s</string>
+    <string name="goodsin_feedback_for">Til %1$s</string>
+    <string name="goodsin_feedback_how">Hvordan kom den frem?</string>
+    <string name="goodsin_feedback_choose">Velg fra 1 til 5 stjerner</string>
+    <string name="goodsin_feedback_stars">%1$d av 5 stjerner</string>
+    <string name="goodsin_feedback_topics">Hva gjelder det? (valgfritt)</string>
+    <string name="goodsin_feedback_comment_agent">Kommentar til agenten</string>
+    <string name="goodsin_feedback_comment_supplier">Kommentar til leverandøren</string>
+    <string name="goodsin_feedback_photos">Bilder (valgfritt, opptil %1$d)</string>
+    <string name="goodsin_feedback_photos_hint">JPG, PNG, WEBP, HEIC, PDF · opptil %1$d MB hver</string>
+    <string name="goodsin_feedback_photos_too_many">Du kan legge til opptil %1$d filer.</string>
+    <string name="goodsin_feedback_photos_too_big">Hver fil må være %1$d MB eller mindre.</string>
+    <string name="goodsin_feedback_take_photo">Ta et bilde</string>
+    <string name="goodsin_feedback_camera_unavailable">Kameraet er ikke tilgjengelig. Sjekk telefoninnstillingene, eller legg til en fil.</string>
+    <string name="goodsin_feedback_send">Send tilbakemelding</string>
+    <string name="goodsin_feedback_sent">Tilbakemelding sendt</string>
     <string name="goodsin_sort_dispatched_date">Sendingsdato</string>
     <string name="goodsin_sort_items">Varer</string>
     <string name="goodsin_sort_newest">Nyeste først</string>
@@ -928,6 +971,8 @@
     <string name="goodsout_bay_set_as_picked">Sett som plukket · %1$s</string>
     <string name="goodsout_bay_subtitle">Følgeseddel %1$s · la de plukkede varene ligge her til pakking</string>
     <string name="goodsout_bay_title">Velg sone for plukkede ordrer</string>
+    <string name="goodsout_bench_title">Hvilken pakkebenk pakker du på?</string>
+    <string name="goodsout_packing_bench">Pakkebord</string>
     <string name="goodsout_bay_use">Bruk %1$s</string>
     <string name="goodsout_bay_use_none">Fjern sonen</string>
     <string name="goodsout_bay_waiting_for_packing">Plukkede varer venter her på pakking</string>
@@ -1081,6 +1126,7 @@
     <string name="goodsout_extra_session_kicker">Plukkrunde %1$s</string>
     <string name="goodsout_extra_session_no_notes">Denne runden har ingen følgesedler.</string>
     <string name="goodsout_extra_session_note_waiting">venter</string>
+    <string name="goodsout_extra_session_set_as_packed">Sett som pakket</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Alle linjer i denne runden er plukket eller venter.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Ingenting igjen å plukke</string>
     <string name="goodsout_extra_session_now_waiting">Plukkingen er stoppet: runden venter på noen linjer</string>
@@ -1210,6 +1256,7 @@
     <string name="goodsout_load_offline_body">Ingen tilkobling. Kontroller Wi-Fi og prøv igjen.</string>
     <string name="goodsout_load_server_body">aiku har problemer. Prøv igjen om litt.</string>
     <string name="goodsout_location_empty">Tom</string>
+    <string name="goodsout_location_no_stock">%1$s har ingen beholdning av denne varen.</string>
     <string name="goodsout_location_in_stock">%1$s på lager</string>
     <string name="goodsout_location_picked_here">%1$s plukket her</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1449,9 @@
     <string name="goodsout_type_replacement">erstatning</string>
     <string name="goodsout_undo">Angre</string>
     <string name="goodsout_undo_not_picked_hint">Antallet går tilbake til plukking.</string>
+    <string name="goodsout_undo_waiting_title">Er du sikker på at du vil angre antallet som venter på lageret?</string>
+    <string name="goodsout_undo_waiting_hint">Andre kan være i gang med å plukke denne varen, du må informere de andre om denne handlingen</string>
+    <string name="goodsout_undo_waiting_confirm">Ja, angre venting</string>
     <string name="goodsout_undo_picking_hint">Antallet går tilbake til plukking, og beholdningen går tilbake til lokasjonen.</string>
     <string name="goodsout_undo_picking_title">Angre dette plukket?</string>
     <string name="goodsout_unlock">Lås opp</string>
@@ -1453,7 +1503,7 @@
     <string name="inventory_add_title">Legg til lokasjon · %1$s</string>
     <string name="inventory_all">Alle</string>
     <string name="inventory_audit_confirm_reason">Årsak: %1$s</string>
-    <string name="inventory_audit_help">Trykk på en rad for å endre antallet. Hver differanse krever en årsak: reduksjoner, for eksempel Tellemanko eller Skadet vare, og økninger, for eksempel Telleoverskudd (vare funnet). Et uendret antall lagres som en ny telling. Notat er valgfritt.</string>
+    <string name="inventory_audit_help">Trykk på en rad for å telle den. Bare lokasjonene du teller, lagres. Hver differanse krever en årsak: reduksjoner, for eksempel Tellemanko eller Skadet vare, og økninger, for eksempel Telleoverskudd (vare funnet). Et uendret antall lagres som en ny telling. Notat er valgfritt.</string>
     <string name="inventory_audit_no_change">ingen endring</string>
     <string name="inventory_audit_reason_decrease">Årsak for %1$s (reduksjon)</string>
     <string name="inventory_audit_reason_increase">Årsak for %1$s (økning)</string>
@@ -1513,7 +1563,10 @@
     <string name="inventory_move_from_label">Fra</string>
     <string name="inventory_move_locations_missing">Velg hvor du vil flytte fra og til.</string>
     <string name="inventory_move_nothing">Ingen lokasjon for denne SKO-en har beholdning å flytte.</string>
-    <string name="inventory_move_subtitle">Mellom to av lokasjonene</string>
+    <string name="inventory_move_subtitle">Mellom lokasjonene</string>
+    <string name="inventory_audit_nothing_counted">Tell minst én lokasjon først.</string>
+    <string name="inventory_move_to_several_label">Til (én eller flere)</string>
+    <string name="inventory_move_up_to">opptil %1$s</string>
     <string name="inventory_move_title">Flytt beholdning · %1$s</string>
     <string name="inventory_move_to_label">Til</string>
     <string name="inventory_moved">Beholdning flyttet</string>
@@ -1713,6 +1766,7 @@
     <string name="locations_tab_partially_empty">Delvis tom</string>
     <string name="locations_to_remove_now">Skal fjernes nå</string>
     <string name="locations_type_picking">Plukking</string>
+    <string name="locations_level_min_above_max">Minimumsbeholdningen kan ikke være større enn maksimumsbeholdningen</string>
     <string name="locations_type_picking_help">SKO-ens andre plukklokasjon blir lagringslokasjon</string>
     <string name="locations_type_storing">Lagring</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2022,8 @@
     <string name="states_search_scan_instead">Skann i stedet</string>
     <string name="states_server_body">Aiku svarte ikke. Den siste handlingen din ble ikke lagret. Prøv igjen om litt.</string>
     <string name="states_server_title">Noe gikk galt</string>
-    <string name="states_session_body">Av sikkerhetshensyn ble du logget ut etter lang tid uten aktivitet. Logg inn igjen for å fortsette. Ingenting du har lagret, går tapt.</string>
+    <string name="states_session_body">Du ble logget ut. Logg inn igjen for å fortsette. Ingenting du har lagret, går tapt.</string>
+    <string name="states_session_password_body">Passordet ditt ble endret, så du ble logget ut. Logg inn igjen for å fortsette. Ingenting du har lagret, går tapt.</string>
     <string name="states_session_sign_in">Logg inn igjen</string>
     <string name="states_session_title">Økten er utløpt</string>
     <string name="states_try_again">Prøv igjen</string>
@@ -1980,6 +2035,7 @@
     <string name="sync_kicker">Profil</string>
     <string name="sync_now_in_aiku">Nå i Aiku</string>
     <string name="sync_title">Frakoblet og synkronisering</string>
+    <string name="sync_undone_too_late">En handling du angret, var allerede lagret i Aiku. Sjekk den og rett den om nødvendig.</string>
     <string name="sync_yours">Din</string>
     <string name="tab_home">Hjem</string>
     <string name="tab_inbox">Innboks</string>

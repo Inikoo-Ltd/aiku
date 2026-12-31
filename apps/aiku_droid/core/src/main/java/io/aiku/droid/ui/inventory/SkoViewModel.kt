@@ -74,6 +74,7 @@ data class SkoUiState(
     val working: Any? = null,
     val event: StockEvent? = null,
     val writeErrors: Map<String, List<String>> = emptyMap(),
+    val reloadsAfterRefusal: Int = 0,
     val pending: List<QueuedAction> = emptyList(),
     val countWarning: CountWarning<OrgStockWrite>? = null,
     val copyAt: Instant? = null,
@@ -206,7 +207,7 @@ class SkoViewModel(
                     }
                     loadMovements(token)
                 }
-                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued)) unsureWrites.settled(unnumbered) else refuse(result)
+                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(unnumbered) else refuse(result)
                 else -> refuseWrite(result, unnumbered)
             }
         }
@@ -223,8 +224,8 @@ class SkoViewModel(
         else -> null
     }
 
-    private suspend fun enqueue(queued: QueuedStockWrite): Boolean {
-        queue.enqueue(queued.operation, queued.payload) ?: return false
+    private suspend fun enqueue(queued: QueuedStockWrite, mayBeSaved: Boolean = false): Boolean {
+        queue.enqueue(queued.operation, queued.payload, mayBeSaved) ?: return false
         mutableState.update { it.copy(working = null, queueEvent = QueueEvent.Queued(queued.operation)) }
         return true
     }
@@ -317,9 +318,11 @@ class SkoViewModel(
         }
     }
 
-    private fun showLive(orgStock: OrgStockDetail) {
+    private fun showLive(orgStock: OrgStockDetail, isAfterRefusal: Boolean = false) {
         base = orgStock
-        unsureWrites.nowSeen(orgStock.stockSeen())
+        if (!isAfterRefusal) {
+            unsureWrites.nowSeen(orgStock.stockSeen())
+        }
     }
 
     private fun OrgStockDetail.stockSeen(): Any = locations.map { listOf(it.locationOrgStockId, it.quantity, it.version, it.auditedAt) }
@@ -331,9 +334,10 @@ class SkoViewModel(
         }
         val errors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty()
         mutableState.update { it.copy(working = null, writeErrors = errors, event = result.stockRefusal()) }
+        load(isAfterRefusal = true)
     }
 
-    private fun load(isPull: Boolean = false) {
+    private fun load(isPull: Boolean = false, isAfterRefusal: Boolean = false) {
         val token = token() ?: return
         loadJob?.cancel()
         mutableState.update { it.copy(isLoading = true, isRefreshing = isPull, problem = null) }
@@ -346,12 +350,18 @@ class SkoViewModel(
             when (val result = loaded.result) {
                 is GoodsOutResult.Loaded -> {
                     if (loaded.copyAt == null) {
-                        showLive(result.value)
+                        showLive(result.value, isAfterRefusal)
                     } else {
                         base = result.value
                     }
                     mutableState.update {
-                        it.copy(orgStock = result.value.withQueued(queue.pending.value), copyAt = loaded.copyAt, isLoading = false, isRefreshing = false)
+                        it.copy(
+                            orgStock = result.value.withQueued(queue.pending.value),
+                            copyAt = loaded.copyAt,
+                            isLoading = false,
+                            isRefreshing = false,
+                            reloadsAfterRefusal = if (isAfterRefusal) it.reloadsAfterRefusal + 1 else it.reloadsAfterRefusal,
+                        )
                     }
                     if (loaded.copyAt == null) {
                         loadMovements(token)

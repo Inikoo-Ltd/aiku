@@ -412,7 +412,7 @@ class InventoryResponsesTest {
             LocationWrite.Audit(
                 listOf(
                     AuditCount(locationOrgStockId = 5501, quantity = 30.0, reason = null, note = " "),
-                    AuditCount(locationOrgStockId = 5502, quantity = 1.5, reason = "damaged", note = "Wet box"),
+                    AuditCount(locationOrgStockId = 5502, quantity = 1.5, reason = "damaged", note = "Wet box", seenQuantity = 2.0),
                 ),
             ),
         )
@@ -425,6 +425,8 @@ class InventoryResponsesTest {
         assertEquals(JsonPrimitive("damaged"), counts[1]["reason"])
         assertEquals(JsonPrimitive(1.5), counts[1]["quantity"])
         assertEquals(JsonPrimitive("Wet box"), counts[1]["note"])
+        assertEquals(null, counts[0]["seen_quantity"])
+        assertEquals(JsonPrimitive(2L), counts[1]["seen_quantity"])
     }
 
     @Test

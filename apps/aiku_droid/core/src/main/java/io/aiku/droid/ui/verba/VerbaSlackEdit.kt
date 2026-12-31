@@ -59,7 +59,7 @@ object VerbaSlackEdits {
     }
 
     fun slackTextOf(edited: String, codes: List<Pair<String, String>>, chosen: List<VerbaSlackMentionable>): String =
-        VerbaSlackMentions.replaceNames(edited, codes + chosen.map { "@" + VerbaSlackMentions.labelOf(it) to VerbaSlackMentions.tokenOf(it) })
+        VerbaSlackMentions.replaceNames(edited, codes + chosen.map { VerbaSlackMentions.shownAs(it) to VerbaSlackMentions.tokenOf(it) })
 
     fun namesOf(message: VerbaSlackMessage, people: List<VerbaSlackMentionable>): Map<String, String> =
         namesIn(message.nodes) + people.filter { it.label.isNotBlank() }.associate { it.id to it.label }
@@ -182,7 +182,7 @@ fun VerbaSlackEditSheet(message: VerbaSlackMessage, write: VerbaSlackWrite?, wri
                     minHeight = 120.dp,
                 )
                 val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
-                val matches = VerbaSlackMentions.queryOf(draft.text)?.let { query -> VerbaSlackMentions.matches(people, query) { hub.nameOf(null, it) } }.orEmpty()
+                val matches = VerbaSlackMentions.suggestionsFor(draft.text, people, write?.channels.orEmpty()) { hub.nameOf(null, it) }
                 if (matches.isNotEmpty() && draft.text != loaded?.text) {
                     VerbaSlackMentionSuggestions(matches = matches, hub = hub, onPick = { draft = draft.mentioning(it) })
                 }

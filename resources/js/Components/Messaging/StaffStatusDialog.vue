@@ -10,7 +10,7 @@ import { usePage } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -224,7 +224,7 @@ fillWhenOpened(isStatusDialogOpen.value)
                             <span class="block text-xs text-gray-500">{{ ctrans("No ringing, pop-ups or phone alerts. Messages still arrive.") }}</span>
                         </span>
                     </span>
-                    <ToggleSwitch v-model="isQuiet" />
+                    <Toggle v-model="isQuiet" />
                 </label>
                 <div v-if="isQuiet" class="mt-3 flex flex-wrap items-center gap-2 pl-[2.375rem]">
                     <DatePicker v-model="quietFrom" time-only hour-format="24" class="w-24" :aria-label="ctrans('From')" />

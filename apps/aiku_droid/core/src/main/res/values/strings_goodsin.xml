@@ -124,7 +124,7 @@
     <string name="goodsin_checking_note">Tap an item to set its checked quantity in SKOs. Checking an item as 0 marks it Not received. Checked items can be placed straight away.</string>
     <string name="goodsin_check_all_items">Check all items</string>
     <string name="goodsin_check_all_title">Check all items?</string>
-    <string name="goodsin_check_all_body">Every item’s checked quantity is set to its expected quantity.</string>
+    <string name="goodsin_check_all_body">Every item not counted yet is set to its expected quantity. Items already counted stay as they are.</string>
     <string name="goodsin_toast_checked_all">Every item of %1$s checked</string>
     <string name="goodsin_choose_line_title">Choose the line</string>
     <plurals name="goodsin_choose_line_subtitle">
@@ -179,6 +179,8 @@
     <string name="goodsin_check_all">Check all %1$s</string>
     <string name="goodsin_check_as_zero">Check as 0 · not received</string>
     <string name="goodsin_rest_not_received">Rest not received</string>
+    <string name="goodsin_confirm_not_received_body">Mark %1$s as not received? The delivery closes without it once everything else is booked in.</string>
+    <string name="goodsin_confirm_rest_body">Close %1$s with %2$s received? The remaining %3$s are recorded as not received and the line leaves Pending items.</string>
     <string name="goodsin_stepper_this_count">Counted now (SKOs)</string>
     <string name="goodsin_put_away_outstanding">%1$s put away · %2$s outstanding of %3$s</string>
     <string name="goodsin_toast_checked">%1$s · %2$s checked</string>
@@ -223,11 +225,19 @@
     <string name="goodsin_done_nothing">Nothing is done yet.</string>
     <string name="goodsin_placed_quantity">%1$s in %2$s</string>
     <string name="goodsin_booked_in_note">All items placed, so the delivery is Booked in by itself.</string>
+    <string name="goodsin_booked_in_differences_note">The delivery is Booked in. Lines over or under delivered: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s is taken back out of %2$s and has to be placed again.</string>
+    <string name="goodsin_finish_booking_in_title">Finish booking in?</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">This is the last item to put away. The delivery will be booked in with %d line over or under delivered. Is the delivery done?</item>
+        <item quantity="other">This is the last item to put away. The delivery will be booked in with %d lines over or under delivered. Is the delivery done?</item>
+    </plurals>
+    <string name="goodsin_finish_booking_in_confirm">Yes, delivery is done</string>
 
     <string name="goodsin_kicker_booking_in">%1$s · Booking in</string>
     <string name="goodsin_item_to_place">%1$s · %2$s to place</string>
     <string name="goodsin_where_does_it_go">Where does it go?</string>
-    <string name="goodsin_location_picking">Picking location</string>
+    <string name="goodsin_location_picking">Picking</string>
     <string name="goodsin_location_storing">Storing</string>
     <string name="goodsin_location_wholesale">Wholesale</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
@@ -295,6 +305,9 @@
     <string name="goodsin_return_actions_note">Put each item back to stock, or set it as damaged or not returned. Then set the return as returned.</string>
     <string name="goodsin_start_return">Start</string>
     <string name="goodsin_set_returned">Set as returned</string>
+    <string name="goodsin_return_all">Return all</string>
+    <string name="goodsin_return_all_title">Return all items to their locations?</string>
+    <string name="goodsin_return_all_body">Every item still to do goes back to its default location. Items without a location stay to do.</string>
     <string name="goodsin_set_returned_title">Set %1$s as returned?</string>
     <string name="goodsin_set_returned_body">Anything still remaining becomes Not returned.</string>
     <string name="goodsin_return_sheet_back_to_stock">Back to stock · %1$s</string>
@@ -325,6 +338,24 @@
     <string name="goodsin_close_acknowledge">I have checked these lines</string>
     <string name="goodsin_close_no_differences">Every line was received as sent.</string>
     <string name="goodsin_close_note">Closing books the delivery in and starts its costing.</string>
+    <string name="goodsin_feedback_give">Give delivery feedback</string>
+    <string name="goodsin_feedback_items_noted">%1$d item notes go with it, each to the supplier of its line.</string>
+    <string name="goodsin_feedback_for_agent">For the agent %1$s</string>
+    <string name="goodsin_feedback_for">For %1$s</string>
+    <string name="goodsin_feedback_how">How did it arrive?</string>
+    <string name="goodsin_feedback_choose">Choose from 1 to 5 stars</string>
+    <string name="goodsin_feedback_stars">%1$d of 5 stars</string>
+    <string name="goodsin_feedback_topics">What is it about? (optional)</string>
+    <string name="goodsin_feedback_comment_agent">Comment for the agent</string>
+    <string name="goodsin_feedback_comment_supplier">Comment for the supplier</string>
+    <string name="goodsin_feedback_photos">Photos (optional, up to %1$d)</string>
+    <string name="goodsin_feedback_photos_hint">JPG, PNG, WEBP, HEIC, PDF · up to %1$d MB each</string>
+    <string name="goodsin_feedback_photos_too_many">You can add up to %1$d files.</string>
+    <string name="goodsin_feedback_photos_too_big">Each file must be %1$d MB or smaller.</string>
+    <string name="goodsin_feedback_take_photo">Take a photo</string>
+    <string name="goodsin_feedback_camera_unavailable">The camera is not available. Check your phone settings or add a file.</string>
+    <string name="goodsin_feedback_send">Send feedback</string>
+    <string name="goodsin_feedback_sent">Feedback sent</string>
     <string name="goodsin_next_stock_delivery">Next stock delivery</string>
     <string name="goodsin_cancel_delivery">Cancel stock delivery</string>
     <string name="goodsin_cancel_delivery_title">Cancel %1$s?</string>

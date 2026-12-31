@@ -36,6 +36,9 @@ import kotlin.math.roundToInt
 private const val UNIT_ROUNDING = 0.05
 private const val UNIT_DECIMALS = 1
 private const val QUANTITY_DECIMALS = 6
+private const val EXACT_UNIT_TOLERANCE = 0.02
+private const val WIDEST_UNIT_TOLERANCE = 0.4
+private const val SENT_SKO_ROUNDING = 0.00006
 private val CardShape = RoundedCornerShape(14.dp)
 
 internal fun skoUnits(quantity: Double, packedIn: Double?): Double? {
@@ -46,10 +49,28 @@ internal fun skoUnits(quantity: Double, packedIn: Double?): Double? {
     return if (abs(units - nearest) < UNIT_ROUNDING) nearest else BigDecimal.valueOf(units).setScale(UNIT_DECIMALS, RoundingMode.HALF_UP).toDouble()
 }
 
-internal fun countOfUnits(units: Double, line: AuditLine): Double {
-    val perSko = line.packedIn?.takeIf { it > 1.0 } ?: return units
-    return if (units == skoUnits(line.current, perSko)) line.current else BigDecimal.valueOf(units / perSko).setScale(QUANTITY_DECIMALS, RoundingMode.HALF_UP).toDouble()
+internal fun countOfUnits(units: Double, line: AuditLine): Double = skosOfUnits(units, line.packedIn, all = line.current)
+
+private fun roundedSkos(skos: Double): Double = BigDecimal.valueOf(skos).setScale(QUANTITY_DECIMALS, RoundingMode.HALF_UP).toDouble()
+
+internal fun skosOfUnits(units: Double, packedIn: Double?, all: Double): Double {
+    val perSko = packedIn?.takeIf { it > 1.0 } ?: return units
+    return if (units == skoUnits(all, perSko)) all else roundedSkos(units / perSko)
 }
+
+internal fun exactSkos(quantity: Double, packedIn: Double?): Double {
+    val perSko = packedIn?.takeIf { it > 1.0 } ?: return quantity
+    val units = quantity * perSko
+    val nearest = Math.rint(units)
+    val tolerance = maxOf(EXACT_UNIT_TOLERANCE, SENT_SKO_ROUNDING * perSko).coerceAtMost(WIDEST_UNIT_TOLERANCE)
+    return if (abs(units - nearest) <= tolerance) roundedSkos(nearest / perSko) else quantity
+}
+
+internal fun chosenSkos(quantity: Double, packedIn: Double?, all: Double): Double =
+    if (quantity >= all) all else exactSkos(quantity, packedIn).coerceAtMost(all)
+
+internal fun skoText(quantity: Double, packedIn: Double?): String =
+    if ((packedIn ?: 1.0) > 1.0) stockText(quantity, stockFractionLabel(quantity, packedIn)) else stockText(quantity)
 
 private fun plainCount(value: Double): String = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
 

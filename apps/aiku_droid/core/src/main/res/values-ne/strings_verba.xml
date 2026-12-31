@@ -160,6 +160,7 @@
     <string name="verba_thread_title">थ्रेड</string>
     <string name="verba_thread_gone">यो थ्रेड अब उपलब्ध छैन।</string>
     <string name="verba_thread_empty">अझै कुनै जवाफ छैन। तल थ्रेड सुरु गर्नुहोस्।</string>
+    <string name="verba_thread_show_more">थप जवाफहरू देखाउनुहोस्</string>
     <string name="verba_thread_reply_placeholder">जवाफ…</string>
     <string name="verba_thread_also_channel">च्यानलमा पनि पठाउनुहोस्</string>
     <string name="verba_thread_reply">जवाफ दिनुहोस्</string>

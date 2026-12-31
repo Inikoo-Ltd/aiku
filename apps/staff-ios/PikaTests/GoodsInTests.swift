@@ -168,6 +168,70 @@ struct GoodsInTests {
         #expect(old.skoOutstanding == 0 && !old.isRestNotReceived && !old.canSetRestNotReceived)
     }
 
+    @Test func placementsAreUndoneOnlyWhenAikuAllowsIt() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let items = #""items":[{"id":1,"state":"checked","placements":[{"id":71,"quantity":4,"quantity_label":"4","location":{"id":7,"code":"67A6"}},{"id":72,"quantity":0,"location":null}]},{"id":2,"state":"cancelled","placements":[{"id":73,"quantity":1}]}]"#
+        let allowed = try decoder.decode(MobileStockDelivery.self, from: Data((#"{"id":1,"can_undo_placements":true,"# + items + "}").utf8))
+        let old = try decoder.decode(MobileStockDelivery.self, from: Data((#"{"id":1,"# + items + "}").utf8))
+
+        #expect(allowed.undoablePlacements(of: allowed.items[0]).map(\.id) == [71])
+        #expect(allowed.undoablePlacements(of: allowed.items[1]).isEmpty)
+        #expect(old.items[0].placements.count == 2)
+        #expect(old.undoablePlacements(of: old.items[0]).isEmpty)
+    }
+
+    @Test func feedbackDecodesLeniently() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let open = try decoder.decode(MobileStockDelivery.self, from: Data(#"{"id":1,"feedback":{"is_sent":false,"sent_at":null,"rating":null,"topics":[],"comment":null,"recipient":{"code":"AG1","name":"Agent One","is_agent":true},"items_noted":2,"ratings":[{"rating":5,"label":"Excellent","default_comment":"All good.","placeholder":null},{"rating":4,"label":"Good","default_comment":null,"placeholder":"What was off?"}],"topic_options":[{"key":"packing","label":"Packing"}],"max_photos":10}}"#.utf8)).feedback
+        let sent = try decoder.decode(MobileStockDelivery.self, from: Data(#"{"id":1,"feedback":{"is_sent":true,"rating":4,"topics":["packing","late"],"topic_options":[{"key":"packing","label":"Packing"}]}}"#.utf8)).feedback
+        let notAllowed = try decoder.decode(MobileStockDelivery.self, from: Data(#"{"id":1,"feedback":null}"#.utf8))
+        let old = try decoder.decode(MobileStockDelivery.self, from: Data(#"{"id":1}"#.utf8))
+
+        #expect(open?.isSent == false && open?.rating == nil)
+        #expect(open?.itemsNoted == 2 && open?.maxPhotos == 10)
+        #expect(open?.recipient?.isAgent == true && open?.recipientName == "AG1 Agent One")
+        #expect(open?.option(for: 5)?.defaultComment == "All good." && open?.option(for: 4)?.placeholder == "What was off?")
+        #expect(sent?.isSent == true && sent?.rating == 4)
+        #expect(sent?.topicLabels == ["Packing", "late"])
+        #expect(notAllowed.feedback == nil && old.feedback == nil)
+    }
+
+    private let openFeedback = MobileStockDeliveryFeedback(
+        ratings: [
+            MobileStockDeliveryFeedback.Rating(rating: 5, label: "Excellent", defaultComment: "All good."),
+            MobileStockDeliveryFeedback.Rating(rating: 4, label: "Good"),
+        ],
+        topicOptions: [MobileStockDeliveryFeedback.Topic(key: "packing", label: "Packing"), MobileStockDeliveryFeedback.Topic(key: "labels", label: "Labels")]
+    )
+
+    @Test func fiveStarsSuggestACommentAndFewerTakeItBack() {
+        var draft = GoodsInFeedbackDraft()
+        #expect(!draft.canSend)
+
+        draft.rate(5, in: openFeedback)
+        #expect(draft.comment == "All good." && draft.canSend)
+        draft.rate(4, in: openFeedback)
+        #expect(draft.comment.isEmpty && !draft.canSend)
+
+        draft.comment = "Two boxes were wet"
+        draft.rate(5, in: openFeedback)
+        #expect(draft.comment == "Two boxes were wet")
+        draft.rate(4, in: openFeedback)
+        #expect(draft.comment == "Two boxes were wet" && draft.canSend)
+    }
+
+    @Test func feedbackIsSentWithTheTopicsInTheirOwnOrder() {
+        var draft = GoodsInFeedbackDraft()
+        draft.rate(5, in: openFeedback)
+        draft.comment = "  "
+        draft.toggle(topic: "labels")
+        draft.toggle(topic: "packing")
+
+        #expect(draft.body(for: openFeedback) == GoodsInFeedbackBody(rating: 5, topics: ["packing", "labels"], comment: nil))
+    }
+
     @Test func partlyPlacedLineNeedsAnotherCount() {
         #expect(MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 7, skoPlaced: 7, skoToPlace: 0, skoOutstanding: 23).needsCheck)
         #expect(!MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 7, skoPlaced: 0, skoToPlace: 7, skoOutstanding: 23).needsCheck)

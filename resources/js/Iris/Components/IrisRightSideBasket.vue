@@ -13,7 +13,7 @@ import { withVisitorLocale } from '@/Composables/Iris/withVisitorLocale'
 import { useSidePanel } from '@/Iris/Composables/useSidePanel'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
-import { ToggleSwitch } from 'primevue'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import OrderSummary from '@/Components/Summary/OrderSummary.vue'
 import PureInput from '@/Components/Pure/PureInput.vue'
 import PureTextarea from '@/Components/Pure/PureTextarea.vue'
@@ -240,6 +240,9 @@ const onChangeCharge = async (key_db: string, val: boolean, routeUpdate: routeTy
         )
 
         if (response.status === 200) {
+            if (dataSideBasket.value?.order_data) {
+                Object.assign(dataSideBasket.value.order_data, { [key_db]: val })
+            }
             debFetchDataSideBasket(true)
         }
 
@@ -693,13 +696,8 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
                             </div>
 
                             <div class="px-2 flex justify-end relative" xstyle="width: 200px;">
-                                <ToggleSwitch :modelValue="dataSideBasket?.order_data?.[charge.key_db]"
-                                    @update:modelValue="(e) => onChangeCharge(charge.key_db, e, charge.route_update)"
-                                    :dt="{ root: { width: '2rem', height: '1.125rem', checkedBackground: '#22c55e', checkedHoverBackground: '#16a34a' }, handle: { size: '0.75rem' } }">
-                                    <template #handle>
-                                        <LoadingIcon v-if="listLoadingCharges.includes(charge.key_db)" class="text-[8px] text-gray-500" />
-                                    </template>
-                                </ToggleSwitch>
+                                <Toggle :modelValue="dataSideBasket?.order_data?.[charge.key_db]"
+                                    @update:modelValue="(e) => onChangeCharge(charge.key_db, e, charge.route_update)" size="sm" :loading="listLoadingCharges.includes(charge.key_db)" />
                             </div>
                         </div>
                         <div v-if="charge?.key_db === 'has_gift_message' && dataSideBasket?.order_data?.has_gift_message" class="mt-1">
@@ -767,13 +765,8 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
                         </div>
 
                         <div class="px-2 flex justify-end relative" xstyle="width: 200px;">
-                            <ToggleSwitch :modelValue="dataSideBasket?.order_data?.[charge.key_db]"
-                                @update:modelValue="(e) => onChangeCharge(charge.key_db, e, charge.route_update)"
-                                :dt="{ root: { width: '2rem', height: '1.125rem', checkedBackground: '#22c55e', checkedHoverBackground: '#16a34a' }, handle: { size: '0.75rem' } }">
-                                <template #handle>
-                                    <LoadingIcon v-if="listLoadingCharges.includes(charge.key_db)" class="text-[8px] text-gray-500" />
-                                </template>
-                            </ToggleSwitch>
+                            <Toggle :modelValue="dataSideBasket?.order_data?.[charge.key_db]"
+                                @update:modelValue="(e) => onChangeCharge(charge.key_db, e, charge.route_update)" size="sm" :loading="listLoadingCharges.includes(charge.key_db)" />
                         </div>
                     </div>
                     <div v-if="charge?.key_db === 'has_gift_message' && dataSideBasket?.order_data?.has_gift_message" class="mt-1">

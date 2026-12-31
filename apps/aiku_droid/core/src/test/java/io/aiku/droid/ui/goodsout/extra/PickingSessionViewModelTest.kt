@@ -38,6 +38,7 @@ import io.aiku.droid.data.api.ScanPickRequest
 import io.aiku.droid.data.api.ScanPickStatus
 import io.aiku.droid.data.api.SessionActionKey
 import io.aiku.droid.data.api.SessionActionOutcome
+import io.aiku.droid.data.api.SessionDeliveryNote
 import io.aiku.droid.data.api.SessionScanPackOutcome
 import io.aiku.droid.data.api.SessionScanPickOutcome
 import io.aiku.droid.data.api.ShipperList
@@ -136,6 +137,48 @@ class PickingSessionViewModelTest {
         assertEquals(listOf(WAREHOUSE_ID to true), goodsOut.trolleyRequests)
         assertEquals(before, viewModel.state.value.session)
         assertEquals(SessionEvent.Refused(message = "This trolley is in another session.", problem = GoodsOutProblem.ServerError), viewModel.state.value.event)
+    }
+
+    @Test
+    fun `an action tapped again after no answer carries the same request id until the session shows a change`() {
+        api.session = session(state = PickingSessionState.InProcess)
+        val viewModel = loadedViewModel()
+
+        viewModel.act(PickingSessionWrite.StartPicking)
+        viewModel.act(PickingSessionWrite.StartPicking)
+        api.session = session(state = PickingSessionState.Handling)
+        viewModel.retry()
+        viewModel.act(PickingSessionWrite.StartPicking)
+
+        assertNotNull(api.writeRequestIds[0])
+        assertEquals(api.writeRequestIds[0], api.writeRequestIds[1])
+        assertFalse(api.writeRequestIds[0] == api.writeRequestIds[2])
+    }
+
+    @Test
+    fun `the notes of a session are saved on the phone once, and tried again when they could not be`() {
+        api.session = session(state = PickingSessionState.Handling).copy(deliveryNotes = listOf(SessionDeliveryNote(id = 41, state = "handling"), SessionDeliveryNote(id = 42, state = "handling"), SessionDeliveryNote(id = 43, state = "packed")))
+        val asked = mutableListOf<List<Long>>()
+        val viewModel = PickingSessionViewModel(api, goodsOut, sessions, SESSION_ID, WAREHOUSE_ID, handoff, clock = { now }, saveNotes = { ids ->
+            asked.add(ids)
+            asked.size > 1
+        })
+
+        repeat(3) { viewModel.retry() }
+
+        assertEquals(listOf(listOf(41L, 42L), listOf(41L, 42L)), asked)
+    }
+
+    @Test
+    fun `an action without an answer reloads the session so it shows what the server did`() {
+        api.session = session(state = PickingSessionState.InProcess)
+        val viewModel = loadedViewModel()
+        api.session = session(state = PickingSessionState.Handling)
+
+        viewModel.act(PickingSessionWrite.StartPicking)
+
+        assertEquals(session(state = PickingSessionState.Handling), viewModel.state.value.session)
+        assertEquals(SessionEvent.Refused(message = "", problem = GoodsOutProblem.Offline), viewModel.state.value.event)
     }
 
     @Test
@@ -307,6 +350,7 @@ class PickingSessionViewModelTest {
         var writeResult: GoodsOutResult<SessionActionOutcome> = GoodsOutResult.Unreachable
         var scanResult: GoodsOutResult<SessionScanPickOutcome> = GoodsOutResult.Unreachable
         val writes = mutableListOf<PickingSessionWrite>()
+        val writeRequestIds = mutableListOf<String?>()
         val scans = mutableListOf<ScanPickRequest>()
         val scanRequestIds = mutableListOf<String?>()
         var writeGate: CompletableDeferred<Unit>? = null
@@ -317,11 +361,12 @@ class PickingSessionViewModelTest {
         override suspend fun pickingSession(token: String, sessionId: Long): GoodsOutResult<PickingSession> =
             session?.let { GoodsOutResult.Loaded(it) } ?: GoodsOutResult.Unreachable
 
-        override suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>): GoodsOutResult<PickingSession> =
+        override suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>, requestId: String?): GoodsOutResult<PickingSession> =
             GoodsOutResult.Unreachable
 
-        override suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite): GoodsOutResult<SessionActionOutcome> {
+        override suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite, requestId: String?): GoodsOutResult<SessionActionOutcome> {
             writes += write
+            writeRequestIds += requestId
             writeGate?.await()
             return writeResult
         }

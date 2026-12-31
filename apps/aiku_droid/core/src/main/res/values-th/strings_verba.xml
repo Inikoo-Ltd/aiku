@@ -158,6 +158,7 @@
     <string name="verba_thread_title">เธรด</string>
     <string name="verba_thread_gone">เธรดนี้ไม่มีให้ใช้งานแล้ว</string>
     <string name="verba_thread_empty">ยังไม่มีการตอบกลับ เริ่มเธรดด้านล่าง</string>
+    <string name="verba_thread_show_more">แสดงการตอบกลับเพิ่มเติม</string>
     <string name="verba_thread_reply_placeholder">ตอบกลับ…</string>
     <string name="verba_thread_also_channel">ส่งไปยังแชนเนลด้วย</string>
     <string name="verba_thread_reply">ตอบกลับ</string>

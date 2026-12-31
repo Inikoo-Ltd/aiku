@@ -10,6 +10,7 @@ import { faTimes, faCheck, faMapMarkerAlt, faSyncAlt, faCamera } from "@fal"
 import InputText from "@/Components/Pure/InputText.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { workplaceClock } from "@/Composables/useWorkplaceTime"
 import WorkHourSelectionModal from "@/Components/Utils/WorkHourSelectionModal.vue"
 
 interface ClockingRecord {
@@ -310,7 +311,7 @@ const onDetect = async (detectedCodes: DetectedCode[]) => {
 		clockType.value = data.clocking?.type
 		isVisitingOffice.value = data.is_visiting ?? false
 		scanTimeRaw.value = data.clocking?.clocked_at ?? null
-		scanTime.value = useFormatTime(data.clocking?.clocked_at, { formatTime: "hms" })
+		scanTime.value = workplaceClock(data.clocking?.clocked_at, pageProps.timezone, "HH:mm:ss")
 		clockingId.value = data.clocking?.id
 		if (data.working_hours) {
 			const scanDate = new Date(data.clocking?.clocked_at)

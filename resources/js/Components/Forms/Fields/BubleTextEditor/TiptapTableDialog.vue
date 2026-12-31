@@ -3,7 +3,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from "vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import InputSwitch from "primevue/inputswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "primevue/button"
 
 const props = defineProps<{
@@ -72,7 +72,7 @@ function onSubmit() {
       </div>
 
       <div class="flex items-center gap-3">
-        <InputSwitch v-model="inputWithHeaderRef" inputId="with-header" />
+        <Toggle v-model="inputWithHeaderRef" inputId="with-header" />
         <Label for="with-header" class="text-sm text-gray-700 select-none">
           {{ ctrans("Table Header") }}
         </Label>

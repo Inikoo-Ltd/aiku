@@ -56,21 +56,23 @@ class DashboardAdjustments extends OrgAction
 
         $adjustments = $adjustmentsQuery->get()->groupBy('employee_id');
 
-        $calendarData = $employees->map(function (Employee $employee) use ($adjustments, $startOfMonth, $endOfMonth) {
+        $timezone = $organisation->timezone->name ?? 'UTC';
+
+        $calendarData = $employees->map(function (Employee $employee) use ($adjustments, $startOfMonth, $endOfMonth, $timezone) {
             $employeeAdjustments = $adjustments->get($employee->id, collect());
 
             return [
                 'id' => $employee->id,
                 'name' => $employee->contact_name,
                 'avatar' => $employee->avatarUrl(),
-                'adjustments' => $employeeAdjustments->map(function ($adjustment) {
+                'adjustments' => $employeeAdjustments->map(function ($adjustment) use ($timezone) {
                     return [
                         'id' => $adjustment->id,
                         'date' => $adjustment->date->format('Y-m-d'),
-                        'original_start_at' => $adjustment->original_start_at ? $adjustment->original_start_at->format('H:i') : null,
-                        'original_end_at' => $adjustment->original_end_at ? $adjustment->original_end_at->format('H:i') : null,
-                        'requested_start_at' => $adjustment->requested_start_at ? $adjustment->requested_start_at->format('H:i') : null,
-                        'requested_end_at' => $adjustment->requested_end_at ? $adjustment->requested_end_at->format('H:i') : null,
+                        'original_start_at' => $adjustment->original_start_at?->copy()->timezone($timezone)->format('H:i'),
+                        'original_end_at' => $adjustment->original_end_at?->copy()->timezone($timezone)->format('H:i'),
+                        'requested_start_at' => $adjustment->requested_start_at?->copy()->timezone($timezone)->format('H:i'),
+                        'requested_end_at' => $adjustment->requested_end_at?->copy()->timezone($timezone)->format('H:i'),
                         'reason' => $adjustment->reason,
                         'status' => $adjustment->status->value,
                     ];

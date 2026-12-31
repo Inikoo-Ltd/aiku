@@ -37,7 +37,7 @@ struct InventoryParityTests {
         let calls = AuditCalls()
         let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
             orgStock: { _, _ in detail },
-            audit: { _, _, counts, _ in
+            audit: { _, _, counts, _, _ in
                 await calls.record(counts)
                 return MobileOrgStockWriteResult(data: detail)
             }
@@ -47,8 +47,8 @@ struct InventoryParityTests {
         _ = try await feed.audit(counted: ["8v5": 40, "C-01": 58], reasons: ["C-01": "damaged"], note: "  Broken box ")
 
         #expect(await calls.counts.first == [
-            MobileOrgStockAuditCount(locationOrgStockId: 43286, quantity: 40, note: "Broken box"),
-            MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 58, reason: "damaged", note: "Broken box"),
+            MobileOrgStockAuditCount(locationOrgStockId: 43286, quantity: 40, note: "Broken box", seenQuantity: 40.5),
+            MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 58, reason: "damaged", note: "Broken box", seenQuantity: 60),
         ])
     }
 

@@ -10,12 +10,16 @@ import io.aiku.droid.data.api.Pallet
 import io.aiku.droid.data.api.PalletAuditStart
 import io.aiku.droid.data.api.PalletIncidentState
 import io.aiku.droid.data.api.PalletLocationTarget
+import io.aiku.droid.data.api.PalletStatus
 import io.aiku.droid.data.api.PalletWrite
+import io.aiku.droid.data.api.UnsureWrites
+import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.goodsin.GoodsInEvent
 import io.aiku.droid.ui.goodsin.goodsInRefusal
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.problem
+import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,11 +48,20 @@ fun Pallet.incidentStates(): List<PalletIncidentState> = listOfNotNull(
     PalletIncidentState.Lost.takeIf { can(FulfilmentInboundActionKey.LOST) },
 )
 
+private fun Pallet.seen(): Any = listOf(state, status, locationCode, openAuditId)
+
+private fun PalletWrite.isDoneIn(pallet: Pallet): Boolean = when (this) {
+    is PalletWrite.Move -> pallet.isAt(target)
+    is PalletWrite.Incident -> pallet.status == PalletStatus.INCIDENT && pallet.state == state.key
+    PalletWrite.BackToStoring -> pallet.status == PalletStatus.STORING
+}
+
 class PalletViewModel(
     private val api: FulfilmentInboundApi,
     private val sessions: SessionRepository,
     private val warehouseId: Long,
     private val palletId: Long,
+    newRequestId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(PalletUiState())
@@ -62,6 +75,7 @@ class PalletViewModel(
         onSessionExpired = ::expireSession,
     )
 
+    private val unsureWrites = UnsureWrites(newRequestId)
     private var loadJob: Job? = null
 
     fun onStart() {
@@ -103,10 +117,11 @@ class PalletViewModel(
         if (mutableState.value.pallet == null || mutableState.value.isWorking) {
             return
         }
-        mutableState.update { it.copy(working = StartAudit, event = null, startedAudit = null) }
+        loadJob?.cancel()
+        mutableState.update { it.copy(working = StartAudit, event = null, startedAudit = null, isLoading = false, isRefreshing = false) }
 
         viewModelScope.launch {
-            when (val result = api.startPalletAudit(token, warehouseId, palletId)) {
+            when (val result = sent(StartAudit) { requestId -> api.startPalletAudit(token, warehouseId, palletId, requestId) }) {
                 is GoodsOutResult.Loaded -> mutableState.update {
                     it.copy(
                         working = null,
@@ -115,7 +130,19 @@ class PalletViewModel(
                     )
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(working = null, isSessionExpired = true) }
-                else -> mutableState.update { it.copy(working = null, event = result.goodsInRefusal()) }
+                else -> {
+                    val openAuditId = reread(token)?.openAuditId?.takeIf { result.isUnsure }
+                    if (openAuditId != null) {
+                        unsureWrites.settled(StartAudit)
+                    }
+                    mutableState.update {
+                        it.copy(
+                            working = null,
+                            startedAudit = openAuditId?.let { auditId -> PalletAuditStart(auditId = auditId, message = null) },
+                            event = if (openAuditId == null) result.goodsInRefusal() else GoodsInEvent.Done(action = StartAudit, message = null, isNothingChanged = true),
+                        )
+                    }
+                }
             }
         }
     }
@@ -133,33 +160,61 @@ class PalletViewModel(
         mutableState.update { it.copy(working = write, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap()) }
 
         viewModelScope.launch {
-            when (val result = api.writePallet(token, warehouseId, palletId, write)) {
+            val isRepeated = unsureWrites.isUnsure(write)
+            when (val result = sent(write) { requestId -> api.writePallet(token, warehouseId, palletId, write, requestId) }) {
                 is GoodsOutResult.Loaded -> {
-                    finder.reset()
-                    mutableState.update {
-                        it.copy(
-                            pallet = result.value.pallet,
-                            working = null,
-                            problem = null,
-                            event = GoodsInEvent.Done(
-                                action = write,
-                                message = result.value.message,
-                                isNothingChanged = result.value.status == GoodsInWriteStatus.NOTHING_CHANGED,
-                            ),
-                        )
-                    }
+                    val pallet = (if (isRepeated) reread(token) else null) ?: result.value.pallet.also(::nowSeen)
+                    finish(pallet, GoodsInEvent.Done(action = write, message = result.value.message, isNothingChanged = result.value.status == GoodsInWriteStatus.NOTHING_CHANGED))
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(working = null, isSessionExpired = true) }
-                else -> mutableState.update {
-                    it.copy(
-                        working = null,
-                        writeErrors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty(),
-                        event = result.goodsInRefusal(),
-                    )
+                else -> {
+                    val pallet = reread(token)
+                    if (pallet != null && write.isDoneIn(pallet)) {
+                        unsureWrites.settled(write)
+                        finish(pallet, GoodsInEvent.Done(action = write, message = null, isNothingChanged = true))
+                    } else {
+                        mutableState.update {
+                            it.copy(
+                                working = null,
+                                writeErrors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty(),
+                                event = result.goodsInRefusal(),
+                            )
+                        }
+                    }
                 }
             }
         }
     }
+
+    private suspend fun <T> sent(write: Any, send: suspend (String) -> GoodsOutResult<T>): GoodsOutResult<T> {
+        val seen = mutableState.value.pallet?.seen()
+        val requestId = unsureWrites.requestIdFor(write)
+        unsureWrites.sending(write, requestId, seen)
+        val result = send(requestId)
+        unsureWrites.answered(write, requestId, result, seen)
+        return result
+    }
+
+    private fun finish(pallet: Pallet, done: GoodsInEvent.Done) {
+        finder.reset()
+        mutableState.update { it.copy(pallet = pallet, working = null, problem = null, event = done) }
+    }
+
+    private fun nowSeen(pallet: Pallet) = unsureWrites.nowSeen(pallet.seen())
+
+    private suspend fun reread(token: String): Pallet? =
+        when (val result = api.pallet(token, warehouseId, palletId)) {
+            is GoodsOutResult.Loaded -> {
+                nowSeen(result.value)
+                mutableState.update { it.copy(pallet = result.value, problem = null) }
+                result.value
+            }
+            GoodsOutResult.SessionExpired -> {
+                expireSession()
+                null
+            }
+            else -> null
+        }
 
     private fun load(isPull: Boolean = false) {
         val token = token() ?: return
@@ -168,7 +223,10 @@ class PalletViewModel(
 
         loadJob = viewModelScope.launch {
             when (val result = api.pallet(token, warehouseId, palletId)) {
-                is GoodsOutResult.Loaded -> mutableState.update { it.copy(pallet = result.value, isLoading = false, isRefreshing = false) }
+                is GoodsOutResult.Loaded -> {
+                    nowSeen(result.value)
+                    mutableState.update { it.copy(pallet = result.value, isLoading = false, isRefreshing = false) }
+                }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, isSessionExpired = true) }
                 else -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, problem = result.problem()) }
             }

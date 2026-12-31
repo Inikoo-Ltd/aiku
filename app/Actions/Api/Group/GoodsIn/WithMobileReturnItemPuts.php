@@ -78,7 +78,7 @@ trait WithMobileReturnItemPuts
             if ($quantity - $remaining > 0.00005) {
                 throw ValidationException::withMessages(['quantity' => __('Only :remaining is left to handle on this item.', ['remaining' => $this->skoLabel(round($remaining, 4), $packedIn)])]);
             }
-            $quantity = min($quantity, $remaining);
+            $quantity = $remaining - $quantity < 0.00005 ? $remaining : $quantity;
 
             $modelData = [
                 'quantity'      => $quantity,

@@ -46,7 +46,7 @@ class UpdateEmployeeOvertimeRequest extends OrgAction
             'requested_date'             => ['required', 'date'],
             'requested_start_at'         => ['nullable', 'date'],
             'requested_end_at'           => ['nullable', 'date'],
-            'requested_duration_minutes' => ['required', 'integer', 'min:1'],
+            'requested_duration_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'reason'                     => ['sometimes', 'nullable', 'string'],
             'lieu_requested_minutes'     => ['sometimes', 'integer', 'min:0'],
         ];
@@ -87,10 +87,17 @@ class UpdateEmployeeOvertimeRequest extends OrgAction
             'requested_end_at'           => $modelData['requested_end_at'] ?? null,
             'requested_duration_minutes' => $modelData['requested_duration_minutes'],
             'reason'                     => $modelData['reason'] ?? null,
-            'lieu_requested_minutes'     => $modelData['lieu_requested_minutes'] ?? 0,
+            'lieu_requested_minutes'     => $modelData['lieu_requested_minutes'] ?? min((int) $overtimeRequest->lieu_requested_minutes, (int) $modelData['requested_duration_minutes']),
         ]);
 
         return $overtimeRequest->refresh();
+    }
+
+    public function getValidationMessages(): array
+    {
+        return [
+            'requested_duration_minutes.max' => __('Overtime can be 24 hours at most.'),
+        ];
     }
 
     public function asController(ActionRequest $request, OvertimeRequest $overtimeRequest): OvertimeRequest

@@ -19,6 +19,7 @@ import io.aiku.droid.ui.navigation.DeliveryNotePackingRoute
 import io.aiku.droid.ui.navigation.DeliveryNotePickedRoute
 import io.aiku.droid.ui.navigation.DeliveryNotePickingRoute
 import io.aiku.droid.ui.navigation.DeliveryNoteToDoRoute
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.time.Instant
@@ -133,7 +134,10 @@ internal fun minutesText(value: Double?): Int? = value?.takeIf { it > 0 }?.let {
 
 @Composable
 internal fun weightText(kilograms: Double?): String? =
-    kilograms?.takeIf { it > 0 }?.let { stringResource(R.string.goodsout_weight_kg, decimalFormat().format(it)) }
+    kilograms?.takeIf { it > 0 }?.let { stringResource(R.string.goodsout_weight_kg, weightNumber(it)) }
+
+internal fun weightNumber(kilograms: Double): String =
+    DecimalFormat("0.###", DecimalFormatSymbols.getInstance(Locale.getDefault())).apply { roundingMode = RoundingMode.HALF_UP }.format(kilograms)
 
 internal fun dateTimeText(isoDateTime: String?, zone: ZoneId): String? {
     val text = isoDateTime?.takeIf { it.isNotBlank() } ?: return null

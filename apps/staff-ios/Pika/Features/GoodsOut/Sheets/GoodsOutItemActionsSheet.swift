@@ -55,6 +55,17 @@ struct GoodsOutItemActionsSheet: View {
                     clearLine()
                 }
             }
+            if line.canUndoWaiting {
+                Card {
+                    ListRow(line.waitingWarehouseText, icon: .pause, iconTone: .warn) {
+                        LinkButton("Undo", size: 14) {
+                            present(.undoWaiting(line: line.id))
+                        }
+                        .frame(minHeight: 44)
+                        .accessibilityIdentifier("goodsOut.undoWaiting")
+                    }
+                }
+            }
             if !line.pickings.isEmpty {
                 pickingsSection
             }

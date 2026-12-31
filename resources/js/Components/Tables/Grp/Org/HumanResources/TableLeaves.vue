@@ -236,7 +236,7 @@ watch(
 	(options) => {
 		const hasSelectedType = options.some((option) => option.value === leaveForm.type)
 		if (!hasSelectedType) {
-			leaveForm.type = options[0]?.value ?? ""
+			leaveForm.type = ""
 		}
 	},
 	{ immediate: true }
@@ -635,7 +635,7 @@ const submitEdit = () => {
 							v-if="isHalfDayLeave(leave)"
 							icon="fal fa-clock"
 							class="mr-1 text-blue-500" fixed-width />
-						{{ isHalfDayLeave(leave) ? "Half Day" : "Full Day" }}
+						{{ isHalfDayLeave(leave) ? ctrans("Half day") : ctrans("Full day") }}
 					</span>
 				</template>
 

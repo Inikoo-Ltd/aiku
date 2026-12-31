@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Uus</string>
+    <string name="verba_new_messages">Uued sõnumid</string>
+    <string name="verba_message_too_far">See sõnum on liiga kaugel ajaloos, et seda siin näidata</string>
+    <string name="verba_call_started_by">%1$s alustas kõnet</string>
+    <string name="verba_call_sharing_by">%1$s jagab oma ekraani</string>
+    <string name="verba_task_description">Kirjeldus</string>
+    <string name="verba_task_closed">%1$s on %2$s</string>
+    <string name="verba_task_closed_status">suletud</string>
+    <string name="verba_photo_previous">Eelmine fail</string>
+    <string name="verba_photo_next">Järgmine fail</string>
+    <string name="verba_photo_hint">Suumimiseks suruge sõrmed kokku või topeltpuudutage, liikumiseks lohistage. Järgmise faili nägemiseks nipsake.</string>
+    <string name="verba_photo_place">%1$d / %2$d</string>
+    <string name="verba_photo_download">Laadi alla</string>
+    <string name="verba_photo_saved">Salvestatud</string>
+    <string name="verba_photo_close">Sulge</string>
+    <string name="verba_photo_failed">Faili ei õnnestunud alla laadida.</string>
+    <string name="verba_photo_zoom_in">Suumi sisse</string>
+    <string name="verba_photo_zoom_out">Suumi välja</string>
+    <string name="verba_copy_image">Kopeeri pilt</string>
+    <string name="verba_image_copied">Pilt kopeeritud</string>
+    <string name="verba_image_copy_failed">Pildi kopeerimine ebaõnnestus</string>
+    <string name="verba_draft_label">Mustand</string>
+    <string name="verba_emoji_matching">Otsingule %1$s vastavad emojid</string>
+    <string name="verba_emoji_custom">Kohandatud</string>
+    <string name="verba_outside_hours">Kasutajal %2$s on kell %1$s, väljaspool tema tööaega.</string>
+    <string name="verba_on_leave_until">Puhkusel kuni %1$s</string>
+    <string name="verba_send_later_monday">Järgmisel esmaspäeval kell %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Saada lohistatud pildid ja failid kohe</string>
+    <string name="verba_settings_send_picked_body">Telefonis: kohe, kui need valite.</string>
+    <string name="verba_add_star">Märgi tärniga</string>
+    <string name="verba_remove_star">Eemalda tärn</string>
+    <string name="verba_ops_work">Tööalased vestlused</string>
+</resources>

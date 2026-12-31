@@ -16,6 +16,7 @@ use App\Enums\Procurement\ProcurementNote\ProcurementNoteCategoryEnum;
 use App\Enums\Procurement\ProcurementNote\ProcurementNoteIncidentTypeEnum;
 use App\Enums\Procurement\ProcurementNote\ProcurementNoteSeverityEnum;
 use App\Models\GoodsIn\StockDelivery;
+use App\Models\Procurement\ProcurementNote;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -40,6 +41,10 @@ class RecordStockDeliveryGoodsInCheck extends OrgAction
     {
         return DB::transaction(function () use ($stockDelivery, $modelData, $user) {
             $stockDelivery = StockDelivery::lockForUpdate()->findOrFail($stockDelivery->id);
+            if (self::isAlreadyRecorded($stockDelivery, $modelData)) {
+                return $stockDelivery;
+            }
+
             $failed        = $modelData['result'] === 'failed';
             $incident      = null;
 
@@ -69,6 +74,33 @@ class RecordStockDeliveryGoodsInCheck extends OrgAction
 
             return $stockDelivery;
         });
+    }
+
+    /**
+     * The same check recorded again changes nothing, so a repeated tap never opens a second incident. A failed
+     * check with another note, incident type or quantity is a new incident.
+     *
+     * @param array{key: string, result: string, body?: string|null, incident_type?: string|null, incident_quantity?: float|int|string|null} $modelData
+     */
+    public static function isAlreadyRecorded(StockDelivery $stockDelivery, array $modelData): bool
+    {
+        $recorded = Arr::get($stockDelivery->data ?? [], 'goods_in_checks.'.$modelData['key']);
+        if (Arr::get($recorded, 'result') !== $modelData['result']) {
+            return false;
+        }
+
+        if ($modelData['result'] !== 'failed') {
+            return true;
+        }
+
+        $incident = ProcurementNote::find(Arr::get($recorded, 'incident_id'));
+        $body     = trim((string) Arr::get($modelData, 'body'));
+        $type     = Arr::get($modelData, 'incident_type');
+        $quantity = Arr::get($modelData, 'incident_quantity');
+
+        return ($body === '' || $body === trim((string) $incident?->body))
+            && (blank($type) || $type === $incident?->incident_type?->value)
+            && (blank($quantity) || ($incident?->incident_quantity !== null && (float) $quantity === (float) $incident->incident_quantity));
     }
 
     public function rules(): array

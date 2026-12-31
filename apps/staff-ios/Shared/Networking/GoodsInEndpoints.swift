@@ -622,6 +622,125 @@ struct MobileStockDeliveryChecklist: Decodable, Sendable, Equatable {
     }
 }
 
+struct MobileStockDeliveryFeedback: Decodable, Sendable, Hashable {
+    struct Recipient: Decodable, Sendable, Hashable {
+        var code: String? = nil
+        var name: String? = nil
+        var isAgent = false
+
+        private enum CodingKeys: String, CodingKey {
+            case code, name, isAgent
+        }
+
+        init(code: String? = nil, name: String? = nil, isAgent: Bool = false) {
+            self.code = code
+            self.name = name
+            self.isAgent = isAgent
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            code = try? container.decodeIfPresent(String.self, forKey: .code)
+            name = try? container.decodeIfPresent(String.self, forKey: .name)
+            isAgent = (try? container.decode(Bool.self, forKey: .isAgent)) ?? false
+        }
+    }
+
+    struct Rating: Decodable, Sendable, Hashable {
+        let rating: Int
+        var label: String = ""
+        var defaultComment: String? = nil
+        var placeholder: String? = nil
+
+        private enum CodingKeys: String, CodingKey {
+            case rating, label, defaultComment, placeholder
+        }
+
+        init(rating: Int, label: String, defaultComment: String? = nil, placeholder: String? = nil) {
+            self.rating = rating
+            self.label = label
+            self.defaultComment = defaultComment
+            self.placeholder = placeholder
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            rating = try container.decode(FlexibleInt.self, forKey: .rating).value
+            label = (try? container.decode(String.self, forKey: .label)) ?? ""
+            defaultComment = try? container.decodeIfPresent(String.self, forKey: .defaultComment)
+            placeholder = try? container.decodeIfPresent(String.self, forKey: .placeholder)
+        }
+    }
+
+    struct Topic: Decodable, Sendable, Hashable {
+        let key: String
+        var label: String = ""
+    }
+
+    static let highestRating = 5
+
+    var isSent = false
+    var sentAt: String? = nil
+    var rating: Int? = nil
+    var topics: [String] = []
+    var comment: String? = nil
+    var recipient: Recipient? = nil
+    var itemsNoted = 0
+    var ratings: [Rating] = []
+    var topicOptions: [Topic] = []
+    var maxPhotos = 10
+
+    private enum CodingKeys: String, CodingKey {
+        case isSent, sentAt, rating, topics, comment, recipient, itemsNoted, ratings, topicOptions, maxPhotos
+    }
+
+    init(isSent: Bool = false, rating: Int? = nil, topics: [String] = [], comment: String? = nil, recipient: Recipient? = nil, ratings: [Rating] = [], topicOptions: [Topic] = []) {
+        self.isSent = isSent
+        self.rating = rating
+        self.topics = topics
+        self.comment = comment
+        self.recipient = recipient
+        self.ratings = ratings
+        self.topicOptions = topicOptions
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        isSent = try container.decode(Bool.self, forKey: .isSent)
+        sentAt = try? container.decodeIfPresent(String.self, forKey: .sentAt)
+        rating = (try? container.decode(OptionalFlexibleInt.self, forKey: .rating))?.value
+        topics = (try? container.decodeIfPresent([String].self, forKey: .topics)) ?? []
+        comment = try? container.decodeIfPresent(String.self, forKey: .comment)
+        recipient = try? container.decodeIfPresent(Recipient.self, forKey: .recipient)
+        itemsNoted = (try? container.decode(OptionalFlexibleInt.self, forKey: .itemsNoted))?.value ?? 0
+        ratings = (try? container.decodeIfPresent([Rating].self, forKey: .ratings)) ?? []
+        topicOptions = (try? container.decodeIfPresent([Topic].self, forKey: .topicOptions)) ?? []
+        maxPhotos = (try? container.decode(OptionalFlexibleInt.self, forKey: .maxPhotos))?.value ?? 10
+    }
+
+    func option(for rating: Int?) -> Rating? {
+        ratings.first { $0.rating == rating }
+    }
+}
+
+struct GoodsInFeedbackBody: Hashable, Sendable {
+    let rating: Int
+    let topics: [String]
+    let comment: String?
+    var photos: [UploadFile] = []
+
+    var form: MultipartForm {
+        var form = MultipartForm()
+        form.add("rating", String(rating))
+        for topic in topics {
+            form.add("topics[]", topic)
+        }
+        form.add("comment", comment)
+        form.add(files: photos, as: "photos[]")
+        return form
+    }
+}
+
 struct MobileStockDelivery: Decodable, Sendable, Equatable {
     struct PurchaseOrder: Decodable, Sendable, Equatable {
         let id: Int
@@ -684,9 +803,11 @@ struct MobileStockDelivery: Decodable, Sendable, Equatable {
     var checklist: MobileStockDeliveryChecklist? = nil
     var availableActions: [MobileGoodsInAction] = []
     var closeExceptions: [CloseException] = []
+    var canUndoPlacements = false
+    var feedback: MobileStockDeliveryFeedback? = nil
 
     private enum CodingKeys: String, CodingKey {
-        case id, reference, agentReference, state, stateLabel, supplier, source, dispatchedAt, receivedAt, estimatedReceivingDate, delivery, purchaseOrders, summary, items, checklist, availableActions, closeExceptions
+        case id, reference, agentReference, state, stateLabel, supplier, source, dispatchedAt, receivedAt, estimatedReceivingDate, delivery, purchaseOrders, summary, items, checklist, availableActions, closeExceptions, canUndoPlacements, feedback
     }
 
     init(id: Int, reference: String, state: String, items: [MobileStockDeliveryItem] = [], checklist: MobileStockDeliveryChecklist? = nil, availableActions: [MobileGoodsInAction] = [], closeExceptions: [CloseException] = []) {
@@ -718,6 +839,8 @@ struct MobileStockDelivery: Decodable, Sendable, Equatable {
         checklist = try? container.decodeIfPresent(MobileStockDeliveryChecklist.self, forKey: .checklist)
         availableActions = (try? container.decodeIfPresent([MobileGoodsInAction].self, forKey: .availableActions)) ?? []
         closeExceptions = (try? container.decodeIfPresent([CloseException].self, forKey: .closeExceptions)) ?? []
+        canUndoPlacements = (try? container.decode(Bool.self, forKey: .canUndoPlacements)) ?? false
+        feedback = try? container.decodeIfPresent(MobileStockDeliveryFeedback.self, forKey: .feedback)
     }
 
     func item(_ id: Int) -> MobileStockDeliveryItem? {
@@ -1192,6 +1315,13 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
     case placeAll(itemID: Int, target: GoodsInPlaceTarget, setAsPickingLocation: Bool, clientRequestID: String)
     case recordCheck(key: String, result: GoodsInChecklistResult, body: String?, incidentType: String?, incidentQuantity: Double?)
     case close(acknowledgeExceptions: Bool)
+    case undoPlacement(placementID: Int)
+    case feedback(GoodsInFeedbackBody)
+
+    var method: HTTPMethod {
+        if case .undoPlacement = self { return .delete }
+        return .post
+    }
 
     var isPlacement: Bool {
         switch self {
@@ -1217,12 +1347,14 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
         case .placeAll(let itemID, _, _, _): "items/\(itemID)/place-all"
         case .recordCheck: "checklist"
         case .close: "close"
+        case .undoPlacement(let placementID): "placements/\(placementID)"
+        case .feedback: "feedback"
         }
     }
 
     var body: [String: GoodsInJSONValue] {
         switch self {
-        case .receive, .unreceive, .cancel, .checkAll:
+        case .receive, .unreceive, .cancel, .checkAll, .undoPlacement, .feedback:
             return [:]
         case let .addItem(itemID, skoQuantity):
             return ["item_id": .int(itemID), "sko_quantity": .number(skoQuantity)]
@@ -1267,6 +1399,7 @@ enum GoodsInReturnWrite: Hashable, Sendable {
     case notReturned(itemID: Int, quantity: Double?, clientRequestID: String)
     case undoPut(putID: Int)
     case setAsReturned
+    case returnAll
 
     var method: HTTPMethod {
         if case .undoPut = self { return .delete }
@@ -1281,12 +1414,13 @@ enum GoodsInReturnWrite: Hashable, Sendable {
         case .notReturned(let itemID, _, _): "items/\(itemID)/not-returned"
         case .undoPut(let putID): "puts/\(putID)"
         case .setAsReturned: "set-as-returned"
+        case .returnAll: "return-all"
         }
     }
 
     var body: [String: GoodsInJSONValue]? {
         switch self {
-        case .start, .setAsReturned:
+        case .start, .setAsReturned, .returnAll:
             return [:]
         case let .returned(_, quantity, locationOrgStockID, clientRequestID):
             return ["quantity": quantity.map(GoodsInJSONValue.number) ?? .null, "location_org_stock_id": .int(locationOrgStockID), "client_request_id": .text(clientRequestID)]
@@ -1343,7 +1477,10 @@ extension Endpoint {
     }
 
     static func mobileStockDeliveryWrite(warehouseID: Int, id: Int, write: GoodsInDeliveryWrite) -> Endpoint {
-        goodsInJSON("mobile/warehouses/\(warehouseID)/stock-deliveries/\(id)/\(write.path)", method: .post, body: write.body)
+        let path = "mobile/warehouses/\(warehouseID)/stock-deliveries/\(id)/\(write.path)"
+        if case .feedback(let feedback) = write { return feedback.form.endpoint(path) }
+        guard write.method != .delete else { return Endpoint(path: path, method: write.method) }
+        return goodsInJSON(path, method: write.method, body: write.body)
     }
 
     static func mobileStockDeliveryAddableItems(warehouseID: Int, id: Int, search: String?, orgStockID: Int?) -> Endpoint {

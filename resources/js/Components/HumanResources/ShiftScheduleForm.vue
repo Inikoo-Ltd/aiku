@@ -7,7 +7,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faClock, faTimes, faCheck, faCopy } from "@fal"
 import InputText from "@/Components/Pure/InputText.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { fieldFocusClass, inputFocusClass } from "@/Composables/useHrFormControls"
@@ -241,7 +241,6 @@ const submit = async () => {
 	}
 }
 
-const toggleAccentClass = "[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]"
 const rowGridClass = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[2.75rem_6.5rem_minmax(0,1fr)_6.5rem]"
 </script>
 
@@ -295,10 +294,9 @@ const rowGridClass = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-
 					:key="row.day"
 					:class="[rowGridClass, row.working ? 'bg-white' : 'bg-gray-50/60']"
 					class="border-b border-gray-100 px-4 py-2.5 last:border-b-0">
-					<ToggleSwitch
+					<Toggle
 						v-model="row.working"
 						:inputId="`shift-schedule-day-${row.day}`"
-						:class="toggleAccentClass"
 						class="order-1" />
 
 					<label

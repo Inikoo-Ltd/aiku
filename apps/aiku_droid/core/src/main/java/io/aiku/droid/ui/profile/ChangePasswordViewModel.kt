@@ -7,6 +7,8 @@ import io.aiku.droid.data.api.AuthApi
 import io.aiku.droid.data.api.PasswordChange
 import io.aiku.droid.data.api.PasswordResult
 import io.aiku.droid.data.api.Rejection
+import io.aiku.droid.data.api.UnsureWrites
+import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.UiMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 private const val CURRENT_PASSWORD_FIELD = "current_password"
 private const val PASSWORD_FIELD = "password"
@@ -51,7 +54,10 @@ interface ChangePasswordActions {
 class ChangePasswordViewModel(
     private val authApi: AuthApi,
     private val sessions: SessionRepository,
+    newRequestId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel(), ChangePasswordActions {
+
+    private val unsureWrites = UnsureWrites(newRequestId)
 
     private val mutableState = MutableStateFlow(ChangePasswordUiState())
     val state: StateFlow<ChangePasswordUiState> = mutableState.asStateFlow()
@@ -103,8 +109,15 @@ class ChangePasswordViewModel(
             passwordConfirmation = current.confirmation,
         )
 
+        val requestId = unsureWrites.requestIdFor(change)
+
         viewModelScope.launch {
-            when (val result = authApi.changePassword(token, change)) {
+            unsureWrites.sending(change, requestId, seen = null)
+            val result = authApi.changePassword(token, change.copy(requestId = requestId))
+            if (!result.isUnsure) {
+                unsureWrites.settled(change)
+            }
+            when (result) {
                 PasswordResult.Done -> mutableState.value = ChangePasswordUiState(isChanged = true)
                 is PasswordResult.Rejected -> showRejection(result.rejection)
                 PasswordResult.SessionExpired -> mutableState.update { it.copy(isSubmitting = false, isSessionExpired = true) }

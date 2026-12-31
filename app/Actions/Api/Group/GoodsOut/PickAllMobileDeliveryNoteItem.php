@@ -9,6 +9,7 @@
 
 namespace App\Actions\Api\Group\GoodsOut;
 
+use App\Actions\Dispatching\DeliveryNoteItem\PickDeliveryNoteItemByScan;
 use App\Actions\Dispatching\Picking\PickAllItem;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
@@ -28,7 +29,7 @@ class PickAllMobileDeliveryNoteItem
     {
         /** @var User $user */
         $user = $request->user();
-        $this->ensureLineAction($deliveryNote, $user);
+        $this->ensureCanWork($deliveryNote, $user);
         $this->ensureLineOfNote($deliveryNote, $deliveryNoteItem);
 
         $data = Validator::make($request->all(), [
@@ -36,33 +37,39 @@ class PickAllMobileDeliveryNoteItem
             'client_request_id'     => ['sometimes', 'nullable', 'uuid'],
         ])->validate();
 
+        return MobileClientRequest::once(
+            $user,
+            $data['client_request_id'] ?? null,
+            fn () => $this->pickAll($deliveryNote, $deliveryNoteItem, (int) ($data['location_org_stock_id'] ?? 0), $user),
+            fn () => $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.'))
+        );
+    }
+
+    /**
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function pickAll(DeliveryNote $deliveryNote, DeliveryNoteItem $deliveryNoteItem, int $locationOrgStockId, User $user): JsonResponse
+    {
+        $this->ensureLineCanBePicked($deliveryNote);
+
         $lineLocations    = app(GetMobileDeliveryNote::class)->pickingLocations($deliveryNoteItem);
-        $locationOrgStock = empty($data['location_org_stock_id'])
-            ? $this->firstLocationWithStock($lineLocations)
-            : $this->pickableLocation($deliveryNote, $deliveryNoteItem, (int) $data['location_org_stock_id'], $lineLocations);
+        $locationOrgStock = $locationOrgStockId
+            ? $this->pickableLocation($deliveryNote, $deliveryNoteItem, $locationOrgStockId, $lineLocations)
+            : $this->locationToPickFrom($lineLocations);
 
         if (!$locationOrgStock) {
             return $this->respondWith($deliveryNote, $user, 'nothing_changed', __('No location of this line holds stock.'));
         }
 
-        return MobileClientRequest::once(
-            $user,
-            $data['client_request_id'] ?? null,
-            fn () => $this->pickAll($deliveryNote, $deliveryNoteItem, $locationOrgStock, $user),
-            fn () => $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.'))
-        );
-    }
+        $before     = $this->lineSnapshot($deliveryNoteItem);
+        $leftToPick = PickDeliveryNoteItemByScan::quantityLeftToPick($deliveryNoteItem->refresh());
 
-    private function pickAll(DeliveryNote $deliveryNote, DeliveryNoteItem $deliveryNoteItem, LocationOrgStock $locationOrgStock, User $user): JsonResponse
-    {
-        $before = $this->lineSnapshot($deliveryNoteItem);
-
-        PickAllItem::run($deliveryNoteItem->refresh(), [
+        PickAllItem::run($deliveryNoteItem, [
             'location_org_stock_id' => $locationOrgStock->id,
             'picker_user_id'        => $user->id,
         ]);
 
-        $deliveryNoteItem->refresh();
+        $picked = (float) $deliveryNoteItem->refresh()->quantity_picked - $before['quantity_picked'];
 
         return $this->respond(
             $deliveryNote,
@@ -70,19 +77,25 @@ class PickAllMobileDeliveryNoteItem
             $before,
             $this->lineSnapshot($deliveryNoteItem),
             __(':quantity picked from :location', [
-                'quantity' => $this->formatScanQuantity($deliveryNoteItem, (float) $deliveryNoteItem->quantity_picked - $before['quantity_picked']),
+                'quantity' => $this->formatScanQuantity($deliveryNoteItem, $picked),
                 'location' => $locationOrgStock->location?->code,
             ]),
-            __('Nothing left to pick on this line, or the location has no stock.')
+            $leftToPick > 0
+                ? __(':location has no stock of this item.', ['location' => $locationOrgStock->location?->code])
+                : __('Nothing left to pick on this line.'),
+            array_filter(['warning' => $picked > 0 ? $this->savedLessWarning($deliveryNoteItem, $leftToPick, $picked, $locationOrgStock->location?->code) : null])
         );
     }
 
     /**
+     * The picker goes on where the line was started while that location still holds stock.
+     *
      * @param array<int, array<string, mixed>> $lineLocations
      */
-    private function firstLocationWithStock(array $lineLocations): ?LocationOrgStock
+    private function locationToPickFrom(array $lineLocations): ?LocationOrgStock
     {
-        $location = collect($lineLocations)->first(fn (array $location) => $location['stock'] > 0);
+        $locationsWithStock = collect($lineLocations)->filter(fn (array $location) => $location['stock'] > 0);
+        $location           = $locationsWithStock->first(fn (array $location) => $location['quantity_picked'] > 0) ?? $locationsWithStock->first();
 
         return $location ? LocationOrgStock::find($location['location_org_stock_id']) : null;
     }

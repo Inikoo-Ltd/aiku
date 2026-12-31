@@ -46,6 +46,10 @@ class RecordMobileStockDeliveryGoodsInCheck
             $this->refuseState(__('The checklist can not be filled while the delivery is :state.', ['state' => StockDeliveryStateEnum::labels()[$stockDelivery->state->value]]));
         }
 
+        if (RecordStockDeliveryGoodsInCheck::isAlreadyRecorded($stockDelivery, $data)) {
+            return $this->respondWithStockDelivery($warehouse, $stockDelivery, $user, 'nothing_changed', __('Nothing changed.'));
+        }
+
         RecordStockDeliveryGoodsInCheck::make()->action($stockDelivery, Arr::only($data, ['key', 'result', 'body', 'incident_type', 'incident_quantity']), $user);
 
         return $this->respondWithStockDelivery($warehouse, $stockDelivery, $user, 'done', $data['result'] === 'failed'

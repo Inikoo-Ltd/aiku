@@ -9,6 +9,7 @@
 
 namespace App\Actions\Api\Group\Offline\Handlers;
 
+use App\Actions\Api\Group\GoodsOut\MobileClientRequest;
 use App\Actions\Api\Group\Inventory\WithMobileStockWriteRequests;
 use App\Actions\Api\Group\Offline\Contracts\MobileOfflineContext;
 use App\Actions\Api\Group\Offline\MobileOfflineOutcome;
@@ -21,7 +22,6 @@ use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -45,7 +45,7 @@ trait WithMobileOfflineStockHandling
     {
         $clientRequestId = Arr::get($payload, 'client_request_id');
 
-        if (!$clientRequestId || !Cache::has(self::mobileWriteKey($context->user()->id, $clientRequestId))) {
+        if (!MobileClientRequest::isDone($context->user(), $clientRequestId)) {
             return null;
         }
 
@@ -57,14 +57,7 @@ trait WithMobileOfflineStockHandling
      */
     protected function rememberClientRequest(MobileOfflineContext $context, array $payload): void
     {
-        $clientRequestId = Arr::get($payload, 'client_request_id');
-
-        if (!$clientRequestId) {
-            return;
-        }
-
-        $cacheKey = self::mobileWriteKey($context->user()->id, $clientRequestId);
-        DB::afterCommit(fn () => Cache::put($cacheKey, true, now()->addDay()));
+        MobileClientRequest::markDoneAfterCommit($context->user(), Arr::get($payload, 'client_request_id'));
     }
 
     /**

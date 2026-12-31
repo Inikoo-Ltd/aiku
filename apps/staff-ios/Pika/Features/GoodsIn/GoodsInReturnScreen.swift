@@ -56,6 +56,7 @@ private struct GoodsInReturnContent: View {
     @State private var sheetProblem: String?
     @State private var undoing: MobileReturnPut?
     @State private var isConfirmingSetAsReturned = false
+    @State private var isConfirmingReturnAll = false
 
     private var can: MobileWarehouse.Abilities? { warehouseStore.selected?.can }
     private var canHandle: Bool { can?.handleReturns == true }
@@ -63,6 +64,10 @@ private struct GoodsInReturnContent: View {
     private var canUndo: Bool { canHandle && goodsReturn.availableActions.action(GoodsInActionKey.undo)?.isDisabled == false }
     private var start: MobileGoodsInAction? { canHandle ? goodsReturn.availableActions.action(GoodsInActionKey.start) : nil }
     private var setAsReturned: MobileGoodsInAction? { canHandle ? goodsReturn.availableActions.action(GoodsInActionKey.setAsReturned) : nil }
+    private var returnAll: MobileGoodsInAction? {
+        guard canHandle, let action = goodsReturn.availableActions.action(GoodsInActionKey.returnAll), !action.isDisabled else { return nil }
+        return action
+    }
 
     private var kicker: String {
         if let name = goodsReturn.customer?.name, !name.isEmpty { return L10n.format("Return · %@", name) }
@@ -111,6 +116,14 @@ private struct GoodsInReturnContent: View {
                 confirmTitle: setAsReturned.map { $0.label.isEmpty ? "Set as returned" : $0.label } ?? "Set as returned"
             ) {
                 Task { await feed.setAsReturned() }
+            }
+            .aikuConfirm(
+                "Return all items to their locations?",
+                isPresented: $isConfirmingReturnAll,
+                message: "Every item still to do goes back to its default location. Items without a location stay to do.",
+                confirmTitle: "Return all"
+            ) {
+                Task { await feed.returnAll() }
             }
     }
 
@@ -175,6 +188,12 @@ private struct GoodsInReturnContent: View {
         }
         let handled = goodsReturn.items.filter(\.isHandled).count
         GoodsOutSectionTitle(title: "Items", detail: L10n.format("%lld of %lld handled", handled, goodsReturn.items.count))
+        if let returnAll {
+            AikuButton(returnAll.label.isEmpty ? "Return all" : returnAll.label, look: GoodsInActionKey.look(for: returnAll.key), size: .regular, isLoading: feed.working == .returnAll) {
+                isConfirmingReturnAll = true
+            }
+            .accessibilityIdentifier("goodsIn.return.returnAll")
+        }
         ForEach(goodsReturn.items) { item in
             GoodsInReturnItemCard(
                 item: item,
@@ -263,6 +282,7 @@ private struct GoodsInReturnContent: View {
         case .damaged(let itemID, _, _): return L10n.format("%@ set as damaged", current.item(itemID)?.code ?? "")
         case .notReturned(let itemID, _, _): return L10n.format("%@ set as not returned", current.item(itemID)?.code ?? "")
         case .undoPut: return L10n.text("Undone")
+        case .returnAll: return L10n.format("%@ back to stock", current.reference)
         case nil: return nil
         }
     }
@@ -302,21 +322,11 @@ private struct GoodsInReturnItemCard: View {
                     .foregroundStyle(AikuColor.text3)
                     .accessibilityIdentifier("goodsIn.return.breakdown.\(item.id)")
                 ForEach(item.puts, id: \.id) { put in
-                    RowDivider()
-                    HStack {
-                        Text(putText(put))
-                            .font(.aiku(13))
-                            .foregroundStyle(AikuColor.text2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if canUndo {
-                            Button("Undo") { onUndo(put) }
-                                .font(.aiku(14, .semibold))
-                                .foregroundStyle(AikuColor.cautionInk)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .accessibilityIdentifier("goodsIn.return.undo.\(put.id)")
-                        }
-                    }
-                    .frame(minHeight: 44)
+                    GoodsInUndoableRow(
+                        text: putText(put),
+                        identifier: "goodsIn.return.undo.\(put.id)",
+                        onUndo: canUndo ? { onUndo(put) } : nil
+                    )
                 }
                 if canPutBack {
                     AikuButton("Back to stock", look: GoodsInActionKey.look(for: GoodsInActionKey.putBack).inFooter(isFirst: false), size: .regular) {

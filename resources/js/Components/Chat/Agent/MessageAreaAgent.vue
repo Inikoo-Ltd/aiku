@@ -48,7 +48,7 @@ import { Link, router } from "@inertiajs/vue3"
 import ChatAiDraftBox from "@/Components/Chat/Agent/ChatAiDraftBox.vue"
 import TicketStatusChip from "@/Components/Tickets/TicketStatusChip.vue"
 import AskAuraDialog from "@/Components/Chat/Agent/AskAuraDialog.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import ChatAssistantTranscript from "@/Components/Chat/Agent/ChatAssistantTranscript.vue"
 import Image from "@common/Components/Image.vue"
 import { faUser, faSpinner, faReply } from "@far"
@@ -2549,8 +2549,8 @@ const handleClickOutside = (e: MouseEvent) => {
                     <label v-if="isEmailChat && aiDraftInEditor && aiDraftBox?.draft?.translate_for_me && aiDraftBox.draft.text" class="flex shrink-0 items-center gap-1.5 font-normal"
                         :class="[aiDraftBox.draft.edit_in_my_language ? 'text-pink-700' : 'text-pink-500', aiDraftBox.savingEditLanguage || aiDraftBox.translating ? 'cursor-wait opacity-50' : 'cursor-pointer']"
                         :title="aiDraftBox.draft.customer_language ? ctrans('Remembered for customers who write in :language, until you turn it off', { language: aiDraftBox.draft.customer_language }) : undefined">
-                        <ToggleSwitch :model-value="!!aiDraftBox.draft.edit_in_my_language" :disabled="aiDraftBox.savingEditLanguage || aiDraftBox.translating"
-                            class="[--p-toggleswitch-gap:0.1875rem] [--p-toggleswitch-handle-size:0.625rem] [--p-toggleswitch-height:1rem] [--p-toggleswitch-width:1.75rem]" :pt="aiDraftBox.editSwitchPt" @update:model-value="aiDraftBox.setEditInMyLanguage" />
+                        <Toggle :model-value="!!aiDraftBox.draft.edit_in_my_language" :disabled="aiDraftBox.savingEditLanguage || aiDraftBox.translating"
+                            size="sm" @update:model-value="aiDraftBox.setEditInMyLanguage" />
                         {{ aiDraftBox.draft.my_language && aiDraftBox.draft.customer_language ? ctrans("Edit in :mine, send in :theirs", { mine: aiDraftBox.draft.my_language, theirs: aiDraftBox.draft.customer_language }) : ctrans("Edit in my language") }}
                     </label>
                     <button v-if="aiDraftBox?.draft" type="button" :disabled="aiDraftBox.translating" :aria-pressed="aiDraftBox.showTranslation"

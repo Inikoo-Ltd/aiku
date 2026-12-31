@@ -28,7 +28,6 @@ import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.WriteErrorKey
 import io.aiku.droid.data.api.clientRequestId
 import io.aiku.droid.data.api.isOfflineLineWork
-import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.api.lineId
 import io.aiku.droid.data.api.waitsForPlatform
 import io.aiku.droid.data.api.retryOnceIfUnreachable
@@ -48,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.time.Instant
 
@@ -178,7 +178,7 @@ internal val DeliveryNoteWrite.changesStatus: Boolean
         DeliveryNoteWrite.BackToPicking,
         DeliveryNoteWrite.UndoSetAsPicked,
         is DeliveryNoteWrite.SetPicker,
-        DeliveryNoteWrite.StartPacking,
+        is DeliveryNoteWrite.StartPacking,
         DeliveryNoteWrite.UndoPacking,
         DeliveryNoteWrite.Unpack,
         DeliveryNoteWrite.FinaliseAndDispatch,
@@ -217,6 +217,7 @@ class DeliveryNoteViewModel(
     private val pendingScans = ArrayDeque<QueuedScan>()
     private var scanJob: Job? = null
     private var lineJob: Job? = null
+    private var hasRefusedLine = false
     private val writeTurn = Mutex()
     private val unsureWrites = handoff.unsureWrites(deliveryNoteId, offline::newClientRequestId)
 
@@ -263,7 +264,7 @@ class DeliveryNoteViewModel(
     private fun workSeen(): Any? = base?.let { it.shipments to it.lines }
 
     fun onStart() {
-        if (loadJob?.isActive != true && !isWriting) {
+        if (loadJob?.isActive != true && !isWriting && mutableState.value.queuedScans == 0) {
             load()
         }
     }
@@ -376,6 +377,10 @@ class DeliveryNoteViewModel(
             while (linesToSend.isNotEmpty()) {
                 writeTurn.withLock { sendNextLine() }
             }
+            if (hasRefusedLine) {
+                hasRefusedLine = false
+                load()
+            }
         }
     }
 
@@ -413,6 +418,7 @@ class DeliveryNoteViewModel(
             }
             else -> {
                 val refusal = result.refusal()
+                hasRefusedLine = true
                 val code = before?.lines?.firstOrNull { it.id == write.lineId }?.orgStock?.code.orEmpty()
                 finishLine(write, DeliveryNoteEvent.LineRefused(code = code, message = refusal.message, problem = refusal.problem))
             }
@@ -452,10 +458,11 @@ class DeliveryNoteViewModel(
         queuedEvent: DeliveryNoteEvent = DeliveryNoteEvent.Queued,
     ): Boolean {
         val clientRequestId = write.clientRequestId ?: offline.newClientRequestId()
-        val event = when (val plan = offlinePlan(note, write, clientRequestId, pending)) {
+        val event = when (val plan = offlinePlan(note, write, clientRequestId, if (isFallback) emptyList() else pending)) {
             is OfflineLinePlan.Queue -> {
                 plan.replaces?.let(offline::undo)
-                if (!enqueue(note, plan.operation, plan.payload, clientRequestId)) {
+                val payload = if (isFallback) JsonObject(plan.payload + (QueuedAction.MAY_BE_SAVED to JsonPrimitive(true))) else plan.payload
+                if (!enqueue(note, plan.operation, payload, clientRequestId)) {
                     return false
                 }
                 queuedEvent
@@ -514,7 +521,7 @@ class DeliveryNoteViewModel(
                         event = if (followUp == null) result.refusal() else null,
                     )
                 }
-                if (write.waitsForPlatform && (result.isUnsure || unsureWrites.isUnsure(write.withClientRequestId(null)))) {
+                if (linesToSend.isEmpty()) {
                     load()
                 }
             }
@@ -678,7 +685,7 @@ class DeliveryNoteViewModel(
     private fun scanOffline(barcode: String, isPacking: Boolean, quantity: Double?, target: ScanTarget?) {
         val note = mutableState.value.note ?: return
         val matching = if (target != null) listOfNotNull(note.line(target.lineId)) else note.lines.filter { it.matchesScan(barcode) }
-        val workable = matching.filterNot { it.inPickingSession }
+        val workable = matching.filterNot { it.isOnlineOnly }
         val left: (DeliveryNoteLine) -> Double = if (isPacking) ({ it.quantityToPack }) else ({ it.quantityToPick })
         val line = workable.firstOrNull { left(it) > 0.0 }
         val missStatus = when {
@@ -765,23 +772,28 @@ class DeliveryNoteViewModel(
             mutableState.update { it.copy(queuedScans = pendingScans.size + 1) }
             return
         }
-        mutableState.update { it.copy(queuedScans = pendingScans.size) }
+        loadJob?.cancel()
+        mutableState.update { it.copy(queuedScans = pendingScans.size, isLoading = false, isRefreshing = false) }
         scanJob = viewModelScope.launch {
-            drainScans()
+            val hasFailedScan = drainScans()
             mutableState.update { it.copy(queuedScans = 0) }
+            if (hasFailedScan) {
+                load()
+            }
         }
     }
 
-    private suspend fun drainScans() {
+    private suspend fun drainScans(): Boolean {
+        var hasFailed = false
         while (pendingScans.isNotEmpty()) {
             val queued = pendingScans.removeFirst()
             mutableState.update { it.copy(queuedScans = pendingScans.size + 1) }
-            val token = sessions.session.value?.token ?: return
+            val token = sessions.session.value?.token ?: return false
             val before = mutableState.value.note
             val failure = when (queued) {
                 is QueuedScan.Pick -> when (val result = writeTurn.withLock { retryOnceIfUnreachable { api.scanPick(token, deliveryNoteId, queued.request) } }) {
                     is GoodsOutResult.Loaded -> {
-                        onScanPicked(queued.request, before, result.value.note, result.value.status, result.value.message, result.value.item)
+                        onScanPicked(queued.request, before, result.value.note, result.value.status, result.value.message, result.value.item, result.value.warning)
                         null
                     }
                     else -> result
@@ -800,8 +812,9 @@ class DeliveryNoteViewModel(
             if (failure == GoodsOutResult.SessionExpired) {
                 pendingScans.clear()
                 mutableState.update { it.copy(isSessionExpired = true, queuedScans = 0) }
-                return
+                return false
             }
+            hasFailed = true
             val refusal = failure.refusal()
             mutableState.update {
                 it.copy(
@@ -810,6 +823,7 @@ class DeliveryNoteViewModel(
                 )
             }
         }
+        return hasFailed
     }
 
     private fun onScanPacked(request: ScanPackRequest, before: DeliveryNote?, note: DeliveryNote, status: String, message: String?, item: ScanPackItem?) {
@@ -840,7 +854,7 @@ class DeliveryNoteViewModel(
         }
     }
 
-    private fun onScanPicked(request: ScanPickRequest, before: DeliveryNote?, note: DeliveryNote, status: String, message: String?, item: ScanPickItem?) {
+    private fun onScanPicked(request: ScanPickRequest, before: DeliveryNote?, note: DeliveryNote, status: String, message: String?, item: ScanPickItem?, warning: String?) {
         val line = item?.let { note.line(it.id) }
         val pickedNow = line?.let { (it.quantityPicked - (before?.line(it.id)?.quantityPicked ?: it.quantityPicked)).coerceAtLeast(0.0) } ?: 0.0
         val entry = ScanLogEntry(code = request.barcode, at = clock(), status = status, quantity = pickedNow, message = message)
@@ -848,6 +862,7 @@ class DeliveryNoteViewModel(
         val isLineDone = status == ScanPickStatus.PICKED && line != null && line.quantityToPick <= 0.0
         val event = when {
             status != ScanPickStatus.PICKED -> DeliveryNoteEvent.ScanFeedback(message = message)
+            warning != null -> DeliveryNoteEvent.LineSent(message = warning, isWarning = true)
             isLineDone -> DeliveryNoteEvent.LineDone(
                 code = line.orgStock?.code ?: item.code ?: request.barcode,
                 isEverythingPicked = note.lines.none { it.quantityToPick > 0.0 },

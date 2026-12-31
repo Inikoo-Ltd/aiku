@@ -24,6 +24,7 @@ class FakeFulfilmentInboundApi : FulfilmentInboundApi {
     val deliveryQueries = mutableListOf<PalletDeliveryQuery>()
     var deliveryPages: (PalletDeliveryQuery) -> GoodsOutResult<PalletDeliveryPage> = { GoodsOutResult.Loaded(PalletDeliveryPage(emptyList(), ListMeta())) }
     var delivery: GoodsOutResult<PalletDelivery> = GoodsOutResult.Unreachable
+    val requestIds = mutableListOf<String?>()
     val deliveryWrites = mutableListOf<PalletDeliveryWrite>()
     var deliveryWriteResults: (PalletDeliveryWrite) -> GoodsOutResult<PalletDeliveryOutcome> = { GoodsOutResult.Unreachable }
     val palletQueries = mutableListOf<PalletQuery>()
@@ -45,8 +46,9 @@ class FakeFulfilmentInboundApi : FulfilmentInboundApi {
 
     override suspend fun palletDelivery(token: String, warehouseId: Long, deliveryId: Long): GoodsOutResult<PalletDelivery> = delivery
 
-    override suspend fun writePalletDelivery(token: String, warehouseId: Long, deliveryId: Long, write: PalletDeliveryWrite): GoodsOutResult<PalletDeliveryOutcome> {
+    override suspend fun writePalletDelivery(token: String, warehouseId: Long, deliveryId: Long, write: PalletDeliveryWrite, requestId: String?): GoodsOutResult<PalletDeliveryOutcome> {
         deliveryWrites += write
+        requestIds += requestId
         return deliveryWriteResults(write)
     }
 
@@ -57,12 +59,13 @@ class FakeFulfilmentInboundApi : FulfilmentInboundApi {
 
     override suspend fun pallet(token: String, warehouseId: Long, palletId: Long): GoodsOutResult<Pallet> = pallet
 
-    override suspend fun writePallet(token: String, warehouseId: Long, palletId: Long, write: PalletWrite): GoodsOutResult<PalletOutcome> {
+    override suspend fun writePallet(token: String, warehouseId: Long, palletId: Long, write: PalletWrite, requestId: String?): GoodsOutResult<PalletOutcome> {
         palletWrites += write
+        requestIds += requestId
         return palletWriteResults(write)
     }
 
-    override suspend fun startPalletAudit(token: String, warehouseId: Long, palletId: Long): GoodsOutResult<PalletAuditStart> {
+    override suspend fun startPalletAudit(token: String, warehouseId: Long, palletId: Long, requestId: String?): GoodsOutResult<PalletAuditStart> {
         auditStarts += 1
         return auditStart
     }

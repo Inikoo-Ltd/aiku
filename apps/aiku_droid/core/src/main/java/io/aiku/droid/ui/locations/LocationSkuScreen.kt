@@ -214,7 +214,7 @@ private fun SkoSettings(
 ) {
     val navigator = LocalAppNavigator.current
     val can = LocalWarehouse.current.can
-    val isPicking = draft.type == LocationStockType.Picking
+    val isPicking = draft.isPicking
     val invalid = if (showInvalid) draft.invalidLevels else emptySet()
 
     SkoSummaryCard(
@@ -277,7 +277,7 @@ private fun SkoSettings(
                 label = stringResource(R.string.locations_min_stock),
                 value = draft.minStock,
                 isEditable = canEdit,
-                error = levelError(StockLevel.Min, invalid, errors),
+                error = levelError(StockLevel.Min, invalid, errors) ?: stringResource(R.string.locations_level_min_above_max).takeIf { showInvalid && draft.crossesLevels(sko) },
                 onValueChange = { onDraftChange(draft.copy(minStock = it)) },
                 modifier = Modifier.weight(1f),
             )

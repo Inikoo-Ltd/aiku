@@ -24,14 +24,15 @@ import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
-import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.goodsout.ActionProblem
 import io.aiku.droid.ui.goodsout.Choices
 import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.pluralQuantity
-import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.SheetGroupLabel
+import io.aiku.droid.ui.inventory.SkoSteppers
+import io.aiku.droid.ui.inventory.exactSkos
+import io.aiku.droid.ui.inventory.skoText
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.delay
 
@@ -58,6 +59,9 @@ internal fun AddExtraItemSheet(
     var quantity by rememberSaveable { mutableDoubleStateOf(FIRST_QUANTITY) }
     val chosen = addable.items.firstOrNull { it.id == chosenId } ?: addable.items.singleOrNull().takeIf { scanned != null }
 
+    val packedIn = chosen?.sko?.packedIn
+    val sentQuantity = exactSkos(quantity, packedIn)
+
     LaunchedEffect(search, scanned) {
         if (scanned == null) {
             delay(SEARCH_DELAY_MILLIS)
@@ -73,8 +77,8 @@ internal fun AddExtraItemSheet(
             ActionProblem(problem)
             if (chosen != null) {
                 AikuButton(
-                    text = pluralStringResource(R.plurals.goodsin_add_extra_button, pluralQuantity(quantity), quantityText(quantity), chosen.sko?.code ?: chosen.code.orEmpty()),
-                    onClick = { onAdd(chosen.id, quantity) },
+                    text = pluralStringResource(R.plurals.goodsin_add_extra_button, pluralQuantity(sentQuantity), skoText(sentQuantity, packedIn), chosen.sko?.code ?: chosen.code.orEmpty()),
+                    onClick = { onAdd(chosen.id, sentQuantity) },
                     icon = R.drawable.ic_ui_plus,
                     isLoading = isWorking,
                     height = 52.dp,
@@ -110,19 +114,24 @@ internal fun AddExtraItemSheet(
                         title = listOfNotNull(option.code, option.sko?.code?.takeIf { it != option.code }).joinToString(NAME_SEPARATOR),
                         subtitle = option.name ?: option.sko?.name,
                         selected = option.id == chosen?.id,
-                        onClick = { chosenId = option.id },
+                        onClick = {
+                            if (option.sko?.packedIn != packedIn) {
+                                quantity = FIRST_QUANTITY
+                            }
+                            chosenId = option.id
+                        },
                     )
                 }
             }
         }
         if (chosen != null) {
             SheetGroupLabel(text = stringResource(R.string.goodsin_add_extra_quantity))
-            QuantityStepper(
+            SkoSteppers(
                 value = quantity,
-                valueText = quantityText(quantity),
+                packedIn = packedIn,
                 onValueChange = { quantity = it },
-                min = FIRST_QUANTITY,
                 max = Double.MAX_VALUE,
+                allowsNone = false,
                 helper = stringResource(R.string.goodsin_add_extra_note),
             )
         }

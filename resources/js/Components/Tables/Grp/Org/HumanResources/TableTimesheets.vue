@@ -8,7 +8,8 @@ import { ctrans } from "@/Composables/useTrans"
 import { Link } from '@inertiajs/vue3'
 import Table from '@/Components/Table/Table.vue'
 import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
-import { useFormatTime, useSecondsToMS, useHMAP } from '@/Composables/useFormatTime'
+import { useFormatTime, useSecondsToMS } from '@/Composables/useFormatTime'
+import { workplaceClock } from '@/Composables/useWorkplaceTime'
 import { Timesheet } from "@/types/timesheet"
 import { useLocaleStore } from '@/Stores/locale'
 
@@ -63,7 +64,7 @@ const timesheetRoute = (timesheet: Timesheet) => {
         <template #cell(date)="{ item: timesheet }">
             <div class="text-gray-500">
                 <Link :href="timesheetRoute(timesheet)" class="whitespace-nowrap primaryLink">
-                    {{ useFormatTime(timesheet.start_at, { localeCode: locale.language.code }) }}
+                    {{ useFormatTime(timesheet.date ?? timesheet.start_at, { localeCode: locale.language.code }) }}
                 </Link>
             </div>
         </template>
@@ -99,14 +100,14 @@ const timesheetRoute = (timesheet: Timesheet) => {
         <!-- Column: Start at -->
         <template #cell(start_at)="{ item: user }">
             <div class="whitespace-nowrap">
-                 {{ useHMAP(user.start_at) }}
+                 {{ user.start_time_local ?? workplaceClock(user.start_at) }}
             </div>
         </template>
 
         <!-- Column: End at -->
         <template #cell(end_at)="{ item: user }">
             <div class="whitespace-nowrap">
-               {{ useHMAP(user.end_at) }}
+               {{ user.end_time_local ?? workplaceClock(user.end_at) }}
             </div>
         </template>
 

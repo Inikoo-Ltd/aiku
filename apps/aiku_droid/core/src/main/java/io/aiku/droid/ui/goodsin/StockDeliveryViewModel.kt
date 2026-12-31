@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.aiku.droid.data.api.AddableItem
 import io.aiku.droid.data.api.CheckResult
+import io.aiku.droid.data.api.FeedbackPhoto
 import io.aiku.droid.data.api.GoodsInActionKey
 import io.aiku.droid.data.api.GoodsInApi
 import io.aiku.droid.data.api.GoodsInResponses
@@ -13,7 +14,6 @@ import io.aiku.droid.data.api.InventoryApi
 import io.aiku.droid.data.api.PlaceTarget
 import io.aiku.droid.data.api.ScanMatch
 import io.aiku.droid.data.api.StockDelivery
-import io.aiku.droid.data.api.StockDeliveryItem
 import io.aiku.droid.data.api.StockDeliveryWrite
 import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.clientRequestId
@@ -31,6 +31,7 @@ import io.aiku.droid.ui.goodsout.Choices
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.LocationFinder
+import io.aiku.droid.ui.inventory.exactSkos
 import io.aiku.droid.ui.scan.ScanProblem
 import io.aiku.droid.ui.scan.scanProblem
 import io.aiku.droid.ui.sync.QueueEvent
@@ -117,6 +118,8 @@ internal fun GoodsOutResult<*>.goodsInRefusal(): GoodsInEvent.Refused {
 }
 
 private val StockDeliveryWrite.isPlacement: Boolean get() = this is StockDeliveryWrite.Place || this is StockDeliveryWrite.PlaceAll
+
+private val StockDeliveryWrite.isNumbered: Boolean get() = isPlacement || this is StockDeliveryWrite.AddItem || this is StockDeliveryWrite.RecordCheck || this is StockDeliveryWrite.SendFeedback
 
 class StockDeliveryViewModel(
     private val api: GoodsInApi,
@@ -254,6 +257,15 @@ class StockDeliveryViewModel(
         ),
     )
 
+    fun sendFeedback(rating: Int, topics: List<String>, comment: String, photos: List<FeedbackPhoto>) = act(
+        StockDeliveryWrite.SendFeedback(
+            rating = rating,
+            topics = topics,
+            comment = comment.trim().takeIf { it.isNotEmpty() },
+            photos = photos,
+        ),
+    )
+
     fun clearWriteErrors() {
         mutableState.update { it.copy(writeErrors = emptyMap()) }
     }
@@ -305,6 +317,8 @@ class StockDeliveryViewModel(
         }
     }
 
+    fun undoPlacement(placementId: Long) = act(StockDeliveryWrite.UndoPlacement(placementId))
+
     fun addItem(itemId: Long, skoQuantity: Double) = act(StockDeliveryWrite.AddItem(itemId = itemId, skoQuantity = skoQuantity))
 
     private fun lineOutcome(code: String, itemIds: List<Long>, skoId: Long? = null): LineScanOutcome = when (itemIds.size) {
@@ -320,7 +334,7 @@ class StockDeliveryViewModel(
             return
         }
         val unnumbered = requested.withClientRequestId(null)
-        val write = if (requested.isPlacement) unnumbered.withClientRequestId(requested.clientRequestId ?: unsureWrites.requestIdFor(unnumbered)) else requested
+        val write = if (requested.isNumbered) unnumbered.withClientRequestId(requested.clientRequestId ?: unsureWrites.requestIdFor(unnumbered)) else requested
         loadJob?.cancel()
         mutableState.update {
             it.copy(working = write, event = null, queueEvent = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap(), unsurePlacement = null)
@@ -339,7 +353,7 @@ class StockDeliveryViewModel(
                 return@launch
             }
             val result = api.writeStockDelivery(token, warehouseId, stockDeliveryId, write)
-            unsureWrites.answered(unnumbered, write.clientRequestId, result, base?.itemOf(unnumbered))
+            unsureWrites.answered(unnumbered, write.clientRequestId, result, base?.seenBy(unnumbered))
             when (result) {
                 is GoodsOutResult.Loaded -> {
                     val outcome = result.value
@@ -361,7 +375,7 @@ class StockDeliveryViewModel(
                     }
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(working = null, isSessionExpired = true) }
-                else -> if (result == GoodsOutResult.Unreachable && queued != null && enqueue(queued)) {
+                else -> if (result == GoodsOutResult.Unreachable && queued != null && enqueue(queued, mayBeSaved = true)) {
                     unsureWrites.settled(unnumbered)
                 } else {
                     val errors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty()
@@ -374,26 +388,32 @@ class StockDeliveryViewModel(
                             event = result.goodsInRefusal(),
                         )
                     }
-                    if (write is StockDeliveryWrite.Close && result is GoodsOutResult.Invalid) {
-                        load()
-                    }
+                    load(isAfterRefusal = true)
                 }
             }
         }
     }
 
-    private fun showLive(delivery: StockDelivery) {
+    private fun showLive(delivery: StockDelivery, isAfterRefusal: Boolean = false) {
         val before = base
         base = delivery
-        unsureWrites.nowSeenBy { delivery.itemOf(it) }
+        if (!isAfterRefusal) {
+            unsureWrites.nowSeenBy { delivery.seenBy(it) }
+        }
         mutableState.value.unsurePlacement?.let { unsure ->
-            if (before?.itemOf(unsure) != delivery.itemOf(unsure)) {
+            if (before?.seenBy(unsure) != delivery.seenBy(unsure)) {
                 mutableState.update { it.copy(unsurePlacement = null) }
             }
         }
     }
 
-    private fun StockDelivery.itemOf(write: Any): StockDeliveryItem? = (write as? StockDeliveryWrite)?.placedItemId?.let(::item)
+    private fun StockDelivery.seenBy(write: Any): Any? = when (write) {
+        is StockDeliveryWrite.AddItem -> items.map { it.id }
+        is StockDeliveryWrite.RecordCheck -> checklist?.check(write.key)
+        is StockDeliveryWrite.SendFeedback -> feedback?.isSent
+        is StockDeliveryWrite -> write.placedItemId?.let(::item)
+        else -> null
+    }
 
     private fun placement(write: StockDeliveryWrite, shown: StockDelivery): JsonObject? = when (write) {
         is StockDeliveryWrite.Place -> GoodsInOfflinePayloads.place(
@@ -408,7 +428,7 @@ class StockDeliveryViewModel(
             GoodsInOfflinePayloads.place(
                 stockDeliveryId = stockDeliveryId,
                 itemId = write.itemId,
-                quantity = quantity,
+                quantity = exactSkos(quantity, shown.item(write.itemId)?.sko?.packedIn),
                 target = write.target,
                 setAsPickingLocation = write.setAsPickingLocation,
                 clientRequestId = write.clientRequestId,
@@ -417,13 +437,13 @@ class StockDeliveryViewModel(
         else -> null
     }
 
-    private suspend fun enqueue(payload: JsonObject): Boolean {
-        queue.enqueue(OfflineOperation.PLACE_STOCK_DELIVERY_ITEM, payload) ?: return false
+    private suspend fun enqueue(payload: JsonObject, mayBeSaved: Boolean = false): Boolean {
+        queue.enqueue(OfflineOperation.PLACE_STOCK_DELIVERY_ITEM, payload, mayBeSaved) ?: return false
         mutableState.update { it.copy(working = null, queueEvent = QueueEvent.Queued(OfflineOperation.PLACE_STOCK_DELIVERY_ITEM)) }
         return true
     }
 
-    private fun load(isPull: Boolean = false) {
+    private fun load(isPull: Boolean = false, isAfterRefusal: Boolean = false) {
         val token = token() ?: return
         loadJob?.cancel()
         mutableState.update { it.copy(isLoading = true, isRefreshing = isPull, problem = null) }
@@ -436,7 +456,7 @@ class StockDeliveryViewModel(
             when (val result = loaded.result) {
                 is GoodsOutResult.Loaded -> {
                     if (loaded.copyAt == null) {
-                        showLive(result.value)
+                        showLive(result.value, isAfterRefusal)
                     } else {
                         base = result.value
                     }

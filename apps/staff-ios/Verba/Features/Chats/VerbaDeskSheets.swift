@@ -927,6 +927,64 @@ struct VerbaEditedVersionsSheet: View {
     }
 }
 
+struct VerbaReactorsSheet: View {
+    let message: VerbaMessage
+    @State private var chosenEmoji: String?
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: L10n.text("Reactions")) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(message.reactions, id: \.emoji) { reaction in
+                        tab(reaction)
+                    }
+                }
+            }
+            if let chosen {
+                let names = store.reactorNames(of: chosen)
+                ForEach(Array(names.enumerated()), id: \.offset) { _, name in
+                    Text(verbatim: name)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(VerbaColor.text)
+                        .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                }
+                let unnamed = max(0, chosen.count - names.count)
+                if unnamed > 0 {
+                    Text(verbatim: L10n.format("%lld people not in Verba", unnamed))
+                        .font(.system(size: 13))
+                        .foregroundStyle(VerbaColor.muted)
+                        .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private var chosen: VerbaReaction? {
+        message.reactions.first { $0.emoji == chosenEmoji } ?? message.reactions.first
+    }
+
+    private func tab(_ reaction: VerbaReaction) -> some View {
+        let isChosen = reaction.emoji == chosen?.emoji
+        return Button {
+            chosenEmoji = reaction.emoji
+        } label: {
+            HStack(spacing: 4) {
+                VerbaEmojiGlyph(emoji: reaction.emoji)
+                Text(verbatim: "\(reaction.count)")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(isChosen ? VerbaColor.link : VerbaColor.textSoft)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(isChosen ? VerbaColor.mentionSoft : VerbaColor.surfaceSoft, in: Capsule())
+            .overlay(Capsule().strokeBorder(isChosen ? VerbaColor.link.opacity(0.5) : VerbaColor.line))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+}
+
 struct VerbaReceiptsSheet: View {
     let message: VerbaMessage
     private let store = VerbaStore.shared

@@ -13,6 +13,7 @@ use App\Actions\Dispatching\DeliveryNote\UI\ShowDeliveryNote;
 use App\Actions\Dispatching\DeliveryNote\WithDeliveryNoteHandler;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
+use App\Enums\Dispatching\PickingSession\PickingSessionStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
@@ -101,6 +102,23 @@ trait WithMobilePickingActions
     }
 
     /**
+     * The website's picking session page sets its notes as packed from there, without the packing station in between.
+     */
+    protected function isPackedFromPickingSession(DeliveryNote $deliveryNote): bool
+    {
+        return in_array($deliveryNote->state, [DeliveryNoteStateEnum::HANDLING, DeliveryNoteStateEnum::PICKED, DeliveryNoteStateEnum::PACKING], true)
+            && $deliveryNote->pickingSessions()->whereIn('picking_sessions.state', [PickingSessionStateEnum::PICKING_FINISHED, PickingSessionStateEnum::HANDLING_BLOCKED])->exists()
+            && !$this->hasWaitingItems($deliveryNote);
+    }
+
+    protected function hasWaitingItems(DeliveryNote $deliveryNote): bool
+    {
+        return $deliveryNote->deliveryNoteItems()
+            ->where(fn ($query) => $query->where('has_waiting_warehouse', true)->orWhere('has_waiting_crm', true))
+            ->exists();
+    }
+
+    /**
      * @return array<string, string>
      */
     private function pickedActions(DeliveryNote $deliveryNote, bool $canHandle): array
@@ -113,7 +131,9 @@ trait WithMobilePickingActions
         }
 
         return array_merge(
-            ['start_packing' => __('Start packing'), 'undo_set_as_picked' => __('Undo set as picked')],
+            ['start_packing' => __('Start packing')],
+            $canHandle && $this->isPackedFromPickingSession($deliveryNote) ? ['set_as_packed' => __('Set as packed')] : [],
+            ['undo_set_as_picked' => __('Undo set as picked')],
             $canHandle ? ['change_trolley' => __('Change trolley'), 'change_picked_bay' => __('Change bay')] : []
         );
     }
@@ -135,6 +155,10 @@ trait WithMobilePickingActions
                 $actions['set_as_packed'] = __('Set as packed');
             } else {
                 $actions['set_as_picked'] = __('Finish picking');
+
+                if ($this->isPackedFromPickingSession($deliveryNote)) {
+                    $actions['set_as_packed'] = __('Set as packed');
+                }
             }
         }
 

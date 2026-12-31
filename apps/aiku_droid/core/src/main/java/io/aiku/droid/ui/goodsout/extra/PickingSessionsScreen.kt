@@ -19,7 +19,9 @@ import io.aiku.droid.data.api.PickingSessionSort
 import io.aiku.droid.data.api.PickingSessionState
 import io.aiku.droid.data.api.StaffRef
 import io.aiku.droid.ui.components.ActiveFiltersLine
+import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AppScreen
+import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.EmptyState
 import io.aiku.droid.ui.components.FilterChips
 import io.aiku.droid.ui.components.FilterOption
@@ -44,6 +46,7 @@ import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.LoadMoreOnScroll
 import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.organisationZone
+import io.aiku.droid.ui.navigation.DeliveryNotesRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.ui.navigation.MainTab
@@ -124,6 +127,7 @@ private fun PickingSessionsContent(state: PickingSessionsUiState, sessions: Pick
     var showFilter by remember { mutableStateOf(false) }
     val list = state.list
     val sorts = pickingSessionSorts()
+    val isNarrowed = state.state != null || state.search.isNotBlank() || state.filter.isFiltered
     val options = sessionFilters.map { filter ->
         val label = stringResource(filter?.label() ?: R.string.goodsout_extra_sessions_all)
         val count = filter?.let { state.counts[it.key] }
@@ -177,7 +181,12 @@ private fun PickingSessionsContent(state: PickingSessionsUiState, sessions: Pick
             list.hasLoaded && (list.loadingPage == null || state.isRefreshing) -> EmptyState(
                 icon = R.drawable.ic_ui_trolley,
                 title = stringResource(R.string.goodsout_extra_sessions_empty_title),
-                body = stringResource(R.string.goodsout_extra_sessions_empty_body),
+                body = stringResource(if (isNarrowed) R.string.goodsout_list_empty_filtered_body else R.string.goodsout_extra_sessions_empty_body),
+                action = if (isNarrowed) {
+                    null
+                } else {
+                    { AikuButton(text = stringResource(R.string.section_delivery_notes), onClick = { navigator.open(DeliveryNotesRoute()) }, style = ButtonStyle.Outline) }
+                },
             )
             list.problem == null -> SkeletonListCard(rows = 4)
         }

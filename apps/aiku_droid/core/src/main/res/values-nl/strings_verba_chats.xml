@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Nieuw</string>
+    <string name="verba_new_messages">Nieuwe berichten</string>
+    <string name="verba_message_too_far">Dat bericht is te oud om hier te tonen</string>
+    <string name="verba_call_started_by">%1$s is een gesprek gestart</string>
+    <string name="verba_call_sharing_by">%1$s deelt het scherm</string>
+    <string name="verba_task_description">Beschrijving</string>
+    <string name="verba_task_closed">%1$s is %2$s</string>
+    <string name="verba_task_closed_status">gesloten</string>
+    <string name="verba_photo_previous">Vorig bestand</string>
+    <string name="verba_photo_next">Volgend bestand</string>
+    <string name="verba_photo_hint">Knijp of dubbeltik om te zoomen, sleep om te verschuiven. Veeg voor het volgende bestand.</string>
+    <string name="verba_photo_place">%1$d van %2$d</string>
+    <string name="verba_photo_download">Downloaden</string>
+    <string name="verba_photo_saved">Opgeslagen</string>
+    <string name="verba_photo_close">Sluiten</string>
+    <string name="verba_photo_failed">Het bestand kon niet worden gedownload.</string>
+    <string name="verba_photo_zoom_in">Inzoomen</string>
+    <string name="verba_photo_zoom_out">Uitzoomen</string>
+    <string name="verba_copy_image">Afbeelding kopiëren</string>
+    <string name="verba_image_copied">Afbeelding gekopieerd</string>
+    <string name="verba_image_copy_failed">De afbeelding kon niet worden gekopieerd</string>
+    <string name="verba_draft_label">Concept</string>
+    <string name="verba_emoji_matching">Emoji die overeenkomen met %1$s</string>
+    <string name="verba_emoji_custom">Aangepast</string>
+    <string name="verba_outside_hours">Bij %2$s is het %1$s, buiten werktijd.</string>
+    <string name="verba_on_leave_until">Met verlof tot %1$s</string>
+    <string name="verba_send_later_monday">Volgende maandag om %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Foto\'s en bestanden versturen bij neerzetten</string>
+    <string name="verba_settings_send_picked_body">Op de telefoon: zodra je ze kiest.</string>
+    <string name="verba_add_star">Ster toevoegen</string>
+    <string name="verba_remove_star">Ster verwijderen</string>
+    <string name="verba_ops_work">Chats over werk</string>
+</resources>

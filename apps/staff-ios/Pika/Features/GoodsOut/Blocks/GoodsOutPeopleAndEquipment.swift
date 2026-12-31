@@ -6,6 +6,7 @@ struct GoodsOutPeopleRow: Identifiable, Hashable, Sendable {
         case packer
         case trolley
         case pickedBay
+        case packingBench
     }
 
     let kind: Kind
@@ -68,6 +69,9 @@ extension GoodsOutDeliveryNote {
                 change: bayAction
             ))
         }
+        if let bench = remote?.packingBenchCode {
+            rows.append(GoodsOutPeopleRow(kind: .packingBench, title: bench, subtitle: L10n.text("Packing bench")))
+        }
         return rows
     }
 }
@@ -111,6 +115,7 @@ struct GoodsOutPeopleAndEquipment: View {
         case .picker, .packer: .person
         case .trolley: .trolley
         case .pickedBay: .warehouse
+        case .packingBench: .camera
         }
     }
 

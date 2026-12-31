@@ -164,27 +164,37 @@ struct DispatchPickingSessionView: View {
         } else {
             CardList(item.deliveryNotes) { note in
                 let isChosen = removing?.contains(note.id)
-                ListRow(
-                    note.reference,
-                    subtitle: note.subtitle(isPacking: item.isPickingOver),
-                    chips: [Chip(note.stateTitle, note.stateTone)],
-                    action: {
-                        if let removing {
-                            self.removing = removing.symmetricDifference([note.id])
+                VStack(spacing: 0) {
+                    ListRow(
+                        note.reference,
+                        subtitle: note.subtitle(isPacking: item.isPickingOver),
+                        chips: [Chip(note.stateTitle, note.stateTone)],
+                        action: {
+                            if let removing {
+                                self.removing = removing.symmetricDifference([note.id])
+                            } else {
+                                router.open(GoodsOutRoute.deliveryNoteID(id: note.id))
+                            }
+                        }
+                    ) {
+                        if let isChosen {
+                            IconTile(isChosen ? .checkCircle : .deliveryNote, tone: isChosen ? .danger : .neutral)
                         } else {
+                            IconTile(.deliveryNote, tone: .info)
+                        }
+                    } trailing: {
+                        EmptyView()
+                    }
+                    .accessibilityAddTraits(isChosen == true ? .isSelected : [])
+                    if note.canBePacked, removing == nil {
+                        AikuButton("Set as packed", icon: .packed, kind: .secondary, size: .small) {
                             router.open(GoodsOutRoute.deliveryNoteID(id: note.id))
                         }
+                        .padding(.horizontal, 14)
+                        .padding(.bottom, 10)
+                        .accessibilityIdentifier("dispatch.session.setAsPacked.\(note.id)")
                     }
-                ) {
-                    if let isChosen {
-                        IconTile(isChosen ? .checkCircle : .deliveryNote, tone: isChosen ? .danger : .neutral)
-                    } else {
-                        IconTile(.deliveryNote, tone: .info)
-                    }
-                } trailing: {
-                    EmptyView()
                 }
-                .accessibilityAddTraits(isChosen == true ? .isSelected : [])
             }
         }
     }

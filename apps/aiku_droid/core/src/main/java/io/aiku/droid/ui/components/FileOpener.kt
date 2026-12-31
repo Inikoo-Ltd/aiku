@@ -3,6 +3,7 @@ package io.aiku.droid.ui.components
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -24,6 +25,8 @@ import java.io.File
 
 internal const val DOWNLOADS_CACHE_DIRECTORY = "attachments"
 private const val FILE_PROVIDER_SUFFIX = ".attachments"
+private const val PHOTOS_FOLDER = "photos"
+private const val PHOTO_KEPT_MILLIS = 24L * 60 * 60 * 1000
 private const val FALLBACK_FILE_NAME = "file"
 private const val FALLBACK_MIME_TYPE = "application/octet-stream"
 private const val ANY_MIME_TYPE = "*/*"
@@ -36,6 +39,14 @@ private fun safeFileName(name: String): String = name.replace(UnsafeFileNameChar
 
 private fun cachedDownloadFile(context: Context, folder: String, fileName: String): File =
     File(File(File(context.cacheDir, DOWNLOADS_CACHE_DIRECTORY), safeFileName(folder)), safeFileName(fileName))
+
+internal fun Context.newPhotoUri(): Uri {
+    val now = System.currentTimeMillis()
+    val folder = File(File(cacheDir, DOWNLOADS_CACHE_DIRECTORY), PHOTOS_FOLDER)
+    folder.mkdirs()
+    folder.listFiles()?.filter { it.lastModified() < now - PHOTO_KEPT_MILLIS }?.forEach { it.delete() }
+    return FileProvider.getUriForFile(this, packageName + FILE_PROVIDER_SUFFIX, File(folder, "photo-$now.jpg"))
+}
 
 private fun Context.viewDownloadedFile(download: AttachmentDownload.Saved): Boolean {
     val uri = FileProvider.getUriForFile(this, packageName + FILE_PROVIDER_SUFFIX, download.file)

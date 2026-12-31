@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Új</string>
+    <string name="verba_new_messages">Új üzenetek</string>
+    <string name="verba_message_too_far">Az az üzenet túl régi ahhoz, hogy itt megjelenjen</string>
+    <string name="verba_call_started_by">%1$s hívást indított</string>
+    <string name="verba_call_sharing_by">%1$s megosztja a képernyőjét</string>
+    <string name="verba_task_description">Leírás</string>
+    <string name="verba_task_closed">%1$s állapota: %2$s</string>
+    <string name="verba_task_closed_status">zárt</string>
+    <string name="verba_photo_previous">Előző fájl</string>
+    <string name="verba_photo_next">Következő fájl</string>
+    <string name="verba_photo_hint">Nagyításhoz csippents vagy koppints duplán, mozgatáshoz húzd. A következő fájlhoz legyints.</string>
+    <string name="verba_photo_place">%1$d / %2$d</string>
+    <string name="verba_photo_download">Letöltés</string>
+    <string name="verba_photo_saved">Mentve</string>
+    <string name="verba_photo_close">Bezárás</string>
+    <string name="verba_photo_failed">A fájlt nem sikerült letölteni.</string>
+    <string name="verba_photo_zoom_in">Nagyítás</string>
+    <string name="verba_photo_zoom_out">Kicsinyítés</string>
+    <string name="verba_copy_image">Kép másolása</string>
+    <string name="verba_image_copied">Kép másolva</string>
+    <string name="verba_image_copy_failed">A képet nem sikerült másolni</string>
+    <string name="verba_draft_label">Piszkozat</string>
+    <string name="verba_emoji_matching">Emojik erre: %1$s</string>
+    <string name="verba_emoji_custom">Egyéni</string>
+    <string name="verba_outside_hours">%2$s számára most %1$s van, munkaidőn kívül.</string>
+    <string name="verba_on_leave_until">Szabadságon eddig: %1$s</string>
+    <string name="verba_send_later_monday">Jövő hétfőn %2$s-kor (%1$s)</string>
+    <string name="verba_settings_send_picked">Képek és fájlok küldése ejtéskor</string>
+    <string name="verba_settings_send_picked_body">Telefonon: amint kiválasztja őket.</string>
+    <string name="verba_add_star">Csillagozás</string>
+    <string name="verba_remove_star">Csillag eltávolítása</string>
+    <string name="verba_ops_work">Munkával kapcsolatos csevegések</string>
+</resources>

@@ -13,6 +13,7 @@ namespace Tests\Feature;
 
 use App\Actions\Dispatching\DeliveryNote\UpdateState\StartPackingDeliveryNote;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToPicked;
+use App\Actions\Dispatching\PackingBench\StorePackingBench;
 use App\Actions\Dispatching\Picking\StorePicking;
 use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Actions\Dispatching\Shipper\StoreShipper;
@@ -36,6 +37,8 @@ use App\Models\SysAdmin\User;
 use App\Actions\Api\Group\GoodsOut\MobileClientRequest;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\getJson;
@@ -243,6 +246,25 @@ test('mobile start packing makes the user the packer and is refused outside pick
     postGoodsOut('grp.api.mobile.delivery_notes.start_packing', $nothingPicked->id)->assertUnprocessable()
         ->assertJsonValidationErrors(['state' => DeliveryNote::nothingPickedMessage()]);
     expect($nothingPicked->refresh()->state)->toBe(DeliveryNoteStateEnum::PICKED);
+});
+
+test('mobile start packing offers the benches of the warehouse and records the chosen one', function () {
+    $clerk = actingAsGoodsOutUser($this->group, $this->warehouse, [RolesEnum::DISPATCH_CLERK]);
+    [$picked]      = mobilePickedNote($this, $clerk);
+    [$fromOldApp]  = mobilePickedNote($this, $clerk);
+    $bench         = StorePackingBench::make()->action($this->warehouse, ['code' => 'MB'.Str::random(6)]);
+
+    expect(getGoodsOut('grp.api.mobile.delivery_notes.show', $picked->id)->assertOk()->json('data.packing_benches'))->toContain(['id' => $bench->id, 'code' => $bench->code]);
+
+    postGoodsOut('grp.api.mobile.delivery_notes.start_packing', $picked->id, ['packing_bench_id' => 999999999])->assertUnprocessable()->assertJsonValidationErrors(['packing_bench_id']);
+    postGoodsOut('grp.api.mobile.delivery_notes.start_packing', $picked->id, ['packing_bench_id' => $bench->id])->assertOk()
+        ->assertJsonPath('data.state', 'packing')
+        ->assertJsonPath('data.packing_benches', [])
+        ->assertJsonPath('data.packing_bench', ['id' => $bench->id, 'code' => $bench->code]);
+    expect($picked->refresh()->packing_bench_id)->toBe($bench->id);
+
+    postGoodsOut('grp.api.mobile.delivery_notes.start_packing', $fromOldApp->id)->assertOk()->assertJsonPath('data.state', 'packing')->assertJsonPath('data.packing_bench', null);
+    expect($fromOldApp->refresh()->packing_bench_id)->toBeNull();
 });
 
 test('mobile packs a line in several goes, refuses more than was picked, unpacks it, and only for the handler', function () {
@@ -574,6 +596,16 @@ test('a mobile request stays done when only its answer fails, and is free again 
             ->and(fn () => $once($user, $id, $write, $repeat, $failed))->toThrow(\RuntimeException::class)
             ->and($once($user, $id, $write, $repeat, $failed))->toBe('already done')
             ->and($writes)->toBe(1);
+
+        Sleep::fake();
+        $busyId = (string) Str::uuid();
+        expect(MobileClientRequest::claim($user, $busyId))->toBeTrue()
+            ->and(MobileClientRequest::isDone($user, $busyId))->toBeFalse()
+            ->and(fn () => $once($user, $busyId, $write, $repeat))->toThrow(HttpResponseException::class)
+            ->and($writes)->toBe(1);
+        MobileClientRequest::release($user, $busyId);
+        expect($once($user, $busyId, $write, $repeat))->toBe(2);
+        Sleep::fake(false);
     }
 });
 

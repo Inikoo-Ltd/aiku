@@ -17,6 +17,7 @@ import { useFormatTime, useSecondsToMS } from '@/Composables/useFormatTime'
 import { Timesheet } from "@/types/timesheet"
 import { useLocaleStore } from '@/Stores/locale'
 import { ctrans } from '@/Composables/useTrans'
+import { workplaceClock } from '@/Composables/useWorkplaceTime'
 
 library.add(faPen, faClock)
 
@@ -24,6 +25,7 @@ defineProps<{
     data: {}
     tab?: string
     organisation?: string | null
+    timezone?: string | null
     statistics: {
         on_time: number,
         late_clock_in: number,
@@ -145,14 +147,14 @@ function applyStatus(status: string | null) {
         <!-- Column: Start at -->
         <template #cell(start_at)="{ item: user }">
             <div class="whitespace-nowrap">
-                {{ useFormatTime(user.start_at, { formatTime: 'hh:mm', localeCode: locale.language.code }) }}
+                {{ user.start_time_local ?? workplaceClock(user.start_at, timezone) }}
             </div>
         </template>
 
         <!-- Column: End at -->
         <template #cell(end_at)="{ item: user }">
             <div class="whitespace-nowrap">
-                {{ useFormatTime(user.end_at, { formatTime: 'hh:mm', localeCode: locale.language.code }) }}
+                {{ user.end_time_local ?? workplaceClock(user.end_at, timezone) }}
             </div>
         </template>
 

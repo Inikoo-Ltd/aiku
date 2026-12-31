@@ -14,7 +14,7 @@ import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import InputText from '@/Components/Pure/InputText.vue'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { dateToIso } from '@/Composables/datePickerValue'
 import Dialog from '@/Components/Utils/Dialog.vue'
@@ -624,7 +624,7 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                         {{ ctrans('Later steps wait for it') }}
                         <InformationIcon :information="ctrans('On: no step after this one can start until it is done (for a kg step, until its kg is entered). Off: every later step, other mixes included, can start while this one is still to do, e.g. a second mix made while the maker already works with the first one.')" />
                     </span>
-                    <ToggleSwitch
+                    <Toggle
                         :key="`${row.step_id}-${failedSaves}`"
                         :modelValue="row.blocks_later_steps"
                         :disabled="processing"
@@ -636,7 +636,7 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                         {{ ctrans('In development') }}
                         <InformationIcon :information="ctrans('On: only this step is paid at the Development rate, with no target or band, and its runs are collected to set its target. The other steps keep their targets. To switch a step for a whole family, select the products on the family page.')" />
                     </span>
-                    <ToggleSwitch
+                    <Toggle
                         :key="`${row.step_id}-development-${failedSaves}`"
                         :modelValue="row.is_in_development"
                         :disabled="processing"

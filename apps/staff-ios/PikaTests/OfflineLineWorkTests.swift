@@ -212,6 +212,13 @@ struct OfflineLineWorkTests {
         #expect(afterCount.quantityInLocations?.value == 90.5)
         #expect(afterCount.quantityInLocationsLabel == "90 1/2")
         #expect(StockOfflineText.summary(moved, names: names) == "Move · 5 from 8v5 to C-01")
+        let several = Self.entry(3, .moveStock, record: .orgStock(74495), payload: StockOfflinePayloads.moveToRows(
+            sourceLinkID: 43286,
+            moves: [StockOfflineMove(linkID: 157741, quantity: 5), StockOfflineMove(linkID: 99, quantity: 2)],
+            clientRequestID: "r3"
+        ))
+        let severalNames = StockOfflineText.Names(linkLocation: { [43286: "8v5", 157741: "C-01", 99: "D-02"][$0] })
+        #expect(StockOfflineText.summary(several, names: severalNames) == "Move · 7 from 8v5 to C-01, D-02")
         #expect(StockOfflineText.summary(counted, names: names) == "Count · C-01")
     }
 
@@ -249,5 +256,6 @@ struct OfflineLineWorkTests {
 
         #expect(sent == ["a1", "a2", "a3", "a4", "a5"])
         #expect(withoutID["client_request_id"] == nil)
+        #expect(withoutID["confirm_count_warning"] as? Bool == false)
     }
 }

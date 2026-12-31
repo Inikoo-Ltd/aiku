@@ -226,12 +226,13 @@ class LocationViewModelTest {
         assertEquals(
             LocationOrgStockUpdate(
                 type = LocationStockType.Storing,
-                levels = mapOf(StockLevel.Min to 6.0, StockLevel.Max to null, StockLevel.Replenishment to 24.5),
+                levels = mapOf(StockLevel.Replenishment to 24.5),
                 notes = Edited(null),
                 makeDefaultFor = setOf(PickingChannel.Dropshipping),
             ),
             changed.update(sko),
         )
+        assertEquals(mapOf(StockLevel.Min to 6.0, StockLevel.Max to null), changed.copy(type = LocationStockType.Picking).update(sko)?.levels)
     }
 
     @Test
@@ -240,6 +241,20 @@ class LocationViewModelTest {
 
         assertNull(draft.update(sko))
         assertEquals(setOf(StockLevel.Min, StockLevel.Max), draft.invalidLevels)
+    }
+
+    @Test
+    fun `a minimum above the maximum is refused before sending, one that was already there is not`() {
+        val crossed = sko.copy(minStock = 50.0, maxStock = 48.0)
+
+        assertNull(SkoSettingsDraft.of(sko).copy(minStock = "49").update(sko))
+        assertTrue(SkoSettingsDraft.of(sko).copy(minStock = "49").crossesLevels(sko))
+        assertTrue(SkoSettingsDraft.of(sko).copy(minStock = "48").update(sko) != null)
+        assertTrue(SkoSettingsDraft.of(crossed).update(crossed)!!.isEmpty)
+        assertEquals(
+            LocationOrgStockUpdate(type = LocationStockType.Storing),
+            SkoSettingsDraft.of(sko).copy(type = LocationStockType.Storing, minStock = "49", maxStock = "x").update(sko),
+        )
     }
 
     @Test

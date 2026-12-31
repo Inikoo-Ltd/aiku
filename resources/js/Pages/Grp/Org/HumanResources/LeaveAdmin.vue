@@ -922,7 +922,7 @@ const confirmDeleteLeave = (leave: any) => {
 				<div class="font-medium text-gray-900">{{ selectedLeave.employee_name }}</div>
 				<div class="tabular-nums text-gray-600">
 					{{ selectedLeave.type_label }}
-					<span class="text-gray-300">Â·</span>
+					<span class="text-gray-300">·</span>
 					{{ formatDate(selectedLeave.start_date) }} – {{ formatDate(selectedLeave.end_date) }}
 				</div>
 			</div>

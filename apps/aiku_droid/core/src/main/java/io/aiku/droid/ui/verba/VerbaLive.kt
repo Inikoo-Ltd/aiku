@@ -120,8 +120,8 @@ object VerbaLive {
 fun VerbaHubLiveEffects(hub: VerbaHubController, userId: Long, live: LiveChannels) {
     val state by hub.state.collectAsStateWithLifecycle()
     val personal = LiveChannelNames.personal(userId)
-    LiveEffect(channel = personal, events = LIVE_VERBA_LIST_EVENTS, live = live) { hub.refresh() }
-    LiveEffect(channel = personal, events = LIVE_VERBA_COUNT_EVENTS, live = live) { hub.refreshCounts() }
+    LiveEffect(channel = personal, events = LIVE_VERBA_LIST_EVENTS, live = live, reloadsAfterGap = false) { hub.refresh() }
+    LiveEffect(channel = personal, events = LIVE_VERBA_COUNT_EVENTS, live = live, reloadsAfterGap = false) { hub.refreshCounts() }
     LiveEventEffect(channel = personal, event = LIVE_CHAT_LISTS, live = live) { event -> hub.onMyChatLists(event.data) }
     LiveEventEffect(channel = personal, event = LIVE_SLACK_READ, live = live) { event -> hub.onSlackRead(event.data) }
     LiveEventEffect(channel = personal, event = LIVE_SLACK_DESK_COUNTS, live = live) { event -> hub.onSlackDeskCounts(event.data) }

@@ -34,6 +34,9 @@ object VerbaSlackMentions {
     const val HERE = "!here"
     const val CHANNEL = "!channel"
     private const val MAX_SUGGESTIONS = 6
+    private const val MAX_CHANNEL_SUGGESTIONS = 8
+    private const val CHANNEL_MARK = "#"
+    private val nameParts = Regex("[\\s_-]+")
     private const val NAME_ENDS = "(?![\\p{L}\\p{N}_])"
 
     fun queryOf(draft: String): String? = VerbaMentions.queryOf(draft)
@@ -42,20 +45,36 @@ object VerbaSlackMentions {
         people.filter { person -> person.label.contains(query, ignoreCase = true) || nameOf(person.label).contains(query, ignoreCase = true) || person.id.removePrefix("!").startsWith(query, ignoreCase = true) }
             .take(MAX_SUGGESTIONS)
 
+    fun channelQueryOf(draft: String): String? =
+        draft.split(' ', '\n').lastOrNull()?.takeIf { it.startsWith(CHANNEL_MARK) }?.drop(CHANNEL_MARK.length)
+
+    fun matchingChannels(channels: List<VerbaSlackMentionable>, query: String): List<VerbaSlackMentionable> =
+        channels
+            .filter { channel -> channel.label.startsWith(query, ignoreCase = true) || nameParts.split(channel.label).any { it.startsWith(query, ignoreCase = true) } }
+            .map { channel -> channel.copy(id = CHANNEL_MARK + channel.id.removePrefix(CHANNEL_MARK)) }
+            .take(MAX_CHANNEL_SUGGESTIONS)
+
+    fun suggestionsFor(draft: String, people: List<VerbaSlackMentionable>, channels: List<VerbaSlackMentionable>, nameOf: (String) -> String = { it }): List<VerbaSlackMentionable> =
+        queryOf(draft)?.let { matches(people, it, nameOf) } ?: channelQueryOf(draft)?.let { matchingChannels(channels, it) }.orEmpty()
+
+    fun shownAs(mention: VerbaSlackMentionable): String = (if (mention.isChannel) CHANNEL_MARK else "@") + labelOf(mention)
+
+    private val VerbaSlackMentionable.isChannel: Boolean get() = id.startsWith(CHANNEL_MARK)
+
     fun labelOf(person: VerbaSlackMentionable): String = person.label.ifBlank { person.id.removePrefix("!") }
 
     fun insert(draft: String, person: VerbaSlackMentionable): String {
-        val at = draft.lastIndexOf('@')
+        val at = draft.lastIndexOf(if (person.isChannel) CHANNEL_MARK else "@")
         if (at < 0) {
             return draft
         }
-        return draft.substring(0, at) + "@" + labelOf(person) + " "
+        return draft.substring(0, at) + shownAs(person) + " "
     }
 
-    fun tokenOf(person: VerbaSlackMentionable): String = "$MARK" + (if (person.id.startsWith("!")) person.id else "@" + person.id) + "$MARK"
+    fun tokenOf(person: VerbaSlackMentionable): String = "$MARK" + (if (person.id.startsWith("!") || person.isChannel) person.id else "@" + person.id) + "$MARK"
 
     fun encode(text: String, chosen: Collection<VerbaSlackMentionable>): String =
-        replaceNames(text, chosen.distinctBy { it.id }.map { "@" + labelOf(it) to tokenOf(it) })
+        replaceNames(text, chosen.distinctBy { it.id }.map { shownAs(it) to tokenOf(it) })
 
     fun replaceNames(text: String, codes: List<Pair<String, String>>): String {
         if (codes.isEmpty()) {
@@ -77,7 +96,7 @@ object VerbaSlackMentions {
     }
 
     fun stillChosen(draft: String, chosen: Collection<VerbaSlackMentionable>): List<VerbaSlackMentionable> =
-        chosen.filter { ("@" + labelOf(it)) in draft }
+        chosen.filter { shownAs(it) in draft }
 }
 
 @Composable
@@ -110,7 +129,7 @@ fun VerbaSlackMentionSuggestions(matches: List<VerbaSlackMentionable>, hub: Verb
             ) {
                 val label = VerbaSlackMentions.labelOf(person)
                 val name = hub.nameOf(null, label)
-                Text(text = "@$label", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                Text(text = VerbaSlackMentions.shownAs(person), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
                 if (name != label) {
                     Text(text = name, fontSize = 14.sp, color = colors.textSecondary)
                 }

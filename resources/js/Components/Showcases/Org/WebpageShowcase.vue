@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import BrowserView from '@/Components/Pure/BrowserView.vue'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import {
@@ -167,7 +167,7 @@ const visitRedirect = () => {
           <!-- Logged In / Logged Out Switch -->
           <div class="flex items-center gap-3">
             <FontAwesomeIcon :icon="['fal', filterBlock ? 'user' : 'user-slash']" class="text-gray-500" fixed-width />
-            <ToggleSwitch v-model="filterBlock" :true-value="true" :false-value="false" />
+            <Toggle v-model="filterBlock" :true-value="true" :false-value="false" />
             <span class="text-sm font-medium text-gray-800">
               {{ filterBlock ? ctrans('Logged In') : ctrans('Logged Out') }}
             </span>

@@ -9,7 +9,7 @@ import { Head, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import Chart from "@/Components/Utils/Chart.vue"
 import Select from "@/Components/Pure/Select.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import DashboardWidgetBox from "@/Components/DataDisplay/Dashboard/Widget/DashboardWidgetBox.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -371,7 +371,7 @@ const hasData = computed(() => props.report.matrix.rows.some((row) => row.kind =
 			<Select v-model="brandModel" :options="report.options.brands" optionLabel="label" optionValue="value" showClear :placeholder="ctrans('Any card brand')" class="w-44" size="small" />
 			<Select v-model="currencyModel" :options="currencyOptions" optionLabel="label" optionValue="value" showClear :placeholder="ctrans('Any currency')" class="w-36" size="small" />
 			<label class="flex items-center gap-2 text-sm text-gray-600">
-				<ToggleSwitch v-model="intercompanyModel" />
+				<Toggle v-model="intercompanyModel" />
 				{{ ctrans("Include our own companies") }}
 			</label>
 		</div>

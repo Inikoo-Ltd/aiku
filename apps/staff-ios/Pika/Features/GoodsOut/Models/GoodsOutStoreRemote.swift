@@ -222,7 +222,7 @@ extension GoodsOutStore {
         }
         switch await sendScan(action, on: reference, through: service.perform) {
         case .failed(let message):
-            return (.failed(code: code), message.isEmpty ? nil : message)
+            return GoodsOutScanReply(.failed(code: code), message.isEmpty ? nil : message)
         case .answered(let response):
             let item = response.result?.item
             let sko = item?.code.flatMap(GoodsOutMapper.nonEmpty) ?? code
@@ -237,17 +237,17 @@ extension GoodsOutStore {
             }
             switch status {
             case "picked":
-                return (.picked(sko: sko, left: GoodsOutMapper.quantity(item?.quantityToPick)), message)
+                return GoodsOutScanReply(.picked(sko: sko, left: GoodsOutMapper.quantity(item?.quantityToPick)), message, warning: GoodsOutMapper.nonEmpty(response.result?.warning))
             case "nothing_changed":
-                return (.nothingChanged(code: sko), message)
+                return GoodsOutScanReply(.nothingChanged(code: sko), message)
             case "already_picked":
-                return (.lineComplete(sko: sko), message)
+                return GoodsOutScanReply(.lineComplete(sko: sko), message)
             case "wrong_state":
-                return (.notPicking, message)
+                return GoodsOutScanReply(.notPicking, message)
             case "not_found":
-                return (.notOnNote(code: code), message)
+                return GoodsOutScanReply(.notOnNote(code: code), message)
             default:
-                return (.failed(code: code), message)
+                return GoodsOutScanReply(.failed(code: code), message)
             }
         }
     }
@@ -273,11 +273,13 @@ extension GoodsOutStore {
         }
     }
 
-    func perform(_ actions: [GoodsOutNoteAction], on reference: String) async -> GoodsOutActionOutcome {
-        var last = GoodsOutActionOutcome.nothingChanged(message: nil)
+    func perform(_ actions: [GoodsOutNoteAction], on reference: String) async -> GoodsOutWriteResult {
+        var last = GoodsOutWriteResult(outcome: .nothingChanged(message: nil))
         for action in actions {
-            last = await perform(action, on: reference)
-            if case .failed = last { return last }
+            let answer = await performForResult(action, on: reference)
+            last.outcome = answer.outcome
+            last.warning = GoodsOutMapper.nonEmpty(answer.result?.warning) ?? last.warning
+            if case .failed = last.outcome { return last }
         }
         return last
     }
@@ -333,7 +335,17 @@ extension GoodsOutStore {
     }
 }
 
-typealias GoodsOutScanReply = (outcome: GoodsOutScanOutcome, message: String?)
+struct GoodsOutScanReply: Equatable, Sendable {
+    let outcome: GoodsOutScanOutcome
+    let message: String?
+    let warning: String?
+
+    init(_ outcome: GoodsOutScanOutcome, _ message: String?, warning: String? = nil) {
+        self.outcome = outcome
+        self.message = message
+        self.warning = warning
+    }
+}
 
 enum GoodsOutScanSent: Equatable, Sendable {
     case answered(GoodsOutActionResponseDTO)

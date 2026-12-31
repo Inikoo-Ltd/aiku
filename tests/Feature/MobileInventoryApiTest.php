@@ -566,6 +566,25 @@ test('mobile SKO audit needs a reason of the right direction for a change, and l
         ->and((float) $picking->refresh()->quantity)->toBe(30.0);
 });
 
+test('mobile SKO audit refuses a count made against stock that moved since, and saves the lines that did not move', function () {
+    [, $warehouse] = actingAsMobileWarehouseUser($this->group, RolesEnum::STOCK_CONTROLLER);
+    [$orgStock, $picking, $storing] = mobileInventorySko($warehouse);
+    $count = fn (float $seen) => postJson(route('grp.api.mobile.warehouses.org_stocks.audit', [$warehouse->id, $orgStock->id]), ['counts' => [
+        ['location_org_stock_id' => $picking->id, 'quantity' => 34, 'seen_quantity' => $seen, 'reason' => OrgStockMovementReasonEnum::COUNT_GAIN->value],
+        ['location_org_stock_id' => $storing->id, 'quantity' => 20, 'seen_quantity' => 20],
+    ]], mobileInventoryHeaders());
+
+    $count(33)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['counts.0.quantity' => 'The stock of '.$orgStock->code.' in '.$picking->location->code.' changed while you were counting. It is now 30. Check your count and save again.'])
+        ->assertJsonMissingValidationErrors(['counts.1.quantity']);
+    expect((float) $picking->refresh()->quantity)->toBe(30.0)
+        ->and($storing->refresh()->audited_at)->toBeNull();
+
+    $count(30)->assertOk();
+    expect((float) $picking->refresh()->quantity)->toBe(34.0);
+});
+
 test('mobile SKO audit saves every count or none of them', function () {
     [, $warehouse] = actingAsMobileWarehouseUser($this->group, RolesEnum::STOCK_CONTROLLER);
     [$orgStock, $picking, $storing] = mobileInventorySko($warehouse);

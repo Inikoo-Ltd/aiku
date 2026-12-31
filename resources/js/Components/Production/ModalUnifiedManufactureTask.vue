@@ -2,7 +2,7 @@
 import { Link, router } from '@inertiajs/vue3'
 import { computed, nextTick, ref, watch } from 'vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import Select from '@/Components/Pure/Select.vue'
 import MultiSelect from '@/Components/Pure/MultiSelect.vue'
@@ -389,7 +389,7 @@ const save = (confirmOpenJobs = false) => {
                                     {{ ctrans('Later steps wait for it') }}
                                     <InformationIcon :information="ctrans('On: no step after this one can start until it is done (for a kg step, until its kg is entered). Off: every later step, other mixes included, can start while this one is still to do, e.g. a second mix made while the maker already works with the first one.')" />
                                 </span>
-                                <ToggleSwitch v-model="step.blocks_later_steps" />
+                                <Toggle v-model="step.blocks_later_steps" />
                             </label>
 
                             <div v-if="index > 0" class="block">

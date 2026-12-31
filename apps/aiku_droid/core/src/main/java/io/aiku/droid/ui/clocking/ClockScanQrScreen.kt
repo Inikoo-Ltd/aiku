@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.QrClocking
+import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ToastKind
@@ -78,6 +79,7 @@ import io.aiku.droid.ui.theme.Inter
 import kotlinx.coroutines.delay
 import java.time.ZoneId
 
+private const val MAX_NOTE_LENGTH = 500
 private const val SUCCESS_AUTO_CLOSE_MILLIS = 6000L
 private const val VIEWFINDER_VERTICAL_BIAS = -0.2f
 private val ViewfinderFrameSize = 260.dp
@@ -124,7 +126,23 @@ fun ClockScanQrScreen() {
             noteState = state.note,
             canEditNotes = state.actionableStatus?.canEditNotes == true,
         )
-        else -> ClockScanCamera(isSending = scan is ClockingScanState.Sending, onScanned = clocking::clockInWithQr)
+        else -> ClockScanCamera(isSending = scan != ClockingScanState.Waiting, onScanned = clocking::clockInWithQr)
+    }
+
+    if (scan is ClockingScanState.Confirming) {
+        ConfirmDialog(
+            title = stringResource(if (scan.isClockedIn) R.string.clocking_clock_out else R.string.clocking_clock_in),
+            body = stringResource(
+                if (scan.isClockedIn) R.string.clocking_confirm_clock_out else R.string.clocking_confirm_clock_in,
+                clockingTime(scan.clockedAt, state.zone) ?: stringResource(R.string.clocking_no_value),
+            ),
+            confirmLabel = stringResource(if (scan.isClockedIn) R.string.clocking_clock_out else R.string.clocking_clock_in),
+            onConfirm = clocking::confirmScan,
+            onDismiss = {
+                clocking.restartScan()
+                navigator.back()
+            },
+        )
     }
 }
 
@@ -365,7 +383,7 @@ private fun ClockScanSuccess(result: QrClocking, zone: ZoneId, noteState: Clocki
                 if (canEditNotes) {
                     BasicTextField(
                         value = note,
-                        onValueChange = { note = it },
+                        onValueChange = { note = it.take(MAX_NOTE_LENGTH) },
                         singleLine = true,
                         textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = light.text),
                         cursorBrush = SolidColor(light.primary),
@@ -386,6 +404,15 @@ private fun ClockScanSuccess(result: QrClocking, zone: ZoneId, noteState: Clocki
                             }
                         },
                     )
+                    if (note.length == MAX_NOTE_LENGTH) {
+                        Text(
+                            text = stringResource(R.string.clocking_count_pair, note.length, MAX_NOTE_LENGTH),
+                            fontSize = 12.sp,
+                            color = light.successSoft,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     Box(

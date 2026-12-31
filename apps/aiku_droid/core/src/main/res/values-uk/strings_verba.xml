@@ -164,6 +164,7 @@
     <string name="verba_thread_title">Гілка</string>
     <string name="verba_thread_gone">Ця гілка більше недоступна.</string>
     <string name="verba_thread_empty">Відповідей ще немає. Почніть гілку нижче.</string>
+    <string name="verba_thread_show_more">Показати більше відповідей</string>
     <string name="verba_thread_reply_placeholder">Відповісти…</string>
     <string name="verba_thread_also_channel">Також надіслати в канал</string>
     <string name="verba_thread_reply">Відповісти</string>

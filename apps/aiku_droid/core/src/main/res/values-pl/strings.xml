@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Pokaż ten kod QR kamerze, aby zarejestrować wejście lub wyjście</string>
     <string name="clocking_clock_in">Wejście</string>
     <string name="clocking_clock_out">Wyjście</string>
+    <string name="clocking_confirm_clock_out">Przed chwilą, o %1$s, zarejestrowano Twoje wejście. Zarejestrować teraz wyjście?</string>
+    <string name="clocking_confirm_clock_in">Przed chwilą, o %1$s, zarejestrowano Twoje wyjście. Zarejestrować teraz wejście?</string>
     <string name="clocking_clockings">Rejestracje czasu pracy</string>
     <string name="clocking_correction_pending">Korekta oczekuje</string>
     <string name="clocking_correction_pending_body">Dział HR sprawdzi ją, zanim zmieni Twoją kartę czasu pracy.</string>
     <string name="clocking_day_back_to_history">Wróć do historii</string>
     <string name="clocking_day_clock_in_out">Wejście / wyjście</string>
+    <string name="clocking_day_scheduled">Zaplanowany</string>
+    <string name="clocking_day_paid">Płatny czas</string>
     <string name="clocking_day_closed">Zamknięte</string>
     <string name="clocking_day_empty_body">Brak karty czasu pracy dla tego dnia.</string>
     <string name="clocking_day_empty_title">Brak rejestracji tego dnia</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Urlop roczny</string>
     <string name="clocking_leave_approval">Zatwierdzenie</string>
     <string name="clocking_leave_approval_progress">%1$d z %2$d</string>
+    <string name="clocking_leave_approval_completed">Zakończony</string>
     <string name="clocking_leave_certificate">Zaświadczenie lekarskie</string>
     <string name="clocking_leave_certificate_current">Obecne pliki</string>
     <string name="clocking_leave_certificate_missing">Wybierz co najmniej jeden plik.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Data zakończenia</string>
     <string name="clocking_leave_full_day">Cały dzień</string>
     <string name="clocking_leave_half_day">Pół dnia</string>
-    <string name="clocking_leave_half_day_toggle">Pół dnia</string>
+    <string name="clocking_leave_half_day_hint">Pół dnia urlopu można wykorzystać tylko w jednym terminie.</string>
     <string name="clocking_leave_holidays_hint">Nie można wybrać minionych dni, weekendów ani świąt.</string>
     <string name="clocking_leave_medical">Zwolnienie lekarskie</string>
     <string name="clocking_leave_morning">Rano</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Powód (opcjonalnie)</string>
     <string name="clocking_leave_request">Złóż wniosek o urlop</string>
     <string name="clocking_leave_requested">Wysłano wniosek o urlop</string>
+    <string name="clocking_leave_approved">Prośba o urlop została zaakceptowana</string>
     <string name="clocking_leave_start">Data rozpoczęcia</string>
     <string name="clocking_leave_type">Rodzaj urlopu</string>
     <string name="clocking_leave_unpaid">Urlop bezpłatny</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Zeskanuj kod QR na rejestratorze czasu pracy. To rejestrator określa, gdzie się zarejestrowałeś.</string>
     <string name="clocking_overtime_date_worked">Data pracy</string>
     <string name="clocking_overtime_duration">Czas trwania</string>
+    <string name="clocking_overtime_too_long">Nadgodziny mogą trwać najwyżej 24 godziny.</string>
+    <string name="clocking_overtime_ends_at">Kończy się o %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Kończy się o %1$s (następny dzień)</string>
     <string name="clocking_overtime_edit_title">Edytuj wniosek o nadgodziny</string>
     <string name="clocking_overtime_empty_body">Tu pojawią się Twoje wnioski o nadgodziny.</string>
     <string name="clocking_overtime_empty_title">Brak wniosków o nadgodziny</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">W toku</string>
     <string name="clocking_statistics_early_clock_out">Wczesne wyjście</string>
     <string name="clocking_statistics_invalid">Nieprawidłowe</string>
+    <string name="clocking_statistics_absent">Nieobecny</string>
     <string name="clocking_statistics_late_clock_in">Późne wejście</string>
     <string name="clocking_statistics_no_clock_out">Brak wyjścia</string>
     <string name="clocking_statistics_on_time">Punktualnie</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Dni</string>
     <string name="clocking_timesheets_empty_body">Tu pojawią się dni, w które zarejestrujesz wejście.</string>
     <string name="clocking_timesheets_empty_title">Brak rejestracji w tym tygodniu</string>
+    <string name="clocking_timesheets_empty_month_title">Brak rejestracji w tym miesiącu</string>
     <string name="clocking_timesheets_last_week">Zeszły tydzień</string>
     <string name="clocking_timesheets_next_week">Następny tydzień</string>
     <string name="clocking_timesheets_note">Stuknij dzień, aby zobaczyć jego liczniki czasu i rejestracje. Aby poprawić rejestrację, złóż wniosek o korektę rejestracji czasu pracy.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Każdy zwrot obejmuje całe palety lub przechowywane przedmioty. Przy zwrotach przechowywanych przedmiotów ze sklepu klienta widoczna jest platforma.</string>
     <string name="fulfilment_out_save_count">Zapisz liczenie</string>
     <string name="fulfilment_out_scan_already_picked">%1$s jest już skompletowane</string>
+    <string name="fulfilment_out_scan_blocked">Nie policzono %1$s. Najpierw dotknij „Spróbuj ponownie”.</string>
     <string name="fulfilment_out_scan_no_stock">Nie zostało już %1$s do skompletowania</string>
     <string name="fulfilment_out_scan_wrong_state">Ten zwrot nie jest w trakcie kompletacji</string>
     <string name="fulfilment_out_search_returns">Szukaj numeru lub klienta</string>
@@ -640,7 +652,22 @@
     <string name="goodsin_camera_next">Następny do sprawdzenia</string>
     <string name="goodsin_camera_scanned">Zeskanowano</string>
     <string name="goodsin_check_all">Sprawdź wszystkie %1$s</string>
-    <string name="goodsin_check_all_body">Sprawdzona ilość każdego przedmiotu zostanie ustawiona na oczekiwaną.</string>
+    <string name="goodsin_check_all_body">Każda jeszcze niepoliczona pozycja otrzyma oczekiwaną ilość. Pozycje już policzone pozostają bez zmian.</string>
+    <string name="goodsin_booked_in_differences_note">Dostawa jest przyjęta na stan. Pozycje dostarczone w nadmiarze lub z brakiem: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s zostanie zabrane z %2$s i trzeba to ponownie rozlokować.</string>
+    <string name="goodsin_confirm_not_received_body">Oznaczyć %1$s jako nieprzyjęte? Dostawa zostanie zamknięta bez niego, gdy wszystko inne zostanie przyjęte na stan.</string>
+    <string name="goodsin_confirm_rest_body">Zamknąć %1$s z otrzymaną ilością %2$s? Pozostałe %3$s zostanie zapisane jako nieotrzymane, a pozycja zniknie z listy Oczekujące elementy.</string>
+    <string name="goodsin_finish_booking_in_title">Zakończyć przyjmowanie na stan?</string>
+    <string name="goodsin_finish_booking_in_confirm">Tak, dostawa jest zakończona</string>
+    <string name="goodsin_return_all">Zwróć wszystko</string>
+    <string name="goodsin_return_all_title">Zwrócić wszystkie pozycje do ich lokalizacji?</string>
+    <string name="goodsin_return_all_body">Każda pozycja pozostała do zrobienia wraca do swojej domyślnej lokalizacji. Pozycje bez lokalizacji pozostają do zrobienia.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">To ostatnia pozycja do rozlokowania. Dostawa zostanie przyjęta na stan z %d pozycją dostarczoną w nadmiarze lub z brakiem. Czy dostawa jest zakończona?</item>
+        <item quantity="few">To ostatnia pozycja do rozlokowania. Dostawa zostanie przyjęta na stan z %d pozycjami dostarczonymi w nadmiarze lub z brakiem. Czy dostawa jest zakończona?</item>
+        <item quantity="many">To ostatnia pozycja do rozlokowania. Dostawa zostanie przyjęta na stan z %d pozycjami dostarczonymi w nadmiarze lub z brakiem. Czy dostawa jest zakończona?</item>
+        <item quantity="other">To ostatnia pozycja do rozlokowania. Dostawa zostanie przyjęta na stan z %d pozycjami dostarczonymi w nadmiarze lub z brakiem. Czy dostawa jest zakończona?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Sprawdź wszystkie przedmioty</string>
     <string name="goodsin_check_all_title">Sprawdzić wszystkie przedmioty?</string>
     <string name="goodsin_check_as_zero">Sprawdź jako 0 · nie otrzymano</string>
@@ -733,7 +760,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Dostawa zapasów</string>
     <string name="goodsin_line_checked">%1$s sprawdzono</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Lokalizacja kompletacji</string>
+    <string name="goodsin_location_picking">Kompletacja</string>
     <string name="goodsin_location_storing">Przechowywanie</string>
     <string name="goodsin_location_wholesale">Hurt</string>
     <string name="goodsin_mark_received">Oznacz jako otrzymane</string>
@@ -825,6 +852,24 @@
     <string name="goodsin_close_acknowledge">Sprawdziłem te pozycje</string>
     <string name="goodsin_close_no_differences">Każda pozycja dotarła zgodnie z wysyłką.</string>
     <string name="goodsin_close_note">Zamknięcie przyjmuje dostawę i rozpoczyna kalkulację kosztów.</string>
+    <string name="goodsin_feedback_give">Oceń dostawę</string>
+    <string name="goodsin_feedback_items_noted">Dołączone uwagi do pozycji: %1$d, każda trafia do dostawcy swojej pozycji.</string>
+    <string name="goodsin_feedback_for_agent">Dla agenta %1$s</string>
+    <string name="goodsin_feedback_for">Dla %1$s</string>
+    <string name="goodsin_feedback_how">W jakim stanie dotarła?</string>
+    <string name="goodsin_feedback_choose">Wybierz od 1 do 5 gwiazdek</string>
+    <string name="goodsin_feedback_stars">%1$d z 5 gwiazdek</string>
+    <string name="goodsin_feedback_topics">Czego dotyczy? (opcjonalnie)</string>
+    <string name="goodsin_feedback_comment_agent">Komentarz dla agenta</string>
+    <string name="goodsin_feedback_comment_supplier">Komentarz dla dostawcy</string>
+    <string name="goodsin_feedback_photos">Zdjęcia (opcjonalnie, maks. %1$d)</string>
+    <string name="goodsin_feedback_photos_hint">JPG, PNG, WEBP, HEIC, PDF · każdy do %1$d MB</string>
+    <string name="goodsin_feedback_photos_too_many">Maksymalna liczba plików: %1$d.</string>
+    <string name="goodsin_feedback_photos_too_big">Każdy plik może mieć najwyżej %1$d MB.</string>
+    <string name="goodsin_feedback_take_photo">Zrób zdjęcie</string>
+    <string name="goodsin_feedback_camera_unavailable">Aparat jest niedostępny. Sprawdź ustawienia telefonu lub dodaj plik.</string>
+    <string name="goodsin_feedback_send">Wyślij ocenę</string>
+    <string name="goodsin_feedback_sent">Ocena wysłana</string>
     <string name="goodsin_sort_dispatched_date">Data wysyłki</string>
     <string name="goodsin_sort_items">Przedmioty</string>
     <string name="goodsin_sort_newest">Najnowsze na górze</string>
@@ -928,6 +973,8 @@
     <string name="goodsout_bay_set_as_picked">Ustaw jako skompletowane · %1$s</string>
     <string name="goodsout_bay_subtitle">Dowód dostawy %1$s · zostaw tu skompletowane towary do zapakowania</string>
     <string name="goodsout_bay_title">Wybierz strefę skompletowanych zamówień</string>
+    <string name="goodsout_bench_title">Przy którym stanowisku pakujesz?</string>
+    <string name="goodsout_packing_bench">Stanowisko pakowania</string>
     <string name="goodsout_bay_use">Użyj %1$s</string>
     <string name="goodsout_bay_use_none">Usuń strefę</string>
     <string name="goodsout_bay_waiting_for_packing">Skompletowane towary czekają tu na zapakowanie</string>
@@ -1081,6 +1128,7 @@
     <string name="goodsout_extra_session_kicker">Sesja kompletowania %1$s</string>
     <string name="goodsout_extra_session_no_notes">Ta sesja nie ma dowodów dostawy.</string>
     <string name="goodsout_extra_session_note_waiting">oczekuje</string>
+    <string name="goodsout_extra_session_set_as_packed">Ustaw jako spakowane</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Każdy wiersz w tej sesji jest skompletowany lub oczekuje.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Nie zostało nic do skompletowania</string>
     <string name="goodsout_extra_session_now_waiting">Kompletowanie wstrzymane: sesja czeka na niektóre wiersze</string>
@@ -1210,6 +1258,7 @@
     <string name="goodsout_load_offline_body">Brak połączenia. Sprawdź Wi-Fi i spróbuj ponownie.</string>
     <string name="goodsout_load_server_body">aiku ma problemy. Spróbuj ponownie za chwilę.</string>
     <string name="goodsout_location_empty">Pusta</string>
+    <string name="goodsout_location_no_stock">Lokalizacja %1$s nie ma zapasu tego towaru.</string>
     <string name="goodsout_location_in_stock">%1$s na stanie</string>
     <string name="goodsout_location_picked_here">%1$s skompletowano tutaj</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1451,9 @@
     <string name="goodsout_type_replacement">wymiana</string>
     <string name="goodsout_undo">Cofnij</string>
     <string name="goodsout_undo_not_picked_hint">Ilość wraca do kompletowania.</string>
+    <string name="goodsout_undo_waiting_title">Czy na pewno chcesz cofnąć ilość oczekującą na magazyn?</string>
+    <string name="goodsout_undo_waiting_hint">Inne osoby mogą być w trakcie kompletowania tego przedmiotu, należy poinformować je o tej czynności</string>
+    <string name="goodsout_undo_waiting_confirm">Tak, cofnij czekanie</string>
     <string name="goodsout_undo_picking_hint">Ilość wraca do kompletowania, a jej zapas wraca do lokalizacji.</string>
     <string name="goodsout_undo_picking_title">Cofnąć tę kompletację?</string>
     <string name="goodsout_unlock">Odblokuj</string>
@@ -1453,7 +1505,7 @@
     <string name="inventory_add_title">Dodaj lokalizację · %1$s</string>
     <string name="inventory_all">Wszystko</string>
     <string name="inventory_audit_confirm_reason">Powód: %1$s</string>
-    <string name="inventory_audit_help">Stuknij wiersz, aby zmienić jego liczbę. Każda różnica wymaga powodu: zmniejszenia, np. Niedobór przy liczeniu lub Uszkodzony zapas, zwiększenia, np. Nadwyżka przy liczeniu (znaleziony zapas). Niezmieniona liczba zostanie zapisana jako ponowne liczenie. Notatka jest opcjonalna.</string>
+    <string name="inventory_audit_help">Stuknij wiersz, aby go policzyć. Zapisywane są tylko policzone lokalizacje. Każda różnica wymaga powodu: zmniejszenia, np. Niedobór przy liczeniu lub Uszkodzony zapas, zwiększenia, np. Nadwyżka przy liczeniu (znaleziony zapas). Niezmieniona liczba zostanie zapisana jako ponowne liczenie. Notatka jest opcjonalna.</string>
     <string name="inventory_audit_no_change">bez zmian</string>
     <string name="inventory_audit_reason_decrease">Powód dla %1$s (zmniejszenie)</string>
     <string name="inventory_audit_reason_increase">Powód dla %1$s (zwiększenie)</string>
@@ -1513,7 +1565,10 @@
     <string name="inventory_move_from_label">Z</string>
     <string name="inventory_move_locations_missing">Wybierz, skąd i dokąd przenieść.</string>
     <string name="inventory_move_nothing">Żadna lokalizacja tego SKO nie ma zapasów do przeniesienia.</string>
-    <string name="inventory_move_subtitle">Między dwiema jego lokalizacjami</string>
+    <string name="inventory_move_subtitle">Między jego lokalizacjami</string>
+    <string name="inventory_audit_nothing_counted">Najpierw policz co najmniej jedną lokalizację.</string>
+    <string name="inventory_move_to_several_label">Do (jedna lub więcej)</string>
+    <string name="inventory_move_up_to">maks. %1$s</string>
     <string name="inventory_move_title">Przenieś zapasy · %1$s</string>
     <string name="inventory_move_to_label">Do</string>
     <string name="inventory_moved">Zapasy przeniesione</string>
@@ -1713,6 +1768,7 @@
     <string name="locations_tab_partially_empty">Częściowo puste</string>
     <string name="locations_to_remove_now">Do usunięcia teraz</string>
     <string name="locations_type_picking">Kompletacja</string>
+    <string name="locations_level_min_above_max">Minimalny zapas nie może być większy od maksymalnego zapasu</string>
     <string name="locations_type_picking_help">Inna lokalizacja kompletacji tego SKO stanie się lokalizacją przechowywania</string>
     <string name="locations_type_storing">Przechowywanie</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2024,8 @@
     <string name="states_search_scan_instead">Zamiast tego zeskanuj</string>
     <string name="states_server_body">Aiku nie odpowiada. Twoja ostatnia czynność nie została zapisana. Spróbuj ponownie za chwilę.</string>
     <string name="states_server_title">Coś poszło nie tak</string>
-    <string name="states_session_body">Ze względów bezpieczeństwa zostałeś wylogowany po długim braku aktywności. Zaloguj się ponownie, aby kontynuować. Nic, co zapisałeś, nie przepadło.</string>
+    <string name="states_session_body">Wylogowano Cię. Zaloguj się ponownie, aby kontynuować. Nic, co zapisałeś, nie przepadło.</string>
+    <string name="states_session_password_body">Twoje hasło zostało zmienione, dlatego Cię wylogowano. Zaloguj się ponownie, aby kontynuować. Nic, co zapisałeś, nie przepadło.</string>
     <string name="states_session_sign_in">Zaloguj się ponownie</string>
     <string name="states_session_title">Sesja wygasła</string>
     <string name="states_try_again">Spróbuj ponownie</string>
@@ -1980,6 +2037,7 @@
     <string name="sync_kicker">Profil</string>
     <string name="sync_now_in_aiku">Obecnie w Aiku</string>
     <string name="sync_title">Offline i synchronizacja</string>
+    <string name="sync_undone_too_late">Cofnięta czynność była już zapisana w Aiku. Sprawdź ją i w razie potrzeby popraw.</string>
     <string name="sync_yours">Twoje</string>
     <string name="tab_home">Strona główna</string>
     <string name="tab_inbox">Skrzynka odbiorcza</string>

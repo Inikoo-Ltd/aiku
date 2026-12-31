@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Покажите этот QR-код камере, чтобы отметить приход или уход</string>
     <string name="clocking_clock_in">Отметить приход</string>
     <string name="clocking_clock_out">Отметить уход</string>
+    <string name="clocking_confirm_clock_out">Вы только что, в %1$s, отметили приход. Отметить уход сейчас?</string>
+    <string name="clocking_confirm_clock_in">Вы только что, в %1$s, отметили уход. Отметить приход сейчас?</string>
     <string name="clocking_clockings">Отметки времени</string>
     <string name="clocking_correction_pending">Исправление ожидает одобрения</string>
     <string name="clocking_correction_pending_body">Отдел кадров проверит это, прежде чем изменить ваш табель.</string>
     <string name="clocking_day_back_to_history">Назад к истории</string>
     <string name="clocking_day_clock_in_out">Приход / уход</string>
+    <string name="clocking_day_scheduled">Запланировано</string>
+    <string name="clocking_day_paid">Оплаченное время</string>
     <string name="clocking_day_closed">Закрыто</string>
     <string name="clocking_day_empty_body">За этот день нет табеля.</string>
     <string name="clocking_day_empty_title">В этот день отметок нет</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Ежегодный отпуск</string>
     <string name="clocking_leave_approval">Одобрение</string>
     <string name="clocking_leave_approval_progress">%1$d из %2$d</string>
+    <string name="clocking_leave_approval_completed">Завершено</string>
     <string name="clocking_leave_certificate">Медицинская справка</string>
     <string name="clocking_leave_certificate_current">Текущие файлы</string>
     <string name="clocking_leave_certificate_missing">Выберите хотя бы один файл.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Дата окончания</string>
     <string name="clocking_leave_full_day">Полный день</string>
     <string name="clocking_leave_half_day">Полдня</string>
-    <string name="clocking_leave_half_day_toggle">Полдня</string>
+    <string name="clocking_leave_half_day_hint">Отпуск на полдня действует только на одну дату.</string>
     <string name="clocking_leave_holidays_hint">Прошедшие дни, выходные и праздничные дни выбрать нельзя.</string>
     <string name="clocking_leave_medical">Отпуск по болезни</string>
     <string name="clocking_leave_morning">Утро</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Причина (необязательно)</string>
     <string name="clocking_leave_request">Подать заявку на отпуск</string>
     <string name="clocking_leave_requested">Заявка на отпуск подана</string>
+    <string name="clocking_leave_approved">Заявка на отпуск одобрена</string>
     <string name="clocking_leave_start">Дата начала</string>
     <string name="clocking_leave_type">Тип отпуска</string>
     <string name="clocking_leave_unpaid">Неоплачиваемый отпуск</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Отсканируйте QR-код на терминале учета времени. Терминал определяет, где вы отметились.</string>
     <string name="clocking_overtime_date_worked">Дата работы</string>
     <string name="clocking_overtime_duration">Длительность</string>
+    <string name="clocking_overtime_too_long">Сверхурочная работа может длиться не более 24 часов.</string>
+    <string name="clocking_overtime_ends_at">Окончание: %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Окончание: %1$s (следующий день)</string>
     <string name="clocking_overtime_edit_title">Редактировать заявку на сверхурочные</string>
     <string name="clocking_overtime_empty_body">Здесь появятся ваши заявки на сверхурочные.</string>
     <string name="clocking_overtime_empty_title">Нет заявок на сверхурочные</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">Продолжается</string>
     <string name="clocking_statistics_early_clock_out">Ранний уход</string>
     <string name="clocking_statistics_invalid">Недействительно</string>
+    <string name="clocking_statistics_absent">Отсутствует</string>
     <string name="clocking_statistics_late_clock_in">Поздний приход</string>
     <string name="clocking_statistics_no_clock_out">Нет отметки ухода</string>
     <string name="clocking_statistics_on_time">Вовремя</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Дни</string>
     <string name="clocking_timesheets_empty_body">Здесь появятся дни, в которые вы отмечаете приход.</string>
     <string name="clocking_timesheets_empty_title">На этой неделе отметок нет</string>
+    <string name="clocking_timesheets_empty_month_title">В этом месяце нет отметок</string>
     <string name="clocking_timesheets_last_week">Прошлая неделя</string>
     <string name="clocking_timesheets_next_week">Следующая неделя</string>
     <string name="clocking_timesheets_note">Нажмите на день, чтобы увидеть трекеры времени и отметки. Чтобы исправить отметку, запросите корректировку отметки времени.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Каждый возврат — это целые паллеты или товары на хранении. У возвратов товаров из магазина клиента показана платформа.</string>
     <string name="fulfilment_out_save_count">Сохранить подсчет</string>
     <string name="fulfilment_out_scan_already_picked">%1$s уже собрано</string>
+    <string name="fulfilment_out_scan_blocked">%1$s не подсчитано. Сначала нажмите «Повторить попытку».</string>
     <string name="fulfilment_out_scan_no_stock">Не осталось запаса для сборки: %1$s</string>
     <string name="fulfilment_out_scan_wrong_state">Этот возврат сейчас не собирается</string>
     <string name="fulfilment_out_search_returns">Поиск по номеру или клиенту</string>
@@ -640,7 +652,22 @@
     <string name="goodsin_camera_next">Следующее на проверку</string>
     <string name="goodsin_camera_scanned">Отсканировано</string>
     <string name="goodsin_check_all">Проверить все: %1$s</string>
-    <string name="goodsin_check_all_body">Для каждой позиции проверенное количество станет равным ожидаемому.</string>
+    <string name="goodsin_check_all_body">Для каждой еще не подсчитанной позиции устанавливается ожидаемое количество. Уже подсчитанные позиции не меняются.</string>
+    <string name="goodsin_booked_in_differences_note">Поставка оприходована. Строк с излишком или недостачей: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s изымается из %2$s, и это нужно разместить заново.</string>
+    <string name="goodsin_confirm_not_received_body">Отметить %1$s как неполученное? Поставка закроется без него, когда все остальное будет оприходовано.</string>
+    <string name="goodsin_confirm_rest_body">Закрыть %1$s, получено %2$s? Остаток (%3$s) будет записан как неполученный, а строка уйдет из списка «Ожидающие позиции».</string>
+    <string name="goodsin_finish_booking_in_title">Завершить оприходование?</string>
+    <string name="goodsin_finish_booking_in_confirm">Да, поставка завершена</string>
+    <string name="goodsin_return_all">Вернуть все</string>
+    <string name="goodsin_return_all_title">Вернуть все позиции в их ячейки?</string>
+    <string name="goodsin_return_all_body">Все еще не обработанные позиции возвращаются в свои основные ячейки. Позиции без ячейки остаются необработанными.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">Это последняя позиция для размещения. Поставка будет оприходована с расхождением (излишек или недостача) по %d строке. Поставка завершена?</item>
+        <item quantity="few">Это последняя позиция для размещения. Поставка будет оприходована с расхождением (излишек или недостача) по %d строкам. Поставка завершена?</item>
+        <item quantity="many">Это последняя позиция для размещения. Поставка будет оприходована с расхождением (излишек или недостача) по %d строкам. Поставка завершена?</item>
+        <item quantity="other">Это последняя позиция для размещения. Поставка будет оприходована с расхождением (излишек или недостача) по %d строкам. Поставка завершена?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Проверить все позиции</string>
     <string name="goodsin_check_all_title">Проверить все позиции?</string>
     <string name="goodsin_check_as_zero">Проверить как 0 · не получено</string>
@@ -733,7 +760,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Поставка</string>
     <string name="goodsin_line_checked">Проверено: %1$s</string>
     <string name="goodsin_location_dropshipping">Дропшиппинг</string>
-    <string name="goodsin_location_picking">Ячейка сборки</string>
+    <string name="goodsin_location_picking">Сборка</string>
     <string name="goodsin_location_storing">Хранение</string>
     <string name="goodsin_location_wholesale">Опт</string>
     <string name="goodsin_mark_received">Отметить как полученное</string>
@@ -825,6 +852,24 @@
     <string name="goodsin_close_acknowledge">Эти строки мной проверены</string>
     <string name="goodsin_close_no_differences">Все строки получены так, как отправлены.</string>
     <string name="goodsin_close_note">При закрытии поставка приходуется и начинается расчет ее себестоимости.</string>
+    <string name="goodsin_feedback_give">Оценить поставку</string>
+    <string name="goodsin_feedback_items_noted">Вместе с ним отправятся примечания по позициям: %1$d, каждое — поставщику своей строки.</string>
+    <string name="goodsin_feedback_for_agent">Для агента %1$s</string>
+    <string name="goodsin_feedback_for">Для %1$s</string>
+    <string name="goodsin_feedback_how">В каком виде она пришла?</string>
+    <string name="goodsin_feedback_choose">Выберите от 1 до 5 звезд</string>
+    <string name="goodsin_feedback_stars">%1$d из 5 звезд</string>
+    <string name="goodsin_feedback_topics">О чем отзыв? (необязательно)</string>
+    <string name="goodsin_feedback_comment_agent">Комментарий для агента</string>
+    <string name="goodsin_feedback_comment_supplier">Комментарий для поставщика</string>
+    <string name="goodsin_feedback_photos">Фото (необязательно, до %1$d)</string>
+    <string name="goodsin_feedback_photos_hint">JPG, PNG, WEBP, HEIC, PDF · каждый до %1$d МБ</string>
+    <string name="goodsin_feedback_photos_too_many">Можно добавить до %1$d файлов.</string>
+    <string name="goodsin_feedback_photos_too_big">Каждый файл должен быть не больше %1$d МБ.</string>
+    <string name="goodsin_feedback_take_photo">Сделать фото</string>
+    <string name="goodsin_feedback_camera_unavailable">Камера недоступна. Проверьте настройки телефона или добавьте файл.</string>
+    <string name="goodsin_feedback_send">Отправить отзыв</string>
+    <string name="goodsin_feedback_sent">Отзыв отправлен</string>
     <string name="goodsin_sort_dispatched_date">Дата отгрузки</string>
     <string name="goodsin_sort_items">Позиции</string>
     <string name="goodsin_sort_newest">Сначала новые</string>
@@ -928,6 +973,8 @@
     <string name="goodsout_bay_set_as_picked">Отметить как собранное · %1$s</string>
     <string name="goodsout_bay_subtitle">Накладная %1$s · оставьте здесь собранный товар для упаковки</string>
     <string name="goodsout_bay_title">Выбрать зону собранных заказов</string>
+    <string name="goodsout_bench_title">На каком упаковочном столе вы работаете?</string>
+    <string name="goodsout_packing_bench">Упаковочный стол</string>
     <string name="goodsout_bay_use">Использовать: %1$s</string>
     <string name="goodsout_bay_use_none">Убрать зону</string>
     <string name="goodsout_bay_waiting_for_packing">Собранные товары ждут здесь упаковки</string>
@@ -1081,6 +1128,7 @@
     <string name="goodsout_extra_session_kicker">Сессия сборки %1$s</string>
     <string name="goodsout_extra_session_no_notes">В этой сессии нет накладных.</string>
     <string name="goodsout_extra_session_note_waiting">ожидает</string>
+    <string name="goodsout_extra_session_set_as_packed">Отметить как упакованное</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Все строки в этой сессии собраны или ожидают.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Нечего собирать</string>
     <string name="goodsout_extra_session_now_waiting">Сборка остановлена: сессия ожидает некоторые строки</string>
@@ -1210,6 +1258,7 @@
     <string name="goodsout_load_offline_body">Нет подключения. Проверьте Wi-Fi и попробуйте еще раз.</string>
     <string name="goodsout_load_server_body">В aiku сейчас неполадки. Попробуйте чуть позже.</string>
     <string name="goodsout_location_empty">Пусто</string>
+    <string name="goodsout_location_no_stock">В ячейке %1$s нет запаса этого товара.</string>
     <string name="goodsout_location_in_stock">В наличии: %1$s</string>
     <string name="goodsout_location_picked_here">Собрано здесь: %1$s</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1451,9 @@
     <string name="goodsout_type_replacement">замена</string>
     <string name="goodsout_undo">Отменить действие</string>
     <string name="goodsout_undo_not_picked_hint">Количество снова нужно собрать.</string>
+    <string name="goodsout_undo_waiting_title">Вы уверены, что хотите отменить количество в ожидании склада?</string>
+    <string name="goodsout_undo_waiting_hint">Возможно, эту позицию уже собирают другие сотрудники, сообщите им об этом действии</string>
+    <string name="goodsout_undo_waiting_confirm">Да, отменить ожидание</string>
     <string name="goodsout_undo_picking_hint">Количество снова нужно собрать, а его запас вернется в ячейку.</string>
     <string name="goodsout_undo_picking_title">Отменить эту сборку?</string>
     <string name="goodsout_unlock">Разблокировать</string>
@@ -1453,7 +1505,7 @@
     <string name="inventory_add_title">Добавить ячейку · %1$s</string>
     <string name="inventory_all">Все</string>
     <string name="inventory_audit_confirm_reason">Причина: %1$s</string>
-    <string name="inventory_audit_help">Нажмите на строку, чтобы изменить ее подсчет. Для каждого расхождения нужна причина: для уменьшения, например «Недостача при пересчете» или «Поврежденный товар», для увеличения — «Излишек при пересчете (найден товар)». Неизмененный подсчет сохраняется как повторный. Примечание необязательно.</string>
+    <string name="inventory_audit_help">Нажмите на строку, чтобы подсчитать ее. Сохраняются только подсчитанные ячейки. Для каждого расхождения нужна причина: для уменьшения, например «Недостача при пересчете» или «Поврежденный товар», для увеличения — «Излишек при пересчете (найден товар)». Неизмененный подсчет сохраняется как повторный. Примечание необязательно.</string>
     <string name="inventory_audit_no_change">без изменений</string>
     <string name="inventory_audit_reason_decrease">Причина для %1$s (уменьшение)</string>
     <string name="inventory_audit_reason_increase">Причина для %1$s (увеличение)</string>
@@ -1513,7 +1565,10 @@
     <string name="inventory_move_from_label">Откуда</string>
     <string name="inventory_move_locations_missing">Выберите, откуда и куда переместить.</string>
     <string name="inventory_move_nothing">Нет ячеек этого SKO с запасом для перемещения.</string>
-    <string name="inventory_move_subtitle">Между двумя его ячейками</string>
+    <string name="inventory_move_subtitle">Между его ячейками</string>
+    <string name="inventory_audit_nothing_counted">Сначала подсчитайте хотя бы одну ячейку.</string>
+    <string name="inventory_move_to_several_label">Куда (одна или несколько)</string>
+    <string name="inventory_move_up_to">до %1$s</string>
     <string name="inventory_move_title">Переместить запасы · %1$s</string>
     <string name="inventory_move_to_label">Куда</string>
     <string name="inventory_moved">Запасы перемещены</string>
@@ -1713,6 +1768,7 @@
     <string name="locations_tab_partially_empty">Частично пустые</string>
     <string name="locations_to_remove_now">К удалению сейчас</string>
     <string name="locations_type_picking">Сборка</string>
+    <string name="locations_level_min_above_max">Минимальный запас не может быть больше максимального</string>
     <string name="locations_type_picking_help">Другая ячейка сборки этого SKO станет ячейкой хранения</string>
     <string name="locations_type_storing">Хранение</string>
     <string name="locations_volume_m3">%1$s м³</string>
@@ -1968,7 +2024,8 @@
     <string name="states_search_scan_instead">Сканировать вместо поиска</string>
     <string name="states_server_body">Aiku не отвечает. Ваше последнее действие не сохранено. Повторите попытку чуть позже.</string>
     <string name="states_server_title">Что-то пошло не так</string>
-    <string name="states_session_body">В целях безопасности выполнен выход из-за долгого бездействия. Войдите снова, чтобы продолжить. Все сохраненное на месте.</string>
+    <string name="states_session_body">Выполнен выход из аккаунта. Войдите снова, чтобы продолжить. Все сохраненное на месте.</string>
+    <string name="states_session_password_body">Ваш пароль был изменен, поэтому выполнен выход из аккаунта. Войдите снова, чтобы продолжить. Все сохраненное на месте.</string>
     <string name="states_session_sign_in">Войти снова</string>
     <string name="states_session_title">Сеанс истек</string>
     <string name="states_try_again">Повторить попытку</string>
@@ -1980,6 +2037,7 @@
     <string name="sync_kicker">Профиль</string>
     <string name="sync_now_in_aiku">Сейчас в Aiku</string>
     <string name="sync_title">Офлайн и синхронизация</string>
+    <string name="sync_undone_too_late">Отмененное действие уже было сохранено в Aiku. Проверьте его и при необходимости исправьте.</string>
     <string name="sync_yours">Ваши</string>
     <string name="tab_home">Главная</string>
     <string name="tab_inbox">Входящие</string>

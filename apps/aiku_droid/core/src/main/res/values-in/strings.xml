@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Tunjukkan kode QR ini ke kamera untuk absen masuk atau keluar</string>
     <string name="clocking_clock_in">Absen masuk</string>
     <string name="clocking_clock_out">Absen keluar</string>
+    <string name="clocking_confirm_clock_out">Anda baru saja absen masuk pada pukul %1$s. Absen keluar sekarang?</string>
+    <string name="clocking_confirm_clock_in">Anda baru saja absen keluar pada pukul %1$s. Absen masuk sekarang?</string>
     <string name="clocking_clockings">Absensi</string>
     <string name="clocking_correction_pending">Koreksi tertunda</string>
     <string name="clocking_correction_pending_body">HR akan memeriksanya sebelum lembar waktu Anda diubah.</string>
     <string name="clocking_day_back_to_history">Kembali ke riwayat</string>
     <string name="clocking_day_clock_in_out">Absen masuk / keluar</string>
+    <string name="clocking_day_scheduled">Dijadwalkan</string>
+    <string name="clocking_day_paid">Waktu berbayar</string>
     <string name="clocking_day_closed">Ditutup</string>
     <string name="clocking_day_empty_body">Tidak ada lembar waktu untuk hari ini.</string>
     <string name="clocking_day_empty_title">Tidak ada absensi pada hari ini</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Cuti Tahunan</string>
     <string name="clocking_leave_approval">Persetujuan</string>
     <string name="clocking_leave_approval_progress">%1$d dari %2$d</string>
+    <string name="clocking_leave_approval_completed">Selesai</string>
     <string name="clocking_leave_certificate">Surat keterangan dokter</string>
     <string name="clocking_leave_certificate_current">File saat ini</string>
     <string name="clocking_leave_certificate_missing">Pilih minimal satu file.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Tanggal berakhir</string>
     <string name="clocking_leave_full_day">Sehari penuh</string>
     <string name="clocking_leave_half_day">Setengah hari</string>
-    <string name="clocking_leave_half_day_toggle">Setengah hari</string>
+    <string name="clocking_leave_half_day_hint">Cuti setengah hari hanya diterapkan pada satu tanggal.</string>
     <string name="clocking_leave_holidays_hint">Hari yang sudah lewat, akhir pekan, dan hari libur nasional tidak dapat dipilih.</string>
     <string name="clocking_leave_medical">Cuti Sakit</string>
     <string name="clocking_leave_morning">Pagi</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Alasan (opsional)</string>
     <string name="clocking_leave_request">Ajukan cuti</string>
     <string name="clocking_leave_requested">Cuti diajukan</string>
+    <string name="clocking_leave_approved">Permintaan cuti disetujui</string>
     <string name="clocking_leave_start">Tanggal mulai</string>
     <string name="clocking_leave_type">Jenis cuti</string>
     <string name="clocking_leave_unpaid">Cuti Tidak Dibayar</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Pindai kode QR pada mesin absensi. Mesin yang menentukan di mana Anda absen.</string>
     <string name="clocking_overtime_date_worked">Tanggal bekerja</string>
     <string name="clocking_overtime_duration">Durasi</string>
+    <string name="clocking_overtime_too_long">Lembur paling lama 24 jam.</string>
+    <string name="clocking_overtime_ends_at">Berakhir pukul %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Berakhir pukul %1$s (hari berikutnya)</string>
     <string name="clocking_overtime_edit_title">Edit permintaan lembur</string>
     <string name="clocking_overtime_empty_body">Lembur yang Anda ajukan akan muncul di sini.</string>
     <string name="clocking_overtime_empty_title">Tidak ada permintaan lembur</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">Sedang berlangsung</string>
     <string name="clocking_statistics_early_clock_out">Absen keluar lebih awal</string>
     <string name="clocking_statistics_invalid">Tidak valid</string>
+    <string name="clocking_statistics_absent">Tidak hadir</string>
     <string name="clocking_statistics_late_clock_in">Absen masuk terlambat</string>
     <string name="clocking_statistics_no_clock_out">Tidak ada absen keluar</string>
     <string name="clocking_statistics_on_time">Tepat waktu</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Hari</string>
     <string name="clocking_timesheets_empty_body">Hari-hari Anda absen masuk akan muncul di sini.</string>
     <string name="clocking_timesheets_empty_title">Tidak ada absensi minggu ini</string>
+    <string name="clocking_timesheets_empty_month_title">Tidak ada absensi bulan ini</string>
     <string name="clocking_timesheets_last_week">Minggu lalu</string>
     <string name="clocking_timesheets_next_week">Minggu depan</string>
     <string name="clocking_timesheets_note">Ketuk hari untuk melihat pelacak waktu dan absensinya. Untuk mengoreksi absensi, ajukan penyesuaian absensi.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Setiap pengembalian berupa palet utuh atau barang tersimpan. Pengembalian barang tersimpan dari toko pelanggan menampilkan platformnya.</string>
     <string name="fulfilment_out_save_count">Simpan hitungan</string>
     <string name="fulfilment_out_scan_already_picked">%1$s sudah diambil</string>
+    <string name="fulfilment_out_scan_blocked">%1$s tidak dihitung. Ketuk “Coba lagi” terlebih dahulu.</string>
     <string name="fulfilment_out_scan_no_stock">Tidak ada stok %1$s yang tersisa untuk diambil</string>
     <string name="fulfilment_out_scan_wrong_state">Pengembalian ini sedang tidak dalam proses picking</string>
     <string name="fulfilment_out_search_returns">Cari referensi atau pelanggan</string>
@@ -640,7 +652,19 @@
     <string name="goodsin_camera_next">Berikutnya untuk diperiksa</string>
     <string name="goodsin_camera_scanned">Dipindai</string>
     <string name="goodsin_check_all">Periksa semua %1$s</string>
-    <string name="goodsin_check_all_body">Kuantitas yang diperiksa untuk setiap item akan disamakan dengan kuantitas yang diharapkan.</string>
+    <string name="goodsin_check_all_body">Setiap item yang belum dihitung disamakan dengan kuantitas yang diharapkan. Item yang sudah dihitung tidak berubah.</string>
+    <string name="goodsin_booked_in_differences_note">Penerimaan sudah masuk stok. Baris diterima lebih atau kurang: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s dikeluarkan lagi dari %2$s dan harus ditempatkan ulang.</string>
+    <string name="goodsin_confirm_not_received_body">Tandai %1$s sebagai tidak diterima? Penerimaan akan ditutup tanpanya setelah semua yang lain masuk stok.</string>
+    <string name="goodsin_confirm_rest_body">Tutup %1$s dengan %2$s diterima? Sisa %3$s dicatat sebagai tidak diterima dan baris keluar dari Item Tertunda.</string>
+    <string name="goodsin_finish_booking_in_title">Selesaikan proses masuk stok?</string>
+    <string name="goodsin_finish_booking_in_confirm">Ya, penerimaan selesai</string>
+    <string name="goodsin_return_all">Kembalikan semua</string>
+    <string name="goodsin_return_all_title">Kembalikan semua item ke lokasinya?</string>
+    <string name="goodsin_return_all_body">Setiap item yang masih harus dikerjakan kembali ke lokasi bawaannya. Item tanpa lokasi tetap harus dikerjakan.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="other">Ini item terakhir yang perlu disimpan ke lokasi. Penerimaan akan dimasukkan ke stok dengan %d baris diterima lebih atau kurang. Apakah penerimaan sudah selesai?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Periksa semua item</string>
     <string name="goodsin_check_all_title">Periksa semua item?</string>
     <string name="goodsin_check_as_zero">Periksa sebagai 0 · tidak diterima</string>
@@ -733,7 +757,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Penerimaan stok</string>
     <string name="goodsin_line_checked">%1$s diperiksa</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Lokasi picking</string>
+    <string name="goodsin_location_picking">Picking</string>
     <string name="goodsin_location_storing">Penyimpanan</string>
     <string name="goodsin_location_wholesale">Grosir</string>
     <string name="goodsin_mark_received">Tandai sebagai diterima</string>
@@ -825,6 +849,24 @@
     <string name="goodsin_close_acknowledge">Saya sudah memeriksa baris-baris ini</string>
     <string name="goodsin_close_no_differences">Setiap baris diterima sesuai yang dikirim.</string>
     <string name="goodsin_close_note">Menutup akan mencatat masuk pengiriman dan memulai perhitungan biayanya.</string>
+    <string name="goodsin_feedback_give">Beri masukan pengiriman</string>
+    <string name="goodsin_feedback_items_noted">%1$d catatan item ikut terkirim, masing-masing ke pemasok barisnya.</string>
+    <string name="goodsin_feedback_for_agent">Untuk agen %1$s</string>
+    <string name="goodsin_feedback_for">Untuk %1$s</string>
+    <string name="goodsin_feedback_how">Bagaimana kondisinya saat tiba?</string>
+    <string name="goodsin_feedback_choose">Pilih 1 sampai 5 bintang</string>
+    <string name="goodsin_feedback_stars">%1$d dari 5 bintang</string>
+    <string name="goodsin_feedback_topics">Tentang apa? (opsional)</string>
+    <string name="goodsin_feedback_comment_agent">Komentar untuk agen</string>
+    <string name="goodsin_feedback_comment_supplier">Komentar untuk pemasok</string>
+    <string name="goodsin_feedback_photos">Foto (opsional, maksimal %1$d)</string>
+    <string name="goodsin_feedback_photos_hint">JPG, PNG, WEBP, HEIC, PDF · maksimal %1$d MB per file</string>
+    <string name="goodsin_feedback_photos_too_many">Anda dapat menambahkan maksimal %1$d file.</string>
+    <string name="goodsin_feedback_photos_too_big">Setiap file harus berukuran %1$d MB atau lebih kecil.</string>
+    <string name="goodsin_feedback_take_photo">Ambil foto</string>
+    <string name="goodsin_feedback_camera_unavailable">Kamera tidak tersedia. Periksa pengaturan ponsel atau tambahkan file.</string>
+    <string name="goodsin_feedback_send">Kirim masukan</string>
+    <string name="goodsin_feedback_sent">Masukan terkirim</string>
     <string name="goodsin_sort_dispatched_date">Tanggal pengiriman</string>
     <string name="goodsin_sort_items">Item</string>
     <string name="goodsin_sort_newest">Terbaru lebih dulu</string>
@@ -928,6 +970,8 @@
     <string name="goodsout_bay_set_as_picked">Tandai sudah diambil · %1$s</string>
     <string name="goodsout_bay_subtitle">Surat jalan %1$s · tinggalkan barang hasil picking di sini untuk dikemas</string>
     <string name="goodsout_bay_title">Pilih bay hasil picking</string>
+    <string name="goodsout_bench_title">Di meja kemas mana Anda mengemas?</string>
+    <string name="goodsout_packing_bench">Meja kemas</string>
     <string name="goodsout_bay_use">Gunakan %1$s</string>
     <string name="goodsout_bay_use_none">Lepas bay</string>
     <string name="goodsout_bay_waiting_for_packing">Barang hasil picking menunggu di sini untuk dikemas</string>
@@ -1081,6 +1125,7 @@
     <string name="goodsout_extra_session_kicker">Sesi picking %1$s</string>
     <string name="goodsout_extra_session_no_notes">Sesi ini tidak memiliki surat jalan.</string>
     <string name="goodsout_extra_session_note_waiting">menunggu</string>
+    <string name="goodsout_extra_session_set_as_packed">Tandai sebagai sudah dikemas</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Semua baris di sesi ini sudah diambil atau sedang menunggu.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Tidak ada lagi yang perlu diambil</string>
     <string name="goodsout_extra_session_now_waiting">Picking berhenti: sesi sedang menunggu beberapa baris</string>
@@ -1210,6 +1255,7 @@
     <string name="goodsout_load_offline_body">Tidak ada koneksi. Periksa Wi-Fi lalu coba lagi.</string>
     <string name="goodsout_load_server_body">aiku sedang bermasalah. Coba lagi sebentar lagi.</string>
     <string name="goodsout_location_empty">Kosong</string>
+    <string name="goodsout_location_no_stock">%1$s tidak memiliki stok barang ini.</string>
     <string name="goodsout_location_in_stock">%1$s tersedia</string>
     <string name="goodsout_location_picked_here">%1$s diambil di sini</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1448,9 @@
     <string name="goodsout_type_replacement">penggantian</string>
     <string name="goodsout_undo">Urungkan</string>
     <string name="goodsout_undo_not_picked_hint">Kuantitas kembali menjadi perlu diambil.</string>
+    <string name="goodsout_undo_waiting_title">Apakah Anda yakin ingin mengurungkan kuantitas yang menunggu gudang?</string>
+    <string name="goodsout_undo_waiting_hint">Orang lain mungkin sedang dalam proses mengambil item ini, Anda perlu memberi tahu yang lain tentang tindakan ini</string>
+    <string name="goodsout_undo_waiting_confirm">Ya, batalkan status menunggu</string>
     <string name="goodsout_undo_picking_hint">Kuantitas kembali menjadi perlu diambil, dan stoknya kembali ke lokasi.</string>
     <string name="goodsout_undo_picking_title">Urungkan pengambilan ini?</string>
     <string name="goodsout_unlock">Buka kunci</string>
@@ -1453,7 +1502,7 @@
     <string name="inventory_add_title">Tambah lokasi · %1$s</string>
     <string name="inventory_all">Semua</string>
     <string name="inventory_audit_confirm_reason">Alasan: %1$s</string>
-    <string name="inventory_audit_help">Ketuk baris untuk mengubah hitungannya. Setiap selisih memerlukan alasan: pengurangan seperti Kekurangan hitungan atau Stok rusak, penambahan seperti Kelebihan hitungan (stok ditemukan). Hitungan yang tidak berubah disimpan sebagai hitung ulang. Catatan bersifat opsional.</string>
+    <string name="inventory_audit_help">Ketuk baris untuk menghitungnya. Hanya lokasi yang Anda hitung yang disimpan. Setiap selisih memerlukan alasan: pengurangan seperti Kekurangan hitungan atau Stok rusak, penambahan seperti Kelebihan hitungan (stok ditemukan). Hitungan yang tidak berubah disimpan sebagai hitung ulang. Catatan bersifat opsional.</string>
     <string name="inventory_audit_no_change">tidak ada perubahan</string>
     <string name="inventory_audit_reason_decrease">Alasan untuk %1$s (berkurang)</string>
     <string name="inventory_audit_reason_increase">Alasan untuk %1$s (bertambah)</string>
@@ -1513,7 +1562,10 @@
     <string name="inventory_move_from_label">Dari</string>
     <string name="inventory_move_locations_missing">Pilih lokasi asal dan tujuan.</string>
     <string name="inventory_move_nothing">Tidak ada lokasi SKO ini yang memiliki stok untuk dipindahkan.</string>
-    <string name="inventory_move_subtitle">Antara dua lokasinya</string>
+    <string name="inventory_move_subtitle">Antara lokasi-lokasinya</string>
+    <string name="inventory_audit_nothing_counted">Hitung setidaknya satu lokasi terlebih dahulu.</string>
+    <string name="inventory_move_to_several_label">Ke (satu atau lebih)</string>
+    <string name="inventory_move_up_to">maksimal %1$s</string>
     <string name="inventory_move_title">Pindahkan stok · %1$s</string>
     <string name="inventory_move_to_label">Ke</string>
     <string name="inventory_moved">Stok dipindahkan</string>
@@ -1713,6 +1765,7 @@
     <string name="locations_tab_partially_empty">Kosong sebagian</string>
     <string name="locations_to_remove_now">Akan dihapus sekarang</string>
     <string name="locations_type_picking">Picking</string>
+    <string name="locations_level_min_above_max">Stok minimum tidak boleh lebih besar dari stok maksimum</string>
     <string name="locations_type_picking_help">Lokasi picking lain dari SKO ini menjadi lokasi penyimpanan</string>
     <string name="locations_type_storing">Penyimpanan</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2021,8 @@
     <string name="states_search_scan_instead">Pindai saja</string>
     <string name="states_server_body">Aiku tidak merespons. Tindakan terakhir Anda tidak disimpan. Coba lagi sebentar lagi.</string>
     <string name="states_server_title">Terjadi kesalahan</string>
-    <string name="states_session_body">Demi keamanan, Anda dikeluarkan setelah lama tidak ada aktivitas. Masuk lagi untuk melanjutkan. Tidak ada data tersimpan yang hilang.</string>
+    <string name="states_session_body">Anda telah dikeluarkan. Masuk lagi untuk melanjutkan. Tidak ada data tersimpan yang hilang.</string>
+    <string name="states_session_password_body">Kata sandi Anda diubah, sehingga Anda dikeluarkan. Masuk lagi untuk melanjutkan. Tidak ada data tersimpan yang hilang.</string>
     <string name="states_session_sign_in">Masuk lagi</string>
     <string name="states_session_title">Sesi berakhir</string>
     <string name="states_try_again">Coba lagi</string>
@@ -1980,6 +2034,7 @@
     <string name="sync_kicker">Profil</string>
     <string name="sync_now_in_aiku">Saat ini di Aiku</string>
     <string name="sync_title">Offline &amp; sinkronisasi</string>
+    <string name="sync_undone_too_late">Tindakan yang Anda urungkan sudah tersimpan di Aiku. Periksa dan perbaiki jika perlu.</string>
     <string name="sync_yours">Milik Anda</string>
     <string name="tab_home">Beranda</string>
     <string name="tab_inbox">Kotak masuk</string>

@@ -22,13 +22,13 @@ import java.time.Instant
 import java.time.ZoneId
 
 @Composable
-internal fun OfflineCopyNotice(copy: OfflineCopy) {
+internal fun OfflineCopyNotice(copy: OfflineCopy, isOnlineOnly: Boolean) {
     val locale = LocalConfiguration.current.locales[0]
     val time = lastUpdatedTime(copy.seenAt, Instant.now(), ZoneId.systemDefault(), locale)
 
     InlineAlert(
         title = stringResource(R.string.goodsout_offline_copy_title, time),
-        body = stringResource(R.string.goodsout_offline_copy_body),
+        body = stringResource(if (isOnlineOnly) R.string.goodsout_offline_online_only_body else R.string.goodsout_offline_copy_body),
         tone = AlertTone.Info,
     )
 }

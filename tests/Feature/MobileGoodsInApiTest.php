@@ -46,6 +46,7 @@ use App\Models\Inventory\Warehouse;
 use App\Models\SupplyChain\Supplier;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -752,6 +753,46 @@ test('mobile place all places what is left, and placing is refused once nothing 
         ->assertJsonValidationErrors(['state']);
 });
 
+test('mobile says how many lines differ when the last put-away books the delivery in', function () {
+    $orgStock      = mobileGoodsInSko($this->organisation);
+    $stockDelivery = mobileGoodsInReceived(mobileGoodsInDelivery($this->organisation, [[$orgStock, 10]]));
+    mobileGoodsInClerk($this);
+
+    mobileGoodsInChecked($stockDelivery, 10);
+    mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk()->assertJsonPath('data.items.0.finishes_booking_in_with_discrepancies', null);
+
+    mobileGoodsInChecked($stockDelivery, 12);
+    mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk()->assertJsonPath('data.items.0.finishes_booking_in_with_discrepancies', 1);
+});
+
+test('mobile undo of a put-away takes the stock out of the location again, for whoever may undo it on the web', function () {
+    $orgStock      = mobileGoodsInSko($this->organisation);
+    $stockDelivery = mobileGoodsInReceived(mobileGoodsInDelivery($this->organisation, [[$orgStock, 10], [mobileGoodsInSko($this->organisation), 5]]));
+    $item          = mobileGoodsInChecked($stockDelivery, 10);
+    $link          = mobileGoodsInLink($orgStock, mobileGoodsInLocation($this->warehouse), 2);
+    $other         = mobileGoodsInReceived(mobileGoodsInDelivery($this->organisation, [[mobileGoodsInSko($this->organisation), 10]]));
+
+    mobileGoodsInClerk($this);
+    mobileGoodsInPost('items.place', $this->warehouse, $stockDelivery, ['quantity' => 4, 'location_org_stock_id' => $link->id, 'client_request_id' => (string) Str::uuid()], $item)
+        ->assertOk()
+        ->assertJsonPath('data.can_undo_placements', false);
+    $sowing = $item->sowings()->firstOrFail();
+    $undo   = fn (StockDelivery $delivery) => deleteGoodsOut('grp.api.mobile.warehouses.stock_deliveries.placements.delete', ['warehouse' => $this->warehouse->id, 'stockDelivery' => $delivery->id, 'sowing' => $sowing->id]);
+
+    $undo($stockDelivery)->assertForbidden();
+
+    mobileGoodsInClerk($this, [RolesEnum::GOODS_IN_CLERK], ["procurement.{$this->organisation->id}.edit"]);
+    mobileGoodsInShow($this->warehouse, $stockDelivery)->assertJsonPath('data.can_undo_placements', true);
+    $undo($other)->assertNotFound();
+    expect((float) $link->refresh()->quantity)->toBe(6.0);
+
+    $undo($stockDelivery)->assertOk()->assertJsonPath('result.status', 'done');
+    expect((float) $link->refresh()->quantity)->toBe(2.0)
+        ->and((float) $item->refresh()->unit_quantity_placed)->toBe(0.0);
+
+    $undo($stockDelivery)->assertNotFound();
+});
+
 test('mobile checklist records a pass, needs a note to fail and opens an incident', function () {
     $orgStock      = mobileGoodsInSko($this->organisation);
     $stockDelivery = mobileGoodsInReceived(mobileGoodsInDelivery($this->organisation, [[$orgStock, 10]]));
@@ -777,6 +818,16 @@ test('mobile checklist records a pass, needs a note to fail and opens an inciden
         ->assertJsonPath('result.status', 'done')
         ->json('data.checklist.sections.0.checks.0');
 
+    $incidentId = Arr::get($stockDelivery->refresh()->data, 'goods_in_checks.'.$key.'.incident_id');
+    mobileGoodsInPost('checklist', $this->warehouse, $stockDelivery, ['key' => $key, 'result' => 'failed', 'body' => 'Wrong labels', 'incident_type' => 'packing_labels'])
+        ->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed');
+    expect(Arr::get($stockDelivery->refresh()->data, 'goods_in_checks.'.$key.'.incident_id'))->toBe($incidentId);
+    mobileGoodsInPost('checklist', $this->warehouse, $stockDelivery, ['key' => $key, 'result' => 'failed', 'body' => 'Two boxes torn'])
+        ->assertOk()
+        ->assertJsonPath('result.status', 'done');
+    expect(Arr::get($stockDelivery->refresh()->data, 'goods_in_checks.'.$key.'.incident_id'))->not->toBe($incidentId);
+
     expect($check['result'])->toBe('failed')
         ->and($check['checked_by'])->toBe(['id' => $user->id, 'name' => $user->contact_name ?: $user->username])
         ->and($check['checked_at'])->not->toBeNull()
@@ -785,6 +836,45 @@ test('mobile checklist records a pass, needs a note to fail and opens an inciden
     mobileGoodsInPost('checklist', $this->warehouse, $stockDelivery, ['key' => $key, 'result' => 'passed'])
         ->assertOk()
         ->assertJsonPath('data.checklist.sections.0.checks.0.result', 'passed');
+});
+
+test('mobile delivery feedback is offered once the delivery is checked and is sent once, by whoever books in', function () {
+    $orgStock      = mobileGoodsInSko($this->organisation);
+    $stockDelivery = mobileGoodsInReceived(mobileGoodsInDelivery($this->organisation, [[$orgStock, 10]]));
+
+    $user = mobileGoodsInClerk($this);
+    mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk()->assertJsonPath('data.feedback', null);
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 5])->assertUnprocessable()->assertJsonValidationErrors(['rating']);
+
+    $stockDelivery->update(['state' => StockDeliveryStateEnum::CHECKED]);
+    $form = mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk()->json('data.feedback');
+    expect($form['is_sent'])->toBeFalse()
+        ->and($form['rating'])->toBeNull()
+        ->and(array_column($form['ratings'], 'rating'))->toBe([5, 4, 3, 2, 1])
+        ->and($form['ratings'][0]['default_comment'])->not->toBeNull()
+        ->and(array_column($form['topic_options'], 'key'))->toContain('packing')
+        ->and($form['max_photos'])->toBe(10);
+
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 3])->assertUnprocessable()->assertJsonValidationErrors(['comment']);
+
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 3, 'topics' => ['packing'], 'comment' => 'Two cartons crushed', 'photos' => [UploadedFile::fake()->image('carton.jpg')]])
+        ->assertOk()
+        ->assertJsonPath('result.status', 'done')
+        ->assertJsonPath('data.feedback.is_sent', true)
+        ->assertJsonPath('data.feedback.rating', 3)
+        ->assertJsonPath('data.feedback.topics', ['packing'])
+        ->assertJsonPath('data.feedback.comment', 'Two cartons crushed');
+
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 5])
+        ->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('data.feedback.rating', 3);
+    expect($stockDelivery->refresh()->feedback->author_id)->toBe($user->id)
+        ->and($stockDelivery->attachments()->count())->toBe(1);
+
+    mobileGoodsInClerk($this, [], ["incoming.{$this->warehouse->id}.view"]);
+    mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk()->assertJsonPath('data.feedback', null);
+    mobileGoodsInPost('feedback', $this->warehouse, $stockDelivery, ['rating' => 5])->assertForbidden();
 });
 
 test('mobile scan finds a stock delivery by reference or agent reference and lets a goods in user scan', function () {

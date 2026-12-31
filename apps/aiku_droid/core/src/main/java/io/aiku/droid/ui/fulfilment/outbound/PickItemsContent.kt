@@ -248,7 +248,7 @@ private fun ItemLineSheet(
 ) {
     val colors = LocalAikuColors.current
     val canPick = line.can(PalletReturnActionKey.PICK) && line.maxPick > 0
-    var amount by remember(line.lineId, line.maxPick) { mutableIntStateOf(1) }
+    var amount by remember(line.lineId, line.maxPick) { mutableIntStateOf(line.maxPick.coerceAtLeast(1)) }
 
     AikuBottomSheet(
         title = item.storedItem.reference,

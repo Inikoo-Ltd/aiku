@@ -1,5 +1,7 @@
 package io.aiku.droid.ui.verba
 
+import java.time.temporal.TemporalAdjusters
+import java.time.DayOfWeek
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaParticipant
@@ -153,6 +155,10 @@ object VerbaSchedule {
     fun inAnHour(now: ZonedDateTime): ZonedDateTime = now.plusHours(1).truncatedTo(ChronoUnit.MINUTES)
 
     fun tomorrowMorning(now: ZonedDateTime): ZonedDateTime = now.toLocalDate().plusDays(1).atTime(LocalTime.of(MORNING_HOUR, 0)).atZone(now.zone)
+
+    fun nextMondayMorning(now: ZonedDateTime): ZonedDateTime = now.toLocalDate().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).atTime(LocalTime.of(MORNING_HOUR, 0)).atZone(now.zone)
+
+    fun dayOf(moment: ZonedDateTime): String = moment.format(DateTimeFormatter.ofPattern("d MMM"))
 
     fun zoneOrNull(name: String?): ZoneId? = name?.takeIf { it.isNotBlank() }?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 

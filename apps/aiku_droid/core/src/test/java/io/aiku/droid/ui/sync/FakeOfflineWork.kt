@@ -17,6 +17,7 @@ class FakeOfflineWork(online: Boolean = true) : OfflineWork {
     override val isOnline: StateFlow<Boolean> = this.online
     override val needsYouCount = MutableStateFlow(0)
     override val waitingCount = MutableStateFlow(0)
+    override val undoneTooLateCount: StateFlow<Int> = MutableStateFlow(0)
     private val actions = MutableStateFlow<List<QueuedAction>>(emptyList())
     override val queue: StateFlow<List<QueuedAction>> = actions
     private val perRecord = mutableMapOf<OfflineRecordKey, MutableStateFlow<List<QueuedAction>>>()
@@ -93,4 +94,6 @@ class FakeOfflineWork(online: Boolean = true) : OfflineWork {
         nextRequestId += 1
         return "req-$nextRequestId"
     }
+
+    override fun undoneTooLateTold() = Unit
 }

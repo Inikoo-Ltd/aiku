@@ -123,14 +123,17 @@
     <string name="inventory_audit_reason_increase">Reason for %1$s (increase)</string>
     <string name="inventory_audit_reason_missing">Choose a reason for %1$s</string>
     <string name="inventory_reasons_failed">Couldn’t load the reasons</string>
-    <string name="inventory_audit_help">Tap a row to change its count. Each difference needs a reason: decreases such as Count shortage or Damaged stock, increases such as Count gain (stock found). An unchanged count is saved as a recount. A note is optional.</string>
+    <string name="inventory_audit_help">Tap a row to count it. Only the locations you count are saved. Each difference needs a reason: decreases such as Count shortage or Damaged stock, increases such as Count gain (stock found). A count that matches is saved as a recount. A note is optional.</string>
+    <string name="inventory_audit_nothing_counted">Count at least one location first.</string>
     <string name="inventory_audit_save">Save audit</string>
     <string name="inventory_audit_saved">Audit saved · %1$s</string>
 
     <string name="inventory_move_title">Move stock · %1$s</string>
-    <string name="inventory_move_subtitle">Between two of its locations</string>
+    <string name="inventory_move_subtitle">Between its locations</string>
     <string name="inventory_move_from_label">From</string>
     <string name="inventory_move_to_label">To</string>
+    <string name="inventory_move_to_several_label">To (one or more)</string>
+    <string name="inventory_move_up_to">up to %1$s</string>
     <string name="inventory_move_nothing">No location of this SKO has stock to move.</string>
     <string name="inventory_move_locations_missing">Choose where to move from and to.</string>
     <string name="inventory_move_confirm">Move %1$s</string>

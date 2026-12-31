@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.LocationDetail
+import io.aiku.droid.data.api.LocationOrgStock
 import io.aiku.droid.data.api.LocationWrite
 import io.aiku.droid.data.api.MoveSomeItem
 import io.aiku.droid.ui.components.AikuBottomSheet
@@ -27,13 +28,14 @@ import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.InlineAlert
 import io.aiku.droid.ui.components.ListGroup
 import io.aiku.droid.ui.components.RowDivider
-import io.aiku.droid.ui.inventory.DecimalStepper
 import io.aiku.droid.ui.inventory.LocationFinder
 import io.aiku.droid.ui.inventory.LocationPicker
 import io.aiku.droid.ui.inventory.PickedLocation
 import io.aiku.droid.ui.inventory.knownTargets
 import io.aiku.droid.ui.inventory.SheetButtons
 import io.aiku.droid.ui.inventory.SheetGroupLabel
+import io.aiku.droid.ui.inventory.SkoSteppers
+import io.aiku.droid.ui.inventory.chosenSkos
 import io.aiku.droid.ui.inventory.stockText
 import io.aiku.droid.ui.theme.LocalAikuColors
 
@@ -59,7 +61,8 @@ fun MoveSkusSheet(
     var offlineTarget by remember { mutableStateOf<PickedLocation?>(null) }
     val knownTargets = detail.knownTargets()
     val target = if (isOnline) finderState.picked else offlineTarget
-    val moving = skos.filter { (quantities[it.locationOrgStockId] ?: 0.0) > 0.0 }
+    val movedOf = { sko: LocationOrgStock -> chosenSkos(quantities[sko.locationOrgStockId] ?: 0.0, sko.packedIn, all = sko.stock.coerceAtLeast(0.0)) }
+    val moving = skos.filter { movedOf(it) > 0.0 }
 
     LaunchedEffect(finder) { finder.reset() }
 
@@ -106,10 +109,12 @@ fun MoveSkusSheet(
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                         Text(text = sko.code, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.text)
                         Text(text = stringResource(R.string.locations_in_location, stockText(sko.stock, sko.stockLabel)), fontSize = 13.sp, color = colors.textTertiary)
-                        DecimalStepper(
-                            value = quantities[sko.locationOrgStockId] ?: 0.0,
+                        val inLocation = sko.stock.coerceAtLeast(0.0)
+                        SkoSteppers(
+                            value = (quantities[sko.locationOrgStockId] ?: 0.0).coerceIn(0.0, inLocation),
+                            packedIn = sko.packedIn,
                             onValueChange = { value -> quantities = quantities + (sko.locationOrgStockId to value) },
-                            max = sko.stock.coerceAtLeast(0.0),
+                            max = inLocation,
                         )
                         if (isOnline) {
                             TrailingCheckboxRow(
@@ -143,7 +148,7 @@ fun MoveSkusSheet(
                             items = moving.map { sko ->
                                 MoveSomeItem(
                                     orgStockId = sko.id,
-                                    quantity = quantities[sko.locationOrgStockId] ?: 0.0,
+                                    quantity = movedOf(sko),
                                     removeAfterMove = isOnline && sko.locationOrgStockId in removals,
                                 )
                             },

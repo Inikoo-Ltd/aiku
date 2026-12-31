@@ -5,6 +5,7 @@ struct LocationsAuditCount: Hashable, Sendable {
     var counted: Double
     var reason: String? = nil
     var note = ""
+    var seen: Double? = nil
 }
 
 enum LocationsAuditReason {

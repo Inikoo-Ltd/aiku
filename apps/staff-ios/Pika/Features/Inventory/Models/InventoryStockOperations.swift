@@ -67,6 +67,50 @@ struct InventoryAuditDraft: Equatable, Sendable {
     }
 }
 
+struct InventoryMoveTarget: Equatable, Sendable {
+    let code: String
+    let quantity: Double
+}
+
+enum InventoryMoveSplit {
+    static func left(_ targets: [InventoryMoveTarget], except code: String, inSource: Double) -> Double {
+        let others = targets.filter { $0.code != code }.reduce(0) { $0 + $1.quantity }
+        guard others > 0 else { return max(0, inSource) }
+        return max(0, GoodsOutOfflinePlanner.rounded(inSource - others))
+    }
+
+    static func fitted(_ targets: [InventoryMoveTarget], inSource: Double) -> [InventoryMoveTarget] {
+        targets.reduce(into: [InventoryMoveTarget]()) { fitted, target in
+            let available = left(fitted, except: target.code, inSource: inSource)
+            fitted.append(InventoryMoveTarget(code: target.code, quantity: min(target.quantity, available)))
+        }
+    }
+
+    static func exact(_ targets: [InventoryMoveTarget], inSource: Double, packedIn: Double?) -> [InventoryMoveTarget] {
+        let chosen = targets.map { target in
+            InventoryMoveTarget(
+                code: target.code,
+                quantity: chosenSkos(target.quantity, packedIn: packedIn, all: left(targets, except: target.code, inSource: inSource))
+            )
+        }
+        guard let last = chosen.last else { return [] }
+        let total = chosen.reduce(0) { $0 + $1.quantity }
+        guard let units = InventorySkoUnits.total(total, packedIn: packedIn),
+              units == InventorySkoUnits.total(inSource, packedIn: packedIn) else { return chosen }
+        return Array(chosen.dropLast()) + [InventoryMoveTarget(code: last.code, quantity: left(chosen, except: last.code, inSource: inSource))]
+    }
+
+    private static func chosenSkos(_ quantity: Double, packedIn: Double?, all: Double) -> Double {
+        guard quantity < all else { return all }
+        guard let packedIn, packedIn > 1 else { return quantity }
+        let units = quantity * packedIn
+        let nearest = units.rounded()
+        let tolerance = min(max(0.02, 0.00006 * packedIn), 0.4)
+        guard abs(units - nearest) <= tolerance else { return quantity }
+        return min(GoodsOutOfflinePlanner.rounded(nearest / packedIn), all)
+    }
+}
+
 @MainActor
 enum StockConfirmText {
     static func quantityLabel(_ quantity: Double, packedIn: Double?) -> String {
@@ -92,6 +136,12 @@ enum StockConfirmText {
 
     static func moveSummary(quantity: Double, from source: String, to destination: String, packedIn: Double?) -> String {
         L10n.format("%@ from %@ to %@.", quantityLabel(quantity, packedIn: packedIn), source, destination)
+    }
+
+    static func moveSummary(_ targets: [InventoryMoveTarget], from source: String, packedIn: Double?) -> String {
+        targets
+            .map { moveSummary(quantity: $0.quantity, from: source, to: $0.code, packedIn: packedIn) }
+            .joined(separator: "\n")
     }
 
     static func consumeSummary(quantity: Double, skoReference: String, location: String, packedIn: Double?) -> String {

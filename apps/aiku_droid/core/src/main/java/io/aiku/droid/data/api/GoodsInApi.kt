@@ -50,6 +50,7 @@ object GoodsInActionKey {
     const val PUT_BACK = "put_back"
     const val UNDO = "undo"
     const val SET_AS_RETURNED = "set_as_returned"
+    const val RETURN_ALL = "return_all"
 }
 
 object GoodsInHubKey {
@@ -268,6 +269,7 @@ data class StockDeliveryItem(
     @SerialName("has_picking_location") val hasPickingLocation: Boolean = false,
     val locations: List<ItemLocation> = emptyList(),
     val placements: List<ItemPlacement> = emptyList(),
+    @Serializable(with = LenientIntOrNull::class) @SerialName("finishes_booking_in_with_discrepancies") val finishesBookingInWithDiscrepancies: Int? = null,
 ) {
     val code: String get() = sko?.code?.takeIf { it.isNotBlank() } ?: supplierProduct?.code.orEmpty()
 
@@ -338,6 +340,44 @@ data class CloseException(
 )
 
 @Serializable
+data class FeedbackRating(
+    @Serializable(with = LenientInt::class) val rating: Int = 0,
+    val label: String = "",
+    @SerialName("default_comment") val defaultComment: String? = null,
+    val placeholder: String? = null,
+)
+
+@Serializable
+data class FeedbackTopic(val key: String = "", val label: String = "")
+
+@Serializable
+data class FeedbackRecipient(val code: String? = null, val name: String? = null, @SerialName("is_agent") val isAgent: Boolean = false)
+
+@Serializable
+data class DeliveryFeedback(
+    @SerialName("is_sent") val isSent: Boolean = false,
+    @SerialName("sent_at") val sentAt: String? = null,
+    @Serializable(with = LenientIntOrNull::class) val rating: Int? = null,
+    val topics: List<String> = emptyList(),
+    val comment: String? = null,
+    val recipient: FeedbackRecipient = FeedbackRecipient(),
+    @Serializable(with = LenientInt::class) @SerialName("items_noted") val itemsNoted: Int = 0,
+    val ratings: List<FeedbackRating> = emptyList(),
+    @SerialName("topic_options") val topicOptions: List<FeedbackTopic> = emptyList(),
+    @Serializable(with = LenientInt::class) @SerialName("max_photos") val maxPhotos: Int = DEFAULT_MAX_PHOTOS,
+) {
+    companion object {
+        const val DEFAULT_MAX_PHOTOS = 10
+    }
+}
+
+class FeedbackPhoto(val source: String, val upload: VerbaUpload) {
+    override fun equals(other: Any?): Boolean = other is FeedbackPhoto && other.source == source
+
+    override fun hashCode(): Int = source.hashCode()
+}
+
+@Serializable
 data class StockDelivery(
     val id: Long,
     val reference: String = "",
@@ -356,6 +396,8 @@ data class StockDelivery(
     val checklist: GoodsInChecklist? = null,
     @SerialName("available_actions") val availableActions: List<DeliveryNoteAction> = emptyList(),
     @SerialName("close_exceptions") val closeExceptions: List<CloseException> = emptyList(),
+    @SerialName("can_undo_placements") val canUndoPlacements: Boolean = false,
+    val feedback: DeliveryFeedback? = null,
 ) {
     fun action(key: String): DeliveryNoteAction? = availableActions.firstOrNull { it.key == key }
 
@@ -400,7 +442,7 @@ sealed interface StockDeliveryWrite {
     data object Receive : StockDeliveryWrite
     data object Unreceive : StockDeliveryWrite
     data object Cancel : StockDeliveryWrite
-    data class AddItem(val itemId: Long, val skoQuantity: Double) : StockDeliveryWrite
+    data class AddItem(val itemId: Long, val skoQuantity: Double, val clientRequestId: String? = null) : StockDeliveryWrite
     data object CheckAll : StockDeliveryWrite
     data class Close(val acknowledgeExceptions: Boolean) : StockDeliveryWrite
     data class Check(val itemId: Long, val skoQuantity: Double, val confirmSurplus: Boolean = false) : StockDeliveryWrite
@@ -419,6 +461,15 @@ sealed interface StockDeliveryWrite {
         val body: String?,
         val incidentType: String?,
         val incidentQuantity: Double?,
+        val clientRequestId: String? = null,
+    ) : StockDeliveryWrite
+    data class UndoPlacement(val placementId: Long) : StockDeliveryWrite
+    data class SendFeedback(
+        val rating: Int,
+        val topics: List<String>,
+        val comment: String?,
+        val photos: List<FeedbackPhoto> = emptyList(),
+        val clientRequestId: String? = null,
     ) : StockDeliveryWrite
 }
 
@@ -433,12 +484,21 @@ val StockDeliveryWrite.clientRequestId: String?
     get() = when (this) {
         is StockDeliveryWrite.Place -> clientRequestId
         is StockDeliveryWrite.PlaceAll -> clientRequestId
+        is StockDeliveryWrite.AddItem -> clientRequestId
+        is StockDeliveryWrite.RecordCheck -> clientRequestId
+        is StockDeliveryWrite.SendFeedback -> clientRequestId
         else -> null
     }
+
+val StockDeliveryWrite.headerRequestId: String?
+    get() = clientRequestId.takeIf { this is StockDeliveryWrite.AddItem || this is StockDeliveryWrite.RecordCheck || this is StockDeliveryWrite.SendFeedback }
 
 fun StockDeliveryWrite.withClientRequestId(id: String?): StockDeliveryWrite = when (this) {
     is StockDeliveryWrite.Place -> copy(clientRequestId = id)
     is StockDeliveryWrite.PlaceAll -> copy(clientRequestId = id)
+    is StockDeliveryWrite.AddItem -> copy(clientRequestId = id)
+    is StockDeliveryWrite.RecordCheck -> copy(clientRequestId = id)
+    is StockDeliveryWrite.SendFeedback -> copy(clientRequestId = id)
     else -> this
 }
 
@@ -454,6 +514,9 @@ object GoodsInErrorKey {
     const val LOCATION_ID = "location_id"
     const val BODY = "body"
     const val STATE = "state"
+    const val RATING = "rating"
+    const val COMMENT = "comment"
+    const val PHOTOS = "photos"
 }
 
 data class StockDeliveryOutcome(val delivery: StockDelivery, val status: String, val message: String?)
@@ -597,6 +660,7 @@ sealed interface ReturnWrite {
     data class NotReturned(val itemId: Long, val quantity: Double?, val clientRequestId: String? = null) : ReturnWrite
     data class UndoPut(val putId: Long) : ReturnWrite
     data object SetAsReturned : ReturnWrite
+    data object ReturnAll : ReturnWrite
 }
 
 val ReturnWrite.clientRequestId: String?

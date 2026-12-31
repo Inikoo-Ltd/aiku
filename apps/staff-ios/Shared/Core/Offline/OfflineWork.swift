@@ -16,6 +16,7 @@ final class OfflineWork {
     private(set) var lastSyncAt: Date?
     private(set) var lastRunNeedingYou = 0
     private(set) var queueRevision = 0
+    var undoneTooLateCount = 0
     var opensConflicts = false
 
     @ObservationIgnored private let actions: OfflineQueue
@@ -123,9 +124,11 @@ final class OfflineWork {
         record: OfflineRecordKey,
         payload: OfflinePayload,
         clientRequestID: String,
-        seenAt: Date?
+        seenAt: Date?,
+        mayBeSaved: Bool = false
     ) -> QueueEntry? {
         guard let userID else { return nil }
+        APIClient.shared.handedToOfflineQueue(clientRequestID: clientRequestID)
         OfflineNotifications.shared.askQuietly()
         let performed = clock.now()
         let added = actions.add(QueueEntry(
@@ -143,7 +146,8 @@ final class OfflineWork {
             state: .waiting,
             result: nil,
             syncedAt: nil,
-            createdAt: Date()
+            createdAt: Date(),
+            mayBeSaved: mayBeSaved ? true : nil
         ))
         publish()
         syncNow(.queued)
@@ -176,7 +180,7 @@ final class OfflineWork {
         guard let userID else { return }
         var mustSendVoid = false
         actions.change(localID) { entry in
-            guard entry.userID == userID, entry.state == .waiting else { return entry }
+            guard entry.userID == userID, entry.state == .waiting, entry.mayBeSaved != true else { return entry }
             guard entry.sequence != nil else { return nil }
             mustSendVoid = true
             var voided = entry
@@ -305,6 +309,7 @@ final class OfflineWork {
     private func finish(_ outcome: SyncRunOutcome) {
         lastSyncAt = Date()
         lastRunNeedingYou = outcome.newlyNeedingYou
+        undoneTooLateCount += outcome.undoneTooLate
         publish()
         if !outcome.changed.isEmpty {
             changeHandlers.forEach { $0(outcome.changed) }

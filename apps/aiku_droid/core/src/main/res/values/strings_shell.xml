@@ -62,6 +62,7 @@
     <string name="scan_camera_off_body">Turn the camera on in your phone settings. A scanner device works without it.</string>
 
     <string name="sync_title">Offline &amp; sync</string>
+    <string name="sync_undone_too_late">An action you undid was already saved in Aiku. Check it and correct it if needed.</string>
     <string name="sync_kicker">Profile</string>
     <string name="sync_conflicts_title">Resolve conflicts</string>
     <plurals name="sync_conflicts_record_lines">

@@ -17,6 +17,9 @@ struct GoodsOutPickedStateView: View {
         }
         GoodsOutSectionTitle(title: "Picked")
         GoodsOutLinesCard(lines: note.linesInPickRoute)
+        if note.editsParcelsBeforePacking {
+            GoodsOutRemoteParcelsEditor(note: note)
+        }
         HelperText("Undo set as picked (back to picking) is in the ⋯ menu.")
     }
 

@@ -38,7 +38,7 @@ struct OfflineRecordQueue {
         work.newClientRequestID()
     }
 
-    func enqueue(_ operation: OfflineOperation, payload: OfflinePayload) -> QueueEntry? {
+    func enqueue(_ operation: OfflineOperation, payload: OfflinePayload, mayBeSaved: Bool = false) -> QueueEntry? {
         let clientRequestID = payload[OfflinePayloadKey.clientRequestID]?.stringValue ?? work.newClientRequestID()
         return work.enqueue(
             warehouseID: warehouseID,
@@ -46,7 +46,8 @@ struct OfflineRecordQueue {
             record: record,
             payload: payload,
             clientRequestID: clientRequestID,
-            seenAt: work.downloaded(record)?.seenAt
+            seenAt: work.downloaded(record)?.seenAt,
+            mayBeSaved: mayBeSaved
         )
     }
 

@@ -84,8 +84,9 @@ class LoginMobileApp
     public function signedIn(User $user, string $deviceName, Request $request): JsonResponse
     {
         $tokenName = 'mobile|'.$deviceName;
-        $user->tokens()->where('name', $tokenName)->delete();
-        $newAccessToken = $user->createToken($tokenName, ['mobile']);
+        $phone     = MobilePhone::abilityFrom($request);
+        $user->tokens()->where('name', $tokenName)->tap(fn ($tokens) => MobilePhone::whereReplacedBy($tokens, $phone))->delete();
+        $newAccessToken = $user->createToken($tokenName, array_values(array_filter(['mobile', $phone])));
 
         UserHydrateApiTokens::run($user);
         GroupHydrateApiTokens::dispatch($user->group);

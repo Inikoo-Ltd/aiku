@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Ukažte tento QR kód fotoaparátu pro příchod nebo odchod</string>
     <string name="clocking_clock_in">Příchod</string>
     <string name="clocking_clock_out">Odchod</string>
+    <string name="clocking_confirm_clock_out">Před chvílí, v %1$s, jste zaznamenali příchod. Zaznamenat teď odchod?</string>
+    <string name="clocking_confirm_clock_in">Před chvílí, v %1$s, jste zaznamenali odchod. Zaznamenat teď příchod?</string>
     <string name="clocking_clockings">Záznamy docházky</string>
     <string name="clocking_correction_pending">Oprava čeká na vyřízení</string>
     <string name="clocking_correction_pending_body">Personální oddělení ji zkontroluje dříve, než změní váš výkaz hodin.</string>
     <string name="clocking_day_back_to_history">Zpět na historii</string>
     <string name="clocking_day_clock_in_out">Příchody / odchody</string>
+    <string name="clocking_day_scheduled">Naplánováno</string>
+    <string name="clocking_day_paid">Placený čas</string>
     <string name="clocking_day_closed">Uzavřeno</string>
     <string name="clocking_day_empty_body">Pro tento den neexistuje výkaz hodin.</string>
     <string name="clocking_day_empty_title">V tento den žádné záznamy docházky</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Roční dovolená</string>
     <string name="clocking_leave_approval">Schválení</string>
     <string name="clocking_leave_approval_progress">%1$d z %2$d</string>
+    <string name="clocking_leave_approval_completed">Dokončeno</string>
     <string name="clocking_leave_certificate">Lékařské potvrzení</string>
     <string name="clocking_leave_certificate_current">Stávající soubory</string>
     <string name="clocking_leave_certificate_missing">Vyberte alespoň jeden soubor.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Datum ukončení</string>
     <string name="clocking_leave_full_day">Celý den</string>
     <string name="clocking_leave_half_day">Půl dne</string>
-    <string name="clocking_leave_half_day_toggle">Půl dne</string>
+    <string name="clocking_leave_half_day_hint">Půldenní dovolená se vztahuje pouze na jeden datum.</string>
     <string name="clocking_leave_holidays_hint">Minulé dny, víkendy a státní svátky nelze vybrat.</string>
     <string name="clocking_leave_medical">Zdravotní volno</string>
     <string name="clocking_leave_morning">Dopoledne</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Důvod (nepovinné)</string>
     <string name="clocking_leave_request">Požádat o dovolenou</string>
     <string name="clocking_leave_requested">Žádost o dovolenou odeslána</string>
+    <string name="clocking_leave_approved">Žádost o odchod schválena</string>
     <string name="clocking_leave_start">Datum zahájení</string>
     <string name="clocking_leave_type">Typ dovolené</string>
     <string name="clocking_leave_unpaid">Neplacené volno</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Naskenujte QR kód na docházkovém terminálu. Terminál určí, kde jste zaznamenali docházku.</string>
     <string name="clocking_overtime_date_worked">Datum odpracování</string>
     <string name="clocking_overtime_duration">Trvání</string>
+    <string name="clocking_overtime_too_long">Přesčas může trvat nejvýše 24 hodin.</string>
+    <string name="clocking_overtime_ends_at">Končí v %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Končí v %1$s (následující den)</string>
     <string name="clocking_overtime_edit_title">Upravit žádost o přesčas</string>
     <string name="clocking_overtime_empty_body">Zobrazí se zde přesčas, o který požádáte.</string>
     <string name="clocking_overtime_empty_title">Žádné žádosti o přesčas</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">Probíhá</string>
     <string name="clocking_statistics_early_clock_out">Předčasný odchod</string>
     <string name="clocking_statistics_invalid">Neplatné</string>
+    <string name="clocking_statistics_absent">Nepřítomný</string>
     <string name="clocking_statistics_late_clock_in">Pozdní příchod</string>
     <string name="clocking_statistics_no_clock_out">Bez odchodu</string>
     <string name="clocking_statistics_on_time">Včas</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Dny</string>
     <string name="clocking_timesheets_empty_body">Zobrazí se zde dny, kdy zaznamenáte příchod.</string>
     <string name="clocking_timesheets_empty_title">Tento týden žádné záznamy docházky</string>
+    <string name="clocking_timesheets_empty_month_title">Tento měsíc žádné záznamy docházky</string>
     <string name="clocking_timesheets_last_week">Minulý týden</string>
     <string name="clocking_timesheets_next_week">Příští týden</string>
     <string name="clocking_timesheets_note">Klepněte na den a zobrazí se jeho sledovače času a záznamy docházky. Chcete-li opravit záznam, požádejte o úpravu docházky.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Každé vrácení tvoří celé palety nebo uskladněné položky. U vrácení uskladněných položek z obchodu zákazníka se zobrazuje platforma.</string>
     <string name="fulfilment_out_save_count">Uložit počet</string>
     <string name="fulfilment_out_scan_already_picked">%1$s je už vychystáno</string>
+    <string name="fulfilment_out_scan_blocked">%1$s se nezapočítalo. Nejprve klepněte na „Zkuste to znovu“.</string>
     <string name="fulfilment_out_scan_no_stock">Nezbývají žádné zásoby %1$s k vychystání</string>
     <string name="fulfilment_out_scan_wrong_state">Toto vrácení se nevychystává</string>
     <string name="fulfilment_out_search_returns">Hledat referenci nebo zákazníka</string>
@@ -640,7 +652,22 @@
     <string name="goodsin_camera_next">Další ke kontrole</string>
     <string name="goodsin_camera_scanned">Naskenováno</string>
     <string name="goodsin_check_all">Zkontrolovat všech %1$s</string>
-    <string name="goodsin_check_all_body">Zkontrolované množství každé položky se nastaví na očekávané množství.</string>
+    <string name="goodsin_check_all_body">Každá dosud nespočítaná položka se nastaví na očekávané množství. Již spočítané položky zůstanou beze změny.</string>
+    <string name="goodsin_booked_in_differences_note">Dodávka je naskladněna. Řádky dodané navíc nebo neúplně: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s se odebere z lokace %2$s a musí se znovu umístit.</string>
+    <string name="goodsin_confirm_not_received_body">Označit %1$s jako nedoručený? Doručení bude ukončeno bez něj, jakmile bude vše ostatní zarezervováno.</string>
+    <string name="goodsin_confirm_rest_body">Uzavřít %1$s s %2$s přijatými? Zbývajících %3$s se zaznamená jako nepřijaté a řádek opustí Položky čekající na vyřízení.</string>
+    <string name="goodsin_finish_booking_in_title">Dokončit naskladnění?</string>
+    <string name="goodsin_finish_booking_in_confirm">Ano, dodávka je kompletní</string>
+    <string name="goodsin_return_all">Vrátit vše</string>
+    <string name="goodsin_return_all_title">Vrátit všechny položky na jejich lokace?</string>
+    <string name="goodsin_return_all_body">Každá dosud nevyřízená položka se vrátí na svou výchozí lokaci. Položky bez lokace zůstanou k vyřízení.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">Toto je poslední položka k uložení na lokaci. Dodávka bude naskladněna s %d řádkem dodaným navíc nebo neúplně. Je dodávka kompletní?</item>
+        <item quantity="few">Toto je poslední položka k uložení na lokaci. Dodávka bude naskladněna se %d řádky dodanými navíc nebo neúplně. Je dodávka kompletní?</item>
+        <item quantity="many">Toto je poslední položka k uložení na lokaci. Dodávka bude naskladněna s %d řádky dodanými navíc nebo neúplně. Je dodávka kompletní?</item>
+        <item quantity="other">Toto je poslední položka k uložení na lokaci. Dodávka bude naskladněna s %d řádky dodanými navíc nebo neúplně. Je dodávka kompletní?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Zkontrolovat všechny položky</string>
     <string name="goodsin_check_all_title">Zkontrolovat všechny položky?</string>
     <string name="goodsin_check_as_zero">Zkontrolovat jako 0 · nepřijato</string>
@@ -733,7 +760,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Dodávka zásob</string>
     <string name="goodsin_line_checked">%1$s zkontrolováno</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Lokace vychystávání</string>
+    <string name="goodsin_location_picking">Vychystávání</string>
     <string name="goodsin_location_storing">Uskladnění</string>
     <string name="goodsin_location_wholesale">Velkoobchod</string>
     <string name="goodsin_mark_received">Označit jako přijaté</string>
@@ -825,6 +852,24 @@
     <string name="goodsin_close_acknowledge">Tyto řádky jsem zkontroloval(a)</string>
     <string name="goodsin_close_no_differences">Každý řádek byl přijat tak, jak byl odeslán.</string>
     <string name="goodsin_close_note">Uzavřením se dodávka naskladní a začne kalkulace nákladů.</string>
+    <string name="goodsin_feedback_give">Ohodnotit dodávku</string>
+    <string name="goodsin_feedback_items_noted">Společně s tím se odešlou poznámky k položkám (%1$d), každá dodavateli svého řádku.</string>
+    <string name="goodsin_feedback_for_agent">Pro agenta %1$s</string>
+    <string name="goodsin_feedback_for">Pro %1$s</string>
+    <string name="goodsin_feedback_how">Jak dodávka dorazila?</string>
+    <string name="goodsin_feedback_choose">Vyberte 1 až 5 hvězdiček</string>
+    <string name="goodsin_feedback_stars">%1$d z 5 hvězdiček</string>
+    <string name="goodsin_feedback_topics">Čeho se to týká? (volitelné)</string>
+    <string name="goodsin_feedback_comment_agent">Komentář pro agenta</string>
+    <string name="goodsin_feedback_comment_supplier">Komentář pro dodavatele</string>
+    <string name="goodsin_feedback_photos">Fotky (volitelné, nejvýše %1$d)</string>
+    <string name="goodsin_feedback_photos_hint">JPG, PNG, WEBP, HEIC, PDF · každý do %1$d MB</string>
+    <string name="goodsin_feedback_photos_too_many">Nejvyšší počet souborů: %1$d.</string>
+    <string name="goodsin_feedback_photos_too_big">Každý soubor může mít nejvýše %1$d MB.</string>
+    <string name="goodsin_feedback_take_photo">Vyfotit</string>
+    <string name="goodsin_feedback_camera_unavailable">Fotoaparát není k dispozici. Zkontrolujte nastavení telefonu nebo přidejte soubor.</string>
+    <string name="goodsin_feedback_send">Odeslat hodnocení</string>
+    <string name="goodsin_feedback_sent">Hodnocení odesláno</string>
     <string name="goodsin_sort_dispatched_date">Datum odeslání</string>
     <string name="goodsin_sort_items">Položky</string>
     <string name="goodsin_sort_newest">Nejnovější jako první</string>
@@ -928,6 +973,8 @@
     <string name="goodsout_bay_set_as_picked">Nastavit jako vychystané · %1$s</string>
     <string name="goodsout_bay_subtitle">Dodací list %1$s · vychystané zboží zde nechte k zabalení</string>
     <string name="goodsout_bay_title">Vyberte místo pro vychystané zboží</string>
+    <string name="goodsout_bench_title">Na kterém balicím stole balíte?</string>
+    <string name="goodsout_packing_bench">Balicí stůl</string>
     <string name="goodsout_bay_use">Použít %1$s</string>
     <string name="goodsout_bay_use_none">Odebrat místo</string>
     <string name="goodsout_bay_waiting_for_packing">Vychystané zboží zde čeká na zabalení</string>
@@ -1081,6 +1128,7 @@
     <string name="goodsout_extra_session_kicker">Relace vychystávání %1$s</string>
     <string name="goodsout_extra_session_no_notes">Tato relace nemá žádné dodací listy.</string>
     <string name="goodsout_extra_session_note_waiting">čeká</string>
+    <string name="goodsout_extra_session_set_as_packed">Nastavit jako zabalené</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Každý řádek v této relaci je vychystaný, nebo čeká.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Nic nezbývá k vychystání</string>
     <string name="goodsout_extra_session_now_waiting">Vychystávání zastaveno: relace čeká na některé řádky</string>
@@ -1210,6 +1258,7 @@
     <string name="goodsout_load_offline_body">Nejste připojeni. Zkontrolujte Wi-Fi a zkuste to znovu.</string>
     <string name="goodsout_load_server_body">aiku má potíže. Zkuste to znovu za chvíli.</string>
     <string name="goodsout_location_empty">Prázdné</string>
+    <string name="goodsout_location_no_stock">Na lokaci %1$s není tato položka skladem.</string>
     <string name="goodsout_location_in_stock">%1$s skladem</string>
     <string name="goodsout_location_picked_here">%1$s vychystáno zde</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1451,9 @@
     <string name="goodsout_type_replacement">náhrada</string>
     <string name="goodsout_undo">Zpět</string>
     <string name="goodsout_undo_not_picked_hint">Množství se vrátí k vychystání.</string>
+    <string name="goodsout_undo_waiting_title">Opravdu chcete vrátit zpět množství čekající na sklad?</string>
+    <string name="goodsout_undo_waiting_hint">Ostatní lidé mohou být v průběhu výběru této položky, musíte o této akci informovat ostatní.</string>
+    <string name="goodsout_undo_waiting_confirm">Ano, vrátit zpět čekání</string>
     <string name="goodsout_undo_picking_hint">Množství se vrátí k vychystání a jeho zásoby se vrátí na lokaci.</string>
     <string name="goodsout_undo_picking_title">Vrátit toto vychystání zpět?</string>
     <string name="goodsout_unlock">Odemknout</string>
@@ -1453,7 +1505,7 @@
     <string name="inventory_add_title">Přidat lokaci · %1$s</string>
     <string name="inventory_all">Vše</string>
     <string name="inventory_audit_confirm_reason">Důvod: %1$s</string>
-    <string name="inventory_audit_help">Klepněte na řádek a změňte jeho počet. Každý rozdíl vyžaduje důvod: snížení, například Manko při počítání nebo Poškozené zásoby, zvýšení, například Přebytek při počítání (nalezené zásoby). Nezměněný počet se uloží jako nové přepočítání. Poznámka je volitelná.</string>
+    <string name="inventory_audit_help">Klepněte na řádek a spočítejte ho. Uloží se jen lokace, které spočítáte. Každý rozdíl vyžaduje důvod: snížení, například Manko při počítání nebo Poškozené zásoby, zvýšení, například Přebytek při počítání (nalezené zásoby). Nezměněný počet se uloží jako nové přepočítání. Poznámka je volitelná.</string>
     <string name="inventory_audit_no_change">beze změny</string>
     <string name="inventory_audit_reason_decrease">Důvod pro %1$s (snížení)</string>
     <string name="inventory_audit_reason_increase">Důvod pro %1$s (zvýšení)</string>
@@ -1513,7 +1565,10 @@
     <string name="inventory_move_from_label">Z</string>
     <string name="inventory_move_locations_missing">Vyberte, odkud a kam přesunout.</string>
     <string name="inventory_move_nothing">Žádná lokace tohoto SKO nemá zásoby k přesunu.</string>
-    <string name="inventory_move_subtitle">Mezi dvěma jeho lokacemi</string>
+    <string name="inventory_move_subtitle">Mezi jeho lokacemi</string>
+    <string name="inventory_audit_nothing_counted">Nejprve spočítejte alespoň jednu lokaci.</string>
+    <string name="inventory_move_to_several_label">Do (jedna nebo více)</string>
+    <string name="inventory_move_up_to">nejvýše %1$s</string>
     <string name="inventory_move_title">Přesun zásob · %1$s</string>
     <string name="inventory_move_to_label">Do</string>
     <string name="inventory_moved">Zásoby přesunuty</string>
@@ -1713,6 +1768,7 @@
     <string name="locations_tab_partially_empty">Částečně prázdné</string>
     <string name="locations_to_remove_now">K odebrání nyní</string>
     <string name="locations_type_picking">Vychystávání</string>
+    <string name="locations_level_min_above_max">Minimální zásoby nemohou být větší než maximální zásoby</string>
     <string name="locations_type_picking_help">Jiná lokace vychystávání tohoto SKO se změní na skladovací</string>
     <string name="locations_type_storing">Uskladnění</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2024,8 @@
     <string name="states_search_scan_instead">Raději skenovat</string>
     <string name="states_server_body">Aiku neodpovídá. Vaše poslední akce se neuložila. Zkuste to znovu za chvíli.</string>
     <string name="states_server_title">Něco se pokazilo</string>
-    <string name="states_session_body">Z bezpečnostních důvodů jste byli po delší nečinnosti odhlášeni. Chcete-li pokračovat, přihlaste se znovu. Nic z uloženého se neztratilo.</string>
+    <string name="states_session_body">Byli jste odhlášeni. Chcete-li pokračovat, přihlaste se znovu. Nic z uloženého se neztratilo.</string>
+    <string name="states_session_password_body">Vaše heslo bylo změněno, proto jste byli odhlášeni. Chcete-li pokračovat, přihlaste se znovu. Nic z uloženého se neztratilo.</string>
     <string name="states_session_sign_in">Přihlásit se znovu</string>
     <string name="states_session_title">Platnost relace vypršela</string>
     <string name="states_try_again">Zkuste to znovu</string>
@@ -1980,6 +2037,7 @@
     <string name="sync_kicker">Profil</string>
     <string name="sync_now_in_aiku">Nyní v Aiku</string>
     <string name="sync_title">Offline a synchronizace</string>
+    <string name="sync_undone_too_late">Akce, kterou jste vrátili zpět, už byla v Aiku uložena. Zkontrolujte ji a v případě potřeby opravte.</string>
     <string name="sync_yours">Vaše</string>
     <string name="tab_home">Domov</string>
     <string name="tab_inbox">Schránka</string>

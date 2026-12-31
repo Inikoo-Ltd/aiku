@@ -289,22 +289,21 @@ private fun BoxesEditor(line: DeliveryNoteLine, serverMessages: List<String>, is
     messages.forEach { message ->
         Text(text = message, fontSize = 12.sp, color = colors.danger)
     }
-    if (inputs != saved) {
-        AikuButton(
-            text = stringResource(R.string.goodsout_boxes_save),
-            onClick = {
-                when (val result = checkBoxes(inputs, line.quantityPicked)) {
-                    is BoxCheck.Valid -> onSave(result.boxes)
-                    is BoxCheck.Invalid -> problems = result.problems
-                }
-            },
-            style = ButtonStyle.Soft,
-            icon = R.drawable.ic_ui_check,
-            isLoading = isWorking,
-            height = 52.dp,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    AikuButton(
+        text = stringResource(R.string.goodsout_boxes_save),
+        onClick = {
+            when (val result = checkBoxes(inputs, line.quantityPicked)) {
+                is BoxCheck.Valid -> onSave(result.boxes)
+                is BoxCheck.Invalid -> problems = result.problems
+            }
+        },
+        style = ButtonStyle.Soft,
+        icon = R.drawable.ic_ui_check,
+        enabled = inputs != saved,
+        isLoading = isWorking,
+        height = 52.dp,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

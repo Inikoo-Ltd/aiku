@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Nowy</string>
+    <string name="verba_new_messages">Nowe wiadomości</string>
+    <string name="verba_message_too_far">Ta wiadomość jest zbyt stara, aby ją tu pokazać</string>
+    <string name="verba_call_started_by">%1$s rozpoczyna rozmowę</string>
+    <string name="verba_call_sharing_by">%1$s udostępnia ekran</string>
+    <string name="verba_task_description">Opis</string>
+    <string name="verba_task_closed">%1$s ma status %2$s</string>
+    <string name="verba_task_closed_status">zamknięte</string>
+    <string name="verba_photo_previous">Poprzedni plik</string>
+    <string name="verba_photo_next">Następny plik</string>
+    <string name="verba_photo_hint">Zsuń palce lub stuknij dwukrotnie, aby powiększyć; przeciągnij, aby przesunąć. Przesuń palcem do następnego pliku.</string>
+    <string name="verba_photo_place">%1$d z %2$d</string>
+    <string name="verba_photo_download">Pobierz</string>
+    <string name="verba_photo_saved">Zapisano</string>
+    <string name="verba_photo_close">Zamknij</string>
+    <string name="verba_photo_failed">Nie udało się pobrać pliku.</string>
+    <string name="verba_photo_zoom_in">Powiększ</string>
+    <string name="verba_photo_zoom_out">Pomniejsz</string>
+    <string name="verba_copy_image">Kopiuj obraz</string>
+    <string name="verba_image_copied">Obraz skopiowany</string>
+    <string name="verba_image_copy_failed">Nie udało się skopiować obrazu</string>
+    <string name="verba_draft_label">Wersja robocza</string>
+    <string name="verba_emoji_matching">Emoji pasujące do %1$s</string>
+    <string name="verba_emoji_custom">Własne</string>
+    <string name="verba_outside_hours">U osoby %2$s jest %1$s, poza jej godzinami pracy.</string>
+    <string name="verba_on_leave_until">Na urlopie do %1$s</string>
+    <string name="verba_send_later_monday">W najbliższy poniedziałek o %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Wysyłaj obrazy i pliki po upuszczeniu</string>
+    <string name="verba_settings_send_picked_body">Na telefonie: gdy tylko je wybierzesz.</string>
+    <string name="verba_add_star">Dodaj do ulubionych</string>
+    <string name="verba_remove_star">Usuń z ulubionych</string>
+    <string name="verba_ops_work">Czaty o pracy</string>
+</resources>

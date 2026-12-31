@@ -23,19 +23,21 @@ import axios from 'axios'
 import { computed, ref } from 'vue'
 import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
-import { useFormatTime, useHMAP } from '@/Composables/useFormatTime'
+import { useFormatTime } from '@/Composables/useFormatTime'
+import { toWorkplaceDate, workplaceClock, workplaceIso } from '@/Composables/useWorkplaceTime'
 
 const props = defineProps<{
     data: any
     tab?: string
     storeClockingRoute?: string
     timesheetDate?: string
+    timezone?: string | null
 }>()
 
 library.add(faClock, faDoorOpen, faDoorClosed, faEdit, faPlus, faTrash)
 
 const defaultClockedAt = (): Date => {
-    const now = new Date()
+    const now = toWorkplaceDate(new Date(), props.timezone)
 
     if (!props.timesheetDate) {
         return now
@@ -122,7 +124,7 @@ function clockingRoute(clocking: Clocking) {
 
 const openClockOutModal = (timeTracker: any): void => {
     selectedTimeTracker.value = timeTracker
-    clockOutTime.value = timeTracker?.starts_at ? new Date(timeTracker.starts_at) : new Date()
+    clockOutTime.value = toWorkplaceDate(timeTracker?.starts_at ?? new Date(), props.timezone)
     errorMsg.value = null
     isClockOutModalOpen.value = true
 }
@@ -143,7 +145,7 @@ const submitClockOut = async (): Promise<void> => {
     errorMsg.value = null
 
     try {
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+        const timezone = props.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
         const clockedAtTime = `${format(clockOutTime.value, 'HH:mm')}:00`
 
         await axios.patch(
@@ -182,7 +184,7 @@ const submitClockOut = async (): Promise<void> => {
 
 const openClockInModal = (timeTracker: any): void => {
     selectedTimeTracker.value = timeTracker
-    clockInTime.value = timeTracker?.ends_at ? new Date(timeTracker.ends_at) : new Date()
+    clockInTime.value = toWorkplaceDate(timeTracker?.ends_at ?? new Date(), props.timezone)
     errorMsg.value = null
     isClockInModalOpen.value = true
 }
@@ -203,7 +205,7 @@ const submitClockIn = async (): Promise<void> => {
     errorMsg.value = null
 
     try {
-        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+        const timezone = props.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
         const clockedAtTime = `${format(clockInTime.value, 'HH:mm')}:00`
 
         await axios.patch(
@@ -243,7 +245,7 @@ const submitClockIn = async (): Promise<void> => {
 const openEditTimeModal = (route: string, label: string, currentValue: string | null): void => {
     editTimeRoute.value = route
     editTimeLabel.value = label
-    editTimeValue.value = currentValue ? new Date(currentValue) : new Date()
+    editTimeValue.value = toWorkplaceDate(currentValue ?? new Date(), props.timezone)
     editTimeErrorMsg.value = null
     isEditTimeModalOpen.value = true
 }
@@ -265,7 +267,7 @@ const submitEditTime = async (): Promise<void> => {
 
     try {
         await axios.patch(editTimeRoute.value, {
-            clocked_at: format(editTimeValue.value, "yyyy-MM-dd'T'HH:mm:ssXXX"),
+            clocked_at: workplaceIso(editTimeValue.value, props.timezone),
             lock_reason: lockReason.value || undefined,
         })
 
@@ -318,7 +320,7 @@ const submitAddClocking = async (): Promise<void> => {
 
     try {
         await axios.post(props.storeClockingRoute, {
-            clocked_at: format(newClockedAt.value, "yyyy-MM-dd'T'HH:mm:ssXXX"),
+            clocked_at: workplaceIso(newClockedAt.value, props.timezone),
             notes: newNotes.value || null,
             lock_reason: lockReason.value || undefined,
         })
@@ -375,7 +377,7 @@ const submitAddClocking = async (): Promise<void> => {
 
             <template #cell(starts_at)="{ item: clocking }">
                 <div class="flex items-center gap-x-1.5">
-                    {{ useHMAP(clocking.starts_at) }}
+                    {{ workplaceClock(clocking.starts_at, timezone) }}
                     <button
                         v-if="canEdit && clocking.edit_clock_in_route"
                         type="button"
@@ -390,7 +392,7 @@ const submitAddClocking = async (): Promise<void> => {
 
             <template #cell(ends_at)="{ item: clocking }">
                 <div class="flex items-center gap-x-1.5">
-                    {{ useHMAP(clocking.ends_at) }}
+                    {{ workplaceClock(clocking.ends_at, timezone) }}
                     <button
                         v-if="canEdit && clocking.edit_clock_out_route"
                         type="button"
@@ -469,7 +471,7 @@ const submitAddClocking = async (): Promise<void> => {
                             {{ ctrans('Date') }}
                         </label>
                         <div class="mt-1 block w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-500">
-                            {{ selectedTimeTracker?.starts_at ? useFormatTime(selectedTimeTracker.starts_at) : '-' }}
+                            {{ selectedTimeTracker?.starts_at ? workplaceClock(selectedTimeTracker.starts_at, timezone, 'PPP') : '-' }}
                         </div>
                     </div>
 
@@ -530,7 +532,7 @@ const submitAddClocking = async (): Promise<void> => {
                             {{ ctrans('Date') }}
                         </label>
                         <div class="mt-1 block w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-500">
-                            {{ selectedTimeTracker?.ends_at ? useFormatTime(selectedTimeTracker.ends_at) : '-' }}
+                            {{ selectedTimeTracker?.ends_at ? workplaceClock(selectedTimeTracker.ends_at, timezone, 'PPP') : '-' }}
                         </div>
                     </div>
 
@@ -616,7 +618,7 @@ const submitAddClocking = async (): Promise<void> => {
                         <textarea
                             v-model="newNotes"
                             rows="4"
-                            class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                         />
                     </div>
                     <div v-if="lockedForPayroll">

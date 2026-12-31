@@ -10,7 +10,7 @@ import { Link, router } from "@inertiajs/vue3"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faKey, faPencil, faPlus, faTimes } from "@fal"
@@ -140,13 +140,13 @@ const save = () => {
                             <template v-for="routine in [find(jobKey, name)]" :key="name">
                                 <template v-if="routine">
                                     <div class="flex items-center gap-2">
-                                        <ToggleSwitch
+                                        <Toggle
                                             v-if="isEditing"
                                             :key="switchVersion"
                                             :model-value="routine.is_on"
                                             :disabled="saving !== ''"
                                             :aria-label="`${label}, ${name}`"
-                                            class="routine-switch"
+                                            size="sm"
                                             @update:model-value="(isOn: boolean) => saveChoice(routine, { is_on: isOn })"
                                         />
                                         <span v-else class="text-gray-700">{{ routine.is_on ? ctrans("On") : ctrans("Off") }}</span>
@@ -231,20 +231,3 @@ const save = () => {
         </Dialog>
     </div>
 </template>
-
-<style scoped>
-.routine-switch {
-    --p-toggleswitch-width: 1.75rem;
-    --p-toggleswitch-height: 1rem;
-    --p-toggleswitch-handle-size: 0.625rem;
-    --p-toggleswitch-gap: 0.1875rem;
-}
-
-.routine-switch :deep(.p-toggleswitch-slider) {
-    transition: background-color 150ms;
-}
-
-.routine-switch.p-toggleswitch-checked :deep(.p-toggleswitch-slider) {
-    background: var(--app-accent);
-}
-</style>

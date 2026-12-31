@@ -199,7 +199,7 @@ trait WithMobilePickingSessions
                 'allow_picker_set_not_picked' => $settings['allow_picker_set_not_picked'],
             ],
             'available_actions'   => $this->pickingSessionActions($pickingSession, $user, $canWork, $settings, $deliveryNotes),
-            'delivery_notes'      => $deliveryNotes->map(fn (DeliveryNote $deliveryNote) => $this->pickingSessionDeliveryNote($deliveryNote))->values()->all(),
+            'delivery_notes'      => $deliveryNotes->map(fn (DeliveryNote $deliveryNote) => $this->pickingSessionDeliveryNote($pickingSession, $deliveryNote, $canWork))->values()->all(),
             'pick_list'           => $this->pickList($pickingSession),
         ];
     }
@@ -233,8 +233,10 @@ trait WithMobilePickingSessions
     /**
      * @return array<string, mixed>
      */
-    private function pickingSessionDeliveryNote(DeliveryNote $deliveryNote): array
+    private function pickingSessionDeliveryNote(PickingSession $pickingSession, DeliveryNote $deliveryNote, bool $canWork): array
     {
+        $hasWaitingItems = $this->hasWaitingItems($deliveryNote);
+
         return [
             'id'                 => $deliveryNote->id,
             'reference'          => $deliveryNote->reference,
@@ -243,9 +245,11 @@ trait WithMobilePickingSessions
             'number_items'       => (int) $deliveryNote->number_items,
             'picking_percentage' => (float) $deliveryNote->picking_percentage,
             'packing_percentage' => (float) $deliveryNote->packing_percentage,
-            'has_waiting_items'  => $deliveryNote->deliveryNoteItems()
-                ->where(fn ($query) => $query->where('has_waiting_warehouse', true)->orWhere('has_waiting_crm', true))
-                ->exists(),
+            'has_waiting_items'  => $hasWaitingItems,
+            'can_be_packed'      => $canWork
+                && !$hasWaitingItems
+                && in_array($pickingSession->state, [PickingSessionStateEnum::PICKING_FINISHED, PickingSessionStateEnum::HANDLING_BLOCKED], true)
+                && in_array($deliveryNote->state, [DeliveryNoteStateEnum::HANDLING, DeliveryNoteStateEnum::PICKED, DeliveryNoteStateEnum::PACKING], true),
             'is_for_collection'  => (bool) $deliveryNote->collection_address_id,
         ];
     }

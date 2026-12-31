@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Νήμα</string>
     <string name="verba_thread_gone">Αυτό το νήμα δεν είναι πλέον διαθέσιμο.</string>
     <string name="verba_thread_empty">Δεν υπάρχουν απαντήσεις ακόμη. Ξεκινήστε το νήμα παρακάτω.</string>
+    <string name="verba_thread_show_more">Εμφάνιση περισσότερων απαντήσεων</string>
     <string name="verba_thread_reply_placeholder">Απάντηση…</string>
     <string name="verba_thread_also_channel">Αποστολή και στο κανάλι</string>
     <string name="verba_thread_reply">Απάντηση</string>

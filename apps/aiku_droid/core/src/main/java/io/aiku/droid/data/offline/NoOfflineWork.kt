@@ -11,6 +11,9 @@ object NoOfflineWork : OfflineWork {
     override val needsYouCount: StateFlow<Int> = MutableStateFlow(0)
     override val waitingCount: StateFlow<Int> = MutableStateFlow(0)
     override val queue: StateFlow<List<QueuedAction>> = MutableStateFlow(emptyList())
+    override val undoneTooLateCount: StateFlow<Int> = MutableStateFlow(0)
+
+    override fun undoneTooLateTold() = Unit
 
     override fun shouldQueue(record: OfflineRecordKey): Boolean = false
 

@@ -108,7 +108,6 @@ import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import OrderMoveWarehouse from "@/Components/Ordering/OrderMoveWarehouse.vue"
 import OrderWarehouseRouter from "@/Components/Ordering/OrderWarehouseRouter.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
-import { ToggleSwitch } from "primevue"
 import AddressEditModal from "@/Components/Utils/AddressEditModal.vue"
 import NeedToPayV2 from "@/Components/Utils/NeedToPayV2.vue"
 import { debounce, get, set } from "lodash-es"
@@ -788,10 +787,9 @@ const isShippingExternal = ref<boolean>(!!props.delivery_address_management.addr
 const collectionBy = ref<string>(props.box_stats?.shipping_notes ? 'thirdParty' : 'myself')
 const textValue = ref<string | null>(props.box_stats?.shipping_notes)
 const labelPercentage = ref("")
-const updateCollection = async (e: Event) => {
-    const target = e.target as HTMLInputElement
+const updateCollection = (isCollecting: boolean) => {
     const payload = {
-        collection_address_id: target.checked ? props.delivery_address_management.addresses.shop_collection_address_id : null
+        collection_address_id: isCollecting ? props.delivery_address_management.addresses.shop_collection_address_id : null
     }
     try {
         router.patch(route(props.routes.updateOrderRoute.name, props.routes.updateOrderRoute.parameters), {
@@ -1980,7 +1978,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                         class="!mt-2 pl-1 flex items w-full flex-none gap-x-2 items-center">
                         <FontAwesomeIcon icon='fal fa-map-marker-alt' class='text-gray-400' fixed-width
                             aria-hidden='true' />
-                        <ToggleSwitch v-model="isCollection" @change="updateCollection" :disabled="isEditLocked" />
+                        <Toggle v-model="isCollection" @update:modelValue="updateCollection" :disabled="isEditLocked" />
                         <span class="text-sm text-gray-500">{{ ctrans("For collection") }}</span>
                     </div>
 
@@ -3427,9 +3425,3 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
         :email="email_customer.email" :subject="email_customer.subject" :draft-key="`order-email:${email_customer.route.parameters.order}`"
         :out-of-stock-lines="email_customer_out_of_stock_lines" />
 </template>
-
-<style scoped>
-.p-toggleswitch {
-    --p-toggleswitch-checked-background: #3b82f6;
-}
-</style>

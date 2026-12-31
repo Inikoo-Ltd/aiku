@@ -2,7 +2,7 @@
 import { ref, onMounted, inject, watch } from "vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Dropdown from "@/Components/Pure/Select.vue"
-import InputSwitch from "primevue/inputswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
@@ -146,7 +146,7 @@ onMounted(async () => {
 
             <div class="flex items-center justify-between">
                 <span class="text-gray-700">{{ ctrans("Available for chats") }}</span>
-                <InputSwitch v-model="form.is_available" @update:model-value="saveSettings" />
+                <Toggle v-model="form.is_available" @update:model-value="saveSettings" />
             </div>
 
             <div class="flex flex-col gap-1">

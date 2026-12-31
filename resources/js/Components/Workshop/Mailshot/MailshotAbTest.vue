@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Link, router } from '@inertiajs/vue3'
 import axios from 'axios'
 import { notify } from '@kyvg/vue3-notification'
-import { ToggleSwitch } from "primevue"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import RadioButton from "@/Components/Pure/RadioButton.vue"
 import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
@@ -174,8 +174,7 @@ const saveSettings = async (payload: { enabled?: boolean, size_percentage?: numb
             text: errorMessage(exception, ctrans('Failed to update the A/B test')),
         })
     } finally {
-        isSaving.value = false
-        router.reload()
+        router.reload({ onFinish: () => { isSaving.value = false } })
     }
 }
 
@@ -197,8 +196,7 @@ const sendWinner = async (version: AbTestVersion) => {
             text: errorMessage(exception, ctrans('Failed to send the winner')),
         })
     } finally {
-        isSaving.value = false
-        router.reload()
+        router.reload({ onFinish: () => { isSaving.value = false } })
     }
 }
 
@@ -223,8 +221,8 @@ const winner = computed(() => props.abTest.versions.find(version => version.id =
                 </div>
             </div>
 
-            <ToggleSwitch v-if="abTest.can_edit_settings" :modelValue="abTest.enabled" :aria-label="ctrans('A/B test')"
-                :disabled="isSaving || abTest.is_blocked_by_second_wave || abTest.needs_version_a_design"
+            <Toggle v-if="abTest.can_edit_settings" :modelValue="abTest.enabled" :aria-label="ctrans('A/B test')"
+                :disabled="abTest.is_blocked_by_second_wave || abTest.needs_version_a_design" :loading="isSaving"
                 @update:modelValue="(value: boolean) => saveSettings({ enabled: value })" />
         </div>
 
@@ -313,7 +311,7 @@ const winner = computed(() => props.abTest.versions.find(version => version.id =
             </div>
 
             <label v-if="winnerPercentage > 0" class="flex w-fit cursor-pointer items-center gap-3">
-                <ToggleSwitch v-model="autoSendWinner" :disabled="isSaving" />
+                <Toggle v-model="autoSendWinner" :disabled="isSaving" />
                 <span>
                     <span class="block text-sm font-semibold text-gray-800">{{ ctrans('Send the winner automatically') }}</span>
                     <span class="block text-xs text-gray-500">{{ ctrans('When the test duration ends, the version leading on the winning metric is sent to the rest of the list. Version A is sent on a tie.') }}</span>

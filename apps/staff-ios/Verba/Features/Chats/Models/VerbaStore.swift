@@ -3591,7 +3591,7 @@ final class VerbaStore {
         if let target = slackTarget(messageID, in: chatID) {
             let existing = before.first { $0.emoji == emoji }
             let adds = existing?.isMine != true
-            runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName ?? VerbaCustomEmoji.pictureName(of: emoji), emoji: emoji, add: adds) }, revert: { [weak self] in
+            runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName ?? VerbaCustomEmoji.pictureName(of: emoji) ?? VerbaEmojiCatalogue.slackName(of: emoji), emoji: emoji, add: adds) }, revert: { [weak self] in
                 guard let at = self?.messages[chatID]?.firstIndex(where: { $0.id == messageID }) else { return }
                 self?.messages[chatID]?[at].reactions = before
             })
@@ -3612,7 +3612,7 @@ final class VerbaStore {
         guard let target = slackTarget(replyID, in: chatID) else { return }
         let existing = before.first { $0.emoji == emoji }
         let adds = existing?.isMine != true
-        runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName ?? VerbaCustomEmoji.pictureName(of: emoji), emoji: emoji, add: adds) }, revert: { [weak self] in
+        runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName ?? VerbaCustomEmoji.pictureName(of: emoji) ?? VerbaEmojiCatalogue.slackName(of: emoji), emoji: emoji, add: adds) }, revert: { [weak self] in
             guard let at = self?.threadReplies[parentID]?.firstIndex(where: { $0.id == replyID }) else { return }
             self?.threadReplies[parentID]?[at].reactions = before
         })
@@ -3624,17 +3624,28 @@ final class VerbaStore {
             if reactions[existing].isMine {
                 reactions[existing].count -= 1
                 reactions[existing].isMine = false
+                reactions[existing].personIDs.removeAll { $0 == meID }
                 if reactions[existing].count <= 0 {
                     reactions.remove(at: existing)
                 }
             } else {
                 reactions[existing].count += 1
                 reactions[existing].isMine = true
+                if !reactions[existing].personIDs.isEmpty {
+                    reactions[existing].personIDs.append(meID)
+                }
             }
         } else {
-            reactions.append(VerbaReaction(emoji: emoji, count: 1, isMine: true))
+            reactions.append(VerbaReaction(emoji: emoji, count: 1, isMine: true, personIDs: [meID]))
         }
         return reactions
+    }
+
+    func reactorNames(of reaction: VerbaReaction) -> [String] {
+        guard reaction.slackName == nil || reaction.slackPeople.isEmpty else { return reaction.slackPeople }
+        return reaction.personIDs.compactMap { personID in
+            personID == Self.meID ? L10n.text("You") : person(personID)?.name
+        }
     }
 
     func callSummary(callUlid: String) async throws -> [VerbaAPICallSummary.Recording] {

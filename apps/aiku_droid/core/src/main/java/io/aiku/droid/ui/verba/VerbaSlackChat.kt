@@ -28,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
@@ -116,6 +117,7 @@ data class VerbaSlackChatUiState(
     val isSessionExpired: Boolean = false,
     val isSavedCopy: Boolean = false,
     val hasFailedToCatchUp: Boolean = false,
+    val newAfterTs: String? = null,
 ) {
     val isShowingSavedOnly: Boolean get() = isSavedCopy && hasFailedToCatchUp
 }
@@ -146,11 +148,13 @@ class VerbaSlackChatViewModel(
     private var hasLoaded = false
     private var keptUnreadTs: String? = null
     private var isWatched = false
+    private var isOpening = false
 
     val isKeptUnread: Boolean get() = keptUnreadTs != null
 
     fun startWatching() {
         isWatched = true
+        isOpening = true
         saved.markOpened(savedPlace.key)
         load()
     }
@@ -182,6 +186,7 @@ class VerbaSlackChatViewModel(
                     showingSaved.cancel()
                     result.value.channel?.let { header -> composer.limits = VerbaSlackLimits.of(header.write, header.memberCount) }
                     takeNewest(result.value, knownBefore)
+                    markWhereNewStarts(result.value)
                     records.load(result.value.data.map { it.id to it.text })
                     if (isWatched && !isKeptUnread) {
                         result.value.data.maxByOrNull { it.ts }?.let { newest -> client.markSlackRead(channelId, newest.ts) }
@@ -197,6 +202,17 @@ class VerbaSlackChatViewModel(
                     }
                 }
             }
+        }
+    }
+
+    private fun markWhereNewStarts(page: VerbaSlackMessages) {
+        if (!isOpening) {
+            return
+        }
+        isOpening = false
+        val lastReadTs = page.channel?.lastReadTs ?: return
+        if (page.data.any { it.ts > lastReadTs }) {
+            mutableState.update { it.copy(newAfterTs = lastReadTs) }
         }
     }
 
@@ -297,7 +313,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
     val sheets = remember { VerbaSlackSheets() }
     var isScheduledOpen by remember { mutableStateOf(false) }
     var isPinnedOpen by remember { mutableStateOf(false) }
-    var focus by remember(focusTs) { mutableStateOf(focusTs) }
+    val jump = rememberVerbaJump(focusTs)
     val records by chat.records.state.collectAsStateWithLifecycle()
     val askRecord = rememberVerbaRecordAsk(currentUlid = null)
     val toasts = LocalToasts.current
@@ -327,19 +343,22 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
         }
     }
     LaunchedEffect(state.messages.firstOrNull()?.id) {
-        if (listState.firstVisibleItemIndex <= 2) {
+        if (jump.target == null && listState.firstVisibleItemIndex <= 2) {
             listState.animateScrollToItem(0)
         }
     }
-    VerbaFollowNewestEffect(listState = listState, isSavedCopy = state.isSavedCopy, isFocused = focus != null)
-    LaunchedEffect(focus, state.messages.size, state.nextCursor, state.isSavedCopy) {
-        val target = focus ?: return@LaunchedEffect
-        val index = state.messages.indexOfFirst { it.ts == target }
-        when {
-            index >= 0 -> listState.scrollToItem(index)
-            VerbaSlackFocus.needsOlder(target, state.messages, hasOlder = state.nextCursor != null) -> chat.loadOlder()
-        }
-    }
+    VerbaFollowNewestEffect(listState = listState, isSavedCopy = state.isSavedCopy, isFocused = jump.startsAtMessage)
+    VerbaJumpEffect(
+        jump = jump,
+        listState = listState,
+        loadedCount = state.messages.size,
+        isLoading = state.isLoading || state.isLoadingOlder || (state.isSavedCopy && !state.hasFailedToCatchUp),
+        indexOf = { ts -> state.messages.indexOfFirst { it.ts == ts } },
+        needsOlder = { ts -> VerbaSlackFocus.needsOlder(ts, state.messages, hasOlder = state.nextCursor != null) },
+        onLoadOlder = chat::loadOlder,
+    )
+    val pictures = remember(state.messages) { state.messages.asReversed().flatMap(VerbaPictures::of) }
+    val firstNewTs = remember(state.messages, state.newAfterTs, myId) { VerbaNewLine.firstNewTs(state.messages, state.newAfterTs, myId) }
     val isNearTop by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= state.messages.size - 3 } == true } }
     LaunchedEffect(isNearTop, state.isSavedCopy) {
         if (isNearTop) {
@@ -367,7 +386,10 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
                     }
                 }
             },
-            actions = { HeaderIconButton(icon = R.drawable.ic_ui_more, description = stringResource(R.string.verba_chat_menu), onClick = { isMenuOpen = true }) },
+            actions = {
+                VerbaStarButton(starKey = VerbaStars.keyOf(channel, isPersonalNotes))
+                HeaderIconButton(icon = R.drawable.ic_ui_more, description = stringResource(R.string.verba_chat_menu), onClick = { isMenuOpen = true })
+            },
             modifier = Modifier.clickable(role = Role.Button, enabled = channel != null) {
                 val header = channel ?: return@clickable
                 if (header.isDirect && header.otherUserId != null) {
@@ -385,20 +407,27 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
                 state.problem != null && state.messages.isEmpty() -> Column(modifier = Modifier.padding(16.dp)) {
                     GoodsOutLoadProblem(problem = state.problem!!, title = stringResource(R.string.verba_chat_failed), onRetry = chat::load)
                 }
-                else -> LazyColumn(state = listState, reverseLayout = true, contentPadding = PaddingValues(vertical = 12.dp), modifier = Modifier.fillMaxSize()) {
-                    items(count = state.messages.size, key = { state.messages[it].id }) { index ->
-                        val message = state.messages[index]
-                        val previous = state.messages.getOrNull(index + 1)
-                        SlackMessageRow(
-                            message = message,
-                            isRunStart = previous == null || previous.author.name != message.author.name || previous.isSystem || previous.isGap,
-                            isGapStart = previous?.isGap != true,
-                            records = records,
-                            onAsk = askRecord,
-                            onLongPress = { sheets.actionsFor = message },
-                            onOpenThread = { openThread(message) },
-                            onToggleReaction = { reaction -> chat.writer.react(message, VerbaSlackReactionChoice.Named(reaction.name), VerbaSlackRules.isAdding(message, reaction)) },
-                        )
+                else -> WithVerbaPhotos(pictures = pictures) {
+                    LazyColumn(state = listState, reverseLayout = true, contentPadding = PaddingValues(vertical = 12.dp), modifier = Modifier.fillMaxSize()) {
+                        items(count = state.messages.size, key = { state.messages[it].id }) { index ->
+                            val message = state.messages[index]
+                            val previous = state.messages.getOrNull(index + 1)
+                            Column(modifier = Modifier.verbaJumpHighlight(isHighlighted = jump.highlighted == message.ts)) {
+                                if (message.ts == firstNewTs) {
+                                    VerbaNewMessagesLine()
+                                }
+                                SlackMessageRow(
+                                    message = message,
+                                    isRunStart = previous == null || previous.author.name != message.author.name || previous.isSystem || previous.isGap || message.ts == firstNewTs,
+                                    isGapStart = previous?.isGap != true,
+                                    records = records,
+                                    onAsk = askRecord,
+                                    onLongPress = { sheets.actionsFor = message },
+                                    onOpenThread = { openThread(message) },
+                                    onToggleReaction = { reaction -> chat.writer.react(message, VerbaSlackReactionChoice.Named(reaction.name), VerbaSlackRules.isAdding(message, reaction)) },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -407,6 +436,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
         Column(modifier = Modifier.fillMaxWidth().background(colors.surface).imePadding()) {
             HorizontalDivider(thickness = 1.dp, color = colors.border)
             channel?.let { header -> VerbaSlackGapsNotice(gaps = header.directGaps, channelId = header.id) }
+            otherPersonId?.takeUnless { isPersonalNotes }?.let { personId -> VerbaOutsideHoursNotice(personId = personId, name = title.substringBefore(' '), showsLeave = true) }
             if (write != null && !write.allowed) {
                 Text(
                     text = write.reason ?: stringResource(R.string.verba_chat_closed),
@@ -442,6 +472,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
         VerbaChatMenuSheet(
             conversation = null,
             title = title,
+            starKey = VerbaStars.keyOf(channel, isPersonalNotes),
             otherUserId = channel?.otherUserId,
             onSearch = {
                 isMenuOpen = false
@@ -500,7 +531,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
             canWrite = channel?.write?.allowed == true,
             onOpen = { message ->
                 isPinnedOpen = false
-                focus = message.ts
+                jump.to(message.ts)
             },
             onDismiss = { isPinnedOpen = false },
         )
@@ -582,16 +613,19 @@ fun SlackMessageRow(
             val richText = verbaRichText(message.nodes, hub, verbaTextStyles(isOnColour = false, textColour = colors.text), openLink)
             val gifUrl = if (message.isDeleted) null else VerbaSlackGif.urlOf(message.nodes)
             if (gifUrl != null) {
-                RemoteMessageImage(url = gifUrl)
+                CompositionLocalProvider(LocalVerbaMessagePress provides onLongPress) { RemoteMessageImage(url = gifUrl) }
             } else Text(
                 text = if (message.isDeleted) {
                     AnnotatedString(deletedText)
                 } else {
-                    richText ?: buildAnnotatedString {
-                        append(message.text)
-                        addVerbaLinks(message.text, colors.link, openLink)
-                    }
+                    VerbaCustomEmoji.withPictures(
+                        richText ?: buildAnnotatedString {
+                            append(message.text)
+                            addVerbaLinks(message.text, colors.link, openLink)
+                        },
+                    )
                 },
+                inlineContent = VerbaCustomEmoji.inlinePictures,
                 fontSize = 15.sp,
                 color = if (message.isDeleted) colors.textTertiary else colors.text,
                 fontStyle = if (message.isDeleted) FontStyle.Italic else FontStyle.Normal,
@@ -606,7 +640,7 @@ fun SlackMessageRow(
                 }
             }
             if (!message.isDeleted) {
-                VerbaSlackFiles(message = message)
+                CompositionLocalProvider(LocalVerbaMessagePress provides onLongPress) { VerbaSlackFiles(message = message) }
                 VerbaRecordCards(cards = records.cardsFor(message.text), onAsk = onAsk)
                 VerbaRecordChips(chips = records.chipsFor(message.id))
             }
@@ -617,7 +651,8 @@ fun SlackMessageRow(
                         val isMine = reaction.name in message.myReactions
                         val toggling = onToggleReaction?.let { toggle -> Modifier.clickable(role = Role.Button) { toggle(reaction) } } ?: Modifier
                         Text(
-                            text = "${reaction.unicode ?: ":${reaction.name}:"} ${reaction.count}",
+                            text = VerbaCustomEmoji.withPictures(AnnotatedString("${reaction.unicode ?: ":${reaction.name}:"} ${reaction.count}")),
+                            inlineContent = VerbaCustomEmoji.inlinePictures,
                             fontSize = 12.sp,
                             color = if (isMine) colors.link else colors.textSecondary,
                             modifier = Modifier.clip(shape).background(colors.surface).border(1.dp, if (isMine) colors.link else colors.border, shape).then(toggling).padding(horizontal = 8.dp, vertical = 2.dp),

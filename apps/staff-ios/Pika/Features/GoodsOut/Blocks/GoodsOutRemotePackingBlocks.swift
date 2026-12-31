@@ -387,6 +387,11 @@ struct GoodsOutRemoteParcelsEditor: View {
         loadedFrom = parcels
         drafts = parcels.enumerated().map { GoodsOutParcelDraft(id: $0.offset, parcel: $0.element) }
         nextID = parcels.count
+        if parcels.isEmpty, note.state == .packing || note.action(.setAsPacked) != nil {
+            let weight = note.weightKg > 0 ? GoodsOutLinePacking.text(GoodsOutWeight.rounded(max(0.1, note.weightKg))) : ""
+            drafts = [GoodsOutParcelDraft(id: 0, weight: weight)]
+            nextID = 1
+        }
         problem = nil
     }
 

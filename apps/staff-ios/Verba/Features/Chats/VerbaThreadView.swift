@@ -159,10 +159,11 @@ struct VerbaThreadView: View {
                         }
                     }
                 },
+                onSeeReactions: { sheet = .reactors(message) },
                 isInThread: true
             )
         case .reactions(let message):
-            VerbaEmojiPickerSheet(offersCustom: true, groups: VerbaPickerItems.reactionGroups) { emoji in
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
                 react(emoji, on: message)
                 sheet = nil
             }
@@ -187,17 +188,19 @@ struct VerbaThreadView: View {
             VerbaEditMessageSheet(message: message, chatID: chatID, onClose: { sheet = nil })
         case .editedVersions(let message):
             VerbaEditedVersionsSheet(message: message, chatID: chatID)
+        case .reactors(let message):
+            VerbaReactorsSheet(message: message)
         case .forward(let message):
             VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
                 sheet = nil
                 toasts.show(L10n.format("Forwarded to %@", place))
             }, onClose: { sheet = nil })
         case .attach:
-            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: messageID) - work.files.count) { files, leftOut, unreadable in
+            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: messageID) - work.files.count) { files, leftOut, unreadable, isPasted in
                 sheet = nil
                 if let problem = store.attach(files, leftOut: leftOut, unreadable: unreadable, to: &work, in: chatID, parentID: messageID) {
                     toasts.show(problem, tone: .warn)
-                } else if VerbaSettings.shared.sendsFilesOnDrop {
+                } else if !isPasted, VerbaSettings.shared.sendsFilesOnDrop {
                     sendReply()
                 }
             }
@@ -574,6 +577,7 @@ enum VerbaThreadSheet: Identifiable {
     case remindAt(VerbaMessage)
     case editMessage(VerbaMessage)
     case editedVersions(VerbaMessage)
+    case reactors(VerbaMessage)
 
     var id: String {
         switch self {
@@ -584,6 +588,7 @@ enum VerbaThreadSheet: Identifiable {
         case .remindAt(let message): "remind-\(message.id)"
         case .editMessage(let message): "edit-\(message.id)"
         case .editedVersions(let message): "versions-\(message.id)"
+        case .reactors(let message): "reactors-\(message.id)"
         case .actions(let message): "actions-\(message.id)"
         case .forward(let message): "forward-\(message.id)"
         case .attach: "attach"

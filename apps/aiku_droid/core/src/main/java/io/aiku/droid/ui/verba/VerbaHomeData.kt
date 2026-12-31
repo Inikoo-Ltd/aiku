@@ -64,7 +64,7 @@ data class VerbaCreatedChannel(val id: Long, val url: String? = null, val warnin
 
 sealed interface VerbaLinkTarget {
     data class Chat(val ulid: String, val messageId: Long? = null) : VerbaLinkTarget
-    data class Slack(val channelId: Long) : VerbaLinkTarget
+    data class Slack(val channelId: Long, val ts: String? = null, val threadTs: String? = null, val replyTs: String? = null) : VerbaLinkTarget
     data class CallSummary(val callUlid: String) : VerbaLinkTarget
     data class Meeting(val code: String) : VerbaLinkTarget
 }
@@ -75,6 +75,9 @@ object VerbaLinks {
     private val chat = Regex("/vx/(?:ops/|groups/)?c/([0-9A-Za-z]{26})")
     private val slack = Regex("/vx/(?:groups/slack|d/slack|slack)/(\\d+)")
     private val message = Regex("[?&]message=(\\d+)")
+    private val around = Regex("[?&]around=(\\d+\\.\\d+)")
+    private val thread = Regex("[?&]thread=(\\d+\\.\\d+)")
+    private val reply = Regex("[?&]reply=(\\d+\\.\\d+)")
     private val summary = Regex("[?&]summary=([0-9A-Za-z]{26})")
     private val meeting = Regex("^https?://[^/?#]+/meet/([A-Za-z0-9]{24})(?:[/?#]|$)", RegexOption.IGNORE_CASE)
     private val textUrl = Regex("""https?://[^\s<>"'`|]+""", RegexOption.IGNORE_CASE)
@@ -93,9 +96,13 @@ object VerbaLinks {
         chat.find(url)?.let { match ->
             return VerbaLinkTarget.Chat(ulid = match.groupValues[1], messageId = message.find(url)?.groupValues?.get(1)?.toLongOrNull())
         }
-        slack.find(url)?.let { return VerbaLinkTarget.Slack(it.groupValues[1].toLong()) }
+        slack.find(url)?.let { match ->
+            return VerbaLinkTarget.Slack(channelId = match.groupValues[1].toLong(), ts = around.valueIn(url), threadTs = thread.valueIn(url), replyTs = reply.valueIn(url))
+        }
         return null
     }
+
+    private fun Regex.valueIn(url: String): String? = find(url)?.groupValues?.get(1)
 }
 
 suspend fun VerbaClient.home(): GoodsOutResult<VerbaHome> = getAs("home")

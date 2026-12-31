@@ -838,6 +838,9 @@ private struct ItemLineSheet: View {
             }
             AikuButton("Close", kind: .tertiary, action: onClose)
         }
+        .onChange(of: line.maxPick) { _, maxPick in
+            amount = max(maxPick, 1)
+        }
     }
 }
 
@@ -871,6 +874,9 @@ private struct NotPickedItemSheet: View {
             .disabled(live.isWorking)
             .accessibilityIdentifier("fulfilment.return.item.confirmNotPicked")
             AikuButton("Cancel", kind: .tertiary, action: onClose)
+        }
+        .onChange(of: line.quantityToPick) { _, quantityToPick in
+            amount = max(quantityToPick, 1)
         }
     }
 }

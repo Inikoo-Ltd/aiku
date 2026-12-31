@@ -35,8 +35,9 @@ data class QueuedLineWork(
     val locationOrgStockId: Long?,
     val state: QueuedActionState,
     val isUnsent: Boolean,
+    val mayBeSaved: Boolean = false,
 ) {
-    val canUndo: Boolean get() = state == QueuedActionState.WAITING
+    val canUndo: Boolean get() = state == QueuedActionState.WAITING && !mayBeSaved
 
     val needsYou: Boolean get() = state == QueuedActionState.NEEDS_YOU
 }
@@ -124,13 +125,15 @@ internal fun queuedLineWork(actions: List<QueuedAction>): List<QueuedLineWork> =
                 locationOrgStockId = action.locationOrgStockId,
                 state = action.state,
                 isUnsent = action.isUnsent,
+                mayBeSaved = action.mayBeSaved,
             )
         }
     }
 
+internal val DeliveryNote.isOnlineOnly: Boolean get() = lines.any { it.isOnlineOnly }
+
 internal fun DeliveryNote.pickLocation(line: DeliveryNoteLine, locationOrgStockId: Long?): Long? =
-    locationOrgStockId ?: line.locations.firstOrNull { (it.stock ?: 0.0) > 0.0 && it.locationOrgStockId != null }?.locationOrgStockId
-        ?: line.defaultLocation()?.locationOrgStockId
+    locationOrgStockId ?: line.defaultLocation()?.locationOrgStockId
 
 internal fun offlinePlan(note: DeliveryNote, write: DeliveryNoteWrite, clientRequestId: String, queued: List<QueuedAction>): OfflineLinePlan {
     val line = when (write) {
@@ -141,7 +144,7 @@ internal fun offlinePlan(note: DeliveryNote, write: DeliveryNoteWrite, clientReq
         is DeliveryNoteWrite.Pack -> note.line(write.lineId)
         else -> null
     } ?: return OfflineLinePlan.OnlineOnly
-    if (line.inPickingSession) {
+    if (line.isOnlineOnly) {
         return OfflineLinePlan.OnlineOnly
     }
     val isPacking = write is DeliveryNoteWrite.Pack
@@ -154,7 +157,7 @@ internal fun offlinePlan(note: DeliveryNote, write: DeliveryNoteWrite, clientReq
         is DeliveryNoteWrite.Pick -> pickAtLocationPlan(note, line, write, clientRequestId, queued)
         is DeliveryNoteWrite.PickAll -> {
             val locationOrgStockId = note.pickLocation(line, write.locationOrgStockId) ?: return OfflineLinePlan.OnlineOnly
-            line.quantityToPick.positive()
+            (line.pickableAt(line.location(locationOrgStockId)).positive() ?: line.quantityToPick.positive())
                 ?.let { OfflineLinePlan.Queue(OfflineOperation.PICK, GoodsOutOfflinePayload.pick(note.id, line.id, locationOrgStockId, it, clientRequestId)) }
                 ?: OfflineLinePlan.NothingToDo
         }
@@ -199,7 +202,7 @@ private fun pickAtLocationPlan(
     val current = line.locations.firstOrNull { it.locationOrgStockId == write.locationOrgStockId }?.quantityPicked ?: 0.0
     val change = offlineQuantity(write.quantity - current)
     val unsent = queued.lastOrNull {
-        it.operation == OfflineOperation.PICK && it.isUnsent && it.lineId == line.id && it.locationOrgStockId == write.locationOrgStockId
+        it.operation == OfflineOperation.PICK && it.isUnsent && !it.mayBeSaved && it.lineId == line.id && it.locationOrgStockId == write.locationOrgStockId
     }
     val total = offlineQuantity((unsent?.quantity ?: 0.0) + change)
 
@@ -242,7 +245,7 @@ internal fun DeliveryNote.withSending(writes: List<DeliveryNoteWrite>): Delivery
 }
 
 private fun DeliveryNoteLine.withWrite(write: DeliveryNoteWrite): DeliveryNoteLine = when (write) {
-    is DeliveryNoteWrite.PickAll -> withPicked(quantityToPick, write.locationOrgStockId)
+    is DeliveryNoteWrite.PickAll -> withPicked(pickableAt(location(write.locationOrgStockId)), write.locationOrgStockId)
     is DeliveryNoteWrite.NotPicked -> withNotPicked(write.quantity ?: quantityToPick)
     else -> this
 }

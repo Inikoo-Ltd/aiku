@@ -130,6 +130,19 @@ class PalletViewModelTest {
     }
 
     @Test
+    fun `a lost pallet refused because it is already lost shows as done`() {
+        val pallet = viewModel(storing)
+        api.palletWriteResults = { GoodsOutResult.Invalid("Only a stored pallet can be set as damaged or lost.", emptyMap()) }
+        api.pallet = GoodsOutResult.Loaded(storing.copy(state = "lost", status = "incident", location = null, availableActions = emptyList()))
+
+        pallet.reportIncident(PalletIncidentState.Lost, null)
+
+        assertTrue((pallet.state.value.event as GoodsInEvent.Done).isNothingChanged)
+        assertEquals("lost", pallet.state.value.pallet?.state)
+        assertTrue(pallet.state.value.writeErrors.isEmpty())
+    }
+
+    @Test
     fun `starting an audit hands over the audit id once`() {
         val pallet = viewModel(storing)
         api.auditStart = GoodsOutResult.Loaded(PalletAuditStart(auditId = 12, message = "Audit resumed."))

@@ -35,8 +35,6 @@ class PackMobileDeliveryNoteItem
         /** @var User $user */
         $user = $request->user();
         $this->ensureCanWork($deliveryNote, $user);
-        $this->ensureState($deliveryNote, [DeliveryNoteStateEnum::PACKING]);
-        $this->ensureCanHandle($deliveryNote);
         $this->ensureLineOfNote($deliveryNote, $deliveryNoteItem);
 
         $data = Validator::make($request->all(), [
@@ -57,6 +55,9 @@ class PackMobileDeliveryNoteItem
      */
     private function pack(DeliveryNote $deliveryNote, DeliveryNoteItem $deliveryNoteItem, User $user, ?float $quantity): JsonResponse
     {
+        $this->ensureState($deliveryNote, [DeliveryNoteStateEnum::PACKING]);
+        $this->ensureCanHandle($deliveryNote);
+
         $packedBefore = $this->packedQuantity($deliveryNoteItem);
         $warning      = null;
 

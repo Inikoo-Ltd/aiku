@@ -17,7 +17,6 @@ import { faCheckCircle } from "@fas"
 import { faTimes } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import NumberWithButtonSave from '../NumberWithButtonSave.vue'
-import ToggleSwitch from "primevue/toggleswitch"
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import QuantitySelector from './QuantitySelector.vue'
 import IndicativePrice from "@/Components/Utils/IndicativePrice.vue"

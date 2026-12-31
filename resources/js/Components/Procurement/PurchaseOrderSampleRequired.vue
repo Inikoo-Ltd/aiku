@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
@@ -48,7 +48,7 @@ function toggle(required: boolean) {
     <div class="flex items-center gap-3 text-sm">
         <FontAwesomeIcon v-tooltip="ctrans('Sample')" icon="fal fa-flask" class="text-gray-400" aria-hidden="true" fixed-width />
         <label class="flex items-center gap-2" :class="sample.route ? 'cursor-pointer' : ''">
-            <ToggleSwitch :modelValue="sample.required" :disabled="!sample.route || saving" @update:modelValue="toggle" />
+            <Toggle :modelValue="sample.required" :disabled="!sample.route" :loading="saving" @update:modelValue="toggle" />
             <span class="text-gray-700">{{ ctrans("Sample must be approved before shipping") }}</span>
         </label>
         <span v-if="sample.required" class="text-xs" :class="sample.approved ? 'text-green-700' : 'text-amber-700'">

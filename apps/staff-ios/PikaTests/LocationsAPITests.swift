@@ -722,7 +722,7 @@ struct LocationsAPITests {
 
     @Test func auditSendsEachCountWithTheWebReason() throws {
         let request = client().makeRequest(for: .mobileLocationAudit(id: 7, counts: [
-            MobileLocationAuditCount(locationOrgStockId: 11, quantity: 25, reason: "count_short", note: "Broken box"),
+            MobileLocationAuditCount(locationOrgStockId: 11, quantity: 25, reason: "count_short", note: "Broken box", seenQuantity: 30.5),
         ]))
         let body = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: [[String: Any]]]
         let count = try #require(body?["counts"]?.first)
@@ -733,6 +733,23 @@ struct LocationsAPITests {
         #expect(count["quantity"] as? Int == 25)
         #expect(count["reason"] as? String == "count_short")
         #expect(count["note"] as? String == "Broken box")
+        #expect(count["seen_quantity"] as? Double == 30.5)
+    }
+
+    @Test func aRefusedLocationAuditReloadsTheStock() async throws {
+        let store = await detailedStore()
+        var responses = Self.responses
+        responses["mobile/locations/7/audit"] = nil
+        responses["mobile/locations/7"] = Self.responses["mobile/locations/7"]!.replacingOccurrences(of: #""quantity":"30""#, with: #""quantity":"28""#)
+        let refusingClient = client(responses)
+
+        await #expect(throws: APIError.self) {
+            try await store.auditRemotely(location: "A-03-02", counts: [
+                LocationsAuditCount(skoReference: "SKO-00733", counted: 25, reason: "count_short", seen: 30),
+            ], apiClient: refusingClient)
+        }
+        #expect(store.auditReloadsAfterRefusal == 1)
+        #expect(store.warehouse.location(code: "A-03-02")?.slot("SKO-00733")?.quantity == 28)
     }
 
     @Test func aFractionOfAnSkoInALocationKeepsItsExactQuantity() async throws {

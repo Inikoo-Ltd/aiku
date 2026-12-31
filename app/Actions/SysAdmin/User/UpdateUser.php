@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User;
 
+use App\Actions\Api\Group\Auth\RevokeMobileTokens;
 use App\Rules\StaffPassword;
 use App\Actions\Chat\Agent\RevokeChatAgentAccess;
 use App\Actions\OrgAction;
@@ -89,6 +90,7 @@ class UpdateUser extends OrgAction
         }
 
         $user = $this->update($user, $modelData, ['profile', 'settings']);
+        RevokeMobileTokens::afterPasswordChange($user);
 
         if ($user->wasChanged('status')) {
             GroupHydrateUsers::dispatch($user->group)->delay($this->hydratorsDelay);

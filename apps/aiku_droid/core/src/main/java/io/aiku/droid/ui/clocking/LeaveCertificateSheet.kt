@@ -31,6 +31,7 @@ internal fun LeaveCertificateSheet(leave: Leave, onDismiss: () -> Unit) {
     var files by remember { mutableStateOf(emptyList<PickedAttachment>()) }
     var isMissingFiles by remember { mutableStateOf(false) }
     val submission = state.submission
+    val errors = rememberFieldErrors(submission)
 
     LaunchedEffect(Unit) { controller.resetSubmission() }
     LaunchedEffect(submission) {
@@ -60,8 +61,9 @@ internal fun LeaveCertificateSheet(leave: Leave, onDismiss: () -> Unit) {
             onFilesChange = {
                 files = it
                 isMissingFiles = false
+                errors.clear(FIELD_ATTACHMENTS)
             },
-            error = submission.errorFor(FIELD_ATTACHMENTS) ?: missingMessage.takeIf { isMissingFiles },
+            error = errors.of(FIELD_ATTACHMENTS) ?: missingMessage.takeIf { isMissingFiles },
         )
         HrSubmissionProblem(submission = submission, shownFields = listOf(FIELD_ATTACHMENTS))
         HrFormButtons(

@@ -8,7 +8,6 @@
 import Multiselect from '@vueform/multiselect'
 import "@vueform/multiselect/themes/default.css"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { ToggleSwitch } from 'primevue'
 import InformationIcon from '@/Components/Utils/InformationIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { useCountriesAddressData } from '@/Composables/useCountriesAddressData'
@@ -97,9 +96,7 @@ const submitForm = () => {
                 <Toggle 
                     v-model="props.form[props.fieldName].is_same_as_contact"
                     inputId="same_as_contact_address"
-                    binary
                     name="same_as_contact_address"
-                    size="small"
                 />
             </div>
             

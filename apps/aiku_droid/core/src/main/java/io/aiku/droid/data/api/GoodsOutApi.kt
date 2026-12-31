@@ -447,7 +447,11 @@ data class DeliveryNoteLine(
     val pickings: List<LinePicking> = emptyList(),
     @SerialName("barcodes") val barcodeValues: List<String?> = emptyList(),
     @SerialName("in_picking_session") val inPickingSession: Boolean = false,
+    @SerialName("can_undo_waiting") val canUndoWaiting: Boolean = false,
+    @SerialName("can_work_offline") val canWorkOffline: Boolean = false,
 ) {
+    val isOnlineOnly: Boolean get() = inPickingSession && !canWorkOffline
+
     val unNumbersText: String? get() = unNumbers.displayText()
 
     val barcodes: List<String> get() = barcodeValues.filterNotNull().filter { it.isNotBlank() }
@@ -500,6 +504,9 @@ data class PickingSettings(
     @SerialName("allow_picker_choose_location") val allowPickerChooseLocation: Boolean = false,
     @SerialName("allow_scan_to_pack") val allowScanToPack: Boolean = false,
 )
+
+@Serializable
+data class PackingBench(val id: Long, val code: String = "")
 
 @Serializable
 data class IncompleteSetPart(
@@ -564,6 +571,8 @@ data class DeliveryNote(
     val documents: NoteDocuments = NoteDocuments(),
     @SerialName("can_edit_contact") val canEditContact: Boolean = false,
     @SerialName("return_delivery_note") val returnDeliveryNote: ReturnDeliveryNote? = null,
+    @SerialName("packing_benches") val packingBenches: List<PackingBench> = emptyList(),
+    @SerialName("packing_bench") val packingBench: PackingBench? = null,
 ) {
     val canAct: Boolean get() = isEditable && allowActions
 
@@ -719,7 +728,8 @@ sealed interface DeliveryNoteWrite {
     data class NotPicked(val lineId: Long, val quantity: Double?, val reason: NotPickedReason, val note: String?, val clientRequestId: String? = null) : DeliveryNoteWrite
     data class Waiting(val lineId: Long, val kind: WaitingKind, val quantity: Double, val note: String?, val clientRequestId: String? = null) : DeliveryNoteWrite
     data class UndoPicking(val lineId: Long, val pickingId: Long) : DeliveryNoteWrite
-    data object StartPacking : DeliveryNoteWrite
+    data class UndoWaiting(val lineId: Long) : DeliveryNoteWrite
+    data class StartPacking(val packingBenchId: Long? = null) : DeliveryNoteWrite
     data object UndoPacking : DeliveryNoteWrite
     data object Unpack : DeliveryNoteWrite
     data class SetParcels(val parcels: List<ParcelWrite>) : DeliveryNoteWrite
@@ -770,7 +780,7 @@ data class ScanPickItem(
     @SerialName("location_org_stock_id") val locationOrgStockId: Long? = null,
 )
 
-data class ScanPickOutcome(val note: DeliveryNote, val status: String, val message: String?, val item: ScanPickItem?)
+data class ScanPickOutcome(val note: DeliveryNote, val status: String, val message: String?, val item: ScanPickItem?, val warning: String? = null)
 
 object ScanPackStatus {
     const val PACKED = "packed"

@@ -9,6 +9,8 @@ import io.aiku.droid.data.api.LoginResult
 import io.aiku.droid.data.api.PasswordReset
 import io.aiku.droid.data.api.PasswordResult
 import io.aiku.droid.data.api.Rejection
+import io.aiku.droid.data.api.UnsureWrites
+import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.UiMessage
 import kotlinx.coroutines.Job
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 private const val ONE_TIME_PASSWORD_FIELD = "one_time_password"
 private const val CODE_FIELD = "code"
@@ -32,7 +35,10 @@ class LoginViewModel(
     private val authApi: AuthApi,
     private val sessions: SessionRepository,
     private val deviceName: String,
+    newRequestId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel(), LoginActions {
+
+    private val unsureWrites = UnsureWrites(newRequestId)
 
     private val mutableState = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = mutableState.asStateFlow()
@@ -251,8 +257,15 @@ class LoginViewModel(
             passwordConfirmation = current.newPasswordConfirmation,
         )
 
+        val requestId = unsureWrites.requestIdFor(reset)
+
         submission = viewModelScope.launch {
-            when (val result = authApi.resetPassword(reset)) {
+            unsureWrites.sending(reset, requestId, seen = null)
+            val result = authApi.resetPassword(reset.copy(requestId = requestId))
+            if (!result.isUnsure) {
+                unsureWrites.settled(reset)
+            }
+            when (result) {
                 PasswordResult.Done -> finishPasswordReset(login)
                 is PasswordResult.Rejected -> showResetRejection(result.rejection)
                 else -> showAlert(passwordProblemAlert(result))

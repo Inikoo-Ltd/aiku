@@ -77,10 +77,14 @@ extension GoodsOutLine {
     }
 
     @MainActor
+    var waitingWarehouseText: String {
+        L10n.format("Waiting · warehouse · %@", quantityWaitingWarehouseLabel ?? Self.decimal(quantityWaitingWarehouse))
+    }
+
+    @MainActor
     var remoteChip: Chip? {
-        let waitingWarehouse = quantityWaitingWarehouse
-        if waitingWarehouse > Self.tolerance {
-            return Chip(L10n.format("Waiting · warehouse · %@", quantityWaitingWarehouseLabel ?? Self.decimal(waitingWarehouse)), .warn)
+        if quantityWaitingWarehouse > Self.tolerance {
+            return Chip(waitingWarehouseText, .warn)
         }
         if quantityWaitingCrm > Self.tolerance {
             return Chip(L10n.format("Waiting · CS · %@", quantityWaitingCrmLabel ?? Self.decimal(quantityWaitingCrm)), .warn)

@@ -122,7 +122,9 @@ class PackingResponsesTest {
 
     @Test
     fun `every packing and dispatch action posts to its own path`() {
-        assertWrite(DeliveryNoteWrite.StartPacking, "start-packing", "{}")
+        assertWrite(DeliveryNoteWrite.StartPacking(), "start-packing", "{}")
+        assertWrite(DeliveryNoteWrite.StartPacking(packingBenchId = 4), "start-packing", """{"packing_bench_id":4}""")
+        assertWrite(DeliveryNoteWrite.UndoWaiting(lineId = 801), "lines/801/undo-waiting", "{}")
         assertWrite(DeliveryNoteWrite.SetAsPacked, "set-as-packed", "{}")
         assertWrite(DeliveryNoteWrite.UndoPacking, "undo-packing", "{}")
         assertWrite(DeliveryNoteWrite.Unpack, "unpack", "{}")

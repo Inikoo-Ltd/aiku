@@ -6,6 +6,7 @@ import io.aiku.droid.data.api.StockDelivery
 import io.aiku.droid.data.api.StockDeliveryItem
 import io.aiku.droid.data.api.StockDeliveryState
 import io.aiku.droid.ui.components.StockDeliveryStage
+import kotlin.math.abs
 
 private const val CLAMP_TOLERANCE = 0.00005
 
@@ -79,6 +80,12 @@ internal fun List<StockDeliveryItem>.matchingCode(code: String): List<StockDeliv
 }
 
 internal fun StockDeliveryItem.wasRaisedAbove(sent: Double): Boolean = (skoChecked ?: 0.0) > sent + CLAMP_TOLERANCE
+
+internal fun StockDeliveryItem.isPickingByDefault(isAnotherLocation: Boolean): Boolean =
+    !hasPickingLocation && if (isAnotherLocation) locations.isEmpty() else locations.size == 1
+
+internal fun StockDelivery.linesWithDifference(): Int =
+    items.count { it.state != StockDeliveryState.CANCELLED && abs(it.skoPlaced - it.skoExpected) > CLAMP_TOLERANCE }
 
 internal fun StockDelivery.stage(): StockDeliveryStage? = when (state) {
     in StockDeliveryState.beforeReceiving -> StockDeliveryStage.Dispatched

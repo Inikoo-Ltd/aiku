@@ -503,6 +503,7 @@ private fun VerbaPersonLine(person: VerbaHomePerson, hub: VerbaHubState) {
     val now = remember { Instant.now().epochSecond }
     val name = hub.nameOf(person.userId, person.name)
     val presence = hub.presenceOf(person.userId, now)
+    val draftPlaces by LocalVerbaDrafts.current.places.collectAsStateWithLifecycle()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -515,6 +516,9 @@ private fun VerbaPersonLine(person: VerbaHomePerson, hub: VerbaHubState) {
     ) {
         VerbaAvatar(name = name, url = person.avatar?.url ?: hub.avatarOf(person.userId), size = 26.dp)
         Text(text = name, fontSize = 14.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (VerbaPlaces.hasDraft(draftPlaces, VerbaPlaces.conversation(person.conversationUlid))) {
+            VerbaDraftPencil()
+        }
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(presenceColour(presence)))
     }
 }

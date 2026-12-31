@@ -416,12 +416,21 @@ struct GoodsOutLineDTO: Decodable, Equatable, Sendable {
     var quantityNotPickedLabel: String?
     var quantityWaitingWarehouseLabel: String?
     var quantityWaitingCrmLabel: String?
+    var canUndoWaiting: Bool?
+    var canWorkOffline: Bool?
+
+    var isOnlineOnly: Bool { inPickingSession == true && canWorkOffline != true }
 
     var scanCodes: [String] {
         ((barcodes ?? []).compactMap { $0 } + [orgStock?.barcode].compactMap { $0 })
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
     }
+}
+
+struct GoodsOutPackingBenchDTO: Decodable, Equatable, Sendable {
+    let id: Int
+    let code: String?
 }
 
 struct GoodsOutDeliveryNoteDTO: Decodable, Equatable, Sendable {
@@ -484,6 +493,8 @@ struct GoodsOutDeliveryNoteDTO: Decodable, Equatable, Sendable {
     let readOnlyNotice: String?
     let warning: String?
     let returnDeliveryNote: GoodsOutReturnNoteDTO?
+    let packingBenches: [GoodsOutPackingBenchDTO]?
+    let packingBench: GoodsOutPackingBenchDTO?
     var lineCounts: GoodsOutLineCountsDTO?
     var lines: [GoodsOutLineDTO]?
 
@@ -709,6 +720,10 @@ struct GoodsOutNoteAction: Equatable, Sendable {
         .delete(Self.line(line, "pickings/\(pickingID)"))
     }
 
+    static func undoWaiting(line: Int) -> GoodsOutNoteAction {
+        .post(Self.line(line, "undo-waiting"))
+    }
+
     static func scanPick(
         barcode: String,
         quantity: Double? = 1,
@@ -903,6 +918,7 @@ enum GoodsOutNoteField: String, Sendable {
 
 extension GoodsOutNoteAction {
     static let startPacking = GoodsOutNoteAction.post("start-packing")
+    static func startPacking(packingBenchID: Int) -> GoodsOutNoteAction { .post("start-packing", ["packing_bench_id": .int(packingBenchID)]) }
     static let undoPacking = GoodsOutNoteAction.post("undo-packing")
     static let unpack = GoodsOutNoteAction.post("unpack")
     static let setAsPacked = GoodsOutNoteAction.post("set-as-packed")

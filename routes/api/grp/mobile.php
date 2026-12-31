@@ -59,6 +59,7 @@ use App\Actions\Api\Group\GoodsIn\CheckAllMobileStockDeliveryItems;
 use App\Actions\Api\Group\GoodsIn\CheckMobileStockDeliveryItem;
 use App\Actions\Api\Group\GoodsIn\DamageMobileReturnItem;
 use App\Actions\Api\Group\GoodsIn\DeleteMobileReturnPut;
+use App\Actions\Api\Group\GoodsIn\DeleteMobileStockDeliveryPlacement;
 use App\Actions\Api\Group\GoodsIn\GetMobileGoodsInHub;
 use App\Actions\Api\Group\GoodsIn\IndexMobileReturns;
 use App\Actions\Api\Group\GoodsIn\IndexMobileStockDeliveries;
@@ -67,11 +68,13 @@ use App\Actions\Api\Group\GoodsIn\PlaceAllMobileStockDeliveryItem;
 use App\Actions\Api\Group\GoodsIn\PlaceMobileStockDeliveryItem;
 use App\Actions\Api\Group\GoodsIn\ReceiveMobileStockDelivery;
 use App\Actions\Api\Group\GoodsIn\RecordMobileStockDeliveryGoodsInCheck;
+use App\Actions\Api\Group\GoodsIn\ReturnAllMobileReturnItems;
 use App\Actions\Api\Group\GoodsIn\ReturnMobileReturnItem;
 use App\Actions\Api\Group\GoodsIn\SetMobileReturnAsReturned;
 use App\Actions\Api\Group\GoodsIn\ShowMobileReturn;
 use App\Actions\Api\Group\GoodsIn\ShowMobileStockDelivery;
 use App\Actions\Api\Group\GoodsIn\StartMobileReturn;
+use App\Actions\Api\Group\GoodsIn\StoreMobileStockDeliveryFeedback;
 use App\Actions\Api\Group\GoodsIn\CancelMobileStockDelivery;
 use App\Actions\Api\Group\GoodsIn\CloseMobileStockDelivery;
 use App\Actions\Api\Group\GoodsIn\AddMobileStockDeliveryItem;
@@ -128,6 +131,7 @@ use App\Actions\Api\Group\GoodsOut\StoreMobileNotPickedPicking;
 use App\Actions\Api\Group\GoodsOut\StoreMobilePickingSession;
 use App\Actions\Api\Group\GoodsOut\StoreMobileShipment;
 use App\Actions\Api\Group\GoodsOut\TakeOverMobileDeliveryNote;
+use App\Actions\Api\Group\GoodsOut\UndoMobileDeliveryNoteItemWaiting;
 use App\Actions\Api\Group\GoodsOut\UndoMobilePackingDeliveryNote;
 use App\Actions\Api\Group\GoodsOut\UndoMobileSetAsPickedDeliveryNote;
 use App\Actions\Api\Group\GoodsOut\UndoMobileWaitingDeliveryNote;
@@ -290,9 +294,11 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
             Route::post('/close', CloseMobileStockDelivery::class)->name('close');
             Route::post('/check-all', CheckAllMobileStockDeliveryItems::class)->name('check_all');
             Route::post('/checklist', RecordMobileStockDeliveryGoodsInCheck::class)->name('checklist');
+            Route::post('/feedback', StoreMobileStockDeliveryFeedback::class)->name('feedback');
             Route::post('/items/{stockDeliveryItem:id}/check', CheckMobileStockDeliveryItem::class)->name('items.check');
             Route::post('/items/{stockDeliveryItem:id}/place', PlaceMobileStockDeliveryItem::class)->name('items.place');
             Route::post('/items/{stockDeliveryItem:id}/place-all', PlaceAllMobileStockDeliveryItem::class)->name('items.place_all');
+            Route::delete('/placements/{sowing:id}', DeleteMobileStockDeliveryPlacement::class)->name('placements.delete');
         });
         Route::get('/warehouses/{warehouse:id}/returns', IndexMobileReturns::class)->name('warehouses.returns');
         Route::prefix('warehouses/{warehouse:id}/returns/{returnDeliveryNote:id}')->name('warehouses.returns.')->withoutScopedBindings()->group(function () {
@@ -302,6 +308,7 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
             Route::post('/items/{returnDeliveryNoteItem:id}/damaged', DamageMobileReturnItem::class)->name('items.damaged');
             Route::post('/items/{returnDeliveryNoteItem:id}/not-returned', NotReturnMobileReturnItem::class)->name('items.not_returned');
             Route::delete('/puts/{sowing:id}', DeleteMobileReturnPut::class)->name('puts.delete');
+            Route::post('/return-all', ReturnAllMobileReturnItems::class)->name('return_all');
             Route::post('/set-as-returned', SetMobileReturnAsReturned::class)->name('set_as_returned');
         });
 
@@ -396,6 +403,7 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
                 Route::post('/pick-all', PickAllMobileDeliveryNoteItem::class)->name('pick_all');
                 Route::post('/not-picked', StoreMobileNotPickedPicking::class)->name('not_picked');
                 Route::post('/waiting', SetMobileDeliveryNoteItemAsWaiting::class)->name('waiting');
+                Route::post('/undo-waiting', UndoMobileDeliveryNoteItemWaiting::class)->name('undo_waiting');
                 Route::delete('/pickings/{picking:id}', DeleteMobilePicking::class)->name('pickings.delete');
                 Route::post('/pack', PackMobileDeliveryNoteItem::class)->name('pack');
                 Route::post('/unpack', UnpackMobileDeliveryNoteItem::class)->name('unpack');

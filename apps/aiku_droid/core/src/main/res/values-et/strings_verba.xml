@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Lõim</string>
     <string name="verba_thread_gone">See lõim pole enam saadaval.</string>
     <string name="verba_thread_empty">Vastuseid veel pole. Alustage lõime allpool.</string>
+    <string name="verba_thread_show_more">Näita rohkem vastuseid</string>
     <string name="verba_thread_reply_placeholder">Vasta…</string>
     <string name="verba_thread_also_channel">Saada ka kanalisse</string>
     <string name="verba_thread_reply">Vasta</string>

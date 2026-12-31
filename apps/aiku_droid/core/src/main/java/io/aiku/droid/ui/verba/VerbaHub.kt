@@ -133,6 +133,8 @@ data class VerbaHubState(
     fun badgeOf(conversation: VerbaConversation): Int =
         if (conversation.isMuted) 0 else conversation.badge + (slackDirectOf(conversation)?.let(::deskBadgeOf) ?: 0)
 
+    fun badgeOf(group: VerbaChatGroup): Int = group.conversations.sumOf(::badgeOf) + group.channels.sumOf(::deskBadgeOf)
+
     fun isUnread(conversation: VerbaConversation): Boolean = conversation.isUnread || slackDirectOf(conversation)?.isUnread == true
 
     fun hasMention(conversation: VerbaConversation): Boolean = conversation.hasMention || (slackDirectOf(conversation)?.mentions ?: 0) > 0

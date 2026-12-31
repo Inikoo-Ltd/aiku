@@ -13,7 +13,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faChevronLeft, faChevronRight, faFilter, faTachometerAlt, faList, faLayerGroup, faTimes } from "@fal";
-import { useFormatTime } from '@/Composables/useFormatTime'
+import { workplaceClock } from '@/Composables/useWorkplaceTime'
 import { dateLocale, weekdayInitials } from '@/Composables/dateLocale'
 
 library.add(faChevronLeft, faChevronRight, faFilter, faTachometerAlt, faList, faLayerGroup, faTimes);
@@ -21,6 +21,7 @@ library.add(faChevronLeft, faChevronRight, faFilter, faTachometerAlt, faList, fa
 const props = defineProps<{
     pageHead: PageHeadingTypes
     title: string
+    timezone?: string | null
     filters: {
         year: number
         month: number
@@ -374,7 +375,7 @@ const getOvertimeForDay = (overtimes: any[], day: number) => {
                     <div>
                         <label class="block text-sm font-medium text-gray-500">{{ ctrans('Requested time') }}</label>
                         <div class="mt-1 text-sm text-gray-900">
-                            {{ useFormatTime(selectedOvertime.start_time, { formatTime: 'HH:mm' }) }} - {{ useFormatTime(selectedOvertime.end_time, { formatTime: 'HH:mm' }) }}
+                            {{ workplaceClock(selectedOvertime.start_time, timezone) }} - {{ workplaceClock(selectedOvertime.end_time, timezone) }}
                         </div>
                     </div>
                     <div>
@@ -398,7 +399,7 @@ const getOvertimeForDay = (overtimes: any[], day: number) => {
                         <label class="block text-sm font-medium text-gray-500">{{ ctrans('Recorded time') }}</label>
                         <div class="mt-1 text-sm text-gray-900">
                             <template v-if="selectedOvertime.recorded_start_time && selectedOvertime.recorded_end_time">
-                                {{ useFormatTime(selectedOvertime.recorded_start_time, { formatTime: 'HH:mm' }) }} - {{ useFormatTime(selectedOvertime.recorded_end_time, { formatTime: 'HH:mm' }) }}
+                                {{ workplaceClock(selectedOvertime.recorded_start_time, timezone) }} - {{ workplaceClock(selectedOvertime.recorded_end_time, timezone) }}
                             </template>
                             <template v-else>
                                 —

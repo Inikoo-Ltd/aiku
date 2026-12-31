@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ClockingScanFlow: View {
     let canAddNote: Bool
-    let onScan: (String) async -> ClockingScanOutcome
+    let onScan: (String, Bool) async -> ClockingScanOutcome
     let onSaveNote: (ClockingEvent, String) async -> ClockingNoteOutcome
     let onClose: () -> Void
     let onFailure: (ClockingRoute) -> Void
@@ -10,7 +10,26 @@ struct ClockingScanFlow: View {
     @State private var isSending = false
     @State private var isTypingCode = false
     @State private var typedCode = ""
+    @State private var savedScan: SavedScan?
     var scanCamera = ScanCameraState()
+
+    private struct SavedScan {
+        let code: String
+        let clocking: ClockingEvent
+
+        var isClockedIn: Bool { clocking.kind == .clockIn }
+
+        var nextTitle: String { isClockedIn ? L10n.text("Clock out") : L10n.text("Clock in") }
+
+        var message: String {
+            let time = ClockingFormat.shortTime(clocking.time)
+            return isClockedIn ? L10n.format("Clocked in since %@", time) : L10n.format("Last clock out %@", time)
+        }
+    }
+
+    private var isAskingAboutSavedScan: Binding<Bool> {
+        Binding { savedScan != nil } set: { if !$0 { savedScan = nil } }
+    }
 
     var body: some View {
         if let event {
@@ -32,7 +51,7 @@ struct ClockingScanFlow: View {
             }
         }
         .accessibilityIdentifier("scan.camera")
-        .hardwareScanner(isEnabled: !isSending && !isTypingCode) { code in handle(code) }
+        .hardwareScanner(isEnabled: !isSending && !isTypingCode && savedScan == nil) { code in handle(code) }
         .task(id: scanCamera.isOn) {
             await scanCamera.askForCameraAccess()
         }
@@ -44,6 +63,12 @@ struct ClockingScanFlow: View {
             Button("Clock") { handle(typedCode) }
         } message: {
             Text("Use this when the QR code can’t be scanned.")
+        }
+        .alert(savedScan?.nextTitle ?? "", isPresented: isAskingAboutSavedScan, presenting: savedScan) { saved in
+            Button("Cancel", role: .cancel, action: onClose)
+            Button(saved.nextTitle) { send(saved.code, isConfirmed: true) }
+        } message: { saved in
+            Text(verbatim: saved.message)
         }
     }
 
@@ -153,16 +178,22 @@ struct ClockingScanFlow: View {
 
     private func handle(_ code: String) {
         let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !isSending else { return }
+        guard !trimmed.isEmpty, !isSending, savedScan == nil else { return }
+        send(trimmed, isConfirmed: false)
+    }
+
+    private func send(_ code: String, isConfirmed: Bool) {
         isSending = true
         Task {
-            let outcome = await onScan(trimmed)
+            let outcome = await onScan(code, isConfirmed)
             isSending = false
             switch outcome {
             case .success(let recorded):
                 withAnimation(.easeOut(duration: 0.2)) {
                     event = recorded
                 }
+            case .alreadySaved(let clocking):
+                savedScan = SavedScan(code: code, clocking: clocking)
             case .rejected:
                 onFailure(.qrInvalid)
             case .locationNeeded:

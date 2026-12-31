@@ -6,7 +6,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { useFormatTime, useHMAP, useSecondsToMS } from "@/Composables/useFormatTime"
+import { useFormatTime, useSecondsToMS } from "@/Composables/useFormatTime"
+import { workplaceClock } from "@/Composables/useWorkplaceTime"
 import { faPen, faSyncAlt, faDownload, faPlus } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import PermissionsPictogram from "@/Components/DataDisplay/PermissionsPictogram.vue"
@@ -29,6 +30,7 @@ const props = defineProps<{
 			average_seconds: number
 			leave_days_this_year: number
 			last_clocking_at: string | null
+			timezone?: string | null
 			recent: { id: number; date: string; start_at: string | null; end_at: string | null; total_duration: number; is_late: boolean; is_open: boolean; route: { name: string; parameters: Record<string, unknown> } }[]
 		}
 		leave?: {
@@ -252,10 +254,10 @@ const attendanceStats = computed(() => {
 							<td class="py-1.5 pr-3">
 								<Link :href="route(row.route.name, row.route.parameters)" class="font-medium text-gray-800 hover:text-gray-900 hover:underline">{{ useFormatTime(row.date) }}</Link>
 							</td>
-							<td class="py-1.5 px-3 tabular-nums" :class="row.is_late ? 'font-medium text-red-600' : 'text-gray-700'">{{ useHMAP(row.start_at) }}</td>
+							<td class="py-1.5 px-3 tabular-nums" :class="row.is_late ? 'font-medium text-red-600' : 'text-gray-700'">{{ workplaceClock(row.start_at, data.attendance.timezone) }}</td>
 							<td class="py-1.5 px-3 tabular-nums text-gray-700">
 								<span v-if="row.is_open" class="italic text-blue-500">{{ ctrans("Still working") }}</span>
-								<span v-else>{{ useHMAP(row.end_at) }}</span>
+								<span v-else>{{ workplaceClock(row.end_at, data.attendance.timezone) }}</span>
 							</td>
 							<td class="py-1.5 pl-3 text-right tabular-nums text-gray-700">{{ row.is_open || row.total_duration <= 0 ? "-" : useSecondsToMS(row.total_duration) }}</td>
 						</tr>

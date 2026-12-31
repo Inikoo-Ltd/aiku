@@ -4,6 +4,7 @@ import { router } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { workplaceClock } from "@/Composables/useWorkplaceTime"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -35,10 +36,9 @@ const statusIcons: Record<string, string> = {
 	rejected: "fal fa-times-circle",
 }
 
-const formatTime = (dateString: string | null) => {
-	if (!dateString) return "–"
-	const date = new Date(dateString)
-	return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })
+const formatTime = (localTime: string | null | undefined, moment: string | null) => {
+	if (!moment) return "–"
+	return localTime ?? workplaceClock(moment)
 }
 
 const cancelAdjustment = (adjustmentId: number) => {
@@ -72,14 +72,14 @@ const cancelAdjustment = (adjustmentId: number) => {
 
 			<template #cell(original_times)="{ item: adjustment }">
 				<span v-if="adjustment.original_start_at || adjustment.original_end_at" class="text-gray-600 tabular-nums">
-					{{ formatTime(adjustment.original_start_at) }} → {{ formatTime(adjustment.original_end_at) }}
+					{{ formatTime(adjustment.original_start_time_local, adjustment.original_start_at) }} → {{ formatTime(adjustment.original_end_time_local, adjustment.original_end_at) }}
 				</span>
 				<span v-else class="text-gray-400">{{ ctrans("No clockings") }}</span>
 			</template>
 
 			<template #cell(requested_times)="{ item: adjustment }">
 				<span class="text-gray-900 tabular-nums font-medium">
-					{{ formatTime(adjustment.requested_start_at) }} → {{ formatTime(adjustment.requested_end_at) }}
+					{{ formatTime(adjustment.requested_start_time_local, adjustment.requested_start_at) }} → {{ formatTime(adjustment.requested_end_time_local, adjustment.requested_end_at) }}
 				</span>
 			</template>
 
