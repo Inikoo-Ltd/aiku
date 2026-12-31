@@ -74,6 +74,7 @@ use App\Actions\Api\Group\GoodsIn\SetMobileReturnAsReturned;
 use App\Actions\Api\Group\GoodsIn\ShowMobileReturn;
 use App\Actions\Api\Group\GoodsIn\ShowMobileStockDelivery;
 use App\Actions\Api\Group\GoodsIn\StartMobileReturn;
+use App\Actions\Api\Group\GoodsIn\StoreMobileStockDeliveryFeedback;
 use App\Actions\Api\Group\GoodsIn\CancelMobileStockDelivery;
 use App\Actions\Api\Group\GoodsIn\CloseMobileStockDelivery;
 use App\Actions\Api\Group\GoodsIn\AddMobileStockDeliveryItem;
@@ -293,6 +294,7 @@ Route::middleware([VerifyMobileAppKey::class, SetMobileApiLocale::class])->group
             Route::post('/close', CloseMobileStockDelivery::class)->name('close');
             Route::post('/check-all', CheckAllMobileStockDeliveryItems::class)->name('check_all');
             Route::post('/checklist', RecordMobileStockDeliveryGoodsInCheck::class)->name('checklist');
+            Route::post('/feedback', StoreMobileStockDeliveryFeedback::class)->name('feedback');
             Route::post('/items/{stockDeliveryItem:id}/check', CheckMobileStockDeliveryItem::class)->name('items.check');
             Route::post('/items/{stockDeliveryItem:id}/place', PlaceMobileStockDeliveryItem::class)->name('items.place');
             Route::post('/items/{stockDeliveryItem:id}/place-all', PlaceAllMobileStockDeliveryItem::class)->name('items.place_all');

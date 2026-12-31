@@ -17,6 +17,8 @@ use App\Actions\GoodsIn\StockDelivery\ReceiveStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UI\GetStockDeliveryGoodsInChecklist;
 use App\Actions\GoodsIn\StockDelivery\UI\ShowStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateFromGoodsIn;
+use App\Actions\GoodsIn\StockDeliveryFollowUp\StoreStockDeliveryFeedback;
+use App\Actions\GoodsIn\StockDeliveryFollowUp\UI\GetStockDeliveryFeedbackForm;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemRemainderNotReceived;
 use App\Enums\GoodsIn\Sowing\SowingTypeEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -237,8 +239,42 @@ trait WithMobileStockDeliveries
             'can_undo_placements'      => $stockDelivery->acceptsPutAwayUndo() && self::canUndoPlacements($user, $stockDelivery),
             'items'                    => $this->stockDeliveryItemRows($warehouse, $items->each(fn (StockDeliveryItem $item) => $item->setRelation('stockDelivery', $stockDelivery))),
             'checklist'                => $this->stockDeliveryChecklist($stockDelivery),
+            'feedback'                 => $this->stockDeliveryFeedback($warehouse, $stockDelivery, $user),
             'available_actions'        => $this->stockDeliveryActions($warehouse, $stockDelivery, $user),
             'close_exceptions'         => CloseStockDeliveryBookingIn::canBeClosed($stockDelivery) ? CloseStockDeliveryBookingIn::exceptions($stockDelivery) : [],
+        ];
+    }
+
+    /**
+     * The website's feedback form, for whoever may send it there.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function stockDeliveryFeedback(Warehouse $warehouse, StockDelivery $stockDelivery, User $user): ?array
+    {
+        if (!self::canBookInStockDeliveries($user, $warehouse) || !in_array($stockDelivery->state, StoreStockDeliveryFeedback::STATES, true)) {
+            return null;
+        }
+
+        $form  = GetStockDeliveryFeedbackForm::run($stockDelivery);
+        $round = $form['sent'] ? $stockDelivery->feedback : null;
+
+        return [
+            'is_sent'     => $form['sent'],
+            'sent_at'     => $this->isoDateTime($round?->sent_at),
+            'rating'      => $round?->rating,
+            'topics'      => array_values($round?->topics ?? []),
+            'comment'     => $round?->comment,
+            'recipient'   => $form['recipient'],
+            'items_noted' => $form['items_noted'],
+            'ratings'     => array_map(fn (array $rating) => [
+                'rating'          => $rating['value'],
+                'label'           => $rating['label'],
+                'default_comment' => $form['default_comments'][$rating['value']] ?? null,
+                'placeholder'     => $form['placeholders'][$rating['value']] ?? null,
+            ], $form['rating_descriptions']),
+            'topic_options' => array_map(fn (array $topic) => ['key' => $topic['value'], 'label' => $topic['label']], $form['topics']),
+            'max_photos'  => $form['max_photos'],
         ];
     }
 
