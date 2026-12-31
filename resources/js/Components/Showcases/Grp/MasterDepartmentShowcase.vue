@@ -7,7 +7,7 @@ import { library } from "@fortawesome/fontawesome-svg-core";
 import { Link, router } from "@inertiajs/vue3";
 import { ctrans } from "@/Composables/useTrans";
 import ProductCategoryCard from "@/Components/ProductCategoryCard.vue";
-import Message from "primevue/message";
+import Message from "@/Components/Pure/Message.vue";
 import MasterNavigation from "@/Components/Navigation/MasterNavigation.vue";
 import FormCreateMasterFamily from "@/Components/Master/FormCreateMasterFamily.vue";
 import SalesAnalyticsCompact from '@/Components/Product/SalesAnalyticsCompact.vue';

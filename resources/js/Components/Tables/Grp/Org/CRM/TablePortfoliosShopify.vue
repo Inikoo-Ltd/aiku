@@ -27,7 +27,7 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import axios from "axios"
 import { debounce } from "lodash-es"
 import PureProgressBar from "@/Components/PureProgressBar.vue"
-import { Message } from "primevue"
+import Message from "@/Components/Pure/Message.vue"
 
 library.add(faTrashAlt, faImage, faTools, faRecycle, faCheckCircle, faExclamationTriangle, faExclamationCircle)
 

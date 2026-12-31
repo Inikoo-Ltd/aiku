@@ -29,7 +29,7 @@ import { faDollarSign, faIdCardAlt, faShippingFast,   faIdCard, faEnvelope, faPh
 import { Currency } from "@/types/LayoutRules"
 import { faSpinnerThird } from "@far"
 import Timeline from "@/Components/Utils/Timeline.vue"
-import { Message } from "primevue"
+import Message from "@/Components/Pure/Message.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"

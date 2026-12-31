@@ -40,7 +40,7 @@ import ModalBulkAddTransactions from "@/Components/Fulfilment/ModalBulkAddTransa
 import TableAttachments from "@/Components/Tables/Grp/Helpers/TableAttachments.vue"
 import UploadAttachment from "@/Components/Upload/UploadAttachment.vue"
 import { Table as TableTS } from "@/types/Table"
-import Message from "primevue/message"
+import Message from "@/Components/Pure/Message.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import {
 	faBuilding,

@@ -40,8 +40,8 @@ const QuantityInput = await compileComponent(
 	"QuantityInput.mjs",
 	{
 		"@fortawesome/vue-fontawesome": "const FontAwesomeIcon = () => null",
-		"primevue/inputgroup": "const InputGroup = (props, { slots }) => slots.default?.()",
-		"primevue/inputgroupaddon": "const InputGroupAddon = (props, { slots }) => slots.default?.()",
+		"@/Components/Pure/InputGroup.vue": "const InputGroup = (props, { slots }) => slots.default?.()",
+		"@/Components/Pure/InputGroupAddon.vue": "const InputGroupAddon = (props, { slots }) => slots.default?.()",
 	},
 	{ "@/Components/Pure/InputNumber.vue": pathToFileURL(join(folder, "InputNumber.mts")).href },
 )

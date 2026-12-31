@@ -1,0 +1,93 @@
+/*
+    * Author: Vika Aqordi
+    * Created on: 2026-12-31 09:35
+    * Github: https://github.com/aqordeon
+    * Copyright: 2026
+*/
+
+.app-icon-field {
+    position: relative;
+    display: block;
+}
+
+.app-input-icon {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    margin-top: -0.5rem;
+    line-height: 1;
+    color: theme('textColor.slate.400');
+}
+
+.app-icon-field .app-input-icon:first-child {
+    inset-inline-start: 0.75rem;
+}
+
+.app-icon-field .app-input-icon:last-child {
+    inset-inline-end: 0.75rem;
+}
+
+.app-icon-field :is(.app-text-field, .app-text-field input):not(:first-child) {
+    padding-inline-start: 2.5rem;
+}
+
+.app-icon-field :is(.app-text-field, .app-text-field input):not(:last-child) {
+    padding-inline-end: 2.5rem;
+}
+
+.app-icon-field:has(.app-text-field-small) .app-input-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-top: -0.4375rem;
+    font-size: 0.875rem;
+}
+
+.app-input-group {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+}
+
+.app-input-group > :is(.app-text-field, .app-text-field input) {
+    flex: 1 1 auto;
+    width: 1%;
+    margin: 0;
+    border-radius: 0;
+}
+
+.app-input-group > :is(.app-text-field, .app-text-field input):first-child {
+    border-start-start-radius: 0.375rem;
+    border-end-start-radius: 0.375rem;
+}
+
+.app-input-group > :is(.app-text-field, .app-text-field input):last-child {
+    border-start-end-radius: 0.375rem;
+    border-end-end-radius: 0.375rem;
+}
+
+.app-input-group > :is(.app-text-field, .app-text-field input):focus {
+    z-index: 1;
+}
+
+.app-input-group-addon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    padding: 0.5rem;
+    color: theme('textColor.slate.400');
+    background: theme('backgroundColor.white');
+    border-block: 1px solid theme('borderColor.slate.300');
+}
+
+.app-input-group-addon:first-child {
+    border-inline-start: 1px solid theme('borderColor.slate.300');
+    border-start-start-radius: 0.375rem;
+    border-end-start-radius: 0.375rem;
+}
+
+.app-input-group-addon:last-child {
+    border-inline-end: 1px solid theme('borderColor.slate.300');
+    border-start-end-radius: 0.375rem;
+    border-end-end-radius: 0.375rem;
+}

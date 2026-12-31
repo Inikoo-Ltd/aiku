@@ -509,7 +509,7 @@ useAppAccentVariables(() => safeTheme.value)
     }
 }
 
-.p-message-text {
+.app-message-text {
     width: 100%;
 }
 

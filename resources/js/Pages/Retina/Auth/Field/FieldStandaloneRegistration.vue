@@ -9,7 +9,8 @@ import Select from "@/Components/Pure/Select.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBuilding, faGlobe, faPhone, faUser } from "@fal"
 import { faExclamationCircle } from "@fas"
-import { IconField, InputIcon } from 'primevue'
+import IconField from '@/Components/Pure/IconField.vue'
+import InputIcon from '@/Components/Pure/InputIcon.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import CustomerDataForm from '@/Components/CustomerDataForm.vue'

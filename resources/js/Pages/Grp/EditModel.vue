@@ -7,8 +7,8 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, onMounted, onBeforeUnmount, inject } from "vue"
 import { refDebounced } from "@vueuse/core"
-import IconField from "primevue/iconfield"
-import InputIcon from "primevue/inputicon"
+import IconField from "@/Components/Pure/IconField.vue"
+import InputIcon from "@/Components/Pure/InputIcon.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { isDark } from "@/Composables/isDark"
@@ -106,7 +106,7 @@ import { faBan } from "@far"
 import { faTh, faFolderTree } from "@fad"
 import { Head, usePage } from "@inertiajs/vue3"
 import axios from "axios"
-import Message from 'primevue/message';
+import Message from '@/Components/Pure/Message.vue';
 
 library.add(
     faShip,
@@ -615,7 +615,7 @@ const goToFirstSearchResult = () => {
     <PageHeading v-if="!embedded" :data="pageHead" />
 
     <div v-if="warning && showWarningMessage">
-        <Message v-if="warning && showWarningMessage" :severity="getSeverity(warning.type)" xclosable="true"
+        <Message v-if="warning && showWarningMessage" :severity="getSeverity(warning.type)"
             @close="showWarningMessage = false">
             <div class="flex items-start gap-3">
                 <!-- Icon -->

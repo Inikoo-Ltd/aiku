@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { ctrans } from '@/Composables/useTrans'
-import { Message } from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 import ButtonWithLink from '@/Components/Elements/Buttons/ButtonWithLink.vue'
 import { routeType } from '@/types/route'
 

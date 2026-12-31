@@ -42,7 +42,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue";
 import { ctrans } from "@/Composables/useTrans";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { notify } from "@kyvg/vue3-notification";
-import Message from 'primevue/message';
+import Message from '@/Components/Pure/Message.vue';
 import { debounce } from "lodash-es";
 import BoxNote from "@/Components/Pallet/BoxNote.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"

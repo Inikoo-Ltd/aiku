@@ -1,8 +1,8 @@
 <script setup>
 import { ref, computed, watch } from "vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import InputGroup from "primevue/inputgroup"
-import InputGroupAddon from "primevue/inputgroupaddon"
+import InputGroup from "@/Components/Pure/InputGroup.vue"
+import InputGroupAddon from "@/Components/Pure/InputGroupAddon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 
 const props = defineProps({

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref, shallowRef, watch } from "vue"
-import { IconField, InputIcon } from "primevue";
+import IconField from "@/Components/Pure/IconField.vue";
+import InputIcon from "@/Components/Pure/InputIcon.vue";
 import Checkbox from "@/Components/Pure/Checkbox.vue";
 import InputText from "@/Components/Pure/InputText.vue";
 import Textarea from "@/Components/Pure/Textarea.vue";

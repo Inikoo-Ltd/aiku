@@ -6,7 +6,7 @@ import { Image as ImageTS } from '@/types/Image'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { ctrans } from "@/Composables/useTrans"
 import ProductCategoryCard from "@/Components/ProductCategoryCard.vue"
-import { Message } from "primevue"
+import Message from "@/Components/Pure/Message.vue"
 import { Link, router } from "@inertiajs/vue3";
 import MasterNavigation from "@/Components/Navigation/MasterNavigation.vue"
 import FormCreateMasterFamily from "@/Components/Master/FormCreateMasterFamily.vue"

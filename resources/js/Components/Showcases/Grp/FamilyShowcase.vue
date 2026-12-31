@@ -2,7 +2,7 @@
 import { routeType } from '@/types/route';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faInfoCircle } from "@fas";
-import Message from "primevue/message";
+import Message from "@/Components/Pure/Message.vue";
 import { Link, router } from "@inertiajs/vue3";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faAlbumCollection, faStarfighter } from "@fal";

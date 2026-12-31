@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import InputText from "@/Components/Pure/InputText.vue"
-import IconField from "primevue/iconfield"
-import InputIcon from "primevue/inputicon"
+import IconField from "@/Components/Pure/IconField.vue"
+import InputIcon from "@/Components/Pure/InputIcon.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

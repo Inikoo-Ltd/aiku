@@ -11,7 +11,7 @@ import Select from "@/Components/Pure/Select.vue"
 import SelectButton from "@/Components/Pure/SelectButton.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Toggle from "@/Components/Pure/Toggle.vue"
-import Message from 'primevue/message';
+import Message from '@/Components/Pure/Message.vue';
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faPlus, faTrash, faEdit, faCheck, faTimes, faTachometerAlt, faList, faLayerGroup, faBuilding, faUser } from "@fal";

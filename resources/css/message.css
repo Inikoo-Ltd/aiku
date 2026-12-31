@@ -1,0 +1,150 @@
+/*
+    * Author: Vika Aqordi
+    * Created on: 2026-12-31 09:35
+    * Github: https://github.com/aqordeon
+    * Copyright: 2026
+*/
+
+.app-message.app-message {
+    display: grid;
+    grid-template-rows: 1fr;
+    color: var(--app-message-color);
+    background: var(--app-message-background);
+    border-radius: 6px;
+    outline: 1px solid var(--app-message-line);
+    box-shadow: 0 4px 8px 0 color-mix(in srgb, var(--app-message-shadow), transparent 96%);
+}
+
+.app-message-info {
+    --app-message-color: theme('textColor.blue.600');
+    --app-message-background: theme('backgroundColor.blue.50');
+    --app-message-line: theme('borderColor.blue.200');
+    --app-message-shadow: theme('colors.blue.500');
+    --app-message-hover: theme('backgroundColor.blue.100');
+}
+
+.app-message-success {
+    --app-message-color: theme('textColor.green.600');
+    --app-message-background: theme('backgroundColor.green.50');
+    --app-message-line: theme('borderColor.green.200');
+    --app-message-shadow: theme('colors.green.500');
+    --app-message-hover: theme('backgroundColor.green.100');
+}
+
+.app-message-warn {
+    --app-message-color: theme('textColor.yellow.600');
+    --app-message-background: theme('backgroundColor.yellow.50');
+    --app-message-line: theme('borderColor.yellow.200');
+    --app-message-shadow: theme('colors.yellow.500');
+    --app-message-hover: theme('backgroundColor.yellow.100');
+}
+
+.app-message-error {
+    --app-message-color: theme('textColor.red.600');
+    --app-message-background: theme('backgroundColor.red.50');
+    --app-message-line: theme('borderColor.red.200');
+    --app-message-shadow: theme('colors.red.500');
+    --app-message-hover: theme('backgroundColor.red.100');
+}
+
+.app-message-secondary {
+    --app-message-color: theme('textColor.slate.600');
+    --app-message-background: theme('backgroundColor.slate.100');
+    --app-message-line: theme('borderColor.slate.200');
+    --app-message-shadow: theme('colors.slate.500');
+    --app-message-hover: theme('backgroundColor.slate.200');
+}
+
+.app-message-content {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 0;
+    padding: 0.5rem 0.75rem;
+}
+
+.app-message-small .app-message-content {
+    padding: 0.375rem 0.625rem;
+}
+
+.app-message-large .app-message-content {
+    padding: 0.625rem 0.875rem;
+}
+
+.app-message-text {
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.app-message-small .app-message-text {
+    font-size: 0.875rem;
+}
+
+.app-message-large .app-message-text {
+    font-size: 1.125rem;
+}
+
+.app-message.app-message-simple {
+    background: transparent;
+    outline-color: transparent;
+    box-shadow: none;
+}
+
+.app-message-simple .app-message-content {
+    padding: 0;
+}
+
+.app-message .app-message-close {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-inline-start: auto;
+    padding: 0;
+    font-size: 1.25rem;
+    color: inherit;
+    background: transparent;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+}
+
+.app-message .app-message-close:hover {
+    background: var(--app-message-hover);
+}
+
+.app-message .app-message-close:focus-visible {
+    outline: 1px solid var(--app-message-color);
+    outline-offset: 2px;
+}
+
+.app-message-enter-active {
+    overflow: hidden;
+    animation: app-message-open 0.3s ease-out;
+}
+
+.app-message-leave-active {
+    overflow: hidden;
+    animation: app-message-open 0.15s ease-in reverse;
+}
+
+@keyframes app-message-open {
+    from {
+        margin: 0;
+        opacity: 0;
+        grid-template-rows: 0fr;
+    }
+
+    to {
+        opacity: 1;
+        grid-template-rows: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-message-enter-active,
+    .app-message-leave-active {
+        animation-duration: 1ms;
+    }
+}

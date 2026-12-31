@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue"
-import { Message } from "primevue"
+import Message from "@/Components/Pure/Message.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faExternalLink } from "@fal"
 import FamilyEditCard, { type FamilyEditCardData } from "@/Components/Showcases/Grp/FamilyEditCard.vue"
