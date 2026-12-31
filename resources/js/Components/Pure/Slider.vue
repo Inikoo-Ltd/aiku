@@ -27,9 +27,8 @@ const valuesOf = (value: number | number[] | null | undefined): number[] => {
     if (!props.range) {
         return [Number(value ?? props.min)]
     }
-    const [from, to]: (number | undefined)[] = Array.isArray(value) ? value : []
 
-    return [from ?? props.min, to ?? props.max]
+    return Array.isArray(value) && value.length === 2 ? [...value] : [props.min, props.max]
 }
 
 const values = ref(valuesOf(props.modelValue))

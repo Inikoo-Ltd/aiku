@@ -139,6 +139,12 @@ test("the two handles of a range never pass each other", () => {
 	assert.deepEqual(events, [["model", [60, 60]], ["model", [60, 60]]])
 })
 
+test("a range without values spans from the minimum to the maximum", () => {
+	const { inputs } = mount(Slider, { modelValue: null, min: 5, max: 90, range: true })
+
+	assert.deepEqual(inputs().map((input) => input.props.value), [5, 90])
+})
+
 test("a progress bar shows its value, and none while the end is unknown", () => {
 	const known = mount(ProgressBar, { value: 45 }).root
 	assert.equal(known.props["aria-valuenow"], 45)
