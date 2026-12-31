@@ -1,4 +1,6 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import test from "node:test"
 import postcss from "postcss"
 import chatWidgetConfig from "../../vite.chat-widget.config.mjs"
@@ -35,4 +37,13 @@ test("the storefront chat widget gives the host page back the language it declar
 
 		assert.equal(page.getAttribute("lang"), declared)
 	}
+})
+
+test("the appointment widget installs Pinia, which its date picker reads the language from", () => {
+	const scripts = join(import.meta.dirname, "../../resources/js")
+	const picker = readFileSync(join(scripts, "Components/CMS/Webpage/Appointment/AppointmentSlotPicker.vue"), "utf8")
+	const widget = readFileSync(join(scripts, "appointment-widget.ts"), "utf8")
+
+	assert.match(picker, /useLocaleStore\(\)/)
+	assert.match(widget, /app\.use\(createPinia\(\)\)[\s\S]*app\.mount\(root\)/)
 })
