@@ -811,7 +811,8 @@ struct VerbaChatView: View {
                             }
                         }
                     }
-                }
+                },
+                onSeeReactions: { sheet = .reactors(message) }
             )
         case .deskOptions:
             if let chat, chat.isSlack {
@@ -877,6 +878,8 @@ struct VerbaChatView: View {
             VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message, chatID: chatID)
         case .receipts(let message):
             VerbaReceiptsSheet(message: message)
+        case .reactors(let message):
+            VerbaReactorsSheet(message: store.message(message.id, in: chatID) ?? message)
         case .reactions(let message):
             VerbaEmojiPickerSheet(offersCustom: true, groups: VerbaPickerItems.reactionGroups) { emoji in
                 store.toggleReaction(emoji, on: message.id, in: chatID)
@@ -1398,6 +1401,7 @@ enum VerbaChatSheet: Identifiable {
     case bookmarks
     case editMessage(VerbaMessage)
     case editedVersions(VerbaMessage)
+    case reactors(VerbaMessage)
     case receipts(VerbaMessage)
     case chatMenu
     case wallpaper
@@ -1430,6 +1434,7 @@ enum VerbaChatSheet: Identifiable {
         case .bookmarks: "bookmarks"
         case .editMessage(let message): "edit-\(message.id)"
         case .editedVersions(let message): "editedVersions-\(message.id)"
+        case .reactors(let message): "reactors-\(message.id)"
         case .receipts(let message): "receipts-\(message.id)"
         case .chatMenu: "chatMenu"
         case .wallpaper: "wallpaper"

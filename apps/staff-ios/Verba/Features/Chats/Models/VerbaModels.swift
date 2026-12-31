@@ -459,6 +459,8 @@ struct VerbaReaction: Hashable, Sendable {
     var count: Int
     var isMine: Bool
     var slackName: String?
+    var personIDs: [Int] = []
+    var slackPeople: [String] = []
 }
 
 struct VerbaQuote: Hashable, Sendable {
