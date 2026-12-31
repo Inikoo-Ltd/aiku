@@ -141,7 +141,7 @@ private fun ScanToPickContent(viewModel: DeliveryNoteViewModel, state: DeliveryN
         },
     ) {
         state.problem?.let { GoodsOutLoadProblem(problem = it, title = stringResource(R.string.goodsout_note_refresh_failed_title), onRetry = viewModel::retry) }
-        state.offlineCopy?.let { OfflineCopyNotice(copy = it, isPickedInSession = note.isPickedInSession) }
+        state.offlineCopy?.let { OfflineCopyNotice(copy = it, isOnlineOnly = note.isOnlineOnly) }
         if (!canScan) {
             InlineAlert(title = stringResource(R.string.goodsout_scan_unavailable_title), body = stringResource(R.string.goodsout_scan_unavailable_body), tone = AlertTone.Info)
         } else {

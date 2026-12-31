@@ -207,7 +207,7 @@ class SkoViewModel(
                     }
                     loadMovements(token)
                 }
-                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued)) unsureWrites.settled(unnumbered) else refuse(result)
+                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(unnumbered) else refuse(result)
                 else -> refuseWrite(result, unnumbered)
             }
         }
@@ -224,8 +224,8 @@ class SkoViewModel(
         else -> null
     }
 
-    private suspend fun enqueue(queued: QueuedStockWrite): Boolean {
-        queue.enqueue(queued.operation, queued.payload) ?: return false
+    private suspend fun enqueue(queued: QueuedStockWrite, mayBeSaved: Boolean = false): Boolean {
+        queue.enqueue(queued.operation, queued.payload, mayBeSaved) ?: return false
         mutableState.update { it.copy(working = null, queueEvent = QueueEvent.Queued(queued.operation)) }
         return true
     }

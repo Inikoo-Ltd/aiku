@@ -7,10 +7,12 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 private const val HTTP_OK = 200
 private const val HUB_ROWS = "rows"
@@ -42,6 +44,9 @@ private data class ReturnListResponse(
 private data class ReturnWriteResponse(val data: CustomerReturn, val result: GoodsInResult = GoodsInResult())
 
 object GoodsInResponses {
+    const val FEEDBACK_PATH = "feedback"
+    const val FEEDBACK_PHOTOS_FIELD = "photos[]"
+
     private val json = ClockingResponses.json
 
     fun stockDeliveriesParameters(query: StockDeliveryQuery): List<Pair<String, String>> = listOfNotNull(
@@ -102,6 +107,19 @@ object GoodsInResponses {
             put("incident_type", write.incidentType.trimmedOrNull())
             put("incident_quantity", write.incidentQuantity?.let(GoodsOutResponses::quantityValue))
         }
+        is StockDeliveryWrite.SendFeedback -> post(FEEDBACK_PATH) {
+            put("rating", write.rating)
+            if (write.topics.isNotEmpty()) {
+                putJsonArray("topics") { write.topics.forEach { add(it) } }
+            }
+            write.comment.trimmedOrNull()?.let { put("comment", it) }
+        }
+    }
+
+    fun feedbackFields(write: StockDeliveryWrite.SendFeedback): List<Pair<String, String>> = buildList {
+        add("rating" to write.rating.toString())
+        write.topics.forEach { add("topics[]" to it) }
+        write.comment.trimmedOrNull()?.let { add("comment" to it) }
     }
 
     fun returnWriteRequest(write: ReturnWrite): WriteRequest = when (write) {

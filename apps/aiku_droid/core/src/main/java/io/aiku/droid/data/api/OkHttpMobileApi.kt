@@ -508,9 +508,27 @@ class OkHttpMobileApi(
         write: StockDeliveryWrite,
     ): GoodsOutResult<StockDeliveryOutcome> {
         val baseUrl = "$mobileApiUrl/warehouses/$warehouseId/stock-deliveries/$stockDeliveryId"
-        return execute(writeRequest(baseUrl, GoodsInResponses.stockDeliveryWriteRequest(write), token).withRequestId(write.headerRequestId))
+        val answer = if (write is StockDeliveryWrite.SendFeedback && write.photos.isNotEmpty()) {
+            execute(feedbackWithPhotos(baseUrl, write, token).withRequestId(write.headerRequestId), uploadClient)
+        } else {
+            execute(writeRequest(baseUrl, GoodsInResponses.stockDeliveryWriteRequest(write), token).withRequestId(write.headerRequestId))
+        }
+        return answer
             ?.let { (statusCode, responseBody) -> GoodsInResponses.parseStockDeliveryWrite(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
+    }
+
+    private fun feedbackWithPhotos(baseUrl: String, write: StockDeliveryWrite.SendFeedback, token: String): Request {
+        val body = MultipartBody.Builder()
+            .setType(MultipartBody.FORM)
+            .apply { GoodsInResponses.feedbackFields(write).forEach { (name, value) -> addFormDataPart(name, value) } }
+            .apply { write.photos.forEach { addFormDataPart(GoodsInResponses.FEEDBACK_PHOTOS_FIELD, it.upload.name, VerbaUploadBody(it.upload)) } }
+            .build()
+        return Request.Builder()
+            .url("$baseUrl/${GoodsInResponses.FEEDBACK_PATH}")
+            .post(body)
+            .header("Authorization", "Bearer $token")
+            .build()
     }
 
     override suspend fun returns(token: String, warehouseId: Long, query: ReturnQuery): GoodsOutResult<ReturnPage> =

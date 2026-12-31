@@ -23,7 +23,7 @@ fun JsonObject.doubleField(key: String): Double? = (this[key] as? JsonPrimitive)
 
 val QueuedAction.isUnsent: Boolean get() = state == QueuedActionState.WAITING || state == QueuedActionState.SENDING
 
-val QueuedAction.canUndo: Boolean get() = state == QueuedActionState.WAITING
+val QueuedAction.canUndo: Boolean get() = state == QueuedActionState.WAITING && !mayBeSaved
 
 data class RecordLoad<out T>(val result: GoodsOutResult<T>, val copyAt: Instant? = null)
 
@@ -62,7 +62,7 @@ class RecordQueue(
         return if (parsed is GoodsOutResult.Loaded) RecordLoad(parsed, copyAt = copy.downloadedAt) else RecordLoad(GoodsOutResult.Unreachable)
     }
 
-    suspend fun enqueue(operation: OfflineOperation, payload: JsonObject): QueuedAction? {
+    suspend fun enqueue(operation: OfflineOperation, payload: JsonObject, mayBeSaved: Boolean = false): QueuedAction? {
         val clientRequestId = (payload[CLIENT_REQUEST_ID] as? JsonPrimitive)?.content ?: offlineWork.newClientRequestId()
         val seenAt = offlineWork.downloaded(record)?.seenAt
         return try {
@@ -70,7 +70,7 @@ class RecordQueue(
                 warehouseId = warehouseId,
                 operation = operation,
                 record = record,
-                payload = payload,
+                payload = if (mayBeSaved) JsonObject(payload + (QueuedAction.MAY_BE_SAVED to JsonPrimitive(true))) else payload,
                 clientRequestId = clientRequestId,
                 seenAt = seenAt,
             )

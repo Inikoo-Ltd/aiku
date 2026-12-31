@@ -295,7 +295,7 @@ private fun DeliveryNoteContent(viewModel: DeliveryNoteViewModel, state: Deliver
         refresh = PullRefresh(isRefreshing = state.isRefreshing, onRefresh = viewModel::refresh, isEnabled = state.canRefresh),
     ) {
         state.problem?.let { GoodsOutLoadProblem(problem = it, title = stringResource(R.string.goodsout_note_refresh_failed_title), onRetry = viewModel::retry) }
-        state.offlineCopy?.let { OfflineCopyNotice(copy = it, isPickedInSession = note.isPickedInSession) }
+        state.offlineCopy?.let { OfflineCopyNotice(copy = it, isOnlineOnly = note.isOnlineOnly) }
         DeliveryNoteNotices(note = note)
         StateStepper(steps = deliveryNoteSteps(current = stage ?: DeliveryNoteStage.ToDo, isComplete = stage == DeliveryNoteStage.Dispatched))
         DeliveryNoteFlags(note = note)

@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.time.Instant
 
@@ -457,10 +458,11 @@ class DeliveryNoteViewModel(
         queuedEvent: DeliveryNoteEvent = DeliveryNoteEvent.Queued,
     ): Boolean {
         val clientRequestId = write.clientRequestId ?: offline.newClientRequestId()
-        val event = when (val plan = offlinePlan(note, write, clientRequestId, pending)) {
+        val event = when (val plan = offlinePlan(note, write, clientRequestId, if (isFallback) emptyList() else pending)) {
             is OfflineLinePlan.Queue -> {
                 plan.replaces?.let(offline::undo)
-                if (!enqueue(note, plan.operation, plan.payload, clientRequestId)) {
+                val payload = if (isFallback) JsonObject(plan.payload + (QueuedAction.MAY_BE_SAVED to JsonPrimitive(true))) else plan.payload
+                if (!enqueue(note, plan.operation, payload, clientRequestId)) {
                     return false
                 }
                 queuedEvent
@@ -683,7 +685,7 @@ class DeliveryNoteViewModel(
     private fun scanOffline(barcode: String, isPacking: Boolean, quantity: Double?, target: ScanTarget?) {
         val note = mutableState.value.note ?: return
         val matching = if (target != null) listOfNotNull(note.line(target.lineId)) else note.lines.filter { it.matchesScan(barcode) }
-        val workable = matching.filterNot { it.inPickingSession }
+        val workable = matching.filterNot { it.isOnlineOnly }
         val left: (DeliveryNoteLine) -> Double = if (isPacking) ({ it.quantityToPack }) else ({ it.quantityToPick })
         val line = workable.firstOrNull { left(it) > 0.0 }
         val missStatus = when {
