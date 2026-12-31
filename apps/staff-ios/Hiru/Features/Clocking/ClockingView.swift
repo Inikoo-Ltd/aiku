@@ -69,7 +69,7 @@ struct ClockingView: View {
         .fullScreenCover(isPresented: $isScanning) {
             ClockingScanFlow(
                 canAddNote: store.canEditNotes,
-                onScan: { code in await store.clock(code: code) },
+                onScan: { code, isConfirmed in await store.clock(code: code, isConfirmed: isConfirmed) },
                 onSaveNote: { event, note in
                     let outcome = await store.saveNote(note, for: event)
                     if outcome == .saved {

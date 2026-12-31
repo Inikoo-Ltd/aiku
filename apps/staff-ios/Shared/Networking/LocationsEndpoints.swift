@@ -213,6 +213,7 @@ struct MobileLocationAuditCount: Encodable, Sendable, Equatable {
 struct MobileLocationAuditBody: Encodable, Sendable {
     let counts: [MobileLocationAuditCount]
     var clientRequestId: String? = nil
+    var confirmCountWarning = false
 }
 
 struct MobileMoveAllBody: Encodable, Sendable {
@@ -449,8 +450,8 @@ extension Endpoint {
         ])
     }
 
-    static func mobileLocationAudit(id: Int, counts: [MobileLocationAuditCount], clientRequestID: String? = nil) -> Endpoint {
-        .jsonBody("mobile/locations/\(id)/audit", method: .post, MobileLocationAuditBody(counts: counts, clientRequestId: clientRequestID))
+    static func mobileLocationAudit(id: Int, counts: [MobileLocationAuditCount], clientRequestID: String? = nil, isWarningConfirmed: Bool = false) -> Endpoint {
+        .jsonBody("mobile/locations/\(id)/audit", method: .post, MobileLocationAuditBody(counts: counts, clientRequestId: clientRequestID, confirmCountWarning: isWarningConfirmed))
     }
 
     static func mobileLocationMoveAll(id: Int, targetID: Int, removeAfterMove: Bool, clientRequestID: String? = nil) -> Endpoint {
@@ -515,8 +516,8 @@ extension APIClient {
         try await send(.mobileLocationStockMovements(id: id, page: page, perPage: perPage), as: MobileLocationMovementsPage.self)
     }
 
-    func auditLocation(id: Int, counts: [MobileLocationAuditCount], clientRequestID: String? = nil) async throws -> MobileLocation {
-        try await send(.mobileLocationAudit(id: id, counts: counts, clientRequestID: clientRequestID), as: DataEnvelope<MobileLocation>.self).value
+    func auditLocation(id: Int, counts: [MobileLocationAuditCount], clientRequestID: String? = nil, isWarningConfirmed: Bool = false) async throws -> MobileLocation {
+        try await send(.mobileLocationAudit(id: id, counts: counts, clientRequestID: clientRequestID, isWarningConfirmed: isWarningConfirmed), as: DataEnvelope<MobileLocation>.self).value
     }
 
     func moveAllFromLocation(id: Int, targetID: Int, removeAfterMove: Bool, clientRequestID: String? = nil) async throws -> MobileLocation {

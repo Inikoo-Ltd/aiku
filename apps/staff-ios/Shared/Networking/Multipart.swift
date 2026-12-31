@@ -1,6 +1,6 @@
 import Foundation
 
-struct UploadFile: Equatable, Identifiable, Sendable {
+struct UploadFile: Hashable, Identifiable, Sendable {
     let id: UUID
     let name: String
     let mimeType: String
@@ -31,6 +31,25 @@ struct UploadFile: Equatable, Identifiable, Sendable {
         if new.contains(where: { $0.data.count > maxBytes }) { return "Each file must be 5 MB or smaller." }
         if new.contains(where: { !allowedMimeTypes.contains($0.mimeType) }) { return "Use PDF, JPG or PNG files." }
         return nil
+    }
+}
+
+struct UploadLimits: Equatable, Sendable {
+    var maxCount = UploadFile.maxCount
+    var maxMegabytes = UploadFile.maxBytes / (1024 * 1024)
+
+    static let standard = UploadLimits()
+
+    var text: String {
+        L10n.formatInSavedLanguage("PDF, JPG or PNG · up to %lld files, %lld MB each", maxCount, maxMegabytes)
+    }
+
+    func problem(adding new: [UploadFile], to current: [UploadFile]) -> String? {
+        guard self != .standard else { return UploadFile.problem(adding: new, to: current) }
+        let isRefused = current.count + new.count > maxCount || new.contains {
+            $0.data.count > maxMegabytes * 1024 * 1024 || !UploadFile.allowedMimeTypes.contains($0.mimeType)
+        }
+        return isRefused ? text : nil
     }
 }
 

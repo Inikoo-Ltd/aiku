@@ -141,8 +141,8 @@ private struct LocationsStockEditForm: View {
                     onlySko: slot.skoReference,
                     reasons: LocationsAuditText.reasons(store: store, apiClient: apiClient),
                     reloadsAfterRefusal: store.auditReloadsAfterRefusal
-                ) { counts in
-                    try await audit(counts)
+                ) { counts, isWarningConfirmed in
+                    try await audit(counts, isWarningConfirmed: isWarningConfirmed)
                 } onCancel: {
                     sheet = nil
                 }
@@ -348,7 +348,7 @@ private struct LocationsStockEditForm: View {
         }
     }
 
-    private func audit(_ counts: [LocationsAuditCount]) async throws {
+    private func audit(_ counts: [LocationsAuditCount], isWarningConfirmed: Bool) async throws {
         guard store.isRemote else {
             sheet = nil
             let differences = store.audit(location: location.code, counts: counts)
@@ -356,7 +356,7 @@ private struct LocationsStockEditForm: View {
             return
         }
         do {
-            let outcome = try await store.auditRemotely(location: location.code, counts: counts, apiClient: apiClient)
+            let outcome = try await store.auditRemotely(location: location.code, counts: counts, isWarningConfirmed: isWarningConfirmed, apiClient: apiClient)
             sheet = nil
             LocationsToastText.showAudit(outcome, location: location.code, toasts: toasts)
         } catch {

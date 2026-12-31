@@ -12,7 +12,7 @@ struct LocationsAuditSheet: View {
     var onFindSko: ((String) async -> LocationsFoundSko)?
     let reasons: LocationsAuditReasons
     let reloadsAfterRefusal: Int
-    let onSave: ([LocationsAuditCount]) async throws -> Void
+    let onSave: ([LocationsAuditCount], Bool) async throws -> Void
     let onCancel: () -> Void
     @State private var onlySlots: [LocationsSlot]
 
@@ -22,7 +22,7 @@ struct LocationsAuditSheet: View {
         onFindSko: ((String) async -> LocationsFoundSko)? = nil,
         reasons: LocationsAuditReasons,
         reloadsAfterRefusal: Int = 0,
-        onSave: @escaping ([LocationsAuditCount]) async throws -> Void,
+        onSave: @escaping ([LocationsAuditCount], Bool) async throws -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.location = location
@@ -61,7 +61,7 @@ private struct LocationsBlindAuditSheet: View {
     let onFindSko: ((String) async -> LocationsFoundSko)?
     let reasons: LocationsAuditReasons
     let reloadsAfterRefusal: Int
-    let onSave: ([LocationsAuditCount]) async throws -> Void
+    let onSave: ([LocationsAuditCount], Bool) async throws -> Void
     let onCancel: () -> Void
     @State private var counted: [String: Double] = [:]
     @State private var seen: [String: LocationsSlot] = [:]
@@ -281,12 +281,13 @@ private struct LocationsAuditReviewSheet: View {
     let subtitle: String
     let cancelTitle: String
     let reasonOptions: LocationsAuditReasons
-    let onSave: ([LocationsAuditCount]) async throws -> Void
+    let onSave: ([LocationsAuditCount], Bool) async throws -> Void
     let onCancel: () -> Void
     @State private var counted: [String: Double]
     @State private var reasons: [String: String] = [:]
     @State private var note = ""
     @State private var isConfirming = false
+    @State private var countWarning: String?
     @State private var isSaving = false
     @State private var error: String?
 
@@ -297,7 +298,7 @@ private struct LocationsAuditReviewSheet: View {
         subtitle: String,
         cancelTitle: String,
         reasonOptions: LocationsAuditReasons,
-        onSave: @escaping ([LocationsAuditCount]) async throws -> Void,
+        onSave: @escaping ([LocationsAuditCount], Bool) async throws -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.slots = slots
@@ -368,9 +369,21 @@ private struct LocationsAuditReviewSheet: View {
         .aikuConfirm("Save this count?", isPresented: $isConfirming, message: auditSummary, confirmTitle: "Save audit") {
             save()
         }
+        .aikuConfirm(
+            "Check this count before saving",
+            isPresented: isAskingAboutWarning,
+            message: countWarning ?? "",
+            confirmTitle: "Save"
+        ) {
+            save(isWarningConfirmed: true)
+        }
         .task {
             await reasonOptions.load()
         }
+    }
+
+    private var isAskingAboutWarning: Binding<Bool> {
+        Binding { countWarning != nil } set: { if !$0 { countWarning = nil } }
     }
 
     private var saveTitle: String {
@@ -393,7 +406,7 @@ private struct LocationsAuditReviewSheet: View {
         StockConfirmText.countedText(countedValue(slot), was: slot.quantity, wasText: slot.quantityText, packedIn: slot.packedIn)
     }
 
-    private func save() {
+    private func save(isWarningConfirmed: Bool = false) {
         let counts = slots.map {
             LocationsAuditCount(
                 skoReference: $0.skoReference,
@@ -408,9 +421,10 @@ private struct LocationsAuditReviewSheet: View {
         Task {
             defer { isSaving = false }
             do {
-                try await onSave(counts)
+                try await onSave(counts, isWarningConfirmed)
             } catch {
-                self.error = InventoryLive.message(for: error)
+                countWarning = (error as? APIError)?.countWarning
+                self.error = countWarning == nil ? InventoryLive.message(for: error) : nil
             }
         }
     }

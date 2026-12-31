@@ -63,6 +63,7 @@ struct GoodsInAPITests {
         "mobile/warehouses/1/stock-deliveries/36604/check-all": #"{"data":"# + detail + #","result":{"status":"done","message":"1 item checked as expected."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/cancel": #"{"data":"# + detail.replacingOccurrences(of: #""state":"received","state_label":"Received","supplier":{"type""#, with: #""state":"cancelled","state_label":"Cancelled","supplier":{"type""#) + #","result":{"status":"done","message":"Stock delivery cancelled."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/close": #"{"data":"# + detail + #","result":{"status":"done","message":"Delivery note closed. It is booked in and its costing has started."}}"#,
+        "mobile/warehouses/1/stock-deliveries/36604/feedback": #"{"data":"# + detail.replacingOccurrences(of: #""id":36604,"#, with: #""id":36604,"feedback":{"is_sent":true,"rating":4},"#) + #","result":{"status":"done","message":"Feedback sent."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/checklist": #"{"data":"# + detail + #","result":{"status":"done","message":"Check failed"}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/placements/71": #"{"data":"# + detail + #","result":{"status":"done","message":"Undone: Placed."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/addable-items": #"{"data":[{"id":901,"field":"org_supplier_product_id","code":"SUP-9","name":"Lavender oil","sko":{"id":4242,"code":"LAV-01","name":"Lavender Oil 10ml","packed_in":"6"}},{"id":902,"field":"org_supplier_product_id","code":"LAV-02","name":null,"sko":{"id":4243,"code":"LAV-02"}}]}"#,
@@ -271,6 +272,36 @@ struct GoodsInAPITests {
         #expect(try body(request)["acknowledge_exceptions"] as? Bool == true)
         #expect(feed.lastWrite == .close(acknowledgeExceptions: true))
         #expect(feed.event == .done(message: "Delivery note closed. It is booked in and its costing has started.", isNothingChanged: false, wasRaised: false))
+    }
+
+    @Test func feedbackIsSentAsAFormWithItsPhotos() async throws {
+        let (feed, transport) = await loadedDelivery()
+        let photo = UploadFile(name: "box.jpg", mimeType: "image/jpeg", data: Data("jpeg".utf8))
+
+        await feed.sendFeedback(GoodsInFeedbackBody(rating: 4, topics: ["packing", "labels"], comment: "Two boxes were wet", photos: [photo]))
+
+        let request = try #require(last(transport, "/stock-deliveries/36604/feedback"))
+        let sent = String(decoding: try #require(request.httpBody), as: UTF8.self)
+        #expect(request.httpMethod == "POST")
+        #expect(request.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)
+        #expect(sent.contains("name=\"rating\"\r\n\r\n4\r\n"))
+        #expect(sent.contains("name=\"topics[]\"\r\n\r\npacking\r\n") && sent.contains("name=\"topics[]\"\r\n\r\nlabels\r\n"))
+        #expect(sent.contains("name=\"comment\"\r\n\r\nTwo boxes were wet\r\n"))
+        #expect(sent.contains("name=\"photos[]\"; filename=\"box.jpg\""))
+        #expect(feed.event == .done(message: "Feedback sent.", isNothingChanged: false, wasRaised: false))
+        #expect(feed.delivery?.feedback?.isSent == true)
+        #expect(feed.lastWrite == nil)
+    }
+
+    @Test func refusedFeedbackShowsAikusReasonAtTheField() async throws {
+        let (feed, transport) = await loadedDelivery()
+        transport.fail("mobile/warehouses/1/stock-deliveries/36604/feedback", status: 422, body: #"{"message":"The comment is too long.","errors":{"comment":["The comment is too long."]}}"#)
+
+        await feed.sendFeedback(GoodsInFeedbackBody(rating: 4, topics: [], comment: "Long"))
+
+        #expect(feed.event == .refused(message: "The comment is too long."))
+        #expect(feed.writeErrors["comment"] == "The comment is too long.")
+        #expect(!feed.isWorking)
     }
 
     @Test func closingWithoutCheckingTheLinesShowsAikusRefusal() async throws {

@@ -205,6 +205,7 @@ struct QueueEntry: Codable, Equatable, Identifiable, Sendable {
     var result: OfflineResult?
     var syncedAt: Date?
     let createdAt: Date
+    var mayBeSaved: Bool?
 
     var id: Int64 { localID }
 
@@ -216,7 +217,7 @@ struct QueueEntry: Codable, Equatable, Identifiable, Sendable {
 
     var sendsAsVoid: Bool { state == .void || operation == nil || payload == nil }
 
-    var canUndo: Bool { state == .waiting && operation != nil }
+    var canUndo: Bool { state == .waiting && operation != nil && mayBeSaved != true }
 
     var quantity: Double { payload?["quantity"]?.numberValue ?? 0 }
 

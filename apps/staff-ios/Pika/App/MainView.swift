@@ -43,13 +43,19 @@ struct MainView: View {
         }
         .environment(router)
         .environment(toasts)
-        .onChange(of: router.path.count) { toasts.pageChanged() }
+        .onChange(of: router.path) { toasts.pageChanged() }
+        .onChange(of: router.selectedTab) { toasts.pageChanged() }
         .environment(\.appTabBar, AppTabBar { AnyView(MainTabBar()) })
         .environment(\.appOfflineIndicator, AppOfflineIndicator { AnyView(ShellOfflineIndicator(showsNeedYou: $0)) })
         .onChange(of: OfflineWork.shared.opensConflicts, initial: true) { _, opens in
             guard opens else { return }
             OfflineWork.shared.opensConflicts = false
             router.open(SystemRoute.conflicts)
+        }
+        .onChange(of: OfflineWork.shared.undoneTooLateCount, initial: true) { _, count in
+            guard count > 0 else { return }
+            OfflineWork.shared.undoneTooLateCount = 0
+            toasts.show("An action you undid was already saved in Aiku. Check it and correct it if needed.", tone: .warn)
         }
         .onChange(of: push.opened, initial: true) { _, message in
             guard let message else { return }
