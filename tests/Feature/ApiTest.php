@@ -1556,6 +1556,24 @@ test('mobile location audit records the web audit movement for each SKO counted'
         ->and((float) $movement->quantity)->toBe(-5.0);
 });
 
+test('mobile location audit refuses a count made against stock that moved since', function () {
+    [, $warehouse] = actingAsMobileWarehouseUser($this->group, RolesEnum::STOCK_CONTROLLER);
+    [, $stocked] = createMobileLocationsFixture($warehouse);
+    $link  = $stocked->locationOrgStocks()->first();
+    $count = fn (float $seen) => postJson(route('grp.api.mobile.locations.audit', $stocked->id), ['counts' => [[
+        'location_org_stock_id' => $link->id,
+        'quantity'              => 25,
+        'seen_quantity'         => $seen,
+        'reason'                => OrgStockMovementReasonEnum::COUNT_SHORT->value,
+    ]]], ['X-Aiku-App-Key' => 'mobile-test-key']);
+
+    $count(32)->assertUnprocessable()->assertJsonValidationErrors('counts.0.quantity');
+    expect((float) $link->refresh()->quantity)->toBe(30.0);
+
+    $count(30)->assertOk();
+    expect((float) $link->refresh()->quantity)->toBe(25.0);
+});
+
 test('mobile location audit saves every count or none', function () {
     [$user, $warehouse] = actingAsMobileWarehouseUser($this->group, RolesEnum::STOCK_CONTROLLER);
     [, $stocked] = createMobileLocationsFixture($warehouse);
@@ -1605,6 +1623,12 @@ test('mobile SKO in location settings use the web update and need stock edit rig
         ->assertJsonPath('data.org_stocks.0.max_stock', 60);
 
     expect($link->refresh()->type)->toBe(LocationStockTypeEnum::STORING);
+
+    foreach ([['min_stock' => 50, 'max_stock' => 40], ['min_stock' => 61], ['max_stock' => 4]] as $crossed) {
+        patchJson(route('grp.api.mobile.location_org_stocks.update', $link->id), $crossed, ['X-Aiku-App-Key' => 'mobile-test-key'])->assertUnprocessable();
+    }
+    expect((float) $link->refresh()->settings['min_stock'])->toBe(5.0)
+        ->and((float) $link->settings['max_stock'])->toBe(60.0);
 });
 
 test('mobile move and remove follow the web location edit rights', function () {

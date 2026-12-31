@@ -121,6 +121,16 @@ class StoreClocking extends OrgAction
             return $clocking;
         });
 
+        rescue(fn () => $this->afterSaving($clocking, $parent, $subject, $uploadedPhoto));
+
+        return $clocking;
+    }
+
+    /**
+     * The clocking is already saved here, so a failure in any of this is reported and never told as a failed clocking.
+     */
+    private function afterSaving(Clocking $clocking, ClockingMachine|Workplace $parent, Employee|Guest $subject, ?UploadedFile $uploadedPhoto): void
+    {
         if ($uploadedPhoto && $clocking->wasRecentlyCreated) {
             AttachClockingPhoto::dispatch(
                 $clocking,
@@ -145,8 +155,6 @@ class StoreClocking extends OrgAction
         } else {
             GuestHydrateClockings::dispatch($subject)->delay($this->hydratorsDelay);
         }
-
-        return $clocking;
     }
 
     /**

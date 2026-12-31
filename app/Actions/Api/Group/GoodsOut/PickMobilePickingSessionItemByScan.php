@@ -33,7 +33,6 @@ class PickMobilePickingSessionItemByScan
         /** @var User $user */
         $user = $request->user();
         $this->ensureCanWorkPickingSession($pickingSession, $user);
-        $this->ensurePickingSessionState($pickingSession, [PickingSessionStateEnum::HANDLING]);
         abort_unless($this->pickingSettings($pickingSession->organisation)['allow_scan_to_pick'], 403, __('Scan to pick is not enabled for this organisation.'));
 
         $data = Validator::make($request->all(), [
@@ -54,6 +53,9 @@ class PickMobilePickingSessionItemByScan
 
     private function pickByScan(PickingSession $pickingSession, User $user, array $data): JsonResponse
     {
+        $this->ensurePickingSessionState($pickingSession, [PickingSessionStateEnum::HANDLING]);
+
+        $warning      = null;
         $pickedBefore = $pickingSession->deliveryNotesItems()->pluck('quantity_picked', 'id');
 
         $outcome = PickPickingSessionItemByScan::make()->handle(
@@ -67,17 +69,17 @@ class PickMobilePickingSessionItemByScan
 
         if ($status === 'picked' && $outcome['item']) {
             $deliveryNoteItem   = DeliveryNoteItem::with(['orgStock', 'deliveryNote'])->findOrFail($outcome['item']['id']);
-            [$status, $message] = $this->pickedMessage(
-                $deliveryNoteItem,
-                (float) $deliveryNoteItem->quantity_picked - (float) ($pickedBefore[$deliveryNoteItem->id] ?? 0),
-                $outcome['item']['location_code'] ?? null,
-                $outcome['scanned']
-            );
+            $picked             = (float) $deliveryNoteItem->quantity_picked - (float) ($pickedBefore[$deliveryNoteItem->id] ?? 0);
+            [$status, $message] = $this->pickedMessage($deliveryNoteItem, $picked, $outcome['item']['location_code'] ?? null, $outcome['scanned']);
+            $warning            = isset($data['quantity'])
+                ? $this->savedLessWarning($deliveryNoteItem, (float) $data['quantity'], $picked, $outcome['item']['location_code'] ?? null)
+                : null;
         }
 
         return $this->respondWithPickingSession($pickingSession, $user, $status, $message, [
             'item'          => $outcome['item'],
             'delivery_note' => $outcome['delivery_note'],
+            ...array_filter(['warning' => $warning]),
         ]);
     }
 

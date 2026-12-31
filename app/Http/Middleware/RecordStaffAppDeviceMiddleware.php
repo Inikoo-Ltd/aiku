@@ -9,6 +9,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\Api\Group\Auth\MobilePhone;
 use App\Actions\DevOps\StaffApps\RecordStaffAppDevice;
 use Closure;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ class RecordStaffAppDeviceMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
+        rescue(fn () => MobilePhone::remember($request));
+
         return $next($request);
     }
 

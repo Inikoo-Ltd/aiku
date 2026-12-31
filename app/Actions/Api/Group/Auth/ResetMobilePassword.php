@@ -10,10 +10,12 @@
 namespace App\Actions\Api\Group\Auth;
 
 use App\Actions\SysAdmin\User\UpdateUserPasswordViaEmail;
+use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsController;
@@ -46,11 +48,29 @@ class ResetMobilePassword
             ]);
         }
 
+        $this->ensurePasswordIsNew($user, $password);
+
         Cache::forget($this->mobilePasswordResetCodeKey($user));
         Cache::forget($this->mobilePasswordResetAttemptsKey($user));
 
-        UpdateUserPasswordViaEmail::make()->handle($user, ['password' => Hash::make($password)]);
-        RevokeMobileTokens::run($user);
+        $user = UpdateUserPasswordViaEmail::make()->handle($user, ['password' => Hash::make($password)]);
+        RevokeMobileTokens::afterPasswordChange($user);
+    }
+
+    /**
+     * Only after the code was right, so nobody can try out somebody's old passwords. The code stays usable.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function ensurePasswordIsNew(User $user, string $password): void
+    {
+        try {
+            Validator::make(['password' => $password], ['password' => [UpdateUserPasswordViaEmail::passwordRule($user)]])->validate();
+        } catch (ValidationException $exception) {
+            Cache::decrement($this->mobilePasswordResetAttemptsKey($user));
+
+            throw $exception;
+        }
     }
 
     public function rules(): array

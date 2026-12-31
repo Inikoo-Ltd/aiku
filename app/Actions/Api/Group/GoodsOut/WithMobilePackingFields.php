@@ -18,6 +18,7 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\Shipment\ShipmentLabelTypeEnum;
 use App\Http\Resources\Dispatching\ShipmentsResource;
 use App\Models\Dispatching\DeliveryNote;
+use App\Models\Dispatching\PackingBench;
 use App\Models\Dispatching\Shipment;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
@@ -98,10 +99,30 @@ trait WithMobilePackingFields
         ];
     }
 
+    /**
+     * The benches the website asks for before packing starts; empty when it does not ask.
+     *
+     * @param array<int, array{key: string, label: string, disabled_reason?: string}> $availableActions
+     * @return array<int, array{id: int, code: string}>
+     */
+    private function packingBenches(DeliveryNote $deliveryNote, array $availableActions): array
+    {
+        if (!collect($availableActions)->contains('key', 'start_packing')) {
+            return [];
+        }
+
+        return $deliveryNote->warehouse->packingBenches()
+            ->where('status', true)
+            ->orderBy('code')
+            ->get(['id', 'code'])
+            ->map(fn (PackingBench $packingBench) => ['id' => $packingBench->id, 'code' => $packingBench->code])
+            ->all();
+    }
+
     private function parcelsEditable(DeliveryNote $deliveryNote, bool $isEditable): bool
     {
         return $isEditable
-            && in_array($deliveryNote->state, [DeliveryNoteStateEnum::HANDLING, DeliveryNoteStateEnum::PACKING, DeliveryNoteStateEnum::PACKED], true)
+            && in_array($deliveryNote->state, [DeliveryNoteStateEnum::HANDLING, DeliveryNoteStateEnum::PICKED, DeliveryNoteStateEnum::PACKING, DeliveryNoteStateEnum::PACKED], true)
             && $deliveryNote->shipments()->doesntExist();
     }
 

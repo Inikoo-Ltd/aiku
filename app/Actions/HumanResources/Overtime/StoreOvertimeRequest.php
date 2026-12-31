@@ -69,13 +69,20 @@ class StoreOvertimeRequest extends OrgAction
             'requested_date'             => ['required', 'date'],
             'requested_start_at'         => ['nullable', 'date'],
             'requested_end_at'           => ['nullable', 'date'],
-            'requested_duration_minutes' => ['required', 'integer', 'min:1'],
+            'requested_duration_minutes' => ['required', 'integer', 'min:1', 'max:1440'],
             'reason'                     => ['sometimes', 'nullable', 'string'],
             'status'                     => ['required', Rule::enum(OvertimeRequestStatusEnum::class)],
             'lieu_requested_minutes'     => ['sometimes', 'integer', 'min:0'],
             'recorded_start_at'          => ['nullable', 'date'],
             'recorded_end_at'            => ['nullable', 'date'],
             'recorded_duration_minutes'  => ['nullable', 'integer', 'min:1'],
+        ];
+    }
+
+    public function getValidationMessages(): array
+    {
+        return [
+            'requested_duration_minutes.max' => __('Overtime can be 24 hours at most.'),
         ];
     }
 

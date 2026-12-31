@@ -470,6 +470,8 @@ test('the staff app may listen to the Slack V·Desk and Slack direct channels', 
         ->and($matches('private-grp.slack.3'))->toBeTrue()
         ->and($matches('private-grp.slack.3.team.T0123ABC'))->toBeTrue()
         ->and($matches('private-grp.personal.12'))->toBeTrue()
+        ->and($matches('private-grp.awa.stock_movement'))->toBeTrue()
+        ->and($matches('private-grp.employee.7.clocking'))->toBeTrue()
         ->and($matches('private-grp.slack-direct.me'))->toBeFalse()
         ->and($matches('presence-grp.slack.3'))->toBeFalse();
 });

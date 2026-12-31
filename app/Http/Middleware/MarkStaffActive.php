@@ -51,7 +51,7 @@ class MarkStaffActive
     private function isBackgroundRequest(Request $request): bool
     {
         return $request->hasHeader('X-Background-Request')
-            || $request->has('after_id')
+            || $request->query->has('after_id')
             || $request->routeIs(self::BACKGROUND_ROUTES)
             || $this->isOldDesktopRead($request);
     }

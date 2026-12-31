@@ -19,6 +19,7 @@ use App\Http\Resources\Inventory\LocationOrgStockResource;
 use App\Models\Inventory\LocationOrgStock;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateLocationOrgStock extends OrgAction
@@ -27,6 +28,7 @@ class UpdateLocationOrgStock extends OrgAction
     use WithLocationOrgStockActionAuthorisation;
 
     private bool $fromRequest = false;
+    private LocationOrgStock $locationOrgStock;
 
 
     public function handle(LocationOrgStock $locationOrgStock, array $modelData): LocationOrgStock
@@ -123,6 +125,32 @@ class UpdateLocationOrgStock extends OrgAction
         return $rules;
     }
 
+    /**
+     * Only the levels sent are checked, against the stored value of the one left out, so a row saved upside down
+     * before this rule can still have its other settings changed.
+     */
+    public function afterValidator(Validator $validator): void
+    {
+        if (!$this->strict || $validator->errors()->isNotEmpty()) {
+            return;
+        }
+
+        $data     = $validator->getData();
+        $settings = is_array($data['settings'] ?? null) ? $data['settings'] : [];
+        $sent     = Arr::only([...$settings, ...$data], ['min_stock', 'max_stock']);
+        if ($sent === []) {
+            return;
+        }
+
+        $levels = [...Arr::only($this->locationOrgStock->settings ?? [], ['min_stock', 'max_stock']), ...$sent];
+        $min    = $levels['min_stock'] ?? null;
+        $max    = $levels['max_stock'] ?? null;
+
+        if (is_numeric($min) && is_numeric($max) && (float) $min > (float) $max) {
+            $validator->errors()->add(array_key_exists('min_stock', $sent) ? 'min_stock' : 'max_stock', __('Minimum stock cannot be greater than maximum stock'));
+        }
+    }
+
     public function action(LocationOrgStock $locationOrgStock, array $modelData, int $hydratorsDelay = 0, bool $strict = true, bool $audit = true): LocationOrgStock
     {
         if (!$audit) {
@@ -131,6 +159,7 @@ class UpdateLocationOrgStock extends OrgAction
         $this->hydratorsDelay   = $hydratorsDelay;
         $this->strict           = $strict;
         $this->asAction         = true;
+        $this->locationOrgStock = $locationOrgStock;
         $this->initialisation($locationOrgStock->organisation, $modelData);
 
         return $this->handle($locationOrgStock, $this->validatedData);
@@ -139,6 +168,7 @@ class UpdateLocationOrgStock extends OrgAction
     public function asController(LocationOrgStock $locationOrgStock, ActionRequest $request): LocationOrgStock
     {
         $this->fromRequest      = true;
+        $this->locationOrgStock = $locationOrgStock;
         $this->initialisation($locationOrgStock->organisation, $request);
 
         return $this->handle($locationOrgStock, $this->validatedData);

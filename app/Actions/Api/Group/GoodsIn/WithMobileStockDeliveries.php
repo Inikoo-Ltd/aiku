@@ -16,6 +16,7 @@ use App\Actions\GoodsIn\StockDelivery\CancelStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\ReceiveStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UI\GetStockDeliveryGoodsInChecklist;
 use App\Actions\GoodsIn\StockDelivery\UI\ShowStockDelivery;
+use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateFromGoodsIn;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemRemainderNotReceived;
 use App\Enums\GoodsIn\Sowing\SowingTypeEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
@@ -180,6 +181,14 @@ trait WithMobileStockDeliveries
         return $user->authTo("procurement.$stockDelivery->organisation_id.edit");
     }
 
+    /**
+     * The right the web asks of whoever undoes a put-away (DeleteSowing).
+     */
+    public static function canUndoPlacements(User $user, StockDelivery $stockDelivery): bool
+    {
+        return $user->authTo("procurement.$stockDelivery->organisation_id.edit");
+    }
+
     protected function canBeCancelledFromTheApp(StockDelivery $stockDelivery): bool
     {
         return !$stockDelivery->isManagedByPartner()
@@ -225,7 +234,8 @@ trait WithMobileStockDeliveries
                 'under_delivered'       => (int) $stockDelivery->number_stock_delivery_items_under_delivered,
                 'over_delivered'        => (int) $stockDelivery->number_stock_delivery_items_over_delivered,
             ],
-            'items'                    => $this->stockDeliveryItemRows($warehouse, $items),
+            'can_undo_placements'      => $stockDelivery->acceptsPutAwayUndo() && self::canUndoPlacements($user, $stockDelivery),
+            'items'                    => $this->stockDeliveryItemRows($warehouse, $items->each(fn (StockDeliveryItem $item) => $item->setRelation('stockDelivery', $stockDelivery))),
             'checklist'                => $this->stockDeliveryChecklist($stockDelivery),
             'available_actions'        => $this->stockDeliveryActions($warehouse, $stockDelivery, $user),
             'close_exceptions'         => CloseStockDeliveryBookingIn::canBeClosed($stockDelivery) ? CloseStockDeliveryBookingIn::exceptions($stockDelivery) : [],
@@ -340,6 +350,7 @@ trait WithMobileStockDeliveries
             ...$this->skoFields('sko_outstanding', $isPending ? max(0, (float) $item->unit_quantity - $placed) / $unitsPerSko : 0, $packedIn),
             'is_rest_not_received'     => SetStockDeliveryItemRemainderNotReceived::isMarked($item),
             'can_set_rest_not_received' => SetStockDeliveryItemRemainderNotReceived::canBeMarked($item),
+            'finishes_booking_in_with_discrepancies' => $this->finishingDiscrepancies($item),
             'has_picking_location'     => $this->hasPickingLocation($locations),
             'locations'                => $locations->map(fn ($location) => [
                 'location_org_stock_id'   => $location->id,
@@ -356,6 +367,32 @@ trait WithMobileStockDeliveries
                 'location' => $sowing->location ? ['id' => $sowing->location->id, 'code' => $sowing->location->code] : null,
             ])->values()->all(),
         ];
+    }
+
+    /**
+     * How many lines are over or under delivered when putting away the rest of this line books the delivery in, as
+     * the web items table works it out (StockDeliveryItemResource); null when it does not finish the delivery.
+     */
+    protected function finishingDiscrepancies(StockDeliveryItem $item): ?int
+    {
+        $stockDelivery = $item->stockDelivery;
+        $checked       = (float) $item->unit_quantity_checked;
+        $canPlace      = $item->state !== StockDeliveryItemStateEnum::CANCELLED
+            && $stockDelivery->isInGoodsIn()
+            && $checked > 0
+            && (float) $item->unit_quantity_placed < $checked;
+
+        $isShortfallUnsettled = $checked < (float) $item->unit_quantity
+            && !$item->discrepancy_outcome?->isResolved()
+            && !SetStockDeliveryItemRemainderNotReceived::isMarked($item);
+
+        if (!$canPlace || $isShortfallUnsettled || UpdateStockDeliveryStateFromGoodsIn::waitsToBeClosed($stockDelivery)) {
+            return null;
+        }
+
+        $linesLeft = $stockDelivery->bookingInLinesLeft();
+
+        return $linesLeft['unplaced'] === 1 && $linesLeft['discrepancies'] > 0 ? $linesLeft['discrepancies'] : null;
     }
 
     /**

@@ -84,6 +84,7 @@ const props = defineProps<{
 	data: object
 	title: string
 	employeeId?: number | null
+	timezone?: string | null
 	pageHead: PageHeadingTypes
 	tabs: {
 		current: string
@@ -236,7 +237,7 @@ const component = computed(() => {
 		:lastClockIn="clock_in_out?.last_clock_in"
 		:lastClockOut="clock_in_out?.last_clock_out"
 		:clockingSessions="clock_in_out?.clocking_sessions"
-		:timezone="clock_in_out?.timezone"
+		:timezone="timezone ?? clock_in_out?.timezone"
 		:availableMethods="clock_in_out?.available_methods"
 		:pin="clock_in_out?.pin"
 		@update:isRequestLeaveModalOpen="isRequestLeaveModalOpen = $event"

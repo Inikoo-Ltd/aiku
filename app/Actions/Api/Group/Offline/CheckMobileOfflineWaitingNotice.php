@@ -15,6 +15,7 @@ use App\Models\SysAdmin\MobileOfflineOperation;
 use App\Models\SysAdmin\User;
 use App\Models\Tasks\StaffTask;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class CheckMobileOfflineWaitingNotice
@@ -23,6 +24,12 @@ class CheckMobileOfflineWaitingNotice
 
     public function handle(string $deviceUuid, int $userId, int $senderId, int $count, ?string $oldestPerformedAt, string $noticedAt): ?StaffTask
     {
+        return Cache::lock("mobile-offline-waiting-notice:$deviceUuid:$userId", 60)
+            ->block(30, fn () => $this->askWarehouse($deviceUuid, $userId, $senderId, $count, $oldestPerformedAt, $noticedAt));
+    }
+
+    private function askWarehouse(string $deviceUuid, int $userId, int $senderId, int $count, ?string $oldestPerformedAt, string $noticedAt): ?StaffTask
+    {
         $syncedSince = MobileOfflineDevice::query()
             ->where('device_uuid', $deviceUuid)
             ->where('user_id', $userId)
@@ -30,7 +37,7 @@ class CheckMobileOfflineWaitingNotice
             ->exists();
 
         $absentUser = User::find($userId);
-        if ($syncedSince || !$absentUser) {
+        if ($syncedSince || !$absentUser || $this->isAlreadyAsked($deviceUuid, $userId)) {
             return null;
         }
 
@@ -57,5 +64,14 @@ class CheckMobileOfflineWaitingNotice
                 'mobile_offline_user_id'   => $userId,
             ], fn ($value) => $value !== null),
         ]);
+    }
+
+    private function isAlreadyAsked(string $deviceUuid, int $userId): bool
+    {
+        return StaffTask::query()
+            ->open()
+            ->where('data->mobile_offline_device', $deviceUuid)
+            ->where('data->mobile_offline_user_id', (string) $userId)
+            ->exists();
     }
 }

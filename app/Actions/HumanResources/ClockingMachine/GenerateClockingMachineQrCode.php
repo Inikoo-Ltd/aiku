@@ -8,6 +8,7 @@
 
 namespace App\Actions\HumanResources\ClockingMachine;
 
+use App\Actions\Helpers\MessageForPeople;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
 use App\Http\Resources\HumanResources\ClockingMachineQRCodeResource;
@@ -52,7 +53,7 @@ class GenerateClockingMachineQrCode extends OrgAction
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => MessageForPeople::of($e, report: true)
             ], 400);
         }
     }

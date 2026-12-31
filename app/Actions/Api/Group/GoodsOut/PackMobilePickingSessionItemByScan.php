@@ -36,12 +36,7 @@ class PackMobilePickingSessionItemByScan
         /** @var User $user */
         $user = $request->user();
         $this->ensureCanWorkPickingSession($pickingSession, $user);
-        $this->ensurePickingSessionState($pickingSession, [PickingSessionStateEnum::PICKING_FINISHED]);
         abort_unless($this->pickingSettings($pickingSession->organisation)['allow_scan_to_pack'], 403, __('Scan to pack is not enabled for this organisation.'));
-
-        if (!ShowPickingSession::offersScanToPack($pickingSession)) {
-            $this->refuseState(__('Nothing in this picking session is packed by scanning.'));
-        }
 
         $data = Validator::make($request->all(), [
             'barcode'               => ['required', 'string', 'max:255'],
@@ -60,6 +55,12 @@ class PackMobilePickingSessionItemByScan
 
     private function packByScan(PickingSession $pickingSession, User $user, array $data): JsonResponse
     {
+        $this->ensurePickingSessionState($pickingSession, [PickingSessionStateEnum::PICKING_FINISHED]);
+
+        if (!ShowPickingSession::offersScanToPack($pickingSession)) {
+            $this->refuseState(__('Nothing in this picking session is packed by scanning.'));
+        }
+
         $packedBefore = $pickingSession->deliveryNotesItems()->get()
             ->mapWithKeys(fn (DeliveryNoteItem $deliveryNoteItem) => [$deliveryNoteItem->id => $this->packedQuantity($deliveryNoteItem)]);
 

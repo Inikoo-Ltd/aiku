@@ -270,7 +270,7 @@ test('mobile start sets the return returning with the user as handler, only from
         ->assertJsonPath('data.state', 'returning')
         ->assertJsonPath('data.handler.id', $user->id)
         ->assertJsonPath('data.items.0.state', 'handling')
-        ->assertJsonPath('data.available_actions', [['key' => 'put_back', 'label' => 'Put back'], ['key' => 'undo', 'label' => 'Undo']])
+        ->assertJsonPath('data.available_actions', [['key' => 'put_back', 'label' => 'Put back'], ['key' => 'undo', 'label' => 'Undo'], ['key' => 'return_all', 'label' => 'Return all']])
         ->assertJsonPath('result.status', 'done');
 
     expect($returnDeliveryNote->refresh()->handler_user_id)->toBe($user->id);
@@ -379,6 +379,30 @@ test('mobile undo takes a put back off the shelf again, only while returning', f
     mobileReturnPost('items.damaged', $this->warehouse, $otherReturn, ['quantity' => 1], $otherItem)->assertOk();
     $otherSowing = Sowing::where('return_item_id', $otherItem->id)->firstOrFail();
     deleteGoodsOut('grp.api.mobile.warehouses.returns.puts.delete', ['warehouse' => $this->warehouse->id, 'returnDeliveryNote' => $returnDeliveryNote->id, 'sowing' => $otherSowing->id])->assertNotFound();
+});
+
+test('mobile return all puts every item not handled yet back in its location, as the web does, and only while returning', function () {
+    [$returnDeliveryNote, , $link] = mobileReturnFixture($this, 4);
+
+    mobileReturnsUser($this);
+    mobileReturnPost('return_all', $this->warehouse, $returnDeliveryNote)->assertUnprocessable()->assertJsonValidationErrors(['state']);
+
+    $returnDeliveryNote = mobileReturnReturning($returnDeliveryNote, $this->user);
+    $shelf              = (float) $link->refresh()->quantity;
+
+    $response = mobileReturnPost('return_all', $this->warehouse, $returnDeliveryNote)
+        ->assertOk()
+        ->assertJsonPath('result.status', 'done')
+        ->assertJsonPath('data.items.0.returned', 4)
+        ->assertJsonPath('data.items.0.remaining', 0);
+    expect(collect($response->json('data.available_actions'))->pluck('key'))->not->toContain('return_all')
+        ->and((float) $link->refresh()->quantity)->toBe($shelf + 4);
+
+    mobileReturnPost('return_all', $this->warehouse, $returnDeliveryNote)->assertOk()->assertJsonPath('result.status', 'nothing_changed');
+    expect((float) $link->refresh()->quantity)->toBe($shelf + 4);
+
+    mobileReturnsUser($this, [RolesEnum::DISPATCH_CLERK]);
+    mobileReturnPost('return_all', $this->warehouse, $returnDeliveryNote)->assertForbidden();
 });
 
 test('mobile set as returned needs a handled item and marks what is left as not returned', function () {

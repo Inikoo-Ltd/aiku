@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User;
 
+use App\Actions\Api\Group\Auth\RevokeMobileTokens;
 use App\Rules\StaffPassword;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\SysAdmin\User;
@@ -56,10 +57,11 @@ class UpdateUserPasswordViaEmail
         $status = Password::broker('users')->reset(
             $request->only('email', 'password', 'token'),
             function (User $user, string $password) {
-                $this->handle($user, [
+                $user = $this->handle($user, [
                     'password'       => Hash::make($password),
                     'reset_password' => false
                 ]);
+                RevokeMobileTokens::afterPasswordChange($user);
             }
         );
 
@@ -74,7 +76,10 @@ class UpdateUserPasswordViaEmail
         $this->setRawAttributes($objectData);
         $validatedData = $this->validateAttributes();
 
-        return $this->handle($user, $validatedData);
+        $user = $this->handle($user, $validatedData);
+        RevokeMobileTokens::afterPasswordChange($user);
+
+        return $user;
     }
 
     public function htmlResponse(): Response

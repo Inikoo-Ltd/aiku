@@ -22,7 +22,8 @@ import { Bar, Doughnut } from "vue-chartjs"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import EmployeeAvatar from "@/Components/HumanResources/EmployeeAvatar.vue"
 import { capitalize } from "@/Composables/capitalize"
-import { useFormatTime, useSecondsToMS } from "@/Composables/useFormatTime"
+import { useSecondsToMS } from "@/Composables/useFormatTime"
+import { workplaceClock } from "@/Composables/useWorkplaceTime"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -129,6 +130,7 @@ const props = defineProps<{
 	attendanceStats: StatCard[]
 	quickActions: QuickAction[]
 	attendance: AttendanceRow[]
+	timezone?: string | null
 	show: string | null
 	showRoute: { name: string; parameters: Record<string, unknown> }
 	people: PersonRow[]
@@ -482,11 +484,11 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 								</div>
 							</td>
 							<td class="py-2 px-3 whitespace-nowrap text-gray-700" :class="{ 'text-red-600 font-medium': row.is_late }">
-								{{ useFormatTime(row.start_at, { formatTime: "hh:mm a" }) }}
+								{{ workplaceClock(row.start_at, timezone) }}
 							</td>
 							<td class="py-2 px-3 whitespace-nowrap text-gray-700">
 								<span v-if="row.is_open" class="text-blue-500 italic">{{ ctrans("Still working") }}</span>
-								<span v-else>{{ useFormatTime(row.end_at, { formatTime: "hh:mm a" }) }}</span>
+								<span v-else>{{ workplaceClock(row.end_at, timezone) }}</span>
 							</td>
 							<td class="py-2 px-3">
 								<span v-if="row.is_late" class="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">

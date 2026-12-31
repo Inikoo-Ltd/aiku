@@ -9,6 +9,7 @@
 
 namespace App\Actions\Api\Group\Offline;
 
+use App\Actions\Api\Group\GoodsOut\MobileClientRequest;
 use App\Actions\Api\Group\Offline\Contracts\MobileOfflineHandler;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\MobileOfflineDevice;
@@ -19,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -83,11 +85,43 @@ class MobileOfflineEngine
     }
 
     /**
+     * When an online copy of the same write is still busy this throws a 503 before anything is stored: the phone keeps
+     * the action with its number and sends it again.
+     *
      * @param array{sequence: int, operation: string, performed_at?: ?string, time_source?: ?string, seen_at?: ?string, payload: array<string, mixed>} $action
      * @return array{operation: ?MobileOfflineOperation, status: string, sequence: int, expected_sequence: ?int}
      * @throws Throwable
      */
     public function syncAction(MobileOfflineDeviceHeaders $headers, User $user, Warehouse $warehouse, array $action, CarbonImmutable $syncedAt): array
+    {
+        $clientRequestId = $this->clientRequestIdOf($action);
+        if ($clientRequestId === null || !MobileClientRequest::claim($user, $clientRequestId)) {
+            return $this->storeAction($headers, $user, $warehouse, $action, $syncedAt);
+        }
+
+        try {
+            return $this->storeAction($headers, $user, $warehouse, $action, $syncedAt);
+        } finally {
+            MobileClientRequest::release($user, $clientRequestId);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $action
+     */
+    private function clientRequestIdOf(array $action): ?string
+    {
+        $clientRequestId = Arr::get($action, 'payload.client_request_id');
+
+        return is_string($clientRequestId) && Str::isUuid($clientRequestId) ? $clientRequestId : null;
+    }
+
+    /**
+     * @param array{sequence: int, operation: string, performed_at?: ?string, time_source?: ?string, seen_at?: ?string, payload: array<string, mixed>} $action
+     * @return array{operation: ?MobileOfflineOperation, status: string, sequence: int, expected_sequence: ?int}
+     * @throws Throwable
+     */
+    private function storeAction(MobileOfflineDeviceHeaders $headers, User $user, Warehouse $warehouse, array $action, CarbonImmutable $syncedAt): array
     {
         return DB::transaction(function () use ($headers, $user, $warehouse, $action, $syncedAt) {
             $device   = $this->lockDevice($headers->deviceUuid, $user->id);

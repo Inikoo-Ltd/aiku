@@ -3,6 +3,7 @@
 namespace App\Actions\HumanResources\Leave;
 
 use App\Actions\HumanResources\Leave\Traits\WithLeaveCalendarData;
+use App\Actions\Helpers\MessageForPeople;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Actions\Traits\WithExportData;
@@ -84,10 +85,10 @@ class ExportCalendar extends OrgAction
             ]);
 
             if (request()->expectsJson()) {
-                return response()->json(['error' => $e->getMessage()], 500);
+                return response()->json(['error' => MessageForPeople::of($e, report: true)], 500);
             }
 
-            return redirect()->back()->with('error', 'Failed to export calendar: ' . $e->getMessage());
+            return redirect()->back()->with('error', MessageForPeople::of($e, report: true));
         }
     }
 

@@ -23,17 +23,17 @@ class UpdateMobilePassword
 {
     use AsController;
 
-    public function handle(User $user, string $password, ?int $keepTokenId): void
+    public function handle(User $user, string $password, ?int $keepTokenId, ?string $keepPhone = null): void
     {
-        UpdateUserPasswordViaEmail::make()->handle($user, ['password' => Hash::make($password)]);
-        RevokeMobileTokens::run($user, $keepTokenId);
+        $user = UpdateUserPasswordViaEmail::make()->handle($user, ['password' => Hash::make($password)]);
+        RevokeMobileTokens::afterPasswordChange($user, $keepTokenId, $keepPhone);
     }
 
     public function rules(): array
     {
         return [
             'current_password' => ['required', 'string'],
-            'password'         => array_values(array_filter(['required', 'string', UpdateUserPasswordViaEmail::passwordRule(), 'confirmed'])),
+            'password'         => array_values(array_filter(['required', 'string', UpdateUserPasswordViaEmail::passwordRule(request()->user()), 'confirmed'])),
         ];
     }
 
@@ -57,7 +57,8 @@ class UpdateMobilePassword
         $this->handle(
             $user,
             Arr::get($request->validated(), 'password'),
-            $currentToken instanceof PersonalAccessToken ? $currentToken->id : null
+            $currentToken instanceof PersonalAccessToken ? $currentToken->id : null,
+            MobilePhone::abilityFrom($request)
         );
 
         return response()->json([

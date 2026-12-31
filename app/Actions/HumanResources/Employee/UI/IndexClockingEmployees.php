@@ -119,13 +119,10 @@ class IndexClockingEmployees extends OrgAction
                     ->first();
 
                 if ($activeTimeTracker) {
-                    $activeTimeTracker->starts_at = $activeTimeTracker->starts_at->timezone($timezone)->toIso8601String();
                     if ($activeTimeTracker->start_clocking_id) {
-                        $lastClockIn = \App\Models\HumanResources\Clocking::find($activeTimeTracker->start_clocking_id);
-                        if ($lastClockIn) {
-                            $lastClockIn->clocked_at = $lastClockIn->clocked_at->timezone($timezone)->toIso8601String();
-                        }
+                        $lastClockIn = $this->withWorkplaceTime(\App\Models\HumanResources\Clocking::find($activeTimeTracker->start_clocking_id), 'clocked_at', $timezone);
                     }
+                    $activeTimeTracker = $this->withWorkplaceTime($activeTimeTracker, 'starts_at', $timezone);
                 }
             }
 
@@ -137,10 +134,7 @@ class IndexClockingEmployees extends OrgAction
                     ->first();
 
                 if ($closedTimeTracker && $closedTimeTracker->end_clocking_id) {
-                    $lastClockOut = \App\Models\HumanResources\Clocking::find($closedTimeTracker->end_clocking_id);
-                    if ($lastClockOut) {
-                        $lastClockOut->clocked_at = $lastClockOut->clocked_at->timezone($timezone)->toIso8601String();
-                    }
+                    $lastClockOut = $this->withWorkplaceTime(\App\Models\HumanResources\Clocking::find($closedTimeTracker->end_clocking_id), 'clocked_at', $timezone);
                 }
 
                 $clockingSessions = $this->getClockingSessions($todayTimesheet, $timezone);
@@ -274,7 +268,7 @@ class IndexClockingEmployees extends OrgAction
 
             $adjustmentsQuery = QueryBuilder::for(AttendanceAdjustment::class)
                 ->where('employee_id', $this->employee->id)
-                ->with(['media'])
+                ->with(['media', 'organisation.timezone'])
                 ->allowedSorts(['date', 'created_at'])
                 ->defaultSort('-date');
 
@@ -437,6 +431,16 @@ class IndexClockingEmployees extends OrgAction
         }
 
         return $methods;
+    }
+
+    /**
+     * The model's own cast writes a moment without its time zone, and the page would then read it in the time zone of the browser.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function withWorkplaceTime(\App\Models\HumanResources\TimeTracker|\App\Models\HumanResources\Clocking|null $model, string $attribute, string $timezone): ?array
+    {
+        return $model ? [...$model->toArray(), $attribute => $model->{$attribute}?->timezone($timezone)->toIso8601String()] : null;
     }
 
     public function getClockingSessions(Timesheet $timesheet, string $timezone): array
@@ -690,6 +694,7 @@ class IndexClockingEmployees extends OrgAction
             [
                 'title'       => __('Employee Clocking'),
                 'employeeId'  => $this->employee?->id,
+                'timezone'    => $this->employee?->organisation?->timezone?->name,
                 'breadcrumbs' => $this->getBreadcrumbs($request),
                 'pageHead'    => [
                     'icon'  => [

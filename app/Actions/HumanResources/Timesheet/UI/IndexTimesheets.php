@@ -103,7 +103,7 @@ class IndexTimesheets extends OrgAction
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
 
-        $query->with(['subject.jobPositions', 'timeTrackers']);
+        $query->with(['subject.jobPositions', 'timeTrackers', 'organisation.timezone']);
 
         if ($isTodayTimesheet) {
             $query->whereDate('timesheets.date', now()->setTimezone($timezone)->format('Y-m-d'));

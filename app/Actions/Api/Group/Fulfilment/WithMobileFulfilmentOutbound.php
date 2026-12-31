@@ -29,6 +29,7 @@ trait WithMobileFulfilmentOutbound
     public const int DEFAULT_PER_PAGE = 25;
     public const int CARRIER_LOCK_SECONDS = 180;
     public const int CARRIER_LOCK_WAIT_SECONDS = 150;
+    public const int REQUEST_WAIT_SECONDS = 10;
 
     protected function ensureCanViewFulfilment(User $user, Warehouse $warehouse): void
     {
@@ -45,6 +46,9 @@ trait WithMobileFulfilmentOutbound
     }
 
     /**
+     * The id counts as used only once the work is done. While the first copy is busy the next one waits for it, and a copy
+     * that was stopped halfway frees the id by itself.
+     *
      * @throws Throwable
      */
     protected function oncePerRequest(User $user, ?string $clientRequestId, Closure $work, Closure $repeat): mixed
@@ -54,16 +58,20 @@ trait WithMobileFulfilmentOutbound
         }
 
         $cacheKey = 'mobile-fulfilment-request:'.$user->id.':'.strtolower($clientRequestId);
-        if (!Cache::add($cacheKey, true, now()->addDay())) {
-            return $repeat();
-        }
 
         try {
-            return $work();
-        } catch (Throwable $exception) {
-            Cache::forget($cacheKey);
+            return Cache::lock($cacheKey.':busy', self::CARRIER_LOCK_SECONDS)->block(self::REQUEST_WAIT_SECONDS, function () use ($cacheKey, $work, $repeat) {
+                if (Cache::has($cacheKey)) {
+                    return $repeat();
+                }
 
-            throw $exception;
+                $answer = $work();
+                Cache::put($cacheKey, true, now()->addDay());
+
+                return $answer;
+            });
+        } catch (LockTimeoutException) {
+            abort(503, __('This is still being saved. Try again in a moment.'));
         }
     }
 

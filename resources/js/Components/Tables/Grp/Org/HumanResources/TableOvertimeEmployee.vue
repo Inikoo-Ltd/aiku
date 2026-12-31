@@ -3,6 +3,7 @@ import { useForm, router } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
 import Tag from "@/Components/Tag.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { workplaceClock, workplaceIso } from "@/Composables/useWorkplaceTime"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -22,6 +23,7 @@ const props = defineProps<{
 	data: {}
 	tab?: string
 	organisation?: string | null
+	timezone?: string | null
 	overtimeTypeOptions?: { value: number; label: string }[]
 	isRequestOvertimeModalOpen?: boolean
 }>()
@@ -78,50 +80,9 @@ const formatDuration = (minutes?: number | null): string => {
 	return `${remainingMinutes}m`
 }
 
-const extractTimeParts = (value?: string | null): { hour: string; minute: string } => {
-	if (!value) {
-		return { hour: "00", minute: "00" }
-	}
-
-	const date = new Date(value)
-
-	if (!Number.isNaN(date.getTime())) {
-		const hour = date.getHours()
-		const minute = date.getMinutes()
-		return {
-			hour: hour < 10 ? `0${hour}` : String(hour),
-			minute: minute < 10 ? `0${minute}` : String(minute),
-		}
-	}
-
-	const timePart = value.split(" ")[1] ?? value
-	const [hour, minute] = timePart.split(":")
-
-	return {
-		hour: hour?.padStart(2, "0") ?? "00",
-		minute: minute?.padStart(2, "0") ?? "00",
-	}
-}
-
 const getFullDate = (dateStr: string, hour: string, minute: string) => {
     const [y, m, d] = dateStr.split('-').map(Number);
     return new Date(y, m - 1, d, Number(hour), Number(minute));
-}
-
-const toLocalISOString = (date: Date) => {
-    const tzo = -date.getTimezoneOffset(),
-        dif = tzo >= 0 ? '+' : '-',
-        pad = (num: number) => {
-            const norm = Math.floor(Math.abs(num));
-            return (norm < 10 ? '0' : '') + norm;
-        };
-    return date.getFullYear() +
-        '-' + pad(date.getMonth() + 1) +
-        '-' + pad(date.getDate()) +
-        'T' + pad(date.getHours()) +
-        ':' + pad(date.getMinutes()) +
-        ':' + pad(date.getSeconds()) +
-        dif + pad(tzo / 60) + ':' + pad(tzo % 60);
 }
 
 const parseYmdDate = (value: string): Date | null => {
@@ -182,12 +143,12 @@ const openEditModal = (item: any) => {
 	overtimeForm.clearErrors()
 
 	overtimeForm.overtime_type_id = item.overtime_type_id ?? null
-	overtimeForm.requested_date = item.requested_date ? useFormatTime(item.requested_date, { formatTime: 'yyyy-MM-dd' }) : ''
+	overtimeForm.requested_date = item.requested_date?.slice(0, 10) ?? ''
 
 	const startAt: string | null = item.requested_start_at ?? null
     if (startAt) {
-        overtimeForm.start_hour = useFormatTime(startAt, { formatTime: 'HH' })
-        overtimeForm.start_minute = useFormatTime(startAt, { formatTime: 'mm' })
+        overtimeForm.start_hour = workplaceClock(startAt, props.timezone, 'HH')
+        overtimeForm.start_minute = workplaceClock(startAt, props.timezone, 'mm')
     }
 
 	const durationMinutes = item.requested_duration_minutes ?? 0
@@ -212,13 +173,12 @@ const submitOvertimeRequest = () => {
 		.transform((data) => {
             const requestedStartAt = getFullDate(data.requested_date, data.start_hour, data.start_minute)
             const requestedDurationMinutes = (Number(data.duration_hours) * 60) + Number(data.duration_minutes)
-            const requestedEndAt = new Date(requestedStartAt.getTime() + requestedDurationMinutes * 60000)
 
             return {
                 ...data,
                 organisation: props.organisation ?? undefined,
-                requested_start_at: toLocalISOString(requestedStartAt),
-                requested_end_at: toLocalISOString(requestedEndAt),
+                requested_start_at: workplaceIso(requestedStartAt, props.timezone),
+                requested_end_at: workplaceIso(requestedStartAt, props.timezone, requestedDurationMinutes),
                 requested_duration_minutes: requestedDurationMinutes,
             }
         })
@@ -244,7 +204,7 @@ const submitOvertimeRequest = () => {
 		<Table :resource="data" :name="tab">
 			<template #cell(requested_date)="{ item }">
 				<span class="whitespace-nowrap">
-					{{ useFormatTime(item.requested_date) }}
+					{{ useFormatTime(item.requested_date?.slice(0, 10)) }}
 				</span>
 			</template>
 
@@ -256,7 +216,7 @@ const submitOvertimeRequest = () => {
 
 			<template #cell(requested_start_at)="{ item }">
 				<span class="whitespace-nowrap">
-					{{ useFormatTime(item.requested_start_at, { formatTime: "hm" }) }}
+					{{ workplaceClock(item.requested_start_at, timezone, "PP HH:mm") }}
 				</span>
 			</template>
 
@@ -268,7 +228,7 @@ const submitOvertimeRequest = () => {
 
             <template #cell(recorded_start_at)="{ item }">
 				<span class="whitespace-nowrap">
-					{{ useFormatTime(item.recorded_start_at, { formatTime: "hm" }) }}
+					{{ workplaceClock(item.recorded_start_at, timezone, "PP HH:mm") }}
 				</span>
 			</template>
 

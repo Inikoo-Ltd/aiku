@@ -29,7 +29,7 @@ class SetMobileDeliveryNoteItemAsWaiting
     {
         /** @var User $user */
         $user = $request->user();
-        $this->ensureLineAction($deliveryNote, $user);
+        $this->ensureCanWork($deliveryNote, $user);
         abort_unless($this->pickingSettings($deliveryNote->organisation)['allow_waiting'], 403, __('Waiting is not enabled for this organisation.'));
         $this->ensureLineOfNote($deliveryNote, $deliveryNoteItem);
 
@@ -58,6 +58,8 @@ class SetMobileDeliveryNoteItemAsWaiting
      */
     private function setWaiting(DeliveryNote $deliveryNote, DeliveryNoteItem $deliveryNoteItem, User $user, string $kind, array $modelData): JsonResponse
     {
+        $this->ensureLineCanBePicked($deliveryNote);
+
         $before = $this->lineSnapshot($deliveryNoteItem);
 
         $this->passingWebRefusals(fn () => $kind === 'warehouse'

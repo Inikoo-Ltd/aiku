@@ -8,6 +8,7 @@
 
 namespace App\Actions\UI\Profile;
 
+use App\Actions\Api\Group\Auth\RevokeMobileTokens;
 use App\Actions\Api\Group\Verba\UpdateMobileVerbaSettings;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\Slack\Write\RecordVerbaJoinEvent;
@@ -436,6 +437,7 @@ class UpdateProfile extends OrgAction
         $user = $this->update($user, $modelData, ['settings']);
 
         $changes = $user->getChanges();
+        RevokeMobileTokens::afterPasswordChange($user);
 
         if ($presenceSettings !== []) {
             $this->updatePresence($user, $presenceSettings);
