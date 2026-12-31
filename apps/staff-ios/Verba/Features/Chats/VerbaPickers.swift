@@ -306,7 +306,7 @@ struct VerbaGifPickerSheet: View {
 
 struct VerbaAttachSheet: View {
     let room: Int
-    let onAttach: ([VerbaPendingFile], Int, Int) -> Void
+    let onAttach: ([VerbaPendingFile], Int, Int, Bool) -> Void
     @State private var photos: [PhotosPickerItem] = []
     @State private var importsFile = false
     @State private var isLoading = false
@@ -329,6 +329,13 @@ struct VerbaAttachSheet: View {
             }
             .buttonStyle(.plain)
             VerbaSheetRow(systemImage: "doc", title: "Files") { importsFile = true }
+            PasteButton(supportedContentTypes: VerbaPastedFiles.contentTypes) { providers in
+                Task { @MainActor in await paste(providers) }
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonBorderShape(.roundedRectangle)
+            .tint(VerbaColor.accent)
+            .frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
             if isLoading {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -346,14 +353,38 @@ struct VerbaAttachSheet: View {
                     }
                 }
                 isLoading = false
-                onAttach(files, max(0, items.count - max(0, room)), min(items.count, max(0, room)) - files.count)
+                onAttach(files, max(0, items.count - max(0, room)), min(items.count, max(0, room)) - files.count, false)
             }
         }
         .fileImporter(isPresented: $importsFile, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             let files = urls.prefix(max(0, room)).compactMap { Self.pendingFile($0) }
-            onAttach(files, max(0, urls.count - max(0, room)), min(urls.count, max(0, room)) - files.count)
+            onAttach(files, max(0, urls.count - max(0, room)), min(urls.count, max(0, room)) - files.count, false)
         }
+    }
+
+    private func paste(_ providers: [NSItemProvider]) async {
+        guard !providers.isEmpty else { return }
+        isLoading = true
+        var files: [VerbaPendingFile] = []
+        for (index, provider) in providers.prefix(max(0, room)).enumerated() {
+            if let file = await Self.pendingFile(provider, number: index + 1) {
+                files.append(file)
+            }
+        }
+        isLoading = false
+        onAttach(files, max(0, providers.count - max(0, room)), min(providers.count, max(0, room)) - files.count, true)
+    }
+
+    private static func pendingFile(_ provider: NSItemProvider, number: Int) async -> VerbaPendingFile? {
+        guard let type = VerbaPastedFiles.type(of: provider) else { return nil }
+        if type.conforms(to: .image), !type.conforms(to: .gif) {
+            guard let data = await VerbaPastedFiles.data(of: provider, as: type) else { return nil }
+            let name = VerbaPastedFiles.pictureName(at: Date(), number: number)
+            return VerbaPendingFile(attachment: .photo(label: name), upload: VerbaUploadFile(name: name, mimeType: "image/jpeg", data: jpeg(data)))
+        }
+        guard let copy = await VerbaPastedFiles.copy(of: provider, as: type) else { return nil }
+        return pendingFile(copy, isTemporaryCopy: true)
     }
 
     private static func pendingFile(_ item: PhotosPickerItem, number: Int) async -> VerbaPendingFile? {
@@ -383,6 +414,52 @@ struct VerbaAttachSheet: View {
         let isImage = mimeType.hasPrefix("image/")
         let attachment: VerbaAttachment = isImage ? .photo(label: url.lastPathComponent) : .file(name: url.lastPathComponent, kind: kind, size: ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))
         return VerbaPendingFile(attachment: attachment, upload: VerbaUploadFile(name: url.lastPathComponent, mimeType: mimeType, data: data))
+    }
+}
+
+enum VerbaPastedFiles {
+    static let contentTypes: [UTType] = [.image, .movie, .audio, .pdf, .spreadsheet, .presentation, .archive, .fileURL]
+
+    static func type(of provider: NSItemProvider) -> UTType? {
+        let types = provider.registeredContentTypes
+        return types.first { $0.conforms(to: .image) } ?? types.first { type in contentTypes.contains { type.conforms(to: $0) } && type != .fileURL }
+    }
+
+    static func pictureName(at date: Date, number: Int) -> String {
+        "pasted-\(Int(date.timeIntervalSince1970))\(number > 1 ? "-\(number)" : "").jpg"
+    }
+
+    static func fileName(suggested: String?, type: UTType) -> String {
+        let base = suggested?.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "-") ?? ""
+        let name = base.isEmpty ? "pasted" : base
+        guard let ext = type.preferredFilenameExtension, (name as NSString).pathExtension.isEmpty else { return name }
+        return "\(name).\(ext)"
+    }
+
+    @MainActor static func data(of provider: NSItemProvider, as type: UTType) async -> Data? {
+        await withCheckedContinuation { continuation in
+            _ = provider.loadDataRepresentation(for: type) { @Sendable data, _ in
+                continuation.resume(returning: data)
+            }
+        }
+    }
+
+    @MainActor static func copy(of provider: NSItemProvider, as type: UTType) async -> URL? {
+        let name = fileName(suggested: provider.suggestedName, type: type)
+        return await withCheckedContinuation { continuation in
+            _ = provider.loadFileRepresentation(for: type, openInPlace: false) { @Sendable url, _, _ in
+                guard let url else { return continuation.resume(returning: nil) }
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("verba-attachments", isDirectory: true).appendingPathComponent(UUID().uuidString, isDirectory: true)
+                let copy = folder.appendingPathComponent(name)
+                do {
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    try FileManager.default.copyItem(at: url, to: copy)
+                    continuation.resume(returning: copy)
+                } catch {
+                    continuation.resume(returning: nil)
+                }
+            }
+        }
     }
 }
 

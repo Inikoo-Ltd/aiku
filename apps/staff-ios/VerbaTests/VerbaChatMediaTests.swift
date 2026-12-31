@@ -41,6 +41,18 @@ struct VerbaChatMediaTests {
         #expect(VerbaRemote.shared(older, sharedBy: "Eka")?.messageID == nil)
     }
 
+    @Test func pastedFilesKeepANameWithTheirExtension() {
+        #expect(VerbaPastedFiles.fileName(suggested: "Invoice", type: .pdf) == "Invoice.pdf")
+        #expect(VerbaPastedFiles.fileName(suggested: "a/b.pdf", type: .pdf) == "a-b.pdf")
+        #expect(VerbaPastedFiles.fileName(suggested: nil, type: .pdf) == "pasted.pdf")
+        #expect(VerbaPastedFiles.pictureName(at: Date(timeIntervalSince1970: 100), number: 2) == "pasted-100-2.jpg")
+    }
+
+    @Test func pastedTextIsNotAFile() {
+        let provider = NSItemProvider(object: "hello" as NSString)
+        #expect(VerbaPastedFiles.type(of: provider) == nil)
+    }
+
     @Test func aSealedDraftOpensOnlyWithItsKey() throws {
         let key = SymmetricKey(size: .bits256)
         let other = SymmetricKey(size: .bits256)

@@ -196,11 +196,11 @@ struct VerbaThreadView: View {
                 toasts.show(L10n.format("Forwarded to %@", place))
             }, onClose: { sheet = nil })
         case .attach:
-            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: messageID) - work.files.count) { files, leftOut, unreadable in
+            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: messageID) - work.files.count) { files, leftOut, unreadable, isPasted in
                 sheet = nil
                 if let problem = store.attach(files, leftOut: leftOut, unreadable: unreadable, to: &work, in: chatID, parentID: messageID) {
                     toasts.show(problem, tone: .warn)
-                } else if VerbaSettings.shared.sendsFilesOnDrop {
+                } else if !isPasted, VerbaSettings.shared.sendsFilesOnDrop {
                     sendReply()
                 }
             }
