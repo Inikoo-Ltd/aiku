@@ -17,7 +17,11 @@ const isComplete = computed(() => code.value.length === CODE_LENGTH)
 
 const problemText = {
     wrongCode: () => t("This code is wrong, already used or expired. Check it, or make a new one in aiku."),
-    noInternet: () => t("No internet. Check the network cable or the Wi-Fi, then try again."),
+    noInternet: () => t("No answer from aiku. Check the network cable or the Wi-Fi, then try again."),
+    tooManyTries: () => t("Too many tries. Wait a minute, then try again."),
+    notAvailable: () => t("This aiku has no print stations yet."),
+    aikuProblem: () => t("aiku has a problem right now. Try again in a minute."),
+    notKept: () => t("This computer could not keep the connection safe, so it was not connected. Restart the computer, then use a new code."),
 }
 
 function readCode(event: Event) {

@@ -9,7 +9,7 @@ export async function copySupportDetails() {
     const details = [
         `Tinta ${version.value}`,
         `Computer: ${current.computerName} (${current.name})`,
-        `aiku: ${current.isOnline ? "connected" : `last seen ${current.lastSeenAt}`}`,
+        `aiku: ${current.server ?? ""} ${current.isOnline ? "connected" : `last seen ${current.lastSeenAt}`}`,
         `Prints today: ${queueCount.value} in the queue, ${failedCount.value} failed`,
         ...current.printers.map((printer) => `Printer: ${printer.name}, ${printer.state}, ${printer.paper ?? "no paper set"}`),
         navigator.userAgent,

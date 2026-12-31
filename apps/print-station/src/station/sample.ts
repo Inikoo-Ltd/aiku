@@ -38,6 +38,7 @@ const samplePrint = ({ ago, kind, reference, askedBy, state, steps, paper = LABE
     reason,
     steps: [{ at: secondsAgo(ago), kind: "asked" }, ...steps.map(([after, step]) => ({ at: secondsAgo(ago - after), kind: step }))],
     isAskedAgain: false,
+    canPrintAgain: true,
 })
 
 const queue = () => [
@@ -110,7 +111,7 @@ function finishPrinting(print: Print) {
 }
 
 function addPrint({ kind, reference, printer, paper, askedBy }: Pick<Print, "kind" | "reference" | "printer" | "paper" | "askedBy">) {
-    station.prints.unshift({ kind, reference, printer, paper, askedBy, id: nextId++, askedAt: now(), state: "waiting", steps: [{ at: now(), kind: "asked" }, { at: now(), kind: "taken" }], isAskedAgain: false })
+    station.prints.unshift({ kind, reference, printer, paper, askedBy, id: nextId++, askedAt: now(), state: "waiting", steps: [{ at: now(), kind: "asked" }, { at: now(), kind: "taken" }], isAskedAgain: false, canPrintAgain: true })
     startNextPrint()
     changed()
 }
@@ -133,7 +134,9 @@ export const sampleStation: StationSource = {
         isConnected = false
         localStorage.removeItem(CONNECTED_KEY)
         changed()
+        return true
     },
+    lookBack: async () => undefined,
     printAgain: async (printId) => {
         const print = station.prints.find((candidate) => candidate.id === printId)
         if (print) {
@@ -148,6 +151,7 @@ export const sampleStation: StationSource = {
     printTestLabel: async (printerName) => {
         const printer = station.printers.find((candidate) => candidate.name === printerName)
         addPrint({ kind: "test", reference: station.computerName, printer: printerName, paper: printer?.paper ?? "", askedBy: station.computerName })
+        return true
     },
     pause: async (minutes) => {
         station.pausedUntil = new Date(Date.now() + minutes * 60000).toISOString()

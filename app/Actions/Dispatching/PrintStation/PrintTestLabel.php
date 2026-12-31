@@ -35,10 +35,9 @@ class PrintTestLabel
     public function handle(PrintStationPrinter $printer, User $user): void
     {
         $title = __('Test label');
-        $pdf   = base64_encode($this->pdf($printer, $user));
 
         if (!$printer->is_enabled && $printer->printnode_printer_id !== null) {
-            $this->sendThroughPrintNode($title, $printer->printnode_printer_id, $pdf);
+            $this->sendThroughPrintNode($title, $printer->printnode_printer_id, base64_encode($this->pdf($printer, $user->timezone_name)));
 
             return;
         }
@@ -49,7 +48,12 @@ class PrintTestLabel
             ])]);
         }
 
-        QueuePrintStationJob::run($printer, $title, $pdf, [], PrintStationJobKindEnum::TEST_LABEL, $user->id);
+        $this->sendThroughStation($printer, $user->timezone_name, $user->id);
+    }
+
+    public function sendThroughStation(PrintStationPrinter $printer, string $timezone, ?int $userId = null): void
+    {
+        QueuePrintStationJob::run($printer, __('Test label'), base64_encode($this->pdf($printer, $timezone)), [], PrintStationJobKindEnum::TEST_LABEL, $userId);
     }
 
     private function sendThroughPrintNode(string $title, int $printNodePrinterId, string $pdf): void
@@ -65,7 +69,7 @@ class PrintTestLabel
         }
     }
 
-    private function pdf(PrintStationPrinter $printer, User $user): string
+    private function pdf(PrintStationPrinter $printer, string $timezone): string
     {
         $size = $printer->papers[$printer->paper ?? ''] ?? null;
         $page = $size && $size[0] && $size[1] ? [$size[0] / 10, $size[1] / 10] : self::LABEL_SIZE;
@@ -73,7 +77,7 @@ class PrintTestLabel
         $html = '<div style="font-family: sans-serif; border: 0.4mm solid #000; padding: 4mm;">'
             .'<div style="font-size: 20pt; font-weight: bold;">'.e(__('Test label')).'</div>'
             .'<div style="font-size: 12pt; padding-top: 3mm;">'.e($printer->name).'<br>'.e($printer->station->name).'<br>'
-            .e(now()->setTimezone($user->timezone_name)->format('Y-m-d H:i')).'</div></div>';
+            .e(now()->setTimezone($timezone)->format('Y-m-d H:i')).'</div></div>';
 
         return PDF::loadHTML($html, [
             'format'        => $page,

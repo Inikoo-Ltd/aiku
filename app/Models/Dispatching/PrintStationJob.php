@@ -42,6 +42,8 @@ class PrintStationJob extends Model
 {
     public const string NO_ANSWER = 'The station took this job and never said whether it was printed';
 
+    public const string CANCELLED = 'Cancelled on the computer';
+
     protected $guarded = [];
 
     protected $hidden = ['pdf_base64'];
@@ -79,6 +81,7 @@ class PrintStationJob extends Model
             $this->state === PrintStationJobStateEnum::DONE                                                     => ['ok', __('Sent to the printer'), true],
             $this->state === PrintStationJobStateEnum::FELL_BACK && $this->printnode_failed                     => ['off', __('Did not print: PrintNode failed too'), true],
             $this->state === PrintStationJobStateEnum::FELL_BACK                                                => ['warn', __('Sent through PrintNode: :why', ['why' => $why]), true],
+            $this->isCancelled()                                                                                => ['off', __('Cancelled on the computer'), true],
             $this->hasNoAnswer()                                                                                => ['off', __('No answer, check the printer'), true],
             $this->state === PrintStationJobStateEnum::FAILED && $this->finished_at !== null                    => ['off', __('Did not print: :why', ['why' => $why]), true],
             $this->state === PrintStationJobStateEnum::QUEUED                                                   => ['none', __('Waiting for :station', ['station' => $station]), false],
@@ -86,6 +89,11 @@ class PrintStationJob extends Model
         };
 
         return ['tone' => $tone, 'text' => $text, 'is_final' => $isFinal];
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->state === PrintStationJobStateEnum::FAILED && $this->error === self::CANCELLED;
     }
 
     public function hasNoAnswer(): bool

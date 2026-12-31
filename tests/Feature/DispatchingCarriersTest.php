@@ -2111,7 +2111,7 @@ test('every print station route is behind the local only guard, INI-806', functi
     $routes = collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())
         ->filter(fn ($route) => preg_match('/print_station|packing_bench_printers|tinta/', (string) $route->getName()) === 1);
 
-    expect($routes->count())->toBeGreaterThanOrEqual(16);
+    expect($routes->count())->toBeGreaterThanOrEqual(20);
     $routes->each(fn ($route) => expect($route->gatherMiddleware())->toContain(\App\Http\Middleware\EnsurePrintStationsAreAvailable::class));
 });
 
@@ -2132,4 +2132,51 @@ test('the newest Tinta installer of each system is offered in the personal setti
     $this->get(route('grp.profile.tinta.download', 'windows'))->assertOk()->assertDownload('Tinta_0.2.0_x64-setup.exe');
     $this->get(route('grp.profile.tinta.download', 'linux'))->assertNotFound();
     $this->get(route('grp.profile.tinta.download', 'notes'))->assertNotFound();
+});
+
+test('Tinta reads its own station, cancels a print, asks for a test label and disconnects, INI-806', function () {
+    \Illuminate\Support\Facades\Queue::fake();
+    [$station, $printer, $token] = pairedPrintStation($this, random_int(100000, 999999999));
+    [, $otherPrinter, $otherToken] = pairedPrintStation($this, random_int(100000, 999999999));
+
+    $queue = fn (string $title) => \App\Actions\Dispatching\PrintStation\QueuePrintStationJob::run($printer, $title, base64_encode('%PDF-1.4 secret'), ['paper' => 'A6 105 x 148 mm'], \App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum::SHIPMENT_LABEL, $this->user->id);
+    $show  = fn (string $query = '') => $this->withToken($token)->getJson(route('grp.api.print_station.show').$query);
+    $prints = fn () => collect($show()->assertOk()->json('prints'))->keyBy('title');
+
+    $queue('First');
+    $queue('Second');
+    $shown = $show()->assertOk();
+
+    expect($shown->json('name'))->toBe($station->name)
+        ->and($shown->json('printers'))->toBe([['id' => $printer->id, 'name' => 'Xprinter XP-410B', 'paper' => $printer->paper, 'through' => 'station']])
+        ->and($shown->content())->not->toContain('pdf_base64')->not->toContain(base64_encode('%PDF-1.4 secret'))
+        ->and($prints()['First'])->toMatchArray(['kind' => 'shipment_label', 'printer' => 'Xprinter XP-410B', 'paper' => 'A6 105 x 148 mm', 'asked_by' => $this->user->chatName(), 'state' => 'queued', 'is_cancelled' => false, 'problem' => null]);
+    $show('?days=31')->assertUnprocessable();
+
+    $firstId  = $prints()['First']['id'];
+    $secondId = $prints()['Second']['id'];
+    $this->withToken($otherToken)->postJson(route('grp.api.print_station.jobs.cancel', $firstId))->assertNotFound();
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.cancel', $firstId))->assertOk()->assertJson(['cancelled' => true]);
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.cancel', $firstId))->assertOk()->assertJson(['cancelled' => false]);
+
+    $claimed = $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()->json('jobs');
+    expect(array_column($claimed, 'id'))->toBe([$secondId])
+        ->and($prints()['First'])->toMatchArray(['state' => 'failed', 'is_cancelled' => true])
+        ->and(\App\Models\Dispatching\PrintStationJob::find($firstId)->pdf_base64)->toBeNull();
+
+    $this->withToken($token)->postJson(route('grp.api.print_station.jobs.finish', $secondId), ['printed' => false, 'error' => 'out_of_paper'])->assertOk();
+    expect($prints()['Second'])->toMatchArray(['state' => 'failed', 'problem' => 'out_of_paper', 'is_cancelled' => false]);
+    \App\Models\Dispatching\PrintStationJob::whereKey($secondId)->update(['error' => 'SQLSTATE[08006] at 10.0.0.1']);
+    expect($prints()['Second']['problem'])->toBeNull();
+
+    $this->withToken($token)->postJson(route('grp.api.print_station.printers.test', $otherPrinter->id))->assertNotFound();
+    $this->withToken($token)->postJson(route('grp.api.print_station.printers.test', $printer->id))->assertOk();
+    $label = $this->withToken($token)->postJson(route('grp.api.print_station.jobs.claim'))->assertOk()->json('jobs.0');
+    expect(base64_decode($label['pdf_base64']))->toStartWith('%PDF')
+        ->and($prints()[$label['title']]['kind'])->toBe('test_label');
+
+    $this->withToken($token)->deleteJson(route('grp.api.print_station.disconnect'))->assertOk();
+    $show()->assertUnauthorized();
+    expect($station->refresh()->isOnline())->toBeFalse()
+        ->and($printer->refresh()->is_enabled)->toBeTrue();
 });

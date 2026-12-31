@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { t } from "../i18n"
-import { isOpenFailure, isQueued, isSent, isToday, station } from "../station/station"
+import { isOpenFailure, isQueued, isSent, isToday, lookBack, station } from "../station/station"
 import type { Print } from "../station/types"
 import { kindLook } from "../station/wording"
 import AppIcon from "./AppIcon.vue"
@@ -22,11 +22,11 @@ const tabs: Array<{ value: TabName, name: () => string, holds: (print: Print) =>
 
 const daysAgo = (days: number) => new Date(new Date().setHours(0, 0, 0, 0) - days * DAY_MS)
 
-const days: Array<{ value: DayName, name: () => string, heading: () => string, holds: (askedAt: Date) => boolean }> = [
-    { value: "today", name: () => t("Today"), heading: () => t("Earlier today"), holds: (askedAt) => isToday(askedAt.toISOString()) },
-    { value: "yesterday", name: () => t("Yesterday"), heading: () => t("Yesterday"), holds: (askedAt) => askedAt.toDateString() === daysAgo(1).toDateString() },
-    { value: "week", name: () => t("Last 7 days"), heading: () => t("Earlier"), holds: (askedAt) => askedAt >= daysAgo(6) },
-    { value: "month", name: () => t("Last 30 days"), heading: () => t("Earlier"), holds: (askedAt) => askedAt >= daysAgo(29) },
+const days: Array<{ value: DayName, reach: number, name: () => string, heading: () => string, holds: (askedAt: Date) => boolean }> = [
+    { value: "today", reach: 2, name: () => t("Today"), heading: () => t("Earlier today"), holds: (askedAt) => isToday(askedAt.toISOString()) },
+    { value: "yesterday", reach: 2, name: () => t("Yesterday"), heading: () => t("Yesterday"), holds: (askedAt) => askedAt.toDateString() === daysAgo(1).toDateString() },
+    { value: "week", reach: 7, name: () => t("Last 7 days"), heading: () => t("Earlier"), holds: (askedAt) => askedAt >= daysAgo(6) },
+    { value: "month", reach: 30, name: () => t("Last 30 days"), heading: () => t("Earlier"), holds: (askedAt) => askedAt >= daysAgo(29) },
 ]
 
 const tab = ref<TabName>("all")
@@ -36,6 +36,8 @@ const selectedId = ref<number | null>(null)
 
 const currentTab = computed(() => tabs.find((candidate) => candidate.value === tab.value) ?? tabs[0])
 const currentDay = computed(() => days.find((candidate) => candidate.value === day.value) ?? days[0])
+
+watch(currentDay, ({ reach }) => void lookBack(reach))
 
 const allPrints = computed(() => station.value?.prints ?? [])
 const waitingInOrder = computed(() => allPrints.value.filter((print) => print.state === "waiting").sort((first, second) => first.askedAt.localeCompare(second.askedAt) || first.id - second.id))

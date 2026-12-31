@@ -19,6 +19,7 @@ const stateLook: Record<PrintState, { icon: IconName, tone: Tone, name: () => st
     throughPrintNode: { icon: "detour", tone: "amber", name: () => t("Through PrintNode") },
     didNotPrint: { icon: "failed", tone: "bad", name: () => t("Did not print") },
     noAnswer: { icon: "noAnswer", tone: "bad", name: () => t("No answer") },
+    cancelled: { icon: "cancel", tone: "muted", name: () => t("Cancelled") },
 }
 
 export function lookOf(print: Print, isNext: boolean) {
@@ -28,7 +29,11 @@ export function lookOf(print: Print, isNext: boolean) {
 
 export const reasonText: Record<PrintReason, () => string> = {
     outOfLabelsAndPrintNodeFailed: () => t("The printer had no labels left, and PrintNode could not print it either."),
+    outOfLabels: () => t("The printer had no labels left."),
     notTakenInTime: () => t("This computer did not take it within 8 seconds."),
+    notTakenAndPrintNodeFailed: () => t("This computer did not take it within 8 seconds, and PrintNode could not print it either."),
+    couldNotPrint: () => t("The printer on this computer could not print it."),
+    couldNotPrintAndPrintNodeFailed: () => t("The printer on this computer could not print it, and PrintNode could not either."),
     stoppedBeforeAnswering: () => t("This computer took it and stopped before it could say what happened. Look at the printer first: it may have come out."),
 }
 
@@ -38,6 +43,10 @@ export const stepLook: Record<StepKind, { tone?: Tone, text: () => string }> = {
     printing: { tone: "accent", text: () => t("Printing now") },
     sent: { tone: "good", text: () => t("Sent to the printer") },
     outOfLabels: { tone: "bad", text: () => t("Printer out of labels") },
+    printerOff: { tone: "bad", text: () => t("Printer switched off or not connected") },
+    printerGone: { tone: "bad", text: () => t("Printer not on this computer any more") },
+    couldNotPrint: { tone: "bad", text: () => t("The printer could not print it") },
+    cancelled: { text: () => t("Cancelled on this computer") },
     printNodeFailed: { tone: "bad", text: () => t("PrintNode failed too") },
     notTaken: { tone: "amber", text: () => t("Not taken in time") },
     throughPrintNode: { text: () => t("Sent through PrintNode") },

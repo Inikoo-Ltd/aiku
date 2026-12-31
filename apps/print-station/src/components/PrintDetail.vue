@@ -26,15 +26,16 @@ const look = computed(() => lookOf(props.print, props.isNext))
 
         <button v-if="print.state === 'waiting'" type="button" class="button" @click="cancelPrint(print)"><AppIcon name="cancel" />{{ t("Cancel this print") }}</button>
         <template v-else-if="print.state !== 'printing'">
-            <div v-if="!station?.isOnline" class="muted">{{ t("You can print it again when the internet is back.") }}</div>
+            <div v-if="!station?.isOnline && !print.canPrintAgain" class="muted">{{ t("You can print it again when the internet is back.") }}</div>
             <div v-else-if="print.isAskedAgain" class="asked-again" role="status"><AppIcon name="sent" />{{ t("Asked for again") }}</div>
+            <div v-else-if="!print.canPrintAgain" class="muted">{{ t("Print it again from aiku.") }}</div>
             <button v-else type="button" class="button" :class="{ go: print.state === 'didNotPrint' }" @click="printAgain(print)"><AppIcon name="again" />{{ t("Print again") }}</button>
         </template>
 
         <dl>
             <div><dt><AppIcon name="printer" />{{ t("Printer") }}</dt><dd>{{ print.printer }}</dd></div>
-            <div><dt><AppIcon name="paperRoll" />{{ t("Paper") }}</dt><dd>{{ print.paper }}</dd></div>
-            <div><dt><AppIcon name="person" />{{ t("Asked by") }}</dt><dd>{{ print.askedBy }}</dd></div>
+            <div v-if="print.paper"><dt><AppIcon name="paperRoll" />{{ t("Paper") }}</dt><dd>{{ print.paper }}</dd></div>
+            <div v-if="print.askedBy"><dt><AppIcon name="person" />{{ t("Asked by") }}</dt><dd>{{ print.askedBy }}</dd></div>
         </dl>
 
         <section>

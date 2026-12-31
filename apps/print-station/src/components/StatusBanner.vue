@@ -8,8 +8,8 @@ import AppIcon from "./AppIcon.vue"
     <div v-if="station && !station.isOnline" class="banner offline" role="status">
         <AppIcon name="offline" />
         <div class="text">
-            <strong>{{ t("No internet") }}</strong>
-            <div>{{ t("Check the network cable or the Wi-Fi. Printing starts again by itself.") }}</div>
+            <strong>{{ station.isAikuInTrouble ? t("aiku is not answering") : t("No internet") }}</strong>
+            <div>{{ station.isAikuInTrouble ? t("Printing starts again by itself when aiku is back.") : t("Check the network cable or the Wi-Fi. Printing starts again by itself.") }}</div>
         </div>
     </div>
     <div v-else-if="brokenPrinter" class="banner problem" role="alert">

@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 import { watchEffect } from "vue"
 import { t } from "../i18n"
-import { condition, failedCount, isPaused, printTestLabel, queueCount, station, stationPrinters, togglePause, type Condition } from "../station/station"
+import { condition, failedCount, isPaused, printTestLabel, queueCount, station, testablePrinter, togglePause, type Condition } from "../station/station"
 import { conditionText } from "../station/wording"
 import { isDesktop } from "./desktop"
 import { copySupportDetails } from "./support"
@@ -16,7 +16,7 @@ const trayState: Record<Condition, string> = {
 }
 
 const trayActions: Record<string, () => unknown> = {
-    test: () => printTestLabel(stationPrinters.value[0]?.name),
+    test: () => printTestLabel(testablePrinter.value?.name),
     pause: togglePause,
     copy: copySupportDetails,
 }

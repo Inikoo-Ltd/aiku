@@ -8,9 +8,13 @@
 
 
 use App\Actions\CRM\Appointment\Widget\GetAppointmentWidgetConfig;
+use App\Actions\Dispatching\PrintStation\CancelPrintStationJob;
 use App\Actions\Dispatching\PrintStation\ClaimPrintStationJobs;
+use App\Actions\Dispatching\PrintStation\DisconnectPrintStation;
 use App\Actions\Dispatching\PrintStation\FinishPrintStationJob;
 use App\Actions\Dispatching\PrintStation\PairPrintStation;
+use App\Actions\Dispatching\PrintStation\PrintStationTestLabel;
+use App\Actions\Dispatching\PrintStation\ShowPrintStation;
 use App\Actions\Dispatching\PrintStation\SyncPrintStationPrinters;
 use App\Http\Middleware\AuthenticatePrintStation;
 use App\Http\Middleware\EnsurePrintStationsAreAvailable;
@@ -42,9 +46,13 @@ Route::get('/ping', function () {
 Route::prefix('print-station')->as('print_station.')->middleware(EnsurePrintStationsAreAvailable::class)->group(function () {
     Route::post('pair', PairPrintStation::class)->name('pair')->middleware('throttle:6,1');
     Route::middleware(AuthenticatePrintStation::class)->group(function () {
+        Route::get('', ShowPrintStation::class)->name('show');
+        Route::delete('', DisconnectPrintStation::class)->name('disconnect');
         Route::put('printers', SyncPrintStationPrinters::class)->name('printers.sync');
+        Route::post('printers/{printStationPrinter:id}/test-label', PrintStationTestLabel::class)->name('printers.test');
         Route::post('jobs/claim', ClaimPrintStationJobs::class)->name('jobs.claim');
         Route::post('jobs/{printStationJob:id}/result', FinishPrintStationJob::class)->name('jobs.finish');
+        Route::post('jobs/{printStationJob:id}/cancel', CancelPrintStationJob::class)->name('jobs.cancel');
     });
 });
 
