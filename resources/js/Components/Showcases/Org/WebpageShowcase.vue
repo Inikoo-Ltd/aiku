@@ -20,7 +20,7 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { Message } from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 import { router } from "@inertiajs/vue3"
 import SearchInWebsiteAvailabilityChecklist from '@/Components/Utils/SearchInWebsiteAvailabilityChecklist.vue'
 import RealUserSpeed from '@/Components/DataDisplay/RealUserSpeed.vue'

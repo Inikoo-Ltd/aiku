@@ -67,39 +67,3 @@
     overflow: hidden;
     resize: none;
 }
-
-.p-iconfield :is(.app-text-field, .app-text-field input):not(:first-child) {
-    padding-inline-start: 2.5rem;
-}
-
-.p-iconfield :is(.app-text-field, .app-text-field input):not(:last-child) {
-    padding-inline-end: 2.5rem;
-}
-
-.p-iconfield:has(.app-text-field-small) .p-inputicon {
-    width: 0.875rem;
-    height: 0.875rem;
-    margin-top: -0.4375rem;
-    font-size: 0.875rem;
-}
-
-.p-inputgroup > :is(.app-text-field, .app-text-field input) {
-    flex: 1 1 auto;
-    width: 1%;
-    margin: 0;
-    border-radius: 0;
-}
-
-.p-inputgroup > :is(.app-text-field, .app-text-field input):first-child {
-    border-start-start-radius: 0.375rem;
-    border-end-start-radius: 0.375rem;
-}
-
-.p-inputgroup > :is(.app-text-field, .app-text-field input):last-child {
-    border-start-end-radius: 0.375rem;
-    border-end-end-radius: 0.375rem;
-}
-
-.p-inputgroup > :is(.app-text-field, .app-text-field input):focus {
-    z-index: 1;
-}

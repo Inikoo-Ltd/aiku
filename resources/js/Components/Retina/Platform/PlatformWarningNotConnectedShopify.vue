@@ -4,7 +4,7 @@ import { CustomerSalesChannel } from '@/types/customer-sales-channel'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
-import { Message } from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 import { ref } from "vue"
 import CloseSalesChannel from "@/Components/Retina/Platform/CloseSalesChannel.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"

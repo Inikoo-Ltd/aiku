@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
-import { Message } from "primevue"
+import Message from "@/Components/Pure/Message.vue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import RichTextField from "@/Components/Catalogue/ProductSetting/RichTextField.vue"

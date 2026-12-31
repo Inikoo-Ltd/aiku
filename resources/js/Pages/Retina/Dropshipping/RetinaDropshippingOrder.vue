@@ -50,7 +50,7 @@ import TableProductList from '@/Components/Tables/Grp/Helpers/TableProductList.v
 import {faSpinnerThird} from '@far'
 import DropshippingSummaryOrder from '@/Components/Retina/Dropshipping/DropshippingSummaryOrder.vue'
 import Timeline from '@/Components/Utils/Timeline.vue'
-import {Message} from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome'
 import {aikuLocaleStructure} from '@/Composables/useLocaleStructure'
 import {debounce} from 'lodash-es'

@@ -7,7 +7,7 @@ import ListSelector from "@/Components/Selector.vue"
 import { notify } from "@kyvg/vue3-notification";
 import axios from "axios";
 import Image from "@common/Components/Image.vue";
-import { Message } from "primevue"
+import Message from "@/Components/Pure/Message.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 
 const props = defineProps<{

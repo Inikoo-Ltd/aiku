@@ -2,7 +2,9 @@
 import ConditionIcon from '@/Components/Utils/ConditionIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { debounce, get, set } from 'lodash-es'
-import { Column, DataTable, IconField, InputIcon } from 'primevue'
+import { Column, DataTable } from 'primevue'
+import IconField from '@/Components/Pure/IconField.vue'
+import InputIcon from '@/Components/Pure/InputIcon.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { inject, onMounted, ref, watch } from 'vue'

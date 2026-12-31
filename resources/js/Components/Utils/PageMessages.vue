@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Message from "primevue/message"
+import Message from "@/Components/Pure/Message.vue"
 import { usePageMessages } from "@/Composables/usePageMessages"
 
 const { messages, dismiss } = usePageMessages()

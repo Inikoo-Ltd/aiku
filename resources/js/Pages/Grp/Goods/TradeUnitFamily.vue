@@ -25,7 +25,7 @@ import Image from "@common/Components/Image.vue"
 import { faHandHoldingMagic, faPlus } from "@far"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"
 import Tag from '@/Components/Tag.vue'
-import { Message } from "primevue"
+import Message from "@/Components/Pure/Message.vue"
 import { faWarning } from "@fortawesome/free-solid-svg-icons"
 import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
 import BulkEditSectionsModal from "@/Components/Forms/BulkEditSectionsModal.vue"
@@ -235,7 +235,7 @@ const handleMassAssign = () => {
   <Dialog v-model:visible="isModalOpenMassAssign" modal header="Attach Brands & Tags" :contentClass="'w-[40vw] lg:w-[35vw]'"
     :dismissableMask="screenType === 'desktop'" :contentStyle="{ maxHeight: 'auto', overflowY: 'visible' }">
     <!-- BRANDS -->
-    <Message :severity="'warn'" xclosable="true" class="mb-3 !bg-yellow-100 !text-sm">
+    <Message :severity="'warn'" class="mb-3 !bg-yellow-100 !text-sm">
       <span class="!text-sm">
         <FontAwesomeIcon :icon="faWarning" fixed-width />
         {{ ctrans('Modifying this value would affect all of the corresponding children Trade Units') }}

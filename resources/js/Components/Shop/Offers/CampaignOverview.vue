@@ -9,7 +9,7 @@ import CountUp from 'vue-countup-v3'
 library.add(faDollarSign)
 import Icon from '@/Components/Icon.vue'
 import { Link } from '@inertiajs/vue3'
-import { Message } from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { faPlus, faChevronDown, faTimes, faPencil, faSparkles } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -128,7 +128,7 @@ const severity = computed(() => {
 <template>
     <div class="bg-white px-2 sm:px-3 md:px-4 pb-4">
         <Message :severity="severity"
-            class="mb-3 mt-3 [&_.p-message-text]:w-full [&_.p-message-text]:flex !bg-black !text-yellow-300"
+            class="mb-3 mt-3 [&_.app-message-text]:w-full [&_.app-message-text]:flex !bg-black !text-yellow-300"
             v-if="campaign">
             <!-- !bg-black !text-yellow-300 -->
             <div class="!w-full flex flex-col md:flex-row md:items-center gap-2">
@@ -219,9 +219,3 @@ const severity = computed(() => {
 
     </div>
 </template>
-<style scoped>
-.p-message .p-message-text {
-    width: 100%;
-    display: flex;
-}
-</style>

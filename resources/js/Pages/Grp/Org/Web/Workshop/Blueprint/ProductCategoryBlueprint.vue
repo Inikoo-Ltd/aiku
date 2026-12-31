@@ -7,7 +7,6 @@ import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { router, Head } from "@inertiajs/vue3"
 import { useConfirm } from "@/Composables/useConfirm"
-import Message from "primevue/message"
 import SelectButton from "primevue/selectbutton"
 
 import { faExclamationTriangle } from "@fortawesome/free-solid-svg-icons"

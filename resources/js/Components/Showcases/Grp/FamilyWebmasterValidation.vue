@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
-import { Message } from "primevue"
+import Message from "@/Components/Pure/Message.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faPlus } from "@fal"

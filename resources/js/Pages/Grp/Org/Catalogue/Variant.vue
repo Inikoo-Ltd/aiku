@@ -14,7 +14,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faOctopusDeploy } from "@fortawesome/free-brands-svg-icons"
 import VariantProductOrdering from "@/Components/Master/VariantProductOrdering.vue"
 import { faExternalLink, faSkull } from "@fal"
-import Message from 'primevue/message';
+import Message from '@/Components/Pure/Message.vue';
 
 library.add(faImage, faOctopusDeploy)
 
@@ -99,7 +99,7 @@ const showWarningMessage = ref(true);
     </PageHeading>
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
     <div v-if="warning">
-        <Message v-if="warning && showWarningMessage" :severity="getSeverity(warning.type)" xclosable="true"
+        <Message v-if="warning && showWarningMessage" :severity="getSeverity(warning.type)"
             @close="showWarningMessage = false">
             <div class="flex items-start gap-3">
                 <!-- Icon -->

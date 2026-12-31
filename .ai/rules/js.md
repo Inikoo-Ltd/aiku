@@ -86,6 +86,11 @@ INI-773 (30 Dec 2026): one tick box is `@/Components/Pure/Checkbox.vue` and one 
 - PrimeVue's DataTable still draws its own checkboxes (`.p-checkbox`) until INI-778.
 - Tests: `node --test tests/JavaScript/checkField.test.ts`.
 
+## Notices on a page are our Message, never PrimeVue's
+INI-773 (31 Dec 2026): a coloured notice is `@/Components/Pure/Message.vue`, never `primevue/message`. Props: severity (info, success, warn, error, secondary), size (small, large), variant (simple: text only), closable. Slots: default and `#icon`. It hides itself when closed and emits `close`. There is no `pt`: `class` reaches the box, with `!` to change its colours or radius. CSS targets `.app-message` and `.app-message-text`.
+- What a save reported goes through `usePageMessages` and `@/Components/Utils/PageMessages.vue`, which is built on it.
+- Tests: `node --test tests/JavaScript/messageField.test.ts`.
+
 ## Dialogs are our Dialog, never primevue/dialog
 INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI's FocusTrap underneath). It takes the PrimeVue Dialog props we used (visible, header, breakpoints, dismissableMask, closable, closeOnEscape, showHeader, contentClass, contentStyle, position, maximizable, pt), the slots header, footer and container, and emits update:visible, show and hide. It differs in one way: `modal` is on by default. The header can be dragged unless the tag says `:draggable="false"`. The compact header is in the component and is the same in every app, shops and Pupil included.
 - A click outside takes the focus, as with PrimeVue: only Tab is kept inside a modal dialog. Never switch Headless UI's `FocusLock` on: it pulls typing back from the page behind a non-modal dialog and from panels floating above a modal one.
@@ -137,5 +142,5 @@ INI-775 (29 Dec 2026): single-choice pickers are `@/Components/Pure/Select.vue`,
 ## Text fields are our InputText and Textarea, never PrimeVue's
 INI-773 (30 Dec 2026): text fields are `@/Components/Pure/InputText.vue` and `@/Components/Pure/Textarea.vue`, never `primevue/inputtext` or `primevue/textarea`. The root is the native element, so attributes, listeners and `ref.value.$el.focus()` reach it directly. Props: modelValue, defaultValue, size (small, large), fluid, invalid, unstyled, and autoResize on Textarea; there is no `pt`, use `class`. A cleared field gives `""`, never null.
 - The look is in `resources/css/text-field.css`, whose rules win over plain utilities as PrimeVue's did: write `!text-sm` or `!py-1` to change font, padding, border, radius, background or shadow. Scoped CSS targets `.app-input-text` and `.app-textarea` (both carry `.app-text-field`).
-- The `.p-iconfield` and `.p-inputgroup` rules in that file go away together with PrimeVue's IconField and InputGroup.
+- An icon inside a field is `IconField` around `InputIcon` and the InputText; a fixed text or button joined to it is `InputGroup` with `InputGroupAddon`. All four are in `@/Components/Pure/`, never PrimeVue's; their CSS is `resources/css/field-group.css` (`.app-icon-field`, `.app-input-icon`, `.app-input-group`, `.app-input-group-addon`).
 - Tests: `node --test tests/JavaScript/textField.test.ts`.

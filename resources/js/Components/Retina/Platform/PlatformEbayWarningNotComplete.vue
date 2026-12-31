@@ -4,7 +4,7 @@ import { CustomerSalesChannel } from '@/types/customer-sales-channel'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
-import { Message } from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 import { checkVisible } from "@/Composables/Workshop"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import { ref } from "vue";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faInfoCircle, faSave, faExclamationTriangle } from "@fas";
-import Message from "primevue/message";
+import Message from "@/Components/Pure/Message.vue";
 import { Link, router, useForm } from "@inertiajs/vue3";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faAlbumCollection, faEdit } from "@fal";
