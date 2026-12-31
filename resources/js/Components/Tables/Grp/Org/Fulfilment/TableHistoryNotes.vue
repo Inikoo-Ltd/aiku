@@ -14,7 +14,7 @@ import { ref, inject } from 'vue'
 import { ctrans } from "@/Composables/useTrans"
 import PureTextarea from '@/Components/Pure/PureTextarea.vue';
 import { layoutStructure } from '@/Composables/useLayoutStructure';
-import ToggleSwitch from 'primevue/toggleswitch';
+import Toggle from '@/Components/Pure/Toggle.vue';
 import { notify } from '@kyvg/vue3-notification';
 
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -84,14 +84,14 @@ const addNotes = () => {
               <!-- Toggle Switch -->
               <div class="flex items-center justify-between">
                 <div class="text-gray-600 font-medium">{{ ctrans("Permanent :")}}</div>
-                <ToggleSwitch v-model="permanent">
+                <Toggle v-model="permanent">
                   <template #handle="{ checked }">
                     <FontAwesomeIcon 
                       :icon="checked && faCheck" 
                       class="text-green-500 text-xs" fixed-width 
                     />
                   </template>
-                </ToggleSwitch>
+                </Toggle>
               </div>
               <!-- Notes Input -->
               <PureTextarea 

@@ -199,6 +199,26 @@ struct OfflineTests {
         #expect(queue.entries().first { $0.operation == .pick }?.state == .applied)
     }
 
+    @Test("An undo that came after the action was saved is reported, and one in time is not")
+    func undoneTooLate() async {
+        let transport = SyncTransport(answers: [
+            (200, #"{"data": {"results": [{"sequence": 1, "status": "already_done", "operation_id": 77}, {"sequence": 2, "status": "void"}]}}"#)
+        ])
+        let queue = OfflineQueue(directory: OfflineTestData.temporaryDirectory())
+        let sessions = OfflineSessionBox()
+        sessions.set(OfflineSessionBox.Current(userID: 7, token: "token"))
+        queue.add(OfflineTestData.entry(0, sequence: 1, state: .void))
+        queue.add(OfflineTestData.entry(0, sequence: 2, state: .void))
+        let device = OfflineDevice(service: "offline-tests-\(UUID().uuidString)", defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let client = APIClient(configuration: configuration, transport: transport, tokenProvider: { "token" })
+        let engine = OfflineSyncEngine(queue: queue, device: device, api: OfflineSyncAPI(client: client), sessions: sessions)
+
+        let outcome = await engine.run(maxBatches: 5)
+
+        #expect(outcome.undoneTooLate == 1)
+        #expect(queue.entries().map(\.state) == [.applied, .void])
+    }
+
     @Test("An unreachable server releases the batch to be sent again")
     func unreachable() async {
         struct Down: HTTPTransport {

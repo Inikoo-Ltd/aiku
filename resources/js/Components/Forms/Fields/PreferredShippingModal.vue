@@ -6,7 +6,7 @@ import Column from "primevue/column"
 import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
-import { ToggleSwitch } from "primevue"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -435,7 +435,7 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
                     </span>
                 </template>
                 <template #body="{ data }">
-                    <ToggleSwitch v-model="data.priority_only" />
+                    <Toggle v-model="data.priority_only" />
                 </template>
             </Column>
 

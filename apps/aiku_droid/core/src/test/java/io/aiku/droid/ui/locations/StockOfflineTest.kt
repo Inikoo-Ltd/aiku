@@ -194,6 +194,7 @@ class StockOfflineTest {
         val sent = api.locationWrites.single().second as LocationWrite.Audit
         assertEquals("req-1", sent.clientRequestId)
         assertEquals("req-1", offline.queued.single().clientRequestId)
+        assertTrue(offline.queued.single().mayBeSaved)
     }
 
     @Test
@@ -309,6 +310,7 @@ class StockOfflineTest {
         sko.write(OrgStockWrite.Move(fromLocationOrgStockId = 5501, targets = listOf(MoveTarget(locationOrgStockId = 5502, quantity = 1.0))))
 
         assertEquals((api.orgStockWrites.single() as OrgStockWrite.Move).clientRequestId, offline.queued.single().clientRequestId)
+        assertTrue(offline.queued.single().mayBeSaved)
 
         offline.online.value = false
         sko.write(OrgStockWrite.Consume(locationOrgStockId = 5501, quantity = 1.0, note = null))

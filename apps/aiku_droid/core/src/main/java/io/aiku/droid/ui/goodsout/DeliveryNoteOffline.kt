@@ -35,8 +35,9 @@ data class QueuedLineWork(
     val locationOrgStockId: Long?,
     val state: QueuedActionState,
     val isUnsent: Boolean,
+    val mayBeSaved: Boolean = false,
 ) {
-    val canUndo: Boolean get() = state == QueuedActionState.WAITING
+    val canUndo: Boolean get() = state == QueuedActionState.WAITING && !mayBeSaved
 
     val needsYou: Boolean get() = state == QueuedActionState.NEEDS_YOU
 }
@@ -124,11 +125,12 @@ internal fun queuedLineWork(actions: List<QueuedAction>): List<QueuedLineWork> =
                 locationOrgStockId = action.locationOrgStockId,
                 state = action.state,
                 isUnsent = action.isUnsent,
+                mayBeSaved = action.mayBeSaved,
             )
         }
     }
 
-internal val DeliveryNote.isPickedInSession: Boolean get() = lines.any { it.inPickingSession }
+internal val DeliveryNote.isOnlineOnly: Boolean get() = lines.any { it.isOnlineOnly }
 
 internal fun DeliveryNote.pickLocation(line: DeliveryNoteLine, locationOrgStockId: Long?): Long? =
     locationOrgStockId ?: line.defaultLocation()?.locationOrgStockId
@@ -142,7 +144,7 @@ internal fun offlinePlan(note: DeliveryNote, write: DeliveryNoteWrite, clientReq
         is DeliveryNoteWrite.Pack -> note.line(write.lineId)
         else -> null
     } ?: return OfflineLinePlan.OnlineOnly
-    if (line.inPickingSession) {
+    if (line.isOnlineOnly) {
         return OfflineLinePlan.OnlineOnly
     }
     val isPacking = write is DeliveryNoteWrite.Pack
@@ -200,7 +202,7 @@ private fun pickAtLocationPlan(
     val current = line.locations.firstOrNull { it.locationOrgStockId == write.locationOrgStockId }?.quantityPicked ?: 0.0
     val change = offlineQuantity(write.quantity - current)
     val unsent = queued.lastOrNull {
-        it.operation == OfflineOperation.PICK && it.isUnsent && it.lineId == line.id && it.locationOrgStockId == write.locationOrgStockId
+        it.operation == OfflineOperation.PICK && it.isUnsent && !it.mayBeSaved && it.lineId == line.id && it.locationOrgStockId == write.locationOrgStockId
     }
     val total = offlineQuantity((unsent?.quantity ?: 0.0) + change)
 

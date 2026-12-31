@@ -10,7 +10,7 @@ import { router } from "@inertiajs/vue3";
 import Popover from "@/Components/Popover.vue";
 import { PalletDelivery, BoxStats, PalletReturn, PDRNotes } from "@/types/Pallet";
 import Modal from "@/Components/Utils/Modal.vue";
-import ToggleSwitch from "primevue/toggleswitch";
+import Toggle from "@/Components/Pure/Toggle.vue";
 import RadioButton from "@/Components/Pure/RadioButton.vue";
 import Select from "@/Components/Pure/Select.vue";
 import { computed, inject, onMounted, onUnmounted, ref } from "vue";
@@ -368,7 +368,7 @@ const disableBeforeToday = (date: Date) => {
             <FontAwesomeIcon icon="fal fa-map-marker-alt" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
           </dt>
           <div class="flex items-center">
-            <ToggleSwitch v-model="computedEnabled" inputId="return-for-collection" class="return-toggle" />
+            <Toggle v-model="computedEnabled" inputId="return-for-collection" />
             <label for="return-for-collection" class="ml-3 text-sm font-medium text-gray-900 cursor-pointer">
               {{ ctrans("For collection") }}
             </label>
@@ -515,11 +515,3 @@ const disableBeforeToday = (date: Date) => {
   </Modal>
   </div>
 </template>
-
-<style scoped>
-:deep(.return-toggle) {
-  --p-toggleswitch-checked-background: var(--app-accent);
-  --p-toggleswitch-checked-hover-background: var(--app-accent-strong);
-  --p-toggleswitch-focus-ring-color: var(--app-accent);
-}
-</style>

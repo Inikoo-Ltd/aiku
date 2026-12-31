@@ -12,7 +12,7 @@ import { routeType } from '@/types/route'
 import PureTextarea from '@/Components/Pure/PureTextarea.vue'
 import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
 import { faEdit } from "@fal";
-import ToggleSwitch from 'primevue/toggleswitch';
+import Toggle from '@/Components/Pure/Toggle.vue';
 import { notify } from "@kyvg/vue3-notification";
 import { ctrans } from "@/Composables/useTrans";
 
@@ -175,7 +175,7 @@ const onUpload = async (files: File[], clear) => {
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">{{ctrans('Show in website')}}</label>
-                        <ToggleSwitch v-model="form.show_in_website" />
+                        <Toggle v-model="form.show_in_website" />
                         <p class="text-red-500 text-xs">{{ form.errors?.show_in_website }}</p>
                     </div>
                     <div>

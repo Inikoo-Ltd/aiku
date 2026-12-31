@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Tråd</string>
     <string name="verba_thread_gone">Den här tråden finns inte längre.</string>
     <string name="verba_thread_empty">Inga svar än. Starta tråden nedan.</string>
+    <string name="verba_thread_show_more">Visa fler svar</string>
     <string name="verba_thread_reply_placeholder">Svara…</string>
     <string name="verba_thread_also_channel">Skicka även till kanalen</string>
     <string name="verba_thread_reply">Svara</string>

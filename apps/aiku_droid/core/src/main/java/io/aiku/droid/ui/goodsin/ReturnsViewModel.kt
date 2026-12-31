@@ -317,7 +317,7 @@ class ReturnViewModel(
                     }
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(working = null, isSessionExpired = true) }
-                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued)) unsureWrites.settled(requested) else refuse(result)
+                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(requested) else refuse(result)
                 else -> refuse(result)
             }
         }
@@ -335,8 +335,8 @@ class ReturnViewModel(
     private fun queuedWrite(write: ReturnWrite, shown: CustomerReturn): QueuedReturnWrite? =
         GoodsInOfflinePayloads.returnPut(returnId, write) { itemId -> shown.item(itemId)?.remaining }
 
-    private suspend fun enqueue(queued: QueuedReturnWrite): Boolean {
-        queue.enqueue(queued.operation, queued.payload) ?: return false
+    private suspend fun enqueue(queued: QueuedReturnWrite, mayBeSaved: Boolean = false): Boolean {
+        queue.enqueue(queued.operation, queued.payload, mayBeSaved) ?: return false
         mutableState.update { it.copy(working = null, queueEvent = QueueEvent.Queued(queued.operation)) }
         return true
     }

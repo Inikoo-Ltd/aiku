@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Новий</string>
+    <string name="verba_new_messages">Нові повідомлення</string>
+    <string name="verba_message_too_far">Це повідомлення надто давнє, щоб показати його тут</string>
+    <string name="verba_call_started_by">%1$s розпочав(-ла) дзвінок</string>
+    <string name="verba_call_sharing_by">%1$s показує свій екран</string>
+    <string name="verba_task_description">Опис</string>
+    <string name="verba_task_closed">Стан %1$s: %2$s</string>
+    <string name="verba_task_closed_status">ЗАЧИНЕНО</string>
+    <string name="verba_photo_previous">Попередній файл</string>
+    <string name="verba_photo_next">Наступний файл</string>
+    <string name="verba_photo_hint">Зведіть пальці або двічі торкніться, щоб змінити масштаб, перетягуйте, щоб пересувати. Проведіть убік, щоб перейти до наступного файлу.</string>
+    <string name="verba_photo_place">%1$d з %2$d</string>
+    <string name="verba_photo_download">Завантажити</string>
+    <string name="verba_photo_saved">Збережено</string>
+    <string name="verba_photo_close">Закрити</string>
+    <string name="verba_photo_failed">Не вдалося завантажити файл.</string>
+    <string name="verba_photo_zoom_in">Збільшити</string>
+    <string name="verba_photo_zoom_out">Зменшити</string>
+    <string name="verba_copy_image">Копіювати зображення</string>
+    <string name="verba_image_copied">Зображення скопійовано</string>
+    <string name="verba_image_copy_failed">Не вдалося скопіювати зображення</string>
+    <string name="verba_draft_label">Чернетка</string>
+    <string name="verba_emoji_matching">Емодзі, що відповідають %1$s</string>
+    <string name="verba_emoji_custom">Власні</string>
+    <string name="verba_outside_hours">У %2$s зараз %1$s, поза робочим часом.</string>
+    <string name="verba_on_leave_until">У відпустці до %1$s</string>
+    <string name="verba_send_later_monday">Наступного понеділка о %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Надсилати зображення й файли одразу після перетягування</string>
+    <string name="verba_settings_send_picked_body">На телефоні: щойно ви їх виберете.</string>
+    <string name="verba_add_star">Позначити зірочкою</string>
+    <string name="verba_remove_star">Зняти зірочку</string>
+    <string name="verba_ops_work">Робочі чати</string>
+    <string name="verba_clear_pick">Вибрати час</string>
+    <string name="verba_status_pick_future">Виберіть час у майбутньому.</string>
+    <string name="verba_status_choose_emoji">Вибрати емодзі</string>
+    <string name="verba_emoji_none">Емодзі не знайдено</string>
+    <string name="verba_profile_office">Офіс</string>
+    <string name="verba_profile_on_leave">У відпустці</string>
+    <string name="verba_profile_until">До %1$s</string>
+</resources>

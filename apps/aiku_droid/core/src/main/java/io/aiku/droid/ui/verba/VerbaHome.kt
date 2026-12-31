@@ -82,7 +82,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -305,7 +304,7 @@ private fun VerbaHomeCard(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun VerbaPeopleList(people: List<VerbaCoworker>, hub: VerbaHubState, onPicked: () -> Unit = {}) {
     val opener = rememberDirectOpener()
-    val now = remember { Instant.now().epochSecond }
+    val now = hub.rememberNow()
     val colors = LocalAikuColors.current
     Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
         people.forEachIndexed { index, person ->
@@ -313,9 +312,11 @@ fun VerbaPeopleList(people: List<VerbaCoworker>, hub: VerbaHubState, onPicked: (
                 RowDivider()
             }
             val name = hub.nameOf(person.id, person.name)
+            val marks = hub.nameMarksOf(person.id)
             VerbaChatRow(
                 title = name,
-                preview = person.status?.let { listOfNotNull(it.emoji, it.text).joinToString(" ") }.orEmpty(),
+                marks = marks,
+                preview = nameMarksLine(marks, now),
                 time = stringResource(R.string.verba_home_message),
                 unread = 0,
                 isStarred = false,
@@ -324,7 +325,7 @@ fun VerbaPeopleList(people: List<VerbaCoworker>, hub: VerbaHubState, onPicked: (
                     opener(person.id, name)
                 },
                 onToggleStar = null,
-                leading = { VerbaAvatar(name = name, url = person.avatar?.url, presence = person.presence(now)) },
+                leading = { VerbaAvatar(name = name, url = person.avatar?.url, presence = person.presence(now.toEpochSecond())) },
             )
         }
     }
@@ -500,9 +501,10 @@ private fun VerbaPeople(home: VerbaHome?, hub: VerbaHubState) {
 private fun VerbaPersonLine(person: VerbaHomePerson, hub: VerbaHubState) {
     val navigator = LocalAppNavigator.current
     val colors = LocalAikuColors.current
-    val now = remember { Instant.now().epochSecond }
+    val now = hub.rememberNow().toEpochSecond()
     val name = hub.nameOf(person.userId, person.name)
     val presence = hub.presenceOf(person.userId, now)
+    val draftPlaces by LocalVerbaDrafts.current.places.collectAsStateWithLifecycle()
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -514,7 +516,13 @@ private fun VerbaPersonLine(person: VerbaHomePerson, hub: VerbaHubState) {
             .padding(horizontal = 6.dp),
     ) {
         VerbaAvatar(name = name, url = person.avatar?.url ?: hub.avatarOf(person.userId), size = 26.dp)
-        Text(text = name, fontSize = 14.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+            Text(text = name, fontSize = 14.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            VerbaStatusMarks(marks = hub.nameMarksOf(person.userId))
+        }
+        if (VerbaPlaces.hasDraft(draftPlaces, VerbaPlaces.conversation(person.conversationUlid))) {
+            VerbaDraftPencil()
+        }
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(presenceColour(presence)))
     }
 }
@@ -527,7 +535,7 @@ private fun VerbaTeamRow(hub: VerbaHubState) {
     }
     val opener = rememberDirectOpener()
     val colors = LocalAikuColors.current
-    val now = remember { Instant.now().epochSecond }
+    val now = hub.rememberNow().toEpochSecond()
     Text(text = stringResource(R.string.verba_home_my_team), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textSecondary, modifier = Modifier.padding(top = 4.dp))
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),

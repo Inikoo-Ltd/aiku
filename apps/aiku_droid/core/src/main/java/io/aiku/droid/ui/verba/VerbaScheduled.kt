@@ -169,11 +169,15 @@ fun VerbaSendLaterSheet(book: VerbaScheduledBook, myId: Long, onPick: (ZonedDate
     val now = remember(zone) { ZonedDateTime.now(zone) }
     val inAnHour = VerbaSchedule.inAnHour(now)
     val tomorrow = VerbaSchedule.tomorrowMorning(now)
+    val monday = VerbaSchedule.nextMondayMorning(now)
     val pickMoment = rememberMomentPicker(zone, onPick)
     LaunchedEffect(Unit) { book.load(myId) }
     AikuBottomSheet(title = stringResource(R.string.verba_send_later), onDismiss = onDismiss) {
         VerbaSheetAction(icon = R.drawable.ic_ui_clock, label = stringResource(R.string.verba_send_later_hour, VerbaSchedule.clockOf(inAnHour)), onClick = { onPick(inAnHour) })
         VerbaSheetAction(icon = R.drawable.ic_ui_clock, label = stringResource(R.string.verba_send_later_tomorrow, VerbaSchedule.clockOf(tomorrow)), onClick = { onPick(tomorrow) })
+        if (monday != tomorrow) {
+            VerbaSheetAction(icon = R.drawable.ic_ui_clock, label = stringResource(R.string.verba_send_later_monday, VerbaSchedule.dayOf(monday), VerbaSchedule.clockOf(monday)), onClick = { onPick(monday) })
+        }
         VerbaSheetAction(icon = R.drawable.ic_fa_calendar, label = stringResource(R.string.verba_send_later_pick), onClick = pickMoment)
         RowDivider()
         VerbaSheetAction(icon = R.drawable.ic_ui_next, label = stringResource(R.string.verba_scheduled_title), onClick = onShowScheduled)

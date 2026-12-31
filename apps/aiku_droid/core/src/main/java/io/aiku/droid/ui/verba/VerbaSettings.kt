@@ -358,6 +358,12 @@ private fun VerbaNotificationsAndBox(settings: VerbaSettings, save: (JsonObject,
         checked = settings.isAutoTranslate,
         onCheckedChange = { isOn -> save(VerbaSettingsChanges.autoTranslate(isOn), settings.copy(isAutoTranslate = isOn)) },
     )
+    ToggleRow(
+        label = stringResource(R.string.verba_settings_send_picked),
+        description = stringResource(R.string.verba_settings_send_picked_body),
+        checked = settings.isSendingPickedFiles,
+        onCheckedChange = { isOn -> save(VerbaSettingsChanges.sendPickedFiles(isOn), settings.copy(isSendingPickedFiles = isOn)) },
+    )
 }
 
 fun colourOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Transparent)

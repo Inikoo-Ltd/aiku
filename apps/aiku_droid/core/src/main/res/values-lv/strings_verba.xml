@@ -162,6 +162,7 @@
     <string name="verba_thread_title">Pavediens</string>
     <string name="verba_thread_gone">Šis pavediens vairs nav pieejams.</string>
     <string name="verba_thread_empty">Vēl nav atbilžu. Sāciet pavedienu zemāk.</string>
+    <string name="verba_thread_show_more">Rādīt vairāk atbilžu</string>
     <string name="verba_thread_reply_placeholder">Atbildēt…</string>
     <string name="verba_thread_also_channel">Sūtīt arī kanālā</string>
     <string name="verba_thread_reply">Atbildēt</string>

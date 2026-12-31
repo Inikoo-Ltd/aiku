@@ -7,7 +7,7 @@ import { faShapes } from "@fal"
 import Image from "@common/Components/Image.vue"
 import Icon from "@/Components/Icon.vue"
 import { notify } from "@kyvg/vue3-notification"
-import { ToggleSwitch } from "primevue"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SetOrderingPositionOfProduct from "@/Components/Master/SetOrderingPositionOfProduct.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -83,7 +83,7 @@ const followMaster = () => save({ follow_master_variant_order: true }, ctrans("T
 <template>
     <div>
         <div v-if="followsMaster !== null" class="mx-4 mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm">
-            <ToggleSwitch :modelValue="isFollowingMaster" :disabled="!reorderRoute || isSaving" @update:modelValue="onFollowToggle" />
+            <Toggle :modelValue="isFollowingMaster" :disabled="!reorderRoute || isSaving" @update:modelValue="onFollowToggle" />
             <span class="text-gray-700">{{ ctrans("Follow the master variant's order") }}</span>
             <span class="text-xs text-gray-500">
                 <template v-if="isFollowingMaster">{{ ctrans("This shop uses the master's order. Switch off to give it its own order.") }}</template>

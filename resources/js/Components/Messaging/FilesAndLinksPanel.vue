@@ -294,16 +294,16 @@ const open = (item: SharedItem) => {
     background-color: var(--vx-heat-0, rgb(243 244 246));
 }
 
-.verba-files .segmented-toggle.segmented-toggle .p-togglebutton:not(.p-togglebutton-checked) {
+.verba-files .segmented-toggle.segmented-toggle .app-segment:not(.app-segment-checked) {
     color: color-mix(in srgb, var(--vx-head-muted, rgb(75 85 99)) 55%, var(--vx-head-text, rgb(75 85 99)));
 }
 
-.verba-files .segmented-toggle.segmented-toggle .p-togglebutton:not(.p-togglebutton-checked):hover {
+.verba-files .segmented-toggle.segmented-toggle .app-segment:not(.app-segment-checked):hover {
     background-color: var(--vx-heat-1, rgb(229 231 235));
     color: var(--vx-head-text, rgb(17 24 39));
 }
 
-.verba-files .segmented-toggle.segmented-toggle .p-togglebutton-checked .p-togglebutton-content {
+.verba-files .segmented-toggle.segmented-toggle .app-segment-checked .app-segment-content {
     color: var(--vx-head-text, rgb(17 24 39));
 }
 

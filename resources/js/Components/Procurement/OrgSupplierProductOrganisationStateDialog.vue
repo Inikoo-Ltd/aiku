@@ -10,7 +10,7 @@ import { ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "@/Components/Pure/Select.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faTimes } from "@fal"
@@ -106,16 +106,10 @@ async function save() {
             </div>
             <div class="space-y-1">
                 <div class="flex items-center gap-2">
-                    <ToggleSwitch
+                    <Toggle
                         v-model="isAvailable"
                         inputId="org-supplier-product-available"
-                        :disabled="isSaving"
-                        :pt="{ slider: { class: isAvailable ? '!bg-green-500 !border-green-500' : '!bg-red-500 !border-red-500' }, handle: { class: '!bg-white flex items-center justify-center' } }"
-                    >
-                        <template #handle="{ checked }">
-                            <FontAwesomeIcon :icon="checked ? 'fal fa-check' : 'fal fa-times'" :class="checked ? 'text-green-600' : 'text-red-500'" class="text-[10px]" fixed-width aria-hidden="true" />
-                        </template>
-                    </ToggleSwitch>
+                        :disabled="isSaving" :classes="isAvailable ? '' : '!bg-red-500'" />
                     <label for="org-supplier-product-available" class="text-xs text-gray-700">
                         {{ isAvailable
                             ? ctrans(":organisation can order it from this supplier", { organisation: organisation.code })

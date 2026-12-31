@@ -44,8 +44,7 @@ import ProductsSelectorAutoSelect from '@/Components/Dropshipping/ProductsSelect
 import DropshippingSummaryBasket from '@/Components/Retina/Dropshipping/DropshippingSummaryBasket.vue'
 import OrderPackagingPanel from '@/Components/Retina/Dropshipping/OrderPackagingPanel.vue'
 import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'
-import { ToggleSwitch } from 'primevue'
-import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import InformationIcon from '@/Components/Utils/InformationIcon.vue'
 import GiftMessagePanel from '@/Components/Order/GiftMessagePanel.vue'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
@@ -560,19 +559,9 @@ const onChangeInsurance = async (val: boolean) => {
                     <span class="text-gray-400">(<IndicativePrice charged :currency="charges.premium_dispatch?.currency_code" :amount="charges.premium_dispatch?.amount" />)</span>
                 </div>
                 <div class="px-2 flex justify-end relative" xstyle="width: 200px;">
-                    <ToggleSwitch
+                    <Toggle
                         :modelValue="data?.data?.is_premium_dispatch"
-                        @update:modelValue="(e) => (onChangePriorityDispatch(e))"
-                        xdisabled="isLoadingPriorityDispatch"
-                    >
-                        <template #handle="{ checked }">
-                            <LoadingIcon v-if="isLoadingPriorityDispatch" xclass="text-sm text-gray-500" />
-                            <template v-else>
-                                <FontAwesomeIcon v-if="checked" icon="far fa-check" class="text-sm text-green-500" fixed-width aria-hidden="true" />
-                                <FontAwesomeIcon v-else icon="fal fa-times" class="text-sm text-red-500" fixed-width aria-hidden="true" />
-                            </template>
-                        </template>
-                    </ToggleSwitch>
+                        @update:modelValue="(e) => (onChangePriorityDispatch(e))" :loading="isLoadingPriorityDispatch" />
                 </div>
             </div>
             
@@ -584,19 +573,9 @@ const onChangeInsurance = async (val: boolean) => {
                     <span class="text-gray-400">(<IndicativePrice charged :currency="charges.extra_packing?.currency_code" :amount="charges.extra_packing?.amount" />)</span>
                 </div>
                 <div class="px-2 flex justify-end relative" xstyle="width: 200px;">
-                    <ToggleSwitch
+                    <Toggle
                         :modelValue="data?.data?.has_extra_packing"
-                        @update:modelValue="(e) => (onChangeExtraPacking(e))"
-                        xdisabled="isLoadingExtraPacking"
-                    >
-                        <template #handle="{ checked }">
-                            <LoadingIcon v-if="isLoadingExtraPacking" xclass="text-sm text-gray-500" />
-                            <template v-else>
-                                <FontAwesomeIcon v-if="checked" icon="far fa-check" class="text-sm text-green-500" fixed-width aria-hidden="true" />
-                                <FontAwesomeIcon v-else icon="fal fa-times" class="text-sm text-red-500" fixed-width aria-hidden="true" />
-                            </template>
-                        </template>
-                    </ToggleSwitch>
+                        @update:modelValue="(e) => (onChangeExtraPacking(e))" :loading="isLoadingExtraPacking" />
                 </div>
             </div>
             
@@ -608,19 +587,9 @@ const onChangeInsurance = async (val: boolean) => {
                     <span class="text-gray-400">(<IndicativePrice charged :currency="charges.insurance?.currency_code" :amount="charges.insurance?.amount" />)</span>
                 </div>
                 <div class="px-2 flex justify-end relative" xstyle="width: 200px;">
-                    <ToggleSwitch
+                    <Toggle
                         :modelValue="data?.data?.has_insurance"
-                        @update:modelValue="(e) => (onChangeInsurance(e))"
-                        xdisabled="isLoadingInsurance"
-                    >
-                        <template #handle="{ checked }">
-                            <LoadingIcon v-if="isLoadingInsurance" xclass="text-sm text-gray-500" />
-                            <template v-else>
-                                <FontAwesomeIcon v-if="checked" icon="far fa-check" class="text-sm text-green-500" fixed-width aria-hidden="true" />
-                                <FontAwesomeIcon v-else icon="fal fa-times" class="text-sm text-red-500" fixed-width aria-hidden="true" />
-                            </template>
-                        </template>
-                    </ToggleSwitch>
+                        @update:modelValue="(e) => (onChangeInsurance(e))" :loading="isLoadingInsurance" />
                 </div>
             </div>
 
@@ -632,19 +601,9 @@ const onChangeInsurance = async (val: boolean) => {
                     <span class="text-gray-400">(<IndicativePrice charged :currency="charges.gift_message?.currency_code" :amount="charges.gift_message?.amount" />)</span>
                 </div>
                 <div class="px-2 flex justify-end relative" xstyle="width: 200px;">
-                    <ToggleSwitch
+                    <Toggle
                         :modelValue="data?.data?.has_gift_message"
-                        @update:modelValue="(e) => (onChangeGiftMessage(e))"
-                        xdisabled="isLoadingGiftMessage"
-                    >
-                        <template #handle="{ checked }">
-                            <LoadingIcon v-if="isLoadingGiftMessage" xclass="text-sm text-gray-500" />
-                            <template v-else>
-                                <FontAwesomeIcon v-if="checked" icon="far fa-check" class="text-sm text-green-500" fixed-width aria-hidden="true" />
-                                <FontAwesomeIcon v-else icon="fal fa-times" class="text-sm text-red-500" fixed-width aria-hidden="true" />
-                            </template>
-                        </template>
-                    </ToggleSwitch>
+                        @update:modelValue="(e) => (onChangeGiftMessage(e))" :loading="isLoadingGiftMessage" />
                 </div>
             </div>
 

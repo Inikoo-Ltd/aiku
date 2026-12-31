@@ -19,7 +19,7 @@ import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 import BoxStatsDeliveryNote from '@/Components/Warehouse/DeliveryNotes/BoxStatsDeliveryNote.vue'
 import { faBoxOpen, faCheck, faCheckDouble, faExchangeAlt, faTimes, faUserSlash } from '@fal'
 import { ctrans } from "@/Composables/useTrans"
-import { ToggleSwitch } from 'primevue'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import Select from '@/Components/Pure/Select.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -323,7 +323,7 @@ const confirmAndSubmitRefund = () => {
 					<span class="text-sm text-gray-700 font-medium mx-2">
 						{{ ctrans("Worker View") }}
 					</span>
-					<ToggleSwitch v-model="pickingView">
+					<Toggle v-model="pickingView">
 						<template #handle="{ checked }">
 							<FontAwesomeIcon
 								:icon="checked ? faCheck : faTimes"
@@ -331,7 +331,7 @@ const confirmAndSubmitRefund = () => {
 								class="text-xs"
 								fixed-width />
 						</template>
-					</ToggleSwitch>
+					</Toggle>
 				</div>
 			</div>
 		</template>
@@ -484,7 +484,7 @@ const confirmAndSubmitRefund = () => {
 					{{ ctrans('Create Refund') }}
 				</div>
 				<div class="flex flex-col items-center text-xl font-bold ml-auto">
-					<ToggleSwitch v-model="createRefund" :disabled="refundSummary.totalAmount == 0">
+					<Toggle v-model="createRefund" :disabled="refundSummary.totalAmount == 0">
 						<template #handle="{ checked }">
 							<FontAwesomeIcon
 								:icon="checked ? faCheck : faTimes"
@@ -492,7 +492,7 @@ const confirmAndSubmitRefund = () => {
 								class="text-xs"
 								fixed-width />
 						</template>
-					</ToggleSwitch>
+					</Toggle>
 				</div>
 			</div>
 
@@ -536,7 +536,7 @@ const confirmAndSubmitRefund = () => {
 					{{ ctrans('Create Replacement') }}
 				</div>
 				<div class="flex flex-col items-center text-xl font-bold ml-auto">
-					<ToggleSwitch v-model="createReplacement" :disabled="replacementSummary.totalQuantity == 0">
+					<Toggle v-model="createReplacement" :disabled="replacementSummary.totalQuantity == 0">
 						<template #handle="{ checked }">
 							<FontAwesomeIcon
 								:icon="checked ? faCheck : faTimes"
@@ -544,7 +544,7 @@ const confirmAndSubmitRefund = () => {
 								class="text-xs"
 								fixed-width />
 						</template>
-					</ToggleSwitch>
+					</Toggle>
 				</div>
 			</div>
 
@@ -695,9 +695,3 @@ const confirmAndSubmitRefund = () => {
 		</div>
 	</Modal>
 </template>
-<style scoped>
-.p-toggleswitch {
-	--p-toggleswitch-checked-background: #10b981;
-	--p-toggleswitch-checked-hover-background: #059669;
-}
-</style>

@@ -6,11 +6,11 @@
 
 <script setup lang="ts">
 import { Link, router, usePage } from "@inertiajs/vue3"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Table from "@/Components/Table/Table.vue";
 import { StockFamily } from "@/types/stock-family";
 import { RouteParams } from "@/types/route-params";
-import { inject } from "vue";
+import { inject, ref } from "vue";
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { ctrans as trans } from "@/Composables/useTrans";
@@ -53,6 +53,8 @@ function stockFamilyRoute(stockFamily: StockFamily) {
 
 const canEditGbPallet = usePage().props.gb_pallet_can_edit === true
 
+const savingGbPalletSlug = ref<string | null>(null);
+
 function setGbPallet(stockFamily: StockFamily & { gb_separate_pallet: boolean }, value: boolean) {
   router.patch(
     route("grp.org.warehouses.show.inventory.org_stock_families.gb_pallet.update", [
@@ -60,7 +62,11 @@ function setGbPallet(stockFamily: StockFamily & { gb_separate_pallet: boolean },
       routeParams.warehouse,
       stockFamily.slug]),
     { gb_separate_pallet: value },
-    { preserveScroll: true });
+        {
+            preserveScroll: true,
+            onStart: () => { savingGbPalletSlug.value = stockFamily.slug; },
+            onFinish: () => { savingGbPalletSlug.value = null; },
+        });
 }
 
 function orgStockFamilyOrgStocksRoute(stockFamily: StockFamily) {
@@ -188,9 +194,10 @@ function orgStockFamilyOrgStocksRoute(stockFamily: StockFamily) {
             <span class="tabular-nums">{{ stockFamily["number_gb_org_stocks"] }}</span>
         </template>
         <template #cell(gb_separate_pallet)="{ item: stockFamily }">
-            <ToggleSwitch
+            <Toggle
                 :modelValue="stockFamily['gb_separate_pallet']"
                 :disabled="!canEditGbPallet"
+                :loading="savingGbPalletSlug === stockFamily.slug"
                 :aria-label="trans('Separate GB pallet')"
                 @update:modelValue="(value: boolean) => setGbPallet(stockFamily, value)" />
         </template>

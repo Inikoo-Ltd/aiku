@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">নতুন</string>
+    <string name="verba_new_messages">নতুন মেসেজ</string>
+    <string name="verba_message_too_far">মেসেজটি অনেক পুরোনো, এখানে দেখানো যাচ্ছে না</string>
+    <string name="verba_call_started_by">%1$s একটি কল শুরু করেছেন</string>
+    <string name="verba_call_sharing_by">%1$s তাঁর স্ক্রিন শেয়ার করছেন</string>
+    <string name="verba_task_description">বিবরণ</string>
+    <string name="verba_task_closed">%1$s (অবস্থা: %2$s)</string>
+    <string name="verba_task_closed_status">বন্ধ</string>
+    <string name="verba_photo_previous">পূর্ববর্তী ফাইল</string>
+    <string name="verba_photo_next">পরবর্তী ফাইল</string>
+    <string name="verba_photo_hint">জুম করতে পিঞ্চ বা দুবার ট্যাপ করুন, সরাতে টানুন। পরের ফাইলের জন্য সোয়াইপ করুন।</string>
+    <string name="verba_photo_place">%2$dটির মধ্যে %1$d</string>
+    <string name="verba_photo_download">ডাউনলোড করুন</string>
+    <string name="verba_photo_saved">সংরক্ষিত হয়েছে</string>
+    <string name="verba_photo_close">বন্ধ করুন</string>
+    <string name="verba_photo_failed">ফাইলটি ডাউনলোড করা যায়নি।</string>
+    <string name="verba_photo_zoom_in">জুম ইন করুন</string>
+    <string name="verba_photo_zoom_out">জুম আউট করুন</string>
+    <string name="verba_copy_image">ছবি কপি করুন</string>
+    <string name="verba_image_copied">ছবি কপি করা হয়েছে</string>
+    <string name="verba_image_copy_failed">ছবিটি কপি করা যায়নি</string>
+    <string name="verba_draft_label">খসড়া</string>
+    <string name="verba_emoji_matching">%1$s লেখার সঙ্গে মেলে এমন ইমোজি</string>
+    <string name="verba_emoji_custom">কাস্টম</string>
+    <string name="verba_outside_hours">%2$s যেখানে আছেন সেখানে এখন %1$s, যা তাঁর কর্মঘণ্টার বাইরে।</string>
+    <string name="verba_on_leave_until">%1$s পর্যন্ত ছুটিতে</string>
+    <string name="verba_send_later_monday">আগামী সোমবার %2$s-এ (%1$s)</string>
+    <string name="verba_settings_send_picked">ছেড়ে দিলেই ছবি ও ফাইল পাঠান</string>
+    <string name="verba_settings_send_picked_body">ফোনে: বেছে নেওয়ার সঙ্গে সঙ্গে।</string>
+    <string name="verba_add_star">তারকাচিহ্নিত তালিকায় যোগ করুন</string>
+    <string name="verba_remove_star">তারকাচিহ্নিত তালিকা থেকে সরান</string>
+    <string name="verba_ops_work">কাজ নিয়ে চ্যাট</string>
+    <string name="verba_clear_pick">সময় বেছে নিন</string>
+    <string name="verba_status_pick_future">ভবিষ্যতের একটি সময় বেছে নিন।</string>
+    <string name="verba_status_choose_emoji">একটি ইমোজি বেছে নিন</string>
+    <string name="verba_emoji_none">কোনো ইমোজি পাওয়া যায়নি</string>
+    <string name="verba_profile_office">অফিস</string>
+    <string name="verba_profile_on_leave">ছুটিতে</string>
+    <string name="verba_profile_until">%1$s পর্যন্ত</string>
+</resources>

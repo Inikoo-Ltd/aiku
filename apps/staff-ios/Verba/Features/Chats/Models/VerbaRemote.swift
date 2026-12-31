@@ -250,7 +250,7 @@ enum VerbaRemote {
         let reactions = (message.reactions?.userIDsByKey ?? [:])
             .filter { !$0.value.isEmpty }
             .sorted { $0.key < $1.key }
-            .map { VerbaReaction(emoji: $0.key, count: $0.value.count, isMine: $0.value.contains(myID)) }
+            .map { VerbaReaction(emoji: $0.key, count: $0.value.count, isMine: $0.value.contains(myID), personIDs: $0.value.map(identity.local)) }
         var mapped = VerbaMessage(
             id: message.id,
             authorID: identity.local(message.userId),
@@ -276,6 +276,7 @@ enum VerbaRemote {
         mapped.voiceURL = message.voice?.url
         mapped.sentAt = created
         mapped.isCallEntry = message.call != nil
+        mapped.callCard = message.call.flatMap { $0["outcome"]?.string == nil ? nil : VerbaCallEntryCard($0, myUserID: identity.myUserID) }
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)
         mapped.assistant = assistantNote(of: message)
@@ -488,6 +489,10 @@ enum VerbaRemote {
     }
 
     static func shared(_ item: VerbaJSON, sharedBy by: String) -> VerbaSharedItem? {
+        sharedItem(item, sharedBy: by)?.from(message: item["message_id"]?.int)
+    }
+
+    private static func sharedItem(_ item: VerbaJSON, sharedBy by: String) -> VerbaSharedItem? {
         guard let key = item["key"]?.string, let kind = item["kind"]?.string else { return nil }
         let sent = date(item["sent_at"]?.string)
         let when = dayText(sent)
@@ -566,7 +571,7 @@ enum VerbaRemote {
             body: message.nodes?.plainText.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
             reactions: (message.reactions ?? []).compactMap { reaction in
                 guard let name = reaction.name else { return nil }
-                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name), slackName: name)
+                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name), slackName: name, slackPeople: reaction.people ?? [])
             },
             replyCount: message.replyCount ?? 0,
             isPinned: message.isPinned ?? false,

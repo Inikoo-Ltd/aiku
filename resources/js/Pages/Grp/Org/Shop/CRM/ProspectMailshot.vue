@@ -22,7 +22,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue";
 import axios from "axios"
 import { notify } from '@kyvg/vue3-notification'
 import { routeType } from "@/types/route";
-import { ToggleSwitch } from "primevue";
+import Toggle from "@/Components/Pure/Toggle.vue";
 import InputText from "@/Components/Pure/InputText.vue";
 import InputNumber from "@/Components/Pure/InputNumber.vue";
 import Popover from "@/Components/Utils/AnchoredPopover.vue";
@@ -741,7 +741,7 @@ watch(
                 </span>
             </template>
             <template v-if="showWaveSettings">
-                <ToggleSwitch v-model="checked" @update:modelValue="handleToggleSecondWave"
+                <Toggle v-model="checked" @update:modelValue="handleToggleSecondWave"
                     :disabled="isSavingToggle" />
 
                 <Button v-if="checked" type="edit" :label="ctrans('Edit')" class="!px-2 !py-1 text-xs h-8"

@@ -164,6 +164,7 @@
     <string name="verba_thread_title">Gija</string>
     <string name="verba_thread_gone">Ši gija nebepasiekiama.</string>
     <string name="verba_thread_empty">Atsakymų dar nėra. Pradėkite giją žemiau.</string>
+    <string name="verba_thread_show_more">Rodyti daugiau atsakymų</string>
     <string name="verba_thread_reply_placeholder">Atsakyti…</string>
     <string name="verba_thread_also_channel">Siųsti ir į kanalą</string>
     <string name="verba_thread_reply">Atsakyti</string>

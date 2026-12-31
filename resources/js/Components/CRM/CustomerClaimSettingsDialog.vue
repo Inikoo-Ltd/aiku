@@ -4,7 +4,7 @@ import { router, useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -56,7 +56,7 @@ const saveSettings = () => {
                     <span class="block font-semibold text-gray-800">{{ ctrans("Customers can claim themselves") }}</span>
                     <span class="block text-xs text-gray-500">{{ ctrans("Merlin opens the claim form when a customer reports damaged, missing or wrong items.") }}</span>
                 </span>
-                <ToggleSwitch v-model="form.self_service" />
+                <Toggle v-model="form.self_service" />
             </label>
 
             <div v-if="form.self_service" class="grid grid-cols-2 gap-3">
@@ -81,7 +81,7 @@ const saveSettings = () => {
                     <span class="block font-semibold text-gray-800">{{ ctrans("Approve small claims automatically") }}</span>
                     <span class="block text-xs text-gray-500">{{ !form.self_service ? ctrans("Only for claims customers make themselves: switch on Customers can claim themselves first.") : form.auto_approve ? ctrans("On: small claims within the customer's allowance settle with no person.") : ctrans("Off: every claim waits for a person.") }}</span>
                 </span>
-                <ToggleSwitch v-model="form.auto_approve" :disabled="!form.self_service" />
+                <Toggle v-model="form.auto_approve" :disabled="!form.self_service" />
             </label>
 
             <div v-if="form.auto_approve" class="space-y-3 rounded border bg-gray-50 p-3">
@@ -124,7 +124,7 @@ const saveSettings = () => {
             <div class="rounded border p-3" :class="settings.framework ? 'border-green-200 bg-green-50' : 'border-amber-200 bg-amber-50'">
                 <div class="flex items-center justify-between gap-4">
                     <p class="font-semibold text-gray-800">{{ ctrans("Work through claims only") }}</p>
-                    <ToggleSwitch v-if="!settings.framework" v-model="form.framework" :disabled="!understood" :aria-label="ctrans('Switch this shop to claims only')" />
+                    <Toggle v-if="!settings.framework" v-model="form.framework" :disabled="!understood" :aria-label="ctrans('Switch this shop to claims only')" />
                 </div>
                 <p v-if="settings.framework" class="text-xs text-green-700">
                     {{ ctrans("On since :date. Every replacement and refund in this shop starts from a claim.", { date: String(useFormatTime(settings.framework_since ?? undefined)) }) }}

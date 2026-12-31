@@ -3,7 +3,7 @@ import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
-import SelectButton from "primevue/selectbutton"
+import SelectButton from "@/Components/Pure/SelectButton.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@common/Components/Image.vue"
 import ZoomableImage from "@/Components/Utils/ZoomableImage.vue"
@@ -203,7 +203,7 @@ const openCompanyDetails = () => {
 						dataKey="index"
 						:allowEmpty="false"
 						:aria-label="ctrans('Colours')"
-						:pt="{ root: { class: 'flex flex-wrap gap-2 !bg-transparent !p-0 !border-0' }, pcToggleButton: { root: { class: '!rounded-full !p-0 !border-0 !bg-transparent !shadow-none' }, content: { class: '!p-0 !bg-transparent !shadow-none' } } }"
+						class="colour-choices"
 						@update:modelValue="(index: number) => chooseTheme(index)">
 						<template #option="{ option }">
 							<span
@@ -268,3 +268,19 @@ const openCompanyDetails = () => {
 		</Dialog>
 	</div>
 </template>
+
+<style scoped>
+.colour-choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+.colour-choices :deep(.app-segment),
+.colour-choices :deep(.app-segment .app-segment-content) {
+	padding: 0;
+	border: 0;
+	border-radius: 9999px;
+	background: transparent;
+	box-shadow: none;
+}
+</style>

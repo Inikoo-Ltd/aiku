@@ -57,7 +57,7 @@ import axios from "axios"
 import PureProgressBar from "@/Components/PureProgressBar.vue"
 import Message from "@/Components/Pure/Message.vue"
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 
 library.add(
             faUnlink, faHandshake, faHandshakeSlash, 
@@ -847,7 +847,7 @@ onMounted(() => {
                 </div>
             </div>
             <div v-if="product.is_shopify_variant_adopted" class="mt-1 flex items-center gap-x-2 text-sm text-gray-600">
-                <ToggleSwitch
+                <Toggle
                     :modelValue="isPriceManagedByUs(product)"
                     :inputId="`price-managed-${product.id}`"
                     :disabled="priceManagementLoading.includes(product.id)"

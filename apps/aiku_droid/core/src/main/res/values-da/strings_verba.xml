@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Tråd</string>
     <string name="verba_thread_gone">Denne tråd er ikke længere tilgængelig.</string>
     <string name="verba_thread_empty">Ingen svar endnu. Start tråden nedenfor.</string>
+    <string name="verba_thread_show_more">Vis flere svar</string>
     <string name="verba_thread_reply_placeholder">Svar…</string>
     <string name="verba_thread_also_channel">Send også til kanalen</string>
     <string name="verba_thread_reply">Svar</string>

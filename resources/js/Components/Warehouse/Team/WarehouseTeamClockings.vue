@@ -10,7 +10,7 @@ import { router } from "@inertiajs/vue3"
 import { format, addDays, parseISO } from "date-fns"
 import { formatInTimeZone } from "date-fns-tz"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -114,7 +114,7 @@ const deleteRouteFor = (clocking: ClockingRow) => ({
                 <span v-if="lateCount" class="text-amber-700">{{ ctrans(":n late", { n: lateCount }) }}</span>
                 <span v-if="manualCount">{{ ctrans(":n added by hand", { n: manualCount }) }}</span>
                 <label class="flex items-center gap-2 text-xs text-gray-500">
-                    <ToggleSwitch v-model="showEveryone" />
+                    <Toggle v-model="showEveryone" />
                     {{ ctrans("Show everyone (:n without clockings)", { n: peopleWithout.length }) }}
                 </label>
             </div>

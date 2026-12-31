@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Neu</string>
+    <string name="verba_new_messages">Neue Nachrichten</string>
+    <string name="verba_message_too_far">Diese Nachricht liegt zu weit zurück, um hier angezeigt zu werden</string>
+    <string name="verba_call_started_by">%1$s hat einen Anruf gestartet</string>
+    <string name="verba_call_sharing_by">%1$s teilt den Bildschirm</string>
+    <string name="verba_task_description">Beschreibung</string>
+    <string name="verba_task_closed">%1$s ist %2$s</string>
+    <string name="verba_task_closed_status">geschlossen</string>
+    <string name="verba_photo_previous">Vorherige Datei</string>
+    <string name="verba_photo_next">Nächste Datei</string>
+    <string name="verba_photo_hint">Zum Zoomen zwei Finger auseinanderziehen oder doppeltippen, zum Verschieben ziehen. Für die nächste Datei wischen.</string>
+    <string name="verba_photo_place">%1$d von %2$d</string>
+    <string name="verba_photo_download">Herunterladen</string>
+    <string name="verba_photo_saved">Gespeichert</string>
+    <string name="verba_photo_close">Schließen</string>
+    <string name="verba_photo_failed">Die Datei konnte nicht heruntergeladen werden.</string>
+    <string name="verba_photo_zoom_in">Vergrößern</string>
+    <string name="verba_photo_zoom_out">Herauszoomen</string>
+    <string name="verba_copy_image">Bild kopieren</string>
+    <string name="verba_image_copied">Bild kopiert</string>
+    <string name="verba_image_copy_failed">Das Bild konnte nicht kopiert werden</string>
+    <string name="verba_draft_label">Entwurf</string>
+    <string name="verba_emoji_matching">Emoji passend zu %1$s</string>
+    <string name="verba_emoji_custom">Eigene</string>
+    <string name="verba_outside_hours">Bei %2$s ist es %1$s, außerhalb der Arbeitszeit.</string>
+    <string name="verba_on_leave_until">Abwesend bis %1$s</string>
+    <string name="verba_send_later_monday">Nächsten Montag um %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Bilder und Dateien beim Ablegen senden</string>
+    <string name="verba_settings_send_picked_body">Auf dem Telefon: sobald Sie sie auswählen.</string>
+    <string name="verba_add_star">Mit Stern markieren</string>
+    <string name="verba_remove_star">Stern entfernen</string>
+    <string name="verba_ops_work">Chats zur Arbeit</string>
+    <string name="verba_clear_pick">Zeit wählen</string>
+    <string name="verba_status_pick_future">Wählen Sie eine Zeit in der Zukunft.</string>
+    <string name="verba_status_choose_emoji">Emoji auswählen</string>
+    <string name="verba_emoji_none">Kein Emoji gefunden</string>
+    <string name="verba_profile_office">Büro</string>
+    <string name="verba_profile_on_leave">Im Urlaub</string>
+    <string name="verba_profile_until">Bis %1$s</string>
+</resources>

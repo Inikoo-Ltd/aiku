@@ -162,6 +162,7 @@
     <string name="verba_thread_title">Thread</string>
     <string name="verba_thread_gone">Questo thread non è più disponibile.</string>
     <string name="verba_thread_empty">Ancora nessuna risposta. Inizia il thread qui sotto.</string>
+    <string name="verba_thread_show_more">Mostra altre risposte</string>
     <string name="verba_thread_reply_placeholder">Rispondi…</string>
     <string name="verba_thread_also_channel">Invia anche al canale</string>
     <string name="verba_thread_reply">Rispondi</string>

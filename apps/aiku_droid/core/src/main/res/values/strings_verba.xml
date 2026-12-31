@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Thread</string>
     <string name="verba_thread_gone">This thread is no longer available.</string>
     <string name="verba_thread_empty">No replies yet. Start the thread below.</string>
+    <string name="verba_thread_show_more">Show more replies</string>
     <string name="verba_thread_reply_placeholder">Reply…</string>
     <string name="verba_thread_also_channel">Also send to channel</string>
     <string name="verba_thread_reply">Reply</string>

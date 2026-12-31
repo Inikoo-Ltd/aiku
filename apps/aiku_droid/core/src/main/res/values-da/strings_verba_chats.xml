@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Ny</string>
+    <string name="verba_new_messages">Nye beskeder</string>
+    <string name="verba_message_too_far">Den besked ligger for langt tilbage til at blive vist her</string>
+    <string name="verba_call_started_by">%1$s startede et opkald</string>
+    <string name="verba_call_sharing_by">%1$s deler sin skærm</string>
+    <string name="verba_task_description">Beskrivelse</string>
+    <string name="verba_task_closed">%1$s er %2$s</string>
+    <string name="verba_task_closed_status">lukket</string>
+    <string name="verba_photo_previous">Forrige fil</string>
+    <string name="verba_photo_next">Næste fil</string>
+    <string name="verba_photo_hint">Knib eller dobbelttryk for at zoome, træk for at panorere. Stryg for at se næste fil.</string>
+    <string name="verba_photo_place">%1$d af %2$d</string>
+    <string name="verba_photo_download">Download</string>
+    <string name="verba_photo_saved">Gemt</string>
+    <string name="verba_photo_close">Luk</string>
+    <string name="verba_photo_failed">Filen kunne ikke downloades.</string>
+    <string name="verba_photo_zoom_in">Zoom ind</string>
+    <string name="verba_photo_zoom_out">Zoom ud</string>
+    <string name="verba_copy_image">Kopier billede</string>
+    <string name="verba_image_copied">Billede kopieret</string>
+    <string name="verba_image_copy_failed">Billedet kunne ikke kopieres</string>
+    <string name="verba_draft_label">Kladde</string>
+    <string name="verba_emoji_matching">Emojis, der matcher %1$s</string>
+    <string name="verba_emoji_custom">Brugerdefineret</string>
+    <string name="verba_outside_hours">Klokken er %1$s for %2$s, uden for vedkommendes arbejdstid.</string>
+    <string name="verba_on_leave_until">Fraværende til %1$s</string>
+    <string name="verba_send_later_monday">Næste mandag kl. %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Send billeder og filer, når du slipper dem</string>
+    <string name="verba_settings_send_picked_body">På telefonen: så snart du vælger dem.</string>
+    <string name="verba_add_star">Tilføj til stjernemarkerede</string>
+    <string name="verba_remove_star">Fjern fra stjernemarkerede</string>
+    <string name="verba_ops_work">Chats om arbejdet</string>
+    <string name="verba_clear_pick">Vælg et tidspunkt</string>
+    <string name="verba_status_pick_future">Vælg et tidspunkt i fremtiden.</string>
+    <string name="verba_status_choose_emoji">Vælg en emoji</string>
+    <string name="verba_emoji_none">Ingen emoji fundet</string>
+    <string name="verba_profile_office">Kontor</string>
+    <string name="verba_profile_on_leave">Fraværende</string>
+    <string name="verba_profile_until">Indtil %1$s</string>
+</resources>

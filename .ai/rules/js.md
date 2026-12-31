@@ -91,6 +91,18 @@ INI-773 (31 Dec 2026): a coloured notice is `@/Components/Pure/Message.vue`, nev
 - What a save reported goes through `usePageMessages` and `@/Components/Utils/PageMessages.vue`, which is built on it.
 - Tests: `node --test tests/JavaScript/messageField.test.ts`.
 
+## Segmented switches are our SegmentedToggle or SelectButton, never PrimeVue's
+INI-773 (31 Dec 2026): a Daily/Weekly style switch is `@/Components/Utils/SegmentedToggle.vue`. When the options need their own markup (`#option` slot) or a look of their own, use `@/Components/Pure/SelectButton.vue`, which SegmentedToggle is built on; one button that is on or off with two labels is `@/Components/Pure/ToggleButton.vue`. Never `primevue/selectbutton` or `primevue/togglebutton`, and there is no `pt`.
+- SelectButton props: modelValue, options, optionLabel, optionValue, optionDisabled, dataKey, multiple, allowEmpty, disabled, size (small, large). `allowEmpty` is on by default: a second press on the selected option gives null, so set `:allowEmpty="false"` where nothing selected makes no sense.
+- Scoped CSS targets `.app-segments` (the group), `.app-segment` (a button), `.app-segment-content` and `.app-segment-checked` through `:deep()`.
+- Tests: `node --test tests/JavaScript/segmentField.test.ts`.
+
+## On/off switches are our Toggle, never primevue/toggleswitch
+INI-773 (31 Dec 2026): `@/Components/Pure/Toggle.vue`. Props: modelValue, inputId (the `<label for>`), size (sm, md, lg), loading, disabled, trueValue, falseValue, classes and hideIcon. The root is a native button, so `class`, `aria-label` and `v-tooltip` reach it. It has no `@change`: use `@update:modelValue`, which gives the new value.
+- On is green everywhere (Vika, 30 Dec 2026), not the organisation's theme: add no accent classes. When off means blocked or not allowed, make it red with `:classes="isOn ? '' : '!bg-red-500'"`. A switch between two options that are both valid takes `hideIcon` and a neutral colour (`DashboardSettings.vue`).
+- It shows the value the page gives it and never flips by itself. With `:modelValue` and a save to the server, pass `:loading` while it saves; a press is ignored meanwhile.
+- Tests: `node --test tests/JavaScript/toggle.test.ts`.
+
 ## Dialogs are our Dialog, never primevue/dialog
 INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI's FocusTrap underneath). It takes the PrimeVue Dialog props we used (visible, header, breakpoints, dismissableMask, closable, closeOnEscape, showHeader, contentClass, contentStyle, position, maximizable, pt), the slots header, footer and container, and emits update:visible, show and hide. It differs in one way: `modal` is on by default. The header can be dragged unless the tag says `:draggable="false"`. The compact header is in the component and is the same in every app, shops and Pupil included.
 - A click outside takes the focus, as with PrimeVue: only Tab is kept inside a modal dialog. Never switch Headless UI's `FocusLock` on: it pulls typing back from the page behind a non-modal dialog and from panels floating above a modal one.

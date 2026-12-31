@@ -256,5 +256,6 @@ struct OfflineLineWorkTests {
 
         #expect(sent == ["a1", "a2", "a3", "a4", "a5"])
         #expect(withoutID["client_request_id"] == nil)
+        #expect(withoutID["confirm_count_warning"] as? Bool == false)
     }
 }

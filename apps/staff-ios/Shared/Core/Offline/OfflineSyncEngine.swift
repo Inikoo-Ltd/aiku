@@ -10,6 +10,7 @@ struct SyncRunOutcome: Sendable {
     var status: SyncRunStatus
     var newlyNeedingYou = 0
     var hasMore = false
+    var undoneTooLate = 0
     var changed: [OfflineRecordKey] = []
 }
 
@@ -42,6 +43,7 @@ actor OfflineSyncEngine {
         var outcome = SyncRunOutcome(status: .complete)
         var changed: [(OfflineRecordKey, Int)] = []
         var missingAnswers = Set<Int64>()
+        var undoneTooLate = Set<Int64>()
 
         while batches < maxBatches, !isDone() {
             guard sessions.current == session else {
@@ -60,6 +62,7 @@ actor OfflineSyncEngine {
                     changed.append(record)
                 }
                 missingFrom = applied.missingFrom
+                undoneTooLate.formUnion(applied.undoneTooLate)
             }
             queue.releaseSending(userID: userID)
             switch answer {
@@ -90,6 +93,7 @@ actor OfflineSyncEngine {
             await reconcile(userID: userID)
         }
         outcome.changed = changed.map(\.0)
+        outcome.undoneTooLate = queue.entries().filter { undoneTooLate.contains($0.localID) && $0.state == .applied }.count
         outcome.hasMore = queue.entries().contains { $0.userID == userID && $0.isPendingSend }
         return outcome
     }
@@ -98,6 +102,7 @@ actor OfflineSyncEngine {
         var newlyNeedingYou = 0
         var changed: [(OfflineRecordKey, Int)] = []
         var missingFrom: Int64?
+        var undoneTooLate = Set<Int64>()
     }
 
     private func apply(_ batch: [QueueEntry], results: [SyncResult]) -> Applied {
@@ -112,7 +117,7 @@ actor OfflineSyncEngine {
                 }
                 continue
             }
-            let state = Self.state(of: sent, status: result.status)
+            let state = Self.state(of: sent, result: result)
             queue.change(sent.localID) { current in
                 var settled = current
                 settled.state = state
@@ -123,6 +128,9 @@ actor OfflineSyncEngine {
             if state == .needsYou {
                 applied.newlyNeedingYou += 1
             }
+            if sent.sendsAsVoid, state == .applied {
+                applied.undoneTooLate.insert(sent.localID)
+            }
             if let record = sent.record, state != .void {
                 applied.changed.append((record, sent.warehouseID))
             }
@@ -130,9 +138,9 @@ actor OfflineSyncEngine {
         return applied
     }
 
-    private static func state(of sent: QueueEntry, status: String) -> QueuedActionState {
-        if sent.operation == nil { return .void }
-        switch status {
+    private static func state(of sent: QueueEntry, result: OfflineResult) -> QueuedActionState {
+        if sent.operation == nil || (sent.sendsAsVoid && result.operationID == nil) { return .void }
+        switch result.status {
         case OfflineOutcomeStatus.applied, OfflineOutcomeStatus.alreadyDone: return .applied
         case OfflineOutcomeStatus.void: return .void
         default: return .needsYou

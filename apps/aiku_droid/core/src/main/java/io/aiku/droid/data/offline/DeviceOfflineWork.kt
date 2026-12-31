@@ -126,6 +126,7 @@ class DeviceOfflineWork(
         actions.change(localId) { entry ->
             when {
                 entry.userId != userId || entry.state != QueuedActionState.WAITING -> entry
+                entry.payload?.containsKey(QueuedAction.MAY_BE_SAVED) == true -> entry
                 entry.sequence == null -> null
                 else -> entry.copy(state = QueuedActionState.VOID).also { mustSendVoid = true }
             }

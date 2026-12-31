@@ -1217,30 +1217,3 @@ const submitNote = async () => {
     </Modal>
 
 </template>
-
-<style scoped>
-/* Toggle Switch Active (Green) */
-.toggle-switch-active :deep(.p-toggleswitch-slider) {
-    background-color: #10b981 !important; /* green-500 */
-}
-
-.toggle-switch-active :deep(.p-toggleswitch-slider:hover) {
-    background-color: #059669 !important; /* green-600 */
-}
-
-/* Toggle Switch Inactive (Red) */
-.toggle-switch-inactive :deep(.p-toggleswitch-slider) {
-    background-color: #ef4444 !important; /* red-500 */
-}
-
-.toggle-switch-inactive :deep(.p-toggleswitch-slider:hover) {
-    background-color: #dc2626 !important; /* red-600 */
-}
-
-/* Handle (circle) styling */
-.toggle-switch-active :deep(.p-toggleswitch-handle),
-.toggle-switch-inactive :deep(.p-toggleswitch-handle) {
-    background-color: white !important;
-    border: 2px solid white !important;
-}
-</style>

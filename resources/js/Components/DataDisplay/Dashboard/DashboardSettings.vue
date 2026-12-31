@@ -4,7 +4,7 @@ import { useScrollArrows } from "@/Composables/useScrollArrows"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
 import { router } from "@inertiajs/vue3"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { debounce } from 'lodash-es'
 import axios from "axios"
 import { RadioGroup, RadioGroupLabel, RadioGroupOption } from '@headlessui/vue'
@@ -315,12 +315,14 @@ const updateTopCustomersLimit = (value: number) => {
                             <p v-tooltip="settings.model_state_type.options[0].tooltip" class="leading-none whitespace-nowrap" :class="[ settings.model_state_type.options[0].value === settings.model_state_type.value ? 'font-semibold dashboard-accent-text underline' : 'opacity-50', ]">
                                 {{ settings.model_state_type.options[0].label }}
                             </p>
-                            <ToggleSwitch
+                            <Toggle
                                 :modelValue="settings.model_state_type.value"
                                 @update:modelValue="(value: any) => updateToggle(settings.model_state_type.id, value, `left_model_state_type`, false)"
                                 :falseValue="settings.model_state_type.options[0].value"
                                 :trueValue="settings.model_state_type.options[1]?.value"
-                                :disabled="`left_model_state_type` === isLoadingToggle"
+                                :loading="`left_model_state_type` === isLoadingToggle"
+                                hideIcon
+                                classes="!bg-gray-600"
                             />
                             <p v-tooltip="settings.model_state_type.options[1]?.tooltip" class="whitespace-nowrap" :class="[ settings.model_state_type.options[1]?.value === settings.model_state_type.value ? 'font-semibold dashboard-accent-text underline' : 'opacity-50', ]">
                                 {{ settings.model_state_type.options[1]?.label }}
@@ -441,13 +443,6 @@ const updateTopCustomersLimit = (value: number) => {
     .dashboard-settings-panel::before {
         right: 22px;
     }
-}
-
-:deep(#dashboard-settings) {
-    --p-toggleswitch-background: rgb(156 163 175);
-    --p-toggleswitch-hover-background: rgb(107 114 128);
-    --p-toggleswitch-checked-background: rgb(55 65 81);
-    --p-toggleswitch-checked-hover-background: rgb(31 41 55);
 }
 
 /* Hide scrollbar but keep functionality */

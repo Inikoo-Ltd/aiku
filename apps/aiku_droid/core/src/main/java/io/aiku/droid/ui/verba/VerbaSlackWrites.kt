@@ -193,7 +193,7 @@ fun VerbaSlackMessageSheets(
     sheets.actionsFor?.let { message ->
         VerbaSlackMessageActionsSheet(
             message = message,
-            onReact = { emoji -> writer.react(message, VerbaSlackReactionChoice.Emoji(emoji), isAdding = true, onDone = failedOnly) },
+            onReact = { emoji -> writer.react(message, VerbaCustomEmoji.nameOf(emoji)?.let { VerbaSlackReactionChoice.Named(it) } ?: VerbaSlackReactionChoice.Emoji(emoji), isAdding = true, onDone = failedOnly) },
             onReplyInThread = onReplyInThread?.let { open -> { open(message) } },
             onForward = if (VerbaSlackRules.canForward(message)) { { sheets.forwardFor = message } } else null,
             onEditedVersions = if (message.versionsUrl != null || message.isEdited) { { sheets.versionsFor = message } } else null,
@@ -284,6 +284,7 @@ fun VerbaSlackMessageActionsSheet(
                 },
             )
         }
+        VerbaCopyImageAction(pictures = VerbaPictures.of(message), onDone = onDismiss)
         onMarkUnread?.let { VerbaSheetAction(icon = R.drawable.ic_ui_mail, label = stringResource(R.string.verba_mark_unread), onClick = close(it)) }
         onTogglePin?.let { VerbaSheetAction(icon = R.drawable.ic_verba_pin, label = stringResource(if (message.isPinned) R.string.verba_action_unpin else R.string.verba_action_pin), onClick = close(it)) }
         if (VerbaSlackRules.canTurnIntoWork(message)) {

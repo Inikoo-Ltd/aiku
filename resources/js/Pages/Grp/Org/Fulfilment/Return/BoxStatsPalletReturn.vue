@@ -20,7 +20,7 @@ import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
 import Modal from "@/Components/Utils/Modal.vue"
 import { routeType } from "@/types/route"
 import OrderSummary from "@/Components/Summary/OrderSummary.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import RadioButton from "@/Components/Pure/RadioButton.vue"
 import Popover from '@/Components/Popover.vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -726,7 +726,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 						<FontAwesomeIcon icon="fal fa-map-marker-alt" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
 					</dt>
 					<div v-if="!isWarehouseDispatchingPalletReturnPage" class="flex items-center">
-						<ToggleSwitch v-model="computedEnabled" inputId="return-for-collection" class="return-toggle" />
+						<Toggle v-model="computedEnabled" inputId="return-for-collection" />
 						<label for="return-for-collection" class="ml-3 cursor-pointer">
 							{{ ctrans("For collection") }}
 						</label>
@@ -1270,11 +1270,5 @@ const base64HtmlToPdf = async (base64: string, index) => {
 <style scoped lang="scss">
 :deep(.country) {
 	@apply font-medium text-sm;
-}
-
-:deep(.return-toggle) {
-	--p-toggleswitch-checked-background: var(--app-accent);
-	--p-toggleswitch-checked-hover-background: var(--app-accent-strong);
-	--p-toggleswitch-focus-ring-color: var(--app-accent);
 }
 </style>

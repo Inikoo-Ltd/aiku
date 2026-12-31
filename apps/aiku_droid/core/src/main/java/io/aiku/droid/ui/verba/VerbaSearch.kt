@@ -297,6 +297,7 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
                     }
                     VerbaChatRow(
                         title = title,
+                        marks = hub.nameMarksOf(VerbaListing.partnerOf(conversation, myId)),
                         preview = conversationPreview(conversation, myId, hub),
                         time = VerbaTime.listLabel(hub.lastActivityOf(conversation), today, yesterday),
                         unread = hub.badgeOf(conversation),

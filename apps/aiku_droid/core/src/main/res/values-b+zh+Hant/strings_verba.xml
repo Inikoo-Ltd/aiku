@@ -158,6 +158,7 @@
     <string name="verba_thread_title">討論串</string>
     <string name="verba_thread_gone">此討論串已無法使用。</string>
     <string name="verba_thread_empty">尚無回覆，請在下方開始討論串。</string>
+    <string name="verba_thread_show_more">顯示更多回覆</string>
     <string name="verba_thread_reply_placeholder">回覆…</string>
     <string name="verba_thread_also_channel">同時傳送到頻道</string>
     <string name="verba_thread_reply">回覆</string>

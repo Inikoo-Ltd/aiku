@@ -4,7 +4,7 @@ import axios from "axios"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
-import SelectButton from "primevue/selectbutton"
+import SelectButton from "@/Components/Pure/SelectButton.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faBoxOpen, faBan, faHourglassHalf } from "@fortawesome/free-solid-svg-icons"
@@ -307,12 +307,12 @@ const submit = async () => {
     --app-check-text-color: var(--claim-accent-text);
 }
 
-.customer-claim-form :deep(.p-togglebutton-checked .p-togglebutton-content) {
+.customer-claim-form :deep(.app-segment-checked .app-segment-content) {
     background: var(--claim-accent);
     color: var(--claim-accent-text);
 }
 
-.customer-claim-form :deep(.p-togglebutton-checked) {
+.customer-claim-form :deep(.app-segment-checked) {
     border-color: var(--claim-accent);
 }
 </style>

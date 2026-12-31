@@ -4,13 +4,15 @@ import UniformTypeIdentifiers
 
 struct AttachmentPicker: View {
     let title: String
+    let limits: UploadLimits
     @Binding var files: [UploadFile]
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var isImporting = false
     @State private var problem: String?
 
-    init(_ title: String = "Supporting document (optional)", files: Binding<[UploadFile]>) {
+    init(_ title: String = "Supporting document (optional)", files: Binding<[UploadFile]>, limits: UploadLimits = .standard) {
         self.title = title
+        self.limits = limits
         _files = files
     }
 
@@ -47,9 +49,9 @@ struct AttachmentPicker: View {
                 }
                 .cardSurface(radius: 8)
             }
-            if files.count < UploadFile.maxCount {
+            if files.count < limits.maxCount {
                 HStack(spacing: 8) {
-                    PhotosPicker(selection: $photoItems, maxSelectionCount: UploadFile.maxCount - files.count, matching: .images) {
+                    PhotosPicker(selection: $photoItems, maxSelectionCount: limits.maxCount - files.count, matching: .images) {
                         Label("Add photo", systemImage: AppIcon.photo.rawValue)
                             .frame(maxWidth: .infinity)
                     }
@@ -66,7 +68,7 @@ struct AttachmentPicker: View {
             if let problem {
                 FieldError(problem)
             } else {
-                Text("PDF, JPG or PNG · up to 3 files, 5 MB each")
+                Text(limits == .standard ? L10n.text("PDF, JPG or PNG · up to 3 files, 5 MB each") : limits.text)
                     .font(.aiku(12))
                     .foregroundStyle(AikuColor.text4)
             }
@@ -98,7 +100,7 @@ struct AttachmentPicker: View {
     }
 
     private func add(_ new: [UploadFile]) {
-        if let issue = UploadFile.problem(adding: new, to: files) {
+        if let issue = limits.problem(adding: new, to: files) {
             problem = issue
             return
         }

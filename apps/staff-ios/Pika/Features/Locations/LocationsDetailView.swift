@@ -173,8 +173,8 @@ struct LocationsDetailView: View {
                 onFindSko: store.isRemote ? { code in await store.findSkoForAudit(code, in: location.code, apiClient: apiClient) } : nil,
                 reasons: LocationsAuditText.reasons(store: store, apiClient: apiClient),
                 reloadsAfterRefusal: store.auditReloadsAfterRefusal
-            ) { counts in
-                try await saveAudit(location: location, counts: counts)
+            ) { counts, isWarningConfirmed in
+                try await saveAudit(location: location, counts: counts, isWarningConfirmed: isWarningConfirmed)
             } onCancel: {
                 sheet = nil
             }
@@ -200,7 +200,7 @@ struct LocationsDetailView: View {
         }
     }
 
-    private func saveAudit(location: LocationsLocation, counts: [LocationsAuditCount]) async throws {
+    private func saveAudit(location: LocationsLocation, counts: [LocationsAuditCount], isWarningConfirmed: Bool) async throws {
         guard store.isRemote else {
             sheet = nil
             let differences = store.audit(location: location.code, counts: counts)
@@ -208,7 +208,7 @@ struct LocationsDetailView: View {
             return
         }
         do {
-            let outcome = try await store.auditRemotely(location: location.code, counts: counts, apiClient: apiClient)
+            let outcome = try await store.auditRemotely(location: location.code, counts: counts, isWarningConfirmed: isWarningConfirmed, apiClient: apiClient)
             sheet = nil
             LocationsToastText.showAudit(outcome, location: location.code, toasts: toasts)
         } catch {

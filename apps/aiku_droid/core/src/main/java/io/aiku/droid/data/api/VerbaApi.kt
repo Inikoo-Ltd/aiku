@@ -18,6 +18,8 @@ import java.io.IOException
 interface VerbaApi {
     suspend fun get(token: String, path: String, parameters: List<Pair<String, String>> = emptyList()): GoodsOutResult<String>
 
+    suspend fun getInBackground(token: String, path: String): GoodsOutResult<String> = get(token, path)
+
     suspend fun post(token: String, path: String, body: JsonElement = JsonObject(emptyMap())): GoodsOutResult<String>
 
     suspend fun patch(token: String, path: String, body: JsonElement): GoodsOutResult<String>
@@ -56,6 +58,7 @@ class VerbaUploadBody(private val upload: VerbaUpload) : RequestBody() {
     }
 }
 
+private const val BACKGROUND_REQUEST_HEADER = "X-Background-Request"
 private const val HTTP_OK = 200
 private const val HTTP_PARTIAL = 206
 private const val STORAGE_TIMEOUT_SECONDS = 600L
@@ -68,6 +71,9 @@ class OkHttpVerbaApi(private val http: OkHttpMobileApi) : VerbaApi {
 
     override suspend fun get(token: String, path: String, parameters: List<Pair<String, String>>): GoodsOutResult<String> =
         answer(http.execute(http.get(http.urlWith(urlOf(path), parameters), token)))
+
+    override suspend fun getInBackground(token: String, path: String): GoodsOutResult<String> =
+        answer(http.execute(http.get(urlOf(path), token).newBuilder().header(BACKGROUND_REQUEST_HEADER, "1").build()))
 
     override suspend fun post(token: String, path: String, body: JsonElement): GoodsOutResult<String> =
         answer(http.execute(http.post(urlOf(path), body.toString(), token)))
@@ -148,6 +154,9 @@ class VerbaClient(val api: VerbaApi, private val sessions: SessionRepository) {
 
     suspend inline fun <reified T> getAs(path: String, parameters: List<Pair<String, String>> = emptyList()): GoodsOutResult<T> =
         withToken { api.get(it, path, parameters) }.decode()
+
+    suspend inline fun <reified T> getInBackgroundAs(path: String): GoodsOutResult<T> =
+        withToken { api.getInBackground(it, path) }.decode()
 
     suspend inline fun <reified T> postAs(path: String, body: JsonElement = JsonObject(emptyMap())): GoodsOutResult<T> =
         withToken { api.post(it, path, body) }.decode()

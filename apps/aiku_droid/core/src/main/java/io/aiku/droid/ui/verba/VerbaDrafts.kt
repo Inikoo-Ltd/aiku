@@ -31,6 +31,8 @@ object VerbaPlaces {
     fun conversation(ulid: String): String = "chat-$ulid"
 
     fun slack(channelId: Long, threadTs: String? = null): String = if (threadTs == null) "slack-$channelId" else "slack-$channelId-$threadTs"
+
+    fun hasDraft(places: Set<String>, place: String): Boolean = places.any { it == place || it.startsWith("$place-") }
 }
 
 class VerbaDrafts(private val store: VerbaDraftStore, private val sessions: SessionRepository, private val scope: CoroutineScope) {
@@ -42,6 +44,8 @@ class VerbaDrafts(private val store: VerbaDraftStore, private val sessions: Sess
     private var ownerId: Long? = null
     private var saved: Map<String, SavedVerbaDraft> = emptyMap()
     private var saving: Job? = null
+    private val mutablePlaces = MutableStateFlow<Set<String>>(emptySet())
+    val places: StateFlow<Set<String>> = mutablePlaces.asStateFlow()
 
     fun start() {
         scope.launch {
@@ -58,11 +62,11 @@ class VerbaDrafts(private val store: VerbaDraftStore, private val sessions: Sess
 
     internal fun textChanged() {
         val userId = ownerId ?: return
+        mutablePlaces.value = unsent().keys
         saving?.cancel()
         saving = work.launch {
             delay(SAVE_AFTER_MILLIS)
-            val shown = boxes.mapValues { (_, box) -> box.state.value.let { SavedVerbaDraft(it.text, it.mentioned) } }
-            val drafts = (saved + shown).filterValues { it.text.isNotBlank() }
+            val drafts = unsent()
             saved = drafts
             withContext(Dispatchers.IO) {
                 synchronized(storing) {
@@ -72,6 +76,11 @@ class VerbaDrafts(private val store: VerbaDraftStore, private val sessions: Sess
                 }
             }
         }
+    }
+
+    private fun unsent(): Map<String, SavedVerbaDraft> {
+        val shown = boxes.mapValues { (_, box) -> box.state.value.let { SavedVerbaDraft(it.text, it.mentioned) } }
+        return (saved + shown).filterValues { it.text.isNotBlank() }
     }
 
     private fun belongTo(userId: Long?) {
@@ -88,6 +97,7 @@ class VerbaDrafts(private val store: VerbaDraftStore, private val sessions: Sess
         if (userId != null) {
             saved = store.read(userId)
         }
+        mutablePlaces.value = unsent().keys
     }
 
     private companion object {

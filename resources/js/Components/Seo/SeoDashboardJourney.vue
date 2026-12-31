@@ -374,7 +374,7 @@ const money = (order: JourneyOrder) => order.currency_code
     display: flex;
 }
 
-.journey-visits :deep(.p-togglebutton) {
+.journey-visits :deep(.app-segment) {
     flex: 1 1 0;
 }
 </style>

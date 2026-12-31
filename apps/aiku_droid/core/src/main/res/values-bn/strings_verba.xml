@@ -160,6 +160,7 @@
     <string name="verba_thread_title">থ্রেড</string>
     <string name="verba_thread_gone">এই থ্রেড আর পাওয়া যাচ্ছে না।</string>
     <string name="verba_thread_empty">এখনো কোনো উত্তর নেই। নিচে থ্রেড শুরু করুন।</string>
+    <string name="verba_thread_show_more">আরও উত্তর দেখুন</string>
     <string name="verba_thread_reply_placeholder">উত্তর দিন…</string>
     <string name="verba_thread_also_channel">চ্যানেলেও পাঠান</string>
     <string name="verba_thread_reply">উত্তর দিন</string>

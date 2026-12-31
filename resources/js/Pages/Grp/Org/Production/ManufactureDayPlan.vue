@@ -11,7 +11,7 @@ import draggable from "vuedraggable"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DayPlanStepCard from "@/Components/Production/DayPlanStepCard.vue"
@@ -272,7 +272,7 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                 <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
             </Button>
             <label class="flex items-center gap-2">
-                <ToggleSwitch
+                <Toggle
                     v-model="releasesByDayPlan"
                     :disabled="processing"
                     @update:modelValue="(isOn: boolean) => isOn ? (isConfirmingRelease = true) : saveSettings({ releases_by_day_plan: false })" />

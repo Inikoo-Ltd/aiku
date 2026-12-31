@@ -37,6 +37,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -303,6 +304,37 @@ class VerbaOpenSavedChatTest {
         api.answers["conversations/$CHAT/messages"] = page(1L..5L)
         advanceTimeBy(VerbaRecentChats.RETRY_AFTER_MILLIS.first())
         assertEquals(listOf(1L, 2L, 3L, 4L, 5L), store.ordersOf(CHAT))
+    }
+
+    @Test
+    fun `each minute only presence is asked again`() = runChat { saved, _ ->
+        answerLists()
+        api.answers["conversations/$CHAT/messages"] = page(1L..3L)
+        api.answers["coworkers"] = GoodsOutResult.Loaded("""{"data":[{"id":2,"name":"Ani","status":{"emoji":"🎧","text":"Focus","until":null}}],"me":{"staff_status":{"text":"At lunch"}}}""")
+        val hub = VerbaHubViewModel(VerbaClient(api, sessions), 1, VerbaFront(), saved)
+        hub.refresh()
+        advanceTimeBy(1)
+        val minuteBefore = hub.state.value.minute
+        assertEquals("Focus", hub.state.value.coworker(2)?.status?.text)
+        assertEquals("At lunch", hub.state.value.myPresence?.status?.text)
+        api.asked.clear()
+
+        api.answers["coworkers"] = GoodsOutResult.Loaded("""{"data":[{"id":2,"name":"Ani","status":null,"leave_until":"2099-01-01"}],"me":{"staff_status":null}}""")
+        hub.refreshPresence()
+        advanceTimeBy(1)
+
+        assertEquals(listOf("coworkers"), api.asked.map { it.first })
+        assertEquals(minuteBefore + 1, hub.state.value.minute)
+        assertNull(hub.state.value.coworker(2)?.status)
+        assertEquals("2099-01-01", hub.state.value.coworker(2)?.leaveUntil)
+        assertNull(hub.state.value.myPresence?.status)
+
+        api.answers["coworkers"] = GoodsOutResult.Unreachable
+        hub.refreshPresence()
+        advanceTimeBy(1)
+
+        assertEquals("Ani", hub.state.value.coworker(2)?.name)
+        assertNull(hub.state.value.problem)
     }
 
     private fun fetchesOf(chat: String) = api.asked.count { it.first == "conversations/$chat/messages" }

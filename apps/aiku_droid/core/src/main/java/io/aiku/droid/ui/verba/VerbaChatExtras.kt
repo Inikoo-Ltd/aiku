@@ -74,11 +74,13 @@ fun VerbaChatMenuSheet(
     pinnedCount: Int? = null,
     onConnectSlack: (() -> Unit)? = null,
     onLeave: (() -> Unit)? = null,
+    starKey: String? = null,
 ) {
     var page by remember { mutableStateOf(MenuPage.Menu) }
     val canNickname = otherUserId != null && (conversation == null || conversation.isDirect)
     when (page) {
         MenuPage.Menu -> AikuBottomSheet(title = title, onDismiss = onDismiss) {
+            VerbaStarAction(starKey = starKey, onDone = onDismiss)
             onPinned?.let { open ->
                 val count = conversation?.pinnedCount ?: pinnedCount
                 VerbaSheetAction(

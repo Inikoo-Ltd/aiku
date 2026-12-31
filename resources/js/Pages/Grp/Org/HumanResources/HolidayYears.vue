@@ -5,7 +5,7 @@ import Dialog from '@/Components/Utils/Dialog.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from '@/Components/Pure/InputText.vue'
 import Checkbox from '@/Components/Pure/Checkbox.vue'
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faCheck, faTimes, faTachometerAlt, faList, faLayerGroup, faCalendarAlt, faPlus, faPencil } from '@fal'
@@ -109,6 +109,8 @@ const submit = () => {
     form.post(route('grp.org.hr.holiday_years.store', route().params), options)
 }
 
+const activatingId = ref<number | null>(null)
+
 const activate = (holidayYear: HolidayYear) => {
     if (holidayYear.is_active) {
         return
@@ -121,11 +123,12 @@ const activate = (holidayYear: HolidayYear) => {
         }),
         {
             preserveScroll: true,
+            onStart: () => { activatingId.value = holidayYear.id },
+            onFinish: () => { activatingId.value = null },
         }
     )
 }
 
-const toggleAccentClass = '[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]'
 </script>
 
 <template layout="Grp">
@@ -260,11 +263,11 @@ const toggleAccentClass = '[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg
 
         <template #cell(is_active)="{ item }">
             <div class="flex items-center gap-2">
-                <ToggleSwitch
+                <Toggle
                     :modelValue="item.is_active"
                     :disabled="item.is_active"
+                    :loading="activatingId === item.id"
                     :aria-label="ctrans('Active')"
-                    :class="toggleAccentClass"
                     @update:modelValue="activate(item)"
                 />
                 <span

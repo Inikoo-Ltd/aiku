@@ -31,8 +31,7 @@ import Modal from '@/Components/Utils/Modal.vue'
 import ProductsSelectorAutoSelect from '@/Components/Dropshipping/ProductsSelectorAutoSelect.vue'
 import BasketRecommendationsInternal from '@/Components/Retina/BasketRecommendationsInternal.vue'
 import { Address, AddressManagement } from '@/types/PureComponent/Address'
-import { ToggleSwitch } from 'primevue'
-import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import InformationIcon from '@/Components/Utils/InformationIcon.vue'
 import { useLayoutStore } from "@/Stores/retinaLayout"
 import EligibleGift from '@/Components/Order/EligibleGift.vue'
@@ -900,17 +899,9 @@ const onChangeInsurance = async (val: boolean) => {
                             <span class="text-gray-400">({{ locale.currencyFormat(charges.premium_dispatch?.currency_code, charges.premium_dispatch?.amount) }})</span>
                         </div>
                         <div class="flex justify-end items-center relative" xstyle="width: 200px;">
-                            <ToggleSwitch
+                            <Toggle
                                 :modelValue="order?.is_premium_dispatch"
-                                @update:modelValue="(e) => (onChangePriorityDispatch(e))"
-                                xdisabled="isLoadingPriorityDispatch"
-                            
-                                :dt="{ root: { width: '2rem', height: '1.125rem', checkedBackground: '#22c55e', checkedHoverBackground: '#16a34a' }, handle: { size: '0.75rem' } }"
-                            >
-                                <template #handle>
-                                    <LoadingIcon v-if="isLoadingPriorityDispatch" class="text-[8px] text-gray-600" />
-                                </template>
-                            </ToggleSwitch>
+                                @update:modelValue="(e) => (onChangePriorityDispatch(e))" size="sm" :loading="isLoadingPriorityDispatch" />
                         </div>
                     </div>
                     <!-- Section: Charge Extra Packing -->
@@ -921,16 +912,9 @@ const onChangeInsurance = async (val: boolean) => {
                             <span class="text-gray-400">({{ locale.currencyFormat(charges.extra_packing?.currency_code, charges.extra_packing?.amount) }})</span>
                         </div>
                         <div class="flex justify-end items-center relative" xstyle="width: 200px;">
-                            <ToggleSwitch
+                            <Toggle
                                 :modelValue="order?.has_extra_packing"
-                                @update:modelValue="(e) => (onChangeExtraPacking(e))"
-                            
-                                :dt="{ root: { width: '2rem', height: '1.125rem', checkedBackground: '#22c55e', checkedHoverBackground: '#16a34a' }, handle: { size: '0.75rem' } }"
-                            >
-                                <template #handle>
-                                    <LoadingIcon v-if="isLoadingExtraPacking" class="text-[8px] text-gray-600" />
-                                </template>
-                            </ToggleSwitch>
+                                @update:modelValue="(e) => (onChangeExtraPacking(e))" size="sm" :loading="isLoadingExtraPacking" />
                         </div>
                     </div>
                 
@@ -942,17 +926,9 @@ const onChangeInsurance = async (val: boolean) => {
                             <span class="text-gray-400">({{ locale.currencyFormat(charges.insurance?.currency_code, charges.insurance?.amount) }})</span>
                         </div>
                         <div class="flex justify-end items-center relative" xstyle="width: 200px;">
-                            <ToggleSwitch
+                            <Toggle
                                 :modelValue="order?.has_insurance"
-                                @update:modelValue="(e) => (onChangeInsurance(e))"
-                                xdisabled="isLoadingInsurance"
-                            
-                                :dt="{ root: { width: '2rem', height: '1.125rem', checkedBackground: '#22c55e', checkedHoverBackground: '#16a34a' }, handle: { size: '0.75rem' } }"
-                            >
-                                <template #handle>
-                                    <LoadingIcon v-if="isLoadingInsurance" class="text-[8px] text-gray-600" />
-                                </template>
-                            </ToggleSwitch>
+                                @update:modelValue="(e) => (onChangeInsurance(e))" size="sm" :loading="isLoadingInsurance" />
                         </div>
                     </div>
 
@@ -964,17 +940,9 @@ const onChangeInsurance = async (val: boolean) => {
                             <span class="text-gray-400">({{ locale.currencyFormat(charges.gift_message?.currency_code, charges.gift_message?.amount) }})</span>
                         </div>
                         <div class="flex justify-end items-center relative" xstyle="width: 200px;">
-                            <ToggleSwitch
+                            <Toggle
                                 :modelValue="order?.has_gift_message"
-                                @update:modelValue="(e) => (onChangeGiftMessage(e))"
-                                xdisabled="isLoadingGiftMessage"
-                            
-                                :dt="{ root: { width: '2rem', height: '1.125rem', checkedBackground: '#22c55e', checkedHoverBackground: '#16a34a' }, handle: { size: '0.75rem' } }"
-                            >
-                                <template #handle>
-                                    <LoadingIcon v-if="isLoadingGiftMessage" class="text-[8px] text-gray-600" />
-                                </template>
-                            </ToggleSwitch>
+                                @update:modelValue="(e) => (onChangeGiftMessage(e))" size="sm" :loading="isLoadingGiftMessage" />
                         </div>
                     </div>
 

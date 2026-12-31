@@ -7,7 +7,7 @@ struct InventoryService: Sendable {
     var orgStock: @Sendable (Int, Int) async throws -> MobileOrgStockDetail = { _, _ in throw APIError.unexpectedBody }
     var movements: @Sendable (Int, Int, String?, Int) async throws -> MobileOrgStockMovementsPage = { _, _, _, _ in throw APIError.unexpectedBody }
     var reasons: @Sendable () async throws -> MobileStockMovementReasons = { throw APIError.unexpectedBody }
-    var audit: @Sendable (Int, Int, [MobileOrgStockAuditCount], String) async throws -> MobileOrgStockWriteResult = { _, _, _, _ in throw APIError.unexpectedBody }
+    var audit: @Sendable (Int, Int, [MobileOrgStockAuditCount], String, Bool) async throws -> MobileOrgStockWriteResult = { _, _, _, _, _ in throw APIError.unexpectedBody }
     var move: @Sendable (Int, [MobileOrgStockMoveTarget], String) async throws -> MobileOrgStockWriteResult = { _, _, _ in throw APIError.unexpectedBody }
     var consume: @Sendable (Int, MobileOrgStockConsumeBody) async throws -> MobileOrgStockWriteResult = { _, _ in throw APIError.unexpectedBody }
     var addLocation: @Sendable (Int, Int, MobileOrgStockAddLocationBody) async throws -> MobileOrgStockWriteResult = { _, _, _ in throw APIError.unexpectedBody }
@@ -28,7 +28,7 @@ struct InventoryService: Sendable {
             orgStock: { try await client.fetchOrgStock(warehouseID: $0, id: $1) },
             movements: { try await client.fetchOrgStockMovements(warehouseID: $0, id: $1, flow: $2, page: $3, perPage: movementsPageSize) },
             reasons: { try await client.fetchStockMovementReasons() },
-            audit: { try await client.auditOrgStock(warehouseID: $0, id: $1, counts: $2, clientRequestID: $3) },
+            audit: { try await client.auditOrgStock(warehouseID: $0, id: $1, counts: $2, clientRequestID: $3, isWarningConfirmed: $4) },
             move: { try await client.moveOrgStock(fromLinkID: $0, targets: $1, clientRequestID: $2) },
             consume: { try await client.consumeOrgStock(linkID: $0, body: $1) },
             addLocation: { try await client.addOrgStockLocation(warehouseID: $0, id: $1, body: $2) },
@@ -613,14 +613,14 @@ final class InventorySkoFeed {
         reasons.map { InventoryLive.reasonChoices($0, change: change) } ?? []
     }
 
-    func audit(counted: [String: Double], reasons chosen: [String: String], note: String = "", seen: [String: Double] = [:]) async throws -> String {
+    func audit(counted: [String: Double], reasons chosen: [String: String], note: String = "", seen: [String: Double] = [:], isWarningConfirmed: Bool = false) async throws -> String {
         let (sko, id) = try current()
         let counts = InventoryLive.auditCounts(for: sko, counted: counted, reasons: chosen, note: note, seen: seen)
         guard !counts.isEmpty else { throw InventoryStockError.nothingSelected }
         let requestID = GoodsInText.newRequestID()
         let payload = detail.flatMap { StockOfflinePayloads.auditOrgStock(orgStockID: id, counts: counts, versions: $0.versions, clientRequestID: requestID) }
         return try await write(.auditOrgStock, payload: payload) {
-            try await service.audit(warehouseID, id, counts, requestID)
+            try await service.audit(warehouseID, id, counts, requestID, isWarningConfirmed)
         } fallback: { "Audit saved" }
     }
 
@@ -685,12 +685,12 @@ final class InventorySkoFeed {
         do {
             return try finish(await online(), fallback: fallback())
         } catch APIError.offline {
-            if let payload, queue.enqueue(operation, payload: payload) != nil {
+            if let payload, queue.enqueue(operation, payload: payload, mayBeSaved: true) != nil {
                 return OfflineRecordText.queued
             }
             throw APIError.offline
         } catch {
-            if !error.isCancellation {
+            if !error.isCancellation, (error as? APIError)?.countWarning == nil {
                 await reloadAfterRefusal()
             }
             throw error

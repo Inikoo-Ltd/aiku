@@ -3,14 +3,14 @@ import Testing
 @testable import Pika
 
 struct GoodsOutOfflineTests {
-    private static func note(state: String = "handling", allowWaiting: Bool = true, inPickingSession: Bool = false) throws -> GoodsOutDeliveryNoteDTO {
+    private static func note(state: String = "handling", allowWaiting: Bool = true, inPickingSession: Bool = false, canWorkOffline: Bool = false) throws -> GoodsOutDeliveryNoteDTO {
         let json = """
         {"id": 501, "reference": "AR24811", "state": "\(state)", "allow_actions": true,
          "picking_settings": {"allow_waiting": \(allowWaiting), "allow_picker_set_not_picked": true},
          "line_counts": {"all": 2, "todo": 2, "done": 0},
          "lines": [
            {"id": 11, "quantity_required": 3, "quantity_picked": 1, "quantity_to_pick": 2, "quantity_to_pack": 1,
-            "in_picking_session": \(inPickingSession), "barcodes": ["5001", null], "org_stock": {"code": "SKO-1", "barcode": "5002"},
+            "in_picking_session": \(inPickingSession), "can_work_offline": \(canWorkOffline), "barcodes": ["5001", null], "org_stock": {"code": "SKO-1", "barcode": "5002"},
             "locations": [{"location_org_stock_id": 90, "stock": 0, "quantity_picked": 0, "version": 4},
                           {"location_org_stock_id": 91, "stock": 10, "quantity_picked": 1, "version": 7}]},
            {"id": 12, "quantity_required": 1, "quantity_picked": 0, "quantity_to_pick": 1}
@@ -81,6 +81,26 @@ struct GoodsOutOfflineTests {
         #expect(none == .undo(5))
     }
 
+    @Test("A pick whose answer was lost may be saved, so more is queued next to it and it is never lowered or removed")
+    func aPickThatMayBeSavedIsNeverReplaced() throws {
+        let note = try Self.note()
+        var lost = OfflineTestData.entry(5, payload: ["delivery_note_item_id": .int(11), "location_org_stock_id": .int(91), "quantity": .number(1)])
+        lost.mayBeSaved = true
+        let shown = GoodsOutOfflineOverlay.apply([lost], to: note, copySeenAt: nil)
+
+        let more = GoodsOutOfflinePlanner.plan(note: shown, work: try Self.work(.pick(line: 11, locationOrgStockID: 91, quantity: 3)), queued: [lost])
+        let less = GoodsOutOfflinePlanner.plan(note: shown, work: try Self.work(.pick(line: 11, locationOrgStockID: 91, quantity: 1)), queued: [lost])
+
+        guard case .queue(_, let payload, let replaces) = more else {
+            Issue.record("Expected a second pick, got \(more)")
+            return
+        }
+        #expect(!lost.canUndo)
+        #expect(replaces == nil)
+        #expect(payload["quantity"] == .number(1))
+        #expect(less == .onlineOnly)
+    }
+
     @Test("Status rules decide what can be saved offline")
     func onlineOnly() throws {
         let pick = try Self.work(.pickAll(line: 11, locationOrgStockID: nil))
@@ -93,6 +113,19 @@ struct GoodsOutOfflineTests {
             work: try Self.work(.waiting(line: 11, kind: .warehouse, quantity: 1, note: nil)),
             queued: []
         ) == .nothingToDo)
+    }
+
+    @Test("A line in a picking session is saved offline once aiku says it can be")
+    func pickingSessionLine() throws {
+        let note = try Self.note(inPickingSession: true, canWorkOffline: true)
+        let pick = try Self.work(.pickAll(line: 11, locationOrgStockID: nil))
+
+        guard case .queue(.pick, _, _) = GoodsOutOfflinePlanner.plan(note: note, work: pick, queued: []) else {
+            Issue.record("Expected a queued pick")
+            return
+        }
+        #expect(GoodsOutOfflineScan.match("5001", in: try Self.note(inPickingSession: true)) == .onlineOnly)
+        #expect(GoodsOutOfflineScan.match("5001", in: note) != .onlineOnly)
     }
 
     @Test("Queued picks show on the line and its location until Aiku has them")

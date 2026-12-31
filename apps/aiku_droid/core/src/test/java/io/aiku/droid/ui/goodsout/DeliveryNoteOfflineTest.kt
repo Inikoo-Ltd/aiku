@@ -237,7 +237,8 @@ class DeliveryNoteOfflineTest {
         assertEquals("req-1", sent.clientRequestId)
         val queued = offline.actions.value.single()
         assertEquals("req-1", queued.clientRequestId)
-        assertEquals(pickPayload(quantity = 2, id = "req-1"), queued.payload)
+        assertTrue(queued.mayBeSaved)
+        assertEquals(pickPayload(quantity = 2, id = "req-1"), JsonObject(queued.payload - QueuedAction.MAY_BE_SAVED))
         assertFalse(viewModel.state.value.isWorking)
         assertEquals(DeliveryNoteEvent.Queued, viewModel.state.value.event)
     }
@@ -322,6 +323,21 @@ class DeliveryNoteOfflineTest {
     }
 
     @Test
+    fun `a pick whose answer was lost may be saved, so picking more is queued next to it and never replaces it`() {
+        api.note = note(line = line(toPick = 10.0))
+        api.writeResult = GoodsOutResult.Unreachable
+        val viewModel = viewModel()
+        viewModel.act(DeliveryNoteWrite.Pick(lineId = LINE_ID, locationOrgStockId = LOCATION_ID, quantity = 3.0))
+        offline.online.value = false
+
+        viewModel.act(DeliveryNoteWrite.Pick(lineId = LINE_ID, locationOrgStockId = LOCATION_ID, quantity = 5.0))
+
+        assertEquals(emptyList<Long>(), offline.undone)
+        assertEquals(listOf(3.0, 2.0), offline.actions.value.map { (it.payload["quantity"] as JsonPrimitive).content.toDouble() })
+        assertEquals(listOf(true, false), offline.actions.value.map { it.mayBeSaved })
+    }
+
+    @Test
     fun `lowering an unsent queued pick to nothing simply undoes it`() {
         val viewModel = offlineViewModel(note(line = line(toPick = 6.0)))
 
@@ -333,7 +349,17 @@ class DeliveryNoteOfflineTest {
     }
 
     @Test
-    fun `a line in a picking session stays online only`() {
+    fun `a line in a picking session is saved offline once aiku says it can be`() {
+        val viewModel = offlineViewModel(note(line = line(toPick = 2.0).copy(inPickingSession = true, canWorkOffline = true)))
+
+        viewModel.act(DeliveryNoteWrite.PickAll(lineId = LINE_ID, locationOrgStockId = LOCATION_ID))
+
+        assertEquals(OfflineOperation.PICK, offline.actions.value.single().operation)
+        assertFalse(viewModel.state.value.note!!.isOnlineOnly)
+    }
+
+    @Test
+    fun `a line in a picking session stays online only with an older aiku`() {
         val viewModel = offlineViewModel(note(line = line(toPick = 2.0).copy(inPickingSession = true)))
 
         viewModel.act(DeliveryNoteWrite.PickAll(lineId = LINE_ID, locationOrgStockId = LOCATION_ID))

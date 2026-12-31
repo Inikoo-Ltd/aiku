@@ -293,6 +293,8 @@ fun VerbaChatRow(
     onLongPress: (() -> Unit)? = null,
     isUnread: Boolean = unread > 0,
     hasFaintNew: Boolean = false,
+    hasDraft: Boolean = false,
+    marks: List<VerbaNameMark> = emptyList(),
 ) {
     val colors = LocalAikuColors.current
     val unreadLabel = stringResource(R.string.verba_ops_filter_unread)
@@ -325,6 +327,10 @@ fun VerbaChatRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    VerbaStatusMarks(marks = marks)
+                    if (hasDraft) {
+                        VerbaDraftPencil()
+                    }
                     if (hasFaintNew) {
                         Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(colors.textSecondary).semantics { contentDescription = unreadLabel })
                     }

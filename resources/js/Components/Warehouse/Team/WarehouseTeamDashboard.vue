@@ -10,7 +10,7 @@ import { Link, router } from "@inertiajs/vue3"
 import { formatInTimeZone } from "date-fns-tz"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend } from "chart.js"
 import { Bar, Line } from "vue-chartjs"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -404,7 +404,7 @@ const leaderboardRows = computed(() =>
                 <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500">
                     <span>{{ ctrans("Ranked by items per worked hour. Picking and packing are matched through the person's user account.") }}</span>
                     <label v-if="idlePeople" class="flex items-center gap-2">
-                        <ToggleSwitch v-model="showIdlePeople" />
+                        <Toggle v-model="showIdlePeople" />
                         {{ ctrans("Show :n without activity", { n: idlePeople }) }}
                     </label>
                 </div>

@@ -4,6 +4,9 @@ import io.aiku.droid.data.api.AddableItem
 import io.aiku.droid.data.api.AddableSko
 import io.aiku.droid.data.api.CheckResult
 import io.aiku.droid.data.api.CloseException
+import io.aiku.droid.data.api.DeliveryFeedback
+import io.aiku.droid.data.api.FeedbackPhoto
+import io.aiku.droid.data.api.FeedbackRating
 import io.aiku.droid.data.api.GoodsInActionKey
 import io.aiku.droid.data.api.GoodsInChecklist
 import io.aiku.droid.data.api.GoodsInErrorKey
@@ -16,6 +19,7 @@ import io.aiku.droid.data.api.ScannedSko
 import io.aiku.droid.data.api.StockDelivery
 import io.aiku.droid.data.api.StockDeliveryOutcome
 import io.aiku.droid.data.api.StockDeliveryWrite
+import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.ui.components.StockDeliveryStage
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.problem
@@ -479,5 +483,46 @@ class StockDeliveryViewModelTest {
         assertEquals(12.0, checkSheetTotal(counted, 5.0), 0.0)
         assertEquals(4.0, checkSheetStart(untouched), 0.0)
         assertEquals(4.0, checkSheetTotal(untouched, 4.0), 0.0)
+    }
+
+    private fun feedbackPhoto(source: String): FeedbackPhoto =
+        FeedbackPhoto(source = source, upload = VerbaUpload(name = source, mimeType = "image/jpeg", sizeBytes = 1L) { null })
+
+    @Test
+    fun `feedback without an answer is sent again with the same id, and a changed one gets a new id`() {
+        val delivery = viewModel(stockDelivery("checked", listOf(deliveryItem(1))).copy(feedback = DeliveryFeedback()))
+        api.deliveryWriteResults = { GoodsOutResult.Unreachable }
+
+        delivery.sendFeedback(rating = 2, topics = listOf("packing"), comment = " Torn ", photos = listOf(feedbackPhoto("a")))
+        delivery.sendFeedback(rating = 2, topics = listOf("packing"), comment = "Torn", photos = listOf(feedbackPhoto("a")))
+        delivery.sendFeedback(rating = 2, topics = listOf("packing"), comment = "Torn", photos = listOf(feedbackPhoto("b")))
+
+        val sent = api.deliveryWrites.map { it as StockDeliveryWrite.SendFeedback }
+        assertEquals(listOf("req-1", "req-1", "req-2"), sent.map { it.clientRequestId })
+        assertEquals("Torn", sent.first().comment)
+    }
+
+    @Test
+    fun `refused feedback keeps its field errors`() {
+        val delivery = viewModel(stockDelivery("checked", listOf(deliveryItem(1))).copy(feedback = DeliveryFeedback()))
+        api.deliveryWriteResults = { GoodsOutResult.Invalid("Add a comment.", mapOf(GoodsInErrorKey.COMMENT to listOf("Add a comment."))) }
+
+        delivery.sendFeedback(rating = 3, topics = emptyList(), comment = "", photos = emptyList())
+
+        assertEquals(listOf("Add a comment."), delivery.state.value.writeErrors[GoodsInErrorKey.COMMENT])
+    }
+
+    @Test
+    fun `the default comment comes and goes with its rating and never replaces typed text`() {
+        val feedback = DeliveryFeedback(ratings = listOf(FeedbackRating(rating = 5, defaultComment = "All good"), FeedbackRating(rating = 3)))
+
+        assertEquals("All good", feedback.commentAfterRating("", 5))
+        assertEquals("", feedback.commentAfterRating("All good", 3))
+        assertEquals("Torn", feedback.commentAfterRating("Torn", 5))
+        assertEquals("Torn", feedback.commentAfterRating("Torn", 3))
+        assertFalse(canSendFeedback(null, "Torn"))
+        assertFalse(canSendFeedback(4, " "))
+        assertTrue(canSendFeedback(4, "Torn"))
+        assertTrue(canSendFeedback(5, ""))
     }
 }

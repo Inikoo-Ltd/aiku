@@ -26,13 +26,13 @@ private let todaySessions = [
     ClockingSessionResponse(id: 2, sequence: 2, isOpen: true, startsAt: nil, endsAt: nil, duration: nil, clockIn: record(12, "2026-11-11T13:01:40+00:00"), clockOut: nil),
 ]
 
-private func status(sessions: [ClockingSessionResponse] = todaySessions, methods: [String] = ["qr_code", "pin"], code: String? = "4829", hasShifts: Bool = false) -> ClockingStatusResponse {
+private func status(sessions: [ClockingSessionResponse] = todaySessions, methods: [String] = ["qr_code", "pin"], code: String? = "4829", hasShifts: Bool = false, date: String = "2026-11-11") -> ClockingStatusResponse {
     ClockingStatusResponse(
         employee: .init(id: 5, name: "Artha", organisation: .init(id: 1, code: "aw", name: "AW UK")),
         timezone: "Europe/London",
         status: "clocked_in",
         since: nil,
-        today: ClockingTimesheetResponse(date: "2026-11-11", firstClockIn: nil, lastClockOut: nil, workingSeconds: 0, breaksSeconds: 0),
+        today: ClockingTimesheetResponse(date: date, firstClockIn: nil, lastClockOut: nil, workingSeconds: 0, breaksSeconds: 0),
         sessions: sessions,
         methods: methods,
         code: code,
@@ -292,12 +292,22 @@ struct ClockingTests {
     @Test("A QR code that needs the location asks for it again")
     func locationRequiredAsksAgain() async {
         let store = ClockingStore(service: service(qr: .failure(.rejected(message: "Location access is required to validate this QR code."))), clock: { nowAt1415 })
-        store.setLocation(ClockingCoordinate(latitude: 1, longitude: 2))
 
         let outcome = await store.clock(code: "abc")
 
         #expect(outcome == .locationNeeded)
         #expect(store.location == .needed)
+    }
+
+    @Test("A QR code of another site shows why, not the location permission")
+    func anotherSiteShowsTheReason() async {
+        let message = "This is the AW UK QR code, and your device reports a location away from AW UK."
+        let store = ClockingStore(service: service(qr: .failure(.rejected(message: message))), clock: { nowAt1415 })
+        store.setLocation(ClockingCoordinate(latitude: 1, longitude: 2))
+
+        #expect(await store.clock(code: "abc") == .rejected)
+        #expect(store.rejection.message == message)
+        #expect(store.location == .found)
     }
 
     @Test("A reload on return to the app the next day shows the new day and never empties the screen")
@@ -362,10 +372,14 @@ struct ClockingTests {
         #expect(await calls.qrRequests.count == 2)
     }
 
-    private func scanningTwice(savedAnyway: Bool) async -> (ClockingScanOutcome, [ClockingQrRequest], ClockingStore) {
+    private func scanningTwice(savedAnyway: Bool, minutesLater: Double = 0, restarting: Bool = false, isConfirmed: Bool = false) async -> (ClockingScanOutcome, [ClockingQrRequest], ClockingStore) {
         let calls = ClockingCalls()
         let answer = OSAllocatedUnfairLock(initialState: status(sessions: [todaySessions[0]]))
-        let store = ClockingStore(service: ClockingService(
+        let now = OSAllocatedUnfairLock(initialState: nowAt1415)
+        let suite = UUID().uuidString
+        let memory = UserDefaults(suiteName: suite)
+        defer { memory?.removePersistentDomain(forName: suite) }
+        let clocking = ClockingService(
             status: { answer.withLock { $0 } },
             timesheets: { _, _ in pastTimesheets },
             shifts: { [] },
@@ -375,11 +389,14 @@ struct ClockingTests {
             },
             requestAdjustment: { _, _ in throw APIError.offline },
             updateNotes: { _, _ in }
-        ), clock: { nowAt1415 })
+        )
+        var store = ClockingStore(service: clocking, clock: { now.withLock { $0 } }, memory: memory)
         await store.load()
         _ = await store.clock(code: "abc")
+        now.withLock { $0 = nowAt1415.addingTimeInterval(minutesLater * 60) }
+        if restarting { store = ClockingStore(service: clocking, clock: { now.withLock { $0 } }, memory: memory) }
         if savedAnyway { answer.withLock { $0 = status(sessions: [todaySessions[0], lostSession]) } }
-        return (await store.clock(code: "abc"), await calls.qrRequests, store)
+        return (await store.clock(code: "abc", isConfirmed: isConfirmed), await calls.qrRequests, store)
     }
 
     @Test("A scan after a lost answer shows the clocking that was saved and does not clock again")
@@ -402,6 +419,68 @@ struct ClockingTests {
         #expect(outcome == .offline)
         #expect(requests.count == 2)
         #expect(requests.first?.requestID == requests.last?.requestID)
+    }
+
+    @Test("A scan long after a lost answer, or after a restart, asks first when the lost scan was saved", arguments: [false, true])
+    func lateScanAfterALostAnswerAsks(restarting: Bool) async {
+        let (outcome, requests, _) = await scanningTwice(savedAnyway: true, minutesLater: 20, restarting: restarting)
+
+        guard case .alreadySaved(let event) = outcome else {
+            Issue.record("Expected a question, got \(outcome)")
+            return
+        }
+        #expect(event.kind == .clockIn)
+        #expect(requests.count == 1)
+    }
+
+    @Test("A lost scan from before midnight is still found after midnight", arguments: [true, false])
+    func lostScanAcrossMidnightAsks(isSaved: Bool) async throws {
+        let calls = ClockingCalls()
+        let beforeMidnight = try #require(ClockingMapper.date(fromISO: "2026-11-11T23:58:00+00:00"))
+        let now = OSAllocatedUnfairLock(initialState: beforeMidnight)
+        let answer = OSAllocatedUnfairLock(initialState: status(sessions: [todaySessions[0]]))
+        let sessions = isSaved ? [todaySessions[0], ClockingSessionResponse(id: 9, sequence: 2, isOpen: true, startsAt: nil, endsAt: nil, duration: nil, clockIn: record(12, "2026-11-11T23:58:01+00:00"), clockOut: nil)] : [todaySessions[0]]
+        let clocking = ClockingService(
+            status: { answer.withLock { $0 } },
+            timesheets: { from, to in
+                ClockingTimesheetsResponse(from: from, to: to, timezone: "Europe/London", targetSeconds: nil, timesheets: [
+                    ClockingTimesheetResponse(id: 3, date: "2026-11-11", firstClockIn: nil, lastClockOut: nil, workingSeconds: 0, breaksSeconds: 0, sessions: sessions),
+                ])
+            },
+            shifts: { [] },
+            clockByQr: { request in
+                await calls.recordQr(request)
+                throw APIError.offline
+            },
+            requestAdjustment: { _, _ in throw APIError.offline },
+            updateNotes: { _, _ in }
+        )
+        let store = ClockingStore(service: clocking, clock: { now.withLock { $0 } })
+        await store.load()
+        _ = await store.clock(code: "abc")
+        now.withLock { $0 = beforeMidnight.addingTimeInterval(600) }
+        answer.withLock { $0 = status(sessions: [], date: "2026-11-12") }
+
+        let outcome = await store.clock(code: "abc")
+
+        if isSaved {
+            guard case .alreadySaved(let event) = outcome else {
+                Issue.record("Expected a question, got \(outcome)")
+                return
+            }
+            #expect(event.clockingID == 12)
+        } else {
+            #expect(outcome == .offline)
+        }
+        #expect(await calls.qrRequests.count == (isSaved ? 1 : 2))
+    }
+
+    @Test("Saying yes to that question sends a new scan")
+    func confirmedScanIsNew() async {
+        let (_, requests, _) = await scanningTwice(savedAnyway: true, minutesLater: 20, isConfirmed: true)
+
+        #expect(requests.count == 2)
+        #expect(requests.first?.requestID != requests.last?.requestID)
     }
 
     @Test("An adjustment checks the date, the times and the reason like the web")

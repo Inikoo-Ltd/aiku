@@ -34,6 +34,43 @@ struct VerbaChatMediaTests {
         #expect(groups.first?.items.count == 2)
     }
 
+    @Test func aSharedItemKnowsItsMessageForShowInChat() throws {
+        let link = try JSONDecoder().decode(VerbaJSON.self, from: Data(#"{"key":"link-7-0","kind":"link","message_id":7,"ts":"1798000000.000100","link":{"url":"https://aiku.io"}}"#.utf8))
+        let older = try JSONDecoder().decode(VerbaJSON.self, from: Data(#"{"key":"link-8-0","kind":"link","link":{"url":"https://aiku.io"}}"#.utf8))
+        #expect(VerbaRemote.shared(link, sharedBy: "Eka")?.messageID == 7)
+        #expect(VerbaRemote.shared(older, sharedBy: "Eka")?.messageID == nil)
+    }
+
+    @Test func pastedFilesKeepANameWithTheirExtension() {
+        #expect(VerbaPastedFiles.fileName(suggested: "Invoice", type: .pdf) == "Invoice.pdf")
+        #expect(VerbaPastedFiles.fileName(suggested: "a/b.pdf", type: .pdf) == "a-b.pdf")
+        #expect(VerbaPastedFiles.fileName(suggested: nil, type: .pdf) == "pasted.pdf")
+        #expect(VerbaPastedFiles.pictureName(at: Date(timeIntervalSince1970: 100), number: 2) == "pasted-100-2.jpg")
+    }
+
+    @Test func pastedTextIsNotAFile() {
+        let provider = NSItemProvider(object: "hello" as NSString)
+        #expect(VerbaPastedFiles.type(of: provider) == nil)
+    }
+
+    @Test func aCallEntryCardNamesTheOutcomeAndOffersTheRightCall() throws {
+        let missed = try JSONDecoder().decode(VerbaJSON.self, from: Data(#"{"kind":"video","outcome":"missed","started_by_user_id":291}"#.utf8))
+        let mineMissed = VerbaCallEntryCard(missed, myUserID: 291)
+        #expect(mineMissed.titleKey == "No answer")
+        #expect(mineMissed.actionKey == "Call again")
+        #expect(mineMissed.callsByVideo)
+        let theirsMissed = VerbaCallEntryCard(missed, myUserID: 7)
+        #expect(theirsMissed.titleKey == "Missed call")
+        #expect(theirsMissed.actionKey == "Call back")
+        #expect(VerbaCallEntryCard(kind: .screen, outcome: .answered, isStartedByMe: false, durationSeconds: 30).titleKey == "Screen share")
+        #expect(!VerbaCallEntryCard(kind: .screen, outcome: .answered, isStartedByMe: false, durationSeconds: 30).callsByVideo)
+    }
+
+    @MainActor @Test func aCallEntryCardSaysHowLongOrWhoCalled() {
+        #expect(VerbaCallEntryCard(kind: .voice, outcome: .answered, isStartedByMe: true, durationSeconds: 3_900).detail(callerName: "Eka") == "1 h 5 min")
+        #expect(VerbaCallEntryCard(kind: .voice, outcome: .declined, isStartedByMe: false, durationSeconds: 0).detail(callerName: "Eka") == "Eka called you")
+    }
+
     @Test func aSealedDraftOpensOnlyWithItsKey() throws {
         let key = SymmetricKey(size: .bits256)
         let other = SymmetricKey(size: .bits256)

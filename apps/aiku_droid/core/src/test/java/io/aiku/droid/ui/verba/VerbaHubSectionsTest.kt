@@ -1,8 +1,10 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaLookStored
 import io.aiku.droid.data.api.VerbaSettings
+import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.data.api.VerbaSlackDesks
 import io.aiku.droid.data.api.VerbaWallpaperCatalogue
 import kotlinx.serialization.json.jsonObject
@@ -15,6 +17,56 @@ import org.junit.Test
 
 class VerbaHubSectionsTest {
 
+    private fun desk(json: String): VerbaSlackChannel = VerbaJson.json.decodeFromString(json)
+
+    private fun chat(ulid: String): VerbaConversation = VerbaJson.json.decodeFromString("""{"ulid":"$ulid"}""")
+
+    @Test
+    fun starredDesksGetTheirOwnGroupAndLeaveTheOthers() {
+        val desks = listOf(
+            desk("""{"id":1,"name":"starred-public","is_joined":false}"""),
+            desk("""{"id":2,"name":"joined","is_joined":true}"""),
+            desk("""{"id":3,"name":"public","is_joined":false}"""),
+            desk("""{"id":4,"name":"private","is_private":true}"""),
+            desk("""{"id":5,"name":"old","is_joined":true,"is_archived":true}"""),
+            desk("""{"id":6,"name":"starred-old","is_archived":true}"""),
+        )
+        val teams = listOf(chat("TEAMA"), chat("TEAMB"))
+        val starred = setOf(desks[0].starKey, desks[5].starKey, teams[1].starKey)
+
+        val groups = VerbaDeskGroups.of(teams = teams, uncategorised = VerbaChatGroup(listOf(chat("KEPT")), desks), starred = starred)
+
+        assertEquals(listOf("TEAMA"), groups.teams.conversations.map { it.ulid })
+        assertEquals(listOf("TEAMB"), groups.starred.conversations.map { it.ulid })
+        assertEquals(listOf(1L, 6L), groups.starred.channels.map { it.id })
+        assertEquals(listOf("KEPT"), groups.joined.conversations.map { it.ulid })
+        assertEquals(listOf(2L, 4L), groups.joined.channels.map { it.id })
+        assertEquals(listOf(3L), groups.public.channels.map { it.id })
+        assertEquals(listOf(5L), groups.archived.channels.map { it.id })
+    }
+
+    @Test
+    fun withoutAStarThereIsNoStarredGroup() {
+        val groups = VerbaDeskGroups.of(teams = listOf(chat("TEAM")), uncategorised = VerbaChatGroup(channels = listOf(desk("""{"id":1,"is_joined":true}"""))), starred = emptySet())
+
+        assertTrue(groups.starred.isEmpty)
+        assertFalse(groups.teams.isEmpty)
+        assertFalse(groups.joined.isEmpty)
+    }
+
+    @Test
+    fun everyGroupStartsOpenExceptArchivedAndEachSectionFoldsOnItsOwn() {
+        assertFalse(VerbaFoldRules.isFolded(emptySet(), "desks", VerbaFoldRules.JOINED))
+        assertTrue(VerbaFoldRules.isFolded(emptySet(), "desks", VerbaFoldRules.ARCHIVED))
+
+        val changed = VerbaFoldRules.toggled(VerbaFoldRules.toggled(emptySet(), "desks", VerbaFoldRules.STARRED), "desks", VerbaFoldRules.ARCHIVED)
+
+        assertTrue(VerbaFoldRules.isFolded(changed, "desks", VerbaFoldRules.STARRED))
+        assertFalse(VerbaFoldRules.isFolded(changed, "desks", VerbaFoldRules.ARCHIVED))
+        assertFalse(VerbaFoldRules.isFolded(changed, "verbs", VerbaFoldRules.STARRED))
+        assertEquals(emptySet<String>(), VerbaFoldRules.toggled(VerbaFoldRules.toggled(changed, "desks", VerbaFoldRules.STARRED), "desks", VerbaFoldRules.ARCHIVED))
+    }
+
     @Test
     fun linksOpenTheChatTheSlackChannelOrTheCallSummary() {
         assertEquals(
@@ -25,7 +77,7 @@ class VerbaHubSectionsTest {
             VerbaLinkTarget.Chat(ulid = "01JD5Z7Q8XK3M4N5P6R7S8T9V0"),
             VerbaLinks.targetOf("https://app.aiku.io/vx/groups/c/01JD5Z7Q8XK3M4N5P6R7S8T9V0"),
         )
-        assertEquals(VerbaLinkTarget.Slack(channelId = 17), VerbaLinks.targetOf("https://app.aiku.io/vx/slack/17?around=1733212800.000100"))
+        assertEquals(VerbaLinkTarget.Slack(channelId = 17, ts = "1733212800.000100"), VerbaLinks.targetOf("https://app.aiku.io/vx/slack/17?around=1733212800.000100"))
         assertEquals(VerbaLinkTarget.Slack(channelId = 9), VerbaLinks.targetOf("https://app.aiku.io/vx/d/slack/9"))
         assertEquals(VerbaLinkTarget.CallSummary(callUlid = "01JD5Z7Q8XK3M4N5P6R7S8T9V1"), VerbaLinks.targetOf("https://app.aiku.io/vx/calls?summary=01JD5Z7Q8XK3M4N5P6R7S8T9V1"))
         assertNull(VerbaLinks.targetOf("https://example.com/somewhere"))
@@ -171,6 +223,6 @@ class VerbaHubSectionsTest {
         )
 
         assertEquals(listOf(false, true), page.data.single().segments.map { it.hit })
-        assertEquals(VerbaLinkTarget.Slack(3), VerbaLinks.targetOf(page.data.single().url))
+        assertEquals(VerbaLinkTarget.Slack(3, ts = "1.2"), VerbaLinks.targetOf(page.data.single().url))
     }
 }

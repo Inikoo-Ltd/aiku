@@ -38,7 +38,6 @@ import ScreenView from "@/Components/ScreenView.vue";
 import WebpageSideEditor from "@/Components/Workshop/WebpageSideEditor.vue";
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue";
 import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
-import ToggleSwitch from 'primevue/toggleswitch';
 import Dialog from '@/Components/Utils/Dialog.vue';
 import ImageUploadWithCroppedFunction from '@/Components/ImageUploadWithCroppedFunction.vue'
 import CreateTemplateDialog from '@/Components/Workshop/CreateTemplateDialog.vue'

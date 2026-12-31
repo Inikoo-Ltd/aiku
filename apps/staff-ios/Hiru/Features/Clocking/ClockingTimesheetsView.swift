@@ -291,6 +291,7 @@ struct ClockingStatisticsGrid: View {
             ("Early clock out", statistics.earlyClockOut, .warn),
             ("No clock out", statistics.noClockOut, .warn),
             ("Invalid", statistics.invalid, .danger),
+            ("Absent", statistics.absent, .danger),
             ("Total logs", statistics.total, .neutral),
         ]
     }

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Naujas</string>
+    <string name="verba_new_messages">Naujos žinutės</string>
+    <string name="verba_message_too_far">Ta žinutė per sena, kad ją būtų galima čia parodyti</string>
+    <string name="verba_call_started_by">%1$s pradėjo skambutį</string>
+    <string name="verba_call_sharing_by">%1$s bendrina savo ekraną</string>
+    <string name="verba_task_description">Aprašymas</string>
+    <string name="verba_task_closed">%1$s būsena: %2$s</string>
+    <string name="verba_task_closed_status">uždaryta</string>
+    <string name="verba_photo_previous">Ankstesnis failas</string>
+    <string name="verba_photo_next">Kitas failas</string>
+    <string name="verba_photo_hint">Išskėskite ar suglauskite pirštus arba dukart palieskite, kad pakeistumėte mastelį, vilkite, kad perstumtumėte. Perbraukite, kad pamatytumėte kitą failą.</string>
+    <string name="verba_photo_place">%1$d iš %2$d</string>
+    <string name="verba_photo_download">Atsisiųsti</string>
+    <string name="verba_photo_saved">Išsaugota</string>
+    <string name="verba_photo_close">Uždaryti</string>
+    <string name="verba_photo_failed">Nepavyko atsisiųsti failo.</string>
+    <string name="verba_photo_zoom_in">Priartinti</string>
+    <string name="verba_photo_zoom_out">Atitolinti</string>
+    <string name="verba_copy_image">Kopijuoti paveikslėlį</string>
+    <string name="verba_image_copied">Paveikslėlis nukopijuotas</string>
+    <string name="verba_image_copy_failed">Nepavyko nukopijuoti paveikslėlio</string>
+    <string name="verba_draft_label">Juodraštis</string>
+    <string name="verba_emoji_matching">Jaustukai, atitinkantys %1$s</string>
+    <string name="verba_emoji_custom">Pasirinktiniai</string>
+    <string name="verba_outside_hours">%2$s: dabar %1$s, ne darbo valandos.</string>
+    <string name="verba_on_leave_until">Atostogauja iki %1$s</string>
+    <string name="verba_send_later_monday">Kitą pirmadienį %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Siųsti nuotraukas ir failus vos juos nutempus</string>
+    <string name="verba_settings_send_picked_body">Telefone: iškart, kai juos pasirenkate.</string>
+    <string name="verba_add_star">Pridėti prie pažymėtų</string>
+    <string name="verba_remove_star">Pašalinti iš pažymėtų</string>
+    <string name="verba_ops_work">Darbo pokalbiai</string>
+    <string name="verba_clear_pick">Pasirinkite laiką</string>
+    <string name="verba_status_pick_future">Pasirinkite laiką ateityje.</string>
+    <string name="verba_status_choose_emoji">Pasirinkti jaustuką</string>
+    <string name="verba_emoji_none">Jaustukų nerasta</string>
+    <string name="verba_profile_office">Biuras</string>
+    <string name="verba_profile_on_leave">Atostogauja</string>
+    <string name="verba_profile_until">Iki %1$s</string>
+</resources>

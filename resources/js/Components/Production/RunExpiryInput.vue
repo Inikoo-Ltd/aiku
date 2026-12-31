@@ -112,7 +112,7 @@ const selectPt = { root: { class: "w-full min-w-0 !text-xs" }, label: { class: "
 </template>
 
 <style scoped>
-.run-expiry-mode :deep(.p-togglebutton-content) {
+.run-expiry-mode :deep(.app-segment-content) {
     padding: 0 0.3rem;
 }
 </style>

@@ -8,7 +8,7 @@ import Modal from "@/Components/Utils/Modal.vue"
 import Tag from "@/Components/Tag.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Select from "@/Components/Pure/Select.vue"
-import SelectButton from "primevue/selectbutton"
+import SelectButton from "@/Components/Pure/SelectButton.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Toggle from "@/Components/Pure/Toggle.vue"
 import Message from '@/Components/Pure/Message.vue';
@@ -780,6 +780,7 @@ const createPolicy = (): void => {
                                     optionValue="value"
                                     dataKey="value"
                                     size="small"
+                                    :allowEmpty="false"
                                     :disabled="isUpdatingRuleMode.includes(Number(rule.id))"
                                     @update:modelValue="(value) => updateRuleMode(rule, String(value))"
                                 >

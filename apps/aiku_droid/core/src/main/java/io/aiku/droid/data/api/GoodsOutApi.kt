@@ -448,7 +448,10 @@ data class DeliveryNoteLine(
     @SerialName("barcodes") val barcodeValues: List<String?> = emptyList(),
     @SerialName("in_picking_session") val inPickingSession: Boolean = false,
     @SerialName("can_undo_waiting") val canUndoWaiting: Boolean = false,
+    @SerialName("can_work_offline") val canWorkOffline: Boolean = false,
 ) {
+    val isOnlineOnly: Boolean get() = inPickingSession && !canWorkOffline
+
     val unNumbersText: String? get() = unNumbers.displayText()
 
     val barcodes: List<String> get() = barcodeValues.filterNotNull().filter { it.isNotBlank() }

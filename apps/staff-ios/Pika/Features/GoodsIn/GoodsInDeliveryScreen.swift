@@ -7,6 +7,7 @@ enum GoodsInDeliverySheet: Identifiable, Hashable {
     case more
     case addExtra(scanned: GoodsInScannedExtra?)
     case close
+    case feedback(MobileStockDeliveryFeedback)
 
     var id: String {
         switch self {
@@ -16,6 +17,7 @@ enum GoodsInDeliverySheet: Identifiable, Hashable {
         case .more: "more"
         case .addExtra(let scanned): "add-extra-\(scanned?.code ?? "")"
         case .close: "close"
+        case .feedback: "feedback"
         }
     }
 }
@@ -193,6 +195,7 @@ private struct GoodsInDeliveryContent: View {
         GoodsInOrdererCard(delivery: delivery)
         GoodsInDeliveryInfoCard(delivery: delivery)
         GoodsInSummaryCard(delivery: delivery)
+        feedbackSection
         GoodsInViewTabs(options: delivery.views.map { ($0, label(for: $0)) }, active: view) { feed.chosenView = $0 }
         if let code = feed.lookingUpCode {
             InlineAlert(tone: .info, title: L10n.format("Looking up %@…", code))
@@ -221,6 +224,29 @@ private struct GoodsInDeliveryContent: View {
             }
         case nil:
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var feedbackSection: some View {
+        if let feedback = delivery.feedback {
+            if feedback.isSent {
+                GoodsInSentFeedbackCard(feedback: feedback)
+            } else {
+                Card {
+                    GoodsInActionLinkRow(
+                        icon: .star,
+                        title: "Give delivery feedback",
+                        subtitle: feedback.recipientLine ?? "How did it arrive?",
+                        tone: .primary,
+                        identifier: "goodsIn.feedback.open",
+                        action: {
+                            feed.clearWriteErrors()
+                            open(.feedback(feedback))
+                        }
+                    )
+                }
+            }
         }
     }
 
@@ -425,6 +451,15 @@ private struct GoodsInDeliveryContent: View {
                     onClose: { acknowledged in Task { await feed.close(acknowledgeExceptions: acknowledged) } }
                 )
             }
+        case .feedback(let feedback):
+            GoodsInFeedbackSheet(
+                feedback: feedback,
+                isWorking: feed.isWorking,
+                problem: sheetProblem,
+                errors: feed.writeErrors,
+                onSend: { answer in Task { await feed.sendFeedback(answer) } },
+                onDismiss: closeSheet
+            )
         }
     }
 
@@ -502,7 +537,7 @@ private struct GoodsInDeliveryContent: View {
             return L10n.format("%@ · rest set as not received", current.item(itemID)?.code ?? "")
         case .undoPlacement:
             return L10n.text("Undone")
-        case .place, .placeAll, .addItem, .close:
+        case .place, .placeAll, .addItem, .close, .feedback:
             return nil
         }
     }

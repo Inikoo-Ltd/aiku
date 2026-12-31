@@ -41,9 +41,11 @@ use App\Actions\Web\Webpage\StoreWebpage;
 use App\Actions\Web\Webpage\WithIrisGetWebpageWebBlocks;
 use App\Actions\Web\Webpage\Iris\ShowIrisWebpage;
 use App\Http\Middleware\HideRetailPricesFromIrisVisitors;
+use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockDepartmentDescription;
 use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockFamiliesOverview;
 use App\Actions\Web\WebBlock\Iris\GetWebBlockProduct as IrisGetWebBlockProduct;
 use App\Actions\Web\WebBlock\Traits\WithFamiliesQuery;
+use App\Actions\Web\WebBlock\Workshop\GetWebBlockDepartmentDescription;
 use App\Actions\Web\WebBlock\Workshop\GetWebBlockProduct as WorkshopGetWebBlockProduct;
 use App\Actions\Web\Website\GetWebsiteWorkshopProduct;
 use App\Enums\Catalogue\ProductCategory\FamilyCustomizeEnum;
@@ -199,6 +201,30 @@ test('every webpage web block type renders through the iris pipeline', function 
 
     expect($failures)->toBeEmpty(implode("\n", $failures))
         ->and(array_unique($renderedTypes))->toHaveCount($webBlockTypes->count());
+});
+
+test('department description block links sub-departments under their department', function () {
+    [, $product] = createProduct($this->shop);
+    $department  = $product->department;
+
+    $subDepartmentData = ProductCategory::factory()->definition();
+    data_set($subDepartmentData, 'type', ProductCategoryTypeEnum::SUB_DEPARTMENT->value);
+    $subDepartment = StoreProductCategory::make()->action($department, $subDepartmentData);
+    $subDepartment->update(['state' => ProductCategoryStateEnum::ACTIVE, 'show_in_website' => true]);
+
+    $departmentWebpage    = StoreProductCategoryWebpage::make()->action($department);
+    $subDepartmentWebpage = StoreProductCategoryWebpage::make()->action($subDepartment);
+    $subDepartmentWebpage->update(['state' => WebpageStateEnum::LIVE]);
+    UpdateWebpageCanonicalUrl::run($subDepartmentWebpage->fresh(), false);
+
+    $webBlock = GetIrisWebBlockDepartmentDescription::run($departmentWebpage->fresh(), ['type' => 'department-description-3']);
+
+    $link = collect(Arr::get(GetWebBlockDepartmentDescription::run($departmentWebpage->fresh(), []), 'web_block.layout.data.fieldValue.sub_departments'))
+        ->firstWhere('id', $subDepartment->id);
+
+    expect($webBlock)->not->toBeNull()
+        ->and(json_encode($webBlock, JSON_UNESCAPED_SLASHES))->toContain($subDepartmentWebpage->fresh()->canonical_url)
+        ->and(parse_url($link->url, PHP_URL_PATH))->toBe(strtolower("/$departmentWebpage->url/$subDepartmentWebpage->url"));
 });
 
 test('family extra description block exposes the family customize options', function () {

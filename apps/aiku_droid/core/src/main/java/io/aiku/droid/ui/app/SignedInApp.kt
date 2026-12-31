@@ -252,6 +252,7 @@ import io.aiku.droid.ui.verba.LocalVerbaHub
 import io.aiku.droid.ui.verba.LocalVerbaClient
 import io.aiku.droid.ui.verba.LocalVerbaDrafts
 import io.aiku.droid.ui.verba.LocalVerbaPhonePush
+import io.aiku.droid.ui.verba.VerbaMinuteEffect
 import io.aiku.droid.ui.verba.VerbaPhonePush
 import io.aiku.droid.ui.verba.VerbaCallBar
 import io.aiku.droid.ui.verba.VerbaCallRules
@@ -472,6 +473,7 @@ private fun WarehouseApp(
         LifecycleEventEffect(Lifecycle.Event.ON_START) { verbaHub.refresh() }
         LaunchedEffect(verbaHub) { container.pushInbox.arrivals.collect { verbaHub.refresh() } }
         VerbaHubLiveEffects(hub = verbaHub, userId = session.userId, live = container.liveUpdates)
+        VerbaMinuteEffect(onMinute = verbaHub::refreshPresence)
         VerbaBackOnlineEffect(isOnline = container.offlineWork.isOnline, onBackOnline = verbaHub::onReconnected)
     }
     val isClockingSessionExpired by clockingViewModel.isSessionExpired.collectAsStateWithLifecycle()

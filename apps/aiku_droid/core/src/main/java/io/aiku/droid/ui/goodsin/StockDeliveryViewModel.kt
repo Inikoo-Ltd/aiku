@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.aiku.droid.data.api.AddableItem
 import io.aiku.droid.data.api.CheckResult
+import io.aiku.droid.data.api.FeedbackPhoto
 import io.aiku.droid.data.api.GoodsInActionKey
 import io.aiku.droid.data.api.GoodsInApi
 import io.aiku.droid.data.api.GoodsInResponses
@@ -118,7 +119,7 @@ internal fun GoodsOutResult<*>.goodsInRefusal(): GoodsInEvent.Refused {
 
 private val StockDeliveryWrite.isPlacement: Boolean get() = this is StockDeliveryWrite.Place || this is StockDeliveryWrite.PlaceAll
 
-private val StockDeliveryWrite.isNumbered: Boolean get() = isPlacement || this is StockDeliveryWrite.AddItem || this is StockDeliveryWrite.RecordCheck
+private val StockDeliveryWrite.isNumbered: Boolean get() = isPlacement || this is StockDeliveryWrite.AddItem || this is StockDeliveryWrite.RecordCheck || this is StockDeliveryWrite.SendFeedback
 
 class StockDeliveryViewModel(
     private val api: GoodsInApi,
@@ -256,6 +257,15 @@ class StockDeliveryViewModel(
         ),
     )
 
+    fun sendFeedback(rating: Int, topics: List<String>, comment: String, photos: List<FeedbackPhoto>) = act(
+        StockDeliveryWrite.SendFeedback(
+            rating = rating,
+            topics = topics,
+            comment = comment.trim().takeIf { it.isNotEmpty() },
+            photos = photos,
+        ),
+    )
+
     fun clearWriteErrors() {
         mutableState.update { it.copy(writeErrors = emptyMap()) }
     }
@@ -365,7 +375,7 @@ class StockDeliveryViewModel(
                     }
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(working = null, isSessionExpired = true) }
-                else -> if (result == GoodsOutResult.Unreachable && queued != null && enqueue(queued)) {
+                else -> if (result == GoodsOutResult.Unreachable && queued != null && enqueue(queued, mayBeSaved = true)) {
                     unsureWrites.settled(unnumbered)
                 } else {
                     val errors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty()
@@ -400,6 +410,7 @@ class StockDeliveryViewModel(
     private fun StockDelivery.seenBy(write: Any): Any? = when (write) {
         is StockDeliveryWrite.AddItem -> items.map { it.id }
         is StockDeliveryWrite.RecordCheck -> checklist?.check(write.key)
+        is StockDeliveryWrite.SendFeedback -> feedback?.isSent
         is StockDeliveryWrite -> write.placedItemId?.let(::item)
         else -> null
     }
@@ -426,8 +437,8 @@ class StockDeliveryViewModel(
         else -> null
     }
 
-    private suspend fun enqueue(payload: JsonObject): Boolean {
-        queue.enqueue(OfflineOperation.PLACE_STOCK_DELIVERY_ITEM, payload) ?: return false
+    private suspend fun enqueue(payload: JsonObject, mayBeSaved: Boolean = false): Boolean {
+        queue.enqueue(OfflineOperation.PLACE_STOCK_DELIVERY_ITEM, payload, mayBeSaved) ?: return false
         mutableState.update { it.copy(working = null, queueEvent = QueueEvent.Queued(OfflineOperation.PLACE_STOCK_DELIVERY_ITEM)) }
         return true
     }

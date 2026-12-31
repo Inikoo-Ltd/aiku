@@ -1,5 +1,6 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.ui.navigation.VerbaSlackThreadRoute
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,7 +62,10 @@ fun rememberVerbaLinkOpener(): (url: String?, title: String) -> Unit {
             when (val target = VerbaLinks.targetOf(url)) {
                 is VerbaLinkTarget.Meeting -> joinMeeting(target.code)
                 is VerbaLinkTarget.Chat -> navigator.open(VerbaChatRoute(ulid = target.ulid, title = title, messageId = target.messageId))
-                is VerbaLinkTarget.Slack -> navigator.open(VerbaSlackChatRoute(channelId = target.channelId, title = title))
+                is VerbaLinkTarget.Slack -> {
+                    navigator.open(VerbaSlackChatRoute(channelId = target.channelId, title = title, focusTs = target.threadTs ?: target.ts))
+                    target.threadTs?.let { threadTs -> navigator.open(VerbaSlackThreadRoute(channelId = target.channelId, ts = threadTs, title = title, focusTs = target.replyTs)) }
+                }
                 is VerbaLinkTarget.CallSummary -> navigator.open(VerbaCallSummaryUlidRoute(callUlid = target.callUlid, title = title))
                 null -> url?.let(web)
             }

@@ -37,7 +37,7 @@ struct InventoryParityTests {
         let calls = AuditCalls()
         let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
             orgStock: { _, _ in detail },
-            audit: { _, _, counts, _ in
+            audit: { _, _, counts, _, _ in
                 await calls.record(counts)
                 return MobileOrgStockWriteResult(data: detail)
             }

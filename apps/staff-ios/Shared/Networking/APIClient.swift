@@ -33,6 +33,11 @@ enum APIError: LocalizedError, Equatable {
     case offline
     case unexpectedBody
 
+    var countWarning: String? {
+        guard case .validation(_, _, let fields) = self, let warnings = fields["count_warning"], !warnings.isEmpty else { return nil }
+        return warnings.joined(separator: "\n\n")
+    }
+
     var errorDescription: String? {
         switch self {
         case .invalidResponse: L10n.formatInSavedLanguage("Invalid server response")
@@ -84,7 +89,7 @@ final class APIClient: Sendable {
             clientIdentity: .current,
             responseObserver: OfflineNetworkObserver.shared,
             supportReferences: .shared,
-            requestCodes: AikuStaffApp.current == .verba ? nil : WriteRequestCodes()
+            requestCodes: AikuStaffApp.current == .verba ? nil : WriteRequestCodes(storage: .standard)
         )
     }()
 
@@ -181,10 +186,16 @@ final class APIClient: Sendable {
         if let requestCodes, endpoint.method != .get, endpoint.headers[WriteRequestCodes.header] == nil {
             request.setValue(requestCodes.code(for: endpoint, user: request.value(forHTTPHeaderField: "Authorization")), forHTTPHeaderField: WriteRequestCodes.header)
         }
+        let user = request.value(forHTTPHeaderField: "Authorization")
+        let sentAt = requestCodes?.now() ?? .now
         do {
             (data, response) = try await transport.data(for: request)
-        } catch let error as URLError {
-            throw APIError.offline.unlessCancelled(error)
+        } catch {
+            if endpoint.method != .get {
+                requestCodes?.lost(endpoint, user: user)
+            }
+            if let error = error as? URLError { throw APIError.offline.unlessCancelled(error) }
+            throw error
         }
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.invalidResponse
@@ -192,12 +203,20 @@ final class APIClient: Sendable {
         if httpResponse.statusCode == 401, request.value(forHTTPHeaderField: "Authorization") != authorization() {
             throw CancellationError()
         }
-        if endpoint.method != .get, endpoint.headers[WriteRequestCodes.header] == nil {
-            requestCodes?.answered(endpoint, statusCode: httpResponse.statusCode, user: request.value(forHTTPHeaderField: "Authorization"))
+        if endpoint.method == .get {
+            if (200..<300).contains(httpResponse.statusCode) {
+                requestCodes?.read(endpoint, body: data, sentAt: sentAt)
+            }
+        } else if endpoint.headers[WriteRequestCodes.header] == nil {
+            requestCodes?.answered(endpoint, statusCode: httpResponse.statusCode, user: user, sentAt: sentAt)
         }
         responseObserver?.observe(request: request, response: httpResponse, data: data)
         supportReferences?.observe(statusCode: httpResponse.statusCode, data: data)
         return (data, httpResponse)
+    }
+
+    func handedToOfflineQueue(clientRequestID: String) {
+        requestCodes?.handedOver(clientRequestID: clientRequestID)
     }
 
     func check(_ httpResponse: HTTPURLResponse, data: Data) throws {

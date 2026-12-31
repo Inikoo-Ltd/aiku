@@ -56,7 +56,13 @@ data class QueuedAction(
     val sequence: Long?,
     val state: QueuedActionState,
     val result: OfflineResult?,
-)
+) {
+    val mayBeSaved: Boolean get() = MAY_BE_SAVED in payload
+
+    companion object {
+        const val MAY_BE_SAVED = "may_be_saved"
+    }
+}
 
 interface OfflineWork {
     val isOnline: StateFlow<Boolean>

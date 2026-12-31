@@ -11,7 +11,7 @@ import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -388,7 +388,7 @@ function savePaidTime() {
                 <DatePicker v-model="toDate" :minDate="fromDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('To')" />
             </label>
             <label class="flex items-center gap-2 pb-2">
-                <ToggleSwitch v-model="openOnly" :aria-label="ctrans('Only days to deal with')" />
+                <Toggle v-model="openOnly" :aria-label="ctrans('Only days to deal with')" />
                 <span class="text-gray-700">{{ ctrans('Only days to deal with') }}</span>
             </label>
             <Button type="tertiary" :label="ctrans('Apply')" @click="applyFilters">
@@ -544,7 +544,7 @@ function savePaidTime() {
         <div class="space-y-3 text-sm">
             <div class="text-xs text-gray-500">{{ ctrans('When on, artisans are paid for the time clocked between the start and the end of their shift. Time clocked before or after it is paid only when overtime is approved for the day. Somebody clocking in late is paid from the clock in time, rounded to the nearest step counted from the shift start. Weeks already locked for payroll stay as paid.') }}</div>
             <label class="flex items-center gap-2">
-                <ToggleSwitch v-model="insideShiftOnly" />
+                <Toggle v-model="insideShiftOnly" />
                 <span>{{ ctrans('Pay inside the shift only') }}</span>
             </label>
             <div class="flex flex-wrap items-end gap-3">

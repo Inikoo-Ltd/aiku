@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Baharu</string>
+    <string name="verba_new_messages">Mesej baharu</string>
+    <string name="verba_message_too_far">Mesej itu terlalu lama untuk dipaparkan di sini</string>
+    <string name="verba_call_started_by">%1$s memulakan panggilan</string>
+    <string name="verba_call_sharing_by">%1$s sedang berkongsi skrin</string>
+    <string name="verba_task_description">Penerangan</string>
+    <string name="verba_task_closed">%1$s %2$s</string>
+    <string name="verba_task_closed_status">ditutup</string>
+    <string name="verba_photo_previous">Fail sebelumnya</string>
+    <string name="verba_photo_next">Fail seterusnya</string>
+    <string name="verba_photo_hint">Cubit atau ketik dua kali untuk zum, seret untuk menggerakkan. Leret untuk fail seterusnya.</string>
+    <string name="verba_photo_place">%1$d daripada %2$d</string>
+    <string name="verba_photo_download">Muat turun</string>
+    <string name="verba_photo_saved">Disimpan</string>
+    <string name="verba_photo_close">Tutup</string>
+    <string name="verba_photo_failed">Fail tidak dapat dimuat turun.</string>
+    <string name="verba_photo_zoom_in">Zum masuk</string>
+    <string name="verba_photo_zoom_out">Zum keluar</string>
+    <string name="verba_copy_image">Salin imej</string>
+    <string name="verba_image_copied">Imej disalin</string>
+    <string name="verba_image_copy_failed">Tidak dapat menyalin imej</string>
+    <string name="verba_draft_label">Draf</string>
+    <string name="verba_emoji_matching">Emoji sepadan dengan %1$s</string>
+    <string name="verba_emoji_custom">Tersuai</string>
+    <string name="verba_outside_hours">Sekarang %1$s bagi %2$s, di luar waktu bekerjanya.</string>
+    <string name="verba_on_leave_until">Bercuti sehingga %1$s</string>
+    <string name="verba_send_later_monday">Isnin depan pukul %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Hantar gambar dan fail apabila dilepaskan</string>
+    <string name="verba_settings_send_picked_body">Pada telefon: sebaik sahaja anda memilihnya.</string>
+    <string name="verba_add_star">Tambah ke Berbintang</string>
+    <string name="verba_remove_star">Alih keluar dari Berbintang</string>
+    <string name="verba_ops_work">Sembang tentang kerja</string>
+    <string name="verba_clear_pick">Pilih masa</string>
+    <string name="verba_status_pick_future">Pilih masa yang akan datang.</string>
+    <string name="verba_status_choose_emoji">Pilih emoji</string>
+    <string name="verba_emoji_none">Tiada emoji ditemui</string>
+    <string name="verba_profile_office">Pejabat</string>
+    <string name="verba_profile_on_leave">Sedang bercuti</string>
+    <string name="verba_profile_until">Sehingga %1$s</string>
+</resources>

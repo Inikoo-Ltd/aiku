@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Yeni</string>
+    <string name="verba_new_messages">Yeni mesajlar</string>
+    <string name="verba_message_too_far">O mesaj burada gösterilemeyecek kadar eski</string>
+    <string name="verba_call_started_by">%1$s bir arama başlattı</string>
+    <string name="verba_call_sharing_by">%1$s ekranını paylaşıyor</string>
+    <string name="verba_task_description">Açıklama</string>
+    <string name="verba_task_closed">%1$s durumu: %2$s</string>
+    <string name="verba_task_closed_status">kapatıldı</string>
+    <string name="verba_photo_previous">Önceki dosya</string>
+    <string name="verba_photo_next">Sonraki dosya</string>
+    <string name="verba_photo_hint">Yakınlaştırmak için sıkıştır veya çift dokun, kaydırmak için sürükle. Sonraki dosya için kaydır.</string>
+    <string name="verba_photo_place">%1$d / %2$d</string>
+    <string name="verba_photo_download">İndir</string>
+    <string name="verba_photo_saved">Kaydedildi</string>
+    <string name="verba_photo_close">Kapat</string>
+    <string name="verba_photo_failed">Dosya indirilemedi.</string>
+    <string name="verba_photo_zoom_in">Yakınlaştır</string>
+    <string name="verba_photo_zoom_out">Uzaklaştır</string>
+    <string name="verba_copy_image">Görüntüyü kopyala</string>
+    <string name="verba_image_copied">Resim kopyalandı</string>
+    <string name="verba_image_copy_failed">Resim kopyalanamadı</string>
+    <string name="verba_draft_label">Taslak</string>
+    <string name="verba_emoji_matching">%1$s ile eşleşen emojiler</string>
+    <string name="verba_emoji_custom">Özel</string>
+    <string name="verba_outside_hours">%2$s için saat %1$s, mesai saatleri dışında.</string>
+    <string name="verba_on_leave_until">%1$s tarihine kadar izinli</string>
+    <string name="verba_send_later_monday">Gelecek pazartesi %2$s\'da (%1$s)</string>
+    <string name="verba_settings_send_picked">Resim ve dosyaları bırakıldığı anda gönder</string>
+    <string name="verba_settings_send_picked_body">Telefonda: seçer seçmez.</string>
+    <string name="verba_add_star">Yıldızlılara ekle</string>
+    <string name="verba_remove_star">Yıldızlılardan çıkar</string>
+    <string name="verba_ops_work">İşle ilgili sohbetler</string>
+    <string name="verba_clear_pick">Zaman seç</string>
+    <string name="verba_status_pick_future">Gelecekte bir saat seçin.</string>
+    <string name="verba_status_choose_emoji">Emoji seç</string>
+    <string name="verba_emoji_none">Emoji bulunamadı</string>
+    <string name="verba_profile_office">Ofis</string>
+    <string name="verba_profile_on_leave">İzinde</string>
+    <string name="verba_profile_until">%1$s tarihine kadar</string>
+</resources>

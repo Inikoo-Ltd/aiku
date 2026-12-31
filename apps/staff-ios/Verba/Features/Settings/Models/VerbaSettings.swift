@@ -339,6 +339,8 @@ final class VerbaSettings {
     var quietToMinutes: Int { didSet { save(quietToMinutes, "quietToMinutes") } }
     var statusClearAfter: VerbaClearAfter { didSet { save(statusClearAfter.rawValue, "statusClearAfter") } }
     var seenReleaseVersion: String? { didSet { save(seenReleaseVersion, "seenReleaseVersion") } }
+    var emojiTone: Int { didSet { save(emojiTone, "emojiTone") } }
+    var recentEmoji: [String] { didSet { save(recentEmoji, "recentEmoji") } }
 
     static let popUpSounds = ["Message", "Knock", "Chime", "None"]
     nonisolated static let noWallpaperKey = "none"
@@ -374,6 +376,12 @@ final class VerbaSettings {
         quietToMinutes = int("quietToMinutes") ?? 7 * 60
         statusClearAfter = string("statusClearAfter").flatMap(VerbaClearAfter.init) ?? .today
         seenReleaseVersion = string("seenReleaseVersion")
+        emojiTone = int("emojiTone").flatMap { (0..<VerbaEmojiCatalogue.skinTones.count).contains($0) ? $0 : nil } ?? 0
+        recentEmoji = Array((defaults.stringArray(forKey: Self.prefix + "recentEmoji") ?? []).prefix(VerbaEmojiCatalogue.recentLimit))
+    }
+
+    func rememberEmoji(_ emoji: String) {
+        recentEmoji = VerbaEmojiCatalogue.remembering(emoji, in: recentEmoji)
     }
 
     func apply(_ change: VerbaAccountChange) {
@@ -473,6 +481,8 @@ final class VerbaSettings {
         quietFromMinutes = 22 * 60
         quietToMinutes = 7 * 60
         statusClearAfter = .today
+        emojiTone = 0
+        recentEmoji = []
     }
 
     func applyFocus(until: Date?, now: Date = Date()) {

@@ -389,6 +389,7 @@ fun VerbaConversationRowSheet(
         return
     }
     AikuBottomSheet(title = title, onDismiss = onDismiss) {
+        VerbaStarAction(starKey = VerbaStars.keyOf(conversation), onDone = onDismiss)
         VerbaReadStateAction(
             isUnread = isUnread,
             onMarkRead = close { controls.markRead(conversation) },
@@ -437,6 +438,7 @@ fun VerbaSlackChannelRowSheet(
         return
     }
     AikuBottomSheet(title = title, onDismiss = onDismiss) {
+        VerbaStarAction(starKey = VerbaStars.keyOf(channel), onDone = onDismiss)
         if (!isQuiet) {
             VerbaReadStateAction(
                 isUnread = channel.isUnread,

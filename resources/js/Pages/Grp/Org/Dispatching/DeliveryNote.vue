@@ -57,7 +57,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { providePageMessages } from "@/Composables/usePageMessages"
 import { debounce, isEqual } from 'lodash-es';
 import axios from "axios";
-import ToggleSwitch from 'primevue/toggleswitch';
+import Toggle from '@/Components/Pure/Toggle.vue';
 import Message from '@/Components/Pure/Message.vue';
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import ModalConfirmation from "@/Components/Utils/ModalConfirmation.vue"
@@ -824,7 +824,7 @@ const stopSocketListener = () => {
 					<span class="text-sm text-gray-700 font-medium mx-2">
 						{{ ctrans("Worker View") }}
 					</span>
-					<ToggleSwitch v-model="pickingView">
+					<Toggle v-model="pickingView">
 						<template #handle="{ checked }">
 							<FontAwesomeIcon
 								:icon="checked ? faCheck : faTimes"
@@ -832,7 +832,7 @@ const stopSocketListener = () => {
 								class="text-xs"
 								fixed-width />
 						</template>
-					</ToggleSwitch>
+					</Toggle>
 				</div>
 			</div>
 			<a v-if="route().params.deliveryNote"
@@ -1109,7 +1109,7 @@ const stopSocketListener = () => {
 			v-tooltip="isScanToPickOn ? ctrans('Stop picking by scanner') : ctrans('Pick this delivery note by scanning the items')">
 			<FontAwesomeIcon icon="fal fa-barcode-read" fixed-width aria-hidden="true" />
 			{{ ctrans("Scan to pick") }}
-			<ToggleSwitch :modelValue="isScanToPickOn" :disabled="isSavingScanToPick" @update:modelValue="toggleScanToPick" />
+			<Toggle :modelValue="isScanToPickOn" :disabled="isSavingScanToPick" @update:modelValue="toggleScanToPick" />
 		</label>
 	</div>
 
@@ -1284,10 +1284,3 @@ const stopSocketListener = () => {
 	</Modal>
 
 </template>
-
-<style scoped>
-.p-toggleswitch {
-	--p-toggleswitch-checked-background: #10b981;
-	--p-toggleswitch-checked-hover-background: #059669;
-}
-</style>
