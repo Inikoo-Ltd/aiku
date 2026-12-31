@@ -53,7 +53,10 @@ struct VerbaChatView: View {
                     messagesTab(chat)
                 }
             case .files:
-                VerbaChatFilesView(chatID: chatID)
+                VerbaChatFilesView(chatID: chatID) { messageID in
+                    tab = .messages
+                    store.jumpTargets[chatID] = messageID
+                }
             case .stats:
                 VerbaChatStatsView(chatID: chatID)
             case .team:

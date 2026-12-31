@@ -174,6 +174,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Live cards for order, ticket and task links, and the chips of a message's own tickets and tasks | Verba Desktop | None recorded |
 | Change who may open a V·Desk | Verba Desktop | None recorded |
 | A Verba admin archives the chats of people who left (Settings › People who left, `verba/leavers`, INI-753; iOS since 30 Dec 2026) | Web, Android | None recorded |
+| Show in chat from a chat's Files & links: a picture, file or link opens the Messages tab at the message it came from, loading older messages until it is there (web, Verba Desktop; iOS since 31 Dec 2026) | Android | None recorded |
 | The full emoji picker: every emoji with Find an emoji, Recently used, categories and a skin tone kept for the next pick (web, Verba Desktop; iOS since 31 Dec 2026) | Android | None recorded |
 | See who reacted: a message's actions open Reactions, one tab per emoji with the names, You for me, and how many reacted from Slack without a Verba account (Verba Desktop; iOS since 31 Dec 2026) | Web, Android | None recorded |
 | Connect a V·Desk to Slack, move one to Verba, show or hide a private one's name | Verba Desktop | None recorded |

@@ -34,6 +34,13 @@ struct VerbaChatMediaTests {
         #expect(groups.first?.items.count == 2)
     }
 
+    @Test func aSharedItemKnowsItsMessageForShowInChat() throws {
+        let link = try JSONDecoder().decode(VerbaJSON.self, from: Data(#"{"key":"link-7-0","kind":"link","message_id":7,"ts":"1798000000.000100","link":{"url":"https://aiku.io"}}"#.utf8))
+        let older = try JSONDecoder().decode(VerbaJSON.self, from: Data(#"{"key":"link-8-0","kind":"link","link":{"url":"https://aiku.io"}}"#.utf8))
+        #expect(VerbaRemote.shared(link, sharedBy: "Eka")?.messageID == 7)
+        #expect(VerbaRemote.shared(older, sharedBy: "Eka")?.messageID == nil)
+    }
+
     @Test func aSealedDraftOpensOnlyWithItsKey() throws {
         let key = SymmetricKey(size: .bits256)
         let other = SymmetricKey(size: .bits256)

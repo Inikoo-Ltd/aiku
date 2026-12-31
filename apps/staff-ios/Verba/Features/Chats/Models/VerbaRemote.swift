@@ -488,6 +488,10 @@ enum VerbaRemote {
     }
 
     static func shared(_ item: VerbaJSON, sharedBy by: String) -> VerbaSharedItem? {
+        sharedItem(item, sharedBy: by)?.from(message: item["message_id"]?.int)
+    }
+
+    private static func sharedItem(_ item: VerbaJSON, sharedBy by: String) -> VerbaSharedItem? {
         guard let key = item["key"]?.string, let kind = item["kind"]?.string else { return nil }
         let sent = date(item["sent_at"]?.string)
         let when = dayText(sent)

@@ -484,10 +484,17 @@ struct VerbaSharedItem: Identifiable, Hashable, Sendable {
     let previewURL: String?
     let fileName: String?
     var sentAt: Date?
+    var messageID: Int?
 
     func sent(at date: Date?) -> VerbaSharedItem {
         var item = self
         item.sentAt = date
+        return item
+    }
+
+    func from(message id: Int?) -> VerbaSharedItem {
+        var item = self
+        item.messageID = id
         return item
     }
 
