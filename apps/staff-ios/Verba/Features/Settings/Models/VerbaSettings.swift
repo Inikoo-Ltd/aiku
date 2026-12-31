@@ -341,6 +341,7 @@ final class VerbaSettings {
     var seenReleaseVersion: String? { didSet { save(seenReleaseVersion, "seenReleaseVersion") } }
     var emojiTone: Int { didSet { save(emojiTone, "emojiTone") } }
     var recentEmoji: [String] { didSet { save(recentEmoji, "recentEmoji") } }
+    var changedChatFolds: Set<String> { didSet { save(changedChatFolds.sorted(), "changedChatFolds") } }
 
     static let popUpSounds = ["Message", "Knock", "Chime", "None"]
     nonisolated static let noWallpaperKey = "none"
@@ -378,6 +379,7 @@ final class VerbaSettings {
         seenReleaseVersion = string("seenReleaseVersion")
         emojiTone = int("emojiTone").flatMap { (0..<VerbaEmojiCatalogue.skinTones.count).contains($0) ? $0 : nil } ?? 0
         recentEmoji = Array((defaults.stringArray(forKey: Self.prefix + "recentEmoji") ?? []).prefix(VerbaEmojiCatalogue.recentLimit))
+        changedChatFolds = Set(defaults.stringArray(forKey: Self.prefix + "changedChatFolds") ?? [])
     }
 
     func rememberEmoji(_ emoji: String) {
@@ -483,6 +485,7 @@ final class VerbaSettings {
         statusClearAfter = .today
         emojiTone = 0
         recentEmoji = []
+        changedChatFolds = []
     }
 
     func applyFocus(until: Date?, now: Date = Date()) {

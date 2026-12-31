@@ -166,6 +166,46 @@ enum VerbaListGroup: Hashable, Sendable {
     case archived
 }
 
+extension VerbaListGroup {
+    var foldName: String {
+        switch self {
+        case .alerts: "alerts"
+        case .notes: "notes"
+        case .teams: "teams"
+        case .starred: "starred"
+        case .category(let category): "category-\(category.id)"
+        case .work: "work"
+        case .verbs: "direct"
+        case .groups: "groups"
+        case .joined: "joined"
+        case .general: "public"
+        case .privateDesks: "private"
+        case .archived: "archived"
+        }
+    }
+
+    var isFoldedAtFirst: Bool { self == .archived }
+}
+
+enum VerbaFolds {
+    static func key(_ group: VerbaListGroup, in section: VerbaSection) -> String {
+        "\(section.rawValue):\(group.foldName)"
+    }
+
+    static func isFolded(_ group: VerbaListGroup, in section: VerbaSection, changed: Set<String>) -> Bool {
+        changed.contains(key(group, in: section)) != group.isFoldedAtFirst
+    }
+
+    static func toggled(_ group: VerbaListGroup, in section: VerbaSection, changed: Set<String>) -> Set<String> {
+        let key = key(group, in: section)
+        return changed.contains(key) ? changed.subtracting([key]) : changed.union([key])
+    }
+
+    static func isShown(_ group: VerbaListGroup, in section: VerbaSection, changed: Set<String>, filter: String) -> Bool {
+        !filter.trimmingCharacters(in: .whitespaces).isEmpty || !isFolded(group, in: section, changed: changed)
+    }
+}
+
 enum VerbaOpsFilter: String, CaseIterable, Hashable, Sendable {
     case all, unread, deliveryNotes, picking, orders, tasks, tickets
 
