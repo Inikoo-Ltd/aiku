@@ -159,6 +159,7 @@ struct VerbaThreadView: View {
                         }
                     }
                 },
+                onSeeReactions: { sheet = .reactors(message) },
                 isInThread: true
             )
         case .reactions(let message):
@@ -187,6 +188,8 @@ struct VerbaThreadView: View {
             VerbaEditMessageSheet(message: message, chatID: chatID, onClose: { sheet = nil })
         case .editedVersions(let message):
             VerbaEditedVersionsSheet(message: message, chatID: chatID)
+        case .reactors(let message):
+            VerbaReactorsSheet(message: message)
         case .forward(let message):
             VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
                 sheet = nil
@@ -574,6 +577,7 @@ enum VerbaThreadSheet: Identifiable {
     case remindAt(VerbaMessage)
     case editMessage(VerbaMessage)
     case editedVersions(VerbaMessage)
+    case reactors(VerbaMessage)
 
     var id: String {
         switch self {
@@ -584,6 +588,7 @@ enum VerbaThreadSheet: Identifiable {
         case .remindAt(let message): "remind-\(message.id)"
         case .editMessage(let message): "edit-\(message.id)"
         case .editedVersions(let message): "versions-\(message.id)"
+        case .reactors(let message): "reactors-\(message.id)"
         case .actions(let message): "actions-\(message.id)"
         case .forward(let message): "forward-\(message.id)"
         case .attach: "attach"

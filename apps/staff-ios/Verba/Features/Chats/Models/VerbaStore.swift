@@ -3624,17 +3624,28 @@ final class VerbaStore {
             if reactions[existing].isMine {
                 reactions[existing].count -= 1
                 reactions[existing].isMine = false
+                reactions[existing].personIDs.removeAll { $0 == meID }
                 if reactions[existing].count <= 0 {
                     reactions.remove(at: existing)
                 }
             } else {
                 reactions[existing].count += 1
                 reactions[existing].isMine = true
+                if !reactions[existing].personIDs.isEmpty {
+                    reactions[existing].personIDs.append(meID)
+                }
             }
         } else {
-            reactions.append(VerbaReaction(emoji: emoji, count: 1, isMine: true))
+            reactions.append(VerbaReaction(emoji: emoji, count: 1, isMine: true, personIDs: [meID]))
         }
         return reactions
+    }
+
+    func reactorNames(of reaction: VerbaReaction) -> [String] {
+        guard reaction.slackName == nil || reaction.slackPeople.isEmpty else { return reaction.slackPeople }
+        return reaction.personIDs.compactMap { personID in
+            personID == Self.meID ? L10n.text("You") : person(personID)?.name
+        }
     }
 
     func callSummary(callUlid: String) async throws -> [VerbaAPICallSummary.Recording] {

@@ -250,7 +250,7 @@ enum VerbaRemote {
         let reactions = (message.reactions?.userIDsByKey ?? [:])
             .filter { !$0.value.isEmpty }
             .sorted { $0.key < $1.key }
-            .map { VerbaReaction(emoji: $0.key, count: $0.value.count, isMine: $0.value.contains(myID)) }
+            .map { VerbaReaction(emoji: $0.key, count: $0.value.count, isMine: $0.value.contains(myID), personIDs: $0.value.map(identity.local)) }
         var mapped = VerbaMessage(
             id: message.id,
             authorID: identity.local(message.userId),
@@ -566,7 +566,7 @@ enum VerbaRemote {
             body: message.nodes?.plainText.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
             reactions: (message.reactions ?? []).compactMap { reaction in
                 guard let name = reaction.name else { return nil }
-                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name), slackName: name)
+                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name), slackName: name, slackPeople: reaction.people ?? [])
             },
             replyCount: message.replyCount ?? 0,
             isPinned: message.isPinned ?? false,
