@@ -62,6 +62,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Retina/Dropshipping/Portfolio/ZentradaWebApi.php, app/Actions/Retina/Dropshipping/Portfolio/** | .ai/rules/portfolio.md |
 | app/Actions/Catalogue/PreferredShipping/** | .ai/rules/preferred-shipping.md |
 | resources/js/Components/Procurement/** | .ai/rules/procurement.md |
+| app/Actions/Dispatching/PrintStation/**, app/Actions/Dispatching/Printer/**, app/Actions/Traits/WithPrintNode.php, app/Models/Dispatching/PrintStation*.php, resources/js/Components/PrintStations/**, apps/print-station/** | .ai/rules/print-stations.md |
 | app/Actions/Goods/ProductDevelopment/** | .ai/rules/product-development.md |
 | app/Actions/Production/** | .ai/rules/production.md |
 | app/Actions/Chat/Staff/Records/** | .ai/rules/records.md |

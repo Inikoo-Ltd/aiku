@@ -34,7 +34,7 @@ class PrintMobileShipmentLabel
         $this->ensureCanShip($deliveryNote, $user);
         $this->ensureShipmentOfNote($deliveryNote, $shipment);
 
-        if (!$this->canPrintLabels($user)) {
+        if (!$this->canPrintLabels($user, $deliveryNote)) {
             throw ValidationException::withMessages(['printer' => __('Set a preferred printer on the web first.')]);
         }
 

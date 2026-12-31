@@ -11,12 +11,14 @@ namespace App\Actions\UI\Profile;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\WithChatAgentAuthorisation;
+use App\Actions\Dispatching\PrintStation\TintaInstallers;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
 use App\Actions\Helpers\Language\UI\GetLanguagesOptions;
 use App\Actions\SysAdmin\User\GetUserOrderAlerts;
 use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Actions\UI\WithInertia;
 use App\Models\Catalogue\Shop;
+use App\Models\Dispatching\PrintStation;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -251,6 +253,7 @@ class EditProfileSettings
                             'preferred_printer' => [
                                 'type'     => 'select_printer',
                                 'label'    => __('Preferred printer'),
+                                'note'     => PrintStation::areAvailable() ? __('Used when you are not at a packing bench.') : null,
                                 'required' => false,
                                 'options'  => [],
                                 'fetchRoute' => ['name' => 'grp.profile.printers'],
@@ -259,12 +262,14 @@ class EditProfileSettings
                             'preferred_leaflet_printer' => [
                                 'type'        => 'select_printer',
                                 'label'       => __('Leaflet printer'),
-                                'information' => __('Printer used for inserts and leaflets. Leave empty to use your preferred printer.'),
+                                'note'        => __('Printer used for inserts and leaflets.'),
+                                'emptyLabel'  => __('Same as preferred printer'),
                                 'required'    => false,
                                 'options'     => [],
                                 'fetchRoute'  => ['name' => 'grp.profile.printers'],
                                 'value'       => Arr::get($user->settings, 'preferred_leaflet_printer_id'),
                             ],
+                            ...$this->printStationFields($user),
                         ],
                     ],
                     [
@@ -364,5 +369,35 @@ class EditProfileSettings
     {
 
         return Inertia::render("EditModel", $this->generateBlueprint($user));
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function printStationFields(User $user): array
+    {
+        if (!PrintStation::areAvailable()) {
+            return [];
+        }
+
+        return [
+            'preferred_document_printer' => [
+                'type'        => 'select_printer',
+                'label'       => __('Document printer'),
+                'note'        => __('Printer used for A4 papers of pallet returns.'),
+                'emptyLabel'  => __('Same as preferred printer'),
+                'required'    => false,
+                'options'     => [],
+                'fetchRoute'  => ['name' => 'grp.profile.printers'],
+                'value'       => Arr::get($user->settings, 'preferred_document_printer_id'),
+            ],
+            'my_computers' => [
+                'type'         => 'print_stations',
+                'noTitle'      => true,
+                'noSaveButton' => true,
+                'downloads'    => TintaInstallers::downloads(),
+                'value'        => null,
+            ],
+        ];
     }
 }

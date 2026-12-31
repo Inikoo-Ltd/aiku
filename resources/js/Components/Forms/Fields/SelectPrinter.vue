@@ -1,192 +1,154 @@
-<script lang="ts">
-import axios from "axios"
-
-type PrinterOption = { label: string, value: string | number }
-
-const printerRequests = new Map<string, Promise<PrinterOption[]>>()
-
-const fetchPrinters = (url: string): Promise<PrinterOption[]> => {
-  if (!printerRequests.has(url)) {
-    printerRequests.set(url, axios.get(url).then(({ data }) => data).finally(() => printerRequests.delete(url)))
-  }
-
-  return printerRequests.get(url) as Promise<PrinterOption[]>
-}
-</script>
-
 <script setup lang="ts">
+import { computed, onMounted, ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faChevronDown } from '@fas'
-import { library } from "@fortawesome/fontawesome-svg-core"
-import { ref, computed, onMounted } from "vue"
-import Dialog from '@/Components/Utils/Dialog.vue'
-import Tag from '@/Components/Tag.vue'
-import InputText from '@/Components/Pure/InputText.vue'
+import { faBan, faCheckCircle, faDesktop } from "@fal"
+import { faChevronDown } from "@fas"
+import Button from "@/Components/Elements/Buttons/Button.vue"
+import Dialog from "@/Components/Utils/Dialog.vue"
+import InputText from "@/Components/Pure/InputText.vue"
 import { ctrans } from "@/Composables/useTrans"
-
-library.add(faChevronDown)
+import { usePrinterOptions } from "@/Composables/usePrinterOptions"
+import type { PrinterOption } from "@/types/PrintStation"
 
 const props = defineProps<{
-  form: any
-  fieldName: any
-  options: { label: string, value: string }[]
-  fieldData: {
-    placeholder?: string
-    required?: boolean
-    mode?: "multiple" | "single" | "tags"
-    searchable?: boolean
-    readonly?: boolean
-    fetchRoute?: { name: string, parameters?: Record<string, unknown> }
-  }
+	form: any
+	fieldName: string
+	fieldData: {
+		placeholder?: string
+		emptyLabel?: string
+		valueLabel?: string | null
+		note?: string
+		fetchRoute: { name: string; parameters?: Record<string, unknown> }
+	}
 }>()
 
-const fetchedOptions = ref<PrinterOption[] | null>(null)
-const isLoadingOptions = ref(false)
-const loadError = ref<string | null>(null)
-const printerOptions = computed<PrinterOption[]>(() => fetchedOptions.value ?? props.options ?? [])
+const { options, isLoading, loadError, load } = usePrinterOptions(() => route(props.fieldData.fetchRoute.name, props.fieldData.fetchRoute.parameters ?? {}))
 
-const loadOptions = async () => {
-  if (!props.fieldData?.fetchRoute || fetchedOptions.value || isLoadingOptions.value) {
-    return
-  }
-  isLoadingOptions.value = true
-  loadError.value = null
-  try {
-    fetchedOptions.value = await fetchPrinters(route(props.fieldData.fetchRoute.name, props.fieldData.fetchRoute.parameters ?? {}))
-  } catch {
-    loadError.value = ctrans("The printers could not be loaded, open the list to try again")
-  } finally {
-    isLoadingOptions.value = false
-  }
-}
+const isOpen = ref(false)
+const search = ref("")
+const areHiddenShown = ref(false)
+const valueAtStart = props.form[props.fieldName]
 
-const showModal = ref(false)
-const searchQuery = ref("")
-
-onMounted(() => {
-  loadOptions()
-  if (props.fieldData?.required && !props.form[props.fieldName]) {
-    props.form[props.fieldName] = props.fieldData.mode === "multiple"
-      ? []
-      : props.options?.[0]?.value
-  }
+const value = computed<number | null>(() => (props.form[props.fieldName] ? Number(props.form[props.fieldName]) : null))
+const chosen = computed(() => options.value.find((option) => option.value === value.value))
+const label = computed(() => {
+	if (value.value === null) {
+		return props.fieldData.emptyLabel ?? props.fieldData.placeholder ?? ctrans("Select a printer")
+	}
+	if (chosen.value) {
+		return chosen.value.label
+	}
+	return props.form[props.fieldName] === valueAtStart && props.fieldData.valueLabel ? props.fieldData.valueLabel : ctrans("Printer :number", { number: value.value })
 })
 
-const openModal = () => {
-  showModal.value = true
-  loadOptions()
-}
-
-const closeModal = () => {
-  showModal.value = false
-  searchQuery.value = ""
-}
-
-const filteredOptions = computed(() => {
-  if (!searchQuery.value.trim()) return printerOptions.value
-  return printerOptions.value.filter(option =>
-    option.label.toLowerCase().includes(searchQuery.value.toLowerCase())
-  )
+const isHidden = (option: PrinterOption) => option.is_virtual && option.value !== value.value
+const hiddenNames = computed(() => [...new Set(options.value.filter(isHidden).map((option) => option.name))])
+const hiddenText = computed(() => {
+	const names = hiddenNames.value
+	const list = names.length > 1 ? ctrans(":names and :last", { names: names.slice(0, -1).join(", "), last: names[names.length - 1] }) : names[0]
+	return ctrans(":count hidden: :names", { count: options.value.filter(isHidden).length, names: list })
 })
 
-const selectOption = (val: string) => {
-  if (props.fieldData.mode === "multiple" || props.fieldData.mode === "tags") {
-    const current = props.form[props.fieldName] || []
-    if (current.includes(val)) {
-      props.form[props.fieldName] = current.filter(v => v !== val)
-    } else {
-      props.form[props.fieldName] = [...current, val]
-    }
-  } else {
-    props.form[props.fieldName] = val
-    closeModal()
-  }
+const groups = computed(() => {
+	const wanted = search.value.trim().toLowerCase()
+	const found = new Map<string, PrinterOption[]>()
+	for (const option of options.value) {
+		if ((isHidden(option) && !areHiddenShown.value) || !`${option.label} ${option.group} ${option.value}`.toLowerCase().includes(wanted)) {
+			continue
+		}
+		found.set(option.group, [...(found.get(option.group) ?? []), option])
+	}
+	return [...found]
+})
+
+const open = () => {
+	isOpen.value = true
+	search.value = ""
+	areHiddenShown.value = false
+	load()
 }
+
+const choose = (printerId: number | null) => {
+	props.form[props.fieldName] = printerId
+	isOpen.value = false
+}
+
+onMounted(load)
 </script>
 
 <template>
-  <div>
-    <!-- Card view -->
-    <div
-      class="border rounded-lg p-4 flex justify-between items-center cursor-pointer hover:shadow-md transition"
-      :class="form.errors[fieldName] ? 'border-red-500' : 'border-gray-300'"
-      @click="openModal"
-    >
-      <div class="flex flex-wrap gap-2">
-        <template v-if="Array.isArray(form[fieldName]) && form[fieldName].length">
-          <Tag
-            v-for="(val, idx) in form[fieldName]"
-            :key="idx"
-            :label="(printerOptions.find(o => o.value === val) || {}).label || val"
-            :stringToColor="true"
-            size="sm"
-          />
-        </template>
-        <template v-else-if="form[fieldName]">
-          {{ (printerOptions.find(o => o.value === form[fieldName]) || {}).label || form[fieldName] }}
-        </template>
-        <span v-else class="text-gray-400">{{ fieldData.placeholder ?? ctrans('Select an option') }}</span>
-      </div>
-      <FontAwesomeIcon icon="fas fa-chevron-down" class="text-gray-500" fixed-width />
-    </div>
+	<div>
+		<button
+			type="button"
+			class="flex w-full items-center justify-between gap-2.5 rounded-lg border p-4 text-left transition hover:shadow-md"
+			:class="form.errors[fieldName] ? 'border-red-500' : 'border-gray-300'"
+			aria-haspopup="dialog"
+			@click="open">
+			<span :class="value === null && !fieldData.emptyLabel ? 'text-gray-500' : 'text-gray-800'">{{ label }}</span>
+			<FontAwesomeIcon :icon="faChevronDown" class="text-gray-500" fixed-width aria-hidden="true" />
+		</button>
+		<p v-if="fieldData.note" class="mt-1.5 text-sm text-gray-600">{{ fieldData.note }}</p>
+		<p v-if="form.errors[fieldName]" class="mt-2 text-sm text-red-600">{{ form.errors[fieldName] }}</p>
+		<p v-else-if="loadError" class="mt-2 text-xs text-red-600">{{ loadError }}</p>
 
-    <p v-if="form.errors[fieldName]" class="mt-2 text-sm text-red-600">
-      {{ form.errors[fieldName] }}
-    </p>
-    <p v-else-if="loadError" class="mt-2 text-xs text-red-600">
-      {{ loadError }}
-    </p>
+		<Dialog v-model:visible="isOpen" modal :header="ctrans('Select printer')" :style="{ width: '35rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false">
+			<div class="flex flex-col gap-3.5 text-sm text-gray-700">
+				<InputText v-model="search" :placeholder="ctrans('Search...')" :ariaLabel="ctrans('Search printers')" fluid />
 
-    <!-- PrimeVue Dialog -->
-    <Dialog
-      v-model:visible="showModal"
-      modal
-      :header="ctrans('Select printer')"
-      :style="{ width: '35rem' }"
-    >
-    <div class="py-2">
-      <InputText v-model="searchQuery" :placeholder="ctrans('Search...')" class="w-full mb-3" />
+				<div class="flex max-h-[26rem] flex-col gap-3.5 overflow-y-auto">
+					<button
+						v-if="fieldData.emptyLabel && !search.trim()"
+						type="button"
+						class="rounded-md border px-3 py-2.5 text-left font-semibold text-gray-800"
+						:class="value === null ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-gray-300 hover:bg-gray-50'"
+						:aria-pressed="value === null"
+						@click="choose(null)">
+						{{ fieldData.emptyLabel }}
+					</button>
 
-      <p v-if="isLoadingOptions && !printerOptions.length" class="py-6 text-center text-sm text-gray-500">{{ ctrans("Loading printers…") }}</p>
-      <p v-else-if="loadError" class="py-6 text-center text-xs text-red-600">{{ loadError }}</p>
+					<div v-if="isLoading && !options.length" class="h-24 shrink-0 skeleton rounded-lg" />
+					<p v-else-if="loadError" class="text-xs text-red-600">{{ loadError }}</p>
+					<p v-else-if="!groups.length" class="py-4 text-center text-gray-600">{{ ctrans("No printers found") }}</p>
 
-      <!-- Options list -->
-      <div class="grid gap-2 overflow-y-auto" style="max-height: 300px;">
-        <button
-          v-for="option in filteredOptions"
-          :key="option.value"
-          @click="selectOption(option.value)"
-          class="p-3 border rounded-md text-left hover:bg-gray-100 flex justify-between items-center"
-          :class="{
-            'bg-gray-100 border-gray-400':
-              Array.isArray(form[fieldName])
-                ? form[fieldName].includes(option.value)
-                : form[fieldName] === option.value
-          }"
-        >
-          <span>{{ option.label }}</span>
-          <span
-            v-if="Array.isArray(form[fieldName])
-              ? form[fieldName].includes(option.value)
-              : form[fieldName] === option.value"
-            class="text-gray-700 font-bold"
-          >
-            ✔
-          </span>
-        </button>
-      </div>
+					<section v-for="[group, printers] in groups" :key="group" :aria-label="group" class="flex flex-col gap-2">
+						<h3 class="flex items-center gap-2 font-semibold text-gray-700">
+							<FontAwesomeIcon :icon="faDesktop" class="text-gray-500" fixed-width aria-hidden="true" />
+							{{ group || ctrans("Other printers") }}
+						</h3>
+						<button
+							v-for="printer in printers"
+							:key="printer.value"
+							type="button"
+							class="flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left"
+							:class="value === printer.value ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-gray-300 hover:bg-gray-50'"
+							:aria-pressed="value === printer.value"
+							@click="choose(printer.value)">
+							<span class="flex min-w-0 flex-1 flex-col">
+								<b class="font-semibold text-gray-800">{{ printer.name }}</b>
+								<span class="text-xs text-gray-600">{{ printer.value }}</span>
+							</span>
+							<span
+								class="shrink-0 whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium"
+								:class="printer.through === 'station' ? 'border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'border-gray-300 bg-gray-100 text-gray-600'">
+								{{ printer.through === "station" ? ctrans("Print station") : ctrans("PrintNode") }}
+							</span>
+							<span class="flex w-20 shrink-0 items-center gap-1.5" :class="printer.is_online ? 'text-green-700' : 'text-red-700'">
+								<FontAwesomeIcon :icon="printer.is_online ? faCheckCircle : faBan" fixed-width aria-hidden="true" />
+								{{ printer.is_online ? ctrans("Online") : ctrans("Offline") }}
+							</span>
+						</button>
+					</section>
+				</div>
 
-    </div>
-      
+				<div v-if="hiddenNames.length && !areHiddenShown" class="flex flex-wrap items-center justify-between gap-2.5 text-gray-600">
+					<span>{{ hiddenText }}</span>
+					<button type="button" class="font-medium text-[var(--app-accent)] hover:underline" @click="areHiddenShown = true">{{ ctrans("Show") }}</button>
+				</div>
+			</div>
 
-      <template #footer>
-        <button
-          class="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300"
-          @click="closeModal"
-        >
-          {{ ctrans("Close") }}
-        </button>
-      </template>
-    </Dialog>
-  </div>
+			<template #footer>
+				<Button type="tertiary" :label="ctrans('Close')" @click="isOpen = false" />
+			</template>
+		</Dialog>
+	</div>
 </template>

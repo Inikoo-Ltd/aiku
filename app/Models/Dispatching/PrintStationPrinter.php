@@ -8,6 +8,7 @@
 
 namespace App\Models\Dispatching;
 
+use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,6 +26,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array<string, array{0: int|null, 1: int|null}> $papers paper name => [width, height] in tenths of a millimetre
  * @property int|null $printnode_printer_id
  * @property bool $is_enabled
+ * @property string|null $paper
+ * @property bool $shrink_to_fit
+ * @property \Illuminate\Support\Carbon|null $switched_at
+ * @property bool|null $test_worked
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read PrintStation $station
@@ -35,17 +40,30 @@ class PrintStationPrinter extends Model
     protected $guarded = [];
 
     protected $attributes = [
-        'papers' => '{}',
+        'papers'        => '{}',
+        'shrink_to_fit' => true,
+        'is_enabled'    => false,
     ];
 
     protected function casts(): array
     {
         return [
-            'is_default'   => 'boolean',
-            'is_connected' => 'boolean',
-            'is_enabled'   => 'boolean',
-            'papers'       => 'array',
+            'is_default'    => 'boolean',
+            'is_connected'  => 'boolean',
+            'is_enabled'    => 'boolean',
+            'papers'        => 'array',
+            'shrink_to_fit' => 'boolean',
+            'switched_at'   => 'datetime',
+            'test_worked'   => 'boolean',
         ];
+    }
+
+    /**
+     * OneNote, PDF writers and the like: in the printer list of every computer, and nothing comes out of them.
+     */
+    public static function isVirtual(string $name): bool
+    {
+        return preg_match('/onenote|print to pdf|pdf ?creator|pdfwriter|adobe pdf|xps document|^(microsoft )?fax$/i', $name) === 1;
     }
 
     /**
@@ -54,6 +72,10 @@ class PrintStationPrinter extends Model
      */
     public static function takingOverFrom(int $printNodePrinterId): ?self
     {
+        if (!PrintStation::areAvailable()) {
+            return null;
+        }
+
         $printer = self::where('printnode_printer_id', $printNodePrinterId)
             ->where('is_enabled', true)
             ->where('is_connected', true)
@@ -61,6 +83,21 @@ class PrintStationPrinter extends Model
             ->first();
 
         return $printer?->station->isOnline() ? $printer : null;
+    }
+
+    /**
+     * Whether this PrintNode printer now comes out of a computer that somebody keeps to themselves, or of a
+     * warehouse this person does not work in.
+     */
+    public static function isClosedTo(User $user, int $printNodePrinterId): bool
+    {
+        if (!PrintStation::areAvailable()) {
+            return false;
+        }
+
+        $station = self::where('printnode_printer_id', $printNodePrinterId)->where('is_enabled', true)->with('station')->first()?->station;
+
+        return $station !== null && !$station->isOpenTo($user);
     }
 
     public function station(): BelongsTo

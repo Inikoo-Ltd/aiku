@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\PrintStation;
 
+use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
 use App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum;
 use App\Models\Dispatching\PrintStation;
 use App\Models\Dispatching\PrintStationJob;
@@ -22,16 +23,19 @@ class QueuePrintStationJob
     /**
      * Leaves a PDF for the station to take and books its fall back: if the station has not taken the
      * job a few seconds from now, PrintNode prints it. The two happen together or not at all, so a
-     * job never waits for a station with no fall back behind it.
+     * job never waits for a station with no fall back behind it. A test label is the exception: it is
+     * closed as not printed instead.
      *
      * @param  array<string, mixed>  $options  PrintNode's own option names (paper, fit_to_page, ...)
      */
-    public function handle(PrintStationPrinter $printer, string $title, string $pdfBase64, array $options = []): PrintStationJob
+    public function handle(PrintStationPrinter $printer, string $title, string $pdfBase64, array $options = [], ?PrintStationJobKindEnum $kind = null, ?int $userId = null): PrintStationJob
     {
-        return DB::transaction(function () use ($printer, $title, $pdfBase64, $options) {
+        return DB::transaction(function () use ($printer, $title, $pdfBase64, $options, $kind, $userId) {
             $job = $printer->jobs()->create([
                 'group_id'             => $printer->group_id,
-                'printnode_printer_id' => $printer->printnode_printer_id,
+                'printnode_printer_id' => $kind === PrintStationJobKindEnum::TEST_LABEL ? null : $printer->printnode_printer_id,
+                'kind'                 => $kind,
+                'user_id'              => $userId,
                 'title'                => $title,
                 'state'                => PrintStationJobStateEnum::QUEUED,
                 'pdf_base64'           => $pdfBase64,

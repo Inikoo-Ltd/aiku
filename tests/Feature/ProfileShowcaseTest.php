@@ -9,6 +9,7 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Dispatching\Printer\ListPrintNodePrinters;
 use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Actions\UI\Grp\GetFirstLoadProps;
 use App\Actions\UI\Profile\GetDefaultHiddenRailBadges;
@@ -93,18 +94,20 @@ test('personal settings page has breadcrumbs back to the profile', function () {
 });
 
 test('personal settings ask for the printers once the page is open instead of waiting for PrintNode', function () {
-    Cache::put('profile_printer_options:'.group()->id, [['value' => 7, 'label' => '[7] Label printer (Bench) ✅']], 60);
+    Cache::put(ListPrintNodePrinters::cacheKey(), [['id' => 7, 'name' => 'Label printer', 'computer' => 'Bench', 'is_online' => true]], 60);
 
     $printerFields = collect(get(route('grp.profile.edit'))->assertOk()->inertiaProps('formData.blueprint'))
         ->flatMap(fn (array $section) => $section['fields'])
-        ->only(['preferred_printer', 'preferred_leaflet_printer']);
+        ->only(['preferred_printer', 'preferred_leaflet_printer', 'preferred_document_printer']);
 
-    expect($printerFields)->toHaveCount(2)
+    expect($printerFields)->toHaveCount(3)
         ->each(fn ($field) => $field->options->toBe([])->fetchRoute->toBe(['name' => 'grp.profile.printers']));
 
-    getJson(route('grp.profile.printers'))->assertOk()->assertExactJson([['value' => 7, 'label' => '[7] Label printer (Bench) ✅']]);
+    getJson(route('grp.profile.printers'))->assertOk()->assertExactJson([[
+        'value' => 7, 'label' => 'Label printer, Bench', 'name' => 'Label printer', 'computer' => 'Bench', 'group' => 'Bench', 'through' => 'printnode', 'is_online' => true, 'is_virtual' => false,
+    ]]);
 
-    Cache::forget('profile_printer_options:'.group()->id);
+    Cache::forget(ListPrintNodePrinters::cacheKey());
 
     getJson(route('grp.profile.printers'))->assertStatus(503);
 });

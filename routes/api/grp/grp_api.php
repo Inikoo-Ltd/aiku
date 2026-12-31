@@ -13,6 +13,7 @@ use App\Actions\Dispatching\PrintStation\FinishPrintStationJob;
 use App\Actions\Dispatching\PrintStation\PairPrintStation;
 use App\Actions\Dispatching\PrintStation\SyncPrintStationPrinters;
 use App\Http\Middleware\AuthenticatePrintStation;
+use App\Http\Middleware\EnsurePrintStationsAreAvailable;
 use App\Actions\CRM\Appointment\Widget\StoreAppointmentWidgetBooking;
 use Illuminate\Support\Facades\Route;
 use App\Actions\Api\Group\GetApiProfile;
@@ -38,7 +39,7 @@ Route::get('/ping', function () {
     return 'pong';
 })->name('ping');
 
-Route::prefix('print-station')->as('print_station.')->group(function () {
+Route::prefix('print-station')->as('print_station.')->middleware(EnsurePrintStationsAreAvailable::class)->group(function () {
     Route::post('pair', PairPrintStation::class)->name('pair')->middleware('throttle:6,1');
     Route::middleware(AuthenticatePrintStation::class)->group(function () {
         Route::put('printers', SyncPrintStationPrinters::class)->name('printers.sync');

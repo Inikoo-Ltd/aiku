@@ -51,6 +51,7 @@ use App\Http\Resources\Dispatching\DeliveryNoteItemsStateUnassignedResource;
 use App\Http\Resources\Dispatching\DeliveryNoteResource;
 use App\Http\Resources\Dispatching\DeliveryNoteTariffCodeResource;
 use App\Exports\Dispatching\DeliveryNoteTariffCodesExport;
+use App\Models\Dispatching\PrintStation;
 use App\Models\Helpers\TariffCode;
 use App\Http\Resources\Dispatching\ShipmentsResource;
 use App\Http\Resources\Helpers\AddressResource;
@@ -75,6 +76,7 @@ use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -409,6 +411,9 @@ class ShowDeliveryNote extends OrgAction
                     ->orderBy('code')
                     ->get(['id', 'code'])
                     ->toArray(),
+                'bench_printers_route' => PrintStation::areAvailable() && $deliveryNote->warehouse->packingBenches()->where('status', true)->whereNotNull('label_printer_id')->exists()
+                    ? ['name' => 'grp.json.warehouse.packing_bench_printers', 'parameters' => ['warehouse' => $deliveryNote->warehouse_id]]
+                    : null,
                 'route'           => [
                     'method'     => 'patch',
                     'name'       => 'grp.models.delivery_note.state.packing',
@@ -417,6 +422,29 @@ class ShowDeliveryNote extends OrgAction
                     ]
                 ]
             ]
+        ];
+    }
+
+    /**
+     * Where the labels of this delivery note come out: null while no bench of the warehouse has a printer of its own.
+     *
+     * @return array{current: int|null, options: list<array{id: int, code: string, printer: string}>}|null
+     */
+    private function getPrintBenches(DeliveryNote $deliveryNote): ?array
+    {
+        if (!PrintStation::areAvailable()) {
+            return null;
+        }
+
+        $benches = $deliveryNote->warehouse->packingBenches()
+            ->where('status', true)
+            ->whereNotNull('label_printer_id')
+            ->orderBy('code')
+            ->get(['id', 'code', 'label_printer_name']);
+
+        return $benches->isEmpty() ? null : [
+            'current' => $benches->firstWhere('id', $deliveryNote->packing_bench_id)?->id,
+            'options' => $benches->map(fn ($bench) => ['id' => $bench->id, 'code' => $bench->code, 'printer' => Str::beforeLast((string) $bench->label_printer_name, ', ')])->all(),
         ];
     }
 
@@ -1192,6 +1220,7 @@ class ShowDeliveryNote extends OrgAction
             'packer'                       => $deliveryNote->packerUser,
             'picked_bays'                  => $pickedBays,
             'packing_bench'                => $deliveryNote->packingBench?->code,
+            'print_benches'                => $this->getPrintBenches($deliveryNote),
             'trolleys'                     => $trolleys,
             'parcels'                      => $deliveryNote->parcels,
             'parcel_presets'               => GetParcelPresets::options($deliveryNote->organisation),

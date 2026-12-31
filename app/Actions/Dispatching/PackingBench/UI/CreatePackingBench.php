@@ -67,6 +67,7 @@ class CreatePackingBench extends OrgAction
                                     'value'       => '',
                                     'required'    => true,
                                 ],
+                                ...EditPackingBench::printerFields(),
                             ]
                         ],
                     ],

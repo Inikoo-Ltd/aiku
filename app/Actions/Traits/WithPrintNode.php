@@ -9,7 +9,9 @@
 namespace App\Actions\Traits;
 
 use App\Actions\Dispatching\PrintStation\QueuePrintStationJob;
+use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
 use App\Models\Dispatching\PrintStationPrinter;
+use App\Models\SysAdmin\User;
 use Closure;
 use Exception;
 use Illuminate\Support\Arr;
@@ -78,11 +80,11 @@ trait WithPrintNode
     /**
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function printPdf(string $title, int $printId, string $pdfBase64, array $options = []): PrintJob
+    public function printPdf(string $title, int $printId, string $pdfBase64, array $options = [], ?PrintStationJobKindEnum $kind = null): PrintJob
     {
         $this->ensureClientInitialized();
 
-        return $this->printThroughStation($title, $printId, fn () => $pdfBase64, $options)
+        return $this->printThroughStation($title, $printId, fn () => $pdfBase64, $options, $kind)
             ?? $this->sendToPrintNode($title, $printId, $pdfBase64, $options);
     }
 
@@ -116,7 +118,7 @@ trait WithPrintNode
      * @param  Closure(): string  $pdfBase64  only called when a station takes the print
      * @param  array<string, mixed>  $options
      */
-    protected function printThroughStation(string $title, int $printId, Closure $pdfBase64, array $options = []): ?PrintJob
+    protected function printThroughStation(string $title, int $printId, Closure $pdfBase64, array $options = [], ?PrintStationJobKindEnum $kind = null): ?PrintJob
     {
         try {
             $printer = PrintStationPrinter::takingOverFrom($printId);
@@ -124,7 +126,8 @@ trait WithPrintNode
                 return null;
             }
 
-            $job = QueuePrintStationJob::run($printer, $title, $pdfBase64(), $options);
+            $user = request()->user();
+            $job  = QueuePrintStationJob::run($printer, $title, $pdfBase64(), $options, $kind, $user instanceof User ? $user->id : null);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -137,7 +140,7 @@ trait WithPrintNode
     /**
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function printRawBase64(string $title, int $printId, string $rawBase64, string $type = 'html'): PrintJob
+    public function printRawBase64(string $title, int $printId, string $rawBase64, string $type = 'html', ?PrintStationJobKindEnum $kind = null): PrintJob
     {
         $content = Str::fromBase64($rawBase64);
 
@@ -148,7 +151,7 @@ trait WithPrintNode
                 ->margins(10, 10, 10, 10)
                 ->pdf();
 
-            $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode($pdfContent));
+            $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode($pdfContent), kind: $kind);
             if ($stationJob !== null) {
                 return $stationJob;
             }
@@ -170,7 +173,7 @@ trait WithPrintNode
     /**
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function printPdfFromPdfUriDpdSk(string $title, int $printId, string $pdfUri): PrintJob
+    public function printPdfFromPdfUriDpdSk(string $title, int $printId, string $pdfUri, ?PrintStationJobKindEnum $kind = null): PrintJob
     {
         $this->ensureClientInitialized();
 
@@ -182,7 +185,7 @@ trait WithPrintNode
             ]);
         }
 
-        $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode($pdfData));
+        $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode($pdfData), kind: $kind);
         if ($stationJob !== null) {
             return $stationJob;
         }
@@ -201,11 +204,11 @@ trait WithPrintNode
     /**
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function printPdfFromPdfUri(string $title, int $printId, string $pdfUri): PrintJob
+    public function printPdfFromPdfUri(string $title, int $printId, string $pdfUri, ?PrintStationJobKindEnum $kind = null): PrintJob
     {
         $this->ensureClientInitialized();
 
-        $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode(Http::timeout(15)->get($pdfUri)->throw()->body()));
+        $stationJob = $this->printThroughStation($title, $printId, fn () => base64_encode(Http::timeout(15)->get($pdfUri)->throw()->body()), kind: $kind);
         if ($stationJob !== null) {
             return $stationJob;
         }

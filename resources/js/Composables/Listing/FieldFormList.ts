@@ -109,6 +109,7 @@ import VariantOption from '@/Components/Forms/Fields/VariantOption.vue'
 import EditOffer from '@/Components/Forms/Fields/EditOffer.vue'
 import ToggleState2FA from '@/Components/Forms/Fields/ToggleState2FA.vue'
 import PasskeysManager from '@/Components/Forms/Fields/PasskeysManager.vue'
+import PrintStations from '@/Components/Forms/Fields/PrintStations.vue'
 import SlackConnection from '@/Components/Forms/Fields/SlackConnection.vue'
 import OfferFields from '@/Components/Forms/Fields/OfferFields.vue'
 import InputVolDiscount from '@/Components/Forms/Fields/InputVolDiscount.vue'
@@ -185,6 +186,7 @@ export const componentsList: { [key: string]: Component } = {
     'mailshotRecipient': MailshotRecipient,
     'select_billing_cycle': SelectBillingCycle,
     'select_printer': SelectPrinter,
+    'print_stations': PrintStations,
     'preferred_shipping': PreferredShippingModal,
     'order_release': OrderReleaseCountries,
     'box_packing_list_destinations': BoxPackingListDestinations,

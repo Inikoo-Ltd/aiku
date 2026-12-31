@@ -29,6 +29,7 @@ import { Address, AddressOptions } from "@/types/PureComponent/Address"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import CorrectTrackingDialog from "@/Components/Warehouse/DeliveryNotes/CorrectTrackingDialog.vue"
+import PrintShipmentLabel from "@/Components/Warehouse/DeliveryNotes/PrintShipmentLabel.vue"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -119,6 +120,7 @@ const props = withDefaults(defineProps<{
 		route: routeType
 	} | null
 	isEditable?: boolean
+	print_benches?: { current: number | null; options: { id: number; code: string; printer: string }[] } | null
 }>(), {
 	isEditable: true
 })
@@ -146,31 +148,6 @@ if (openModalAddShipment) {
 
 // Shipment deletion
 const isDeleteShipment = ref<number | null>(null)
-
-// Print shipment
-const isLoadingPrint = ref(false)
-const onPrintShipment = async (ship: (typeof props.shipments)[number]) => {
-	isLoadingPrint.value = true
-	try {
-		const response = await axios.post(
-			route("grp.models.printing.shipment.label", {
-				shipment: ship.id,
-			})
-		)
-
-		if (response.data.state === "queued") {
-		} else if (response.data.state === "error") {
-			throw new Error(response.data.message || "Failed to print shipment label.")
-		}
-	} catch (error) {
-		reportError(error?.response?.data?.errors?.messages?.[0] ||
-				error?.response?.data?.message ||
-				error?.message ||
-				ctrans("Failed to print shipment label. Please try again or contact administrator."))
-	} finally {
-		isLoadingPrint.value = false
-	}
-}
 
 // ----------------------------------------------------------------------
 
@@ -723,15 +700,7 @@ const onClickButtonShipmentPlatform = () => {
 						</div>
 					</div>
 
-					<Button
-						v-if="shipment.is_printable && canWork"
-						@click="(e) => onPrintShipment(shipment)"
-						:size="twBreakPoint().includes('lg') ? 'xs' : undefined"
-						icon="fal fa-print"
-						:label="ctrans('Print label')"
-						type="tertiary"
-						:loading="isLoadingPrint"
-					/>
+					<PrintShipmentLabel v-if="shipment.is_printable && canWork" :key="shipment.id" :shipment="shipment" :benches="print_benches" />
 				</li>
 			</ul>
 

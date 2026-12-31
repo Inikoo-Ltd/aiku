@@ -8,7 +8,10 @@
 
 namespace App\Models\Dispatching;
 
+use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
 use App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum;
+use App\Models\SysAdmin\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -19,7 +22,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $group_id
  * @property int $print_station_printer_id
- * @property int $printnode_printer_id
+ * @property int|null $printnode_printer_id null for a test label, which never falls back
+ * @property int|null $user_id who asked for it
+ * @property PrintStationJobKindEnum|null $kind
+ * @property bool $printnode_failed
  * @property string $title
  * @property PrintStationJobStateEnum $state
  * @property string|null $pdf_base64
@@ -30,9 +36,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read PrintStationPrinter $printer
+ * @property-read User|null $user
  */
 class PrintStationJob extends Model
 {
+    public const string NO_ANSWER = 'The station took this job and never said whether it was printed';
+
     protected $guarded = [];
 
     protected $hidden = ['pdf_base64'];
@@ -44,11 +53,59 @@ class PrintStationJob extends Model
     protected function casts(): array
     {
         return [
-            'state'       => PrintStationJobStateEnum::class,
-            'options'     => 'array',
-            'claimed_at'  => 'datetime',
-            'finished_at' => 'datetime',
+            'state'            => PrintStationJobStateEnum::class,
+            'kind'             => PrintStationJobKindEnum::class,
+            'options'          => 'array',
+            'printnode_failed' => 'boolean',
+            'claimed_at'       => 'datetime',
+            'finished_at'      => 'datetime',
         ];
+    }
+
+    /**
+     * What became of the print, in words for the people who print. The error column holds the words of the station and
+     * of PrintNode and is never shown.
+     *
+     * @return array{tone: 'none'|'ok'|'warn'|'off', text: string, is_final: bool}
+     */
+    public function outcome(): array
+    {
+        $station = $this->printer->station->name;
+        $why     = $this->claimed_at === null
+            ? __('not taken in :seconds seconds', ['seconds' => PrintStation::FALL_BACK_AFTER_SECONDS])
+            : __('the station could not print');
+
+        [$tone, $text, $isFinal] = match (true) {
+            $this->state === PrintStationJobStateEnum::DONE                                                     => ['ok', __('Sent to the printer'), true],
+            $this->state === PrintStationJobStateEnum::FELL_BACK && $this->printnode_failed                     => ['off', __('Did not print: PrintNode failed too'), true],
+            $this->state === PrintStationJobStateEnum::FELL_BACK                                                => ['warn', __('Sent through PrintNode: :why', ['why' => $why]), true],
+            $this->hasNoAnswer()                                                                                => ['off', __('No answer, check the printer'), true],
+            $this->state === PrintStationJobStateEnum::FAILED && $this->finished_at !== null                    => ['off', __('Did not print: :why', ['why' => $why]), true],
+            $this->state === PrintStationJobStateEnum::QUEUED                                                   => ['none', __('Waiting for :station', ['station' => $station]), false],
+            default                                                                                             => ['none', __('Taken by :station', ['station' => $station]), false],
+        };
+
+        return ['tone' => $tone, 'text' => $text, 'is_final' => $isFinal];
+    }
+
+    public function hasNoAnswer(): bool
+    {
+        return ($this->state === PrintStationJobStateEnum::FAILED && $this->error === self::NO_ANSWER)
+            || ($this->state === PrintStationJobStateEnum::CLAIMED && $this->claimed_at?->lt(now()->subMinutes(PrintStation::FORGET_CLAIMED_AFTER_MINUTES)));
+    }
+
+    public function scopeProblems(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query) => $query
+            ->whereIn('print_station_jobs.state', [PrintStationJobStateEnum::FELL_BACK, PrintStationJobStateEnum::FAILED])
+            ->orWhere(fn (Builder $query) => $query
+                ->where('print_station_jobs.state', PrintStationJobStateEnum::CLAIMED)
+                ->where('print_station_jobs.claimed_at', '<', now()->subMinutes(PrintStation::FORGET_CLAIMED_AFTER_MINUTES))));
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     /**

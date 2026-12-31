@@ -27,6 +27,10 @@ use Spatie\Sluggable\SlugOptions;
  * @property int $warehouse_id
  * @property string $slug
  * @property string $code
+ * @property int|null $label_printer_id PrintNode printer id
+ * @property string|null $label_printer_name
+ * @property int|null $leaflet_printer_id PrintNode printer id
+ * @property string|null $leaflet_printer_name
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -63,8 +67,13 @@ class PackingBench extends Model implements Auditable
     }
 
     protected array $auditInclude = [
-        'code', 'status'
+        'code', 'status', 'label_printer_name', 'leaflet_printer_name'
     ];
+
+    public function printsLabels(): bool
+    {
+        return PrintStation::areAvailable() && $this->status && !$this->trashed() && $this->label_printer_id !== null;
+    }
 
     public function getRouteKeyName(): string
     {

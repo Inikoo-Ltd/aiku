@@ -27,9 +27,11 @@ use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Events\StaffChatCategoriesChanged;
 use App\Events\StaffPresenceChanged;
+use App\Models\Dispatching\PrintStationPrinter;
 use App\Models\Helpers\Language;
 use App\Models\Helpers\Timezone;
 use App\Models\SysAdmin\User;
+use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cookie;
@@ -219,6 +221,10 @@ class UpdateProfile extends OrgAction
 
         if (Arr::exists($modelData, 'preferred_leaflet_printer')) {
             $modelData['settings']['preferred_leaflet_printer_id'] = Arr::pull($modelData, 'preferred_leaflet_printer');
+        }
+
+        if (Arr::exists($modelData, 'preferred_document_printer')) {
+            $modelData['settings']['preferred_document_printer_id'] = Arr::pull($modelData, 'preferred_document_printer');
         }
 
         if (($twoFa = Arr::pull($modelData, 'enable_2fa')) && !data_get($twoFa, 'has_2fa')) {
@@ -509,6 +515,13 @@ class UpdateProfile extends OrgAction
         $user->updateQuietly($presenceSettings);
     }
 
+    private function printerIsOpen(string $attribute, mixed $printerId, Closure $fail): void
+    {
+        if (is_numeric($printerId) && PrintStationPrinter::isClosedTo(request()->user(), (int) $printerId)) {
+            $fail(__('This printer is only for the people of its computer. Choose another one.'));
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -580,8 +593,9 @@ class UpdateProfile extends OrgAction
             'notifications.*'   => ['array'],
             'notifications.*.*' => [Rule::in(UserNotificationEnum::CHANNELS)],
             'slack_user_id'     => ['sometimes', 'nullable', 'string', 'regex:/^[UW][A-Z0-9]{6,}$/', Rule::unique('users', 'slack_user_id')->ignore(request()->user()->id)],
-            'preferred_printer' => ['sometimes', 'integer'],
-            'preferred_leaflet_printer' => ['sometimes', 'nullable', 'integer'],
+            'preferred_printer' => ['sometimes', 'integer', $this->printerIsOpen(...)],
+            'preferred_leaflet_printer' => ['sometimes', 'nullable', 'integer', $this->printerIsOpen(...)],
+            'preferred_document_printer' => ['sometimes', 'nullable', 'integer', $this->printerIsOpen(...)],
             'image'             => [
                 'sometimes',
                 'nullable',

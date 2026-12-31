@@ -12,6 +12,7 @@ use App\Actions\Dispatching\DeliveryNote\WithDeliveryNoteWorkAuthorisation;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithPrintNode;
 use App\Models\Dispatching\DeliveryNoteLeaflet;
+use App\Models\Dispatching\PackingBench;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
@@ -25,6 +26,8 @@ class PrintDeliveryNoteLeaflet extends OrgAction
     use WithDeliveryNoteWorkAuthorisation;
     use WithPrintNode;
     use WithPrintDeliveryNoteLeaflet;
+
+    private ?PackingBench $packingBench = null;
 
     public function handle(DeliveryNoteLeaflet $deliveryNoteLeaflet): PrintJob|RedirectResponse
     {
@@ -49,7 +52,7 @@ class PrintDeliveryNoteLeaflet extends OrgAction
     public function afterValidator(Validator $validator): void
     {
         $user      = request()->user();
-        $printerId = $this->leafletPrinterId($user);
+        $printerId = $this->leafletPrinterId($user, $this->packingBench);
         if (!$printerId) {
             throw ValidationException::withMessages([
                 'messages' => __('You must set a leaflet printer or a preferred printer in your user settings!'),
@@ -68,6 +71,7 @@ class PrintDeliveryNoteLeaflet extends OrgAction
 
     public function asController(DeliveryNoteLeaflet $deliveryNoteLeaflet, ActionRequest $request): PrintJob|RedirectResponse
     {
+        $this->packingBench = $deliveryNoteLeaflet->deliveryNote?->packingBench;
         $this->initialisationFromGroup($deliveryNoteLeaflet->group, $request);
 
         return $this->handle($deliveryNoteLeaflet);

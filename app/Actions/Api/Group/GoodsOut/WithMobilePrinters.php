@@ -23,18 +23,18 @@ trait WithMobilePrinters
         return (bool) Arr::get($user->group->settings, 'printnode.print_by_printnode', false);
     }
 
-    protected function canPrintLabels(User $user): bool
+    protected function canPrintLabels(User $user, ?DeliveryNote $deliveryNote = null): bool
     {
-        return $this->printsByPrintNode($user) && Arr::get($user->settings, 'preferred_printer_id');
+        return $this->printsByPrintNode($user) && $this->labelPrinterId($user, $deliveryNote?->packingBench) !== null;
     }
 
-    protected function insertPrinterId(User $user): ?int
+    protected function insertPrinterId(User $user, ?DeliveryNote $deliveryNote = null): ?int
     {
-        return $this->printsByPrintNode($user) ? $this->leafletPrinterId($user) : null;
+        return $this->printsByPrintNode($user) ? $this->leafletPrinterId($user, $deliveryNote?->packingBench) : null;
     }
 
     protected function canPrintAllInserts(DeliveryNote $deliveryNote, User $user): bool
     {
-        return $this->insertPrinterId($user) !== null && $deliveryNote->hasUnprintedLeaflets();
+        return $this->insertPrinterId($user, $deliveryNote) !== null && $deliveryNote->hasUnprintedLeaflets();
     }
 }
