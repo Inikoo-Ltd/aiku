@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
-import SelectButton from 'primevue/selectbutton'
+import SelectButton from '@/Components/Pure/SelectButton.vue'
 
 const model = defineModel()
 

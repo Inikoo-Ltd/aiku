@@ -6,7 +6,7 @@
   -->
 
 <script setup lang="ts" generic="T extends string">
-import SelectButton from "primevue/selectbutton"
+import SelectButton from "@/Components/Pure/SelectButton.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faInfoCircle } from "@fal"
 
@@ -46,7 +46,7 @@ const model = defineModel<T | T[]>()
 	border-radius: 0.375rem;
 	background-color: var(--tone-fill, #f3f4f6);
 }
-.segmented-toggle :deep(.p-togglebutton) {
+.segmented-toggle :deep(.app-segment) {
 	padding: 0;
 	border: 0;
 	border-radius: 0.25rem;
@@ -56,28 +56,28 @@ const model = defineModel<T | T[]>()
 	line-height: 1.25rem;
 	transition: background-color 0.15s, color 0.15s;
 }
-.segmented-toggle :deep(.p-togglebutton-content) {
+.segmented-toggle :deep(.app-segment-content) {
 	padding: 0.25rem 0.75rem;
 	border-radius: 0.25rem;
 	background: transparent;
 	box-shadow: none;
 }
-.segmented-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):hover) {
+.segmented-toggle :deep(.app-segment:not(.app-segment-checked):hover) {
 	background-color: var(--tone-fill-strong, #e5e7eb);
 	color: var(--tone-ink, #111827);
 }
-.segmented-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):active) {
+.segmented-toggle :deep(.app-segment:not(.app-segment-checked):active) {
 	background-color: theme('backgroundColor.gray.300');
 }
-.segmented-toggle :deep(.p-togglebutton-checked) {
+.segmented-toggle :deep(.app-segment-checked) {
 	font-weight: 600;
 }
-.segmented-toggle :deep(.p-togglebutton-checked .p-togglebutton-content) {
+.segmented-toggle :deep(.app-segment-checked .app-segment-content) {
 	background-color: #fff;
 	color: var(--tone-ink, #111827);
 	box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px var(--tone-line-strong, #d1d5db);
 }
-.segmented-toggle :deep(.p-togglebutton-checked .p-togglebutton-content svg) {
+.segmented-toggle :deep(.app-segment-checked .app-segment-content svg) {
 	color: theme('textColor.green.600');
 }
 .segmented-toggle-count {
@@ -92,11 +92,11 @@ const model = defineModel<T | T[]>()
 	text-align: center;
 	font-variant-numeric: tabular-nums;
 }
-.segmented-toggle :deep(.p-togglebutton-checked) .segmented-toggle-count {
+.segmented-toggle :deep(.app-segment-checked) .segmented-toggle-count {
 	background-color: var(--app-accent-soft);
 	color: var(--app-accent-strong);
 }
-.segmented-toggle :deep(.p-togglebutton-content:has([data-tone])) .segmented-toggle-count {
+.segmented-toggle :deep(.app-segment-content:has([data-tone])) .segmented-toggle-count {
 	background-color: color-mix(in srgb, currentColor 16%, transparent);
 	color: inherit;
 }
@@ -108,70 +108,70 @@ const model = defineModel<T | T[]>()
 .segmented-toggle-help:hover {
 	opacity: 1;
 }
-.segmented-toggle :deep(.p-togglebutton-checked .p-togglebutton-content) .segmented-toggle-help svg {
+.segmented-toggle :deep(.app-segment-checked .app-segment-content) .segmented-toggle-help svg {
 	color: inherit;
 }
-.segmented-toggle :deep(.p-togglebutton:focus-visible) {
+.segmented-toggle :deep(.app-segment:focus-visible) {
 	outline: 2px solid var(--tone-ink-faint, #9ca3af);
 	outline-offset: 1px;
 }
-.segmented-toggle :deep(.p-togglebutton-content:has([data-tone="gray"])) {
+.segmented-toggle :deep(.app-segment-content:has([data-tone="gray"])) {
 	--tone-soft-text: theme('textColor.gray.700');
 	--tone-text: theme('textColor.gray.500');
 	--tone-bg: rgb(107 114 128);
 	--tone-bg-strong: rgb(75 85 99);
 	--tone-on: #fff;
 }
-.segmented-toggle :deep(.p-togglebutton-content:has([data-tone="emerald"])) {
+.segmented-toggle :deep(.app-segment-content:has([data-tone="emerald"])) {
 	--tone-soft-text: theme('textColor.emerald.700');
 	--tone-text: theme('textColor.emerald.600');
 	--tone-bg: rgb(16 185 129);
 	--tone-bg-strong: rgb(5 150 105);
 	--tone-on: #fff;
 }
-.segmented-toggle :deep(.p-togglebutton-content:has([data-tone="amber"])) {
+.segmented-toggle :deep(.app-segment-content:has([data-tone="amber"])) {
 	--tone-soft-text: theme('textColor.amber.700');
 	--tone-text: theme('textColor.amber.600');
 	--tone-bg: rgb(251 191 36);
 	--tone-bg-strong: rgb(245 158 11);
 	--tone-on: rgb(69 26 3);
 }
-.segmented-toggle :deep(.p-togglebutton-content:has([data-tone="primary"])) {
+.segmented-toggle :deep(.app-segment-content:has([data-tone="primary"])) {
 	--tone-text: var(--app-accent);
 	--tone-bg: var(--app-accent);
 	--tone-bg-strong: var(--app-accent-strong);
 	--tone-on: var(--app-accent-text);
 }
-.segmented-toggle :deep(.p-togglebutton-content:has([data-tone="red"])) {
+.segmented-toggle :deep(.app-segment-content:has([data-tone="red"])) {
 	--tone-soft-text: theme('textColor.red.700');
 	--tone-text: theme('textColor.red.600');
 	--tone-bg: rgb(220 38 38);
 	--tone-bg-strong: rgb(185 28 28);
 	--tone-on: #fff;
 }
-.segmented-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked) .p-togglebutton-content:has([data-tone])) {
+.segmented-toggle :deep(.app-segment:not(.app-segment-checked) .app-segment-content:has([data-tone])) {
 	color: var(--tone-text);
 }
-.segmented-toggle :deep(.p-togglebutton-checked .p-togglebutton-content:has([data-tone])) {
+.segmented-toggle :deep(.app-segment-checked .app-segment-content:has([data-tone])) {
 	background-color: var(--tone-bg);
 	color: var(--tone-on);
 }
-.segmented-toggle :deep(.p-togglebutton-checked:hover .p-togglebutton-content:has([data-tone])) {
+.segmented-toggle :deep(.app-segment-checked:hover .app-segment-content:has([data-tone])) {
 	background-color: var(--tone-bg-strong);
 }
 /* Soft: the tone only tints the chosen option and the counts, for quiet filters */
-.segmented-toggle-soft :deep(.p-togglebutton:not(.p-togglebutton-checked) .p-togglebutton-content:has([data-tone])) {
+.segmented-toggle-soft :deep(.app-segment:not(.app-segment-checked) .app-segment-content:has([data-tone])) {
 	color: theme('textColor.gray.600');
 }
-.segmented-toggle-soft :deep(.p-togglebutton-checked .p-togglebutton-content:has([data-tone])) {
+.segmented-toggle-soft :deep(.app-segment-checked .app-segment-content:has([data-tone])) {
 	background-color: color-mix(in srgb, var(--tone-bg) 14%, var(--tone-canvas, #fff));
 	color: var(--tone-soft-text);
 	box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone-bg) 35%, transparent);
 }
-.segmented-toggle-soft :deep(.p-togglebutton-checked:hover .p-togglebutton-content:has([data-tone])) {
+.segmented-toggle-soft :deep(.app-segment-checked:hover .app-segment-content:has([data-tone])) {
 	background-color: color-mix(in srgb, var(--tone-bg) 20%, var(--tone-canvas, #fff));
 }
-.segmented-toggle-soft :deep(.p-togglebutton-content:has([data-tone])) .segmented-toggle-count {
+.segmented-toggle-soft :deep(.app-segment-content:has([data-tone])) .segmented-toggle-count {
 	background-color: color-mix(in srgb, var(--tone-bg) 16%, transparent);
 	color: var(--tone-soft-text);
 }

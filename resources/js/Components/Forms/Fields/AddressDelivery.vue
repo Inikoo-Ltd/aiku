@@ -8,7 +8,6 @@
 import Multiselect from '@vueform/multiselect'
 import "@vueform/multiselect/themes/default.css"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { ToggleButton } from 'primevue'
 import InformationIcon from '@/Components/Utils/InformationIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { useCountriesAddressData } from '@/Composables/useCountriesAddressData'

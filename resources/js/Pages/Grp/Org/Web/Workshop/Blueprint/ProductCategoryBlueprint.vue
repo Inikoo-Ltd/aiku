@@ -8,7 +8,7 @@ import { notify } from "@kyvg/vue3-notification"
 import { router, Head } from "@inertiajs/vue3"
 import { useConfirm } from "@/Composables/useConfirm"
 import Message from "primevue/message"
-import SelectButton from "primevue/selectbutton"
+import SelectButton from "@/Components/Pure/SelectButton.vue"
 
 import { faExclamationTriangle } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -112,6 +112,7 @@ const confirmFollowMaster = (item) => {
                     :options="options"
                     optionLabel="name"
                     optionValue="value"
+                    :allowEmpty="false"
                     class="mb-4"
                 />
 

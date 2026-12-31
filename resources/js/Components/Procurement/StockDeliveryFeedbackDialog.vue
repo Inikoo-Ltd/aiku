@@ -4,7 +4,7 @@ import { useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import FileUpload from "primevue/fileupload"
 import Rating from "primevue/rating"
-import SelectButton from "primevue/selectbutton"
+import SelectButton from "@/Components/Pure/SelectButton.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -169,7 +169,7 @@ const submit = () => {
 	flex-wrap: wrap;
 	gap: 0.375rem;
 }
-.feedback-topics :deep(.p-togglebutton) {
+.feedback-topics :deep(.app-segment) {
 	border: 1px solid var(--tone-line-strong, rgb(209 213 219));
 	border-radius: 9999px !important;
 	background: var(--tone-canvas, #fff);
@@ -177,13 +177,13 @@ const submit = () => {
 	font-size: 0.8125rem;
 	padding: 0;
 }
-.feedback-topics :deep(.p-togglebutton-content) {
+.feedback-topics :deep(.app-segment-content) {
 	padding: 0.25rem 0.75rem;
 	border-radius: 9999px;
 	background: transparent;
 	box-shadow: none;
 }
-.feedback-topics :deep(.p-togglebutton-checked) {
+.feedback-topics :deep(.app-segment-checked) {
 	border-color: var(--app-accent-muted);
 	background: var(--app-accent-soft);
 	color: var(--app-accent-deep);

@@ -8,7 +8,7 @@ import { useFormatTime } from '@/Composables/useFormatTime'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faFileSpreadsheet, faChevronDown, faDownload, faUpload, faFileCsv, faFileExcel, faFileAlt } from '@fal'
-import SelectButton from 'primevue/selectbutton'
+import SelectButton from '@/Components/Pure/SelectButton.vue'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import ProfilePagination from '@/Components/Profile/ProfilePagination.vue'
 import { routeType } from '@/types/route'
@@ -413,19 +413,19 @@ const recordErrors = (record: UploadRecord): string[] => {
     flex-wrap: wrap;
     gap: 0.375rem;
 }
-.row-filter :deep(.p-togglebutton),
-.row-filter :deep(.p-togglebutton-content) {
+.row-filter :deep(.app-segment),
+.row-filter :deep(.app-segment-content) {
     padding: 0;
     border: 0;
     border-radius: 9999px;
     background: transparent;
     box-shadow: none;
 }
-.row-filter :deep(.p-togglebutton:focus-visible) {
+.row-filter :deep(.app-segment:focus-visible) {
     outline: 2px solid var(--app-accent);
     outline-offset: 1px;
 }
-.row-filter :deep(.p-togglebutton:disabled) {
+.row-filter :deep(.app-segment:disabled) {
     cursor: wait;
 }
 </style>

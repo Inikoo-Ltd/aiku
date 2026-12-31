@@ -45,7 +45,7 @@ import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from '@/Components/Pure/Checkbox.vue'
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
-import ToggleButton from 'primevue/togglebutton'
+import ToggleButton from '@/Components/Pure/ToggleButton.vue'
 import { routeType } from '@/types/route'
 import axios from 'axios'
 import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfiniteScroll.vue'

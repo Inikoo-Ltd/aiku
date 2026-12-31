@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SelectButton from 'primevue/selectbutton'
+import SelectButton from '@/Components/Pure/SelectButton.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faEye, faEyeSlash } from '@fal'
 
@@ -19,18 +19,7 @@ const options = [
       optionLabel="label"
       optionValue="value"
       dataKey="value"
-      class="w-full flex border rounded-lg overflow-hidden"
-      :pt="{
-        root: { class: 'flex w-full' },
-        button: ({ context }) => ({
-          class: [
-            'flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium transition-all duration-200',
-            context.active
-              ? '!bg-blue-600 text-white shadow-sm'
-              : 'bg-white text-gray-700 hover:bg-gray-50'
-          ]
-        })
-      }"
+      class="w-full flex"
     >
       <template #option="slotProps">
         <div class="flex items-center gap-2">
@@ -43,10 +32,7 @@ const options = [
 </template>
 
 <style scoped>
-:deep(.p-selectbutton) {
-  border: none;
-}
-:deep(.p-togglebutton-checked .p-togglebutton-content) {
+:deep(.app-segment-checked .app-segment-content) {
   background-color: var(--theme-color-4);
   color: aliceblue;
 }

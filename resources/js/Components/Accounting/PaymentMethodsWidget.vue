@@ -66,11 +66,11 @@ defineProps<{
 </template>
 
 <style scoped>
-.mini-actions :deep(.p-togglebutton) {
+.mini-actions :deep(.app-segment) {
     font-size: 0.6875rem;
     line-height: 1rem;
 }
-.mini-actions :deep(.p-togglebutton-content) {
+.mini-actions :deep(.app-segment-content) {
     padding: 0.125rem 0.5rem;
 }
 </style>

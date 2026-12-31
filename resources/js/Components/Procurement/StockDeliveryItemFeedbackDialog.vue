@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import FileUpload from "primevue/fileupload"
-import SelectButton from "primevue/selectbutton"
+import SelectButton from "@/Components/Pure/SelectButton.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -157,7 +157,7 @@ const remove = () => {
 	flex-wrap: wrap;
 	gap: 0.375rem;
 }
-.feedback-issues :deep(.p-togglebutton) {
+.feedback-issues :deep(.app-segment) {
 	border: 1px solid var(--tone-line-strong, rgb(209 213 219));
 	border-radius: 9999px !important;
 	background: var(--tone-canvas, #fff);
@@ -165,13 +165,13 @@ const remove = () => {
 	font-size: 0.8125rem;
 	padding: 0;
 }
-.feedback-issues :deep(.p-togglebutton-content) {
+.feedback-issues :deep(.app-segment-content) {
 	padding: 0.25rem 0.75rem;
 	border-radius: 9999px;
 	background: transparent;
 	box-shadow: none;
 }
-.feedback-issues :deep(.p-togglebutton-checked) {
+.feedback-issues :deep(.app-segment-checked) {
 	border-color: var(--app-accent-muted);
 	background: var(--app-accent-soft);
 	color: var(--app-accent-deep);
