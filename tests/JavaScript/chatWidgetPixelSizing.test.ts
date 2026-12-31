@@ -7,8 +7,8 @@ import chatWidgetConfig from "../../vite.chat-widget.config.mjs"
 import appointmentWidgetConfig from "../../vite.appointment-widget.config.mjs"
 import { keepPageLanguage } from "../../resources/js/Composables/keepPageLanguage.ts"
 
-const remToPixelsOf = (config: any) => config.css.postcss.plugins.find((plugin: any) => plugin.postcssPlugin === "chat-widget-rem-to-px")
-const built = async (config: any, css: string) => (await postcss([remToPixelsOf(config)]).process(css, { from: undefined })).css
+const widgetPluginsOf = (config: any) => config.css.postcss.plugins.filter((plugin: any) => plugin.postcssPlugin?.startsWith("chat-widget-"))
+const built = async (config: any, css: string) => (await postcss(widgetPluginsOf(config)).process(css, { from: undefined })).css
 
 test("the storefront chat widget sizes its launcher in pixels so the host root font size cannot shrink it", async () => {
 	assert.equal(await built(chatWidgetConfig, ".w-14{width:3.5rem}.h-14{height:3.5rem}"), ".w-14{width:56px}.h-14{height:56px}")
@@ -20,6 +20,14 @@ test("the appointment widget is built with the same pixel sizing", async () => {
 
 test("sizes that are not in rem are left as they are", async () => {
 	assert.equal(await built(chatWidgetConfig, ".a{width:50%;margin:-0.5rem auto;font-size:14px}"), ".a{width:50%;margin:-8px auto;font-size:14px}")
+})
+
+test("sizes set on :root also reach the widgets, which live in a shadow root", async () => {
+	for (const config of [chatWidgetConfig, appointmentWidgetConfig]) {
+		assert.match(await built(config, ":root{--dp-button-icon-height:20px}"), /^:root,\s*:host\{--dp-button-icon-height:20px\}$/)
+		assert.equal(await built(config, ":root,:host{--a:1px}"), ":root,:host{--a:1px}")
+		assert.equal(await built(config, ".dp__menu{padding:1px}"), ".dp__menu{padding:1px}")
+	}
 })
 
 test("the storefront chat widget gives the host page back the language it declared", () => {
