@@ -7,6 +7,7 @@ import InputText from "@/Components/Pure/InputText.vue"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import Pagination from "@/Components/Table/Pagination.vue"
+import { currentPageUrl } from "@/Composables/currentPageUrl"
 import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -76,7 +77,7 @@ const filters = () => ({
 })
 
 const visit = (parameters: Record<string, string | number>) =>
-	router.get(route(route().current() as string, route().routeParams), parameters, { preserveState: true, preserveScroll: true, replace: true })
+	router.get(currentPageUrl(), parameters, { preserveState: true, preserveScroll: true, replace: true })
 
 watch(search, debounce(() => visit(filters()), 400))
 

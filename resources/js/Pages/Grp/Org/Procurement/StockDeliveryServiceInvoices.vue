@@ -10,6 +10,7 @@ import InputIcon from "primevue/inputicon"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Pagination from "@/Components/Table/Pagination.vue"
+import { currentPageUrl } from "@/Composables/currentPageUrl"
 import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -70,7 +71,7 @@ const query = (extra: Record<string, string | number> = {}) =>
 	)
 
 const visit = (parameters: Record<string, unknown>) =>
-	router.get(route(route().current() as string, route().routeParams), parameters as Record<string, string>, { preserveState: true, preserveScroll: true, replace: true })
+	router.get(currentPageUrl(), parameters as Record<string, string>, { preserveState: true, preserveScroll: true, replace: true })
 
 watch(search, debounce(() => visit(query()), 400))
 watch([type, paid, from, to], () => visit(query()))

@@ -6,6 +6,7 @@ import InputText from "@/Components/Pure/InputText.vue"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import Pagination from "@/Components/Table/Pagination.vue"
+import { currentPageUrl } from "@/Composables/currentPageUrl"
 import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -61,7 +62,7 @@ const query = (extra: Record<string, string | number> = {}) => ({
 })
 
 const visit = (parameters: Record<string, string | number>) =>
-	router.get(route(route().current() as string, route().routeParams), parameters, { preserveState: true, preserveScroll: true, replace: true })
+	router.get(currentPageUrl(), parameters, { preserveState: true, preserveScroll: true, replace: true })
 
 watch(search, debounce(() => visit(query()), 400))
 watch(filter, () => visit(query()))

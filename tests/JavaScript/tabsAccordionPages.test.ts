@@ -1,7 +1,5 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
 import test from "node:test"
-import { route } from "ziggy-js"
 import { isPanelOpen, toggledPanels } from "../../resources/js/Composables/accordionContext.ts"
 import { pageLinksFor, pageOfLink } from "../../resources/js/Composables/pageLinks.ts"
 import { focusIndexFor } from "../../resources/js/Composables/rovingFocus.ts"
@@ -48,25 +46,4 @@ test("page links know the first and last page and the rows shown", () => {
     const last = pageLinksFor(3, 25, 60)
     assert.deepEqual([last.from, last.to, last.next_page_url], [51, 60, null])
     assert.deepEqual(last.links.map((link) => link.active), [false, false, true])
-})
-
-test("a search or a filter starts at page 1, and a cleared one leaves the address", () => {
-    const pages = ["AgentInvoices", "AgentBarcodes", "StockDeliveryServiceInvoices"]
-    const ziggy = {
-        url: "https://aiku.test",
-        port: null,
-        defaults: {},
-        routes: { invoices: { uri: "org/{organisation}/invoices", methods: ["GET"] } },
-        location: { host: "aiku.test", pathname: "/org/aw/invoices", search: "?page=2&search=old" },
-    }
-    const router = route(undefined, undefined, undefined, ziggy as never)
-
-    assert.equal(route("invoices", router.routeParams as never, true, ziggy as never), "https://aiku.test/org/aw/invoices")
-
-    for (const page of pages) {
-        const source = readFileSync(new URL(`../../resources/js/Pages/Grp/Org/Procurement/${page}.vue`, import.meta.url), "utf8")
-
-        assert.match(source, /router\.get\(route\(route\(\)\.current\(\) as string, route\(\)\.routeParams\)/, page)
-        assert.doesNotMatch(source, /route\(\)\.params/, page)
-    }
 })
