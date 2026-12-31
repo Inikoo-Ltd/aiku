@@ -1,5 +1,6 @@
 import { createApp, h, ref } from "vue"
 import axios from "axios"
+import { createPinia } from "pinia"
 import PrimeVue from "primevue/config"
 import Aura from "@primevue/themes/aura"
 import { i18nVue } from "laravel-vue-i18n"
@@ -136,6 +137,8 @@ const mount = (target: HTMLElement, config: WidgetConfig, baseUrl: string, key: 
             },
         },
     })
+
+    app.use(createPinia())
 
     app.use(i18nVue, {
         resolve: async () => ({ default: {} }),

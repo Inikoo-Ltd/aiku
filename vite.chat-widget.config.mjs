@@ -31,12 +31,21 @@ const convertRemToPixels = {
     },
 }
 
+const matchRootInsideShadowRoot = {
+    postcssPlugin: "chat-widget-root-to-host",
+    Rule(rule) {
+        if (rule.selectors.includes(":root") && !rule.selectors.includes(":host")) {
+            rule.selectors = [...rule.selectors, ":host"]
+        }
+    },
+}
+
 export default defineConfig({
     cacheDir: "node_modules/.vite-chat-widget",
     publicDir: false,
     css: {
         postcss: {
-            plugins: [tailwindNesting, tailwindcss, autoprefixer, convertRemToPixels],
+            plugins: [tailwindNesting, tailwindcss, autoprefixer, convertRemToPixels, matchRootInsideShadowRoot],
         },
     },
     define: {
