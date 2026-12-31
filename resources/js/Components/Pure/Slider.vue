@@ -27,7 +27,7 @@ const valuesOf = (value: number | number[] | null | undefined): number[] => {
     if (!props.range) {
         return [Number(value ?? props.min)]
     }
-    const [from, to] = Array.isArray(value) ? value : []
+    const [from, to]: (number | undefined)[] = Array.isArray(value) ? value : []
 
     return [from ?? props.min, to ?? props.max]
 }

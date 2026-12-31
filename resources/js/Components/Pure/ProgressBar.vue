@@ -61,6 +61,13 @@ withDefaults(defineProps<{
     animation: app-progress-bar-run 1.6s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .app-progress-bar-indeterminate .app-progress-bar-value {
+        width: 100%;
+        animation: none;
+    }
+}
+
 @keyframes app-progress-bar-run {
     from {
         inset-inline-start: -35%;
