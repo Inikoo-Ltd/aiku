@@ -1,10 +1,5 @@
 import Foundation
 
-struct VerbaEmojiGroup: Hashable, Sendable {
-    let title: String
-    let emoji: [String]
-}
-
 struct VerbaPreviewFile: Identifiable, Hashable, Sendable {
     let messageID: Int
     var position = 0
@@ -18,21 +13,6 @@ struct VerbaPreviewFile: Identifiable, Hashable, Sendable {
 }
 
 enum VerbaPickerItems {
-    static let emojiGroups = [
-        VerbaEmojiGroup(title: "Often used", emoji: ["✅", "👀", "🙌", "👍", "👎", "🙏", "❤️", "😂", "🎉", "🔥", "💯", "👏", "😊", "🤔", "😅", "😮"]),
-        VerbaEmojiGroup(title: "Faces", emoji: ["😀", "😃", "😄", "😁", "😆", "🙂", "😉", "😍", "😎", "🤩", "😐", "😴"]),
-        VerbaEmojiGroup(title: "Hands", emoji: ["👋", "🤝", "✌️", "👌", "💪", "🤞", "👆", "👉"]),
-        VerbaEmojiGroup(title: "Work", emoji: ["📦", "🚚", "🏷️", "📋", "📌", "📅", "⏰", "💡"]),
-        VerbaEmojiGroup(title: "Things", emoji: ["☕", "🍕", "🎂", "🌴", "⚽", "🎵", "📷", "🔑"]),
-    ]
-
-    static let reactionGroups = [
-        VerbaEmojiGroup(title: "Smileys", emoji: ["😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "😉", "😊", "😇", "🥰", "😍", "😘", "😋", "😜", "🤪", "🤨", "🧐", "😎", "🥳", "😏", "😒", "😞", "😔", "😢", "😭", "😤", "😠", "🤯", "😳", "🥶", "😱", "🤗", "🤔", "🤫", "😴", "🤤", "🙄"]),
-        VerbaEmojiGroup(title: "Gestures", emoji: ["👍", "👎", "👏", "🙌", "🙏", "👀", "💪", "🤝", "✌️", "🤞", "👌", "🤙", "👋", "🫡", "✋", "🤷", "🤦", "🫶"]),
-        VerbaEmojiGroup(title: "Work", emoji: ["✅", "❌", "⚠️", "🔥", "💯", "🎉", "📦", "🚚", "🏷️", "📋", "🔧", "🧹", "⏰", "📞", "💬", "🛒", "✍️", "🔍", "🚀", "⭐", "💡", "🧠", "😮‍💨", "☕"]),
-        VerbaEmojiGroup(title: "Hearts", emoji: ["❤️", "🧡", "💛", "💚", "💙", "💜", "🖤", "🤍", "💔", "💕"]),
-    ]
-
     static func firstEmoji(in text: String) -> String? {
         text.first { character in
             guard let first = character.unicodeScalars.first else { return false }

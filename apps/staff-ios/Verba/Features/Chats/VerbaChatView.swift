@@ -881,7 +881,7 @@ struct VerbaChatView: View {
         case .reactors(let message):
             VerbaReactorsSheet(message: store.message(message.id, in: chatID) ?? message)
         case .reactions(let message):
-            VerbaEmojiPickerSheet(offersCustom: true, groups: VerbaPickerItems.reactionGroups) { emoji in
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
                 store.toggleReaction(emoji, on: message.id, in: chatID)
                 sheet = nil
             }

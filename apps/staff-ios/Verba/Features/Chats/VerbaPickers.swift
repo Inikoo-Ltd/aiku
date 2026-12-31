@@ -4,64 +4,217 @@ import UniformTypeIdentifiers
 
 struct VerbaEmojiPickerSheet: View {
     var offersCustom = false
-    var groups: [VerbaEmojiGroup] = VerbaPickerItems.emojiGroups
     let onPick: (String) -> Void
-    @State private var typed = ""
+    @State private var filter = ""
+    @State private var topLine: String?
+    private let settings = VerbaSettings.shared
+
+    private struct Cell: Hashable {
+        let glyph: String
+        let label: String
+        let baseForm: String
+    }
+
+    private struct Section {
+        let key: String
+        let title: String
+        let icon: String
+        let cells: [Cell]
+    }
+
+    private struct Line: Identifiable {
+        let id: String
+        let sectionKey: String
+        let title: String?
+        let cells: [Cell]
+    }
+
+    private static let columns = 8
 
     var body: some View {
         VerbaSheet {
-            TextField("", text: $typed, prompt: Text("Paste or type an emoji").foregroundStyle(VerbaColor.faint))
-                .font(.system(size: 14))
-                .padding(.horizontal, 12)
-                .frame(height: 44)
+            HStack(spacing: 8) {
+                TextField("", text: $filter, prompt: Text("Find an emoji").foregroundStyle(VerbaColor.faint))
+                    .font(.system(size: 14))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, 12)
+                    .frame(height: 44)
+                    .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityLabel(L10n.text("Find an emoji"))
+                    .accessibilityIdentifier("verba.emoji.field")
+                toneMenu
+            }
+            if !isSearching {
+                categoryBar
+            }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(lines) { line in
+                        lineView(line)
+                    }
+                    if isSearching, lines.isEmpty {
+                        Text("No emoji found")
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.muted)
+                            .padding(.vertical, 16)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollPosition(id: $topLine, anchor: .top)
+            .frame(height: 460)
+        }
+    }
+
+    private var isSearching: Bool { !filter.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    private var tone: Int { settings.emojiTone }
+
+    private var currentTone: VerbaSkinTone {
+        VerbaEmojiCatalogue.skinTones.first { $0.tone == tone } ?? VerbaEmojiCatalogue.skinTones[0]
+    }
+
+    private var toneMenu: some View {
+        Menu {
+            ForEach(VerbaEmojiCatalogue.skinTones, id: \.tone) { option in
+                Button {
+                    settings.emojiTone = option.tone
+                } label: {
+                    if option.tone == tone {
+                        Label("\(option.hand)  \(L10n.text(option.title))", systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: "\(option.hand)  \(L10n.text(option.title))")
+                    }
+                }
+            }
+        } label: {
+            Text(verbatim: currentTone.hand)
+                .font(.system(size: 22))
+                .frame(width: 44, height: 44)
                 .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
-                .onChange(of: typed) { _, newValue in
-                    if let emoji = VerbaPickerItems.firstEmoji(in: newValue) {
-                        typed = ""
-                        onPick(emoji)
+        }
+        .accessibilityLabel(L10n.format("Skin tone: %@", L10n.text(currentTone.title)))
+    }
+
+    private var categoryBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 2) {
+                ForEach(sections, id: \.key) { section in
+                    let isCurrent = section.key == currentSectionKey
+                    Button {
+                        topLine = "\(section.key)-heading"
+                    } label: {
+                        Text(verbatim: section.icon)
+                            .font(.system(size: 20))
+                            .grayscale(isCurrent ? 0 : 1)
+                            .opacity(isCurrent ? 1 : 0.55)
+                            .frame(width: 40, height: 44)
+                            .background(isCurrent ? VerbaColor.surfaceSoft : .clear, in: RoundedRectangle(cornerRadius: 8))
                     }
-                }
-                .accessibilityIdentifier("verba.emoji.field")
-                .padding(.bottom, 6)
-            if offersCustom {
-                Text(L10n.text("Custom").uppercased())
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(VerbaColor.muted)
-                    .padding(.horizontal, 2)
-                    .padding(.top, 6)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 8), spacing: 0) {
-                    ForEach(VerbaCustomEmoji.names, id: \.self) { name in
-                        Button {
-                            onPick(VerbaCustomEmoji.code(of: name))
-                        } label: {
-                            VerbaEmojiGlyph(emoji: VerbaCustomEmoji.code(of: name), side: 28)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.text(section.title))
+                    .accessibilityAddTraits(isCurrent ? .isSelected : [])
                 }
             }
-            ForEach(groups, id: \.title) { group in
-                Text(L10n.text(group.title).uppercased())
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(VerbaColor.muted)
-                    .padding(.horizontal, 2)
-                    .padding(.top, 6)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 8), spacing: 0) {
-                    ForEach(group.emoji, id: \.self) { emoji in
-                        Button {
-                            onPick(emoji)
-                        } label: {
-                            Text(verbatim: emoji)
-                                .font(.system(size: 24))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+        }
+        .padding(.top, 4)
+    }
+
+    private var currentSectionKey: String? {
+        guard let topLine, let line = lines.first(where: { $0.id == topLine }) else { return sections.first?.key }
+        return line.sectionKey
+    }
+
+    @ViewBuilder
+    private func lineView(_ line: Line) -> some View {
+        if let title = line.title {
+            Text(L10n.text(title).uppercased())
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(VerbaColor.muted)
+                .padding(.horizontal, 2)
+                .padding(.top, 10)
+                .padding(.bottom, 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(spacing: 0) {
+                ForEach(line.cells, id: \.glyph) { cell in
+                    Button {
+                        pick(cell)
+                    } label: {
+                        VerbaEmojiGlyph(emoji: cell.glyph, side: 28, fontSize: 26)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: cell.label))
+                }
+                ForEach(line.cells.count..<Self.columns, id: \.self) { _ in
+                    Color.clear.frame(maxWidth: .infinity, minHeight: 44)
                 }
             }
+        }
+    }
+
+    private func pick(_ cell: Cell) {
+        settings.rememberEmoji(cell.glyph)
+        onPick(cell.glyph)
+    }
+
+    private func cell(_ entry: VerbaEmojiEntry) -> Cell {
+        Cell(glyph: entry.withTone(tone), label: entry.name, baseForm: entry.emoji)
+    }
+
+    private var customCells: [Cell] {
+        guard offersCustom else { return [] }
+        return VerbaCustomEmoji.names.map { name in
+            let code = VerbaCustomEmoji.code(of: name)
+            return Cell(glyph: code, label: name, baseForm: code)
+        }
+    }
+
+    private func cells(of emojis: [String]) -> [Cell] {
+        emojis.compactMap { emoji in
+            if let found = VerbaEmojiCatalogue.lookUp(emoji) {
+                return cell(found.entry)
+            }
+            return customCells.first { $0.glyph == emoji }
+        }
+    }
+
+    private var sections: [Section] {
+        let recent = cells(of: settings.recentEmoji)
+        let first = recent.isEmpty
+            ? Section(key: "recent", title: "Often used", icon: "🕘", cells: cells(of: VerbaEmojiCatalogue.oftenUsed))
+            : Section(key: "recent", title: "Recently used", icon: "🕘", cells: recent)
+        let custom = Section(key: "custom", title: "Custom", icon: "✨", cells: customCells)
+        let groups = VerbaEmojiCatalogue.categories.map { category in
+            Section(key: "\(category.id)", title: category.title, icon: category.icon, cells: VerbaEmojiCatalogue.inCategory(category.id).map(cell))
+        }
+        return ([first, custom] + groups).filter { !$0.cells.isEmpty }
+    }
+
+    private var results: [Cell] {
+        let text = filter.trimmingCharacters(in: .whitespaces)
+        if VerbaEmojiCatalogue.isSearchWords(text) {
+            let wanted = text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ":"))
+            let custom = customCells.filter { !wanted.isEmpty && $0.label.contains(wanted) }
+            return custom + VerbaEmojiCatalogue.find(text).map(cell)
+        }
+        if let found = VerbaEmojiCatalogue.lookUp(text) {
+            return [cell(found.entry)]
+        }
+        return VerbaPickerItems.firstEmoji(in: text).map { [Cell(glyph: $0, label: $0, baseForm: $0)] } ?? []
+    }
+
+    private var lines: [Line] {
+        let listed = isSearching ? [Section(key: "results", title: "Results", icon: "", cells: results)].filter { !$0.cells.isEmpty } : sections
+        return listed.flatMap { section in
+            let heading = Line(id: "\(section.key)-heading", sectionKey: section.key, title: section.title, cells: [])
+            let rows = stride(from: 0, to: section.cells.count, by: Self.columns).map { start in
+                Line(id: "\(section.key)-\(start)", sectionKey: section.key, title: nil, cells: Array(section.cells[start..<min(start + Self.columns, section.cells.count)]))
+            }
+            return [heading] + rows
         }
     }
 }

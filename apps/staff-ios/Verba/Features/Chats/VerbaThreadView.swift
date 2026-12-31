@@ -163,7 +163,7 @@ struct VerbaThreadView: View {
                 isInThread: true
             )
         case .reactions(let message):
-            VerbaEmojiPickerSheet(offersCustom: true, groups: VerbaPickerItems.reactionGroups) { emoji in
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
                 react(emoji, on: message)
                 sheet = nil
             }
