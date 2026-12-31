@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">New</string>
+    <string name="verba_new_messages">New messages</string>
+    <string name="verba_message_too_far">That message is too far back to show here</string>
+    <string name="verba_call_started_by">%1$s started a call</string>
+    <string name="verba_call_sharing_by">%1$s is sharing their screen</string>
+    <string name="verba_task_description">Description</string>
+    <string name="verba_task_closed">%1$s is %2$s</string>
+    <string name="verba_task_closed_status">closed</string>
+    <string name="verba_photo_previous">Previous file</string>
+    <string name="verba_photo_next">Next file</string>
+    <string name="verba_photo_hint">Pinch or double-tap to zoom, drag to pan. Swipe for the next file.</string>
+    <string name="verba_photo_place">%1$d of %2$d</string>
+    <string name="verba_photo_download">Download</string>
+    <string name="verba_photo_saved">Saved</string>
+    <string name="verba_photo_close">Close</string>
+    <string name="verba_photo_failed">The file could not be downloaded.</string>
+    <string name="verba_photo_zoom_in">Zoom in</string>
+    <string name="verba_photo_zoom_out">Zoom out</string>
+    <string name="verba_copy_image">Copy image</string>
+    <string name="verba_image_copied">Image copied</string>
+    <string name="verba_image_copy_failed">Could not copy the image</string>
+    <string name="verba_draft_label">Draft</string>
+    <string name="verba_emoji_matching">Emoji matching %1$s</string>
+    <string name="verba_emoji_custom">Custom</string>
+    <string name="verba_outside_hours">It is %1$s for %2$s, outside their working hours.</string>
+    <string name="verba_on_leave_until">On leave until %1$s</string>
+    <string name="verba_send_later_monday">Next Monday at %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Send pictures and files on drop</string>
+    <string name="verba_settings_send_picked_body">On the phone: as soon as you pick them.</string>
+    <string name="verba_add_star">Add to Starred</string>
+    <string name="verba_remove_star">Remove from Starred</string>
+    <string name="verba_ops_work">Chats about work</string>
+</resources>

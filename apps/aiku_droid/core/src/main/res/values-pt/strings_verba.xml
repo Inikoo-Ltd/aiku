@@ -162,6 +162,7 @@
     <string name="verba_thread_title">Tópico</string>
     <string name="verba_thread_gone">Este tópico já não está disponível.</string>
     <string name="verba_thread_empty">Ainda sem respostas. Comece o tópico abaixo.</string>
+    <string name="verba_thread_show_more">Mostrar mais respostas</string>
     <string name="verba_thread_reply_placeholder">Responder…</string>
     <string name="verba_thread_also_channel">Enviar também para o canal</string>
     <string name="verba_thread_reply">Responder</string>

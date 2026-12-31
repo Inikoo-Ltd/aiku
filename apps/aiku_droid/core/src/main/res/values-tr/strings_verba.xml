@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Konu</string>
     <string name="verba_thread_gone">Bu konu artık mevcut değil.</string>
     <string name="verba_thread_empty">Henüz yanıt yok. Konuyu aşağıda başlatın.</string>
+    <string name="verba_thread_show_more">Daha fazla yanıt göster</string>
     <string name="verba_thread_reply_placeholder">Yanıtla…</string>
     <string name="verba_thread_also_channel">Kanala da gönder</string>
     <string name="verba_thread_reply">Yanıtla</string>

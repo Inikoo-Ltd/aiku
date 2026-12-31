@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Novo</string>
+    <string name="verba_new_messages">Nova sporočila</string>
+    <string name="verba_message_too_far">To sporočilo je predaleč nazaj, da bi ga tukaj prikazali</string>
+    <string name="verba_call_started_by">%1$s je začel(a) klic</string>
+    <string name="verba_call_sharing_by">%1$s deli svoj zaslon</string>
+    <string name="verba_task_description">Opis</string>
+    <string name="verba_task_closed">%1$s: %2$s</string>
+    <string name="verba_task_closed_status">zaprto</string>
+    <string name="verba_photo_previous">Prejšnja datoteka</string>
+    <string name="verba_photo_next">Naslednja datoteka</string>
+    <string name="verba_photo_hint">Za povečavo razprite prsta ali dvakrat tapnite, za premik povlecite. Za naslednjo datoteko podrsajte.</string>
+    <string name="verba_photo_place">%1$d od %2$d</string>
+    <string name="verba_photo_download">Prenesi</string>
+    <string name="verba_photo_saved">Shranjeno</string>
+    <string name="verba_photo_close">Zapri</string>
+    <string name="verba_photo_failed">Datoteke ni bilo mogoče prenesti.</string>
+    <string name="verba_photo_zoom_in">Povečaj</string>
+    <string name="verba_photo_zoom_out">Pomanjšaj</string>
+    <string name="verba_copy_image">Kopiraj sliko</string>
+    <string name="verba_image_copied">Slika je kopirana</string>
+    <string name="verba_image_copy_failed">Slike ni bilo mogoče kopirati</string>
+    <string name="verba_draft_label">Osnutek</string>
+    <string name="verba_emoji_matching">Emojiji, ki ustrezajo iskanju %1$s</string>
+    <string name="verba_emoji_custom">Po meri</string>
+    <string name="verba_outside_hours">Za osebo %2$s je ura %1$s, zunaj njenega delovnega časa.</string>
+    <string name="verba_on_leave_until">Na dopustu do %1$s</string>
+    <string name="verba_send_later_monday">Naslednji ponedeljek ob %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Pošlji slike in datoteke ob spustu</string>
+    <string name="verba_settings_send_picked_body">Na telefonu: takoj, ko jih izberete.</string>
+    <string name="verba_add_star">Dodaj med označene z zvezdico</string>
+    <string name="verba_remove_star">Odstrani iz označenih z zvezdico</string>
+    <string name="verba_ops_work">Klepeti o delu</string>
+</resources>

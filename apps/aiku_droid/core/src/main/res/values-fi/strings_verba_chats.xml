@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Uusi</string>
+    <string name="verba_new_messages">Uudet viestit</string>
+    <string name="verba_message_too_far">Viesti on liian vanha näytettäväksi tässä</string>
+    <string name="verba_call_started_by">%1$s aloitti puhelun</string>
+    <string name="verba_call_sharing_by">%1$s jakaa näyttöään</string>
+    <string name="verba_task_description">Kuvaus</string>
+    <string name="verba_task_closed">%1$s: %2$s</string>
+    <string name="verba_task_closed_status">suljettu</string>
+    <string name="verba_photo_previous">Edellinen tiedosto</string>
+    <string name="verba_photo_next">Seuraava tiedosto</string>
+    <string name="verba_photo_hint">Zoomaa nipistämällä tai kaksoisnapauttamalla, siirrä vetämällä. Pyyhkäise seuraavaan tiedostoon.</string>
+    <string name="verba_photo_place">%1$d / %2$d</string>
+    <string name="verba_photo_download">Lataa</string>
+    <string name="verba_photo_saved">Tallennettu</string>
+    <string name="verba_photo_close">Sulje</string>
+    <string name="verba_photo_failed">Tiedostoa ei voitu ladata.</string>
+    <string name="verba_photo_zoom_in">Lähennä</string>
+    <string name="verba_photo_zoom_out">Loitonna</string>
+    <string name="verba_copy_image">Kopioi kuva</string>
+    <string name="verba_image_copied">Kuva kopioitu</string>
+    <string name="verba_image_copy_failed">Kuvaa ei voitu kopioida</string>
+    <string name="verba_draft_label">Luonnos</string>
+    <string name="verba_emoji_matching">Hakua %1$s vastaavat emojit</string>
+    <string name="verba_emoji_custom">Mukautetut</string>
+    <string name="verba_outside_hours">Käyttäjällä %2$s kello on %1$s, työajan ulkopuolella.</string>
+    <string name="verba_on_leave_until">Poissa %1$s asti</string>
+    <string name="verba_send_later_monday">Ensi maanantaina klo %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Lähetä pudotetut kuvat ja tiedostot heti</string>
+    <string name="verba_settings_send_picked_body">Puhelimessa: heti kun valitset ne.</string>
+    <string name="verba_add_star">Lisää tähdellä merkittyihin</string>
+    <string name="verba_remove_star">Poista tähdellä merkityistä</string>
+    <string name="verba_ops_work">Työkeskustelut</string>
+</resources>

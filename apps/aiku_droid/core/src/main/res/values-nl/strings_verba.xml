@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Thread</string>
     <string name="verba_thread_gone">Deze thread is niet meer beschikbaar.</string>
     <string name="verba_thread_empty">Nog geen antwoorden. Begin de thread hieronder.</string>
+    <string name="verba_thread_show_more">Meer antwoorden tonen</string>
     <string name="verba_thread_reply_placeholder">Antwoorden…</string>
     <string name="verba_thread_also_channel">Ook naar het kanaal sturen</string>
     <string name="verba_thread_reply">Antwoorden</string>

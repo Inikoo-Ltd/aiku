@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Mới</string>
+    <string name="verba_new_messages">Tin nhắn mới</string>
+    <string name="verba_message_too_far">Tin nhắn đó đã quá cũ nên không thể hiển thị ở đây</string>
+    <string name="verba_call_started_by">%1$s đã bắt đầu cuộc gọi</string>
+    <string name="verba_call_sharing_by">%1$s đang chia sẻ màn hình</string>
+    <string name="verba_task_description">Mô tả</string>
+    <string name="verba_task_closed">%1$s đang ở trạng thái %2$s</string>
+    <string name="verba_task_closed_status">đã đóng</string>
+    <string name="verba_photo_previous">Tệp trước</string>
+    <string name="verba_photo_next">Tệp tiếp theo</string>
+    <string name="verba_photo_hint">Chụm hai ngón hoặc chạm đúp để thu phóng, kéo để di chuyển. Vuốt để xem tệp tiếp theo.</string>
+    <string name="verba_photo_place">%1$d trên %2$d</string>
+    <string name="verba_photo_download">Tải xuống</string>
+    <string name="verba_photo_saved">Đã lưu</string>
+    <string name="verba_photo_close">Đóng</string>
+    <string name="verba_photo_failed">Không thể tải xuống tệp.</string>
+    <string name="verba_photo_zoom_in">Phóng to</string>
+    <string name="verba_photo_zoom_out">Thu nhỏ</string>
+    <string name="verba_copy_image">Sao chép hình ảnh</string>
+    <string name="verba_image_copied">Đã sao chép hình ảnh</string>
+    <string name="verba_image_copy_failed">Không thể sao chép hình ảnh</string>
+    <string name="verba_draft_label">Bản nháp</string>
+    <string name="verba_emoji_matching">Emoji khớp với %1$s</string>
+    <string name="verba_emoji_custom">Tùy chỉnh</string>
+    <string name="verba_outside_hours">Bây giờ ở chỗ %2$s là %1$s, ngoài giờ làm việc của họ.</string>
+    <string name="verba_on_leave_until">Nghỉ phép đến %1$s</string>
+    <string name="verba_send_later_monday">Thứ Hai tuần tới lúc %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Gửi ngay ảnh và tệp khi thả vào</string>
+    <string name="verba_settings_send_picked_body">Trên điện thoại: ngay khi bạn chọn.</string>
+    <string name="verba_add_star">Thêm vào mục gắn sao</string>
+    <string name="verba_remove_star">Gỡ bỏ khỏi mục gắn sao</string>
+    <string name="verba_ops_work">Chat về công việc</string>
+</resources>

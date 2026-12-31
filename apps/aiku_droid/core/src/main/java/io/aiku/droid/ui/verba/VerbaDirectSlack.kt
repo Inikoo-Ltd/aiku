@@ -86,6 +86,7 @@ data class VerbaDirectSlack(
     val liveChannel: String? = null,
     val memberCount: Int? = null,
     val people: List<VerbaSlackMentionable> = emptyList(),
+    val channels: List<VerbaSlackMentionable> = emptyList(),
 ) {
     val limits: VerbaSlackLimits get() = VerbaSlackLimits(maxFileBytes, maxLargeFileBytes, memberCount)
 
@@ -142,6 +143,7 @@ object VerbaDirectSlackRules {
             liveChannel = page.channel?.live,
             memberCount = write?.memberCount,
             people = write?.people.orEmpty(),
+            channels = write?.channels.orEmpty(),
         )
     }
 
@@ -374,6 +376,7 @@ fun VerbaCopyOnlySheet(message: VerbaMessage, onDismiss: () -> Unit, onForward: 
                 },
             )
         }
+        VerbaCopyImageAction(pictures = VerbaPictures.of(message), onDone = onDismiss)
         Spacer(modifier = Modifier.padding(bottom = 8.dp))
     }
 }

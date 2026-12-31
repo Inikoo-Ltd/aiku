@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">नयाँ</string>
+    <string name="verba_new_messages">नयाँ सन्देशहरू</string>
+    <string name="verba_message_too_far">त्यो सन्देश यहाँ देखाउन धेरै पुरानो छ</string>
+    <string name="verba_call_started_by">%1$s ले कल सुरु गर्नुभयो</string>
+    <string name="verba_call_sharing_by">%1$s ले आफ्नो स्क्रिन सेयर गर्दै हुनुहुन्छ</string>
+    <string name="verba_task_description">विवरण</string>
+    <string name="verba_task_closed">%1$s को अवस्था: %2$s</string>
+    <string name="verba_task_closed_status">बन्द</string>
+    <string name="verba_photo_previous">अघिल्लो फाइल</string>
+    <string name="verba_photo_next">अर्को फाइल</string>
+    <string name="verba_photo_hint">जुम गर्न पिन्च वा डबल-ट्याप गर्नुहोस्, सार्न ड्र्याग गर्नुहोस्। अर्को फाइलका लागि स्वाइप गर्नुहोस्।</string>
+    <string name="verba_photo_place">%2$d मध्ये %1$d</string>
+    <string name="verba_photo_download">डाउनलोड गर्नुहोस्</string>
+    <string name="verba_photo_saved">सुरक्षित भयो</string>
+    <string name="verba_photo_close">बन्द गर्नुहोस्</string>
+    <string name="verba_photo_failed">फाइल डाउनलोड गर्न सकिएन।</string>
+    <string name="verba_photo_zoom_in">जुम इन</string>
+    <string name="verba_photo_zoom_out">जुम आउट</string>
+    <string name="verba_copy_image">छवि प्रतिलिपि गर्नुहोस्</string>
+    <string name="verba_image_copied">तस्बिर प्रतिलिपि भयो</string>
+    <string name="verba_image_copy_failed">तस्बिर प्रतिलिपि गर्न सकिएन</string>
+    <string name="verba_draft_label">मस्यौदा</string>
+    <string name="verba_emoji_matching">%1$s सँग मिल्ने इमोजी</string>
+    <string name="verba_emoji_custom">कस्टम</string>
+    <string name="verba_outside_hours">%2$s को समय %1$s हो, उहाँको काम गर्ने समयबाहिर।</string>
+    <string name="verba_on_leave_until">%1$s सम्म बिदामा</string>
+    <string name="verba_send_later_monday">अर्को सोमबार %2$s बजे (%1$s)</string>
+    <string name="verba_settings_send_picked">ड्रप गर्नासाथ तस्बिर र फाइलहरू पठाउनुहोस्</string>
+    <string name="verba_settings_send_picked_body">फोनमा: तपाईंले छान्ने बित्तिकै।</string>
+    <string name="verba_add_star">तारा लगाइएकोमा थप्नुहोस्</string>
+    <string name="verba_remove_star">तारा लगाइएकोबाट हटाउनुहोस्</string>
+    <string name="verba_ops_work">कामबारे च्याटहरू</string>
+</resources>

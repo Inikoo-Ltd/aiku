@@ -162,6 +162,7 @@
     <string name="verba_thread_title">Nit</string>
     <string name="verba_thread_gone">Ova nit više nije dostupna.</string>
     <string name="verba_thread_empty">Još nema odgovora. Započnite nit ispod.</string>
+    <string name="verba_thread_show_more">Prikaži više odgovora</string>
     <string name="verba_thread_reply_placeholder">Odgovori…</string>
     <string name="verba_thread_also_channel">Pošalji i u kanal</string>
     <string name="verba_thread_reply">Odgovori</string>

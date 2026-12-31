@@ -2,6 +2,7 @@ package io.aiku.droid.ui.verba
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -30,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -57,6 +61,7 @@ import io.aiku.droid.ui.components.MainBar
 import io.aiku.droid.ui.components.OfflineIndicator
 import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
+import io.aiku.droid.ui.goodsout.LoadingMore
 import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.live.LocalLiveChannels
 import io.aiku.droid.ui.navigation.MainTab
@@ -68,6 +73,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class VerbaSlackThreadUiState(
     val parent: VerbaSlackMessage? = null,
@@ -76,7 +83,13 @@ data class VerbaSlackThreadUiState(
     val problem: GoodsOutProblem? = null,
     val header: VerbaSlackChannelHeader? = null,
     val isSessionExpired: Boolean = false,
-)
+    val nextCursor: String? = null,
+    val isLoadingMore: Boolean = false,
+    val moreProblem: GoodsOutProblem? = null,
+    val newestShownTs: Double = 0.0,
+) {
+    val replyCount: Int get() = if (nextCursor == null) replies.size else maxOf(replies.size, parent?.replyCount ?: 0)
+}
 
 class VerbaSlackThreadViewModel(private val client: VerbaClient, drafts: VerbaDrafts, val channelId: Long, val ts: String) : ViewModel() {
 
@@ -90,9 +103,12 @@ class VerbaSlackThreadViewModel(private val client: VerbaClient, drafts: VerbaDr
         channelId = channelId,
         threadTs = ts,
         scope = viewModelScope,
-        onSent = ::load,
+        onSent = ::loadToEnd,
         onSessionExpired = { mutableState.update { it.copy(isSessionExpired = true) } },
     )
+
+    private val turn = Mutex()
+    private var isReloadWaiting = false
 
     init {
         load()
@@ -111,28 +127,100 @@ class VerbaSlackThreadViewModel(private val client: VerbaClient, drafts: VerbaDr
         if (mutableState.value.header == null) {
             loadHeader()
         }
+        if (isReloadWaiting) {
+            return
+        }
+        isReloadWaiting = true
         viewModelScope.launch {
-            when (val result = client.slackThread(channelId, ts)) {
-                is GoodsOutResult.Loaded -> {
-                    mutableState.update {
-                        it.copy(
-                            parent = result.value.parent ?: it.parent,
-                            replies = result.value.replies.sortedBy { reply -> reply.ts.toDoubleOrNull() ?: 0.0 },
-                            isLoading = false,
-                            problem = null,
-                        )
-                    }
-                    records.load((listOfNotNull(result.value.parent) + result.value.replies).map { it.id to it.text })
-                }
-                else -> mutableState.update { it.copy(isLoading = false, problem = result.problem(), isSessionExpired = result is GoodsOutResult.SessionExpired) }
+            turn.withLock {
+                isReloadWaiting = false
+                reload(isToEnd = false)
             }
         }
     }
+
+    private fun loadToEnd() {
+        viewModelScope.launch { turn.withLock { reload(isToEnd = true) } }
+    }
+
+    fun loadMore() {
+        if (mutableState.value.isLoadingMore || mutableState.value.nextCursor == null) {
+            return
+        }
+        mutableState.update { it.copy(isLoadingMore = true, moreProblem = null) }
+        viewModelScope.launch {
+            turn.withLock { appendNextPage() }
+            mutableState.update { it.copy(isLoadingMore = false) }
+        }
+    }
+
+    private suspend fun appendNextPage() {
+        val cursor = mutableState.value.nextCursor ?: return
+        when (val result = client.slackThread(channelId, ts, cursor)) {
+            is GoodsOutResult.Loaded -> {
+                mutableState.update { it.copy(replies = VerbaThreadPages.joined(it.replies, result.value.replies), nextCursor = result.value.nextCursor) }
+                loadRecords(result.value.replies)
+            }
+            else -> mutableState.update { it.copy(moreProblem = result.problem(), isSessionExpired = result is GoodsOutResult.SessionExpired) }
+        }
+    }
+
+    private suspend fun reload(isToEnd: Boolean) {
+        val shown = mutableState.value
+        val isWholeThread = isToEnd || (shown.parent != null && shown.nextCursor == null)
+        var parent = shown.parent
+        var replies = emptyList<VerbaSlackMessage>()
+        var cursor: String? = null
+        var pages = 0
+        do {
+            when (val result = client.slackThread(channelId, ts, cursor)) {
+                is GoodsOutResult.Loaded -> {
+                    parent = result.value.parent ?: parent
+                    replies = VerbaThreadPages.joined(replies, result.value.replies)
+                    cursor = result.value.nextCursor
+                    pages++
+                }
+                else -> {
+                    mutableState.update { it.copy(isLoading = false, problem = result.problem(), isSessionExpired = result is GoodsOutResult.SessionExpired) }
+                    return
+                }
+            }
+        } while (cursor != null && VerbaThreadPages.needsNext(replies, shown.replies, isWholeThread, pages))
+        mutableState.update {
+            it.copy(
+                parent = parent,
+                replies = replies,
+                nextCursor = cursor,
+                newestShownTs = if (VerbaThreadPages.newestTs(replies) > VerbaThreadPages.newestTs(it.replies)) VerbaThreadPages.newestTs(replies) else it.newestShownTs,
+                isLoading = false,
+                problem = null,
+                moreProblem = null,
+            )
+        }
+        loadRecords(listOfNotNull(parent) + replies)
+    }
+
+    private fun loadRecords(messages: List<VerbaSlackMessage>) = records.load(messages.map { it.id to it.text })
+}
+
+object VerbaThreadPages {
+
+    const val MOST_PAGES = 40
+
+    fun joined(current: List<VerbaSlackMessage>, incoming: List<VerbaSlackMessage>): List<VerbaSlackMessage> =
+        (current.associateBy { it.id } + incoming.associateBy { it.id }).values.sortedBy(::tsOf)
+
+    fun newestTs(replies: List<VerbaSlackMessage>): Double = replies.lastOrNull()?.let(::tsOf) ?: 0.0
+
+    fun needsNext(loaded: List<VerbaSlackMessage>, shown: List<VerbaSlackMessage>, isWholeThread: Boolean, pages: Int): Boolean =
+        newestTs(loaded) < newestTs(shown) || (isWholeThread && pages < MOST_PAGES)
+
+    private fun tsOf(reply: VerbaSlackMessage): Double = reply.ts.toDoubleOrNull() ?: 0.0
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: String) {
+fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: String, focusTs: String? = null) {
     val state by thread.state.collectAsStateWithLifecycle()
     val records by thread.records.state.collectAsStateWithLifecycle()
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
@@ -164,11 +252,26 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
                 .collect { thread.load() }
         }
     }
-    LaunchedEffect(state.replies.size) {
-        if (state.replies.isNotEmpty()) {
+    val jump = rememberVerbaJump(focusTs)
+    val shownBeforeReplies = 2
+    LaunchedEffect(state.newestShownTs) {
+        if (state.replies.isNotEmpty() && jump.target == null) {
             listState.animateScrollToItem(state.replies.size + 1)
         }
     }
+    VerbaJumpEffect(
+        jump = jump,
+        listState = listState,
+        loadedCount = state.replies.size,
+        isLoading = state.isLoading || state.isLoadingMore,
+        indexOf = { ts ->
+            val reply = state.replies.indexOfFirst { it.ts == ts }
+            if (ts == state.parent?.ts) 0 else if (reply >= 0) reply + shownBeforeReplies else -1
+        },
+        needsOlder = { state.nextCursor != null },
+        onLoadOlder = thread::loadMore,
+    )
+    val pictures = remember(state.parent, state.replies) { (listOfNotNull(state.parent) + state.replies).flatMap(VerbaPictures::of) }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
         AppHeader(title = stringResource(R.string.verba_thread_title), kicker = channelTitle)
@@ -181,31 +284,40 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
                     GoodsOutLoadProblem(problem = state.problem!!, title = stringResource(R.string.verba_chat_failed), onRetry = thread::load)
                 }
                 parent == null -> Text(text = stringResource(R.string.verba_thread_gone), color = colors.textSecondary, modifier = Modifier.align(Alignment.Center).padding(24.dp))
-                else -> LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 12.dp), modifier = Modifier.fillMaxSize()) {
-                    item(key = "parent") {
-                        SlackMessageRow(message = parent.copy(replyCount = 0), isRunStart = true, records = records, onLongPress = { sheets.actionsFor = parent }, onToggleReaction = toggleReaction(parent))
-                    }
-                    item(key = "count") {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 2.dp)) {
-                            Text(
-                                text = if (state.replies.isEmpty()) stringResource(R.string.verba_thread_empty) else pluralStringResource(R.plurals.verba_chat_replies, state.replies.size, state.replies.size),
-                                fontSize = 12.sp,
-                                color = colors.textSecondary,
-                            )
-                            HorizontalDivider(thickness = 1.dp, color = colors.border, modifier = Modifier.weight(1f))
+                else -> WithVerbaPhotos(pictures = pictures) {
+                    LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 12.dp), modifier = Modifier.fillMaxSize()) {
+                        item(key = "parent") {
+                            SlackMessageRow(message = parent.copy(replyCount = 0), isRunStart = true, records = records, onLongPress = { sheets.actionsFor = parent }, onToggleReaction = toggleReaction(parent))
                         }
-                    }
-                    items(count = state.replies.size, key = { state.replies[it].id }) { index ->
-                        val reply = state.replies[index]
-                        val previous = state.replies.getOrNull(index - 1)
-                        SlackMessageRow(
-                            message = reply,
-                            isRunStart = previous == null || previous.author.name != reply.author.name || previous.isGap,
-                            isGapStart = previous?.isGap != true,
-                            records = records,
-                            onLongPress = { sheets.actionsFor = reply },
-                            onToggleReaction = toggleReaction(reply),
-                        )
+                        item(key = "count") {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 2.dp)) {
+                                Text(
+                                    text = if (state.replies.isEmpty()) stringResource(R.string.verba_thread_empty) else pluralStringResource(R.plurals.verba_chat_replies, state.replyCount, state.replyCount),
+                                    fontSize = 12.sp,
+                                    color = colors.textSecondary,
+                                )
+                                HorizontalDivider(thickness = 1.dp, color = colors.border, modifier = Modifier.weight(1f))
+                            }
+                        }
+                        items(count = state.replies.size, key = { state.replies[it].id }) { index ->
+                            val reply = state.replies[index]
+                            val previous = state.replies.getOrNull(index - 1)
+                            Box(modifier = Modifier.verbaJumpHighlight(isHighlighted = jump.highlighted == reply.ts)) {
+                                SlackMessageRow(
+                                    message = reply,
+                                    isRunStart = previous == null || previous.author.name != reply.author.name || previous.isGap,
+                                    isGapStart = previous?.isGap != true,
+                                    records = records,
+                                    onLongPress = { sheets.actionsFor = reply },
+                                    onToggleReaction = toggleReaction(reply),
+                                )
+                            }
+                        }
+                        if (state.nextCursor != null) {
+                            item(key = "more") {
+                                MoreReplies(isLoading = state.isLoadingMore, problem = state.moreProblem, onLoadMore = thread::loadMore)
+                            }
+                        }
                     }
                 }
             }
@@ -247,5 +359,21 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
     VerbaSlackMessageSheets(sheets = sheets, writer = thread.writer, myId = myId, write = state.header?.write, onReplyInThread = null)
     if (isScheduledOpen) {
         VerbaScheduledSheet(book = thread.composer.scheduledBook, myId = myId, onDismiss = { isScheduledOpen = false })
+    }
+}
+
+@Composable
+private fun MoreReplies(isLoading: Boolean, problem: GoodsOutProblem?, onLoadMore: () -> Unit) {
+    when {
+        isLoading -> LoadingMore()
+        problem != null -> Column(modifier = Modifier.padding(16.dp)) {
+            GoodsOutLoadProblem(problem = problem, title = stringResource(R.string.verba_chat_failed), onRetry = onLoadMore)
+        }
+        else -> Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onLoadMore),
+        ) {
+            Text(text = stringResource(R.string.verba_thread_show_more), fontWeight = FontWeight.SemiBold, color = LocalAikuColors.current.link)
+        }
     }
 }

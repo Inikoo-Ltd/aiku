@@ -162,6 +162,7 @@
     <string name="verba_thread_title">Hilo</string>
     <string name="verba_thread_gone">Este hilo ya no está disponible.</string>
     <string name="verba_thread_empty">Aún no hay respuestas. Empieza el hilo abajo.</string>
+    <string name="verba_thread_show_more">Mostrar más respuestas</string>
     <string name="verba_thread_reply_placeholder">Responder…</string>
     <string name="verba_thread_also_channel">Enviar también al canal</string>
     <string name="verba_thread_reply">Responder</string>

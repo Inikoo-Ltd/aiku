@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Nouveau</string>
+    <string name="verba_new_messages">Nouveaux messages</string>
+    <string name="verba_message_too_far">Ce message est trop ancien pour être affiché ici</string>
+    <string name="verba_call_started_by">%1$s a démarré un appel</string>
+    <string name="verba_call_sharing_by">%1$s partage son écran</string>
+    <string name="verba_task_description">Description</string>
+    <string name="verba_task_closed">État de %1$s : %2$s</string>
+    <string name="verba_task_closed_status">fermé</string>
+    <string name="verba_photo_previous">Fichier précédent</string>
+    <string name="verba_photo_next">Fichier suivant</string>
+    <string name="verba_photo_hint">Pincez ou touchez deux fois pour zoomer, faites glisser pour déplacer. Balayez pour passer au fichier suivant.</string>
+    <string name="verba_photo_place">%1$d sur %2$d</string>
+    <string name="verba_photo_download">Télécharger</string>
+    <string name="verba_photo_saved">Enregistré</string>
+    <string name="verba_photo_close">Fermer</string>
+    <string name="verba_photo_failed">Impossible de télécharger le fichier.</string>
+    <string name="verba_photo_zoom_in">Zoom avant</string>
+    <string name="verba_photo_zoom_out">Zoom arrière</string>
+    <string name="verba_copy_image">Copier l’image</string>
+    <string name="verba_image_copied">Image copiée</string>
+    <string name="verba_image_copy_failed">Impossible de copier l\'image</string>
+    <string name="verba_draft_label">Brouillon</string>
+    <string name="verba_emoji_matching">Émojis correspondant à %1$s</string>
+    <string name="verba_emoji_custom">Personnalisés</string>
+    <string name="verba_outside_hours">Il est %1$s pour %2$s, en dehors de ses heures de travail.</string>
+    <string name="verba_on_leave_until">En congé jusqu\'au %1$s</string>
+    <string name="verba_send_later_monday">Lundi prochain à %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Envoyer les images et fichiers dès qu\'ils sont déposés</string>
+    <string name="verba_settings_send_picked_body">Sur le téléphone : dès que vous les choisissez.</string>
+    <string name="verba_add_star">Ajouter aux favoris</string>
+    <string name="verba_remove_star">Retirer des favoris</string>
+    <string name="verba_ops_work">Discussions de travail</string>
+</resources>

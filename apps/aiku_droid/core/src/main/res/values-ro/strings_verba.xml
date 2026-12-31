@@ -162,6 +162,7 @@
     <string name="verba_thread_title">Fir</string>
     <string name="verba_thread_gone">Acest fir nu mai este disponibil.</string>
     <string name="verba_thread_empty">Încă nu sunt răspunsuri. Începeți firul mai jos.</string>
+    <string name="verba_thread_show_more">Afișați mai multe răspunsuri</string>
     <string name="verba_thread_reply_placeholder">Răspunde…</string>
     <string name="verba_thread_also_channel">Trimite și în canal</string>
     <string name="verba_thread_reply">Răspunde</string>

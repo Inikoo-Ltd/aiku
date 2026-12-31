@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Ny</string>
+    <string name="verba_new_messages">Nye meldinger</string>
+    <string name="verba_message_too_far">Den meldingen ligger for langt tilbake til å vises her</string>
+    <string name="verba_call_started_by">%1$s startet en samtale</string>
+    <string name="verba_call_sharing_by">%1$s deler skjermen sin</string>
+    <string name="verba_task_description">Beskrivelse</string>
+    <string name="verba_task_closed">%1$s er %2$s</string>
+    <string name="verba_task_closed_status">lukket</string>
+    <string name="verba_photo_previous">Forrige fil</string>
+    <string name="verba_photo_next">Neste fil</string>
+    <string name="verba_photo_hint">Knip eller dobbelttrykk for å zoome, dra for å panorere. Sveip for neste fil.</string>
+    <string name="verba_photo_place">%1$d av %2$d</string>
+    <string name="verba_photo_download">Last ned</string>
+    <string name="verba_photo_saved">Lagret</string>
+    <string name="verba_photo_close">Lukk</string>
+    <string name="verba_photo_failed">Filen kunne ikke lastes ned.</string>
+    <string name="verba_photo_zoom_in">Zoom inn</string>
+    <string name="verba_photo_zoom_out">Zoom ut</string>
+    <string name="verba_copy_image">Kopier bildet</string>
+    <string name="verba_image_copied">Bildet er kopiert</string>
+    <string name="verba_image_copy_failed">Kunne ikke kopiere bildet</string>
+    <string name="verba_draft_label">Utkast</string>
+    <string name="verba_emoji_matching">Emojier som samsvarer med %1$s</string>
+    <string name="verba_emoji_custom">Egendefinert</string>
+    <string name="verba_outside_hours">Klokken er %1$s hos %2$s, utenfor arbeidstiden.</string>
+    <string name="verba_on_leave_until">Fravær til %1$s</string>
+    <string name="verba_send_later_monday">Neste mandag kl. %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Send bilder og filer når du slipper dem</string>
+    <string name="verba_settings_send_picked_body">På telefonen: så snart du velger dem.</string>
+    <string name="verba_add_star">Legg til i Stjernemerkede</string>
+    <string name="verba_remove_star">Fjern fra Stjernemerkede</string>
+    <string name="verba_ops_work">Chatter om arbeid</string>
+</resources>

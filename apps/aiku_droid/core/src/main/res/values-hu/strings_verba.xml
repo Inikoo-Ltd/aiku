@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Szál</string>
     <string name="verba_thread_gone">Ez a szál már nem érhető el.</string>
     <string name="verba_thread_empty">Még nincs válasz. Indítsd el a szálat lent.</string>
+    <string name="verba_thread_show_more">További válaszok megjelenítése</string>
     <string name="verba_thread_reply_placeholder">Válasz…</string>
     <string name="verba_thread_also_channel">Küldés a csatornába is</string>
     <string name="verba_thread_reply">Válasz</string>

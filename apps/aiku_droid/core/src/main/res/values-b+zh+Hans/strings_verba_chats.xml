@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">新增</string>
+    <string name="verba_new_messages">新消息</string>
+    <string name="verba_message_too_far">该消息太久远，无法在此显示</string>
+    <string name="verba_call_started_by">%1$s 发起了通话</string>
+    <string name="verba_call_sharing_by">%1$s 正在共享屏幕</string>
+    <string name="verba_task_description">描述</string>
+    <string name="verba_task_closed">%1$s 当前状态：%2$s</string>
+    <string name="verba_task_closed_status">已关闭</string>
+    <string name="verba_photo_previous">上一个文件</string>
+    <string name="verba_photo_next">下一个文件</string>
+    <string name="verba_photo_hint">双指捏合或轻点两下可缩放，拖动可平移。轻扫查看下一个文件。</string>
+    <string name="verba_photo_place">%1$d / %2$d</string>
+    <string name="verba_photo_download">下载</string>
+    <string name="verba_photo_saved">已保存</string>
+    <string name="verba_photo_close">关闭</string>
+    <string name="verba_photo_failed">无法下载文件。</string>
+    <string name="verba_photo_zoom_in">放大</string>
+    <string name="verba_photo_zoom_out">缩小</string>
+    <string name="verba_copy_image">复制图片</string>
+    <string name="verba_image_copied">图片已复制</string>
+    <string name="verba_image_copy_failed">无法复制图片</string>
+    <string name="verba_draft_label">草稿</string>
+    <string name="verba_emoji_matching">与 %1$s 匹配的表情符号</string>
+    <string name="verba_emoji_custom">自定义</string>
+    <string name="verba_outside_hours">%2$s 当地时间为 %1$s，不在其工作时间内。</string>
+    <string name="verba_on_leave_until">请假至 %1$s</string>
+    <string name="verba_send_later_monday">下周一 %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">拖放时直接发送图片和文件</string>
+    <string name="verba_settings_send_picked_body">在手机上：选择后立即发送。</string>
+    <string name="verba_add_star">添加到星标</string>
+    <string name="verba_remove_star">从星标中移除</string>
+    <string name="verba_ops_work">工作聊天</string>
+</resources>

@@ -130,7 +130,7 @@ fun VerbaMediaScreen(title: String, conversationUlid: String?, slackChannelId: L
                 VerbaShared.groupByMonth(shown).forEach { group ->
                     GroupLabel(text = group.month?.let { "${it.month.getDisplayName(TextStyle.FULL, LocalConfiguration.current.locales[0])} ${if (it.year != LocalDate.now().year) it.year else ""}".trim() }.orEmpty())
                     when (MEDIA_TABS[tab]) {
-                        VerbaSharedItem.KIND_MEDIA -> MediaGrid(items = group.items)
+                        VerbaSharedItem.KIND_MEDIA -> WithVerbaPhotos(pictures = group.items.mapNotNull(VerbaPictures::of)) { MediaGrid(items = group.items) }
                         VerbaSharedItem.KIND_LINK -> group.items.forEach { LinkRow(it) }
                         else -> group.items.forEach { FileRow(it) }
                     }
@@ -157,6 +157,7 @@ private fun MediaGrid(items: List<VerbaSharedItem>) {
     val opener = rememberWebOpener()
     val client = LocalVerbaClient.current
     val files = rememberFileOpener()
+    val board = LocalVerbaPhotoBoard.current
     items.chunked(GRID_COLUMNS).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
             row.forEach { item ->
@@ -166,6 +167,9 @@ private fun MediaGrid(items: List<VerbaSharedItem>) {
                         .weight(1f)
                         .clickable(role = Role.Image) {
                             val file = item.file
+                            if (VerbaPictures.of(item)?.let { board?.open(it.key) } == true) {
+                                return@clickable
+                            }
                             if (file != null && file.url.isNotBlank()) {
                                 files.open(file.id.ifBlank { item.key }, "verba", file.name, download = { target -> client.download(file.url, target) })
                             } else {

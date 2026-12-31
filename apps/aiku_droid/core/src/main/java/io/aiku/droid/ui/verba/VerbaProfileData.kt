@@ -33,6 +33,7 @@ data class VerbaProfileCard(
     val status: VerbaPresenceStatus? = null,
     @SerialName("leave_until") val leaveUntil: String? = null,
     @SerialName("quiet_until") val quietUntil: String? = null,
+    @SerialName("is_outside_hours") val isOutsideHours: Boolean = false,
 ) {
     fun zone(): ZoneId? = timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 }

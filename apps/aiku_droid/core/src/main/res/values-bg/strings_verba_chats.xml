@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Нов</string>
+    <string name="verba_new_messages">Нови съобщения</string>
+    <string name="verba_message_too_far">Това съобщение е твърде назад, за да се покаже тук</string>
+    <string name="verba_call_started_by">%1$s започна обаждане</string>
+    <string name="verba_call_sharing_by">%1$s споделя екрана си</string>
+    <string name="verba_task_description">Описание</string>
+    <string name="verba_task_closed">Състояние на %1$s: %2$s</string>
+    <string name="verba_task_closed_status">затворени</string>
+    <string name="verba_photo_previous">Предишен файл</string>
+    <string name="verba_photo_next">Следващ файл</string>
+    <string name="verba_photo_hint">Щипни или докосни двукратно за мащабиране, плъзни за преместване. Плъзни настрани за следващия файл.</string>
+    <string name="verba_photo_place">%1$d от %2$d</string>
+    <string name="verba_photo_download">Изтегли</string>
+    <string name="verba_photo_saved">Запазено</string>
+    <string name="verba_photo_close">Затвори</string>
+    <string name="verba_photo_failed">Файлът не можа да бъде изтеглен.</string>
+    <string name="verba_photo_zoom_in">Увеличи</string>
+    <string name="verba_photo_zoom_out">Намали</string>
+    <string name="verba_copy_image">Копиране на изображението</string>
+    <string name="verba_image_copied">Изображението е копирано</string>
+    <string name="verba_image_copy_failed">Изображението не можа да бъде копирано</string>
+    <string name="verba_draft_label">Чернова</string>
+    <string name="verba_emoji_matching">Емоджи, съвпадащи с %1$s</string>
+    <string name="verba_emoji_custom">Персонализирани</string>
+    <string name="verba_outside_hours">За %2$s е %1$s, извън работното време.</string>
+    <string name="verba_on_leave_until">В отпуск до %1$s</string>
+    <string name="verba_send_later_monday">Следващия понеделник в %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Изпращай снимки и файлове при пускане</string>
+    <string name="verba_settings_send_picked_body">На телефона: веднага щом ги изберете.</string>
+    <string name="verba_add_star">Добавяне към отбелязаните</string>
+    <string name="verba_remove_star">Премахване от отбелязаните</string>
+    <string name="verba_ops_work">Чатове за работа</string>
+</resources>

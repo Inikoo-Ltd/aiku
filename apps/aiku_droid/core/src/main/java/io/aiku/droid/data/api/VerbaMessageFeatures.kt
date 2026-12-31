@@ -198,8 +198,8 @@ suspend fun VerbaClient.cancelScheduled(scheduleId: Long): GoodsOutResult<Unit> 
 
 suspend fun VerbaClient.sendScheduledNow(scheduleId: Long): GoodsOutResult<Unit> = send("scheduled/$scheduleId/send")
 
-suspend fun VerbaClient.slackThread(channelId: Long, ts: String): GoodsOutResult<VerbaSlackThread> =
-    getAs("slack/$channelId/thread", listOf("ts" to ts))
+suspend fun VerbaClient.slackThread(channelId: Long, ts: String, cursor: String? = null): GoodsOutResult<VerbaSlackThread> =
+    getAs("slack/$channelId/thread", listOfNotNull("ts" to ts, cursor?.let { "cursor" to it }))
 
 suspend fun VerbaClient.slackVersions(channelId: Long, ts: String): GoodsOutResult<List<VerbaSlackVersion>> =
     getAs<VerbaSlackVersions>("slack/$channelId/versions", listOf("ts" to ts)).map { it.versions }

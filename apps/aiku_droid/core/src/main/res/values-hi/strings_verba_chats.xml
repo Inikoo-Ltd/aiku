@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">नया</string>
+    <string name="verba_new_messages">नए संदेश</string>
+    <string name="verba_message_too_far">वह संदेश यहाँ दिखाने के लिए बहुत पुराना है</string>
+    <string name="verba_call_started_by">%1$s ने कॉल शुरू की</string>
+    <string name="verba_call_sharing_by">%1$s अपनी स्क्रीन शेयर कर रहे हैं</string>
+    <string name="verba_task_description">विवरण</string>
+    <string name="verba_task_closed">%1$s की स्थिति: %2$s</string>
+    <string name="verba_task_closed_status">बंद</string>
+    <string name="verba_photo_previous">पिछली फ़ाइल</string>
+    <string name="verba_photo_next">अगली फ़ाइल</string>
+    <string name="verba_photo_hint">ज़ूम के लिए पिंच या डबल-टैप करें, खिसकाने के लिए ड्रैग करें। अगली फ़ाइल के लिए स्वाइप करें।</string>
+    <string name="verba_photo_place">%2$d में से %1$d</string>
+    <string name="verba_photo_download">डाउनलोड करें</string>
+    <string name="verba_photo_saved">सहेजा गया</string>
+    <string name="verba_photo_close">बंद करें</string>
+    <string name="verba_photo_failed">फ़ाइल डाउनलोड नहीं हो सकी।</string>
+    <string name="verba_photo_zoom_in">ज़ूम इन करें</string>
+    <string name="verba_photo_zoom_out">ज़ूम आउट करें</string>
+    <string name="verba_copy_image">छवि कॉपी करें</string>
+    <string name="verba_image_copied">छवि कॉपी हो गई</string>
+    <string name="verba_image_copy_failed">छवि कॉपी नहीं हो सकी</string>
+    <string name="verba_draft_label">ड्राफ़्ट</string>
+    <string name="verba_emoji_matching">%1$s से मेल खाते इमोजी</string>
+    <string name="verba_emoji_custom">कस्टम</string>
+    <string name="verba_outside_hours">%2$s के यहाँ %1$s बजे हैं, उनके कार्य समय के बाहर।</string>
+    <string name="verba_on_leave_until">%1$s तक छुट्टी पर</string>
+    <string name="verba_send_later_monday">अगले सोमवार %2$s बजे (%1$s)</string>
+    <string name="verba_settings_send_picked">ड्रॉप करते ही तस्वीरें और फ़ाइलें भेजें</string>
+    <string name="verba_settings_send_picked_body">फ़ोन पर: जैसे ही आप उन्हें चुनते हैं।</string>
+    <string name="verba_add_star">तारांकित में जोड़ें</string>
+    <string name="verba_remove_star">तारांकित से हटाएँ</string>
+    <string name="verba_ops_work">काम की चैट</string>
+</resources>

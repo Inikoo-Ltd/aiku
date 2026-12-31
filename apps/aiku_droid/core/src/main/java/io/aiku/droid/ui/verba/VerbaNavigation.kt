@@ -123,7 +123,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
             key = "verba-slack-thread-${route.channelId}-${route.ts}",
             factory = viewModelFactory { initializer { VerbaSlackThreadViewModel(container.verbaClient, container.verbaDrafts, route.channelId, route.ts) } },
         )
-        WithVerbaLinks { VerbaSlackThreadScreen(thread = thread, channelTitle = route.title) }
+        WithVerbaLinks { VerbaSlackThreadScreen(thread = thread, channelTitle = route.title, focusTs = route.focusTs) }
     }
     composable<VerbaNewChatRoute> { VerbaNewChatScreen() }
     composable<VerbaNotesRoute> { VerbaNotesScreen(notes = container.verbaNotes, clipboard = container.noteClipboard) }

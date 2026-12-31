@@ -164,6 +164,7 @@
     <string name="verba_thread_title">Wątek</string>
     <string name="verba_thread_gone">Ten wątek nie jest już dostępny.</string>
     <string name="verba_thread_empty">Brak odpowiedzi. Rozpocznij wątek poniżej.</string>
+    <string name="verba_thread_show_more">Pokaż więcej odpowiedzi</string>
     <string name="verba_thread_reply_placeholder">Odpowiedz…</string>
     <string name="verba_thread_also_channel">Wyślij też na kanał</string>
     <string name="verba_thread_reply">Odpowiedz</string>

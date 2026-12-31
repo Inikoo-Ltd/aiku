@@ -32,8 +32,8 @@ fun rememberVerbaAttachmentImage(file: VerbaFile): ImageBitmap? {
         }
         val target = File(File(cacheDir, ATTACHMENT_FOLDER), file.id.replace(UNSAFE_NAME, "_"))
         val bitmap = when {
-            target.exists() -> decodeScaled(target)
-            client.download(file.url, target) is AttachmentDownload.Saved -> decodeScaled(target)
+            target.exists() -> decodeVerbaPicture(target)
+            client.download(file.url, target) is AttachmentDownload.Saved -> decodeVerbaPicture(target)
             else -> null
         }
         bitmap?.let { attachmentImages.put(file.url, it) }
@@ -42,11 +42,11 @@ fun rememberVerbaAttachmentImage(file: VerbaFile): ImageBitmap? {
     return image
 }
 
-private suspend fun decodeScaled(file: File): Bitmap? = withContext(Dispatchers.IO) {
+internal suspend fun decodeVerbaPicture(file: File, shortestEdge: Int = MAX_EDGE_PIXELS): Bitmap? = withContext(Dispatchers.IO) {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
     var sample = 1
-    while (bounds.outWidth / (sample * 2) >= MAX_EDGE_PIXELS && bounds.outHeight / (sample * 2) >= MAX_EDGE_PIXELS) {
+    while (bounds.outWidth / (sample * 2) >= shortestEdge && bounds.outHeight / (sample * 2) >= shortestEdge) {
         sample *= 2
     }
     BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.let { picture ->

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">新規</string>
+    <string name="verba_new_messages">新着メッセージ</string>
+    <string name="verba_message_too_far">そのメッセージは古すぎるため、ここには表示できません</string>
+    <string name="verba_call_started_by">%1$s が通話を開始しました</string>
+    <string name="verba_call_sharing_by">%1$s さんが画面を共有しています</string>
+    <string name="verba_task_description">説明</string>
+    <string name="verba_task_closed">%1$sは%2$sです</string>
+    <string name="verba_task_closed_status">閉鎖</string>
+    <string name="verba_photo_previous">前のファイル</string>
+    <string name="verba_photo_next">次のファイル</string>
+    <string name="verba_photo_hint">ピンチまたはダブルタップで拡大、ドラッグで移動。スワイプで次のファイルへ。</string>
+    <string name="verba_photo_place">%1$d / %2$d</string>
+    <string name="verba_photo_download">ダウンロード</string>
+    <string name="verba_photo_saved">保存しました</string>
+    <string name="verba_photo_close">閉じる</string>
+    <string name="verba_photo_failed">ファイルをダウンロードできませんでした。</string>
+    <string name="verba_photo_zoom_in">拡大</string>
+    <string name="verba_photo_zoom_out">縮小</string>
+    <string name="verba_copy_image">画像をコピー</string>
+    <string name="verba_image_copied">画像をコピーしました</string>
+    <string name="verba_image_copy_failed">画像をコピーできませんでした</string>
+    <string name="verba_draft_label">下書き</string>
+    <string name="verba_emoji_matching">%1$s に一致する絵文字</string>
+    <string name="verba_emoji_custom">カスタム</string>
+    <string name="verba_outside_hours">%2$s さんの現地時刻は %1$s で、勤務時間外です。</string>
+    <string name="verba_on_leave_until">%1$s まで休暇中</string>
+    <string name="verba_send_later_monday">来週の月曜日 %2$s（%1$s）</string>
+    <string name="verba_settings_send_picked">ドロップした写真やファイルをすぐ送信</string>
+    <string name="verba_settings_send_picked_body">スマートフォンでは：選択するとすぐに送信します。</string>
+    <string name="verba_add_star">スターを付ける</string>
+    <string name="verba_remove_star">スターを外す</string>
+    <string name="verba_ops_work">仕事のチャット</string>
+</resources>
