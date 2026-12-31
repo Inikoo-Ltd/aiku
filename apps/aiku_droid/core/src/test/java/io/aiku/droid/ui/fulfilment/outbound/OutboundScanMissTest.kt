@@ -32,6 +32,7 @@ class OutboundScanMissTest {
     @Test
     fun `a code that is not on the return is a miss`() {
         assertTrue(OutboundEvent.NotOnReturn(code = "X").isScanMiss)
+        assertTrue(OutboundEvent.ScanBlocked(code = "X").isScanMiss)
     }
 
     @Test

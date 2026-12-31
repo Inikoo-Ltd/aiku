@@ -30,6 +30,7 @@ data class ProblemReport(
     val lastScan: String? = null,
     val warehouseId: Long? = null,
     val images: List<UploadFile> = emptyList(),
+    val requestId: String? = null,
 )
 
 sealed interface ProblemReportResult {
@@ -40,6 +41,8 @@ sealed interface ProblemReportResult {
     data object Unreachable : ProblemReportResult
     data class ServerError(val statusCode: Int) : ProblemReportResult
 }
+
+val ProblemReportResult.isUnsure: Boolean get() = this == ProblemReportResult.Unreachable || this is ProblemReportResult.ServerError
 
 interface SupportApi {
     suspend fun reportProblem(token: String, report: ProblemReport): ProblemReportResult

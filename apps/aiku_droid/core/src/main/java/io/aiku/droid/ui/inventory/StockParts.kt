@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,6 +34,7 @@ import io.aiku.droid.data.api.MovementFlow
 import io.aiku.droid.data.api.StockMovement
 import io.aiku.droid.data.api.StockMovementReasons
 import io.aiku.droid.ui.components.AikuBottomSheet
+import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AlertTone
 import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
@@ -191,7 +194,8 @@ internal fun LocationPicker(
 internal fun AuditSheet(
     title: String,
     subtitle: String?,
-    initialDraft: AuditDraft,
+    lines: List<AuditLine>,
+    reloadsAfterRefusal: Int,
     reasons: StockMovementReasons?,
     reasonsProblem: GoodsOutProblem?,
     onRetryReasons: () -> Unit,
@@ -199,13 +203,21 @@ internal fun AuditSheet(
     errorText: String?,
     onSave: (List<AuditCount>) -> Unit,
     onDismiss: () -> Unit,
+    initialDraft: AuditDraft = AuditDraft(lines = lines),
 ) {
     val colors = LocalAikuColors.current
     var draft by remember { mutableStateOf(initialDraft) }
+    var draftReloads by remember { mutableIntStateOf(reloadsAfterRefusal) }
     var editing by remember { mutableStateOf(initialDraft.lines.singleOrNull()?.locationOrgStockId) }
     var showMissing by remember { mutableStateOf(false) }
+    var showNothingCounted by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<List<AuditCount>?>(null) }
     val missing = draft.linesNeedingReason
+
+    LaunchedEffect(lines, reloadsAfterRefusal) {
+        draft = if (reloadsAfterRefusal == draftReloads) draft.withLive(lines) else draft.rebasedOn(lines)
+        draftReloads = reloadsAfterRefusal
+    }
 
     AikuBottomSheet(
         title = title,
@@ -219,15 +231,18 @@ internal fun AuditSheet(
                     tone = AlertTone.Danger,
                 )
             }
+            if (showNothingCounted && draft.countedLines.isEmpty()) {
+                InlineAlert(title = stringResource(R.string.inventory_audit_nothing_counted), tone = AlertTone.Warn)
+            }
             errorText?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
             SheetButtons(
                 confirmLabel = stringResource(R.string.inventory_audit_save),
                 onConfirm = {
                     val counts = draft.counts()
-                    if (counts == null) {
-                        showMissing = true
-                    } else {
-                        pending = counts
+                    when {
+                        counts == null -> showMissing = true
+                        counts.isEmpty() -> showNothingCounted = true
+                        else -> pending = counts
                     }
                 },
                 onCancel = onDismiss,
@@ -244,9 +259,14 @@ internal fun AuditSheet(
                 AuditCountRow(
                     line = line,
                     counted = draft.countedOf(line),
+                    isCounted = draft.isCounted(line),
                     isEditing = editing == line.locationOrgStockId,
                     onToggle = { editing = if (editing == line.locationOrgStockId) null else line.locationOrgStockId },
                     onCountedChange = { draft = draft.withCount(line.locationOrgStockId, it) },
+                    onCountDone = {
+                        draft = draft.withCount(line.locationOrgStockId, draft.countedOf(line))
+                        editing = null
+                    },
                 )
             }
         }
@@ -283,7 +303,7 @@ internal fun AuditSheet(
     pending?.let { counts ->
         ConfirmDialog(
             title = stringResource(R.string.inventory_audit_confirm_title),
-            body = draft.lines.map { line -> auditSummaryLine(line, draft.countedOf(line), reasons?.labelOf(draft, line)) }.joinToString("\n"),
+            body = draft.countedLines.map { line -> auditSummaryLine(line, draft.countedOf(line), reasons?.labelOf(draft, line)) }.joinToString("\n"),
             confirmLabel = stringResource(R.string.inventory_audit_save),
             confirmLook = ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_check),
             onConfirm = {
@@ -308,16 +328,30 @@ private fun auditSummaryLine(line: AuditLine, counted: Double, reason: String?):
 }
 
 @Composable
-private fun AuditCountRow(line: AuditLine, counted: Double, isEditing: Boolean, onToggle: () -> Unit, onCountedChange: (Double) -> Unit) {
+private fun AuditCountRow(
+    line: AuditLine,
+    counted: Double,
+    isCounted: Boolean,
+    isEditing: Boolean,
+    onToggle: () -> Unit,
+    onCountedChange: (Double) -> Unit,
+    onCountDone: () -> Unit,
+) {
     val colors = LocalAikuColors.current
     val delta = counted - line.current
     val tone = when {
+        !isCounted -> Tone.Neutral
         delta < 0 -> Tone.Warn
         delta > 0 -> Tone.Success
         else -> Tone.Neutral
     }
-    val deltaText = if (delta == 0.0) stringResource(R.string.inventory_audit_no_change) else signedQuantity(delta)
     val currentText = stockText(line.current, line.currentLabel)
+    val countText = if (counted == line.current) currentText else countedText(line, counted)
+    val stateText = when {
+        !isCounted -> stringResource(R.string.locations_audit_to_count)
+        delta == 0.0 -> stringResource(R.string.inventory_audit_no_change)
+        else -> signedQuantity(delta)
+    }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -332,21 +366,27 @@ private fun AuditCountRow(line: AuditLine, counted: Double, isEditing: Boolean, 
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(text = line.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.text)
                 Text(
-                    text = listOfNotNull(line.subtitle, stringResource(R.string.inventory_audit_was_counted, currentText, if (counted == line.current) currentText else countedText(line, counted))).joinToString(LIST_SEPARATOR),
+                    text = listOfNotNull(
+                        line.subtitle,
+                        if (isCounted) stringResource(R.string.inventory_audit_was_counted, currentText, countText) else stringResource(R.string.inventory_in_location, currentText),
+                    ).joinToString(LIST_SEPARATOR),
                     fontSize = 13.sp,
                     color = colors.textTertiary,
                 )
             }
-            StatusBadge(text = deltaText, tone = tone)
+            StatusBadge(text = stateText, tone = tone)
         }
         if (isEditing) {
-            CountSteppers(
-                line = line,
-                counted = counted,
-                countedLabel = if (counted == line.current) currentText else countedText(line, counted),
-                onCountedChange = onCountedChange,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
+                CountSteppers(line = line, counted = counted, countedLabel = countText, onCountedChange = onCountedChange)
+                AikuButton(
+                    text = stringResource(R.string.locations_audit_count_done, countText),
+                    onClick = onCountDone,
+                    style = ButtonStyle.Soft,
+                    icon = R.drawable.ic_ui_check,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -386,14 +426,36 @@ internal fun CountWarningDialog(warning: CountWarning<*>?, onConfirm: () -> Unit
 }
 
 @Composable
-internal fun DecimalStepper(value: Double, onValueChange: (Double) -> Unit, max: Double, modifier: Modifier = Modifier, helper: String? = null) {
-    QuantityStepper(
-        value = value,
-        valueText = stockText(value),
-        onValueChange = onValueChange,
-        min = 0.0,
-        max = max,
-        modifier = modifier,
-        helper = helper,
-    )
+internal fun SkoSteppers(
+    value: Double,
+    packedIn: Double?,
+    onValueChange: (Double) -> Unit,
+    max: Double,
+    modifier: Modifier = Modifier,
+    allowsNone: Boolean = true,
+    helper: String? = null,
+) {
+    val units = skoUnits(value, packedIn)
+    val mostUnits = if (max == Double.MAX_VALUE) max else skoUnits(max, packedIn)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        QuantityStepper(
+            value = value,
+            valueText = skoText(value, packedIn),
+            onValueChange = onValueChange,
+            min = if (allowsNone) 0.0 else minOf(1.0, max),
+            max = max,
+            helper = helper,
+        )
+        if (units != null && mostUnits != null) {
+            QuantityStepper(
+                value = units,
+                valueText = unitsTotalText(units),
+                onValueChange = { onValueChange(skosOfUnits(it, packedIn, max)) },
+                min = if (allowsNone) 0.0 else minOf(1.0, mostUnits),
+                max = mostUnits,
+                allowsDecimals = false,
+            )
+        }
+    }
 }

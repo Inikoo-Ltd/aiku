@@ -94,6 +94,7 @@ object GoodsInResponses {
             put("set_as_picking_location", write.setAsPickingLocation)
             put("client_request_id", write.clientRequestId)
         }
+        is StockDeliveryWrite.UndoPlacement -> WriteRequest(WriteMethod.Delete, "placements/${write.placementId}", body = null)
         is StockDeliveryWrite.RecordCheck -> post("checklist") {
             put("key", write.key)
             put("result", write.result.key)
@@ -120,6 +121,7 @@ object GoodsInResponses {
         }
         is ReturnWrite.UndoPut -> WriteRequest(WriteMethod.Delete, "puts/${write.putId}", body = null)
         ReturnWrite.SetAsReturned -> post("set-as-returned")
+        ReturnWrite.ReturnAll -> post("return-all")
     }
 
     fun parseHub(statusCode: Int, body: String): GoodsOutResult<List<GoodsInHubRow>> = when (statusCode) {

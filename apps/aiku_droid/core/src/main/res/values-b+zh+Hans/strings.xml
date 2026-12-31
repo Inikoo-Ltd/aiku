@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">向摄像头出示此二维码以打卡上下班</string>
     <string name="clocking_clock_in">上班打卡</string>
     <string name="clocking_clock_out">下班打卡</string>
+    <string name="clocking_confirm_clock_out">您刚刚在 %1$s 打了上班卡。现在要打下班卡吗?</string>
+    <string name="clocking_confirm_clock_in">您刚刚在 %1$s 打了下班卡。现在要打上班卡吗?</string>
     <string name="clocking_clockings">考勤打卡记录</string>
     <string name="clocking_correction_pending">更正待处理</string>
     <string name="clocking_correction_pending_body">人力资源部会在更改您的工时表之前进行审核。</string>
     <string name="clocking_day_back_to_history">返回历史记录</string>
     <string name="clocking_day_clock_in_out">上班 / 下班打卡</string>
+    <string name="clocking_day_scheduled">已安排</string>
+    <string name="clocking_day_paid">带薪时间</string>
     <string name="clocking_day_closed">已结束</string>
     <string name="clocking_day_empty_body">这一天没有工时表。</string>
     <string name="clocking_day_empty_title">这一天没有打卡记录</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">年假</string>
     <string name="clocking_leave_approval">审批</string>
     <string name="clocking_leave_approval_progress">%1$d / %2$d</string>
+    <string name="clocking_leave_approval_completed">已完成</string>
     <string name="clocking_leave_certificate">医疗证明</string>
     <string name="clocking_leave_certificate_current">当前文件</string>
     <string name="clocking_leave_certificate_missing">请至少选择一个文件。</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">结束日期</string>
     <string name="clocking_leave_full_day">全天</string>
     <string name="clocking_leave_half_day">半天</string>
-    <string name="clocking_leave_half_day_toggle">半天</string>
+    <string name="clocking_leave_half_day_hint">半天假仅适用于一个日期。</string>
     <string name="clocking_leave_holidays_hint">不能选择过去的日期、周末和公共假日。</string>
     <string name="clocking_leave_medical">病假</string>
     <string name="clocking_leave_morning">上午</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">原因（可选）</string>
     <string name="clocking_leave_request">申请请假</string>
     <string name="clocking_leave_requested">已提交请假申请</string>
+    <string name="clocking_leave_approved">请假申请已批准</string>
     <string name="clocking_leave_start">开始日期</string>
     <string name="clocking_leave_type">请假类型</string>
     <string name="clocking_leave_unpaid">无薪假</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">扫描考勤机上的二维码。打卡地点由考勤机决定。</string>
     <string name="clocking_overtime_date_worked">工作日期</string>
     <string name="clocking_overtime_duration">时长</string>
+    <string name="clocking_overtime_too_long">加班最多为 24 小时。</string>
+    <string name="clocking_overtime_ends_at">结束于%1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">结束于%1$s (次日)</string>
     <string name="clocking_overtime_edit_title">编辑加班申请</string>
     <string name="clocking_overtime_empty_body">您申请的加班会显示在这里。</string>
     <string name="clocking_overtime_empty_title">没有加班申请</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">进行中</string>
     <string name="clocking_statistics_early_clock_out">早退打卡</string>
     <string name="clocking_statistics_invalid">无效</string>
+    <string name="clocking_statistics_absent">缺勤</string>
     <string name="clocking_statistics_late_clock_in">迟到打卡</string>
     <string name="clocking_statistics_no_clock_out">无下班打卡</string>
     <string name="clocking_statistics_on_time">准时</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">天数</string>
     <string name="clocking_timesheets_empty_body">您打卡上班的日期会显示在这里。</string>
     <string name="clocking_timesheets_empty_title">本周没有打卡记录</string>
+    <string name="clocking_timesheets_empty_month_title">本月没有打卡记录</string>
     <string name="clocking_timesheets_last_week">上周</string>
     <string name="clocking_timesheets_next_week">下周</string>
     <string name="clocking_timesheets_note">点按某一天可查看其计时记录和打卡记录。如需更正打卡，请申请考勤打卡调整。</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">每个退回单为整托盘或存储货品。来自客户店铺的存储货品退回会显示平台。</string>
     <string name="fulfilment_out_save_count">保存数量</string>
     <string name="fulfilment_out_scan_already_picked">%1$s 已拣货</string>
+    <string name="fulfilment_out_scan_blocked">%1$s 未计入。请先点按“重试”。</string>
     <string name="fulfilment_out_scan_no_stock">%1$s 已无可拣库存</string>
     <string name="fulfilment_out_scan_wrong_state">此退回单未在拣货中</string>
     <string name="fulfilment_out_search_returns">搜索参考号或客户</string>
@@ -640,7 +652,19 @@
     <string name="goodsin_camera_next">下一个检查</string>
     <string name="goodsin_camera_scanned">已扫描</string>
     <string name="goodsin_check_all">全部检查 %1$s</string>
-    <string name="goodsin_check_all_body">每件货品的检查数量将设为其预期数量。</string>
+    <string name="goodsin_check_all_body">所有尚未清点的货品将设为其预期数量。已清点的货品保持不变。</string>
+    <string name="goodsin_booked_in_differences_note">到货单已入库。多交或少交的行数：%1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s 将从 %2$s 取出，需要重新上架。</string>
+    <string name="goodsin_confirm_not_received_body">将 %1$s 标记为未收到？其他所有物品入库后，到货将在不含它的情况下关闭。</string>
+    <string name="goodsin_confirm_rest_body">以已收到 %2$s 关闭 %1$s？剩余 %3$s 将记录为未收到，该行将从“待处理物品”中移除。</string>
+    <string name="goodsin_finish_booking_in_title">完成入库？</string>
+    <string name="goodsin_finish_booking_in_confirm">是，到货已完成</string>
+    <string name="goodsin_return_all">全部退回</string>
+    <string name="goodsin_return_all_title">确定要将所有货品退回其库位吗？</string>
+    <string name="goodsin_return_all_body">所有待处理的货品都会退回其默认库位。没有库位的货品仍为待处理。</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="other">这是最后一件待上架的物品。到货单入库时将有 %d 行多交或少交。到货是否已处理完毕？</item>
+    </plurals>
     <string name="goodsin_check_all_items">检查所有货品</string>
     <string name="goodsin_check_all_title">检查所有货品？</string>
     <string name="goodsin_check_as_zero">检查为 0 · 未收到</string>
@@ -733,7 +757,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">到货单</string>
     <string name="goodsin_line_checked">%1$s 已检查</string>
     <string name="goodsin_location_dropshipping">代发货</string>
-    <string name="goodsin_location_picking">拣货库位</string>
+    <string name="goodsin_location_picking">拣货</string>
     <string name="goodsin_location_storing">存储</string>
     <string name="goodsin_location_wholesale">批发</string>
     <string name="goodsin_mark_received">标记为已收到</string>
@@ -928,6 +952,8 @@
     <string name="goodsout_bay_set_as_picked">设为已拣货 · %1$s</string>
     <string name="goodsout_bay_subtitle">发货单 %1$s · 将已拣货物放在此处等待打包</string>
     <string name="goodsout_bay_title">选择已拣货区</string>
+    <string name="goodsout_bench_title">您在哪个打包台打包？</string>
+    <string name="goodsout_packing_bench">打包台</string>
     <string name="goodsout_bay_use">使用 %1$s</string>
     <string name="goodsout_bay_use_none">移除货区</string>
     <string name="goodsout_bay_waiting_for_packing">已拣货物在此等待打包</string>
@@ -1081,6 +1107,7 @@
     <string name="goodsout_extra_session_kicker">拣货批次 %1$s</string>
     <string name="goodsout_extra_session_no_notes">此批次中没有发货单。</string>
     <string name="goodsout_extra_session_note_waiting">等待中</string>
+    <string name="goodsout_extra_session_set_as_packed">设为已打包</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">此批次中的所有明细行均已拣货或在等待中。</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">已没有需要拣货的货品</string>
     <string name="goodsout_extra_session_now_waiting">拣货已停止：批次正在等待部分明细行</string>
@@ -1210,6 +1237,7 @@
     <string name="goodsout_load_offline_body">无网络连接。请检查 Wi-Fi 后重试。</string>
     <string name="goodsout_load_server_body">aiku 出现问题。请稍后重试。</string>
     <string name="goodsout_location_empty">空</string>
+    <string name="goodsout_location_no_stock">库位 %1$s 没有该商品的库存。</string>
     <string name="goodsout_location_in_stock">库存 %1$s</string>
     <string name="goodsout_location_picked_here">此处已拣 %1$s</string>
     <string name="goodsout_location_stock">%1$s（%2$s）</string>
@@ -1402,6 +1430,9 @@
     <string name="goodsout_type_replacement">补发</string>
     <string name="goodsout_undo">撤销</string>
     <string name="goodsout_undo_not_picked_hint">数量将恢复为待拣货。</string>
+    <string name="goodsout_undo_waiting_title">您确定要撤销等待仓库处理的数量吗？</string>
+    <string name="goodsout_undo_waiting_hint">其他人可能正在拣货此物品，您需要将此操作告知他们</string>
+    <string name="goodsout_undo_waiting_confirm">是的，撤销等待</string>
     <string name="goodsout_undo_picking_hint">数量将恢复为待拣货，其库存也会退回库位。</string>
     <string name="goodsout_undo_picking_title">撤销此次拣货？</string>
     <string name="goodsout_unlock">解锁</string>
@@ -1453,7 +1484,7 @@
     <string name="inventory_add_title">添加库位 · %1$s</string>
     <string name="inventory_all">全部</string>
     <string name="inventory_audit_confirm_reason">原因：%1$s</string>
-    <string name="inventory_audit_help">点按某行可更改其计数。每个差异都需要原因：减少如“盘亏”或“库存损坏”，增加如“盘盈（发现库存）”。未变化的计数将保存为复盘。备注可选。</string>
+    <string name="inventory_audit_help">点按某行进行清点。只保存您清点过的库位。每个差异都需要原因：减少如“盘亏”或“库存损坏”，增加如“盘盈（发现库存）”。未变化的计数将保存为复盘。备注可选。</string>
     <string name="inventory_audit_no_change">无变化</string>
     <string name="inventory_audit_reason_decrease">%1$s 的原因（减少）</string>
     <string name="inventory_audit_reason_increase">%1$s 的原因（增加）</string>
@@ -1513,7 +1544,10 @@
     <string name="inventory_move_from_label">移出</string>
     <string name="inventory_move_locations_missing">请选择移出和移入的库位。</string>
     <string name="inventory_move_nothing">此 SKO 没有可移动库存的库位。</string>
-    <string name="inventory_move_subtitle">在其两个库位之间</string>
+    <string name="inventory_move_subtitle">在其库位之间</string>
+    <string name="inventory_audit_nothing_counted">请先至少清点一个库位。</string>
+    <string name="inventory_move_to_several_label">移入（一个或多个）</string>
+    <string name="inventory_move_up_to">最多 %1$s</string>
     <string name="inventory_move_title">移动库存 · %1$s</string>
     <string name="inventory_move_to_label">移入</string>
     <string name="inventory_moved">库存已移动</string>
@@ -1713,6 +1747,7 @@
     <string name="locations_tab_partially_empty">部分为空</string>
     <string name="locations_to_remove_now">待立即移除</string>
     <string name="locations_type_picking">拣货</string>
+    <string name="locations_level_min_above_max">最低库存不能大于最高库存</string>
     <string name="locations_type_picking_help">该 SKO 的另一个拣货库位将变为存储库位</string>
     <string name="locations_type_storing">存储</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2003,8 @@
     <string name="states_search_scan_instead">改为扫描</string>
     <string name="states_server_body">Aiku 没有响应。您的上一个操作未保存。请稍后重试。</string>
     <string name="states_server_title">出问题了</string>
-    <string name="states_session_body">出于安全考虑，长时间无操作后您已被退出登录。请重新登录以继续。您已保存的内容不会丢失。</string>
+    <string name="states_session_body">您已被退出登录。请重新登录以继续。您已保存的内容不会丢失。</string>
+    <string name="states_session_password_body">您的密码已更改，因此您已被退出登录。请重新登录以继续。您已保存的内容不会丢失。</string>
     <string name="states_session_sign_in">重新登录</string>
     <string name="states_session_title">会话已过期</string>
     <string name="states_try_again">重试</string>
@@ -1980,6 +2016,7 @@
     <string name="sync_kicker">个人资料</string>
     <string name="sync_now_in_aiku">Aiku 当前</string>
     <string name="sync_title">离线与同步</string>
+    <string name="sync_undone_too_late">您撤销的操作此前已保存到 Aiku。请检查，如有需要请更正。</string>
     <string name="sync_yours">您的</string>
     <string name="tab_home">首页</string>
     <string name="tab_inbox">收件箱</string>

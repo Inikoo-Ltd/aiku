@@ -27,9 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
+import io.aiku.droid.data.live.LiveChannelNames
 import io.aiku.droid.ui.components.SectionTabItem
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.components.tone
+import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.navigation.ClockingAdjustmentsRoute
 import io.aiku.droid.ui.navigation.ClockingCalendarRoute
 import io.aiku.droid.ui.navigation.ClockingRoute
@@ -51,6 +53,8 @@ internal const val CLOCKING_DAY_SHORT_PATTERN = "EEE dd MMM"
 
 internal val ClockingPanelShape = RoundedCornerShape(16.dp)
 internal val ClockingTileShape = RoundedCornerShape(10.dp)
+
+private val LiveClockingEvents = setOf("clocking-updated")
 
 internal enum class ClockingMethod(val key: String, @StringRes val label: Int) {
     QrCode("qr_code", R.string.clocking_method_qr_code),
@@ -108,6 +112,15 @@ internal fun rememberClockingDarkColors(): AikuColors {
 internal fun clockingDateLabel(isoDate: String, pattern: String): String =
     runCatching { LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault())) }
         .getOrDefault(isoDate)
+
+@Composable
+internal fun ClockingLiveEffect(employeeId: Long?, onClockingChanged: () -> Unit) {
+    LiveEffect(
+        channel = employeeId?.let { LiveChannelNames.private("grp.employee.$it.clocking") },
+        events = LiveClockingEvents,
+        onEvent = onClockingChanged,
+    )
+}
 
 @Composable
 internal fun ClockingIconCircle(

@@ -7,11 +7,14 @@ import io.aiku.droid.data.api.ClockingResult
 import io.aiku.droid.data.api.HrAttachment
 import io.aiku.droid.data.api.HrPagination
 import io.aiku.droid.data.api.HrWriteResult
+import io.aiku.droid.data.api.UnsureWrites
+import io.aiku.droid.data.api.UploadFile
 import io.aiku.droid.data.session.SessionRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.UUID
 
 internal const val HR_PAGE_SIZE = 20
 
@@ -67,6 +70,30 @@ internal fun HrWriteResult<*>.toSubmission(): HrSubmission = when (this) {
     HrWriteResult.Unreachable -> HrSubmission.Failed(ClockingProblem.Offline)
     is HrWriteResult.ServerError -> HrSubmission.Failed(ClockingProblem.ServerError)
     HrWriteResult.SessionExpired -> HrSubmission.Idle
+}
+
+internal val HrWriteResult<*>.mayHaveChangedTheList: Boolean get() = this != HrWriteResult.SessionExpired
+
+internal fun List<UploadFile>.asWriteKey(): List<String> = map { it.source }
+
+internal class UnsureForms(private val newRequestId: () -> String = { UUID.randomUUID().toString() }) {
+
+    private var unsureWrites = UnsureWrites(newRequestId)
+
+    suspend fun <T> send(form: Any, write: suspend (requestId: String) -> HrWriteResult<T>): HrWriteResult<T> {
+        val wasUnsure = unsureWrites.isUnsure(form)
+        val requestId = unsureWrites.requestIdFor(form)
+        unsureWrites.sending(form, requestId, seen = null)
+        val result = write(requestId)
+        if (result is HrWriteResult.Saved || (!wasUnsure && !result.isUnsure)) {
+            unsureWrites.settled(form)
+        }
+        return result
+    }
+
+    fun forget() {
+        unsureWrites = UnsureWrites(newRequestId)
+    }
 }
 
 internal fun ViewModel.onEachSessionToken(sessions: SessionRepository, onToken: (String?) -> Unit) {

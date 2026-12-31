@@ -58,10 +58,14 @@ class ClockingAdjustmentsViewModel(
     private var listJob: Job? = null
     private var submitJob: Job? = null
     private var cancelJob: Job? = null
+    private val unsureRequests = UnsureForms()
+    private val unsureCancellations = UnsureForms()
 
     init {
         onEachSessionToken(sessions) {
             listOfNotNull(listJob, submitJob, cancelJob).forEach { it.cancel() }
+            unsureRequests.forget()
+            unsureCancellations.forget()
             mutableState.value = ClockingAdjustmentsUiState()
             mutableSessionExpired.value = false
         }
@@ -102,12 +106,13 @@ class ClockingAdjustmentsViewModel(
         mutableState.update { it.copy(submission = HrSubmission.Sending) }
 
         submitJob = viewModelScope.launch {
-            val result = hrApi.requestClockingAdjustment(token, input)
+            val form = input.copy(attachments = emptyList()) to input.attachments.asWriteKey()
+            val result = unsureRequests.send(form) { requestId -> hrApi.requestClockingAdjustment(token, input, requestId) }
             if (result == HrWriteResult.SessionExpired) {
                 expireSession()
             }
             mutableState.update { it.copy(submission = result.toSubmission()) }
-            if (result is HrWriteResult.Saved || result.isUnsure) {
+            if (result.mayHaveChangedTheList) {
                 loadPage(1)
             }
         }
@@ -121,12 +126,12 @@ class ClockingAdjustmentsViewModel(
         mutableState.update { it.copy(cancellation = HrSubmission.Sending, cancellingId = adjustmentId) }
 
         cancelJob = viewModelScope.launch {
-            val result = hrApi.cancelClockingAdjustment(token, adjustmentId)
+            val result = unsureCancellations.send(adjustmentId) { requestId -> hrApi.cancelClockingAdjustment(token, adjustmentId, requestId) }
             if (result == HrWriteResult.SessionExpired) {
                 expireSession()
             }
             mutableState.update { it.copy(cancellation = result.toSubmission(), cancellingId = null) }
-            if (result is HrWriteResult.Saved || result.isUnsure) {
+            if (result.mayHaveChangedTheList) {
                 loadPage(1)
             }
         }

@@ -43,7 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
+import io.aiku.droid.data.session.SignedOutReasons
 import io.aiku.droid.ui.components.AikuCard
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.ButtonStyle
@@ -267,6 +269,7 @@ fun ServerErrorScreen(onRetry: () -> Unit, statusCode: Int? = null) {
 @Composable
 fun SessionExpiredScreen(onSignIn: () -> Unit) {
     val colors = LocalAikuColors.current
+    val isPasswordChanged by SignedOutReasons.isPasswordChanged.collectAsStateWithLifecycle()
 
     StatesFullScreen(
         actions = {
@@ -275,7 +278,7 @@ fun SessionExpiredScreen(onSignIn: () -> Unit) {
     ) {
         StatesHeroIcon(icon = R.drawable.ic_states_lock, container = colors.soft, tint = colors.link)
         StatesTitle(text = stringResource(R.string.states_session_title))
-        StatesBody(text = AnnotatedString(stringResource(R.string.states_session_body)))
+        StatesBody(text = AnnotatedString(stringResource(if (isPasswordChanged) R.string.states_session_password_body else R.string.states_session_body)))
         ErrorHelp(code = ErrorCode.SessionExpired, centered = true)
     }
 }

@@ -183,6 +183,7 @@
     <string name="goodsout_extra_add">Add</string>
     <string name="goodsout_extra_session_no_notes">This session has no delivery notes.</string>
     <string name="goodsout_extra_session_note_waiting">waiting</string>
+    <string name="goodsout_extra_session_set_as_packed">Set as packed</string>
 
     <string name="goodsout_extra_session_nothing_to_pick_title">Nothing left to pick</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Every line in this session is picked or waiting.</string>

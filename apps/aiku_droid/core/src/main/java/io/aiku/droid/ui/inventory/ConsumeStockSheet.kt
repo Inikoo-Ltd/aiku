@@ -26,6 +26,8 @@ fun ConsumeStockSheet(detail: OrgStockDetail, isWorking: Boolean, errorText: Str
     var locationId by remember { mutableStateOf(locations.firstOrNull()?.locationOrgStockId) }
     val location = locations.firstOrNull { it.locationOrgStockId == locationId }
     var quantity by remember { mutableDoubleStateOf(location?.quantity?.coerceAtMost(1.0) ?: 0.0) }
+    val inLocation = location?.quantity ?: 0.0
+    val consumed = chosenSkos(quantity, detail.packedIn, all = inLocation)
     var note by remember { mutableStateOf("") }
     var isMissing by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<OrgStockWrite.Consume?>(null) }
@@ -50,7 +52,7 @@ fun ConsumeStockSheet(detail: OrgStockDetail, isWorking: Boolean, errorText: Str
             )
         }
         SheetGroupLabel(text = stringResource(R.string.inventory_quantity))
-        DecimalStepper(value = quantity, onValueChange = { quantity = it }, max = location?.quantity ?: 0.0)
+        SkoSteppers(value = quantity.coerceAtMost(inLocation), packedIn = detail.packedIn, onValueChange = { quantity = it }, max = inLocation)
         SheetTextField(value = note, onValueChange = { note = it }, label = stringResource(R.string.inventory_note_optional))
         if (isMissing) {
             Text(text = stringResource(R.string.inventory_quantity_missing), fontSize = 13.sp, color = colors.danger)
@@ -60,10 +62,10 @@ fun ConsumeStockSheet(detail: OrgStockDetail, isWorking: Boolean, errorText: Str
             confirmLabel = stringResource(R.string.inventory_consume_confirm),
             onConfirm = {
                 val chosen = location
-                if (chosen == null || quantity <= 0.0) {
+                if (chosen == null || consumed <= 0.0) {
                     isMissing = true
                 } else {
-                    pending = OrgStockWrite.Consume(locationOrgStockId = chosen.locationOrgStockId, quantity = quantity, note = note.trim().takeIf { it.isNotEmpty() })
+                    pending = OrgStockWrite.Consume(locationOrgStockId = chosen.locationOrgStockId, quantity = consumed, note = note.trim().takeIf { it.isNotEmpty() })
                 }
             },
             onCancel = onDismiss,
@@ -76,7 +78,7 @@ fun ConsumeStockSheet(detail: OrgStockDetail, isWorking: Boolean, errorText: Str
     pending?.let { consumption ->
         ConfirmDialog(
             title = stringResource(R.string.inventory_consume_confirm_title),
-            body = stringResource(R.string.inventory_consume_confirm_body, stockText(consumption.quantity), detail.code, location?.location?.code.orEmpty()),
+            body = stringResource(R.string.inventory_consume_confirm_body, skoText(consumption.quantity, detail.packedIn), detail.code, location?.location?.code.orEmpty()),
             confirmLabel = stringResource(R.string.inventory_consume_confirm),
             confirmLook = ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_sko),
             onConfirm = {

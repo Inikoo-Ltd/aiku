@@ -1,7 +1,9 @@
 package io.aiku.droid.ui.goodsin
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,7 +23,7 @@ import io.aiku.droid.data.api.Ability
 import io.aiku.droid.data.api.CheckResult
 import io.aiku.droid.data.api.DeliveryNoteAction
 import io.aiku.droid.data.api.GoodsInActionKey
-import io.aiku.droid.data.api.LocationStockType
+import io.aiku.droid.data.api.ItemPlacement
 import io.aiku.droid.data.api.StockDelivery
 import io.aiku.droid.data.api.StockDeliveryItem
 import io.aiku.droid.data.api.StockDeliveryState
@@ -59,6 +61,7 @@ import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.countText
 import io.aiku.droid.ui.inventory.scanProblemText
+import io.aiku.droid.ui.inventory.skoText
 import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
 import io.aiku.droid.ui.live.LIVE_RECORD_STOCK_DELIVERY
 import io.aiku.droid.ui.live.LiveEffect
@@ -90,6 +93,7 @@ private sealed interface DeliverySheet {
     data class ConfirmUnreceive(val action: DeliveryNoteAction) : DeliverySheet
     data class ConfirmCancel(val action: DeliveryNoteAction) : DeliverySheet
     data class AddExtra(val scanned: ScannedExtra?) : DeliverySheet
+    data class UndoPlacement(val placement: ItemPlacement) : DeliverySheet
 }
 
 @Composable
@@ -257,9 +261,10 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
                 delivery = delivery,
                 onScan = { navigator.open(StockDeliveryScanRoute(id = delivery.id, reference = delivery.reference)) },
                 onOpen = { item -> openSheet(DeliverySheet.Check(item.id)) },
+                onUndo = { openSheet(DeliverySheet.UndoPlacement(it)) },
             )
-            DeliveryView.Place -> PlaceItems(delivery = delivery, onOpen = openPlace)
-            DeliveryView.Done -> DoneItems(delivery = delivery)
+            DeliveryView.Place -> PlaceItems(delivery = delivery, onOpen = openPlace, onUndo = { openSheet(DeliverySheet.UndoPlacement(it)) })
+            DeliveryView.Done -> DoneItems(delivery = delivery, onUndo = { openSheet(DeliverySheet.UndoPlacement(it)) })
             DeliveryView.Checklist -> delivery.checklist?.let { checklist ->
                 ChecklistView(
                     delivery = delivery,
@@ -399,6 +404,21 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
             onDismiss = closeSheet,
             confirmLook = goodsInActionLook(GoodsInActionKey.CANCEL).forConfirm(),
         )
+        is DeliverySheet.UndoPlacement -> ConfirmDialog(
+            title = stringResource(R.string.goodsin_undo_put_title),
+            body = stringResource(
+                R.string.goodsin_undo_placement_body,
+                quantityText(current.placement.quantity, current.placement.quantityLabel),
+                current.placement.location?.code.orEmpty(),
+            ),
+            confirmLabel = stringResource(R.string.goodsin_undo),
+            confirmLook = goodsInActionLook(GoodsInActionKey.UNDO).forConfirm(),
+            onConfirm = {
+                sheet = null
+                viewModel.undoPlacement(current.placement.id)
+            },
+            onDismiss = closeSheet,
+        )
         is DeliverySheet.AddExtra -> AddExtraItemSheet(
             delivery = delivery,
             scanned = current.scanned,
@@ -420,7 +440,7 @@ internal fun checkDoneText(done: GoodsInEvent.Done, delivery: StockDelivery, tex
     return when {
         done.wasRaised -> text(R.string.goodsin_toast_check_raised, arrayOf(code, quantityText(item?.skoChecked ?: 0.0, item?.skoCheckedLabel)))
         action.skoQuantity == 0.0 -> text(R.string.goodsin_toast_not_received, arrayOf(code))
-        else -> text(R.string.goodsin_toast_checked, arrayOf(code, quantityText(action.skoQuantity)))
+        else -> text(R.string.goodsin_toast_checked, arrayOf(code, skoText(action.skoQuantity, item?.sko?.packedIn)))
     }
 }
 
@@ -430,6 +450,7 @@ private fun doneText(done: GoodsInEvent.Done, delivery: StockDelivery, text: (In
     StockDeliveryWrite.Cancel -> text(R.string.goodsin_toast_cancelled, arrayOf(delivery.reference))
     StockDeliveryWrite.CheckAll -> text(R.string.goodsin_toast_checked_all, arrayOf(delivery.reference))
     is StockDeliveryWrite.Check -> checkDoneText(done, delivery, text)
+    is StockDeliveryWrite.UndoPlacement -> text(R.string.goodsin_toast_put_undone, emptyArray())
     is StockDeliveryWrite.RecordCheck -> text(if (action.result == CheckResult.Passed) R.string.goodsin_toast_check_passed else R.string.goodsin_toast_check_failed, emptyArray())
     else -> null
 }
@@ -437,7 +458,7 @@ private fun doneText(done: GoodsInEvent.Done, delivery: StockDelivery, text: (In
 @Composable
 private fun placementQueuedText(action: QueuedAction, delivery: StockDelivery): String {
     val item = action.payload.longField(GoodsInOfflinePayloads.STOCK_DELIVERY_ITEM_ID)?.let(delivery::item)
-    val quantity = quantityText(action.payload.doubleField(GoodsInOfflinePayloads.QUANTITY) ?: 0.0)
+    val quantity = skoText(action.payload.doubleField(GoodsInOfflinePayloads.QUANTITY) ?: 0.0, item?.sko?.packedIn)
     val linkId = action.payload.longField(GoodsInOfflinePayloads.LOCATION_ORG_STOCK_ID)
     val location = item?.locations?.firstOrNull { it.locationOrgStockId == linkId }?.location?.code
     return if (location != null) {
@@ -653,7 +674,7 @@ private fun ArrivingItems(delivery: StockDelivery) {
 }
 
 @Composable
-private fun CheckItems(delivery: StockDelivery, onScan: () -> Unit, onOpen: (StockDeliveryItem) -> Unit) {
+private fun CheckItems(delivery: StockDelivery, onScan: () -> Unit, onOpen: (StockDeliveryItem) -> Unit, onUndo: (ItemPlacement) -> Unit) {
     val items = delivery.itemsFor(DeliveryView.Check)
     val checkedCount = items.count { it.skoChecked != null }
     val canCheck = delivery.canCheck
@@ -681,12 +702,13 @@ private fun CheckItems(delivery: StockDelivery, onScan: () -> Unit, onOpen: (Sto
             imageUrl = item.sko?.imageUrl,
             onClick = if (canCheck) ({ onOpen(item) }) else null,
         )
+        PlacementUndoRows(delivery = delivery, item = item, onUndo = onUndo)
     }
     HelperNote(text = stringResource(R.string.goodsin_checking_note))
 }
 
 @Composable
-private fun PlaceItems(delivery: StockDelivery, onOpen: (StockDeliveryItem) -> Unit) {
+private fun PlaceItems(delivery: StockDelivery, onOpen: (StockDeliveryItem) -> Unit, onUndo: (ItemPlacement) -> Unit) {
     val items = delivery.itemsFor(DeliveryView.Place)
     val placedCount = items.count { !it.canBePlaced }
     val canPlace = delivery.canPlace
@@ -701,7 +723,7 @@ private fun PlaceItems(delivery: StockDelivery, onOpen: (StockDeliveryItem) -> U
     ItemList(items = items) { item ->
         val placedIn = item.placements.mapNotNull { it.location?.code?.takeIf(String::isNotBlank) }.distinct().joinToString(", ")
         val pickingLocation = item.locations.firstOrNull { it.isDefaultWholesale }?.location?.code
-            ?: item.locations.firstOrNull { it.stockType == LocationStockType.Picking }?.location?.code
+            ?: item.locations.firstOrNull { it.isDefaultDropshipping }?.location?.code
         val (chip, tone) = when {
             !item.canBePlaced -> stringResource(R.string.goodsin_chip_placed) to Tone.Success
             !item.hasPickingLocation -> stringResource(R.string.goodsin_no_picking_location) to Tone.Warn
@@ -723,12 +745,13 @@ private fun PlaceItems(delivery: StockDelivery, onOpen: (StockDeliveryItem) -> U
             imageUrl = item.sko?.imageUrl,
             onClick = if (canPlace && item.canBePlaced) ({ onOpen(item) }) else null,
         )
+        PlacementUndoRows(delivery = delivery, item = item, onUndo = onUndo)
     }
     HelperNote(text = stringResource(R.string.goodsin_booking_in_note))
 }
 
 @Composable
-private fun DoneItems(delivery: StockDelivery) {
+private fun DoneItems(delivery: StockDelivery, onUndo: (ItemPlacement) -> Unit) {
     val items = delivery.itemsFor(DeliveryView.Done)
 
     if (items.isEmpty()) {
@@ -757,9 +780,33 @@ private fun DoneItems(delivery: StockDelivery) {
             quantityTone = if (isShort) Tone.Warn else Tone.Success,
             imageUrl = item.sko?.imageUrl,
         )
+        PlacementUndoRows(delivery = delivery, item = item, onUndo = onUndo)
     }
     if (delivery.state == StockDeliveryState.BOOKED_IN || delivery.state == StockDeliveryState.PLACED) {
-        HelperNote(text = stringResource(R.string.goodsin_booked_in_note))
+        val differences = delivery.linesWithDifference()
+        HelperNote(
+            text = if (differences > 0) {
+                stringResource(R.string.goodsin_booked_in_differences_note, differences)
+            } else {
+                stringResource(R.string.goodsin_booked_in_note)
+            },
+        )
+    }
+}
+
+@Composable
+private fun PlacementUndoRows(delivery: StockDelivery, item: StockDeliveryItem, onUndo: (ItemPlacement) -> Unit) {
+    val placements = item.placements.filter { it.quantity > 0.0 }
+    if (!delivery.canUndoPlacements || item.state == StockDeliveryState.CANCELLED || placements.isEmpty()) {
+        return
+    }
+    Column(modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp)) {
+        placements.forEach { placement ->
+            UndoableRow(
+                text = stringResource(R.string.goodsin_placed_quantity, quantityText(placement.quantity, placement.quantityLabel), placement.location?.code.orEmpty()),
+                onUndo = { onUndo(placement) },
+            )
+        }
     }
 }
 

@@ -50,6 +50,7 @@ object GoodsInActionKey {
     const val PUT_BACK = "put_back"
     const val UNDO = "undo"
     const val SET_AS_RETURNED = "set_as_returned"
+    const val RETURN_ALL = "return_all"
 }
 
 object GoodsInHubKey {
@@ -268,6 +269,7 @@ data class StockDeliveryItem(
     @SerialName("has_picking_location") val hasPickingLocation: Boolean = false,
     val locations: List<ItemLocation> = emptyList(),
     val placements: List<ItemPlacement> = emptyList(),
+    @Serializable(with = LenientIntOrNull::class) @SerialName("finishes_booking_in_with_discrepancies") val finishesBookingInWithDiscrepancies: Int? = null,
 ) {
     val code: String get() = sko?.code?.takeIf { it.isNotBlank() } ?: supplierProduct?.code.orEmpty()
 
@@ -356,6 +358,7 @@ data class StockDelivery(
     val checklist: GoodsInChecklist? = null,
     @SerialName("available_actions") val availableActions: List<DeliveryNoteAction> = emptyList(),
     @SerialName("close_exceptions") val closeExceptions: List<CloseException> = emptyList(),
+    @SerialName("can_undo_placements") val canUndoPlacements: Boolean = false,
 ) {
     fun action(key: String): DeliveryNoteAction? = availableActions.firstOrNull { it.key == key }
 
@@ -400,7 +403,7 @@ sealed interface StockDeliveryWrite {
     data object Receive : StockDeliveryWrite
     data object Unreceive : StockDeliveryWrite
     data object Cancel : StockDeliveryWrite
-    data class AddItem(val itemId: Long, val skoQuantity: Double) : StockDeliveryWrite
+    data class AddItem(val itemId: Long, val skoQuantity: Double, val clientRequestId: String? = null) : StockDeliveryWrite
     data object CheckAll : StockDeliveryWrite
     data class Close(val acknowledgeExceptions: Boolean) : StockDeliveryWrite
     data class Check(val itemId: Long, val skoQuantity: Double, val confirmSurplus: Boolean = false) : StockDeliveryWrite
@@ -419,7 +422,9 @@ sealed interface StockDeliveryWrite {
         val body: String?,
         val incidentType: String?,
         val incidentQuantity: Double?,
+        val clientRequestId: String? = null,
     ) : StockDeliveryWrite
+    data class UndoPlacement(val placementId: Long) : StockDeliveryWrite
 }
 
 val StockDeliveryWrite.placedItemId: Long?
@@ -433,12 +438,19 @@ val StockDeliveryWrite.clientRequestId: String?
     get() = when (this) {
         is StockDeliveryWrite.Place -> clientRequestId
         is StockDeliveryWrite.PlaceAll -> clientRequestId
+        is StockDeliveryWrite.AddItem -> clientRequestId
+        is StockDeliveryWrite.RecordCheck -> clientRequestId
         else -> null
     }
+
+val StockDeliveryWrite.headerRequestId: String?
+    get() = clientRequestId.takeIf { this is StockDeliveryWrite.AddItem || this is StockDeliveryWrite.RecordCheck }
 
 fun StockDeliveryWrite.withClientRequestId(id: String?): StockDeliveryWrite = when (this) {
     is StockDeliveryWrite.Place -> copy(clientRequestId = id)
     is StockDeliveryWrite.PlaceAll -> copy(clientRequestId = id)
+    is StockDeliveryWrite.AddItem -> copy(clientRequestId = id)
+    is StockDeliveryWrite.RecordCheck -> copy(clientRequestId = id)
     else -> this
 }
 
@@ -597,6 +609,7 @@ sealed interface ReturnWrite {
     data class NotReturned(val itemId: Long, val quantity: Double?, val clientRequestId: String? = null) : ReturnWrite
     data class UndoPut(val putId: Long) : ReturnWrite
     data object SetAsReturned : ReturnWrite
+    data object ReturnAll : ReturnWrite
 }
 
 val ReturnWrite.clientRequestId: String?

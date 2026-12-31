@@ -45,7 +45,6 @@ import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.ReturnShipmentRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 
-private const val NOT_PICKED_LINE = "not_picked"
 private const val CANCELLED_LINE = "cancel"
 
 private sealed interface PickedSheet {

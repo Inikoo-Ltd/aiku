@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -48,10 +49,11 @@ import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
+import io.aiku.droid.ui.components.ConfirmDialog
+import io.aiku.droid.ui.components.forConfirm
 import io.aiku.droid.ui.components.FooterStatus
 import io.aiku.droid.ui.components.InlineAlert
 import io.aiku.droid.ui.components.ListGroup
-import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.RequireAbility
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.DisabledActionNotice
@@ -59,6 +61,10 @@ import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
 import io.aiku.droid.ui.goodsout.SetPickingLocationSheet
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.LocationPicker
+import io.aiku.droid.ui.inventory.SkoSteppers
+import io.aiku.droid.ui.inventory.chosenSkos
+import io.aiku.droid.ui.inventory.exactSkos
+import io.aiku.droid.ui.inventory.skoText
 import io.aiku.droid.ui.locations.LIST_SEPARATOR
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.LocalWarehouse
@@ -74,6 +80,8 @@ private sealed interface PlaceChoice {
     data class Link(val locationOrgStockId: Long) : PlaceChoice
     data object Another : PlaceChoice
 }
+
+private data class FinishingPlacement(val target: PlaceTarget, val isAll: Boolean, val discrepancies: Int)
 
 private fun StockDeliveryItem.preferredChoice(): PlaceChoice {
     val preferred = locations.firstOrNull { it.isDefaultWholesale }
@@ -115,10 +123,12 @@ private fun PlaceItemContent(viewModel: StockDeliveryViewModel, state: StockDeli
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val scanFeedback = LocalScanController.current.feedback
     var choice by remember(item.id) { mutableStateOf(item.preferredChoice()) }
-    var quantity by remember(item.id) { mutableDoubleStateOf(item.skoToPlace) }
-    var setAsPicking by remember(item.id) { mutableStateOf(item.locations.isEmpty()) }
+    val packedIn = item.sko?.packedIn
+    val remaining = exactSkos(item.skoToPlace, packedIn)
+    var quantity by remember(item.id) { mutableDoubleStateOf(remaining) }
+    var pickingChoice by remember(item.id) { mutableStateOf<Boolean?>(null) }
+    var finishing by remember(item.id) { mutableStateOf<FinishingPlacement?>(null) }
     var isLocationMissing by remember { mutableStateOf(false) }
-    val remaining = item.skoToPlace
     val chosenLink = (choice as? PlaceChoice.Link)?.let { link -> item.locations.firstOrNull { it.locationOrgStockId == link.locationOrgStockId } }
     val picked = finderState.picked
     val target: PlaceTarget? = when {
@@ -128,19 +138,27 @@ private fun PlaceItemContent(viewModel: StockDeliveryViewModel, state: StockDeli
                 ?: PlaceTarget.Location(picked.id, picked.code)
         else -> null
     }
+    val setAsPicking = pickingChoice ?: item.isPickingByDefault(isAnotherLocation = target !is PlaceTarget.Link)
     val place = delivery.action(GoodsInActionKey.PLACE)
     val shownQuantity = quantity.coerceIn(0.0, remaining.coerceAtLeast(0.0))
+    val sentQuantity = chosenSkos(shownQuantity, packedIn, all = remaining)
     val errors = state.writeErrors
     val fieldError = listOf(GoodsInErrorKey.QUANTITY, GoodsInErrorKey.LOCATION_ORG_STOCK_ID, GoodsInErrorKey.LOCATION_ID)
         .firstNotNullOfOrNull { errors[it]?.firstOrNull() }
-    val run: (Boolean) -> Unit = { isAll ->
-        val chosen = target
-        if (chosen == null) {
-            isLocationMissing = true
-        } else if (isAll) {
+    val send: (PlaceTarget, Boolean) -> Unit = { chosen, isAll ->
+        if (isAll) {
             viewModel.placeAll(item.id, chosen, setAsPicking && !item.hasPickingLocation)
         } else {
-            viewModel.place(item.id, shownQuantity, chosen, setAsPicking && !item.hasPickingLocation)
+            viewModel.place(item.id, sentQuantity, chosen, setAsPicking && !item.hasPickingLocation)
+        }
+    }
+    val run: (Boolean) -> Unit = { isAll ->
+        val chosen = target
+        val discrepancies = item.finishesBookingInWithDiscrepancies?.takeIf { it > 0 && (isAll || sentQuantity >= remaining) }
+        when {
+            chosen == null -> isLocationMissing = true
+            discrepancies != null -> finishing = FinishingPlacement(target = chosen, isAll = isAll, discrepancies = discrepancies)
+            else -> send(chosen, isAll)
         }
     }
 
@@ -167,7 +185,7 @@ private fun PlaceItemContent(viewModel: StockDeliveryViewModel, state: StockDeli
                 if (after == null || !after.canBePlaced) {
                     navigator.back()
                 } else {
-                    quantity = after.skoToPlace
+                    quantity = exactSkos(after.skoToPlace, after.sko?.packedIn)
                 }
             }
         },
@@ -198,8 +216,8 @@ private fun PlaceItemContent(viewModel: StockDeliveryViewModel, state: StockDeli
                         height = 52.dp,
                     )
                     AikuButton(
-                        text = target?.let { stringResource(R.string.goodsin_place_in, quantityText(shownQuantity), it.code) }
-                            ?: stringResource(R.string.goodsin_place_quantity, quantityText(shownQuantity)),
+                        text = target?.let { stringResource(R.string.goodsin_place_in, skoText(sentQuantity, packedIn), it.code) }
+                            ?: stringResource(R.string.goodsin_place_quantity, skoText(sentQuantity, packedIn)),
                         onClick = { run(false) },
                         icon = goodsInActionLook(GoodsInActionKey.PLACE).icon,
                         isLoading = state.working is StockDeliveryWrite.Place,
@@ -274,27 +292,34 @@ private fun PlaceItemContent(viewModel: StockDeliveryViewModel, state: StockDeli
         }
         if (remaining > 0.0) {
             SectionHeading(title = stringResource(R.string.goodsin_quantity), caption = stringResource(R.string.goodsin_up_to, quantityText(remaining, item.skoToPlaceLabel)))
-            QuantityStepper(
-                value = shownQuantity,
-                valueText = quantityText(shownQuantity),
-                onValueChange = { quantity = it },
-                min = minOf(1.0, remaining),
-                max = remaining,
-            )
+            SkoSteppers(value = shownQuantity, packedIn = packedIn, onValueChange = { quantity = it }, max = remaining, allowsNone = false)
         }
         fieldError?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
         if (!item.hasPickingLocation) {
-            SetAsPickingRow(checked = setAsPicking, onCheckedChange = { setAsPicking = it })
+            SetAsPickingRow(checked = setAsPicking, onCheckedChange = { pickingChoice = it })
             HelperNote(text = stringResource(R.string.goodsin_set_as_picking_note))
         } else {
             PickingDefaults(item = item, onPickingLocationsChanged = viewModel::refresh)
         }
         HelperNote(text = stringResource(R.string.goodsin_place_note))
     }
+    finishing?.let { placement ->
+        ConfirmDialog(
+            title = stringResource(R.string.goodsin_finish_booking_in_title),
+            body = pluralStringResource(R.plurals.goodsin_finish_booking_in_body, placement.discrepancies, placement.discrepancies),
+            confirmLabel = stringResource(R.string.goodsin_finish_booking_in_confirm),
+            confirmLook = goodsInActionLook(GoodsInActionKey.PLACE).forConfirm(),
+            onConfirm = {
+                finishing = null
+                send(placement.target, placement.isAll)
+            },
+            onDismiss = { finishing = null },
+        )
+    }
 }
 
 private fun placedText(action: Any, text: (Int, Array<out Any>) -> String, delivery: StockDelivery): String? = when (action) {
-    is StockDeliveryWrite.Place -> text(R.string.goodsin_toast_placed, arrayOf(quantityText(action.quantity), delivery.item(action.itemId)?.code.orEmpty(), action.target.code))
+    is StockDeliveryWrite.Place -> text(R.string.goodsin_toast_placed, arrayOf(skoText(action.quantity, delivery.item(action.itemId)?.sko?.packedIn), delivery.item(action.itemId)?.code.orEmpty(), action.target.code))
     is StockDeliveryWrite.PlaceAll -> text(R.string.goodsin_toast_placed_all, arrayOf(delivery.item(action.itemId)?.code.orEmpty(), action.target.code))
     else -> null
 }

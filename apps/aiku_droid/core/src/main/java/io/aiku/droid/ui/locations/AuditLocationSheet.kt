@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -68,7 +69,8 @@ fun AuditLocationSheet(
         AuditSheet(
             title = stringResource(R.string.locations_audit_title, detail.code),
             subtitle = stringResource(R.string.locations_audit_one_subtitle),
-            initialDraft = AuditDraft(lines = lines),
+            lines = lines,
+            reloadsAfterRefusal = state.reloadsAfterRefusal,
             reasons = state.reasons,
             reasonsProblem = state.reasonsProblem,
             onRetryReasons = onLoadReasons,
@@ -107,15 +109,21 @@ private fun BlindLocationAudit(
 ) {
     val colors = LocalAikuColors.current
     val toasts = LocalToasts.current
-    var counted by remember { mutableStateOf(mapOf<Long, Double>()) }
+    var draft by remember { mutableStateOf(AuditDraft(lines = lines, counted = emptyMap())) }
+    var draftReloads by remember { mutableIntStateOf(state.reloadsAfterRefusal) }
     var editing by remember { mutableStateOf<Long?>(null) }
     var isSummary by remember { mutableStateOf(false) }
     var isScanning by remember { mutableStateOf(false) }
     var showNothingCounted by remember { mutableStateOf(false) }
+    val counted = draft.counted
     val left = lines.count { it.locationOrgStockId !in counted }
     val notSkoText = (state.foundSko as? FoundSko.NotSko)?.let { stringResource(R.string.locations_audit_found_not_sko, it.code) }
     val refusedText = (state.foundSko as? FoundSko.Refused)?.let { refused -> refused.message.ifBlank { problemText(refused.problem) } }
 
+    LaunchedEffect(lines, state.reloadsAfterRefusal) {
+        draft = if (state.reloadsAfterRefusal == draftReloads) draft.withLive(lines) else draft.rebasedOn(lines)
+        draftReloads = state.reloadsAfterRefusal
+    }
     ScanEffect(enabled = !isSummary) { scan -> onFindSko(scan.code) }
     LaunchedEffect(state.foundSko) {
         when (val found = state.foundSko) {
@@ -140,7 +148,9 @@ private fun BlindLocationAudit(
         AuditSheet(
             title = stringResource(R.string.locations_audit_summary_title, detail.code),
             subtitle = stringResource(R.string.locations_audit_summary_subtitle),
-            initialDraft = AuditDraft(lines = lines.filter { it.locationOrgStockId in counted }).let { draft -> draft.copy(counted = draft.counted + counted) },
+            lines = lines.filter { it.locationOrgStockId in counted },
+            reloadsAfterRefusal = state.reloadsAfterRefusal,
+            initialDraft = draft.copy(lines = draft.countedLines),
             reasons = state.reasons,
             reasonsProblem = state.reasonsProblem,
             onRetryReasons = onLoadReasons,
@@ -186,9 +196,9 @@ private fun BlindLocationAudit(
                     counted = counted[line.locationOrgStockId],
                     isEditing = editing == line.locationOrgStockId,
                     onToggle = { editing = if (editing == line.locationOrgStockId) null else line.locationOrgStockId },
-                    onCount = { value -> counted = counted + (line.locationOrgStockId to value) },
+                    onCount = { value -> draft = draft.withCount(line.locationOrgStockId, value) },
                     onDone = { value ->
-                        counted = counted + (line.locationOrgStockId to value)
+                        draft = draft.withCount(line.locationOrgStockId, value)
                         editing = null
                     },
                 )

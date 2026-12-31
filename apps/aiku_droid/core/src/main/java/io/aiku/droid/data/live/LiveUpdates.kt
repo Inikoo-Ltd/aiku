@@ -1,9 +1,11 @@
 package io.aiku.droid.data.live
 
+import io.aiku.droid.data.api.ChannelSignUp
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.RealtimeApi
 import io.aiku.droid.data.session.SessionRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -56,6 +58,8 @@ object LiveChannelNames {
     fun record(type: String, id: Long): String = "private-grp.mobile.$type.$id"
 
     fun dispatchingBacklog(organisationId: Long): String = "private-grp.org.$organisationId.dispatching-backlog"
+
+    fun stock(organisationSlug: String): String = "private-grp.$organisationSlug.stock_movement"
 }
 
 object LiveEventNames {
@@ -66,12 +70,16 @@ object LiveEventNames {
     const val TICKET_BADGES = "ticket-badges-update"
     const val STAFF_MESSAGE = "staff-message"
     const val DISPATCHING_BACKLOG = "dispatching-backlog-changed"
+    const val STOCK_CHANGED = "stock_update"
+    const val MISSED = "aiku-live-missed"
 }
 
 /**
  * The Pusher protocol (version 7) over OkHttp's WebSocket while the app is in the foreground: private
  * channels are signed by the mobile API, a channel is subscribed while someone collects its events, and
- * a dropped connection comes back with a growing pause. An event is only a hint to reload.
+ * a dropped connection, a silent one and a channel that could not be signed come back with a growing
+ * pause. An event is only a hint to reload; a channel that was not listened to for a while gets a
+ * [LiveEventNames.MISSED] event once it is listened to again.
  */
 class LiveUpdates(
     private val client: OkHttpClient,
@@ -85,6 +93,9 @@ class LiveUpdates(
     private val json = Json { ignoreUnknownKeys = true }
     private val lock = Any()
     private val wanted = mutableMapOf<String, Int>()
+    private val missed = mutableSetOf<String>()
+    private val signUps = mutableMapOf<String, Job>()
+    private val failedSignUps = mutableMapOf<String, Int>()
     private val incoming = MutableSharedFlow<LiveEvent>(extraBufferCapacity = EVENT_BUFFER)
     private val connected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = connected.asStateFlow()
@@ -96,6 +107,7 @@ class LiveUpdates(
     private var pingJob: Job? = null
     private var reconnectJob: Job? = null
     private var attempt = 0
+    private var framesReceived = 0L
 
     fun start() {
         scope.launch {
@@ -132,6 +144,9 @@ class LiveUpdates(
         val isFirst = synchronized(lock) {
             val count = (wanted[channel] ?: 0) + 1
             wanted[channel] = count
+            if (count == 1 && socketId == null) {
+                missed += channel
+            }
             count == 1
         }
         if (isFirst) {
@@ -144,6 +159,9 @@ class LiveUpdates(
             val count = (wanted[channel] ?: 0) - 1
             if (count <= 0) {
                 wanted.remove(channel)
+                missed.remove(channel)
+                failedSignUps.remove(channel)
+                signUps.remove(channel)?.cancel()
             } else {
                 wanted[channel] = count
             }
@@ -185,6 +203,12 @@ class LiveUpdates(
     private fun clearSocket() {
         socket = null
         socketId = null
+        synchronized(lock) {
+            missed += wanted.keys
+            failedSignUps.clear()
+            signUps.values.forEach { it.cancel() }
+            signUps.clear()
+        }
         connected.value = false
     }
 
@@ -192,7 +216,7 @@ class LiveUpdates(
         if (!isForeground || sessions.session.value == null) {
             return
         }
-        val pause = (FIRST_PAUSE_MILLIS shl attempt.coerceAtMost(MAX_DOUBLINGS)).coerceAtMost(MAX_PAUSE_MILLIS)
+        val pause = pauseAfter(attempt)
         attempt++
         reconnectJob?.cancel()
         reconnectJob = scope.launch {
@@ -201,21 +225,56 @@ class LiveUpdates(
         }
     }
 
-    private fun subscribe(channel: String) {
+    private fun pauseAfter(failures: Int): Long = (FIRST_PAUSE_MILLIS shl failures.coerceAtMost(MAX_DOUBLINGS)).coerceAtMost(MAX_PAUSE_MILLIS)
+
+    private fun subscribe(channel: String, pause: Long = 0L) {
         val id = socketId ?: return
-        val token = sessions.session.value?.token ?: return
-        scope.launch {
-            val auth = api.authorizeChannel(token, id, channel) ?: return@launch
-            if (socketId == id) {
-                socket?.send(
+        val signUp = scope.launch(start = CoroutineStart.LAZY) {
+            delay(pause)
+            val token = sessions.session.value?.token ?: return@launch
+            val answer = api.authorizeChannel(token, id, channel)
+            if (socketId != id || !isWanted(channel)) {
+                return@launch
+            }
+            when (answer) {
+                is ChannelSignUp.Signed -> socket?.send(
                     message(SUBSCRIBE) {
-                        put(AUTH, auth)
+                        put(AUTH, answer.auth)
                         put(CHANNEL, channel)
                     },
                 )
+                ChannelSignUp.Refused -> Unit
+                ChannelSignUp.Failed -> signUpFailed(channel)
             }
         }
+        synchronized(lock) { signUps.put(channel, signUp) }?.cancel()
+        signUp.start()
     }
+
+    private fun signUpFailed(channel: String) {
+        val failures = synchronized(lock) {
+            if (channel !in wanted) {
+                return
+            }
+            missed += channel
+            val before = failedSignUps[channel] ?: 0
+            failedSignUps[channel] = before + 1
+            before
+        }
+        subscribe(channel, pause = pauseAfter(failures))
+    }
+
+    private fun signedUp(channel: String) {
+        val hasMissed = synchronized(lock) {
+            failedSignUps.remove(channel)
+            missed.remove(channel)
+        }
+        if (hasMissed) {
+            incoming.tryEmit(LiveEvent(channel = channel, event = LiveEventNames.MISSED, data = ""))
+        }
+    }
+
+    private fun isWanted(channel: String): Boolean = synchronized(lock) { channel in wanted }
 
     private fun established(data: String) {
         val payload = runCatching { json.parseToJsonElement(data).jsonObject }.getOrNull() ?: return
@@ -223,27 +282,43 @@ class LiveUpdates(
         val activitySeconds = payload[ACTIVITY_TIMEOUT]?.jsonPrimitive?.intOrNull ?: DEFAULT_ACTIVITY_SECONDS
         attempt = 0
         connected.value = true
-        synchronized(lock) { wanted.keys.toList() }.forEach(::subscribe)
+        synchronized(lock) { wanted.keys.toList() }.forEach { subscribe(it) }
         pingJob?.cancel()
         pingJob = scope.launch {
             while (isActive) {
                 delay(activitySeconds * MILLIS_PER_SECOND)
-                socket?.send(message(PING) {})
+                val pinged = socket ?: continue
+                val receivedBefore = framesReceived
+                pinged.send(message(PING) {})
+                delay(PONG_TIMEOUT_MILLIS)
+                if (framesReceived == receivedBefore && pinged == socket) {
+                    pinged.cancel()
+                    connectionLost()
+                }
             }
         }
     }
 
     internal fun receive(text: String) {
+        framesReceived++
         val frame = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
         val event = frame[EVENT]?.jsonPrimitive?.contentOrNull ?: return
         val data = frame[DATA]?.let { element -> (element as? JsonPrimitive)?.contentOrNull ?: element.toString() }.orEmpty()
         when (event) {
             CONNECTION_ESTABLISHED -> established(data)
             PING -> socket?.send(message(PONG) {})
+            SUBSCRIBED -> frame[CHANNEL]?.jsonPrimitive?.contentOrNull?.let(::signedUp)
+            SUBSCRIPTION_ERROR -> frame[CHANNEL]?.jsonPrimitive?.contentOrNull?.let(::signUpFailed)
             else -> frame[CHANNEL]?.jsonPrimitive?.contentOrNull
                 ?.takeUnless { event.startsWith(INTERNAL_PREFIX) || event.startsWith(PUSHER_PREFIX) }
                 ?.let { channel -> incoming.tryEmit(LiveEvent(channel = channel, event = event, data = data)) }
         }
+    }
+
+    private fun connectionLost() {
+        clearSocket()
+        scheduleReconnect()
+        pingJob?.cancel()
     }
 
     private fun message(event: String, data: JsonObjectBuilder.() -> Unit): String = buildJsonObject {
@@ -263,9 +338,7 @@ class LiveUpdates(
         private fun dropped(webSocket: WebSocket) {
             scope.launch {
                 if (webSocket == socket) {
-                    pingJob?.cancel()
-                    clearSocket()
-                    scheduleReconnect()
+                    connectionLost()
                 }
             }
         }
@@ -283,12 +356,15 @@ class LiveUpdates(
         const val UNSUBSCRIBE = "pusher:unsubscribe"
         const val PING = "pusher:ping"
         const val PONG = "pusher:pong"
+        const val SUBSCRIBED = "pusher_internal:subscription_succeeded"
+        const val SUBSCRIPTION_ERROR = "pusher:subscription_error"
         const val PUSHER_PREFIX = "pusher:"
         const val INTERNAL_PREFIX = "pusher_internal:"
         const val NORMAL_CLOSURE = 1000
         const val EVENT_BUFFER = 64
         const val DEFAULT_ACTIVITY_SECONDS = 30
         const val MILLIS_PER_SECOND = 1000L
+        const val PONG_TIMEOUT_MILLIS = 15_000L
         const val FIRST_PAUSE_MILLIS = 1000L
         const val MAX_PAUSE_MILLIS = 60_000L
         const val MAX_DOUBLINGS = 6

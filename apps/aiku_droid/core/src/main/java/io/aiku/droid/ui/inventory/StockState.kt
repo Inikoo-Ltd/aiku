@@ -7,6 +7,7 @@ import io.aiku.droid.data.api.InventoryApi
 import io.aiku.droid.data.api.ListMeta
 import io.aiku.droid.data.api.LocationQuery
 import io.aiku.droid.data.api.LocationSummary
+import io.aiku.droid.data.api.MoveTarget
 import io.aiku.droid.data.api.MovementReason
 import io.aiku.droid.data.api.ScanMatch
 import io.aiku.droid.data.api.StockMovementReasons
@@ -24,6 +25,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 internal const val SEARCH_DEBOUNCE_MILLIS = 300L
 private const val FINDER_PER_PAGE = 20
@@ -107,13 +110,20 @@ data class ChosenReason(val direction: AuditDirection, val key: String)
 
 data class AuditDraft(
     val lines: List<AuditLine>,
-    val counted: Map<Long, Double> = lines.associate { it.locationOrgStockId to it.current.coerceAtLeast(0.0) },
+    val counted: Map<Long, Double> = lines.singleOrNull()?.let { mapOf(it.locationOrgStockId to it.current.coerceAtLeast(0.0)) }.orEmpty(),
     val reasons: Map<Long, ChosenReason> = emptyMap(),
     val note: String = "",
 ) {
     fun countedOf(line: AuditLine): Double = counted[line.locationOrgStockId] ?: line.current.coerceAtLeast(0.0)
 
+    fun isCounted(line: AuditLine): Boolean = line.locationOrgStockId in counted
+
+    val countedLines: List<AuditLine> get() = lines.filter(::isCounted)
+
     fun direction(line: AuditLine): AuditDirection? {
+        if (!isCounted(line)) {
+            return null
+        }
         val delta = countedOf(line) - line.current
         return when {
             delta > 0 -> AuditDirection.Increase
@@ -134,15 +144,39 @@ data class AuditDraft(
     fun withReason(locationOrgStockId: Long, direction: AuditDirection, key: String): AuditDraft =
         copy(reasons = reasons + (locationOrgStockId to ChosenReason(direction, key)))
 
+    fun withLive(live: List<AuditLine>): AuditDraft {
+        val seen = countedLines.associateBy { it.locationOrgStockId }
+        return copy(lines = live.map { line -> seen[line.locationOrgStockId] ?: line })
+    }
+
+    fun rebasedOn(live: List<AuditLine>): AuditDraft = copy(lines = live)
+
     fun counts(): List<AuditCount>? {
         if (linesNeedingReason.isNotEmpty()) {
             return null
         }
         val sharedNote = note.trim().takeIf { it.isNotEmpty() }
-        return lines.map { line ->
-            AuditCount(locationOrgStockId = line.locationOrgStockId, quantity = countedOf(line), reason = reasonOf(line), note = sharedNote)
+        return countedLines.map { line ->
+            AuditCount(locationOrgStockId = line.locationOrgStockId, quantity = countedOf(line), reason = reasonOf(line), note = sharedNote, seenQuantity = line.current)
         }
     }
+}
+
+private const val STOCK_DECIMALS = 6
+
+private fun BigDecimal.toStock(): Double = setScale(STOCK_DECIMALS, RoundingMode.HALF_UP).toDouble()
+
+internal fun leftToMove(quantities: Map<Long, Double>, exceptId: Long, inSource: Double): Double =
+    (BigDecimal.valueOf(inSource) - quantities.filterKeys { it != exceptId }.values.sumOf { BigDecimal.valueOf(it) }).toStock().coerceAtLeast(0.0)
+
+internal fun fittedTo(quantities: Map<Long, Double>, inSource: Double): Map<Long, Double> =
+    quantities.entries.fold(emptyMap<Long, Double>()) { fitted, (id, quantity) -> fitted + (id to quantity.coerceAtMost(leftToMove(fitted, id, inSource))) }
+
+internal fun moveTargets(quantities: Map<Long, Double>, inSource: Double, packedIn: Double?): List<MoveTarget> {
+    val exact = quantities.mapValues { (id, quantity) -> chosenSkos(quantity, packedIn, all = leftToMove(quantities, id, inSource)) }
+    val lastId = exact.keys.lastOrNull() ?: return emptyList()
+    val movesAll = skoUnits(exact.values.sum(), packedIn)?.let { it == skoUnits(inSource, packedIn) } == true
+    return exact.map { (id, quantity) -> MoveTarget(locationOrgStockId = id, quantity = if (movesAll && id == lastId) leftToMove(exact, id, inSource) else quantity) }
 }
 
 fun StockMovementReasons.forDirection(direction: AuditDirection): List<MovementReason> = when (direction) {

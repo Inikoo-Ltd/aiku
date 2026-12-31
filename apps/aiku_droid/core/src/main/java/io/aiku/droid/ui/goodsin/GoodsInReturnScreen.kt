@@ -1,7 +1,6 @@
 package io.aiku.droid.ui.goodsin
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -24,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,7 +49,6 @@ import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ConfirmDialog
-import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.DetailCard
 import io.aiku.droid.ui.components.DetailLine
 import io.aiku.droid.ui.components.InlineAlert
@@ -60,7 +56,6 @@ import io.aiku.droid.ui.components.ItemRow
 import io.aiku.droid.ui.components.ListGroup
 import io.aiku.droid.ui.components.PullRefresh
 import io.aiku.droid.ui.components.RequireAbility
-import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.StateTimeline
 import io.aiku.droid.ui.components.TimelineEntry
@@ -74,6 +69,7 @@ import io.aiku.droid.ui.goodsout.deliveryNoteRoute
 import io.aiku.droid.ui.goodsout.organisationZone
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.momentText
+import io.aiku.droid.ui.inventory.skoText
 import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
 import io.aiku.droid.ui.live.LIVE_RECORD_RETURN
 import io.aiku.droid.ui.live.LiveEffect
@@ -104,6 +100,7 @@ private sealed interface ReturnSheet {
     data class Item(val itemId: Long, val action: ReturnItemAction) : ReturnSheet
     data class Undo(val put: ReturnPut) : ReturnSheet
     data object SetAsReturned : ReturnSheet
+    data object ReturnAll : ReturnSheet
 }
 
 @Composable
@@ -158,6 +155,7 @@ private fun ReturnContent(viewModel: ReturnViewModel, state: ReturnUiState, cust
     val canUndo = canHandle && customerReturn.action(GoodsInActionKey.UNDO)?.isDisabled == false
     val start = customerReturn.action(GoodsInActionKey.START)?.takeIf { canHandle }
     val setAsReturned = customerReturn.action(GoodsInActionKey.SET_AS_RETURNED)?.takeIf { canHandle }
+    val returnAll = customerReturn.action(GoodsInActionKey.RETURN_ALL)?.takeIf { canHandle && !it.isDisabled }
     val handled = customerReturn.items.count { it.isHandled }
     val closeSheet: () -> Unit = {
         sheet = null
@@ -216,6 +214,17 @@ private fun ReturnContent(viewModel: ReturnViewModel, state: ReturnUiState, cust
             title = stringResource(R.string.goodsin_items),
             caption = pluralStringResource(R.plurals.goodsin_return_handled_count, customerReturn.items.size, handled, customerReturn.items.size),
         )
+        if (returnAll != null) {
+            AikuButton(
+                text = returnAll.label.ifBlank { stringResource(R.string.goodsin_return_all) },
+                onClick = { openSheet(ReturnSheet.ReturnAll) },
+                style = goodsInActionLook(returnAll.key).style,
+                icon = goodsInActionLook(returnAll.key).icon,
+                isLoading = state.working == ReturnWrite.ReturnAll,
+                height = 48.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         customerReturn.items.forEach { item ->
             ReturnItemCard(
                 item = item,
@@ -271,6 +280,17 @@ private fun ReturnContent(viewModel: ReturnViewModel, state: ReturnUiState, cust
             },
             onDismiss = closeSheet,
         )
+        ReturnSheet.ReturnAll -> ConfirmDialog(
+            title = stringResource(R.string.goodsin_return_all_title),
+            body = stringResource(R.string.goodsin_return_all_body),
+            confirmLabel = stringResource(R.string.goodsin_return_all),
+            confirmLook = goodsInActionLook(GoodsInActionKey.RETURN_ALL).forConfirm(),
+            onConfirm = {
+                sheet = null
+                viewModel.returnAll()
+            },
+            onDismiss = closeSheet,
+        )
         null -> Unit
     }
 }
@@ -281,6 +301,7 @@ private fun returnDoneText(action: Any, customerReturn: CustomerReturn, text: (I
     is ReturnWrite.Returned -> text(R.string.goodsin_toast_back_to_stock, arrayOf(customerReturn.item(action.itemId)?.code.orEmpty()))
     is ReturnWrite.Damaged -> text(R.string.goodsin_toast_damaged, arrayOf(customerReturn.item(action.itemId)?.code.orEmpty()))
     is ReturnWrite.NotReturned -> text(R.string.goodsin_toast_not_returned, arrayOf(customerReturn.item(action.itemId)?.code.orEmpty()))
+    ReturnWrite.ReturnAll -> text(R.string.goodsin_toast_back_to_stock, arrayOf(customerReturn.reference))
     is ReturnWrite.UndoPut -> text(R.string.goodsin_toast_put_undone, emptyArray())
     else -> null
 }
@@ -324,7 +345,7 @@ private fun returnFooter(
 private fun returnQueuedText(action: QueuedAction, customerReturn: CustomerReturn): String {
     val item = action.payload.longField(GoodsInOfflinePayloads.RETURN_ITEM_ID)?.let(customerReturn::item)
     val code = item?.code.orEmpty()
-    val quantity = quantityText(action.payload.doubleField(GoodsInOfflinePayloads.QUANTITY) ?: 0.0)
+    val quantity = skoText(action.payload.doubleField(GoodsInOfflinePayloads.QUANTITY) ?: 0.0, item?.sko?.packedIn)
     return when (action.operation) {
         OfflineOperation.RETURN_PUT_BACK -> {
             val linkId = action.payload.longField(GoodsInOfflinePayloads.LOCATION_ORG_STOCK_ID)
@@ -453,7 +474,6 @@ private fun ReturnItemCard(
 
 @Composable
 private fun PutRow(put: ReturnPut, onUndo: (() -> Unit)?) {
-    val colors = LocalAikuColors.current
     val text = listOfNotNull(
         quantityText(put.quantity, put.quantityLabel),
         put.typeLabel.takeIf { it.isNotBlank() } ?: put.type,
@@ -461,21 +481,5 @@ private fun PutRow(put: ReturnPut, onUndo: (() -> Unit)?) {
         put.by?.name?.takeIf { it.isNotBlank() },
     ).joinToString(LIST_SEPARATOR)
 
-    RowDivider()
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
-        Text(text = text, fontSize = 13.sp, color = colors.textSecondary, modifier = Modifier.weight(1f))
-        if (onUndo != null) {
-            Text(
-                text = stringResource(R.string.goodsin_undo),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.cautionInk,
-                modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .clip(ControlShape)
-                    .clickable(role = Role.Button, onClick = onUndo)
-                    .padding(horizontal = 10.dp, vertical = 12.dp),
-            )
-        }
-    }
+    UndoableRow(text = text, onUndo = onUndo)
 }

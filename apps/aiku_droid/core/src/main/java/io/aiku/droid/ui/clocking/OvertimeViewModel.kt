@@ -52,10 +52,14 @@ class OvertimeViewModel(
 
     private var listJob: Job? = null
     private var submitJob: Job? = null
+    private val unsureRequests = UnsureForms()
+    private val unsureEdits = UnsureForms()
 
     init {
         onEachSessionToken(sessions) {
             listOfNotNull(listJob, submitJob).forEach { it.cancel() }
+            unsureRequests.forget()
+            unsureEdits.forget()
             mutableState.value = OvertimeUiState()
             mutableSessionExpired.value = false
         }
@@ -87,9 +91,14 @@ class OvertimeViewModel(
         }
     }
 
-    override fun requestOvertime(input: OvertimeRequestInput) = submit { token -> hrApi.requestOvertime(token, input) }
+    override fun requestOvertime(input: OvertimeRequestInput) = submit { token ->
+        unsureRequests.send(input) { requestId -> hrApi.requestOvertime(token, input, requestId) }
+    }
 
-    override fun updateOvertime(overtimeId: Long, input: OvertimeRequestInput) = submit { token -> hrApi.updateOvertime(token, overtimeId, input) }
+    override fun updateOvertime(overtimeId: Long, input: OvertimeRequestInput) = submit { token ->
+        unsureEdits.send(overtimeId to input) { requestId -> hrApi.updateOvertime(token, overtimeId, input, requestId) }
+            .also { if (it is HrWriteResult.Saved) unsureEdits.forget() }
+    }
 
     private fun loadPage(page: Int) {
         val token = currentToken() ?: return
@@ -123,7 +132,7 @@ class OvertimeViewModel(
                 expireSession()
             }
             mutableState.update { it.copy(submission = result.toSubmission()) }
-            if (result is HrWriteResult.Saved || result.isUnsure) {
+            if (result.mayHaveChangedTheList) {
                 loadPage(1)
             }
         }

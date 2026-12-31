@@ -7,6 +7,7 @@ import okhttp3.Request
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.decodeCertificatePem
 import java.net.InetAddress
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 object AikuHttpClient {
@@ -45,7 +46,14 @@ internal fun Request.withAikuHeaders(appKey: String, acceptLanguage: String, app
     .header("Accept", "application/json")
     .header("Accept-Language", acceptLanguage)
     .apply { appHeaders.forEach { (name, value) -> if (value.isNotBlank()) header(name, value) } }
+    .apply { if (isWrite && header(REQUEST_ID_HEADER) == null) requestId(UUID.randomUUID().toString()) }
     .build()
+
+internal const val REQUEST_ID_HEADER = "X-Aiku-Request-Id"
+
+internal fun Request.Builder.requestId(id: String): Request.Builder = header(REQUEST_ID_HEADER, id)
+
+private val Request.isWrite: Boolean get() = method != "GET" && method != "HEAD"
 
 private class ApiHostDns(private val apiHost: String, private val hostAddress: String) : Dns {
     override fun lookup(hostname: String): List<InetAddress> =

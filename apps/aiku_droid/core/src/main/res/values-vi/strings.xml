@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Đưa mã QR này vào camera để chấm công vào hoặc ra</string>
     <string name="clocking_clock_in">Chấm công vào</string>
     <string name="clocking_clock_out">Chấm công ra</string>
+    <string name="clocking_confirm_clock_out">Bạn vừa chấm công vào lúc %1$s. Chấm công ra ngay bây giờ?</string>
+    <string name="clocking_confirm_clock_in">Bạn vừa chấm công ra lúc %1$s. Chấm công vào ngay bây giờ?</string>
     <string name="clocking_clockings">Lượt chấm công</string>
     <string name="clocking_correction_pending">Chờ đính chính</string>
     <string name="clocking_correction_pending_body">Phòng nhân sự kiểm tra trước khi bảng chấm công của bạn được thay đổi.</string>
     <string name="clocking_day_back_to_history">Quay lại lịch sử</string>
     <string name="clocking_day_clock_in_out">Chấm công vào / ra</string>
+    <string name="clocking_day_scheduled">Đã lên lịch</string>
+    <string name="clocking_day_paid">Thời gian được trả lương</string>
     <string name="clocking_day_closed">Đã đóng</string>
     <string name="clocking_day_empty_body">Không có bảng chấm công cho ngày này.</string>
     <string name="clocking_day_empty_title">Không có lượt chấm công trong ngày này</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Nghỉ phép năm</string>
     <string name="clocking_leave_approval">Duyệt</string>
     <string name="clocking_leave_approval_progress">%1$d trên %2$d</string>
+    <string name="clocking_leave_approval_completed">Đã hoàn thành</string>
     <string name="clocking_leave_certificate">Giấy chứng nhận y tế</string>
     <string name="clocking_leave_certificate_current">Tệp hiện tại</string>
     <string name="clocking_leave_certificate_missing">Chọn ít nhất một tệp.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Ngày kết thúc</string>
     <string name="clocking_leave_full_day">Cả ngày</string>
     <string name="clocking_leave_half_day">Nửa ngày</string>
-    <string name="clocking_leave_half_day_toggle">Nửa ngày</string>
+    <string name="clocking_leave_half_day_hint">Nghỉ nửa ngày chỉ áp dụng cho một ngày.</string>
     <string name="clocking_leave_holidays_hint">Không thể chọn ngày đã qua, cuối tuần và ngày lễ.</string>
     <string name="clocking_leave_medical">Nghỉ khám chữa bệnh</string>
     <string name="clocking_leave_morning">Buổi sáng</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Lý do (không bắt buộc)</string>
     <string name="clocking_leave_request">Xin nghỉ phép</string>
     <string name="clocking_leave_requested">Đã gửi đơn xin nghỉ phép</string>
+    <string name="clocking_leave_approved">Đã duyệt đơn xin nghỉ phép</string>
     <string name="clocking_leave_start">Ngày bắt đầu</string>
     <string name="clocking_leave_type">Loại nghỉ phép</string>
     <string name="clocking_leave_unpaid">Nghỉ không lương</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Quét mã QR trên máy chấm công. Máy xác định nơi bạn đã chấm công.</string>
     <string name="clocking_overtime_date_worked">Ngày làm việc</string>
     <string name="clocking_overtime_duration">Thời lượng</string>
+    <string name="clocking_overtime_too_long">Làm thêm giờ tối đa là 24 giờ.</string>
+    <string name="clocking_overtime_ends_at">Kết thúc lúc %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Kết thúc lúc %1$s (ngày hôm sau)</string>
     <string name="clocking_overtime_edit_title">Chỉnh sửa yêu cầu tăng ca</string>
     <string name="clocking_overtime_empty_body">Yêu cầu tăng ca của bạn sẽ hiện ở đây.</string>
     <string name="clocking_overtime_empty_title">Không có yêu cầu tăng ca</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">Đang diễn ra</string>
     <string name="clocking_statistics_early_clock_out">Chấm công ra sớm</string>
     <string name="clocking_statistics_invalid">Không hợp lệ</string>
+    <string name="clocking_statistics_absent">Vắng mặt</string>
     <string name="clocking_statistics_late_clock_in">Chấm công vào trễ</string>
     <string name="clocking_statistics_no_clock_out">Chưa chấm công ra</string>
     <string name="clocking_statistics_on_time">Đúng giờ</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Số ngày</string>
     <string name="clocking_timesheets_empty_body">Những ngày bạn chấm công vào sẽ hiện ở đây.</string>
     <string name="clocking_timesheets_empty_title">Không có lượt chấm công trong tuần này</string>
+    <string name="clocking_timesheets_empty_month_title">Không có lượt chấm công trong tháng này</string>
     <string name="clocking_timesheets_last_week">Tuần trước</string>
     <string name="clocking_timesheets_next_week">Tuần sau</string>
     <string name="clocking_timesheets_note">Chạm vào một ngày để xem theo dõi thời gian và chấm công. Để đính chính một lượt chấm công, hãy yêu cầu điều chỉnh chấm công.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Mỗi đợt trả gồm pallet nguyên hoặc hàng lưu kho. Đợt trả hàng lưu kho từ cửa hàng của khách hàng có hiển thị nền tảng.</string>
     <string name="fulfilment_out_save_count">Lưu số đếm</string>
     <string name="fulfilment_out_scan_already_picked">%1$s đã được soạn</string>
+    <string name="fulfilment_out_scan_blocked">%1$s chưa được đếm. Trước tiên hãy chạm “Thử lại”.</string>
     <string name="fulfilment_out_scan_no_stock">Không còn tồn kho %1$s để soạn</string>
     <string name="fulfilment_out_scan_wrong_state">Đợt trả này hiện không ở bước soạn hàng</string>
     <string name="fulfilment_out_search_returns">Tìm mã tham chiếu hoặc khách hàng</string>
@@ -640,7 +652,19 @@
     <string name="goodsin_camera_next">Cần kiểm tra tiếp theo</string>
     <string name="goodsin_camera_scanned">Đã quét</string>
     <string name="goodsin_check_all">Kiểm tra tất cả %1$s</string>
-    <string name="goodsin_check_all_body">Số lượng đã kiểm tra của mọi mặt hàng được đặt bằng số lượng dự kiến.</string>
+    <string name="goodsin_check_all_body">Mỗi mặt hàng chưa đếm được đặt bằng số lượng dự kiến. Mặt hàng đã đếm giữ nguyên.</string>
+    <string name="goodsin_booked_in_differences_note">Đợt nhập hàng đã nhập kho. Số dòng giao dư hoặc thiếu: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s được lấy ra khỏi %2$s và phải xếp lại.</string>
+    <string name="goodsin_confirm_not_received_body">Đánh dấu %1$s là chưa nhận? Đợt nhập hàng sẽ đóng mà không có mặt hàng này khi mọi thứ khác đã được nhập kho.</string>
+    <string name="goodsin_confirm_rest_body">Đóng %1$s với %2$s đã nhận? %3$s còn lại được ghi là chưa nhận và dòng này rời khỏi các mặt hàng chờ xử lý.</string>
+    <string name="goodsin_finish_booking_in_title">Hoàn tất nhập kho?</string>
+    <string name="goodsin_finish_booking_in_confirm">Có, đợt nhập hàng đã xong</string>
+    <string name="goodsin_return_all">Trả về tất cả</string>
+    <string name="goodsin_return_all_title">Trả tất cả mặt hàng về vị trí của chúng?</string>
+    <string name="goodsin_return_all_body">Mọi mặt hàng còn phải xử lý sẽ về vị trí mặc định. Mặt hàng không có vị trí vẫn chờ xử lý.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="other">Đây là mặt hàng cuối cùng cần xếp vào vị trí. Đợt nhập hàng sẽ được nhập kho với %d dòng giao dư hoặc thiếu. Đợt nhập hàng đã xong chưa?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Kiểm tra tất cả mặt hàng</string>
     <string name="goodsin_check_all_title">Kiểm tra tất cả mặt hàng?</string>
     <string name="goodsin_check_as_zero">Kiểm tra là 0 · chưa nhận</string>
@@ -733,7 +757,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Đợt nhập hàng</string>
     <string name="goodsin_line_checked">%1$s đã kiểm tra</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Vị trí soạn hàng</string>
+    <string name="goodsin_location_picking">Soạn hàng</string>
     <string name="goodsin_location_storing">Lưu kho</string>
     <string name="goodsin_location_wholesale">Bán sỉ</string>
     <string name="goodsin_mark_received">Đánh dấu là đã nhận</string>
@@ -928,6 +952,8 @@
     <string name="goodsout_bay_set_as_picked">Đánh dấu là đã soạn · %1$s</string>
     <string name="goodsout_bay_subtitle">Phiếu giao hàng %1$s · để hàng đã soạn ở đây để đóng gói</string>
     <string name="goodsout_bay_title">Chọn khu hàng đã soạn</string>
+    <string name="goodsout_bench_title">Bạn đang đóng gói ở bàn nào?</string>
+    <string name="goodsout_packing_bench">Bàn đóng gói</string>
     <string name="goodsout_bay_use">Dùng %1$s</string>
     <string name="goodsout_bay_use_none">Gỡ bỏ khu</string>
     <string name="goodsout_bay_waiting_for_packing">Hàng đã soạn đang chờ đóng gói tại đây</string>
@@ -1081,6 +1107,7 @@
     <string name="goodsout_extra_session_kicker">Phiên soạn hàng %1$s</string>
     <string name="goodsout_extra_session_no_notes">Phiên này không có phiếu giao hàng nào.</string>
     <string name="goodsout_extra_session_note_waiting">đang chờ</string>
+    <string name="goodsout_extra_session_set_as_packed">Đặt là đã đóng gói</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Mọi dòng trong phiên này đã được soạn hoặc đang chờ.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Không còn gì để soạn</string>
     <string name="goodsout_extra_session_now_waiting">Đã ngừng soạn: phiên đang chờ một số dòng</string>
@@ -1210,6 +1237,7 @@
     <string name="goodsout_load_offline_body">Không có kết nối. Vui lòng kiểm tra Wi-Fi rồi thử lại.</string>
     <string name="goodsout_load_server_body">aiku đang gặp sự cố. Vui lòng thử lại sau giây lát.</string>
     <string name="goodsout_location_empty">Trống</string>
+    <string name="goodsout_location_no_stock">%1$s không còn tồn kho của mặt hàng này.</string>
     <string name="goodsout_location_in_stock">Còn %1$s trong kho</string>
     <string name="goodsout_location_picked_here">Đã soạn %1$s tại đây</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1430,9 @@
     <string name="goodsout_type_replacement">hàng thay thế</string>
     <string name="goodsout_undo">Hoàn tác</string>
     <string name="goodsout_undo_not_picked_hint">Số lượng quay lại trạng thái cần soạn.</string>
+    <string name="goodsout_undo_waiting_title">Bạn có chắc chắn muốn hoàn tác số lượng đang chờ kho không?</string>
+    <string name="goodsout_undo_waiting_hint">Người khác có thể đang soạn mặt hàng này, bạn cần báo cho họ về thao tác này</string>
+    <string name="goodsout_undo_waiting_confirm">Có, hoàn tác trạng thái chờ</string>
     <string name="goodsout_undo_picking_hint">Số lượng quay lại trạng thái cần soạn và tồn kho được trả về vị trí.</string>
     <string name="goodsout_undo_picking_title">Hoàn tác lượt soạn này?</string>
     <string name="goodsout_unlock">Mở khóa</string>
@@ -1453,7 +1484,7 @@
     <string name="inventory_add_title">Thêm vị trí · %1$s</string>
     <string name="inventory_all">Tất cả</string>
     <string name="inventory_audit_confirm_reason">Lý do: %1$s</string>
-    <string name="inventory_audit_help">Chạm vào một dòng để đổi số đếm. Mỗi chênh lệch cần một lý do: giảm, ví dụ Thiếu khi đếm hoặc Hàng bị hư hỏng; tăng, ví dụ Dư khi đếm (tìm thấy hàng). Số đếm không đổi được lưu là đếm lại. Ghi chú không bắt buộc.</string>
+    <string name="inventory_audit_help">Chạm vào một dòng để đếm. Chỉ những vị trí bạn đếm mới được lưu. Mỗi chênh lệch cần một lý do: giảm, ví dụ Thiếu khi đếm hoặc Hàng bị hư hỏng; tăng, ví dụ Dư khi đếm (tìm thấy hàng). Số đếm không đổi được lưu là đếm lại. Ghi chú không bắt buộc.</string>
     <string name="inventory_audit_no_change">không thay đổi</string>
     <string name="inventory_audit_reason_decrease">Lý do cho %1$s (giảm)</string>
     <string name="inventory_audit_reason_increase">Lý do cho %1$s (tăng)</string>
@@ -1513,7 +1544,10 @@
     <string name="inventory_move_from_label">Từ</string>
     <string name="inventory_move_locations_missing">Chọn vị trí chuyển đi và chuyển đến.</string>
     <string name="inventory_move_nothing">Không có vị trí nào của SKO này còn tồn kho để chuyển.</string>
-    <string name="inventory_move_subtitle">Giữa hai vị trí của SKO</string>
+    <string name="inventory_move_subtitle">Giữa các vị trí của SKO</string>
+    <string name="inventory_audit_nothing_counted">Hãy đếm ít nhất một vị trí trước.</string>
+    <string name="inventory_move_to_several_label">Đến (một hoặc nhiều)</string>
+    <string name="inventory_move_up_to">tối đa %1$s</string>
     <string name="inventory_move_title">Chuyển tồn kho · %1$s</string>
     <string name="inventory_move_to_label">Đến</string>
     <string name="inventory_moved">Đã chuyển tồn kho</string>
@@ -1713,6 +1747,7 @@
     <string name="locations_tab_partially_empty">Trống một phần</string>
     <string name="locations_to_remove_now">Cần gỡ bỏ ngay</string>
     <string name="locations_type_picking">Soạn hàng</string>
+    <string name="locations_level_min_above_max">Tồn kho tối thiểu không thể lớn hơn tồn kho tối đa</string>
     <string name="locations_type_picking_help">Vị trí soạn hàng còn lại của SKO sẽ thành vị trí lưu kho</string>
     <string name="locations_type_storing">Lưu kho</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2003,8 @@
     <string name="states_search_scan_instead">Quét thay vì nhập</string>
     <string name="states_server_body">Aiku không phản hồi. Thao tác vừa rồi của bạn chưa được lưu. Vui lòng thử lại sau giây lát.</string>
     <string name="states_server_title">Đã xảy ra lỗi</string>
-    <string name="states_session_body">Để bảo mật, bạn đã bị đăng xuất sau một thời gian dài không thao tác. Đăng nhập lại để tiếp tục. Những gì bạn đã lưu không bị mất.</string>
+    <string name="states_session_body">Bạn đã bị đăng xuất. Đăng nhập lại để tiếp tục. Những gì bạn đã lưu không bị mất.</string>
+    <string name="states_session_password_body">Mật khẩu của bạn đã được thay đổi nên bạn đã bị đăng xuất. Đăng nhập lại để tiếp tục. Những gì bạn đã lưu không bị mất.</string>
     <string name="states_session_sign_in">Đăng nhập lại</string>
     <string name="states_session_title">Phiên đã hết hạn</string>
     <string name="states_try_again">Thử lại</string>
@@ -1980,6 +2016,7 @@
     <string name="sync_kicker">Hồ sơ</string>
     <string name="sync_now_in_aiku">Hiện tại trong Aiku</string>
     <string name="sync_title">Ngoại tuyến và đồng bộ</string>
+    <string name="sync_undone_too_late">Thao tác bạn đã hoàn tác trước đó đã được lưu trong Aiku. Hãy kiểm tra và sửa lại nếu cần.</string>
     <string name="sync_yours">Của bạn</string>
     <string name="tab_home">Trang chủ</string>
     <string name="tab_inbox">Hộp thư đến</string>

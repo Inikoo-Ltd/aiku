@@ -46,6 +46,7 @@ import io.aiku.droid.data.cache.SqliteScreenCacheStore
 import io.aiku.droid.data.images.ImageSource
 import io.aiku.droid.data.images.RemoteImages
 import io.aiku.droid.data.offline.DeviceOfflineWork
+import io.aiku.droid.data.offline.DownloadPrefetch
 import io.aiku.droid.data.offline.DownloadPrefetcher
 import io.aiku.droid.data.offline.NetworkConnectivity
 import io.aiku.droid.data.offline.OfflineDevice
@@ -53,6 +54,8 @@ import io.aiku.droid.data.offline.OfflineDownloadInterceptor
 import io.aiku.droid.data.offline.OfflineDownloads
 import io.aiku.droid.data.offline.OfflineHeadersInterceptor
 import io.aiku.droid.data.offline.OfflineQueue
+import io.aiku.droid.data.offline.OfflineRecordKey
+import io.aiku.droid.data.offline.OfflineRecordType
 import io.aiku.droid.data.offline.OfflineSyncApi
 import io.aiku.droid.data.offline.OfflineSyncEngine
 import io.aiku.droid.data.offline.OfflineWork
@@ -74,6 +77,8 @@ import io.aiku.droid.data.cache.SqliteVerbaMessageStore
 import io.aiku.droid.data.cache.VerbaSavedChats
 import io.aiku.droid.data.session.RecentSearches
 import io.aiku.droid.data.session.SessionRepository
+import io.aiku.droid.data.session.SignInInterceptor
+import io.aiku.droid.data.session.phoneIdOf
 import io.aiku.droid.data.session.WarehouseCache
 import io.aiku.droid.data.settings.AccountLanguageSync
 import io.aiku.droid.data.settings.AppLanguageSettings
@@ -101,6 +106,7 @@ import io.aiku.droid.ui.navigation.SiblingApps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 private const val MAX_DEVICE_NAME_LENGTH = 100
 
@@ -138,6 +144,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
     )
         .newBuilder()
         .addInterceptor(SupportReferenceInterceptor())
+        .addInterceptor(SignInInterceptor(phoneId = phoneIdOf(context), apiHost = BuildConfig.AIKU_API_BASE_URL.toHttpUrl().host))
         .addInterceptor(ScreenCacheInterceptor(cache = { screenCache }))
         .addInterceptor(OfflineDownloadInterceptor(downloads = { offlineDownloads }, prefetcher = { offlinePrefetcher }))
         .addInterceptor(
@@ -366,6 +373,12 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
     private val offlineQueue = OfflineQueue(store = offlineStore, cipher = offlineCipher)
 
     val offlineOpenRequests = OfflineOpenRequests()
+
+    fun saveDeliveryNotes(warehouseId: Long, deliveryNoteIds: List<Long>): Boolean {
+        val session = sessions.session.value ?: return false
+        val records = deliveryNoteIds.distinct().take(OfflineDownloadInterceptor.MAX_PREFETCHED_NOTES).map { OfflineRecordKey(OfflineRecordType.DELIVERY_NOTE, it) to warehouseId }
+        return offlinePrefetcher.prefetch(DownloadPrefetch(token = session.token, userId = session.userId, records = records))
+    }
 
     private val deviceOfflineWork = DeviceOfflineWork(
         actions = offlineQueue,

@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import io.aiku.droid.R
 import io.aiku.droid.data.api.DeliveryNote
 import io.aiku.droid.data.api.DeliveryNoteParcel
+import io.aiku.droid.data.api.NoteActionKey
 import io.aiku.droid.data.api.ParcelWrite
 import io.aiku.droid.data.api.WriteErrorKey
 import io.aiku.droid.ui.components.AikuButton
@@ -189,7 +190,7 @@ internal fun DeliveryNoteParcels(note: DeliveryNote, writeErrors: Map<String, Li
         return
     }
     val saved = remember(note.parcels) { note.parcels.map(ParcelInput::of) }
-    val starter = if (saved.isEmpty() && note.stage == DeliveryNoteStage.Packing) listOf(ParcelInput.added(note.summary.estimatedWeightKg, parcelCount = 1)) else saved
+    val starter = if (saved.isEmpty() && (note.stage == DeliveryNoteStage.Packing || note.action(NoteActionKey.SET_AS_PACKED) != null)) listOf(ParcelInput.added(note.summary.estimatedWeightKg, parcelCount = 1)) else saved
     var inputs by remember(note.parcels) { mutableStateOf(starter) }
     var check by remember(note.parcels) { mutableStateOf<ParcelCheck.Invalid?>(null) }
     val server = remember(writeErrors) { parcelServerErrors(writeErrors) }

@@ -157,7 +157,8 @@ object GoodsOutResponses {
             putClientRequestId(write.clientRequestId)
         }
         is DeliveryNoteWrite.UndoPicking -> WriteRequest(WriteMethod.Delete, linePath(write.lineId, "pickings/${write.pickingId}"), body = null)
-        DeliveryNoteWrite.StartPacking -> post("start-packing")
+        is DeliveryNoteWrite.UndoWaiting -> post(linePath(write.lineId, "undo-waiting"))
+        is DeliveryNoteWrite.StartPacking -> post("start-packing") { write.packingBenchId?.let { put("packing_bench_id", it) } }
         DeliveryNoteWrite.UndoPacking -> post("undo-packing")
         DeliveryNoteWrite.Unpack -> post("unpack")
         is DeliveryNoteWrite.SetParcels -> post("parcels") {
@@ -302,7 +303,13 @@ object GoodsOutResponses {
         HTTP_OK -> decode<WriteResponse>(body)
             ?.let {
                 GoodsOutResult.Loaded(
-                    ScanPickOutcome(note = it.data, status = it.result.status, message = it.result.message?.takeIf(String::isNotBlank), item = it.result.item),
+                    ScanPickOutcome(
+                        note = it.data,
+                        status = it.result.status,
+                        message = it.result.message?.takeIf(String::isNotBlank),
+                        item = it.result.item,
+                        warning = it.result.warning?.takeIf(String::isNotBlank),
+                    ),
                 )
             }
             ?: GoodsOutResult.ServerError(statusCode)

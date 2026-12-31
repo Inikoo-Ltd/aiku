@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Laat deze QR-code aan de camera zien om in of uit te klokken</string>
     <string name="clocking_clock_in">Inklokken</string>
     <string name="clocking_clock_out">Uitklokken</string>
+    <string name="clocking_confirm_clock_out">Je hebt zojuist om %1$s ingeklokt. Nu uitklokken?</string>
+    <string name="clocking_confirm_clock_in">Je hebt zojuist om %1$s uitgeklokt. Nu inklokken?</string>
     <string name="clocking_clockings">Klokregistraties</string>
     <string name="clocking_correction_pending">Correctie in behandeling</string>
     <string name="clocking_correction_pending_body">HR controleert deze voordat je urenstaat wordt aangepast.</string>
     <string name="clocking_day_back_to_history">Terug naar overzicht</string>
     <string name="clocking_day_clock_in_out">In-/uitklokken</string>
+    <string name="clocking_day_scheduled">Gepland</string>
+    <string name="clocking_day_paid">Betaalde tijd</string>
     <string name="clocking_day_closed">Gesloten</string>
     <string name="clocking_day_empty_body">Er is geen urenstaat voor deze dag.</string>
     <string name="clocking_day_empty_title">Geen klokregistraties op deze dag</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Jaarlijks verlof</string>
     <string name="clocking_leave_approval">Goedkeuring</string>
     <string name="clocking_leave_approval_progress">%1$d van %2$d</string>
+    <string name="clocking_leave_approval_completed">Voltooid</string>
     <string name="clocking_leave_certificate">Doktersverklaring</string>
     <string name="clocking_leave_certificate_current">Huidige bestanden</string>
     <string name="clocking_leave_certificate_missing">Kies minstens één bestand.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Einddatum</string>
     <string name="clocking_leave_full_day">Hele dag</string>
     <string name="clocking_leave_half_day">Halve dag</string>
-    <string name="clocking_leave_half_day_toggle">Halve dag</string>
+    <string name="clocking_leave_half_day_hint">Verlof van een halve dag geldt voor één datum.</string>
     <string name="clocking_leave_holidays_hint">Dagen in het verleden, weekenden en feestdagen kunnen niet worden gekozen.</string>
     <string name="clocking_leave_medical">Medisch verlof</string>
     <string name="clocking_leave_morning">Ochtend</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Reden (optioneel)</string>
     <string name="clocking_leave_request">Verlof aanvragen</string>
     <string name="clocking_leave_requested">Verlof aangevraagd</string>
+    <string name="clocking_leave_approved">Verlofverzoek goedgekeurd</string>
     <string name="clocking_leave_start">Startdatum</string>
     <string name="clocking_leave_type">Soort verlof</string>
     <string name="clocking_leave_unpaid">Onbetaald verlof</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Scan de QR-code op de klokmachine. De machine bepaalt waar je hebt geklokt.</string>
     <string name="clocking_overtime_date_worked">Gewerkte datum</string>
     <string name="clocking_overtime_duration">Duur</string>
+    <string name="clocking_overtime_too_long">Overwerk kan maximaal 24 uur zijn.</string>
+    <string name="clocking_overtime_ends_at">Eindigt om %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Eindigt om %1$s (volgende dag)</string>
     <string name="clocking_overtime_edit_title">Overurenaanvraag bewerken</string>
     <string name="clocking_overtime_empty_body">Overuren die je aanvraagt, verschijnen hier.</string>
     <string name="clocking_overtime_empty_title">Geen overurenaanvragen</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">Lopend</string>
     <string name="clocking_statistics_early_clock_out">Te vroeg uitgeklokt</string>
     <string name="clocking_statistics_invalid">Ongeldig</string>
+    <string name="clocking_statistics_absent">Afwezig</string>
     <string name="clocking_statistics_late_clock_in">Te laat ingeklokt</string>
     <string name="clocking_statistics_no_clock_out">Niet uitgeklokt</string>
     <string name="clocking_statistics_on_time">Op tijd</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Dagen</string>
     <string name="clocking_timesheets_empty_body">Dagen waarop je inklokt, verschijnen hier.</string>
     <string name="clocking_timesheets_empty_title">Geen klokregistraties deze week</string>
+    <string name="clocking_timesheets_empty_month_title">Geen klokregistraties deze maand</string>
     <string name="clocking_timesheets_last_week">Vorige week</string>
     <string name="clocking_timesheets_next_week">Volgende week</string>
     <string name="clocking_timesheets_note">Tik op een dag voor de tijdregistraties en klokregistraties. Om een klokregistratie te corrigeren, vraag je een klokcorrectie aan.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Elke retour bestaat uit hele pallets of opgeslagen items. Retouren van opgeslagen items uit de shop van een klant tonen het platform.</string>
     <string name="fulfilment_out_save_count">Telling opslaan</string>
     <string name="fulfilment_out_scan_already_picked">%1$s is al gepickt</string>
+    <string name="fulfilment_out_scan_blocked">%1$s is niet geteld. Tik eerst op ‘Opnieuw proberen’.</string>
     <string name="fulfilment_out_scan_no_stock">Geen voorraad van %1$s meer om te picken</string>
     <string name="fulfilment_out_scan_wrong_state">Deze retour wordt niet gepickt</string>
     <string name="fulfilment_out_search_returns">Zoek referentie of klant</string>
@@ -640,7 +652,20 @@
     <string name="goodsin_camera_next">Volgende om te controleren</string>
     <string name="goodsin_camera_scanned">Gescand</string>
     <string name="goodsin_check_all">Alle %1$s controleren</string>
-    <string name="goodsin_check_all_body">Het gecontroleerde aantal van elk item wordt ingesteld op het verwachte aantal.</string>
+    <string name="goodsin_check_all_body">Elk item dat nog niet is geteld, wordt op het verwachte aantal gezet. Items die al zijn geteld, blijven zoals ze zijn.</string>
+    <string name="goodsin_booked_in_differences_note">De levering is Ingeboekt. Regels te veel of te weinig geleverd: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s wordt weer uit %2$s gehaald en moet opnieuw worden geplaatst.</string>
+    <string name="goodsin_confirm_not_received_body">%1$s markeren als niet ontvangen? De levering wordt zonder dit artikel afgesloten zodra al het andere is ingeboekt.</string>
+    <string name="goodsin_confirm_rest_body">%1$s afsluiten met %2$s ontvangen? De resterende %3$s worden als niet ontvangen geboekt en de regel verdwijnt uit Openstaande items.</string>
+    <string name="goodsin_finish_booking_in_title">Inboeken afronden?</string>
+    <string name="goodsin_finish_booking_in_confirm">Ja, levering is klaar</string>
+    <string name="goodsin_return_all">Alles retourneren</string>
+    <string name="goodsin_return_all_title">Alle artikelen terugbrengen naar hun locaties?</string>
+    <string name="goodsin_return_all_body">Elk artikel dat nog te doen is gaat terug naar zijn standaardlocatie. Artikelen zonder locatie blijven te doen.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">Dit is het laatste artikel om weg te zetten. De levering wordt ingeboekt met %d regel te veel of te weinig geleverd. Is de levering klaar?</item>
+        <item quantity="other">Dit is het laatste artikel om weg te zetten. De levering wordt ingeboekt met %d regels te veel of te weinig geleverd. Is de levering klaar?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Alle items controleren</string>
     <string name="goodsin_check_all_title">Alle items controleren?</string>
     <string name="goodsin_check_as_zero">Controleren als 0 · niet ontvangen</string>
@@ -733,7 +758,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Voorraadlevering</string>
     <string name="goodsin_line_checked">%1$s gecontroleerd</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Picklocatie</string>
+    <string name="goodsin_location_picking">Picken</string>
     <string name="goodsin_location_storing">In opslag</string>
     <string name="goodsin_location_wholesale">Groothandel</string>
     <string name="goodsin_mark_received">Markeren als ontvangen</string>
@@ -928,6 +953,8 @@
     <string name="goodsout_bay_set_as_picked">Instellen als gepickt · %1$s</string>
     <string name="goodsout_bay_subtitle">Leveringsbon %1$s · laat de gepickte goederen hier achter om in te pakken</string>
     <string name="goodsout_bay_title">Gepickt vak kiezen</string>
+    <string name="goodsout_bench_title">Aan welke paktafel pak je in?</string>
+    <string name="goodsout_packing_bench">Inpaktafel</string>
     <string name="goodsout_bay_use">%1$s gebruiken</string>
     <string name="goodsout_bay_use_none">Vak verwijderen</string>
     <string name="goodsout_bay_waiting_for_packing">Gepickte goederen wachten hier om ingepakt te worden</string>
@@ -1081,6 +1108,7 @@
     <string name="goodsout_extra_session_kicker">Picksessie %1$s</string>
     <string name="goodsout_extra_session_no_notes">Deze sessie heeft geen leveringsbonnen.</string>
     <string name="goodsout_extra_session_note_waiting">wachtend</string>
+    <string name="goodsout_extra_session_set_as_packed">Instellen als verpakt</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Elke regel in deze sessie is gepickt of wachtend.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Niets meer te picken</string>
     <string name="goodsout_extra_session_now_waiting">Picken gestopt: de sessie wacht op enkele regels</string>
@@ -1210,6 +1238,7 @@
     <string name="goodsout_load_offline_body">Er is geen verbinding. Controleer de wifi en probeer het opnieuw.</string>
     <string name="goodsout_load_server_body">aiku heeft problemen. Probeer het zo opnieuw.</string>
     <string name="goodsout_location_empty">Leeg</string>
+    <string name="goodsout_location_no_stock">%1$s heeft geen voorraad van dit artikel.</string>
     <string name="goodsout_location_in_stock">%1$s op voorraad</string>
     <string name="goodsout_location_picked_here">%1$s hier gepickt</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1431,9 @@
     <string name="goodsout_type_replacement">vervanging</string>
     <string name="goodsout_undo">Ongedaan maken</string>
     <string name="goodsout_undo_not_picked_hint">Het aantal moet weer gepickt worden.</string>
+    <string name="goodsout_undo_waiting_title">Weet je zeker dat je het aantal dat op het magazijn wacht ongedaan wilt maken?</string>
+    <string name="goodsout_undo_waiting_hint">Anderen zijn dit artikel mogelijk al aan het picken; laat hen weten wat je doet</string>
+    <string name="goodsout_undo_waiting_confirm">Ja, wachtend ongedaan maken</string>
     <string name="goodsout_undo_picking_hint">Het aantal moet weer gepickt worden en de voorraad gaat terug naar de locatie.</string>
     <string name="goodsout_undo_picking_title">Deze pick ongedaan maken?</string>
     <string name="goodsout_unlock">Ontgrendelen</string>
@@ -1453,7 +1485,7 @@
     <string name="inventory_add_title">Locatie toevoegen · %1$s</string>
     <string name="inventory_all">Alle</string>
     <string name="inventory_audit_confirm_reason">Reden: %1$s</string>
-    <string name="inventory_audit_help">Tik op een rij om de telling te wijzigen. Elk verschil heeft een reden nodig: afnames zoals Teltekort of Beschadigde voorraad, toenames zoals Teloverschot (voorraad gevonden). Een ongewijzigde telling wordt opgeslagen als hertelling. Een notitie is optioneel.</string>
+    <string name="inventory_audit_help">Tik op een rij om deze te tellen. Alleen de locaties die u telt, worden opgeslagen. Elk verschil heeft een reden nodig: afnames zoals Teltekort of Beschadigde voorraad, toenames zoals Teloverschot (voorraad gevonden). Een ongewijzigde telling wordt opgeslagen als hertelling. Een notitie is optioneel.</string>
     <string name="inventory_audit_no_change">geen wijziging</string>
     <string name="inventory_audit_reason_decrease">Reden voor %1$s (afname)</string>
     <string name="inventory_audit_reason_increase">Reden voor %1$s (toename)</string>
@@ -1513,7 +1545,10 @@
     <string name="inventory_move_from_label">Van</string>
     <string name="inventory_move_locations_missing">Kies waarvandaan en waarheen je verplaatst.</string>
     <string name="inventory_move_nothing">Geen locatie van deze SKO heeft voorraad om te verplaatsen.</string>
-    <string name="inventory_move_subtitle">Tussen twee van zijn locaties</string>
+    <string name="inventory_move_subtitle">Tussen zijn locaties</string>
+    <string name="inventory_audit_nothing_counted">Tel eerst minstens één locatie.</string>
+    <string name="inventory_move_to_several_label">Naar (een of meer)</string>
+    <string name="inventory_move_up_to">maximaal %1$s</string>
     <string name="inventory_move_title">Voorraad verplaatsen · %1$s</string>
     <string name="inventory_move_to_label">Naar</string>
     <string name="inventory_moved">Voorraad verplaatst</string>
@@ -1713,6 +1748,7 @@
     <string name="locations_tab_partially_empty">Gedeeltelijk leeg</string>
     <string name="locations_to_remove_now">Nu te verwijderen</string>
     <string name="locations_type_picking">Picken</string>
+    <string name="locations_level_min_above_max">De minimale voorraad mag niet groter zijn dan de maximale voorraad.</string>
     <string name="locations_type_picking_help">De andere picklocatie van de SKO wordt een opslaglocatie</string>
     <string name="locations_type_storing">In opslag</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2004,8 @@
     <string name="states_search_scan_instead">In plaats daarvan scannen</string>
     <string name="states_server_body">Aiku reageerde niet. Je laatste actie is niet opgeslagen. Probeer het zo opnieuw.</string>
     <string name="states_server_title">Er is iets misgegaan</string>
-    <string name="states_session_body">Voor de veiligheid ben je uitgelogd na een lange tijd zonder activiteit. Log opnieuw in om verder te gaan. Niets wat je hebt opgeslagen, gaat verloren.</string>
+    <string name="states_session_body">Je bent uitgelogd. Log opnieuw in om verder te gaan. Niets wat je hebt opgeslagen, gaat verloren.</string>
+    <string name="states_session_password_body">Je wachtwoord is gewijzigd, daarom ben je uitgelogd. Log opnieuw in om verder te gaan. Niets wat je hebt opgeslagen, gaat verloren.</string>
     <string name="states_session_sign_in">Opnieuw inloggen</string>
     <string name="states_session_title">Sessie verlopen</string>
     <string name="states_try_again">Opnieuw proberen</string>
@@ -1980,6 +2017,7 @@
     <string name="sync_kicker">Profiel</string>
     <string name="sync_now_in_aiku">Nu in Aiku</string>
     <string name="sync_title">Offline &amp; synchronisatie</string>
+    <string name="sync_undone_too_late">Een actie die je ongedaan maakte, was al opgeslagen in Aiku. Controleer deze en corrigeer zo nodig.</string>
     <string name="sync_yours">Jouw versie</string>
     <string name="tab_home">Home</string>
     <string name="tab_inbox">Inbox</string>

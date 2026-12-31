@@ -8,7 +8,11 @@ import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.OutboundStoredItemRef
 import io.aiku.droid.data.api.OutboundWriteStatus
 import io.aiku.droid.data.api.StoredItemAudit
+import io.aiku.droid.data.api.StoredItemAuditState
+import io.aiku.droid.data.api.StoredItemAuditLine
+import io.aiku.droid.data.api.StoredItemAuditOutcome
 import io.aiku.droid.data.api.StoredItemAuditWrite
+import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.goodsout.Choices
@@ -46,6 +50,25 @@ data class StoredItemAuditUiState(
     val canRefresh: Boolean get() = !isWorking && queuedScans == 0
 }
 
+private fun StoredItemAudit.lineOf(target: AuditItemTarget): StoredItemAuditLine? = when (target) {
+    is AuditItemTarget.Item -> line(target.storedItemId)
+    is AuditItemTarget.Barcode -> lineForCode(target.code)
+}
+
+private fun StoredItemAudit.seenBy(write: StoredItemAuditWrite): Any? = when (write) {
+    is StoredItemAuditWrite.Count -> lineOf(write.target)?.let { it.auditedQuantity to it.deltaId }
+    is StoredItemAuditWrite.RemoveCount -> lines.any { it.deltaId == write.deltaId }
+    StoredItemAuditWrite.Complete -> state
+    is StoredItemAuditWrite.Add -> null
+}
+
+private fun StoredItemAuditWrite.isDoneIn(audit: StoredItemAudit): Boolean = when (this) {
+    is StoredItemAuditWrite.Count -> audit.lineOf(target)?.auditedQuantity == auditedQuantity
+    is StoredItemAuditWrite.RemoveCount -> audit.lines.none { it.deltaId == deltaId }
+    StoredItemAuditWrite.Complete -> audit.state == StoredItemAuditState.COMPLETED
+    is StoredItemAuditWrite.Add -> false
+}
+
 class StoredItemAuditViewModel(
     private val api: FulfilmentOutboundApi,
     private val sessions: SessionRepository,
@@ -58,6 +81,7 @@ class StoredItemAuditViewModel(
     val state: StateFlow<StoredItemAuditUiState> = mutableState.asStateFlow()
 
     private val pending = ArrayDeque<StoredItemAuditWrite>()
+    private val unsureWrites = UnsureWrites(newRequestId)
     private var loadJob: Job? = null
     private var drainJob: Job? = null
     private var choicesJob: Job? = null
@@ -100,14 +124,19 @@ class StoredItemAuditViewModel(
         if (scanned.isEmpty() || mutableState.value.audit == null) {
             return
         }
-        enqueue(StoredItemAuditWrite.Add(target = AuditItemTarget.Barcode(scanned), add = SCANNED_ADD, clientRequestId = newRequestId()))
+        if (mutableState.value.unsure != null) {
+            mutableState.update { it.copy(event = OutboundEvent.ScanBlocked(scanned)) }
+        } else {
+            enqueue(StoredItemAuditWrite.Add(target = AuditItemTarget.Barcode(scanned), add = SCANNED_ADD, clientRequestId = newRequestId()))
+        }
     }
 
     fun retryUnsure() {
         if (mutableState.value.unsure == null || drainJob?.isActive == true) {
             return
         }
-        mutableState.update { it.copy(unsure = null) }
+        loadJob?.cancel()
+        mutableState.update { it.copy(unsure = null, isLoading = false, isRefreshing = false) }
         drainJob = viewModelScope.launch { drain() }
     }
 
@@ -158,16 +187,18 @@ class StoredItemAuditViewModel(
             val token = token() ?: return
             val write = pending.first()
             mutableState.update { it.copy(working = write, writeErrors = emptyMap()) }
-            when (val result = api.writeStoredItemAudit(token, warehouseId, auditId, write)) {
+            val isRepeated = unsureWrites.isUnsure(write)
+            when (val result = send(token, write)) {
                 is GoodsOutResult.Loaded -> {
                     pending.removeFirst()
                     val outcome = result.value
+                    val audit = (if (isRepeated) reread(token) else null) ?: outcome.audit.also(::nowSeen)
                     val scannedCode = ((write as? StoredItemAuditWrite.Add)?.target as? AuditItemTarget.Barcode)?.code
                     mutableState.update {
                         it.copy(
-                            audit = outcome.audit,
+                            audit = audit,
                             problem = null,
-                            lastScanned = scannedCode?.let { code -> outcome.audit.lineForCode(code)?.storedItem?.reference ?: code } ?: it.lastScanned,
+                            lastScanned = scannedCode?.let { code -> audit.lineForCode(code)?.storedItem?.reference ?: code } ?: it.lastScanned,
                             event = OutboundEvent.Done(action = write, message = outcome.message, isNothingChanged = outcome.status == OutboundWriteStatus.NOTHING_CHANGED),
                         )
                     }
@@ -178,18 +209,63 @@ class StoredItemAuditViewModel(
                     return
                 }
                 else -> if (result.isUnsure && write is StoredItemAuditWrite.Add) {
-                    mutableState.update { it.copy(working = null, unsure = write, event = result.outboundRefusal(write)) }
+                    pending.retainAll { queued -> queued is StoredItemAuditWrite.Add }
+                    mutableState.update {
+                        it.copy(working = null, queuedScans = pending.size, unsure = write, event = result.outboundRefusal(write))
+                    }
+                    loadJob = viewModelScope.launch { reread(token) }
                     return
                 } else {
+                    val isDone = reread(token)?.let(write::isDoneIn) == true
+                    if (mutableState.value.isSessionExpired) {
+                        pending.clear()
+                        mutableState.update { it.copy(working = null, queuedScans = 0) }
+                        return
+                    }
                     pending.removeFirst()
+                    if (isDone) {
+                        unsureWrites.settled(write)
+                    }
                     mutableState.update {
-                        it.copy(writeErrors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty(), event = result.outboundRefusal(write))
+                        it.copy(
+                            writeErrors = if (isDone) emptyMap() else (result as? GoodsOutResult.Invalid)?.errors.orEmpty(),
+                            event = if (isDone) OutboundEvent.Done(action = write, message = null, isNothingChanged = true) else result.outboundRefusal(write),
+                        )
                     }
                 }
             }
             mutableState.update { it.copy(working = null, queuedScans = pending.count { queued -> queued is StoredItemAuditWrite.Add }) }
         }
     }
+
+    private suspend fun send(token: String, write: StoredItemAuditWrite): GoodsOutResult<StoredItemAuditOutcome> {
+        if (write is StoredItemAuditWrite.Add) {
+            val result = api.writeStoredItemAudit(token, warehouseId, auditId, write)
+            return if (result.isUnsure) api.writeStoredItemAudit(token, warehouseId, auditId, write) else result
+        }
+        val seen = mutableState.value.audit?.seenBy(write)
+        val requestId = unsureWrites.requestIdFor(write)
+        unsureWrites.sending(write, requestId, seen)
+        val result = api.writeStoredItemAudit(token, warehouseId, auditId, write, requestId)
+        unsureWrites.answered(write, requestId, result, seen)
+        return result
+    }
+
+    private fun nowSeen(audit: StoredItemAudit) = unsureWrites.nowSeenBy { write -> audit.seenBy(write as StoredItemAuditWrite) }
+
+    private suspend fun reread(token: String): StoredItemAudit? =
+        when (val result = api.storedItemAudit(token, warehouseId, auditId)) {
+            is GoodsOutResult.Loaded -> {
+                nowSeen(result.value)
+                mutableState.update { it.copy(audit = result.value, problem = null) }
+                result.value
+            }
+            GoodsOutResult.SessionExpired -> {
+                mutableState.update { it.copy(isSessionExpired = true) }
+                null
+            }
+            else -> null
+        }
 
     private fun load(isPull: Boolean = false) {
         val token = token() ?: return
@@ -198,7 +274,10 @@ class StoredItemAuditViewModel(
 
         loadJob = viewModelScope.launch {
             when (val result = api.storedItemAudit(token, warehouseId, auditId)) {
-                is GoodsOutResult.Loaded -> mutableState.update { it.copy(audit = result.value, isLoading = false, isRefreshing = false) }
+                is GoodsOutResult.Loaded -> {
+                    nowSeen(result.value)
+                    mutableState.update { it.copy(audit = result.value, isLoading = false, isRefreshing = false) }
+                }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, isSessionExpired = true) }
                 else -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, problem = result.problem()) }
             }

@@ -83,6 +83,7 @@ import io.aiku.droid.ui.goodsout.stageTone
 import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
 import io.aiku.droid.ui.live.LIVE_RECORD_PICKING_SESSION
 import io.aiku.droid.ui.live.LiveEffect
+import io.aiku.droid.ui.live.LiveStockEffect
 import io.aiku.droid.ui.navigation.AskCrmRoute
 import io.aiku.droid.ui.navigation.DeliveryNotesRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
@@ -115,6 +116,7 @@ fun PickingSessionScreen(session: PickingSessionViewModel, reference: String) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { session.onStart() }
     LiveEffect(channel = state.session?.id?.let { LiveChannelNames.record(LIVE_RECORD_PICKING_SESSION, it) }, events = LIVE_RECORD_EVENTS) { session.onStart() }
+    LiveStockEffect(state.session?.pickList.orEmpty().mapNotNull { it.orgStock?.id }.toSet()) { session.onStart() }
 
     RequireAbility(ability = Ability.ViewGoodsOut, title = stringResource(R.string.module_goods_out), activeTab = MainTab.Menu) {
         val loaded = state.session
@@ -178,6 +180,7 @@ internal fun SessionEvents(
             }
             is SessionEvent.LineDone -> toasts.show(resources.getString(R.string.goodsout_scan_line_done_toast, event.code), ToastKind.Success)
             is SessionEvent.LocationDone -> toasts.show(resources.getString(R.string.goodsout_extra_location_done, event.location), ToastKind.Success)
+            is SessionEvent.Warning -> toasts.show(event.message, ToastKind.Warning)
             SessionEvent.AllPicked -> {
                 toasts.show(resources.getString(R.string.goodsout_extra_session_all_picked), ToastKind.Success)
                 onFinished()
@@ -547,6 +550,16 @@ private fun SessionNotes(
                 modifier = if (isSelected != null) Modifier.semantics { selected = isSelected } else Modifier,
                 onClick = if (isSelected != null) ({ onToggle(note) }) else ({ onOpen(note) }),
             )
+            if (note.canBePacked && isSelected == null) {
+                AikuButton(
+                    text = stringResource(R.string.goodsout_extra_session_set_as_packed),
+                    onClick = { onOpen(note) },
+                    style = ButtonStyle.Soft,
+                    icon = R.drawable.ic_ui_packed,
+                    height = 44.dp,
+                    modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+                )
+            }
         }
     }
 }

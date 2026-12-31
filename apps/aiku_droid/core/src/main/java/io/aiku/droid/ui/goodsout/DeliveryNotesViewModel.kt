@@ -8,6 +8,7 @@ import io.aiku.droid.data.api.DeliveryNoteCountsFilter
 import io.aiku.droid.data.api.DeliveryNoteQuery
 import io.aiku.droid.data.api.DeliveryNoteRow
 import io.aiku.droid.data.api.DeliveryNoteSort
+import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.DispatchChannel
 import io.aiku.droid.data.api.GoodsOutApi
 import io.aiku.droid.data.api.GoodsOutPagination
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 private const val PREVIEW_DEBOUNCE_MILLIS = 300L
 private const val LAST_WEEK_DAYS = 6L
@@ -195,6 +197,8 @@ data class DeliveryNotesUiState(
     }
 }
 
+private data class NoteSubmission(val sessionId: Long?, val deliveryNoteIds: Set<Long>)
+
 class DeliveryNotesViewModel(
     private val api: GoodsOutApi,
     private val sessions: SessionRepository,
@@ -212,6 +216,7 @@ class DeliveryNotesViewModel(
     private val mutableState = MutableStateFlow(DeliveryNotesUiState(filter = initialFilter, addToSession = addToSession))
     val state: StateFlow<DeliveryNotesUiState> = mutableState.asStateFlow()
 
+    private val unsureSubmissions = UnsureWrites { UUID.randomUUID().toString() }
     private var listJob: Job? = null
     private var countsJob: Job? = null
     private var previewJob: Job? = null
@@ -366,8 +371,10 @@ class DeliveryNotesViewModel(
 
         viewModelScope.launch {
             val target = current.addToSession
+            val submission = NoteSubmission(sessionId = target?.id, deliveryNoteIds = ids.toSet())
+            val requestId = unsureSubmissions.requestIdFor(submission)
             val outcome = if (target == null) {
-                when (val result = pickingSessions.createPickingSession(token, warehouseId, ids)) {
+                when (val result = pickingSessions.createPickingSession(token, warehouseId, ids, requestId).also { unsureSubmissions.answered(submission, requestId, it, seen = null) }) {
                     is GoodsOutResult.Loaded -> {
                         sessionHandoff.hand(result.value)
                         SelectionOutcome.OpenSession(PickingSessionRoute(id = result.value.id, reference = result.value.reference))
@@ -375,7 +382,7 @@ class DeliveryNotesViewModel(
                     else -> result.selectionRefusal()
                 }
             } else {
-                when (val result = pickingSessions.writeSession(token, target.id, PickingSessionWrite.AddDeliveryNotes(ids))) {
+                when (val result = pickingSessions.writeSession(token, target.id, PickingSessionWrite.AddDeliveryNotes(ids), requestId).also { unsureSubmissions.answered(submission, requestId, it, seen = null) }) {
                     is GoodsOutResult.Loaded -> SelectionOutcome.NotesAdded(result.value.message)
                     else -> result.selectionRefusal()
                 }
@@ -391,6 +398,10 @@ class DeliveryNotesViewModel(
                     selectionOutcome = outcome,
                     selection = if (outcome is SelectionOutcome.Refused) it.selection else if (it.addToSession != null) emptySet() else null,
                 )
+            }
+            if (outcome !is SelectionOutcome.OpenSession) {
+                loadPage(1)
+                loadCounts()
             }
         }
     }

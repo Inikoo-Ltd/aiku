@@ -25,6 +25,7 @@ data class LeaveUiState(
     val list: PagedList<Leave> = PagedList(),
     val overview: LeavePage? = null,
     val submission: HrSubmission = HrSubmission.Idle,
+    val savedLeave: Leave? = null,
 )
 
 interface LeaveController : AttachmentSource {
@@ -56,10 +57,14 @@ class LeaveViewModel(
 
     private var listJob: Job? = null
     private var submitJob: Job? = null
+    private val unsureRequests = UnsureForms()
+    private val unsureCertificates = UnsureForms()
 
     init {
         onEachSessionToken(sessions) {
             listOfNotNull(listJob, submitJob).forEach { it.cancel() }
+            unsureRequests.forget()
+            unsureCertificates.forget()
             mutableState.value = LeaveUiState()
             mutableSessionExpired.value = false
         }
@@ -91,10 +96,16 @@ class LeaveViewModel(
         }
     }
 
-    override fun requestLeave(input: LeaveRequestInput) = submit { token -> hrApi.requestLeave(token, input) }
+    override fun requestLeave(input: LeaveRequestInput) = submit { token ->
+        val form = input.copy(attachments = emptyList()) to input.attachments.asWriteKey()
+        unsureRequests.send(form) { requestId -> hrApi.requestLeave(token, input, requestId) }
+    }
 
-    override fun replaceCertificate(leaveId: Long, attachments: List<UploadFile>) =
-        submit { token -> hrApi.replaceLeaveAttachments(token, leaveId, attachments) }
+    override fun replaceCertificate(leaveId: Long, attachments: List<UploadFile>) = submit { token ->
+        val form = leaveId to attachments.asWriteKey()
+        unsureCertificates.send(form) { requestId -> hrApi.replaceLeaveAttachments(token, leaveId, attachments, requestId) }
+            .also { if (it is HrWriteResult.Saved) unsureCertificates.forget() }
+    }
 
     override suspend fun download(attachment: HrAttachment, target: File): AttachmentDownload {
         val token = currentToken() ?: return AttachmentDownload.SessionExpired
@@ -136,8 +147,8 @@ class LeaveViewModel(
             if (result == HrWriteResult.SessionExpired) {
                 expireSession()
             }
-            mutableState.update { it.copy(submission = result.toSubmission()) }
-            if (result is HrWriteResult.Saved || result.isUnsure) {
+            mutableState.update { it.copy(submission = result.toSubmission(), savedLeave = (result as? HrWriteResult.Saved)?.value) }
+            if (result.mayHaveChangedTheList) {
                 loadPage(1)
             }
         }

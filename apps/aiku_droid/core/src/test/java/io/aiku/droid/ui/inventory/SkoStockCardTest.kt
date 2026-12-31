@@ -48,4 +48,14 @@ class SkoStockCardTest {
         assertEquals(3.0, countOfUnits(36.0, line), 0.0)
         assertEquals(2.833333, countOfUnits(34.0, line), 0.0)
     }
+
+    @Test
+    fun `a rounded SKO quantity becomes the exact pieces before it is sent`() {
+        assertEquals(0.333333, exactSkos(0.3333, 3.0), 0.0)
+        assertEquals(0.666667, exactSkos(0.6667, 3.0), 0.0)
+        assertEquals(1.25, exactSkos(1.25, 12.0), 0.0)
+        assertEquals(0.3333, exactSkos(0.3333, null), 0.0)
+        assertEquals(2.915667, chosenSkos(2.916667, 12.0, all = 2.915667), 0.0)
+        assertEquals("¹⁄₃", skoText(0.333333, 3.0))
+    }
 }

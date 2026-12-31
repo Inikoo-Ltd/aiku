@@ -13,7 +13,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 
 enum class SyncRunStatus { COMPLETE, RETRY, STOPPED }
 
-data class SyncRunOutcome(val status: SyncRunStatus, val newlyNeedingYou: Int = 0, val hasMore: Boolean = false)
+data class SyncRunOutcome(val status: SyncRunStatus, val newlyNeedingYou: Int = 0, val hasMore: Boolean = false, val undoneTooLate: Int = 0)
 
 class OfflineSyncEngine(
     private val queue: OfflineQueue,
@@ -38,6 +38,7 @@ class OfflineSyncEngine(
         var status = SyncRunStatus.COMPLETE
         val changed = linkedSetOf<Pair<OfflineRecordKey, Long>>()
         val missingAnswers = mutableSetOf<Long>()
+        val undoneTooLate = mutableSetOf<Long>()
         val skippedWarehouses = mutableSetOf<Long>()
         val probedWarehouses = refusedWarehouses.filter { it.first == userId }.map { it.second }.toSet()
 
@@ -69,6 +70,7 @@ class OfflineSyncEngine(
                 newlyNeedingYou += applied.newlyNeedingYou
                 changed += applied.changed
                 missingFrom = applied.missingFrom
+                undoneTooLate += applied.undoneTooLate
             }
             queue.releaseSending(userId)
             when (answer) {
@@ -112,10 +114,12 @@ class OfflineSyncEngine(
         if (status == SyncRunStatus.COMPLETE && skippedWarehouses.isNotEmpty() && !hasMore) {
             status = SyncRunStatus.STOPPED
         }
-        SyncRunOutcome(status = status, newlyNeedingYou = newlyNeedingYou, hasMore = hasMore)
+        SyncRunOutcome(status = status, newlyNeedingYou = newlyNeedingYou, hasMore = hasMore, undoneTooLate = savedOf(undoneTooLate))
     }
 
-    private data class Applied(val newlyNeedingYou: Int, val changed: Set<Pair<OfflineRecordKey, Long>>, val missingFrom: Long?)
+    private fun savedOf(localIds: Set<Long>): Int = queue.entries().count { it.localId in localIds && it.state == QueuedActionState.APPLIED }
+
+    private data class Applied(val newlyNeedingYou: Int, val changed: Set<Pair<OfflineRecordKey, Long>>, val missingFrom: Long?, val undoneTooLate: Set<Long>)
 
     private fun apply(batch: List<QueueEntry>, answer: SyncAnswer.Answered): Applied {
         val results = answer.results.associateBy { it.sequence }
@@ -123,6 +127,7 @@ class OfflineSyncEngine(
         var newlyNeedingYou = 0
         var missingFrom: Long? = null
         val changed = linkedSetOf<Pair<OfflineRecordKey, Long>>()
+        val undoneTooLate = mutableSetOf<Long>()
         batch.forEach { sent ->
             val result = results[sent.sequence]
             if (result == null || result.status == OfflineSyncResponses.STATUS_MISSING_PREVIOUS || missingFrom != null) {
@@ -131,21 +136,29 @@ class OfflineSyncEngine(
                 }
                 return@forEach
             }
-            val state = stateOf(sent, result.status)
+            val state = stateOf(sent, result)
             queue.change(sent.localId) { current -> current.copy(state = state, result = result.result, syncedAt = syncedAt) }
             if (state == QueuedActionState.NEEDS_YOU) {
                 newlyNeedingYou++
+            }
+            if (sent.sendsAsVoid && state == QueuedActionState.APPLIED) {
+                undoneTooLate += sent.localId
             }
             val record = sent.record
             if (record != null && state != QueuedActionState.VOID) {
                 changed += record to sent.warehouseId
             }
         }
-        return Applied(newlyNeedingYou = newlyNeedingYou, changed = changed, missingFrom = missingFrom)
+        return Applied(newlyNeedingYou = newlyNeedingYou, changed = changed, missingFrom = missingFrom, undoneTooLate = undoneTooLate)
     }
 
-    private fun stateOf(sent: QueueEntry, status: String): QueuedActionState = when {
-        sent.operation == null -> QueuedActionState.VOID
+    private fun stateOf(sent: QueueEntry, answer: SyncResult): QueuedActionState = when {
+        sent.operation == null || answer.operation == OfflineSyncResponses.OPERATION_VOID -> QueuedActionState.VOID
+        sent.sendsAsVoid && answer.result.operationId == null -> QueuedActionState.VOID
+        else -> stateOf(answer.status)
+    }
+
+    private fun stateOf(status: String): QueuedActionState = when {
         status == OfflineSyncResponses.STATUS_APPLIED || status == OfflineSyncResponses.STATUS_ALREADY_DONE -> QueuedActionState.APPLIED
         status == OfflineSyncResponses.STATUS_VOID -> QueuedActionState.VOID
         else -> QueuedActionState.NEEDS_YOU

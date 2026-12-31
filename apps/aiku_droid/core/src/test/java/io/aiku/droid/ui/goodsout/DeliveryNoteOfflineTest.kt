@@ -609,6 +609,7 @@ class DeliveryNoteOfflineTest {
         override val isOnline: StateFlow<Boolean> = online
         override val needsYouCount: StateFlow<Int> = MutableStateFlow(0)
         override val waitingCount: StateFlow<Int> = MutableStateFlow(0)
+        override val undoneTooLateCount: StateFlow<Int> = MutableStateFlow(0)
         override val queue: StateFlow<List<QueuedAction>> = actions
 
         fun add(action: QueuedAction) {
@@ -661,6 +662,8 @@ class DeliveryNoteOfflineTest {
         }
 
         override fun newClientRequestId(): String = "req-${++nextRequestId}"
+
+        override fun undoneTooLateTold() = Unit
     }
 
     private class FakeGoodsOutApi : GoodsOutApi {

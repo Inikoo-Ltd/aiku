@@ -1,12 +1,16 @@
 package io.aiku.droid.ui.clocking
 
 import io.aiku.droid.data.api.ClockingApi
+import io.aiku.droid.data.api.ClockingEvent
 import io.aiku.droid.data.api.ClockingNoteResult
 import io.aiku.droid.data.api.ClockingResponses
 import io.aiku.droid.data.api.ClockingResult
+import io.aiku.droid.data.api.ClockingSession
 import io.aiku.droid.data.api.ClockingStatus
+import io.aiku.droid.data.api.QrClocking
 import io.aiku.droid.data.api.QrClockingRequest
 import io.aiku.droid.data.api.QrClockingResult
+import io.aiku.droid.data.api.RecordedClocking
 import io.aiku.droid.data.api.ShiftSchedule
 import io.aiku.droid.data.api.TimesheetPeriod
 import io.aiku.droid.data.cache.CACHE_NOW
@@ -40,6 +44,10 @@ class ClockingCacheTest {
     private val sessions = FakeSessions()
     private val cache = testScreenCache(sessions)
     private val fresh = ClockingStatus(status = "clocked_out", methods = listOf("pin"), code = "4711", hasShifts = false)
+    private val clockedInAMomentAgo = fresh.copy(
+        status = "clocked_in",
+        sessions = listOf(ClockingSession(id = 1, isOpen = true, clockIn = ClockingEvent(id = 5, clockedAt = "2026-11-23T08:13:00Z"))),
+    )
 
     @Before
     fun useTestMainDispatcher() {
@@ -148,10 +156,59 @@ class ClockingCacheTest {
         assertNull((result as ClockingResult.Loaded).value.statistics)
     }
 
+    @Test
+    fun `a scan after a lost answer keeps its request id while the clocking is not there`() {
+        api.status = ClockingResult.Loaded(fresh)
+        val clocking = ClockingViewModel(api, sessions, cache, now = { LOADED_AT })
+
+        clocking.clockInWithQr("machine")
+        clocking.restartScan()
+        api.scanAnswer = QrClockingResult.Recorded(QrClocking(clocking = RecordedClocking(id = 5, type = "clock_in")))
+        clocking.clockInWithQr("machine")
+
+        assertEquals(2, api.scanRequestIds.size)
+        assertEquals(1, api.scanRequestIds.toSet().size)
+        assertTrue(clocking.state.value.scan is ClockingScanState.Recorded)
+    }
+
+    @Test
+    fun `a scan asks first when the lost one turns out to be recorded`() {
+        api.status = ClockingResult.Loaded(fresh)
+        val clocking = ClockingViewModel(api, sessions, cache, now = { LOADED_AT })
+        clocking.clockInWithQr("machine")
+        clocking.restartScan()
+        api.status = ClockingResult.Loaded(clockedInAMomentAgo)
+
+        clocking.clockInWithQr("machine")
+
+        assertEquals(1, api.scanRequestIds.size)
+        assertEquals(ClockingScanState.Confirming(qrCode = "machine", clockedAt = "2026-11-23T08:13:00Z", isClockedIn = true), clocking.state.value.scan)
+
+        clocking.confirmScan()
+
+        assertEquals(2, api.scanRequestIds.toSet().size)
+    }
+
+    @Test
+    fun `a scan does not ask about a clocking the person saw confirmed`() {
+        api.status = ClockingResult.Loaded(fresh)
+        val clocking = ClockingViewModel(api, sessions, cache, now = { LOADED_AT })
+        api.scanAnswer = QrClockingResult.Recorded(QrClocking(clocking = RecordedClocking(id = 5, type = "clock_in")))
+        api.status = ClockingResult.Loaded(clockedInAMomentAgo)
+
+        clocking.clockInWithQr("machine")
+        clocking.restartScan()
+        clocking.clockInWithQr("machine")
+
+        assertEquals(2, api.scanRequestIds.toSet().size)
+    }
+
     private class GatedClockingApi : ClockingApi {
         var gate: CompletableDeferred<Unit>? = null
         var status: ClockingResult<ClockingStatus> = ClockingResult.Unreachable
         var statusRequests = 0
+        val scanRequestIds = mutableListOf<String>()
+        var scanAnswer: QrClockingResult = QrClockingResult.Unreachable
         var week: ClockingResult<TimesheetPeriod> = ClockingResult.Unreachable
 
         override suspend fun clocking(token: String): ClockingResult<ClockingStatus> {
@@ -167,7 +224,10 @@ class ClockingCacheTest {
 
         override suspend fun shifts(token: String): ClockingResult<List<ShiftSchedule>> = ClockingResult.Loaded(emptyList())
 
-        override suspend fun clockWithQr(token: String, request: QrClockingRequest): QrClockingResult = QrClockingResult.Unreachable
+        override suspend fun clockWithQr(token: String, request: QrClockingRequest, requestId: String): QrClockingResult {
+            scanRequestIds += requestId
+            return scanAnswer
+        }
 
         override suspend fun saveNote(token: String, clockingId: Long, notes: String?): ClockingNoteResult = ClockingNoteResult.Unreachable
     }

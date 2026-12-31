@@ -239,18 +239,19 @@ object InventoryResponses {
     }
 
     private fun countsBody(counts: List<AuditCount>, unchangedReason: String?, clientRequestId: String?, isWarningConfirmed: Boolean): JsonObject = buildJsonObject {
-        put("counts", countsArray(counts, unchangedReason))
+        put("counts", countsArray(counts, unchangedReason, withSeenStock = true))
         put("confirm_count_warning", isWarningConfirmed)
         clientRequestId?.let { put("client_request_id", it) }
     }
 
-    internal fun countsArray(counts: List<AuditCount>, unchangedReason: String?): JsonArray = buildJsonArray {
+    internal fun countsArray(counts: List<AuditCount>, unchangedReason: String?, withSeenStock: Boolean = false): JsonArray = buildJsonArray {
         counts.forEach { count ->
             addJsonObject {
                 put("location_org_stock_id", count.locationOrgStockId)
                 put("quantity", GoodsOutResponses.quantityValue(count.quantity))
                 put("reason", count.reason ?: unchangedReason)
                 put("note", count.note.trimmedOrNull())
+                count.seenQuantity?.takeIf { withSeenStock }?.let { put("seen_quantity", GoodsOutResponses.quantityValue(it)) }
             }
         }
     }

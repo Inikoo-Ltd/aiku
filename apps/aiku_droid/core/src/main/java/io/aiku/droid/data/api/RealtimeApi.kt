@@ -12,6 +12,7 @@ import kotlinx.serialization.json.put
 private const val HTTP_OK = 200
 private const val SECURE_SCHEME = "https"
 private const val PROTOCOL_VERSION = 7
+private val REFUSED_CODES = setOf(401, 403, 404, 422)
 
 @Serializable
 data class RealtimeServer(
@@ -27,10 +28,16 @@ data class RealtimeServer(
     }
 }
 
+sealed interface ChannelSignUp {
+    data class Signed(val auth: String) : ChannelSignUp
+    data object Refused : ChannelSignUp
+    data object Failed : ChannelSignUp
+}
+
 interface RealtimeApi {
     suspend fun realtimeServer(token: String): GoodsOutResult<RealtimeServer?>
 
-    suspend fun authorizeChannel(token: String, socketId: String, channel: String): String?
+    suspend fun authorizeChannel(token: String, socketId: String, channel: String): ChannelSignUp
 }
 
 object RealtimeResponses {
@@ -49,9 +56,12 @@ object RealtimeResponses {
         put("channel_name", channel)
     }.toString()
 
-    fun parseAuth(statusCode: Int, body: String): String? = if (statusCode == HTTP_OK) {
-        runCatching { json.parseToJsonElement(body).jsonObject["auth"]?.jsonPrimitive?.contentOrNull }.getOrNull()?.takeIf { it.isNotBlank() }
-    } else {
-        null
+    fun parseAuth(statusCode: Int, body: String): ChannelSignUp = when (statusCode) {
+        HTTP_OK -> runCatching { json.parseToJsonElement(body).jsonObject["auth"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?.let { ChannelSignUp.Signed(it) }
+            ?: ChannelSignUp.Failed
+        in REFUSED_CODES -> ChannelSignUp.Refused
+        else -> ChannelSignUp.Failed
     }
 }

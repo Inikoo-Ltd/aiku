@@ -49,7 +49,9 @@ data class ClockingSession(
     @SerialName("clock_in") val clockIn: ClockingEvent? = null,
     @SerialName("clock_out") val clockOut: ClockingEvent? = null,
 ) {
-    val clockingCount: Int get() = listOfNotNull(clockIn, clockOut).size
+    val startedAt: String? get() = startsAt ?: clockIn?.clockedAt
+    val endedAt: String? get() = endsAt ?: clockOut?.clockedAt
+    val clockingCount: Int get() = listOfNotNull(startedAt, endedAt).size
 }
 
 @Serializable
@@ -75,6 +77,7 @@ data class ClockingStatus(
     @SerialName("can_edit_notes") val canEditNotes: Boolean = false,
 ) {
     val isClockedIn: Boolean get() = status == CLOCKED_IN
+    val latestClocking: ClockingEvent? get() = sessions.flatMap { listOfNotNull(it.clockIn, it.clockOut) }.maxByOrNull { it.id }
 }
 
 @Serializable
@@ -92,6 +95,8 @@ data class Timesheet(
     @SerialName("clock_in_count") val clockInCount: Int = 0,
     @SerialName("clock_out_count") val clockOutCount: Int = 0,
     @SerialName("has_pending_adjustment") val hasPendingAdjustment: Boolean = false,
+    @SerialName("scheduled_seconds") val scheduledSeconds: Long? = null,
+    @SerialName("paid_seconds") val paidSeconds: Long? = null,
     val sessions: List<ClockingSession> = emptyList(),
 )
 
@@ -196,7 +201,7 @@ interface ClockingApi {
 
     suspend fun shifts(token: String): ClockingResult<List<ShiftSchedule>>
 
-    suspend fun clockWithQr(token: String, request: QrClockingRequest): QrClockingResult
+    suspend fun clockWithQr(token: String, request: QrClockingRequest, requestId: String): QrClockingResult
 
     suspend fun saveNote(token: String, clockingId: Long, notes: String?): ClockingNoteResult
 }

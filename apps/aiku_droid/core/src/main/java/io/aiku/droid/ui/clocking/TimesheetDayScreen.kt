@@ -63,7 +63,12 @@ private enum class ClockingType(val key: String, @StringRes val label: Int) {
     System("system", R.string.clocking_type_system),
 }
 
-private data class TimesheetClocking(val event: ClockingEvent, val isClockIn: Boolean)
+private data class TimesheetClocking(val clockedAt: String, val event: ClockingEvent?, val isClockIn: Boolean)
+
+private fun clockingsOf(session: ClockingSession): List<TimesheetClocking> = listOfNotNull(
+    session.startedAt?.let { TimesheetClocking(clockedAt = it, event = session.clockIn, isClockIn = true) },
+    session.endedAt?.let { TimesheetClocking(clockedAt = it, event = session.clockOut, isClockIn = false) },
+)
 
 @Composable
 fun TimesheetDayScreen(date: String) {
@@ -88,6 +93,10 @@ fun TimesheetDayScreen(date: String) {
         !day.isBefore(today.minusMonths(1))
 
     LaunchedEffect(day) { day?.let(clocking::loadDay) }
+    ClockingLiveEffect(employeeId = state.status?.employee?.id) {
+        clocking.refresh()
+        day?.let(clocking::loadDay)
+    }
 
     AppScreen(
         header = { AppHeader(title = clockingDateLabel(date, CLOCKING_DAY_TITLE_PATTERN), kicker = kicker) },
@@ -162,8 +171,10 @@ private fun TimesheetDayContent(timesheet: Timesheet, status: ClockingStatus?, z
     val noValue = stringResource(R.string.clocking_no_value)
     val isToday = parseClockingDate(timesheet.date) == today
     val clockings = timesheet.sessions
-        .flatMap { session -> listOfNotNull(session.clockIn?.let { TimesheetClocking(it, isClockIn = true) }, session.clockOut?.let { TimesheetClocking(it, isClockIn = false) }) }
-        .sortedBy { parseClockingInstant(it.event.clockedAt) }
+        .flatMap(::clockingsOf)
+        .sortedBy { parseClockingInstant(it.clockedAt) }
+    val clockInCount = maxOf(timesheet.clockInCount, clockings.count { it.isClockIn })
+    val clockOutCount = maxOf(timesheet.clockOutCount, clockings.count { !it.isClockIn })
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         TimesheetDayStat(value = durationText(timesheetWorkingSeconds(timesheet, status, now)), label = stringResource(R.string.clocking_working), modifier = Modifier.weight(1f))
@@ -174,11 +185,25 @@ private fun TimesheetDayContent(timesheet: Timesheet, status: ClockingStatus?, z
         )
         TimesheetDayStat(value = clockings.size.toString(), label = stringResource(R.string.clocking_clockings), modifier = Modifier.weight(1f))
     }
+    if (timesheet.scheduledSeconds != null || timesheet.paidSeconds != null) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            TimesheetDayStat(
+                value = timesheet.scheduledSeconds?.let { durationText(it) } ?: noValue,
+                label = stringResource(R.string.clocking_day_scheduled),
+                modifier = Modifier.weight(1f),
+            )
+            TimesheetDayStat(
+                value = timesheet.paidSeconds?.let { durationText(it) } ?: noValue,
+                label = stringResource(R.string.clocking_day_paid),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         TimesheetDayStat(
-            value = stringResource(R.string.clocking_count_pair, timesheet.clockInCount, timesheet.clockOutCount),
+            value = stringResource(R.string.clocking_count_pair, clockInCount, clockOutCount),
             label = stringResource(R.string.clocking_day_clock_in_out),
-            isWarning = timesheet.clockOutCount < timesheet.clockInCount,
+            isWarning = clockOutCount < clockInCount,
             modifier = Modifier.weight(1f),
         )
         TimesheetDayStat(
@@ -210,15 +235,15 @@ private fun TimesheetDayContent(timesheet: Timesheet, status: ClockingStatus?, z
             }
         }
     }
-    val placedClockings = clockings.filter { it.event.workplace != null || it.event.clockingMachine != null }
+    val placedClockings = clockings.filter { it.event?.workplace != null || it.event?.clockingMachine != null }
     if (placedClockings.isNotEmpty()) {
         GroupLabel(text = stringResource(R.string.clocking_day_places))
         AikuCard(spacing = 12.dp) {
             placedClockings.forEach { clocking ->
                 val direction = stringResource(if (clocking.isClockIn) R.string.clocking_day_in else R.string.clocking_day_out)
                 ClockingDetailRow(
-                    label = stringResource(R.string.clocking_day_event, direction, clockingTime(clocking.event.clockedAt, zone) ?: noValue),
-                    value = listOfNotNull(clocking.event.workplace?.name, clocking.event.clockingMachine?.name)
+                    label = stringResource(R.string.clocking_day_event, direction, clockingTime(clocking.clockedAt, zone) ?: noValue),
+                    value = listOfNotNull(clocking.event?.workplace?.name, clocking.event?.clockingMachine?.name)
                         .filter { it.isNotBlank() }
                         .joinToString(" · ")
                         .ifEmpty { noValue },
@@ -287,9 +312,9 @@ private fun TimesheetEventRow(clocking: TimesheetClocking, zone: ZoneId) {
     val colors = LocalAikuColors.current
     val noValue = stringResource(R.string.clocking_no_value)
     val direction = stringResource(if (clocking.isClockIn) R.string.clocking_day_in else R.string.clocking_day_out)
-    val type = ClockingType.entries.firstOrNull { it.key == clocking.event.type }
+    val type = ClockingType.entries.firstOrNull { it.key == clocking.event?.type }
     val summary = type?.let { stringResource(R.string.clocking_day_event, direction, stringResource(it.label)) } ?: direction
-    val note = clocking.event.notes?.takeIf { it.isNotBlank() }
+    val note = clocking.event?.notes?.takeIf { it.isNotBlank() }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -307,7 +332,7 @@ private fun TimesheetEventRow(clocking: TimesheetClocking, zone: ZoneId) {
             Text(text = noValue, fontSize = 11.sp, color = colors.textTertiary)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = clockingTime(clocking.event.clockedAt, zone) ?: noValue, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.text)
+            Text(text = clockingTime(clocking.clockedAt, zone) ?: noValue, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.text)
             Text(text = summary, fontSize = 12.sp, color = colors.textTertiary)
             if (note != null) {
                 Text(text = stringResource(R.string.clocking_session_note, note), fontSize = 12.sp, lineHeight = 17.sp, color = colors.textSecondary)

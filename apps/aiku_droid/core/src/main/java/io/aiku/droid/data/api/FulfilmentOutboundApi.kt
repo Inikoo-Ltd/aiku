@@ -3,6 +3,7 @@ package io.aiku.droid.data.api
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
+import okhttp3.Request
 
 object PalletReturnState {
     const val CONFIRMED = "confirmed"
@@ -312,8 +313,8 @@ sealed interface PalletReturnWrite {
     data object Dispatch : PalletReturnWrite
     data object PrintInserts : PalletReturnWrite
     data class PickPallet(val lineId: Long) : PalletReturnWrite
-    data class PickItem(val lineId: Long, val quantity: Int?, val clientRequestId: String) : PalletReturnWrite
-    data class NotPicked(val lineId: Long, val quantity: Int?) : PalletReturnWrite
+    data class PickItem(val lineId: Long, val quantity: Int?, val clientRequestId: String, val quantityPickedSeen: Int? = null) : PalletReturnWrite
+    data class NotPicked(val lineId: Long, val quantity: Int?, val quantityNotPickedSeen: Int? = null) : PalletReturnWrite
     data class Undo(val lineId: Long) : PalletReturnWrite
     data class PickFromOtherPallet(val palletStoredItemId: Long, val quantity: Int, val fromLineId: Long?, val clientRequestId: String) : PalletReturnWrite
     data class SetParcels(val parcels: List<ParcelWrite>) : PalletReturnWrite
@@ -387,6 +388,10 @@ object StoredItemAuditActionKey {
     const val COUNT = "count"
     const val ADD_ITEM = "add_item"
     const val COMPLETE = "complete"
+}
+
+object StoredItemAuditState {
+    const val COMPLETED = "completed"
 }
 
 object StoredItemAuditType {
@@ -470,7 +475,7 @@ interface FulfilmentOutboundApi {
 
     suspend fun palletReturn(token: String, warehouseId: Long, returnId: Long): GoodsOutResult<PalletReturn>
 
-    suspend fun writePalletReturn(token: String, warehouseId: Long, returnId: Long, write: PalletReturnWrite): GoodsOutResult<PalletReturnOutcome>
+    suspend fun writePalletReturn(token: String, warehouseId: Long, returnId: Long, write: PalletReturnWrite, requestId: String? = null): GoodsOutResult<PalletReturnOutcome>
 
     suspend fun scanPalletReturn(token: String, warehouseId: Long, returnId: Long, request: PalletReturnScanRequest): GoodsOutResult<PalletReturnScanOutcome>
 
@@ -486,10 +491,12 @@ interface FulfilmentOutboundApi {
 
     suspend fun storedItemAudit(token: String, warehouseId: Long, auditId: Long): GoodsOutResult<StoredItemAudit>
 
-    suspend fun writeStoredItemAudit(token: String, warehouseId: Long, auditId: Long, write: StoredItemAuditWrite): GoodsOutResult<StoredItemAuditOutcome>
+    suspend fun writeStoredItemAudit(token: String, warehouseId: Long, auditId: Long, write: StoredItemAuditWrite, requestId: String? = null): GoodsOutResult<StoredItemAuditOutcome>
 
     suspend fun auditStoredItemChoices(token: String, warehouseId: Long, auditId: Long, search: String?): GoodsOutResult<List<OutboundStoredItemRef>>
 }
+
+internal fun Request.withRequestId(id: String?): Request = if (id == null) this else newBuilder().requestId(id).build()
 
 class OkHttpFulfilmentOutboundApi(private val http: OkHttpMobileApi) : FulfilmentOutboundApi {
 
@@ -509,9 +516,9 @@ class OkHttpFulfilmentOutboundApi(private val http: OkHttpMobileApi) : Fulfilmen
             ?.let { (statusCode, body) -> FulfilmentOutboundResponses.parsePalletReturn(statusCode, body) }
             ?: GoodsOutResult.Unreachable
 
-    override suspend fun writePalletReturn(token: String, warehouseId: Long, returnId: Long, write: PalletReturnWrite): GoodsOutResult<PalletReturnOutcome> =
+    override suspend fun writePalletReturn(token: String, warehouseId: Long, returnId: Long, write: PalletReturnWrite, requestId: String?): GoodsOutResult<PalletReturnOutcome> =
         http.execute(
-            http.writeRequest(returnUrl(warehouseId, returnId), FulfilmentOutboundResponses.palletReturnWriteRequest(write), token),
+            http.writeRequest(returnUrl(warehouseId, returnId), FulfilmentOutboundResponses.palletReturnWriteRequest(write), token).withRequestId(requestId),
             httpClient = if (write is PalletReturnWrite.AddShipment) http.platformClient else http.streamClient,
         )
             ?.let { (statusCode, body) -> FulfilmentOutboundResponses.parsePalletReturnWrite(statusCode, body) }
@@ -550,8 +557,8 @@ class OkHttpFulfilmentOutboundApi(private val http: OkHttpMobileApi) : Fulfilmen
             ?.let { (statusCode, body) -> FulfilmentOutboundResponses.parseAudit(statusCode, body) }
             ?: GoodsOutResult.Unreachable
 
-    override suspend fun writeStoredItemAudit(token: String, warehouseId: Long, auditId: Long, write: StoredItemAuditWrite): GoodsOutResult<StoredItemAuditOutcome> =
-        http.execute(http.writeRequest(auditUrl(warehouseId, auditId), FulfilmentOutboundResponses.auditWriteRequest(write), token))
+    override suspend fun writeStoredItemAudit(token: String, warehouseId: Long, auditId: Long, write: StoredItemAuditWrite, requestId: String?): GoodsOutResult<StoredItemAuditOutcome> =
+        http.execute(http.writeRequest(auditUrl(warehouseId, auditId), FulfilmentOutboundResponses.auditWriteRequest(write), token).withRequestId(requestId))
             ?.let { (statusCode, body) -> FulfilmentOutboundResponses.parseAuditWrite(statusCode, body) }
             ?: GoodsOutResult.Unreachable
 

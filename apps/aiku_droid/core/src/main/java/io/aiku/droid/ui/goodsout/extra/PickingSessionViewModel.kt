@@ -18,7 +18,9 @@ import io.aiku.droid.data.api.SessionActionKey
 import io.aiku.droid.data.api.SessionScanPackOutcome
 import io.aiku.droid.data.api.SessionScanPickOutcome
 import io.aiku.droid.data.api.Trolley
+import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.retryOnceIfUnreachable
+import io.aiku.droid.data.offline.OfflineDownloadInterceptor
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.goodsout.Choices
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
@@ -55,6 +57,7 @@ sealed interface SessionEvent {
     data class ScanFeedback(val message: String?) : SessionEvent
     data class LineDone(val code: String) : SessionEvent
     data class LocationDone(val location: String) : SessionEvent
+    data class Warning(val message: String) : SessionEvent
     data object AllPicked : SessionEvent
     data object NowWaiting : SessionEvent
     data object AllPacked : SessionEvent
@@ -138,6 +141,7 @@ class PickingSessionViewModel(
     private val warehouseId: Long,
     private val handoff: PickingSessionHandoff = PickingSessionHandoff(),
     private val clock: () -> Instant = Instant::now,
+    private val saveNotes: (List<Long>) -> Boolean = { true },
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(
@@ -148,6 +152,8 @@ class PickingSessionViewModel(
     private var loadJob: Job? = null
     private val pendingScans = ArrayDeque<QueuedSessionScan>()
     private var scanJob: Job? = null
+    private val unsureWrites = UnsureWrites { UUID.randomUUID().toString() }
+    private var hasSavedNotes = false
 
     init {
         viewModelScope.launch {
@@ -198,7 +204,10 @@ class PickingSessionViewModel(
         mutableState.update { it.copy(working = write, event = null, isLoading = false, isRefreshing = false) }
 
         viewModelScope.launch {
-            when (val result = api.writeSession(token, sessionId, write)) {
+            val requestId = unsureWrites.requestIdFor(write)
+            val result = api.writeSession(token, sessionId, write, requestId)
+            unsureWrites.answered(write, requestId, result, seen = mutableState.value.session)
+            when (result) {
                 is GoodsOutResult.Loaded -> mutableState.update {
                     it.withSession(result.value.session).copy(
                         working = null,
@@ -207,7 +216,10 @@ class PickingSessionViewModel(
                     )
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(working = null, isSessionExpired = true) }
-                else -> mutableState.update { it.copy(working = null, event = result.refusal()) }
+                else -> {
+                    mutableState.update { it.copy(working = null, event = result.refusal()) }
+                    load()
+                }
             }
         }
     }
@@ -292,18 +304,23 @@ class PickingSessionViewModel(
             mutableState.update { it.copy(queuedScans = pendingScans.size + 1) }
             return
         }
-        mutableState.update { it.copy(queuedScans = pendingScans.size) }
+        loadJob?.cancel()
+        mutableState.update { it.copy(queuedScans = pendingScans.size, isLoading = false, isRefreshing = false) }
         scanJob = viewModelScope.launch {
-            drainScans()
+            val hasFailedScan = drainScans()
             mutableState.update { it.copy(queuedScans = 0) }
+            if (hasFailedScan) {
+                load()
+            }
         }
     }
 
-    private suspend fun drainScans() {
+    private suspend fun drainScans(): Boolean {
+        var hasFailed = false
         while (pendingScans.isNotEmpty()) {
             val queued = pendingScans.removeFirst()
             mutableState.update { it.copy(queuedScans = pendingScans.size + 1) }
-            val token = sessions.session.value?.token ?: return
+            val token = sessions.session.value?.token ?: return false
             val failure = when (queued) {
                 is QueuedSessionScan.Pick -> when (val result = retryOnceIfUnreachable { api.sessionScanPick(token, sessionId, queued.request) }) {
                     is GoodsOutResult.Loaded -> null.also { onPicked(queued.request, result.value) }
@@ -317,8 +334,9 @@ class PickingSessionViewModel(
             if (failure == GoodsOutResult.SessionExpired) {
                 pendingScans.clear()
                 mutableState.update { it.copy(isSessionExpired = true, queuedScans = 0) }
-                return
+                return false
             }
+            hasFailed = true
             val refusal = failure.refusal()
             mutableState.update {
                 it.copy(
@@ -327,6 +345,7 @@ class PickingSessionViewModel(
                 )
             }
         }
+        return hasFailed
     }
 
     private fun onPicked(request: ScanPickRequest, outcome: SessionScanPickOutcome) {
@@ -346,6 +365,7 @@ class PickingSessionViewModel(
             !isPicked -> SessionEvent.ScanFeedback(message = outcome.message)
             session.sessionState == PickingSessionState.HandlingBlocked -> SessionEvent.NowWaiting
             nextKey == null || session.isPickingOver -> SessionEvent.AllPicked
+            outcome.warning != null -> SessionEvent.Warning(message = outcome.warning)
             finishedLocation != null -> SessionEvent.LocationDone(location = finishedLocation.location?.code.orEmpty())
             item != null && item.quantityToPick <= 0.0 -> SessionEvent.LineDone(code = item.code ?: request.barcode)
             else -> null
@@ -417,6 +437,13 @@ class PickingSessionViewModel(
         }
     }
 
+    private fun saveNotesOnce(session: PickingSession) {
+        val noteIds = session.deliveryNotes.filter { it.state in OfflineDownloadInterceptor.OFFLINE_NOTE_STATES }.map { it.id }
+        if (!hasSavedNotes && noteIds.isNotEmpty()) {
+            hasSavedNotes = saveNotes(noteIds)
+        }
+    }
+
     private fun load(isPull: Boolean = false) {
         val token = sessions.session.value?.token ?: return
         loadJob?.cancel()
@@ -424,7 +451,11 @@ class PickingSessionViewModel(
 
         loadJob = viewModelScope.launch {
             when (val result = api.pickingSession(token, sessionId)) {
-                is GoodsOutResult.Loaded -> mutableState.update { it.withSession(result.value).copy(isLoading = false, isRefreshing = false) }
+                is GoodsOutResult.Loaded -> {
+                    unsureWrites.nowSeen(result.value)
+                    mutableState.update { it.withSession(result.value).copy(isLoading = false, isRefreshing = false) }
+                    saveNotesOnce(result.value)
+                }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, isSessionExpired = true) }
                 else -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, problem = result.problem()) }
             }

@@ -25,6 +25,7 @@ data class ClockingScanSetup(val workScheduleId: Long? = null, val coordinates: 
 sealed interface ClockingScanState {
     data object Waiting : ClockingScanState
     data class Sending(val qrCode: String) : ClockingScanState
+    data class Confirming(val qrCode: String, val clockedAt: String?, val isClockedIn: Boolean) : ClockingScanState
     data class Recorded(val result: QrClocking) : ClockingScanState
     data class Refused(val qrCode: String, val message: String) : ClockingScanState
     data object Offline : ClockingScanState
@@ -115,6 +116,8 @@ interface ClockingController {
 
     fun clockInWithQr(qrCode: String)
 
+    fun confirmScan()
+
     fun saveNote(clockingId: Long, note: String)
 }
 
@@ -128,6 +131,7 @@ private object NoClocking : ClockingController {
     override fun prepareScan(setup: ClockingScanSetup) = Unit
     override fun restartScan() = Unit
     override fun clockInWithQr(qrCode: String) = Unit
+    override fun confirmScan() = Unit
     override fun saveNote(clockingId: Long, note: String) = Unit
 }
 

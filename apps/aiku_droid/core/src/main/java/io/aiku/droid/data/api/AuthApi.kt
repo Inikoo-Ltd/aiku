@@ -43,13 +43,17 @@ data class PasswordReset(
     val code: String,
     val password: String,
     val passwordConfirmation: String,
+    val requestId: String? = null,
 )
 
 data class PasswordChange(
     val currentPassword: String,
     val password: String,
     val passwordConfirmation: String,
+    val requestId: String? = null,
 )
+
+val PasswordResult.isUnsure: Boolean get() = this == PasswordResult.Unreachable || this is PasswordResult.ServerError
 
 sealed interface PasswordResult {
     data object Done : PasswordResult

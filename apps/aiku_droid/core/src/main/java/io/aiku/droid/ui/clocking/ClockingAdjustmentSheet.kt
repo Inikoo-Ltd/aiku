@@ -20,7 +20,6 @@ import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.SegmentedControl
 import io.aiku.droid.ui.components.ToastKind
 import java.time.LocalDate
-import java.time.LocalTime
 
 private const val FIELD_DATE = "date"
 private const val FIELD_START = "requested_start_at"
@@ -56,6 +55,7 @@ fun ClockingAdjustmentSheet(onDismiss: () -> Unit, timesheet: Timesheet? = null,
     var isPickingDate by remember { mutableStateOf(false) }
     var pickingStart by remember { mutableStateOf<Boolean?>(null) }
     val submission = state.submission
+    val errors = rememberFieldErrors(submission)
     val earliest = today.minusMonths(1)
     val shownFields = buildList {
         if (fixedDate == null) add(FIELD_DATE)
@@ -88,7 +88,7 @@ fun ClockingAdjustmentSheet(onDismiss: () -> Unit, timesheet: Timesheet? = null,
                 placeholder = stringResource(R.string.clocking_form_choose_date),
                 icon = R.drawable.ic_ui_chevron_down,
                 onClick = { isPickingDate = true },
-                error = submission.errorFor(FIELD_DATE),
+                error = errors.of(FIELD_DATE),
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -102,7 +102,10 @@ fun ClockingAdjustmentSheet(onDismiss: () -> Unit, timesheet: Timesheet? = null,
                     stringResource(R.string.clocking_adjustment_both),
                 ),
                 selectedIndex = missing.ordinal,
-                onSelect = { missing = MissingClocking.entries[it] },
+                onSelect = {
+                    missing = MissingClocking.entries[it]
+                    errors.clear(FIELD_START, FIELD_END)
+                },
             )
         }
         if (missing != MissingClocking.ClockOut) {
@@ -112,7 +115,7 @@ fun ClockingAdjustmentSheet(onDismiss: () -> Unit, timesheet: Timesheet? = null,
                 placeholder = stringResource(R.string.clocking_form_choose_time),
                 icon = R.drawable.ic_ui_clock,
                 onClick = { pickingStart = true },
-                error = submission.errorFor(FIELD_START),
+                error = errors.of(FIELD_START),
             )
         }
         if (missing != MissingClocking.ClockIn) {
@@ -122,23 +125,29 @@ fun ClockingAdjustmentSheet(onDismiss: () -> Unit, timesheet: Timesheet? = null,
                 placeholder = stringResource(R.string.clocking_form_choose_time),
                 icon = R.drawable.ic_ui_clock,
                 onClick = { pickingStart = false },
-                error = submission.errorFor(FIELD_END),
+                error = errors.of(FIELD_END),
             )
         }
         HrTextField(
             label = stringResource(R.string.clocking_adjustment_reason),
             value = reason,
-            onValueChange = { reason = it },
+            onValueChange = {
+                reason = it
+                errors.clear(FIELD_REASON)
+            },
             placeholder = stringResource(R.string.clocking_adjustment_reason_placeholder),
-            error = submission.errorFor(FIELD_REASON),
+            error = errors.of(FIELD_REASON),
             singleLine = false,
         )
         HrAttachmentPicker(
             label = stringResource(R.string.clocking_attachments_label),
             addLabel = stringResource(R.string.clocking_attachments_add),
             files = files,
-            onFilesChange = { files = it },
-            error = submission.errorFor(FIELD_ATTACHMENTS),
+            onFilesChange = {
+                files = it
+                errors.clear(FIELD_ATTACHMENTS)
+            },
+            error = errors.of(FIELD_ATTACHMENTS),
         )
         HrSubmissionProblem(submission = submission, shownFields = shownFields)
         HrFormButtons(
@@ -165,20 +174,24 @@ fun ClockingAdjustmentSheet(onDismiss: () -> Unit, timesheet: Timesheet? = null,
             initial = chosenDate ?: today,
             yearRange = earliest.year..today.year,
             isSelectable = { !it.isBefore(earliest) && !it.isAfter(today) },
-            onPick = { chosenDate = it },
+            onPick = {
+                chosenDate = it
+                errors.clear(FIELD_DATE)
+            },
             onDismiss = { isPickingDate = false },
         )
     }
     pickingStart?.let { isStart ->
         HrTimePickerDialog(
             title = stringResource(if (isStart) R.string.clocking_adjustment_time_in else R.string.clocking_adjustment_time_out),
-            initial = (if (isStart) startTime else endTime) ?: LocalTime.now(clockingState.zone).withSecond(0).withNano(0),
+            initial = if (isStart) startTime ?: UsualStartOfWork else endTime ?: UsualEndOfWork,
             onPick = { picked ->
                 if (isStart) {
                     startTime = picked
                 } else {
                     endTime = picked
                 }
+                errors.clear(FIELD_START, FIELD_END)
             },
             onDismiss = { pickingStart = null },
         )

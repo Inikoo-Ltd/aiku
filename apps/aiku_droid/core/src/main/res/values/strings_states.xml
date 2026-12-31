@@ -17,7 +17,8 @@
     <string name="states_offline_keep_working">Keep working offline</string>
 
     <string name="states_session_title">Session expired</string>
-    <string name="states_session_body">For security you were signed out after a long time without activity. Sign in again to continue. Nothing you saved is lost.</string>
+    <string name="states_session_body">You were signed out. Sign in again to continue. Nothing you saved is lost.</string>
+    <string name="states_session_password_body">Your password was changed, so you were signed out. Sign in again to continue. Nothing you saved is lost.</string>
     <string name="states_session_sign_in">Sign in again</string>
 
     <string name="states_no_access_kicker">Access</string>
