@@ -15,6 +15,7 @@ use App\Actions\Fulfilment\PalletReturnLeaflet\WithPalletReturnLeafletPrinting;
 use App\Actions\Helpers\Media\MergePdfs;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithPrintNode;
+use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
@@ -31,8 +32,8 @@ class PrintPalletReturnDocuments extends OrgAction
     use WithPrintDeliveryNoteLeaflet;
 
     /**
-     * One click sends everything the packer needs to the printers: the shipping label and the
-     * invoice, delivery note and product manuals to the user's printer, the inserts to the leaflet printer.
+     * One click sends everything the packer needs to the printers: the shipping label to the user's printer, the
+     * invoice, delivery note and product manuals to the document printer, the inserts to the leaflet printer.
      */
     public function handle(PalletReturn $palletReturn, User $user): int
     {
@@ -52,10 +53,11 @@ class PrintPalletReturnDocuments extends OrgAction
             ]);
         }
 
-        $documentPrinterId = Arr::get($user->settings, 'preferred_printer_id');
+        $labelPrinterId = $this->labelPrinterId($user);
+        $documentPrinterId = $this->documentPrinterId($user);
         $leafletPrinterId = $this->leafletPrinterId($user);
 
-        if (($shippingLabels || $parcelDocuments) && !$documentPrinterId) {
+        if (($shippingLabels && !$labelPrinterId) || ($parcelDocuments && !$documentPrinterId)) {
             throw ValidationException::withMessages([
                 'messages' => __('You must set a preferred printer in your user settings!'),
             ]);
@@ -68,14 +70,20 @@ class PrintPalletReturnDocuments extends OrgAction
         }
 
         $printed = 0;
+        $papers  = [
+            [__('Shipping label'), $shippingLabels, $labelPrinterId, PrintStationJobKindEnum::SHIPMENT_LABEL],
+            [__('Documents'), $parcelDocuments, $documentPrinterId, PrintStationJobKindEnum::PALLET_RETURN_PAPERS],
+        ];
 
         try {
-            foreach ([__('Shipping label') => $shippingLabels, __('Documents') => $parcelDocuments] as $title => $documents) {
+            foreach ($papers as [$title, $documents, $printerId, $kind]) {
                 if ($documents) {
+                    $this->ensurePrinterIsOpenTo($user, $printerId);
                     $this->printPdf(
                         title: $title.' '.$palletReturn->reference,
-                        printId: (int) $documentPrinterId,
-                        pdfBase64: base64_encode(MergePdfs::run($documents))
+                        printId: $printerId,
+                        pdfBase64: base64_encode(MergePdfs::run($documents)),
+                        kind: $kind
                     );
                     $printed++;
                 }

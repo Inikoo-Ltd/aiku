@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { computed, ref } from "vue"
+import axios from "axios"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faTimes, faVideo } from "@fal"
+import { faBan, faPrint, faTimes, faVideo } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -18,16 +19,34 @@ const props = defineProps<{
 		disabled?: boolean
 		route: routeType
 		packing_benches: { id: number; code: string }[]
+		bench_printers_route?: routeType | null
 	}
 }>()
+
+type PrinterState = "online" | "offline" | "no_printer" | "unknown"
 
 const visible = ref(false)
 const submittingBenchId = ref<number | null>(null)
 const errorMessage = ref<string | null>(null)
+const printerStates = ref<Record<number, PrinterState>>({})
 
-const open = () => {
+const printerLabels = computed<Partial<Record<PrinterState, string>>>(() => ({
+	online: ctrans("Online"),
+	offline: ctrans("Offline"),
+	no_printer: ctrans("No printer"),
+}))
+
+const open = async () => {
 	errorMessage.value = null
 	visible.value = true
+	if (!props.action.bench_printers_route) {
+		return
+	}
+	try {
+		printerStates.value = (await axios.get(route(props.action.bench_printers_route.name, props.action.bench_printers_route.parameters))).data
+	} catch (error) {
+		console.error(error)
+	}
 }
 
 const startPacking = (benchId: number) => {
@@ -80,14 +99,24 @@ const startPacking = (benchId: number) => {
 					:key="bench.id"
 					type="button"
 					:disabled="submittingBenchId !== null"
-					class="flex h-20 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-gray-50 text-2xl font-bold text-gray-800 whitespace-nowrap hover:border-[var(--app-accent)] hover:bg-[var(--app-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60"
+					class="flex flex-col items-center justify-center gap-1 rounded-lg border border-gray-300 bg-gray-50 text-gray-800 whitespace-nowrap hover:border-[var(--app-accent)] hover:bg-[var(--app-accent-soft)] disabled:cursor-not-allowed disabled:opacity-60"
+					:class="action.bench_printers_route ? 'h-24' : 'h-20'"
 					@click="startPacking(bench.id)"
 				>
-					<LoadingIcon v-if="submittingBenchId === bench.id" />
-					<FontAwesomeIcon v-else :icon="faVideo" class="text-base text-gray-400" fixed-width aria-hidden="true" />
-					{{ bench.code }}
+					<span class="flex items-center gap-2 text-2xl font-bold">
+						<LoadingIcon v-if="submittingBenchId === bench.id" />
+						<FontAwesomeIcon v-else-if="!action.bench_printers_route" :icon="faVideo" class="text-base text-gray-400" fixed-width aria-hidden="true" />
+						{{ bench.code }}
+					</span>
+					<span v-if="action.bench_printers_route" class="flex h-4 items-center gap-1 text-xs" :class="printerStates[bench.id] === 'offline' ? 'text-red-700' : 'text-gray-600'">
+						<template v-if="printerLabels[printerStates[bench.id]]">
+							<FontAwesomeIcon :icon="printerStates[bench.id] === 'offline' ? faBan : faPrint" fixed-width aria-hidden="true" />
+							{{ printerLabels[printerStates[bench.id]] }}
+						</template>
+					</span>
 				</button>
 			</div>
+			<p v-if="action.bench_printers_route" class="mt-4 text-sm text-gray-700">{{ ctrans("Your labels come out at the bench you choose.") }}</p>
 			<p v-if="errorMessage" class="mt-3 text-xs text-red-600">{{ errorMessage }}</p>
 
 			<template #footer>

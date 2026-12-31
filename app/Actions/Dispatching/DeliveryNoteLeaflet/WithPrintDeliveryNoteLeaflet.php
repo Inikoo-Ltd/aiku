@@ -8,12 +8,14 @@
 
 namespace App\Actions\Dispatching\DeliveryNoteLeaflet;
 
+use App\Actions\Dispatching\Printer\WithChosenPrinter;
 use App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum;
+use App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum;
 use App\Models\Dispatching\DeliveryNoteLeaflet;
 use App\Models\Fulfilment\PalletReturnLeaflet;
+use App\Models\SysAdmin\User;
 use Exception;
 use Illuminate\Support\Arr;
-use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Mpdf\Config\ConfigVariables;
@@ -26,12 +28,7 @@ use Rawilk\Printing\Api\PrintNode\Resources\PrintJob;
 
 trait WithPrintDeliveryNoteLeaflet
 {
-    protected function leafletPrinterId(User $user): ?int
-    {
-        $printerId = Arr::get($user->settings, 'preferred_leaflet_printer_id') ?: Arr::get($user->settings, 'preferred_printer_id');
-
-        return $printerId ? (int) $printerId : null;
-    }
+    use WithChosenPrinter;
 
     /**
      * Sends the leaflet's media file to the given PrintNode printer and marks it printed.
@@ -45,11 +42,17 @@ trait WithPrintDeliveryNoteLeaflet
             return null;
         }
 
+        $user = request()->user();
+        if ($user instanceof User) {
+            $this->ensurePrinterIsOpenTo($user, $printerId);
+        }
+
         $result = $this->printPdf(
             title: $deliveryNoteLeaflet->name,
             printId: $printerId,
             pdfBase64: base64_encode($pdf),
-            options: $this->leafletPaperOption($printerId) + [PrintJobOption::FitToPage->value => false]
+            options: $this->leafletPaperOption($printerId) + [PrintJobOption::FitToPage->value => false],
+            kind: PrintStationJobKindEnum::LEAFLET
         );
 
         $this->markLeafletPrinted($deliveryNoteLeaflet);

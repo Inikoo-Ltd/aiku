@@ -956,6 +956,7 @@ function returnNoteRoute(returnDeliveryNote) {
                                 :currencyCode="boxStats?.currency_code"
                                 :external_shop="boxStats?.external_shop"
                                 :collection_option="boxStats?.collection_option"
+                                :print_benches="boxStats?.print_benches"
                                 :isEditable
                             />
                         </dd>

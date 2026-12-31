@@ -9,6 +9,7 @@
 namespace App\Actions\Dispatching\PrintStation;
 
 use App\Actions\Traits\WithPrintNode;
+use App\Models\Dispatching\PrintStation;
 use App\Models\Dispatching\PrintStationPrinter;
 use Illuminate\Console\Command;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -29,13 +30,23 @@ class LinkPrintStationPrinter
      */
     public function handle(PrintStationPrinter $printer, ?int $printNodePrinterId, bool $enabled): PrintStationPrinter
     {
-        $printer->update(array_filter(['printnode_printer_id' => $printNodePrinterId]) + ['is_enabled' => $enabled]);
+        $isSwitchedNow = $enabled && !$printer->is_enabled;
+
+        $printer->update(array_filter(['printnode_printer_id' => $printNodePrinterId])
+            + ['is_enabled' => $enabled]
+            + ($isSwitchedNow ? ['switched_at' => now(), 'test_worked' => null] : []));
 
         return $printer;
     }
 
     public function asCommand(Command $command): int
     {
+        if (!PrintStation::areAvailable()) {
+            $command->error('Print stations are work in progress and only work on a local aiku');
+
+            return 1;
+        }
+
         $printer            = PrintStationPrinter::with('station')->findOrFail((int) $command->argument('printer'));
         $printNodePrinterId = $command->argument('printnodePrinter') === null ? null : (int) $command->argument('printnodePrinter');
         $enabled            = !$command->option('off');

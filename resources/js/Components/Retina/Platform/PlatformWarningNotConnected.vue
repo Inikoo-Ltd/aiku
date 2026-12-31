@@ -6,7 +6,7 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { faCheck, faTimes, faRedoAlt, faExternalLink, faSpinnerThird, faStoreAltSlash } from '@fal'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
-import { Message } from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import CloseSalesChannel from "@/Components/Retina/Platform/CloseSalesChannel.vue"
 import { router } from '@inertiajs/vue3'

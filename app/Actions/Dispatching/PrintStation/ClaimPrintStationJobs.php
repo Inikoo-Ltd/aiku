@@ -51,7 +51,7 @@ class ClaimPrintStationJobs
                 'state'       => PrintStationJobStateEnum::FAILED,
                 'finished_at' => now(),
                 'pdf_base64'  => null,
-                'error'       => 'The station took this job and never said whether it was printed',
+                'error'       => PrintStationJob::NO_ANSWER,
             ]);
 
         return PrintStationJob::whereIn('print_station_printer_id', $printerIds)
@@ -74,7 +74,7 @@ class ClaimPrintStationJobs
                 'id'         => $job->id,
                 'printer'    => $job->printer->name,
                 'title'      => $job->title,
-                'options'    => (object) $job->options,
+                'options'    => $job->options + array_filter(['paper' => $job->printer->paper]) + ['fit_to_page' => $job->printer->shrink_to_fit],
                 'pdf_base64' => $job->pdf_base64,
             ])->all(),
         ]);

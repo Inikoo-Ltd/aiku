@@ -32,7 +32,7 @@ class PrintMobileDeliveryNoteInserts
         $user = $request->user();
         $this->ensureCanWork($deliveryNote, $user);
 
-        $printerId = $this->insertPrinterId($user);
+        $printerId = $this->insertPrinterId($user, $deliveryNote);
 
         if ($printerId === null) {
             throw ValidationException::withMessages(['printer' => __('Set a leaflet printer or a preferred printer on the web first.')]);

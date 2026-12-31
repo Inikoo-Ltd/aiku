@@ -34,6 +34,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
 require_once __DIR__.'/../Support/DispatchingHelpers.php';
+require_once __DIR__.'/../Support/MobileApiHelpers.php';
 
 beforeAll(function () {
     loadDBWithShop();
@@ -1779,3 +1780,356 @@ test('a label that comes as a web page reaches the station as a PDF, INI-806', f
     expect($answer->source)->toBe('print-station')
         ->and(base64_decode($printer->jobs()->sole()->pdf_base64))->toStartWith('%PDF');
 })->skip(fn () => !is_dir(base_path('node_modules/puppeteer')) && !is_dir(trim((string) shell_exec('npm root -g')).'/puppeteer'), 'puppeteer is not installed');
+
+function knowPrintNodePrinters(array $printers): void
+{
+    \Illuminate\Support\Facades\Cache::put(\App\Actions\Dispatching\Printer\ListPrintNodePrinters::cacheKey(), array_map(fn (array $printer) => [
+        'id'        => $printer[0],
+        'name'      => $printer[1],
+        'computer'  => $printer[2],
+        'is_online' => $printer[3] ?? true,
+    ], $printers), 60);
+}
+
+function connectComputer($ctx, array $issued, string $computerName, array $printerNames = ['Xprinter XP-410B', 'Microsoft Print to PDF']): \App\Models\Dispatching\PrintStation
+{
+    $station = \App\Models\Dispatching\PrintStation::findOrFail($issued['id']);
+    [, $token] = \App\Actions\Dispatching\PrintStation\PairPrintStation::run($issued['code'], $computerName, 'windows');
+    \App\Actions\Dispatching\PrintStation\SyncPrintStationPrinters::run($station, array_map(fn (string $name) => ['name' => $name, 'papers' => [['name' => 'Label', 'width' => 1000, 'height' => 1500]]], $printerNames));
+
+    return $station->refresh();
+}
+
+function addWarehouseComputer($ctx, string $computerName): \App\Models\Dispatching\PrintStation
+{
+    $issued = $ctx->postJson(route('grp.models.warehouse.print_stations.store', $ctx->warehouse->id), ['name' => 'Bench '.Str::random(8)])->assertCreated()->json();
+
+    return connectComputer($ctx, $issued, $computerName);
+}
+
+function otherOfficeWorker($ctx): \App\Models\SysAdmin\User
+{
+    $user = createMobileAppUser($ctx->group);
+    \Illuminate\Support\Facades\DB::table('user_has_authorised_models')->where('user_id', $user->id)->delete();
+
+    return $user->refresh();
+}
+
+test('a warehouse adds a computer with a code, switches its printer over and sees how it does, INI-806', function () {
+    Queue::fake();
+    $computer      = 'TABLE'.random_int(1000, 9999);
+    $printNodeId   = random_int(100000, 999999999);
+    $otherPrinter  = random_int(100000, 999999999);
+    knowPrintNodePrinters([[$printNodeId, 'Xprinter XP-410B', $computer], [$otherPrinter, 'Zebra ZD220', 'TABLE77']]);
+
+    $this->postJson(route('grp.models.warehouse.print_stations.store', $this->warehouse->id), ['name' => ' '])->assertUnprocessable()->assertJsonValidationErrors('name');
+    $issued = $this->postJson(route('grp.models.warehouse.print_stations.store', $this->warehouse->id), ['name' => 'Returns '.Str::random(6)])->assertCreated()->json();
+    $this->postJson(route('grp.models.warehouse.print_stations.store', $this->warehouse->id), ['name' => $issued['name']])->assertUnprocessable();
+
+    $this->getJson(route('grp.json.print_stations.connection', $issued['id']))->assertOk()->assertJsonPath('is_connected', false)->assertJsonMissingPath('code');
+
+    $dashed  = substr($issued['code'], 0, 4).'-'.substr($issued['code'], 4);
+    $station = connectComputer($this, ['id' => $issued['id'], 'code' => strtolower($dashed)], $computer);
+    expect($station->warehouse_id)->toBe($this->warehouse->id)
+        ->and($station->organisation_id)->toBe($this->warehouse->organisation_id);
+
+    $printerId = $this->getJson(route('grp.json.print_stations.connection', $station->id))->assertOk()
+        ->assertJsonPath('is_connected', true)
+        ->assertJsonPath('computer', "$computer, Windows")
+        ->assertJsonCount(1, 'printers')
+        ->assertJsonPath('printers.0.printnode_printer_id', $printNodeId)
+        ->json('printers.0.id');
+
+    $printerOnPage = function () use ($printerId) {
+        $computers = get(route('grp.org.warehouses.show.dispatching.print_stations.index', [$this->organisation->slug, $this->warehouse->slug]))->assertOk()->inertiaProps('computers');
+
+        return [collect($computers['stations'])->flatMap(fn (array $station) => $station['printers'])->firstWhere('id', $printerId), $computers];
+    };
+
+    expect($printerOnPage()[0])->toMatchArray(['state_text' => 'Not set up', 'through' => 'printnode', 'last_print' => 'Never']);
+
+    $update = route('grp.models.print_station.printer.update', $printerId);
+    $this->patchJson($update, ['is_enabled' => true])->assertUnprocessable()->assertJsonValidationErrors('is_enabled');
+    $this->patchJson($update, ['paper' => 'No such paper'])->assertUnprocessable();
+    $this->patchJson($update, ['printnode_printer_id' => $printNodeId])->assertOk();
+    expect($printerOnPage()[0]['state_text'])->toBe('PrintNode prints it');
+    $this->patchJson($update, ['is_enabled' => true, 'paper' => 'Label', 'shrink_to_fit' => false])->assertOk();
+    expect($printerOnPage()[0]['state_text'])->toBe('Just switched, not tested yet');
+
+    $printer = \App\Models\Dispatching\PrintStationPrinter::findOrFail($printerId);
+    $this->postJson(route('grp.models.print_station.printer.test', $printerId))->assertOk();
+    $testJob = $printer->jobs()->sole();
+    expect($testJob->kind)->toBe(\App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum::TEST_LABEL)
+        ->and(base64_decode($testJob->pdf_base64))->toStartWith('%PDF')
+        ->and(\App\Actions\Dispatching\PrintStation\FallBackPrintStationJob::run($testJob->id))->toBeFalse()
+        ->and($testJob->refresh()->state)->toBe(\App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum::FAILED)
+        ->and($testJob->outcome()['text'])->toBe('Did not print: not taken in 8 seconds');
+
+    $this->patchJson($update, ['test_worked' => false])->assertOk();
+    [$row, $computers] = $printerOnPage();
+    expect($row['state_text'])->toBe('The test label did not come out')
+        ->and(collect($computers['attention'])->pluck('printer_id'))->toContain($printerId);
+    $this->patchJson($update, ['test_worked' => true])->assertOk();
+    expect($printerOnPage()[0]['state_text'])->toBe('Working');
+
+    $done    = \App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum::DONE;
+    $fellOff = \App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum::FELL_BACK;
+    foreach ([$done, $done, $fellOff, $fellOff, $fellOff] as $state) {
+        printWithPrintNodeTrait($printNodeId, 'Label');
+        $printer->jobs()->orderByDesc('id')->first()->update(['state' => $state, 'finished_at' => now()]);
+    }
+    [$row, $computers] = $printerOnPage();
+    expect($row['state_text'])->toBe('3 of the last 5 went through PrintNode')
+        ->and($row['advice'])->toContain($computer)
+        ->and($row['counts'])->toBe(['sent' => 2, 'printnode' => 3, 'no_answer' => 1])
+        ->and(collect($computers['attention'])->firstWhere('printer_id', $printerId)['text'])->toBe("$station->name: the Xprinter XP-410B keeps going through PrintNode");
+
+    $second = addWarehouseComputer($this, 'TABLE88')->printers()->where('name', 'Xprinter XP-410B')->sole();
+    $this->patchJson(route('grp.models.print_station.printer.update', $second->id), ['printnode_printer_id' => $printNodeId])->assertUnprocessable()->assertJsonValidationErrors('printnode_printer_id');
+
+    $station->update(['last_seen_at' => now()->subMinutes(25)]);
+    [$row, $computers] = $printerOnPage();
+    expect($row['state_text'])->toBe('Unknown, the computer is offline')
+        ->and(collect($computers['attention'])->pluck('text')->all())->toContain("$station->name: the computer has been offline for 25 minutes");
+    $this->postJson(route('grp.models.print_station.printer.test', $printerId))->assertUnprocessable()->assertJsonPath('errors.test.0', "$computer is not answering. Check that it is switched on.");
+});
+
+test('a new code stops the old computer at once and the new one takes over its printer, INI-806', function () {
+    Queue::fake();
+    $printNodeId = random_int(100000, 999999999);
+    knowPrintNodePrinters([[$printNodeId, 'Xprinter XP-410B', 'TABLE01']]);
+    $station = addWarehouseComputer($this, 'TABLE01');
+    $old     = $station->printers()->where('name', 'Xprinter XP-410B')->sole();
+    $this->patchJson(route('grp.models.print_station.printer.update', $old->id), ['printnode_printer_id' => $printNodeId, 'is_enabled' => true])->assertOk();
+
+    $issued = $this->postJson(route('grp.models.print_station.code', $station->id))->assertOk()->json();
+    expect(\App\Models\Dispatching\PrintStationPrinter::takingOverFrom($printNodeId))->toBeNull()
+        ->and($station->refresh()->isPaired())->toBeFalse();
+
+    connectComputer($this, $issued, 'TABLE09', ['Zebra ZD230']);
+    $new = $station->printers()->where('name', 'Zebra ZD230')->sole();
+    $this->patchJson(route('grp.models.print_station.printer.update', $new->id), ['printnode_printer_id' => $printNodeId, 'is_enabled' => true])->assertOk();
+
+    expect(\App\Models\Dispatching\PrintStationPrinter::takingOverFrom($printNodeId)?->id)->toBe($new->id)
+        ->and($old->refresh()->printnode_printer_id)->toBeNull();
+});
+
+test('the prints page says what became of every print without the words of the machines, INI-806', function () {
+    Queue::fake();
+    $printNodeId = random_int(100000, 999999999);
+    knowPrintNodePrinters([[$printNodeId, 'Xprinter XP-410B', 'TABLE01']]);
+    $station = addWarehouseComputer($this, 'TABLE01');
+    $printer = $station->printers()->where('name', 'Xprinter XP-410B')->sole();
+    $this->patchJson(route('grp.models.print_station.printer.update', $printer->id), ['printnode_printer_id' => $printNodeId, 'is_enabled' => true])->assertOk();
+
+    $states = \App\Enums\Dispatching\PrintStationJob\PrintStationJobStateEnum::class;
+    $cases  = [
+        'Taken by '.$station->name                             => ['state' => $states::CLAIMED, 'claimed_at' => now()],
+        'Sent to the printer'                                  => ['state' => $states::DONE],
+        'Sent through PrintNode: not taken in 8 seconds'       => ['state' => $states::FELL_BACK],
+        'Sent through PrintNode: the station could not print'  => ['state' => $states::FELL_BACK, 'claimed_at' => now(), 'error' => 'SQLSTATE secret'],
+        'No answer, check the printer'                         => ['state' => $states::FAILED, 'finished_at' => now(), 'claimed_at' => now(), 'error' => \App\Models\Dispatching\PrintStationJob::NO_ANSWER],
+        'Did not print: PrintNode failed too'                  => ['state' => $states::FELL_BACK, 'printnode_failed' => true, 'error' => 'SQLSTATE secret'],
+    ];
+    foreach ($cases as $changes) {
+        \App\Actions\Dispatching\PrintStation\QueuePrintStationJob::run($printer, 'Label', 'pdf', [], \App\Enums\Dispatching\PrintStationJob\PrintStationJobKindEnum::SHIPMENT_LABEL, auth()->id())->update($changes);
+    }
+
+    $page = fn (array $query = []) => get(route('grp.org.warehouses.show.dispatching.print_stations.index', [$this->organisation->slug, $this->warehouse->slug, 'tab' => 'prints', 'printer' => $printer->id, ...$query]))->assertOk();
+    $rows = $page()->assertDontSee('SQLSTATE')->inertiaProps('prints.rows');
+
+    expect(array_reverse(array_column(array_column($rows, 'outcome'), 'text')))->toBe(array_keys($cases))
+        ->and($rows[0]['what'])->toBe('Shipment label')
+        ->and($rows[0]['computer'])->toBe($station->name)
+        ->and($rows[0]['asked_by'])->not->toBe('')
+        ->and($page(['problems' => 1])->inertiaProps('prints.rows'))->toHaveCount(4)
+        ->and($page(['period' => 'yesterday'])->inertiaProps('prints.rows'))->toBe([]);
+});
+
+test('an office worker adds their own computer and keeps it to themselves or shares it with their organisation, INI-806', function () {
+    Queue::fake();
+    $computer    = 'OFFICE'.random_int(1000, 9999);
+    $printNodeId = random_int(100000, 999999999);
+    $benchId     = random_int(100000, 999999999);
+    knowPrintNodePrinters([[$printNodeId, 'Office laser', $computer], [$benchId, 'Xprinter XP-410B', 'TABLE01'], [5, 'OneNote', $computer]]);
+
+    $owner  = createMobileAppUser($this->group);
+    $owner->authorisedOrganisations()->syncWithoutDetaching([$this->organisation->id => ['org_id' => $this->organisation->id]]);
+    $reader = otherOfficeWorker($this);
+
+    actingAs($owner);
+    $issued  = $this->postJson(route('grp.models.print_station.store'), ['name' => 'My desk'])->assertCreated()->json();
+    $station = connectComputer($this, $issued, $computer, ['Office laser', 'Xprinter XP-410B']);
+    $laser   = $station->printers()->where('name', 'Office laser')->sole();
+    $foreign = $station->printers()->where('name', 'Xprinter XP-410B')->sole();
+    expect($station->user_id)->toBe($owner->id)->and($station->organisation_id)->toBe($this->organisation->id);
+
+    $this->patchJson(route('grp.models.print_station.printer.update', $foreign->id), ['is_enabled' => true, 'printnode_printer_id' => $benchId])->assertUnprocessable();
+    $this->patchJson(route('grp.models.print_station.printer.update', $laser->id), ['is_enabled' => true])->assertOk();
+    expect($laser->refresh()->printnode_printer_id)->toBe($printNodeId);
+
+    $this->getJson(route('grp.json.print_stations.mine'))->assertOk()->assertJsonCount(1, 'stations')->assertJsonPath('stations.0.printers.0.through', 'station');
+    $options = collect($this->getJson(route('grp.profile.printers'))->assertOk()->json());
+    expect($options->first())->toMatchArray(['value' => $printNodeId, 'label' => "Office laser, $computer", 'group' => "My computer, $computer", 'through' => 'station', 'is_online' => true, 'is_virtual' => false])
+        ->and($options->firstWhere('value', 5))->toMatchArray(['is_virtual' => true, 'group' => "My computer, $computer", 'through' => 'printnode']);
+
+    actingAs($reader);
+    expect(collect($this->getJson(route('grp.profile.printers'))->assertOk()->json())->pluck('value'))->not->toContain($printNodeId)->toContain($benchId);
+    $this->patchJson(route('grp.models.profile.update'), ['preferred_printer' => $printNodeId])->assertUnprocessable();
+    $this->patchJson(route('grp.models.print_station.printer.update', $laser->id), ['is_enabled' => false])->assertForbidden();
+    $this->patchJson(route('grp.models.print_station.update', $station->id), ['is_shared' => true])->assertForbidden();
+    $this->postJson(route('grp.models.print_station.code', $station->id))->assertForbidden();
+    $this->getJson(route('grp.json.print_stations.connection', $station->id))->assertForbidden();
+    $this->postJson(route('grp.models.warehouse.print_stations.store', $this->warehouse->id), ['name' => 'Not mine'])->assertForbidden();
+
+    actingAs($owner);
+    $this->patchJson(route('grp.models.print_station.update', $station->id), ['is_shared' => true])->assertOk();
+    $reader->authorisedOrganisations()->syncWithoutDetaching([$this->organisation->id => ['org_id' => $this->organisation->id]]);
+
+    actingAs($reader->refresh());
+    expect(collect($this->getJson(route('grp.profile.printers'))->assertOk()->json())->firstWhere('value', $printNodeId)['group'])->toBe('Shared by '.$owner->chatName().", $computer");
+});
+
+test('a label comes out at the bench it is packed on, and at the own printer while the bench has none, INI-806', function () {
+    Queue::fake();
+    Http::preventStrayRequests();
+    Http::fake(['api.printnode.com/printers/*' => Http::response([], 404)]);
+    printNodeTraitUser();
+    $group = group();
+    $group->update(['settings' => array_replace_recursive($group->settings, ['printnode' => ['print_by_printnode' => true]])]);
+
+    $benchPrinterId = random_int(100000, 999999999);
+    $ownPrinterId   = random_int(100000, 999999999);
+    knowPrintNodePrinters([[$benchPrinterId, 'Xprinter XP-410B', 'TABLE01'], [$ownPrinterId, 'Xprinter XP-410B', 'TABLE02']]);
+
+    $benchPrinter = addWarehouseComputer($this, 'TABLE01')->printers()->where('name', 'Xprinter XP-410B')->sole();
+    $ownPrinter   = addWarehouseComputer($this, 'TABLE02')->printers()->where('name', 'Xprinter XP-410B')->sole();
+    $this->patchJson(route('grp.models.print_station.printer.update', $benchPrinter->id), ['printnode_printer_id' => $benchPrinterId, 'is_enabled' => true])->assertOk();
+    $this->patchJson(route('grp.models.print_station.printer.update', $ownPrinter->id), ['printnode_printer_id' => $ownPrinterId, 'is_enabled' => true])->assertOk();
+
+    $user = $this->adminGuest->getUser();
+    $user->update(['settings' => array_merge($user->settings, ['preferred_printer_id' => $ownPrinterId])]);
+    actingAs($user->refresh());
+
+    $deliveryNote = makeDeliveryNote($this);
+    $shipment     = StoreShipment::make()->action($deliveryNote, StoreShipper::make()->action($this->organisation, ['code' => 'S'.Str::random(6), 'name' => 'Van', 'trade_as' => 'van']), ['tracking' => 'T'.Str::random(8), 'reference' => 'R'.Str::random(6)]);
+    $shipment->update(['label' => base64_encode('%PDF-1.4 label'), 'label_type' => \App\Enums\Dispatching\Shipment\ShipmentLabelTypeEnum::PDF]);
+
+    $bench = \App\Actions\Dispatching\PackingBench\StorePackingBench::make()->action($this->warehouse, ['code' => 'B'.random_int(1000, 9999)]);
+    $deliveryNote->update(['packing_bench_id' => $bench->id]);
+    $print = route('grp.models.printing.shipment.label', $shipment->id);
+
+    $this->postJson($print)->assertOk()->assertJsonPath('source', 'print-station');
+    expect($ownPrinter->jobs()->count())->toBe(1);
+
+    $this->patchJson(route('grp.models.warehouse.packing_benches.update', [$this->warehouse->id, $bench->id]), ['label_printer_id' => 123])->assertUnprocessable();
+    $this->patch(route('grp.models.warehouse.packing_benches.update', [$this->warehouse->id, $bench->id]), ['label_printer_id' => $benchPrinterId])->assertSessionHasNoErrors();
+    expect($bench->refresh()->label_printer_name)->toBe('Xprinter XP-410B, TABLE01');
+
+    $jobId = $this->postJson($print)->assertOk()->json('id');
+    expect($benchPrinter->jobs()->sole()->id)->toBe($jobId)->and($ownPrinter->jobs()->count())->toBe(1);
+
+    $this->postJson($print, ['packing_bench' => 0])->assertOk();
+    expect($ownPrinter->jobs()->count())->toBe(2);
+    $this->postJson($print, ['packing_bench' => 999999999])->assertUnprocessable();
+    Http::assertNothingSent();
+
+    $this->getJson(route('grp.json.print_station_jobs.outcome', $jobId))->assertOk()->assertExactJson(['is_final' => false, 'message' => null]);
+    \App\Models\Dispatching\PrintStationJob::whereKey($jobId)->update(['state' => 'fell_back', 'printnode_failed' => true, 'error' => 'PrintNode: secret']);
+    $this->getJson(route('grp.json.print_station_jobs.outcome', $jobId))->assertOk()->assertExactJson(['is_final' => true, 'message' => 'TABLE01 is not answering, and PrintNode could not print it either.']);
+
+    $this->getJson(route('grp.json.warehouse.packing_bench_printers', $this->warehouse->id))->assertOk()->assertJsonPath((string) $bench->id, 'online');
+    get(route('grp.org.warehouses.show.dispatching.packing_benches.edit', [$this->organisation->slug, $this->warehouse->slug, $bench->slug]))->assertOk();
+    expect(get(route('grp.org.warehouses.show.dispatching.delivery_notes.show', [$this->organisation->slug, $this->warehouse->slug, $deliveryNote->refresh()->slug]))->assertOk()->inertiaProps('box_stats.print_benches.current'))->toBe($bench->id);
+
+    $benchPrinter->station->update(['last_seen_at' => now()->subHour()]);
+    $this->postJson($print)->assertUnprocessable()->assertJsonPath('errors.messages.0', "The printer of bench $bench->code could not be found. Choose another place to print.");
+
+    $bench->update(['label_printer_id' => null]);
+    actingAs(otherOfficeWorker($this));
+    $this->getJson(route('grp.json.print_station_jobs.outcome', $jobId))->assertForbidden();
+});
+
+test('print stations and Tinta do not exist outside a local aiku, and prints go on as if they were never there, INI-806', function (string $environment) {
+    $printNodeId = random_int(100000, 999999999);
+    $ownId       = random_int(100000, 999999999);
+    knowPrintNodePrinters([[$printNodeId, 'Xprinter XP-410B', 'TABLE01'], [$ownId, 'Office laser', 'OFFICE1']]);
+    \Illuminate\Support\Facades\Storage::fake('local')->put('tinta/Tinta_0.1.0_x64-setup.exe', 'installer');
+
+    $computer = addWarehouseComputer($this, 'TABLE01');
+    $printer  = $computer->printers()->where('name', 'Xprinter XP-410B')->sole();
+    $this->patchJson(route('grp.models.print_station.printer.update', $printer->id), ['printnode_printer_id' => $printNodeId, 'is_enabled' => true])->assertOk();
+    $bench        = \App\Actions\Dispatching\PackingBench\StorePackingBench::make()->action($this->warehouse, ['code' => 'B'.random_int(1000, 9999), 'label_printer_id' => $printNodeId])->refresh();
+    $deliveryNote = makeDeliveryNote($this);
+    $deliveryNote->update(['packing_bench_id' => $bench->id]);
+
+    $user = $this->adminGuest->getUser();
+    $user->update(['settings' => array_merge($user->settings, ['preferred_printer_id' => $ownId, 'preferred_document_printer_id' => $printNodeId])]);
+    actingAs($user->refresh());
+
+    $chosen = new class () {
+        use \App\Actions\Dispatching\Printer\WithChosenPrinter;
+
+        public function all(\App\Models\SysAdmin\User $user, \App\Models\Dispatching\PackingBench $bench): array
+        {
+            return [$this->labelPrinterId($user, $bench), $this->leafletPrinterId($user, $bench), $this->documentPrinterId($user)];
+        }
+    };
+    $takesOver   = fn () => \App\Models\Dispatching\PrintStationPrinter::takingOverFrom($printNodeId) !== null;
+    $fields      = fn () => collect(get(route('grp.profile.edit'))->assertOk()->inertiaProps('formData.blueprint'))->flatMap(fn (array $section) => $section['fields'])->keys();
+    $printBench  = fn () => get(route('grp.org.warehouses.show.dispatching.delivery_notes.show', [$this->organisation->slug, $this->warehouse->slug, $deliveryNote->refresh()->slug]))->assertOk()->inertiaProps('box_stats.print_benches');
+    $menu        = fn () => json_encode(\App\Actions\UI\Grp\Layout\GetWarehouseNavigation::run($this->warehouse, $user));
+    $stationPage = route('grp.org.warehouses.show.dispatching.print_stations.index', [$this->organisation->slug, $this->warehouse->slug]);
+
+    expect($takesOver())->toBeTrue()
+        ->and($chosen->all($user, $bench))->toBe([$printNodeId, $printNodeId, $printNodeId])
+        ->and($fields())->toContain('my_computers', 'preferred_document_printer')
+        ->and($printBench()['current'])->toBe($bench->id)
+        ->and($menu())->toContain('dispatching.print_stations.index');
+    get($stationPage)->assertOk();
+
+    app()->detectEnvironment(fn () => $environment);
+
+    expect($takesOver())->toBeFalse()
+        ->and($chosen->all($user, $bench))->toBe([$ownId, $ownId, $ownId])
+        ->and($fields())->toContain('preferred_printer', 'preferred_leaflet_printer')->not->toContain('my_computers')->not->toContain('preferred_document_printer')
+        ->and($printBench())->toBeNull()
+        ->and($menu())->not->toContain('dispatching.print_stations.index')
+        ->and(collect($this->getJson(route('grp.profile.printers'))->assertOk()->json())->firstWhere('value', $printNodeId)['through'])->toBe('printnode')
+        ->and(\App\Actions\Dispatching\PackingBench\UI\EditPackingBench::printerFields($bench))->toBe([]);
+
+    get($stationPage)->assertNotFound();
+    $this->getJson(route('grp.json.print_stations.mine'))->assertNotFound();
+    $this->get(route('grp.profile.tinta.download', 'windows'))->assertNotFound();
+    $this->postJson(route('grp.api.print_station.pair'), ['code' => 'AAAA2222'])->assertNotFound();
+    $this->withToken('any')->postJson(route('grp.api.print_station.jobs.claim'))->assertNotFound();
+    $this->artisan('print-station:code', ['name' => 'Bench'])->assertFailed();
+    $this->artisan('print-station:link', ['printer' => $printer->id])->assertFailed();
+})->with(['production', 'staging']);
+
+test('every print station route is behind the local only guard, INI-806', function () {
+    $routes = collect(\Illuminate\Support\Facades\Route::getRoutes()->getRoutes())
+        ->filter(fn ($route) => preg_match('/print_station|packing_bench_printers|tinta/', (string) $route->getName()) === 1);
+
+    expect($routes->count())->toBeGreaterThanOrEqual(16);
+    $routes->each(fn ($route) => expect($route->gatherMiddleware())->toContain(\App\Http\Middleware\EnsurePrintStationsAreAvailable::class));
+});
+
+test('the newest Tinta installer of each system is offered in the personal settings, INI-806', function () {
+    $disk      = \Illuminate\Support\Facades\Storage::fake('local');
+    $downloads = fn () => collect(get(route('grp.profile.edit'))->assertOk()->inertiaProps('formData.blueprint'))->flatMap(fn (array $section) => $section['fields'])['my_computers']['downloads'];
+
+    expect($downloads())->toBe([]);
+    $this->get(route('grp.profile.tinta.download', 'windows'))->assertNotFound();
+
+    $disk->put('tinta/Tinta_0.1.0_x64-setup.exe', 'old');
+    $disk->put('tinta/Tinta_0.2.0_x64-setup.exe', 'newer');
+    $disk->put('tinta/Tinta_0.2.0_aarch64.dmg', 'mac');
+    $disk->put('tinta/notes.txt', 'no installer');
+    touch($disk->path('tinta/Tinta_0.1.0_x64-setup.exe'), now()->subDay()->timestamp);
+
+    expect(array_column($downloads(), 'size', 'platform'))->toBe(['windows' => 5, 'macos-arm' => 3]);
+    $this->get(route('grp.profile.tinta.download', 'windows'))->assertOk()->assertDownload('Tinta_0.2.0_x64-setup.exe');
+    $this->get(route('grp.profile.tinta.download', 'linux'))->assertNotFound();
+    $this->get(route('grp.profile.tinta.download', 'notes'))->assertNotFound();
+});

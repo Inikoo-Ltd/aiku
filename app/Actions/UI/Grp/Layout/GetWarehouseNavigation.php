@@ -10,6 +10,7 @@ namespace App\Actions\UI\Grp\Layout;
 
 use App\Actions\UI\Dispatch\ShowDispatchHub;
 use App\Actions\Inventory\WarehouseTeam\UI\ShowWarehouseTeam;
+use App\Models\Dispatching\PrintStation;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -369,6 +370,20 @@ class GetWarehouseNavigation
                                 ],
                             ]
                         ],
+                        PrintStation::areAvailable() ?
+                        [
+                            'label' => __('Print stations'),
+                            'tooltip' => __('Computers that print for aiku'),
+                            'icon'  => ['fal', 'fa-print'],
+                            'root'  => 'grp.org.warehouses.show.dispatching.print_stations.',
+                            'route' => [
+                                "name"       => "grp.org.warehouses.show.dispatching.print_stations.index",
+                                "parameters" => [
+                                    $warehouse->organisation->slug,
+                                    $warehouse->slug
+                                ],
+                            ]
+                        ] : null,
                         ShowDispatchHub::suppliesPartners($warehouse) ?
                         [
                             'label' => __('Consolidated'),

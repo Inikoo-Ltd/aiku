@@ -26,38 +26,56 @@ class IssuePrintStationPairingCode
     public string $commandDescription = 'Create a print station, or pair an existing one again, and show the code to type into its app';
 
     /**
-     * Gives the station a new pairing code, which is shown once and kept only as a hash. A station
-     * that was already paired loses its token at once, so the old computer stops printing.
+     * A station of no warehouse and no person, which anybody in the group may print on.
      *
      * @return array{0: PrintStation, 1: string} the station and its pairing code
      */
     public function handle(Group $group, string $name): array
+    {
+        $station = $this->stationOfTheGroup($group, $name) ?? new PrintStation(['group_id' => $group->id, 'name' => $name]);
+
+        return [$station, $this->issueFor($station)];
+    }
+
+    /**
+     * Gives the station a new pairing code, which is shown once and kept only as a hash. A station
+     * that was already paired loses its token at once, so the old computer stops printing.
+     */
+    public function issueFor(PrintStation $station): string
     {
         $code = '';
         for ($position = 0; $position < self::CODE_LENGTH; $position++) {
             $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
         }
 
-        $station = PrintStation::updateOrCreate(
-            ['group_id' => $group->id, 'name' => $name],
-            [
-                'pairing_code_hash'       => PrintStation::hashSecret($code),
-                'pairing_code_expires_at' => now()->addMinutes(PrintStation::PAIRING_CODE_MINUTES),
-                'token_hash'              => null,
-                'paired_at'               => null,
-            ]
-        );
+        $station->fill([
+            'pairing_code_hash'       => PrintStation::hashSecret($code),
+            'pairing_code_expires_at' => now()->addMinutes(PrintStation::PAIRING_CODE_MINUTES),
+            'token_hash'              => null,
+            'paired_at'               => null,
+            'last_seen_at'            => null,
+        ])->save();
 
-        return [$station, $code];
+        return $code;
+    }
+
+    private function stationOfTheGroup(Group $group, string $name): ?PrintStation
+    {
+        return PrintStation::where('group_id', $group->id)->whereNull('warehouse_id')->whereNull('user_id')->where('name', $name)->first();
     }
 
     public function asCommand(Command $command): int
     {
+        if (!PrintStation::areAvailable()) {
+            $command->error('Print stations are work in progress and only work on a local aiku');
+
+            return 1;
+        }
+
         $group = group();
         $name  = trim((string) $command->argument('name'));
 
-        $paired = PrintStation::where('group_id', $group->id)->where('name', $name)->whereNotNull('token_hash')->exists();
-        if ($paired && !$command->option('force') && !$command->confirm("Print station \"$name\" is paired. A new code unpairs it and it stops printing until the code is typed in. Continue?")) {
+        if ($this->stationOfTheGroup($group, $name)?->isPaired() && !$command->option('force') && !$command->confirm("Print station \"$name\" is paired. A new code unpairs it and it stops printing until the code is typed in. Continue?")) {
             return 1;
         }
 
@@ -65,7 +83,7 @@ class IssuePrintStationPairingCode
 
         $command->info("Print station \"$station->name\" (id $station->id)");
         $command->line("Pairing code: $code");
-        $command->line('Type it into the print station app within '.PrintStation::PAIRING_CODE_MINUTES.' minutes. It works once.');
+        $command->line('Type it into Tinta within '.PrintStation::PAIRING_CODE_MINUTES.' minutes. It works once.');
 
         return 0;
     }

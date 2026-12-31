@@ -8,17 +8,25 @@
 
 namespace App\Models\Dispatching;
 
+use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Group;
+use App\Models\SysAdmin\Organisation;
+use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A warehouse computer that prints for Aiku. It signs in as the computer, never as a person,
- * because these computers are shared.
+ * A computer that prints for Aiku: one of a warehouse, or somebody's own in an office. It signs in as the computer,
+ * never as a person, because warehouse computers are shared.
  *
  * @property int $id
  * @property int $group_id
+ * @property int|null $organisation_id
+ * @property int|null $warehouse_id
+ * @property int|null $user_id
+ * @property bool $is_shared
+ * @property string|null $platform
  * @property string $name
  * @property string|null $computer_name
  * @property string|null $pairing_code_hash
@@ -29,6 +37,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Group $group
+ * @property-read Organisation|null $organisation
+ * @property-read Warehouse|null $warehouse
+ * @property-read User|null $user
  * @property-read \Illuminate\Database\Eloquent\Collection<int, PrintStationPrinter> $printers
  */
 class PrintStation extends Model
@@ -50,10 +61,21 @@ class PrintStation extends Model
     protected function casts(): array
     {
         return [
+            'is_shared'               => 'boolean',
             'pairing_code_expires_at' => 'datetime',
             'paired_at'               => 'datetime',
             'last_seen_at'            => 'datetime',
         ];
+    }
+
+    /**
+     * Print stations and Tinta are work in progress: they exist on a developer's own aiku only, never on staging or
+     * production, where every print keeps going through PrintNode. Whoever lifts this also updates
+     * .ai/rules/print-stations.md.
+     */
+    public static function areAvailable(): bool
+    {
+        return app()->environment('local', 'testing');
     }
 
     public static function hashSecret(string $secret): string
@@ -64,6 +86,53 @@ class PrintStation extends Model
     public function isOnline(): bool
     {
         return $this->last_seen_at !== null && $this->last_seen_at->gte(now()->subSeconds(self::ONLINE_WITHIN_SECONDS));
+    }
+
+    public function isPaired(): bool
+    {
+        return $this->token_hash !== null;
+    }
+
+    public function computerLabel(): string
+    {
+        return $this->computer_name ?: $this->name;
+    }
+
+    public function isManagedBy(User $user): bool
+    {
+        if ($this->user_id !== null) {
+            return $this->user_id === $user->id;
+        }
+
+        return $this->warehouse_id !== null && $user->authTo([
+            "supervisor-locations.$this->warehouse_id",
+            "locations.$this->warehouse_id.edit",
+        ]);
+    }
+
+    public function isOpenTo(User $user): bool
+    {
+        if ($this->user_id !== null) {
+            return $this->user_id === $user->id
+                || ($this->is_shared && $this->organisation_id !== null && $user->isAuthorisedInOrganisation($this->organisation_id));
+        }
+
+        return $this->warehouse_id === null || $user->authorisedWarehouses()->whereKey($this->warehouse_id)->exists();
+    }
+
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function group(): BelongsTo

@@ -11,6 +11,7 @@ namespace App\Actions\Dispatching\PackingBench\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Inventory\WithWarehouseEditAuthorisation;
 use App\Models\Dispatching\PackingBench;
+use App\Models\Dispatching\PrintStation;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
 use Inertia\Inertia;
@@ -20,6 +21,40 @@ use Lorisleiva\Actions\ActionRequest;
 class EditPackingBench extends OrgAction
 {
     use WithWarehouseEditAuthorisation;
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    public static function printerFields(?PackingBench $packingBench = null): array
+    {
+        if (!PrintStation::areAvailable()) {
+            return [];
+        }
+
+        $printer = [
+            'type'       => 'select_printer',
+            'required'   => false,
+            'options'    => [],
+            'fetchRoute' => ['name' => 'grp.profile.printers'],
+        ];
+
+        return [
+            'label_printer_id'   => [
+                ...$printer,
+                'label'      => __('Label printer'),
+                'emptyLabel' => __('Each person\'s own printer'),
+                'valueLabel' => $packingBench?->label_printer_name,
+                'value'      => $packingBench?->label_printer_id,
+            ],
+            'leaflet_printer_id' => [
+                ...$printer,
+                'label'      => __('Leaflet printer'),
+                'emptyLabel' => __('Same as label printer'),
+                'valueLabel' => $packingBench?->leaflet_printer_name,
+                'value'      => $packingBench?->leaflet_printer_id,
+            ],
+        ];
+    }
 
     public function asController(Organisation $organisation, Warehouse $warehouse, PackingBench $packingBench, ActionRequest $request): Response
     {
@@ -62,6 +97,7 @@ class EditPackingBench extends OrgAction
                                     'label' => __('Code'),
                                     'value' => $packingBench->code
                                 ],
+                                ...self::printerFields($packingBench),
                                 'status' => [
                                     'type'  => 'toggle',
                                     'label' => __('Active'),

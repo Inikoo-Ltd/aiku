@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\PackingBench;
 
+use App\Actions\Dispatching\Printer\ListPrintNodePrinters;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Inventory\WithWarehouseEditAuthorisation;
 use App\Models\Dispatching\PackingBench;
@@ -27,7 +28,7 @@ class StorePackingBench extends OrgAction
         $modelData['organisation_id'] = $warehouse->organisation_id;
         $modelData['warehouse_id']    = $warehouse->id;
 
-        return PackingBench::create($modelData);
+        return PackingBench::create(ListPrintNodePrinters::make()->withNames($modelData));
     }
 
     public function rules(): array
@@ -45,6 +46,8 @@ class StorePackingBench extends OrgAction
                     ]
                 ),
             ],
+            'label_printer_id'   => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'leaflet_printer_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 

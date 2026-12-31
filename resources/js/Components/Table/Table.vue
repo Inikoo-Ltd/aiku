@@ -39,7 +39,7 @@ import TableDateInterval from './TableDateInterval.vue'
 import TableRows from './TableRows.vue'
 import KeyedMemoRows from './KeyedMemoRows'
 import { faOctopusDeploy } from '@fortawesome/free-brands-svg-icons'
-import { Message } from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 import { useElementSize } from '@vueuse/core'
 library.add(faCheckSquare, faCheck, faSquare, faMinusSquare, fasCheckSquare, faWatchCalculator, faYinYang, faOctopusDeploy, faExclamationTriangle)
 

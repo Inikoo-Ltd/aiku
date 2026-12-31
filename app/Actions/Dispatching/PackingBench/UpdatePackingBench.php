@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\PackingBench;
 
+use App\Actions\Dispatching\Printer\ListPrintNodePrinters;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Inventory\WithWarehouseEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
@@ -25,7 +26,7 @@ class UpdatePackingBench extends OrgAction
 
     public function handle(PackingBench $packingBench, array $modelData): PackingBench
     {
-        return $this->update($packingBench, $modelData);
+        return $this->update($packingBench, ListPrintNodePrinters::make()->withNames($modelData));
     }
 
     public function rules(): array
@@ -46,6 +47,8 @@ class UpdatePackingBench extends OrgAction
                 ),
             ],
             'status' => ['sometimes', 'boolean'],
+            'label_printer_id'   => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'leaflet_printer_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ];
     }
 

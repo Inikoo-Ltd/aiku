@@ -137,7 +137,7 @@ trait WithMobilePackingFields
 
         return [
             'can_add'           => collect($availableActions)->contains('key', 'add_shipment'),
-            'can_print_labels'  => $this->canPrintLabels($user),
+            'can_print_labels'  => $this->canPrintLabels($user, $deliveryNote),
             ...Arr::except($showDeliveryNote->getShipperDirective($deliveryNote), ['can_correct_tracking', 'can_tracking_follow']),
             'can_override_lock' => $showDeliveryNote->canOverrideShipperLock($deliveryNote),
             'external'          => $deliveryNote->is_shipping_by_external ? ['engine_label' => $engineLabel] : null,

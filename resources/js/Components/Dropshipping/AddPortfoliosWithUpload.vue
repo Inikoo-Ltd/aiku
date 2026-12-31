@@ -13,7 +13,7 @@ import LoadingIcon from '../Utils/LoadingIcon.vue'
 import PortfoliosStepEdit from '../Retina/Dropshipping/PortfoliosStepEdit.vue'
 import ProductsSelector from './ProductsSelector.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { Message } from 'primevue'
+import Message from '@/Components/Pure/Message.vue'
 
 const props = defineProps<{
     step: {

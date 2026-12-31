@@ -58,7 +58,7 @@ import { providePageMessages } from "@/Composables/usePageMessages"
 import { debounce, isEqual } from 'lodash-es';
 import axios from "axios";
 import Toggle from '@/Components/Pure/Toggle.vue';
-import Message from 'primevue/message';
+import Message from '@/Components/Pure/Message.vue';
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import ModalConfirmation from "@/Components/Utils/ModalConfirmation.vue"
 import PureCheckbox from "@/Components/Pure/PureCheckbox.vue"
