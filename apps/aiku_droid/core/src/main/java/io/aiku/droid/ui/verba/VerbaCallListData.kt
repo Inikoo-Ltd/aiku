@@ -39,6 +39,15 @@ data class VerbaCallRow(
     val isOutgoing: Boolean get() = direction == "outgoing"
 }
 
+data class VerbaCallBack(val conversationUlid: String, val isVideo: Boolean) {
+    companion object {
+        const val KIND_VIDEO = "video"
+
+        fun of(call: VerbaCallRow, isInCall: Boolean): VerbaCallBack? =
+            call.conversationUlid?.takeIf { call.canCallBack && !isInCall }?.let { VerbaCallBack(conversationUlid = it, isVideo = call.kind == KIND_VIDEO) }
+    }
+}
+
 @Serializable
 data class VerbaPageMeta(@SerialName("current_page") val currentPage: Int = 1, @SerialName("last_page") val lastPage: Int = 1)
 
@@ -78,7 +87,11 @@ data class VerbaRecording(
     val transcript: List<VerbaTranscriptLine> = emptyList(),
     val audio: String? = null,
     @SerialName("audio_url") val audioUrl: String? = null,
+    @SerialName("delete_audio_at") val deleteAudioAt: String? = null,
+    @SerialName("missing_speakers") val missingSpeakers: List<String> = emptyList(),
 ) {
+    val isDone: Boolean get() = status == STATUS_DONE
+    val isAudioDeleted: Boolean get() = audio == AUDIO_DELETED
     val keptAudioUrl: String? get() = audioUrl?.takeIf { audio == AUDIO_KEPT }
 
     val summaryText: String? get() = (summary?.get("summary") as? kotlinx.serialization.json.JsonPrimitive)?.content
@@ -87,6 +100,8 @@ data class VerbaRecording(
 
     private companion object {
         const val AUDIO_KEPT = "kept"
+        const val AUDIO_DELETED = "deleted"
+        const val STATUS_DONE = "done"
     }
 
     private fun stringsAt(key: String): List<String> =

@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">모두 발언 허용</string>
     <string name="verba_call_host_let_you_speak">%1$s 님이 내 발언을 다시 허용했습니다.</string>
     <string name="verba_call_host_muted_you_note">호스트가 내 마이크를 음소거했습니다.</string>
+    <string name="verba_calls_call_again">다시 통화</string>
+    <string name="verba_join_meeting_title">회의 참여</string>
+    <string name="verba_join_meeting_link">회의 링크</string>
+    <string name="verba_join_meeting_paste">회의 링크 붙여넣기</string>
+    <string name="verba_join_meeting_wrong">/meet/와 코드로 끝나는 회의 링크를 붙여넣으세요</string>
+    <string name="verba_summary_missing">%1$s의 음성을 녹음하지 못해 해당 발언은 대화록과 요약에 없습니다.</string>
+    <string name="verba_summary_audio_until">오디오는 %1$s까지 보관한 뒤 삭제됩니다.</string>
+    <string name="verba_summary_audio_deleted">대화록이 저장된 후 오디오가 삭제되었습니다.</string>
+    <string name="verba_summary_play_from">여기부터 재생</string>
+    <string name="verba_call_connection">연결</string>
+    <string name="verba_call_connection_server">통화 서버</string>
+    <string name="verba_call_connection_average">평균 핑</string>
+    <string name="verba_call_connection_last">최근 핑</string>
+    <string name="verba_call_connection_loss">패킷 손실</string>
+    <string name="verba_call_connection_jitter">지터</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">핑이 250 ms 이상이면 음성이 늦게 들릴 수 있고, 패킷 손실이 10%를 넘으면 기계음처럼 들릴 수 있습니다. 계속되면 통화에서 나갔다가 다시 참여하세요.</string>
 </resources>

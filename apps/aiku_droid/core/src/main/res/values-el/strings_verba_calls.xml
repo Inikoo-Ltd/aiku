@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Να επιτρέπεται η ομιλία σε όλους</string>
     <string name="verba_call_host_let_you_speak">Μπορείτε να μιλήσετε ξανά. Από: %1$s.</string>
     <string name="verba_call_host_muted_you_note">Ο οικοδεσπότης έκλεισε το μικρόφωνό σας.</string>
+    <string name="verba_calls_call_again">Νέα κλήση</string>
+    <string name="verba_join_meeting_title">Συμμετοχή σε σύσκεψη</string>
+    <string name="verba_join_meeting_link">Σύνδεσμος σύσκεψης</string>
+    <string name="verba_join_meeting_paste">Επικολλήστε τον σύνδεσμο σύσκεψης</string>
+    <string name="verba_join_meeting_wrong">Επικολλήστε έναν σύνδεσμο σύσκεψης με κατάληξη /meet/ ακολουθούμενο από τον κωδικό του</string>
+    <string name="verba_summary_missing">Δεν ήταν δυνατή η εγγραφή για: %1$s, οπότε όσα είπαν δεν υπάρχουν στην απομαγνητοφώνηση ούτε στην περίληψη.</string>
+    <string name="verba_summary_audio_until">Ο ήχος διατηρείται έως %1$s και μετά διαγράφεται.</string>
+    <string name="verba_summary_audio_deleted">Ο ήχος διαγράφηκε μόλις αποθηκεύτηκε η απομαγνητοφώνηση.</string>
+    <string name="verba_summary_play_from">Αναπαραγωγή από εδώ</string>
+    <string name="verba_call_connection">Σύνδεση</string>
+    <string name="verba_call_connection_server">Διακομιστής κλήσεων</string>
+    <string name="verba_call_connection_average">Μέσο ping</string>
+    <string name="verba_call_connection_last">Τελευταίο ping</string>
+    <string name="verba_call_connection_loss">Απώλεια πακέτων</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Οι φωνές μπορεί να φτάνουν με καθυστέρηση από 250 ms ping και πάνω και να ακούγονται ρομποτικές με απώλεια πακέτων πάνω από 10%. Αν αυτό συνεχιστεί, αποχωρήστε από την κλήση και συμμετάσχετε ξανά.</string>
 </resources>

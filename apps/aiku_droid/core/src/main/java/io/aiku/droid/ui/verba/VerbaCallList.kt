@@ -196,6 +196,10 @@ fun VerbaCallListContent() {
     val yesterday = stringResource(R.string.verba_yesterday)
     var isPickerOpen by remember { mutableStateOf(false) }
     var isMeetingOpen by remember { mutableStateOf(false) }
+    var isJoinOpen by remember { mutableStateOf(false) }
+    val joinMeeting = rememberMeetingJoiner()
+    val startCall = rememberCallStarter()
+    val ongoing by VerbaOngoingCall.active.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { calls.load() }
     LaunchedEffect(hub.isLoading) {
@@ -219,6 +223,13 @@ fun VerbaCallListContent() {
             modifier = Modifier.weight(1f),
         )
     }
+    AikuButton(
+        text = stringResource(R.string.verba_join_meeting_title),
+        onClick = { isJoinOpen = true },
+        icon = R.drawable.ic_verba_link,
+        style = ButtonStyle.Outline,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    )
     SearchField(value = state.query, onValueChange = calls::onQuery, placeholder = stringResource(R.string.verba_calls_filter), modifier = Modifier.padding(horizontal = 16.dp))
     FilterChips(
         options = listOf(FilterOption(stringResource(R.string.verba_calls_all)), FilterOption(stringResource(R.string.verba_calls_missed))),
@@ -247,7 +258,11 @@ fun VerbaCallListContent() {
                         if (index > 0) {
                             RowDivider()
                         }
-                        VerbaCallRowItem(call = call, hub = hub)
+                        VerbaCallRowItem(
+                            call = call,
+                            hub = hub,
+                            onCallBack = VerbaCallBack.of(call, isInCall = ongoing != null)?.let { back -> { who -> startCall(who, back.isVideo) { back.conversationUlid } } },
+                        )
                     }
                 }
             }
@@ -266,6 +281,9 @@ fun VerbaCallListContent() {
     }
     if (isMeetingOpen) {
         NewMeetingSheet(onDismiss = { isMeetingOpen = false })
+    }
+    if (isJoinOpen) {
+        JoinMeetingSheet(onJoin = joinMeeting, onDismiss = { isJoinOpen = false })
     }
 }
 
@@ -311,7 +329,7 @@ private fun VerbaLiveCallCard(live: VerbaLiveCall, hub: VerbaHubState) {
 }
 
 @Composable
-private fun VerbaCallRowItem(call: VerbaCallRow, hub: VerbaHubState) {
+private fun VerbaCallRowItem(call: VerbaCallRow, hub: VerbaHubState, onCallBack: ((who: String) -> Unit)?) {
     val colors = LocalAikuColors.current
     val navigator = LocalAppNavigator.current
     val who = call.otherUserId?.let { hub.nameOf(it, call.who) } ?: call.who
@@ -355,8 +373,13 @@ private fun VerbaCallRowItem(call: VerbaCallRow, hub: VerbaHubState) {
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(text = VerbaTime.clockOf(call.startedAt), fontSize = 12.sp, color = colors.textTertiary)
-            if (call.canCallBack && opensChat != null) {
-                HeaderlessIcon(icon = R.drawable.ic_ui_phone, description = stringResource(R.string.verba_calls_call_back), onClick = opensChat, tint = if (call.isMissed) colors.danger else colors.link)
+            if (onCallBack != null) {
+                HeaderlessIcon(
+                    icon = if (call.kind == VerbaCallBack.KIND_VIDEO) R.drawable.ic_verba_video else R.drawable.ic_ui_phone,
+                    description = stringResource(if (call.isMissed) R.string.verba_calls_call_back else R.string.verba_calls_call_again),
+                    onClick = { onCallBack(who) },
+                    tint = if (call.isMissed) colors.danger else colors.link,
+                )
             }
         }
     }
@@ -470,6 +493,8 @@ private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaR
     val decisions = translation?.decisions ?: recording.decisions
     val actionItems = translation?.actionItems ?: recording.actionItems
     val transcript = translation?.transcript ?: recording.transcript
+    val audioUrl = recording.keptAudioUrl
+    var jump by remember(recording.ulid) { mutableStateOf<VerbaAudioJump?>(null) }
     val shape = RoundedCornerShape(12.dp)
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -485,8 +510,20 @@ private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaR
             summaryText.isNullOrBlank() -> Text(text = stringResource(R.string.verba_summary_pending), color = colors.textSecondary)
             else -> Text(text = summaryText.orEmpty(), fontSize = 15.sp, color = colors.text)
         }
-        recording.keptAudioUrl?.let { url ->
-            VerbaAudioPlayer(id = "recording-${recording.ulid}", url = url, totalSeconds = recording.durationSeconds ?: 0L, textColour = colors.text, modifier = Modifier.fillMaxWidth(), isKept = false)
+        if (audioUrl != null) {
+            VerbaAudioPlayer(id = "recording-${recording.ulid}", url = audioUrl, totalSeconds = recording.durationSeconds ?: 0L, textColour = colors.text, modifier = Modifier.fillMaxWidth(), isKept = false, jump = jump)
+            VerbaTime.momentLabel(recording.deleteAudioAt)?.let { until ->
+                Text(text = stringResource(R.string.verba_summary_audio_until, until), fontSize = 12.sp, color = colors.textTertiary)
+            }
+        }
+        if (recording.isDone && recording.missingSpeakers.isNotEmpty()) {
+            val noticeShape = RoundedCornerShape(8.dp)
+            Text(
+                text = stringResource(R.string.verba_summary_missing, recording.missingSpeakers.joinToString { hub.nameOf(null, it) }),
+                fontSize = 13.sp,
+                color = colors.warnInk,
+                modifier = Modifier.fillMaxWidth().clip(noticeShape).background(colors.warnSoft).border(1.dp, colors.warnBorder, noticeShape).padding(10.dp),
+            )
         }
         if (decisions.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_decisions))
@@ -516,10 +553,26 @@ private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaR
             GroupLabel(text = stringResource(R.string.verba_summary_transcript))
             transcript.forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = formatClockSeconds(line.at), fontSize = 12.sp, color = colors.textTertiary)
-                    Text(text = "${hub.nameOf(null, line.speaker)}: ${line.text}", fontSize = 14.sp, color = colors.text, modifier = Modifier.weight(1f))
+                    if (audioUrl != null) {
+                        Text(
+                            text = formatClockSeconds(line.at),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.link,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.verba_summary_play_from)) { jump = VerbaAudioJump(line.at) }
+                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                        )
+                    } else {
+                        Text(text = formatClockSeconds(line.at), fontSize = 12.sp, color = colors.textTertiary)
+                    }
+                    Text(text = "${hub.nameOf(null, line.speaker)}: ${line.text}", fontSize = 14.sp, color = colors.text, modifier = Modifier.weight(1f).padding(vertical = if (audioUrl != null) 4.dp else 0.dp))
                 }
             }
+        }
+        if (recording.isDone && recording.isAudioDeleted) {
+            Text(text = stringResource(R.string.verba_summary_audio_deleted), fontSize = 12.sp, color = colors.textTertiary)
         }
     }
 }

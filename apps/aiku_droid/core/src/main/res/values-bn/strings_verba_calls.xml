@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">সবাইকে কথা বলতে দিন</string>
     <string name="verba_call_host_let_you_speak">%1$s আপনাকে আবার কথা বলার অনুমতি দিয়েছেন।</string>
     <string name="verba_call_host_muted_you_note">হোস্ট আপনাকে মিউট করেছেন।</string>
+    <string name="verba_calls_call_again">আবার কল করুন</string>
+    <string name="verba_join_meeting_title">মিটিংয়ে যোগ দিন</string>
+    <string name="verba_join_meeting_link">মিটিং লিংক</string>
+    <string name="verba_join_meeting_paste">মিটিং লিংকটি পেস্ট করুন</string>
+    <string name="verba_join_meeting_wrong">এমন মিটিং লিংক পেস্ট করুন যার শেষে /meet/ ও তার কোড আছে</string>
+    <string name="verba_summary_missing">%1$s রেকর্ড করা যায়নি, তাই তাঁদের বলা কথা ট্রান্সক্রিপ্ট বা সারসংক্ষেপে নেই।</string>
+    <string name="verba_summary_audio_until">অডিও %1$s পর্যন্ত রাখা হবে, তারপর মুছে ফেলা হবে।</string>
+    <string name="verba_summary_audio_deleted">ট্রান্সক্রিপ্ট সংরক্ষণের পর অডিও মুছে ফেলা হয়েছে।</string>
+    <string name="verba_summary_play_from">এখান থেকে চালান</string>
+    <string name="verba_call_connection">সংযোগ</string>
+    <string name="verba_call_connection_server">কল সার্ভার</string>
+    <string name="verba_call_connection_average">গড় পিং</string>
+    <string name="verba_call_connection_last">সর্বশেষ পিং</string>
+    <string name="verba_call_connection_loss">প্যাকেট লস</string>
+    <string name="verba_call_connection_jitter">জিটার</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">পিং 250 ms-এর বেশি হলে কথা দেরিতে পৌঁছাতে পারে, আর প্যাকেট লস 10%-এর বেশি হলে গলা যান্ত্রিক শোনাতে পারে। এমন চলতে থাকলে কল ছেড়ে আবার যোগ দিন।</string>
 </resources>

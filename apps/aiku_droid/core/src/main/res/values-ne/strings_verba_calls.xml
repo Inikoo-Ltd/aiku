@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">सबैलाई बोल्न दिनुहोस्</string>
     <string name="verba_call_host_let_you_speak">%1$s ले तपाईंलाई फेरि बोल्न दिनुभयो।</string>
     <string name="verba_call_host_muted_you_note">होस्टले तपाईंलाई म्युट गर्नुभयो।</string>
+    <string name="verba_calls_call_again">फेरि कल गर्नुहोस्</string>
+    <string name="verba_join_meeting_title">बैठकमा सामेल हुनुहोस्</string>
+    <string name="verba_join_meeting_link">बैठक लिङ्क</string>
+    <string name="verba_join_meeting_paste">बैठक लिङ्क पेस्ट गर्नुहोस्</string>
+    <string name="verba_join_meeting_wrong">अन्त्यमा /meet/ र यसको कोड भएको बैठक लिङ्क पेस्ट गर्नुहोस्</string>
+    <string name="verba_summary_missing">%1$s लाई रेकर्ड गर्न सकिएन, त्यसैले उहाँले भनेको कुरा ट्रान्सक्रिप्ट वा सारांशमा छैन।</string>
+    <string name="verba_summary_audio_until">अडियो %1$s सम्म राखिन्छ, त्यसपछि मेटाइन्छ।</string>
+    <string name="verba_summary_audio_deleted">ट्रान्सक्रिप्ट सुरक्षित भएपछि अडियो मेटाइयो।</string>
+    <string name="verba_summary_play_from">यहाँबाट बजाउनुहोस्</string>
+    <string name="verba_call_connection">जडान</string>
+    <string name="verba_call_connection_server">कल सर्भर</string>
+    <string name="verba_call_connection_average">औसत पिङ</string>
+    <string name="verba_call_connection_last">पछिल्लो पिङ</string>
+    <string name="verba_call_connection_loss">प्याकेट हानि</string>
+    <string name="verba_call_connection_jitter">जिटर</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">250 ms पिङदेखि आवाज ढिलो आउन सक्छ, र 10% भन्दा बढी प्याकेट हानि भएमा आवाज रोबोटजस्तो सुनिन्छ। यो रहिरह्यो भने कल छोडेर फेरि जोडिनुहोस्।</string>
 </resources>

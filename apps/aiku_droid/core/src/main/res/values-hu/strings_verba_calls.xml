@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Mindenki szólhat</string>
     <string name="verba_call_host_let_you_speak">%1$s újra engedi, hogy beszélj.</string>
     <string name="verba_call_host_muted_you_note">A házigazda lenémított.</string>
+    <string name="verba_calls_call_again">Hívás újra</string>
+    <string name="verba_join_meeting_title">Csatlakozás megbeszéléshez</string>
+    <string name="verba_join_meeting_link">Megbeszélés linkje</string>
+    <string name="verba_join_meeting_paste">Illeszd be a megbeszélés linkjét</string>
+    <string name="verba_join_meeting_wrong">Illessz be egy megbeszéléslinket, amely a /meet/ résszel és a kódjával végződik</string>
+    <string name="verba_summary_missing">%1$s felvétele nem sikerült, így amit mondott, nem szerepel sem az átiratban, sem az összefoglalóban.</string>
+    <string name="verba_summary_audio_until">A hangfelvételt eddig őrizzük meg: %1$s, utána törlődik.</string>
+    <string name="verba_summary_audio_deleted">A hangfelvétel törlődött, amint az átirat el lett mentve.</string>
+    <string name="verba_summary_play_from">Lejátszás innen</string>
+    <string name="verba_call_connection">Kapcsolat</string>
+    <string name="verba_call_connection_server">Hívásszerver</string>
+    <string name="verba_call_connection_average">Átlagos ping</string>
+    <string name="verba_call_connection_last">Utolsó ping</string>
+    <string name="verba_call_connection_loss">Csomagvesztés</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">A hangok 250 ms-os pingtől késve érkezhetnek, és 10% feletti csomagvesztésnél robotszerűen szólnak. Ha ez nem szűnik meg, lépjen ki a hívásból, és csatlakozzon újra.</string>
 </resources>

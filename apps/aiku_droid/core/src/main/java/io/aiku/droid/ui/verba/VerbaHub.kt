@@ -103,7 +103,7 @@ data class VerbaHubState(
 
     val deskConversations: List<VerbaConversation> get() = conversations.filter { it.myLeftAt == null && VerbaListing.isInDesks(it) }
 
-    val alertsFeed: VerbaConversation? get() = conversations.firstOrNull { it.isAlertsFeed && it.myLeftAt == null }
+    val alertsFeed: VerbaConversation? get() = conversations.firstOrNull { it.isAlertsFeed && it.myLeftAt == null && it.participants.any { person -> person.id == myId } }
 
     val hasUnreadAlerts: Boolean get() = alertsFeed?.let { it.unreadCount > 0 && !it.isMuted } == true
 

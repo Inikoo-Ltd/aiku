@@ -98,28 +98,29 @@ class VerbaCallQualitySampler {
         )
     }
 
-    private fun selectedPairs(report: Map<String, RTCStats>): List<RTCStats> =
-        report.values.filter { it.type == "transport" }.mapNotNull { report[it.members["selectedCandidatePairId"]] }
-
     private fun pathOf(candidate: RTCStats): String = when {
         candidate.members["candidateType"] == "relay" -> "relay"
         candidate.members["protocol"] == "tcp" -> "tcp"
         else -> "udp"
     }
 
-    private fun RTCStats.number(name: String): Double? = (members[name] as? Number)?.toDouble()
-
-    private suspend fun reportFrom(request: (RTCStatsCollectorCallback) -> Unit): RTCStatsReport? =
-        withTimeoutOrNull(WAIT_MILLIS) {
-            suspendCancellableCoroutine { continuation ->
-                CoroutineScope(Dispatchers.IO).launch {
-                    runCatching { request(RTCStatsCollectorCallback { continuation.resume(it) }) }.onFailure { continuation.resume(null) }
-                }
-            }
-        }
-
     private companion object {
-        const val WAIT_MILLIS = 2_000L
         val PATHS = listOf("udp", "tcp", "relay")
     }
 }
+
+internal fun selectedPairs(report: Map<String, RTCStats>): List<RTCStats> =
+    report.values.filter { it.type == "transport" }.mapNotNull { report[it.members["selectedCandidatePairId"]] }
+
+internal fun RTCStats.number(name: String): Double? = (members[name] as? Number)?.toDouble()
+
+internal suspend fun reportFrom(request: (RTCStatsCollectorCallback) -> Unit): RTCStatsReport? =
+    withTimeoutOrNull(STATS_WAIT_MILLIS) {
+        suspendCancellableCoroutine { continuation ->
+            CoroutineScope(Dispatchers.IO).launch {
+                runCatching { request(RTCStatsCollectorCallback { continuation.resume(it) }) }.onFailure { continuation.resume(null) }
+            }
+        }
+    }
+
+private const val STATS_WAIT_MILLIS = 2_000L

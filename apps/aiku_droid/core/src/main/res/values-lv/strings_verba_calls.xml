@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Ļaut visiem runāt</string>
     <string name="verba_call_host_let_you_speak">%1$s atkal ļāva jums runāt.</string>
     <string name="verba_call_host_muted_you_note">Vadītājs izslēdza jūsu mikrofonu.</string>
+    <string name="verba_calls_call_again">Zvanīt vēlreiz</string>
+    <string name="verba_join_meeting_title">Pievienoties sapulcei</string>
+    <string name="verba_join_meeting_link">Sapulces saite</string>
+    <string name="verba_join_meeting_paste">Ielīmē sapulces saiti</string>
+    <string name="verba_join_meeting_wrong">Ielīmē sapulces saiti, kas beidzas ar /meet/ un tās kodu</string>
+    <string name="verba_summary_missing">Neizdevās ierakstīt: %1$s, tāpēc šīs personas teiktā nav ne atšifrējumā, ne kopsavilkumā.</string>
+    <string name="verba_summary_audio_until">Audio tiek glabāts līdz %1$s, pēc tam tiek dzēsts.</string>
+    <string name="verba_summary_audio_deleted">Audio tika izdzēsts, tiklīdz atšifrējums bija saglabāts.</string>
+    <string name="verba_summary_play_from">Atskaņot no šejienes</string>
+    <string name="verba_call_connection">Savienojums</string>
+    <string name="verba_call_connection_server">Zvana serveris</string>
+    <string name="verba_call_connection_average">Vidējais ping</string>
+    <string name="verba_call_connection_last">Pēdējais ping</string>
+    <string name="verba_call_connection_loss">Pakešu zudums</string>
+    <string name="verba_call_connection_jitter">Džiters</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Balsis var kavēties, sākot ar 250 ms pingu, un skanēt robotiski, ja pakešu zudums pārsniedz 10%. Ja tas turpinās, pametiet zvanu un pievienojieties vēlreiz.</string>
 </resources>

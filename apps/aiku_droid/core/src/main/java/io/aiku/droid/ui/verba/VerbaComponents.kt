@@ -199,6 +199,7 @@ private val SWIPE_THRESHOLD = 72.dp
 object VerbaTime {
     private val clock = DateTimeFormatter.ofPattern("HH:mm")
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM")
+    private const val MOMENT = "d MMM yyyy, HH:mm"
 
     fun instantOf(value: String?): Instant? = value?.let {
         runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull()
@@ -208,6 +209,11 @@ object VerbaTime {
 
     fun clockOf(value: String?, zone: ZoneId = ZoneId.systemDefault()): String =
         instantOf(value)?.atZone(zone)?.format(clock).orEmpty()
+
+    fun momentLabel(value: String?, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String? =
+        instantOf(value)?.atZone(zone)?.format(DateTimeFormatter.ofPattern(MOMENT, locale))
+
+    fun clockOf(atMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String = Instant.ofEpochMilli(atMillis).atZone(zone).format(clock)
 
     fun listLabel(value: String?, today: LocalDate, yesterday: String, zone: ZoneId = ZoneId.systemDefault()): String {
         val moment = instantOf(value)?.atZone(zone) ?: return ""

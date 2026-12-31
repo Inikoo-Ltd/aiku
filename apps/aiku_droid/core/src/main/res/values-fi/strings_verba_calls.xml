@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Anna kaikkien puhua</string>
     <string name="verba_call_host_let_you_speak">%1$s salli sinun puhua taas.</string>
     <string name="verba_call_host_muted_you_note">Isäntä mykisti sinut.</string>
+    <string name="verba_calls_call_again">Soita uudelleen</string>
+    <string name="verba_join_meeting_title">Liity kokoukseen</string>
+    <string name="verba_join_meeting_link">Kokouslinkki</string>
+    <string name="verba_join_meeting_paste">Liitä kokouslinkki</string>
+    <string name="verba_join_meeting_wrong">Liitä kokouslinkki, jonka lopussa on /meet/ ja kokouksen koodi</string>
+    <string name="verba_summary_missing">Näiden henkilöiden puhetta ei voitu tallentaa (%1$s), joten se puuttuu litteroinnista ja yhteenvedosta.</string>
+    <string name="verba_summary_audio_until">Äänite säilytetään päivään %1$s asti ja poistetaan sen jälkeen.</string>
+    <string name="verba_summary_audio_deleted">Äänite poistettiin, kun litterointi oli tallennettu.</string>
+    <string name="verba_summary_play_from">Toista tästä</string>
+    <string name="verba_call_connection">Yhteys</string>
+    <string name="verba_call_connection_server">Puhelupalvelin</string>
+    <string name="verba_call_connection_average">Keskimääräinen ping</string>
+    <string name="verba_call_connection_last">Viimeisin ping</string>
+    <string name="verba_call_connection_loss">Pakettihävikki</string>
+    <string name="verba_call_connection_jitter">Viiveen vaihtelu</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Äänet voivat kuulua myöhässä, kun ping on vähintään 250 ms, ja kuulostaa robottimaisilta, kun pakettihävikki on yli 10 %. Jos tämä jatkuu, poistu puhelusta ja liity uudelleen.</string>
 </resources>

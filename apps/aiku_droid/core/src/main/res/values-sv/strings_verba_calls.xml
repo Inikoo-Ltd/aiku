@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Låt alla tala</string>
     <string name="verba_call_host_let_you_speak">%1$s lät dig tala igen.</string>
     <string name="verba_call_host_muted_you_note">Värden stängde av ditt ljud.</string>
+    <string name="verba_calls_call_again">Ring igen</string>
+    <string name="verba_join_meeting_title">Gå med i ett möte</string>
+    <string name="verba_join_meeting_link">Möteslänk</string>
+    <string name="verba_join_meeting_paste">Klistra in möteslänken</string>
+    <string name="verba_join_meeting_wrong">Klistra in en möteslänk som slutar på /meet/ och dess kod</string>
+    <string name="verba_summary_missing">Det gick inte att spela in %1$s, så det som sades finns inte i transkriptionen eller sammanfattningen.</string>
+    <string name="verba_summary_audio_until">Ljudet sparas till %1$s och raderas sedan.</string>
+    <string name="verba_summary_audio_deleted">Ljudet raderades när transkriptionen hade sparats.</string>
+    <string name="verba_summary_play_from">Spela upp härifrån</string>
+    <string name="verba_call_connection">Anslutning</string>
+    <string name="verba_call_connection_server">Samtalsserver</string>
+    <string name="verba_call_connection_average">Genomsnittlig ping</string>
+    <string name="verba_call_connection_last">Senaste ping</string>
+    <string name="verba_call_connection_loss">Paketförlust</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Röster kan komma sent från 250 ms ping och låta robotlika vid över 10 % paketförlust. Om det håller i sig, lämna samtalet och gå med igen.</string>
 </resources>

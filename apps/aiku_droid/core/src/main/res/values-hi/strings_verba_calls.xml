@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">सभी को बोलने दें</string>
     <string name="verba_call_host_let_you_speak">%1$s ने आपको फिर से बोलने दिया।</string>
     <string name="verba_call_host_muted_you_note">होस्ट ने आपको म्यूट कर दिया।</string>
+    <string name="verba_calls_call_again">फिर से कॉल करें</string>
+    <string name="verba_join_meeting_title">मीटिंग में जुड़ें</string>
+    <string name="verba_join_meeting_link">मीटिंग लिंक</string>
+    <string name="verba_join_meeting_paste">मीटिंग लिंक पेस्ट करें</string>
+    <string name="verba_join_meeting_wrong">ऐसा मीटिंग लिंक पेस्ट करें जिसके अंत में /meet/ और उसका कोड हो</string>
+    <string name="verba_summary_missing">%1$s को रिकॉर्ड नहीं किया जा सका, इसलिए उन्होंने जो कहा वह ट्रांसक्रिप्ट या सारांश में नहीं है।</string>
+    <string name="verba_summary_audio_until">ऑडियो %1$s तक रखा जाता है, फिर हटा दिया जाता है।</string>
+    <string name="verba_summary_audio_deleted">ट्रांसक्रिप्ट सहेजे जाने के बाद ऑडियो हटा दिया गया।</string>
+    <string name="verba_summary_play_from">यहाँ से चलाएँ</string>
+    <string name="verba_call_connection">कनेक्शन</string>
+    <string name="verba_call_connection_server">कॉल सर्वर</string>
+    <string name="verba_call_connection_average">औसत पिंग</string>
+    <string name="verba_call_connection_last">पिछला पिंग</string>
+    <string name="verba_call_connection_loss">पैकेट लॉस</string>
+    <string name="verba_call_connection_jitter">जिटर</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">250 ms पिंग से आवाज़ें देर से पहुँच सकती हैं, और 10% से अधिक पैकेट लॉस पर रोबोट जैसी लगती हैं। यदि यह बना रहे, तो कॉल छोड़ें और दोबारा जुड़ें।</string>
 </resources>

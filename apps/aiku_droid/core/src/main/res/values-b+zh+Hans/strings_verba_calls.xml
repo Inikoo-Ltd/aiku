@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">允许所有人发言</string>
     <string name="verba_call_host_let_you_speak">%1$s 已允许你再次发言。</string>
     <string name="verba_call_host_muted_you_note">主持人已将你静音。</string>
+    <string name="verba_calls_call_again">再次呼叫</string>
+    <string name="verba_join_meeting_title">加入会议</string>
+    <string name="verba_join_meeting_link">会议链接</string>
+    <string name="verba_join_meeting_paste">粘贴会议链接</string>
+    <string name="verba_join_meeting_wrong">粘贴以 /meet/ 加会议代码结尾的会议链接</string>
+    <string name="verba_summary_missing">未能录制 %1$s，因此其发言不在文字记录和摘要中。</string>
+    <string name="verba_summary_audio_until">音频保留至 %1$s，之后将被删除。</string>
+    <string name="verba_summary_audio_deleted">文字记录保存后，音频已删除。</string>
+    <string name="verba_summary_play_from">从此处播放</string>
+    <string name="verba_call_connection">连接</string>
+    <string name="verba_call_connection_server">通话服务器</string>
+    <string name="verba_call_connection_average">平均延迟</string>
+    <string name="verba_call_connection_last">最近延迟</string>
+    <string name="verba_call_connection_loss">丢包率</string>
+    <string name="verba_call_connection_jitter">抖动</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Ping 达到 250 ms 时声音可能延迟，丢包率超过 10% 时声音会变得机械。如果持续如此，请退出通话并重新加入。</string>
 </resources>

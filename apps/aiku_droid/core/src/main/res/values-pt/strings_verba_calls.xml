@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Deixar todos falar</string>
     <string name="verba_call_host_let_you_speak">%1$s voltou a deixá-lo falar.</string>
     <string name="verba_call_host_muted_you_note">O anfitrião desativou o seu microfone.</string>
+    <string name="verba_calls_call_again">Ligar novamente</string>
+    <string name="verba_join_meeting_title">Entrar numa reunião</string>
+    <string name="verba_join_meeting_link">Ligação da reunião</string>
+    <string name="verba_join_meeting_paste">Cole a ligação da reunião</string>
+    <string name="verba_join_meeting_wrong">Cole uma ligação de reunião que termine em /meet/ e o respetivo código</string>
+    <string name="verba_summary_missing">Não foi possível gravar %1$s, por isso o que disse não está na transcrição nem no resumo.</string>
+    <string name="verba_summary_audio_until">O áudio é guardado até %1$s e depois eliminado.</string>
+    <string name="verba_summary_audio_deleted">O áudio foi eliminado depois de a transcrição ser guardada.</string>
+    <string name="verba_summary_play_from">Reproduzir a partir daqui</string>
+    <string name="verba_call_connection">Ligação</string>
+    <string name="verba_call_connection_server">Servidor da chamada</string>
+    <string name="verba_call_connection_average">Ping médio</string>
+    <string name="verba_call_connection_last">Último ping</string>
+    <string name="verba_call_connection_loss">Perda de pacotes</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">As vozes podem chegar atrasadas a partir de um ping de 250 ms e soar robóticas com mais de 10% de perda de pacotes. Se isso persistir, saia da chamada e volte a entrar.</string>
 </resources>

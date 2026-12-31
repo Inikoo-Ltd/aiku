@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Leisti visiems kalbėti</string>
     <string name="verba_call_host_let_you_speak">%1$s vėl leido jums kalbėti.</string>
     <string name="verba_call_host_muted_you_note">Rengėjas išjungė jūsų mikrofoną.</string>
+    <string name="verba_calls_call_again">Skambinti dar kartą</string>
+    <string name="verba_join_meeting_title">Prisijungti prie susitikimo</string>
+    <string name="verba_join_meeting_link">Susitikimo nuoroda</string>
+    <string name="verba_join_meeting_paste">Įklijuokite susitikimo nuorodą</string>
+    <string name="verba_join_meeting_wrong">Įklijuokite susitikimo nuorodą, kuri baigiasi /meet/ ir kodu</string>
+    <string name="verba_summary_missing">Nepavyko įrašyti šių dalyvių: %1$s, todėl tai, ką jie sakė, nepateko nei į transkripciją, nei į santrauką.</string>
+    <string name="verba_summary_audio_until">Garso įrašas saugomas iki %1$s, tada ištrinamas.</string>
+    <string name="verba_summary_audio_deleted">Garso įrašas ištrintas, kai buvo išsaugota transkripcija.</string>
+    <string name="verba_summary_play_from">Leisti nuo čia</string>
+    <string name="verba_call_connection">Ryšys</string>
+    <string name="verba_call_connection_server">Skambučių serveris</string>
+    <string name="verba_call_connection_average">Vidutinis ping</string>
+    <string name="verba_call_connection_last">Paskutinis ping</string>
+    <string name="verba_call_connection_loss">Paketų praradimas</string>
+    <string name="verba_call_connection_jitter">Vėlinimo svyravimas</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Kai ping didesnis nei 250 ms, balsai gali vėluoti, o praradus daugiau kaip 10% paketų – skambėti robotiškai. Jei tai tęsiasi, išeikite iš skambučio ir prisijunkite iš naujo.</string>
 </resources>

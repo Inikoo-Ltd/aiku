@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Luba kõigil rääkida</string>
     <string name="verba_call_host_let_you_speak">%1$s lubas teil taas rääkida.</string>
     <string name="verba_call_host_muted_you_note">Korraldaja vaigistas teie mikrofoni.</string>
+    <string name="verba_calls_call_again">Helista uuesti</string>
+    <string name="verba_join_meeting_title">Liitu koosolekuga</string>
+    <string name="verba_join_meeting_link">Koosoleku link</string>
+    <string name="verba_join_meeting_paste">Kleepige koosoleku link</string>
+    <string name="verba_join_meeting_wrong">Kleepige koosoleku link, mis lõpeb osaga /meet/ ja koosoleku koodiga</string>
+    <string name="verba_summary_missing">Isikuid %1$s ei õnnestunud salvestada, seega nende öeldut pole transkriptsioonis ega kokkuvõttes.</string>
+    <string name="verba_summary_audio_until">Heli säilitatakse kuni %1$s ja seejärel kustutatakse.</string>
+    <string name="verba_summary_audio_deleted">Heli kustutati pärast transkriptsiooni salvestamist.</string>
+    <string name="verba_summary_play_from">Mängi siit</string>
+    <string name="verba_call_connection">Ühendus</string>
+    <string name="verba_call_connection_server">Kõneserver</string>
+    <string name="verba_call_connection_average">Keskmine ping</string>
+    <string name="verba_call_connection_last">Viimane ping</string>
+    <string name="verba_call_connection_loss">Pakettide kadu</string>
+    <string name="verba_call_connection_jitter">Võbelus</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Hääl võib hilineda alates 250 ms pingist ja kõlada robotlikult üle 10% paketikao korral. Kui see kestab, lahkuge kõnest ja liituge uuesti.</string>
 </resources>

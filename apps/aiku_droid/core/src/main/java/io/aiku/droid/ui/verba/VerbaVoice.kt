@@ -109,8 +109,10 @@ fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color
     )
 }
 
+class VerbaAudioJump(val seconds: Long)
+
 @Composable
-fun VerbaAudioPlayer(id: String, url: String, totalSeconds: Long, textColour: Color, modifier: Modifier = Modifier, isKept: Boolean = true, onPlayed: () -> Unit = {}) {
+fun VerbaAudioPlayer(id: String, url: String, totalSeconds: Long, textColour: Color, modifier: Modifier = Modifier, isKept: Boolean = true, jump: VerbaAudioJump? = null, onPlayed: () -> Unit = {}) {
     val colors = LocalAikuColors.current
     val context = LocalContext.current
     val client = LocalVerbaClient.current
@@ -121,6 +123,7 @@ fun VerbaAudioPlayer(id: String, url: String, totalSeconds: Long, textColour: Co
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var isPreparing by remember { mutableStateOf(false) }
+    var startAtSeconds by remember { mutableStateOf<Long?>(null) }
     var progress by remember { mutableFloatStateOf(0f) }
     var speed by remember { mutableFloatStateOf(VerbaVoiceFormat.SPEEDS.first()) }
     val applySpeed = { playing: MediaPlayer -> runCatching { playing.playbackParams = playing.playbackParams.setSpeed(speed) } }
@@ -143,18 +146,16 @@ fun VerbaAudioPlayer(id: String, url: String, totalSeconds: Long, textColour: Co
 
     val failed = { toasts.show(resources.getString(R.string.verba_voice_failed), ToastKind.Error) }
     val start: (MediaPlayer) -> Unit = { ready ->
+        startAtSeconds?.let { ready.seekTo(it * MILLIS_IN_SECOND, MediaPlayer.SEEK_CLOSEST) }
+        startAtSeconds = null
         ready.start()
         applySpeed(ready)
         isPlaying = true
         onPlayed()
     }
-    val toggle = {
+    val play = {
         val current = player
         when {
-            current != null && isPlaying -> {
-                current.pause()
-                isPlaying = false
-            }
             current != null -> start(current)
             !isPreparing -> {
                 isPreparing = true
@@ -182,6 +183,21 @@ fun VerbaAudioPlayer(id: String, url: String, totalSeconds: Long, textColour: Co
                     isPreparing = false
                 }
             }
+        }
+    }
+    val toggle = {
+        val current = player
+        if (current != null && isPlaying) {
+            current.pause()
+            isPlaying = false
+        } else {
+            play()
+        }
+    }
+    LaunchedEffect(jump) {
+        if (jump != null) {
+            startAtSeconds = jump.seconds
+            play()
         }
     }
 

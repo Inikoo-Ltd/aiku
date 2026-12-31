@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Cho mọi người nói</string>
     <string name="verba_call_host_let_you_speak">%1$s đã cho bạn nói trở lại.</string>
     <string name="verba_call_host_muted_you_note">Người chủ trì đã tắt tiếng bạn.</string>
+    <string name="verba_calls_call_again">Gọi lại</string>
+    <string name="verba_join_meeting_title">Tham gia cuộc họp</string>
+    <string name="verba_join_meeting_link">Link cuộc họp</string>
+    <string name="verba_join_meeting_paste">Dán link cuộc họp</string>
+    <string name="verba_join_meeting_wrong">Dán link cuộc họp có đuôi /meet/ kèm mã</string>
+    <string name="verba_summary_missing">Không thể ghi âm %1$s, nên lời của họ không có trong bản chép lời hay bản tóm tắt.</string>
+    <string name="verba_summary_audio_until">Bản ghi âm được giữ đến %1$s, sau đó bị xóa.</string>
+    <string name="verba_summary_audio_deleted">Bản ghi âm đã được xóa sau khi lưu bản chép lời.</string>
+    <string name="verba_summary_play_from">Phát từ đây</string>
+    <string name="verba_call_connection">Kết nối</string>
+    <string name="verba_call_connection_server">Máy chủ cuộc gọi</string>
+    <string name="verba_call_connection_average">Ping trung bình</string>
+    <string name="verba_call_connection_last">Ping gần nhất</string>
+    <string name="verba_call_connection_loss">Mất gói tin</string>
+    <string name="verba_call_connection_jitter">Độ dao động trễ</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Giọng nói có thể đến trễ khi ping từ 250 ms, và nghe méo như rô-bốt khi mất gói tin trên 10%. Nếu kéo dài, hãy rời cuộc gọi rồi tham gia lại.</string>
 </resources>

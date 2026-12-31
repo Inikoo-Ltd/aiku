@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Alle sprechen lassen</string>
     <string name="verba_call_host_let_you_speak">%1$s lässt dich wieder sprechen.</string>
     <string name="verba_call_host_muted_you_note">Der Gastgeber hat dich stummgeschaltet.</string>
+    <string name="verba_calls_call_again">Erneut anrufen</string>
+    <string name="verba_join_meeting_title">Einem Meeting beitreten</string>
+    <string name="verba_join_meeting_link">Meeting-Link</string>
+    <string name="verba_join_meeting_paste">Meeting-Link einfügen</string>
+    <string name="verba_join_meeting_wrong">Füge einen Meeting-Link ein, der auf /meet/ und seinen Code endet</string>
+    <string name="verba_summary_missing">%1$s konnte nicht aufgenommen werden, daher fehlt das Gesagte im Transkript und in der Zusammenfassung.</string>
+    <string name="verba_summary_audio_until">Die Audioaufnahme wird bis %1$s aufbewahrt und dann gelöscht.</string>
+    <string name="verba_summary_audio_deleted">Die Audioaufnahme wurde gelöscht, sobald das Transkript gespeichert war.</string>
+    <string name="verba_summary_play_from">Ab hier abspielen</string>
+    <string name="verba_call_connection">Verbindung</string>
+    <string name="verba_call_connection_server">Anrufserver</string>
+    <string name="verba_call_connection_average">Durchschnittlicher Ping</string>
+    <string name="verba_call_connection_last">Letzter Ping</string>
+    <string name="verba_call_connection_loss">Paketverlust</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Ab einem Ping von 250 ms können Stimmen verzögert ankommen, und ab 10 % Paketverlust klingen sie roboterhaft. Wenn das anhält, verlassen Sie den Anruf und treten Sie erneut bei.</string>
 </resources>

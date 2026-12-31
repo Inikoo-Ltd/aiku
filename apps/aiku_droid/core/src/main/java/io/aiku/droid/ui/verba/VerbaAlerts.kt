@@ -2,6 +2,7 @@ package io.aiku.droid.ui.verba
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,12 +33,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.aiku.droid.AikuApp
 import io.aiku.droid.R
 import io.aiku.droid.data.api.VerbaAlert
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.HeaderIconButton
+import io.aiku.droid.ui.navigation.LocalAikuApp
+import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
+import io.aiku.droid.ui.navigation.VerbaSearchRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import java.time.Instant
 
@@ -52,6 +60,23 @@ fun VerbaAlertsSection(feed: VerbaConversation) {
         factory = viewModelFactory { initializer { VerbaChatViewModel(client, drafts, feed.ulid, saved = saved) } },
     )
     WithVerbaLinks { VerbaChatScreen(chat = chat, fallbackTitle = stringResource(R.string.verba_section_alerts), tab = MainTab.VerbaAlerts) }
+}
+
+@Composable
+fun VerbaTabHeader(title: String, onDetails: (() -> Unit)?, onMenu: () -> Unit) {
+    val navigator = LocalAppNavigator.current
+    VerbaSidebarColors(isOn = LocalAikuApp.current == AikuApp.Verba) {
+        AppHeader(
+            title = title,
+            showBack = false,
+            leading = { VerbaGroupBadge(isOpen = false, size = 36.dp) },
+            actions = {
+                HeaderIconButton(icon = R.drawable.ic_ui_search, description = stringResource(R.string.verba_search), onClick = { navigator.open(VerbaSearchRoute()) })
+                HeaderIconButton(icon = R.drawable.ic_ui_more, description = stringResource(R.string.verba_chat_menu), onClick = onMenu)
+            },
+            modifier = Modifier.clickable(role = Role.Button, enabled = onDetails != null) { onDetails?.invoke() },
+        )
+    }
 }
 
 @Composable

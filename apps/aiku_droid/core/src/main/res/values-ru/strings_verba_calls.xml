@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Разрешить всем говорить</string>
     <string name="verba_call_host_let_you_speak">%1$s снова разрешает вам говорить.</string>
     <string name="verba_call_host_muted_you_note">Организатор выключил ваш микрофон.</string>
+    <string name="verba_calls_call_again">Позвонить снова</string>
+    <string name="verba_join_meeting_title">Присоединиться к встрече</string>
+    <string name="verba_join_meeting_link">Ссылка на встречу</string>
+    <string name="verba_join_meeting_paste">Вставьте ссылку на встречу</string>
+    <string name="verba_join_meeting_wrong">Вставьте ссылку на встречу, которая заканчивается на /meet/ и код</string>
+    <string name="verba_summary_missing">Не удалось записать: %1$s. Поэтому эти реплики не вошли в расшифровку и сводку.</string>
+    <string name="verba_summary_audio_until">Аудио хранится до %1$s, затем удаляется.</string>
+    <string name="verba_summary_audio_deleted">Аудио удалено после сохранения расшифровки.</string>
+    <string name="verba_summary_play_from">Воспроизвести отсюда</string>
+    <string name="verba_call_connection">Подключение</string>
+    <string name="verba_call_connection_server">Сервер звонков</string>
+    <string name="verba_call_connection_average">Средний пинг</string>
+    <string name="verba_call_connection_last">Последний пинг</string>
+    <string name="verba_call_connection_loss">Потеря пакетов</string>
+    <string name="verba_call_connection_jitter">Джиттер</string>
+    <string name="verba_call_connection_ms">%1$d мс</string>
+    <string name="verba_call_connection_note" formatted="false">При пинге от 250 мс голоса могут запаздывать, а при потере пакетов выше 10% — звучать как у робота. Если это не проходит, выйдите из звонка и присоединитесь снова.</string>
 </resources>

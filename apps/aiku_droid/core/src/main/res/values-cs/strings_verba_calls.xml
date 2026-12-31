@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Povolit mluvit všem</string>
     <string name="verba_call_host_let_you_speak">%1$s vám znovu povolil(a) mluvit.</string>
     <string name="verba_call_host_muted_you_note">Hostitel vám vypnul mikrofon.</string>
+    <string name="verba_calls_call_again">Zavolat znovu</string>
+    <string name="verba_join_meeting_title">Připojit se ke schůzce</string>
+    <string name="verba_join_meeting_link">Odkaz na schůzku</string>
+    <string name="verba_join_meeting_paste">Vložte odkaz na schůzku</string>
+    <string name="verba_join_meeting_wrong">Vložte odkaz na schůzku, který končí na /meet/ a kód</string>
+    <string name="verba_summary_missing">Nepodařilo se nahrát: %1$s. Tato část proto chybí v přepisu i ve shrnutí.</string>
+    <string name="verba_summary_audio_until">Zvuk se uchová do %1$s, pak se smaže.</string>
+    <string name="verba_summary_audio_deleted">Zvuk byl smazán hned po uložení přepisu.</string>
+    <string name="verba_summary_play_from">Přehrát odsud</string>
+    <string name="verba_call_connection">Připojení</string>
+    <string name="verba_call_connection_server">Server hovorů</string>
+    <string name="verba_call_connection_average">Průměrný ping</string>
+    <string name="verba_call_connection_last">Poslední ping</string>
+    <string name="verba_call_connection_loss">Ztráta paketů</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Hlasy mohou přicházet se zpožděním od pingu 250 ms a při ztrátě paketů nad 10 % znít roboticky. Pokud to přetrvává, opusťte hovor a připojte se znovu.</string>
 </resources>

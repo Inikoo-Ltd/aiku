@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Herkesin konuşmasına izin ver</string>
     <string name="verba_call_host_let_you_speak">%1$s yeniden konuşmanıza izin verdi.</string>
     <string name="verba_call_host_muted_you_note">Toplantı sahibi sesinizi kapattı.</string>
+    <string name="verba_calls_call_again">Tekrar arayın</string>
+    <string name="verba_join_meeting_title">Toplantıya katıl</string>
+    <string name="verba_join_meeting_link">Toplantı bağlantısı</string>
+    <string name="verba_join_meeting_paste">Toplantı bağlantısını yapıştır</string>
+    <string name="verba_join_meeting_wrong">Sonu /meet/ ve koduyla biten bir toplantı bağlantısı yapıştır</string>
+    <string name="verba_summary_missing">%1$s kaydedilemedi; bu yüzden söyledikleri dökümde ve özette yok.</string>
+    <string name="verba_summary_audio_until">Ses %1$s tarihine kadar saklanır, sonra silinir.</string>
+    <string name="verba_summary_audio_deleted">Döküm kaydedildikten sonra ses silindi.</string>
+    <string name="verba_summary_play_from">Buradan oynat</string>
+    <string name="verba_call_connection">Bağlantı</string>
+    <string name="verba_call_connection_server">Arama sunucusu</string>
+    <string name="verba_call_connection_average">Ortalama ping</string>
+    <string name="verba_call_connection_last">Son ping</string>
+    <string name="verba_call_connection_loss">Paket kaybı</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Sesler 250 ms pingden itibaren gecikmeli gelebilir ve %10\'un üzerindeki paket kaybında robotik duyulur. Bu sürerse aramadan çıkıp yeniden katılın.</string>
 </resources>

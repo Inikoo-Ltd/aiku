@@ -377,6 +377,9 @@ class VerbaCallEngine(
     private var devices: List<AudioDevice> = emptyList()
     private var roomJob: Job? = null
     private var pingJob: Job? = null
+    private var connectionJob: Job? = null
+    private val mutableConnection = MutableStateFlow<VerbaCallConnection?>(null)
+    val connection: StateFlow<VerbaCallConnection?> = mutableConnection.asStateFlow()
     private var aloneJob: Job? = null
     private var ringJob: Job? = null
     private var hasStarted = false
@@ -1038,6 +1041,7 @@ class VerbaCallEngine(
         refreshRecording()
         applyRemoteVideo()
         startPinging()
+        watchConnection(created, join.url)
         if (!isUnderWay) {
             ringJob?.cancel()
             ringJob = scope.launch {
@@ -1287,6 +1291,19 @@ class VerbaCallEngine(
         }
     }
 
+    private fun watchConnection(current: Room, url: String) {
+        connectionJob?.cancel()
+        mutableConnection.value = VerbaCallConnection.to(url)
+        connectionJob = scope.launch {
+            while (isActive) {
+                VerbaCallConnection.measure(current)?.let { reading ->
+                    mutableConnection.update { it?.with(reading, System.currentTimeMillis()) }
+                }
+                delay(VerbaCallConnection.EVERY_MILLIS)
+            }
+        }
+    }
+
     private fun watchLeftAlone() {
         aloneJob?.cancel()
         aloneJob = scope.launch {
@@ -1353,6 +1370,8 @@ class VerbaCallEngine(
     private fun closeRoom() {
         roomJob?.cancel()
         pingJob?.cancel()
+        connectionJob?.cancel()
+        mutableConnection.value = null
         aloneJob?.cancel()
         ringJob?.cancel()
         strokeJob?.cancel()

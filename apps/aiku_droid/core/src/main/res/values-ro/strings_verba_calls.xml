@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Lasă pe toți să vorbească</string>
     <string name="verba_call_host_let_you_speak">%1$s îți permite din nou să vorbești.</string>
     <string name="verba_call_host_muted_you_note">Gazda ți-a oprit microfonul.</string>
+    <string name="verba_calls_call_again">Sunați din nou</string>
+    <string name="verba_join_meeting_title">Intrați într-o ședință</string>
+    <string name="verba_join_meeting_link">Linkul ședinței</string>
+    <string name="verba_join_meeting_paste">Lipiți linkul ședinței</string>
+    <string name="verba_join_meeting_wrong">Lipiți un link de ședință care se termină cu /meet/ și codul său</string>
+    <string name="verba_summary_missing">%1$s nu a putut fi înregistrat(ă), așa că ce a spus nu apare în transcriere sau în rezumat.</string>
+    <string name="verba_summary_audio_until">Sunetul se păstrează până la %1$s, apoi este șters.</string>
+    <string name="verba_summary_audio_deleted">Înregistrarea audio a fost ștearsă după salvarea transcrierii.</string>
+    <string name="verba_summary_play_from">Redați de aici</string>
+    <string name="verba_call_connection">Conexiune</string>
+    <string name="verba_call_connection_server">Serverul apelului</string>
+    <string name="verba_call_connection_average">Ping mediu</string>
+    <string name="verba_call_connection_last">Ultimul ping</string>
+    <string name="verba_call_connection_loss">Pierdere de pachete</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Vocile pot ajunge cu întârziere de la un ping de 250 ms și sună robotic peste 10% pierdere de pachete. Dacă situația persistă, părăsiți apelul și reintrați.</string>
 </resources>

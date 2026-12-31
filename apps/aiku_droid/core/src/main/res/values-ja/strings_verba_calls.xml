@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">全員の発言を許可</string>
     <string name="verba_call_host_let_you_speak">%1$s さんが再び発言を許可しました。</string>
     <string name="verba_call_host_muted_you_note">ホストがあなたをミュートしました。</string>
+    <string name="verba_calls_call_again">もう一度かける</string>
+    <string name="verba_join_meeting_title">会議に参加</string>
+    <string name="verba_join_meeting_link">会議リンク</string>
+    <string name="verba_join_meeting_paste">会議リンクを貼り付け</string>
+    <string name="verba_join_meeting_wrong">末尾が /meet/ とコードになっている会議リンクを貼り付けてください</string>
+    <string name="verba_summary_missing">%1$sさんを録音できなかったため、その発言は文字起こしにも要約にも含まれていません。</string>
+    <string name="verba_summary_audio_until">音声は %1$s まで保存され、その後削除されます。</string>
+    <string name="verba_summary_audio_deleted">文字起こしの保存後、音声は削除されました。</string>
+    <string name="verba_summary_play_from">ここから再生</string>
+    <string name="verba_call_connection">接続</string>
+    <string name="verba_call_connection_server">通話サーバー</string>
+    <string name="verba_call_connection_average">平均Ping</string>
+    <string name="verba_call_connection_last">直近のPing</string>
+    <string name="verba_call_connection_loss">パケットロス</string>
+    <string name="verba_call_connection_jitter">ジッター</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Pingが250 msを超えると音声が遅れて届くことがあり、パケットロスが10%を超えると音声がロボットのように聞こえます。改善しない場合は、通話から退出して再参加してください。</string>
 </resources>

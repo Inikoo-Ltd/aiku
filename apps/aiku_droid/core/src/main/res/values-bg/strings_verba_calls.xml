@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Позволи на всички да говорят</string>
     <string name="verba_call_host_let_you_speak">%1$s ви позволи отново да говорите.</string>
     <string name="verba_call_host_muted_you_note">Домакинът изключи микрофона ви.</string>
+    <string name="verba_calls_call_again">Обадете се отново</string>
+    <string name="verba_join_meeting_title">Присъедини се към среща</string>
+    <string name="verba_join_meeting_link">Връзка за срещата</string>
+    <string name="verba_join_meeting_paste">Постави връзката за срещата</string>
+    <string name="verba_join_meeting_wrong">Постави връзка за среща, която завършва на /meet/ и кода ѝ</string>
+    <string name="verba_summary_missing">Записът на %1$s не се получи, затова казаното от този участник липсва в транскрипцията и обобщението.</string>
+    <string name="verba_summary_audio_until">Аудиото се пази до %1$s, след което се изтрива.</string>
+    <string name="verba_summary_audio_deleted">Аудиото беше изтрито след запазването на транскрипцията.</string>
+    <string name="verba_summary_play_from">Пусни оттук</string>
+    <string name="verba_call_connection">Връзка</string>
+    <string name="verba_call_connection_server">Сървър за разговори</string>
+    <string name="verba_call_connection_average">Среден пинг</string>
+    <string name="verba_call_connection_last">Последен пинг</string>
+    <string name="verba_call_connection_loss">Загуба на пакети</string>
+    <string name="verba_call_connection_jitter">Трептене</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Гласовете може да закъсняват при пинг от 250 ms и да звучат роботизирано при над 10% загуба на пакети. Ако това продължи, напуснете разговора и се включете отново.</string>
 </resources>

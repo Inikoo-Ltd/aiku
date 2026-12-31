@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Izinkan semua bicara</string>
     <string name="verba_call_host_let_you_speak">%1$s mengizinkan Anda berbicara lagi.</string>
     <string name="verba_call_host_muted_you_note">Host membisukan Anda.</string>
+    <string name="verba_calls_call_again">Telepon lagi</string>
+    <string name="verba_join_meeting_title">Gabung ke rapat</string>
+    <string name="verba_join_meeting_link">Tautan rapat</string>
+    <string name="verba_join_meeting_paste">Tempel tautan rapat</string>
+    <string name="verba_join_meeting_wrong">Tempel tautan rapat yang berakhiran /meet/ dan kodenya</string>
+    <string name="verba_summary_missing">Tidak dapat merekam %1$s, sehingga ucapannya tidak ada di transkrip maupun ringkasan.</string>
+    <string name="verba_summary_audio_until">Audio disimpan sampai %1$s, lalu dihapus.</string>
+    <string name="verba_summary_audio_deleted">Audio dihapus setelah transkrip disimpan.</string>
+    <string name="verba_summary_play_from">Putar dari sini</string>
+    <string name="verba_call_connection">Koneksi</string>
+    <string name="verba_call_connection_server">Server panggilan</string>
+    <string name="verba_call_connection_average">Ping rata-rata</string>
+    <string name="verba_call_connection_last">Ping terakhir</string>
+    <string name="verba_call_connection_loss">Kehilangan paket</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Suara bisa terlambat sampai pada ping 250 ms, dan terdengar seperti robot jika kehilangan paket di atas 10%. Jika berlangsung terus, keluar dari panggilan lalu bergabung lagi.</string>
 </resources>

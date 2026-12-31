@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">ให้ทุกคนพูดได้</string>
     <string name="verba_call_host_let_you_speak">%1$s อนุญาตให้คุณพูดได้อีกครั้ง</string>
     <string name="verba_call_host_muted_you_note">ผู้จัดประชุมปิดไมค์ของคุณ</string>
+    <string name="verba_calls_call_again">โทรอีกครั้ง</string>
+    <string name="verba_join_meeting_title">เข้าร่วมการประชุม</string>
+    <string name="verba_join_meeting_link">ลิงก์การประชุม</string>
+    <string name="verba_join_meeting_paste">วางลิงก์การประชุม</string>
+    <string name="verba_join_meeting_wrong">วางลิงก์การประชุมที่ลงท้ายด้วย /meet/ และรหัสของการประชุม</string>
+    <string name="verba_summary_missing">บันทึกเสียงของ %1$s ไม่สำเร็จ สิ่งที่พูดจึงไม่อยู่ในบทถอดเสียงหรือสรุป</string>
+    <string name="verba_summary_audio_until">ไฟล์เสียงจะเก็บไว้ถึง %1$s แล้วจะถูกลบ</string>
+    <string name="verba_summary_audio_deleted">ลบไฟล์เสียงแล้วเมื่อบันทึกบทถอดเสียงเสร็จ</string>
+    <string name="verba_summary_play_from">เล่นจากตรงนี้</string>
+    <string name="verba_call_connection">การเชื่อมต่อ</string>
+    <string name="verba_call_connection_server">เซิร์ฟเวอร์การโทร</string>
+    <string name="verba_call_connection_average">ค่า ping เฉลี่ย</string>
+    <string name="verba_call_connection_last">ค่า ping ล่าสุด</string>
+    <string name="verba_call_connection_loss">การสูญหายของแพ็กเก็ต</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">เมื่อ ping ตั้งแต่ 250 ms เสียงอาจมาถึงช้า และหากแพ็กเก็ตสูญหายเกิน 10% เสียงจะเพี้ยนคล้ายหุ่นยนต์ หากเป็นต่อเนื่อง ให้ออกจากสายแล้วเข้าร่วมอีกครั้ง</string>
 </resources>

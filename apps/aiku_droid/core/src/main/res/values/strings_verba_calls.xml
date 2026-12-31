@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Let everyone speak</string>
     <string name="verba_call_host_let_you_speak">%1$s let you speak again.</string>
     <string name="verba_call_host_muted_you_note">The host muted you.</string>
+    <string name="verba_calls_call_again">Call again</string>
+    <string name="verba_join_meeting_title">Join a meeting</string>
+    <string name="verba_join_meeting_link">Meeting link</string>
+    <string name="verba_join_meeting_paste">Paste the meeting link</string>
+    <string name="verba_join_meeting_wrong">Paste a meeting link that ends in /meet/ and its code</string>
+    <string name="verba_summary_missing">Could not record %1$s, so what they said is not in the transcript or the summary.</string>
+    <string name="verba_summary_audio_until">The audio is kept until %1$s, then deleted.</string>
+    <string name="verba_summary_audio_deleted">The audio was deleted once the transcript was saved.</string>
+    <string name="verba_summary_play_from">Play from here</string>
+    <string name="verba_call_connection">Connection</string>
+    <string name="verba_call_connection_server">Call server</string>
+    <string name="verba_call_connection_average">Average ping</string>
+    <string name="verba_call_connection_last">Last ping</string>
+    <string name="verba_call_connection_loss">Packet loss</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Voices can arrive late from 250 ms ping, and sound robotic above 10% packet loss. If that lasts, leave the call and join again.</string>
 </resources>

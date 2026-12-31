@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">Lad alle tale</string>
     <string name="verba_call_host_let_you_speak">%1$s har givet dig lov til at tale igen.</string>
     <string name="verba_call_host_muted_you_note">Værten har slået din mikrofon fra.</string>
+    <string name="verba_calls_call_again">Ring igen</string>
+    <string name="verba_join_meeting_title">Deltag i et møde</string>
+    <string name="verba_join_meeting_link">Mødelink</string>
+    <string name="verba_join_meeting_paste">Indsæt mødelinket</string>
+    <string name="verba_join_meeting_wrong">Indsæt et mødelink, der ender på /meet/ og mødets kode</string>
+    <string name="verba_summary_missing">Kunne ikke optage %1$s, så det, der blev sagt af dem, er ikke med i transskriptionen eller referatet.</string>
+    <string name="verba_summary_audio_until">Lyden gemmes indtil %1$s og slettes derefter.</string>
+    <string name="verba_summary_audio_deleted">Lyden blev slettet, da transskriptionen var gemt.</string>
+    <string name="verba_summary_play_from">Afspil herfra</string>
+    <string name="verba_call_connection">Forbindelse</string>
+    <string name="verba_call_connection_server">Opkaldsserver</string>
+    <string name="verba_call_connection_average">Gennemsnitlig ping</string>
+    <string name="verba_call_connection_last">Seneste ping</string>
+    <string name="verba_call_connection_loss">Pakketab</string>
+    <string name="verba_call_connection_jitter">Jitter</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">Stemmer kan komme forsinket fra 250 ms ping og lyde robotagtige over 10% pakketab. Hvis det bliver ved, så forlad opkaldet, og deltag igen.</string>
 </resources>

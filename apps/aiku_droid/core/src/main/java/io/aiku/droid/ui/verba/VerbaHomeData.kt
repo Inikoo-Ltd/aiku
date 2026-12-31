@@ -80,6 +80,8 @@ object VerbaLinks {
     private val reply = Regex("[?&]reply=(\\d+\\.\\d+)")
     private val summary = Regex("[?&]summary=([0-9A-Za-z]{26})")
     private val meeting = Regex("^https?://[^/?#]+/meet/([A-Za-z0-9]{24})(?:[/?#]|$)", RegexOption.IGNORE_CASE)
+    private val pastedMeeting = Regex("/meet/([A-Za-z0-9]{24})(?![A-Za-z0-9])", RegexOption.IGNORE_CASE)
+    private val meetingCode = Regex("[A-Za-z0-9]{24}")
     private val textUrl = Regex("""https?://[^\s<>"'`|]+""", RegexOption.IGNORE_CASE)
     private val trailing = Regex("""[.,;:!?)\]}>*_~]+$""")
 
@@ -88,6 +90,9 @@ object VerbaLinks {
             val url = match.value.replace(trailing, "")
             VerbaTextLink(start = match.range.first, end = match.range.first + url.length, url = url)
         }.filter { it.end > it.start }.toList()
+
+    fun meetingCodeIn(pasted: String): String? =
+        pastedMeeting.find(pasted)?.groupValues?.get(1) ?: pasted.trim().takeIf(meetingCode::matches)
 
     fun targetOf(url: String?): VerbaLinkTarget? {
         url ?: return null

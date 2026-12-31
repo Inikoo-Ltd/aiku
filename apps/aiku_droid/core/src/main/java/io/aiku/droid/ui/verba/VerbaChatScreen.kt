@@ -229,25 +229,32 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
 
     val colors = LocalAikuColors.current
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        AppHeader(
-            title = title,
-            showBack = tab == null,
-            kicker = headerKicker(conversation, other?.id, hub),
-            leading = conversation?.let { shown -> { VerbaConversationAvatar(conversation = shown, myId = myId, hub = hub, size = 38.dp) } },
-            actions = {
-                if (conversation?.canCall == true && hub.settings?.isCallsEnabled == true) {
-                    VerbaCallButtons(conversation = conversation, title = title)
-                }
-                VerbaStarButton(starKey = VerbaStars.keyOf(conversation))
-                HeaderIconButton(icon = R.drawable.ic_ui_more, description = stringResource(R.string.verba_chat_menu), onClick = { isMenuOpen = true })
-            },
-            modifier = Modifier.clickable(role = Role.Button, enabled = conversation != null) {
-                when {
-                    other != null -> navigator.open(VerbaProfileRoute(userId = other.id, conversationUlid = conversation?.ulid))
-                    conversation != null -> navigator.open(VerbaDeskDetailsRoute(title = title, conversationUlid = conversation.ulid))
-                }
-            },
-        )
+        if (tab != null) {
+            VerbaTabHeader(
+                title = fallbackTitle,
+                onDetails = conversation?.let { shown -> { navigator.open(VerbaDeskDetailsRoute(title = title, conversationUlid = shown.ulid)) } },
+                onMenu = { isMenuOpen = true },
+            )
+        } else {
+            AppHeader(
+                title = title,
+                kicker = headerKicker(conversation, other?.id, hub),
+                leading = conversation?.let { shown -> { VerbaConversationAvatar(conversation = shown, myId = myId, hub = hub, size = 38.dp) } },
+                actions = {
+                    if (conversation?.canCall == true && hub.settings?.isCallsEnabled == true) {
+                        VerbaCallButtons(conversation = conversation, title = title)
+                    }
+                    VerbaStarButton(starKey = VerbaStars.keyOf(conversation))
+                    HeaderIconButton(icon = R.drawable.ic_ui_more, description = stringResource(R.string.verba_chat_menu), onClick = { isMenuOpen = true })
+                },
+                modifier = Modifier.clickable(role = Role.Button, enabled = conversation != null) {
+                    when {
+                        other != null -> navigator.open(VerbaProfileRoute(userId = other.id, conversationUlid = conversation?.ulid))
+                        conversation != null -> navigator.open(VerbaDeskDetailsRoute(title = title, conversationUlid = conversation.ulid))
+                    }
+                },
+            )
+        }
         OfflineIndicator()
         VerbaSavedCopyNote(isShown = state.isShowingSavedOnly)
         VerbaLiveCallBanner(conversationUlid = chat.ulid, title = title, hub = hub, myId = myId)

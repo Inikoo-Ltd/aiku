@@ -185,4 +185,21 @@
     <string name="verba_call_let_everyone_speak">讓所有人發言</string>
     <string name="verba_call_host_let_you_speak">%1$s 允許您再次發言。</string>
     <string name="verba_call_host_muted_you_note">主持人已將您靜音。</string>
+    <string name="verba_calls_call_again">再次通話</string>
+    <string name="verba_join_meeting_title">加入會議</string>
+    <string name="verba_join_meeting_link">會議連結</string>
+    <string name="verba_join_meeting_paste">貼上會議連結</string>
+    <string name="verba_join_meeting_wrong">貼上以 /meet/ 加代碼結尾的會議連結</string>
+    <string name="verba_summary_missing">無法錄下 %1$s 的聲音，因此逐字稿和摘要中沒有其發言內容。</string>
+    <string name="verba_summary_audio_until">錄音將保留至 %1$s，之後刪除。</string>
+    <string name="verba_summary_audio_deleted">逐字稿儲存後，錄音已刪除。</string>
+    <string name="verba_summary_play_from">從這裡播放</string>
+    <string name="verba_call_connection">連線狀態</string>
+    <string name="verba_call_connection_server">通話伺服器</string>
+    <string name="verba_call_connection_average">平均 ping</string>
+    <string name="verba_call_connection_last">最近一次 ping</string>
+    <string name="verba_call_connection_loss">封包遺失</string>
+    <string name="verba_call_connection_jitter">抖動</string>
+    <string name="verba_call_connection_ms">%1$d ms</string>
+    <string name="verba_call_connection_note" formatted="false">ping 超過 250 ms 時聲音可能延遲，封包遺失超過 10% 時聲音可能像機器人。如果持續發生，請離開通話後再次加入。</string>
 </resources>

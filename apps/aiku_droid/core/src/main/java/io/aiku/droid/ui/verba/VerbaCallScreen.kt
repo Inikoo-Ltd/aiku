@@ -99,7 +99,7 @@ import kotlinx.coroutines.launch
 import livekit.org.webrtc.RendererCommon
 import livekit.org.webrtc.VideoSink
 
-private enum class CallSheet { Audio, More, Background, Chat, People, AddPeople, Record, Microphone, DataMode, EndLink }
+private enum class CallSheet { Audio, More, Background, Chat, People, AddPeople, Record, Microphone, DataMode, Connection, EndLink }
 
 @Composable
 fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWithCamera: Boolean) {
@@ -192,7 +192,12 @@ fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWith
                 .padding(16.dp),
         ) {
             Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(text = callStatusText(state, title), fontSize = 14.sp, color = colors.onNavSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                Text(text = callStatusText(state, title), fontSize = 14.sp, color = colors.onNavSecondary, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+                if (isLive) {
+                    ConnectionButton(call = call, signal = state.people.firstOrNull { it.isLocal }?.signal, onClick = { sheet = CallSheet.Connection })
+                }
+            }
             if (state.phase == VerbaCallPhase.InCall && (state.isVideo || state.isCameraOn) && state.isMetered) {
                 Text(
                     text = stringResource(R.string.verba_call_mobile_data),
@@ -250,6 +255,7 @@ fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWith
         CallSheet.Record -> RecordCallSheet(call = call, onDismiss = { sheet = null })
         CallSheet.Microphone -> MicrophoneSheet(state = state, call = call, onDismiss = { sheet = null })
         CallSheet.DataMode -> DataModeSheet(state = state, call = call, onDismiss = { sheet = null })
+        CallSheet.Connection -> ConnectionSheet(call = call, onDismiss = { sheet = null })
         CallSheet.EndLink -> EndMeetingLinkDialog(
             onConfirm = {
                 sheet = null
