@@ -418,6 +418,16 @@ struct VerbaChatView: View {
         return { isVideo in startCall(in: chat, isVideo: isVideo) }
     }
 
+    private func openThreadOrigin(of message: VerbaMessage) {
+        Task {
+            if let parentID = await store.threadParentID(of: message, in: chatID) {
+                openThread(parentID)
+            } else {
+                toasts.show(L10n.text("This thread is no longer available."), tone: .warn)
+            }
+        }
+    }
+
     private func openThread(_ messageID: Int) {
         router.open(VerbaRoute.thread(chatID: chatID, messageID: messageID))
     }
@@ -617,7 +627,9 @@ struct VerbaChatView: View {
                             onOpenQuote: { quotedID in store.jumpTargets[chatID] = quotedID },
                             onSwipeReply: message.isDeleted || message.alert != nil ? nil : { reply(to: message, in: chat) },
                             onSwipeForward: canForward(message) ? { sheet = .forward(message) } : nil,
-                            onCallBack: callBack(in: chat)
+                            onCallBack: callBack(in: chat),
+                            threadOrigin: store.threadParentPreview(of: message, in: chatID),
+                            onOpenThreadOrigin: message.threadParentTS == nil ? nil : { openThreadOrigin(of: message) }
                         )
                         .background(highlightedID == message.id ? VerbaColor.mentionSoft : Color.clear)
                         .id(message.id)

@@ -23,6 +23,7 @@ final class VerbaStore {
     var chats: [VerbaChat] = []
     var messages: [String: [VerbaMessage]] = [:]
     var threadReplies: [Int: [VerbaMessage]] = [:]
+    var threadParents: [Int: VerbaMessage] = [:]
     var threadProblems: [Int: String] = [:]
     var threadCursors: [Int: String] = [:]
     var writeProblem: VerbaWriteProblem?
@@ -3496,7 +3497,30 @@ final class VerbaStore {
     }
 
     func message(_ messageID: Int, in chatID: String) -> VerbaMessage? {
-        messages[chatID]?.first { $0.id == messageID }
+        messages[chatID]?.first { $0.id == messageID } ?? threadParents[messageID]
+    }
+
+    private func loadedThreadParent(_ threadTS: String, in chatID: String) -> VerbaMessage? {
+        messages[chatID]?.first { slackTSByMessageID[$0.id] == threadTS } ?? threadParents.values.first { slackTSByMessageID[$0.id] == threadTS }
+    }
+
+    func threadParentPreview(of message: VerbaMessage, in chatID: String) -> String? {
+        guard let threadTS = message.threadParentTS, let parent = loadedThreadParent(threadTS, in: chatID) else { return nil }
+        let preview = VerbaRemote.threadPreview(parent.body)
+        return preview.isEmpty ? nil : preview
+    }
+
+    func threadParentID(of message: VerbaMessage, in chatID: String) async -> Int? {
+        guard let threadTS = message.threadParentTS else { return nil }
+        if let parent = loadedThreadParent(threadTS, in: chatID) { return parent.id }
+        guard let identity, let channelID = chat(chatID)?.slackChannelID,
+              let row = try? await api.slackThread(channelID: channelID, ts: threadTS).parent, let ts = row.ts else { return nil }
+        var guests: [Int: VerbaPerson] = [:]
+        guard let parent = VerbaRemote.slackMessage(row, identity: identity, people: &guests) else { return nil }
+        remember(Array(guests.values))
+        slackTSByMessageID[parent.id] = ts
+        threadParents[parent.id] = parent
+        return parent.id
     }
 
     func replies(to messageID: Int) -> [VerbaMessage] {

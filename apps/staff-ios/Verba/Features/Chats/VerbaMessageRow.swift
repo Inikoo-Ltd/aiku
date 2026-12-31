@@ -30,6 +30,8 @@ struct VerbaMessageRow: View {
     var onSwipeReply: (() -> Void)?
     var onSwipeForward: (() -> Void)?
     var onCallBack: ((Bool) -> Void)?
+    var threadOrigin: String?
+    var onOpenThreadOrigin: (() -> Void)?
     @Environment(\.openURL) private var openURL
     @State private var swipeOffset: CGFloat = 0
     @State private var isSwipeArmed = false
@@ -275,6 +277,18 @@ struct VerbaMessageRow: View {
                 .font(.system(size: 14).italic())
                 .foregroundStyle(VerbaColor.muted)
         } else {
+            if let onOpenThreadOrigin {
+                Button(action: onOpenThreadOrigin) {
+                    (Text(L10n.text("replied to a thread:")) + Text(verbatim: threadOrigin.map { " \($0)" } ?? "").bold())
+                        .font(.system(size: 13))
+                        .foregroundStyle(VerbaColor.link)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .frame(minHeight: 30, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             if let quote = message.quote {
                 quoteBox(quote)
             }

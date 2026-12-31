@@ -695,6 +695,7 @@ struct VerbaAPISlackMessage: Codable, Hashable, Sendable {
     var sentAt: String?
     var replyCount: Int?
     var threadTs: String?
+    var isBroadcast: Bool?
     var isPinned: Bool?
     var isEdited: Bool?
     var text: String?

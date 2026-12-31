@@ -680,6 +680,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var sentAt: Date?
     var isCallEntry = false
     var callCard: VerbaCallEntryCard?
+    var threadParentTS: String?
     var isSlack = false
     var slackText: String?
     var slackNodes: VerbaJSON?

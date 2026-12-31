@@ -71,6 +71,19 @@ struct VerbaChatMediaTests {
         #expect(VerbaCallEntryCard(kind: .voice, outcome: .declined, isStartedByMe: false, durationSeconds: 0).detail(callerName: "Eka") == "Eka called you")
     }
 
+    @Test func onlyAThreadReplySentToTheChannelPointsToItsThread() {
+        #expect(VerbaRemote.threadParentTS(of: VerbaAPISlackMessage(id: 1, ts: "2.0", threadTs: "1.0", isBroadcast: true)) == "1.0")
+        #expect(VerbaRemote.threadParentTS(of: VerbaAPISlackMessage(id: 1, ts: "2.0", threadTs: "1.0")) == "1.0")
+        #expect(VerbaRemote.threadParentTS(of: VerbaAPISlackMessage(id: 1, ts: "1.0", threadTs: "1.0", isBroadcast: false)) == nil)
+        #expect(VerbaRemote.threadParentTS(of: VerbaAPISlackMessage(id: 1, ts: "2.0", threadTs: "1.0", isBroadcast: false)) == nil)
+        #expect(VerbaRemote.threadParentTS(of: VerbaAPISlackMessage(id: 1, ts: "2.0")) == nil)
+    }
+
+    @Test func aThreadPreviewIsOneLineOf90Characters() {
+        #expect(VerbaRemote.threadPreview("Stock count\n  on Monday") == "Stock count on Monday")
+        #expect(VerbaRemote.threadPreview(String(repeating: "a", count: 100)) == String(repeating: "a", count: 90) + "…")
+    }
+
     @Test func aSealedDraftOpensOnlyWithItsKey() throws {
         let key = SymmetricKey(size: .bits256)
         let other = SymmetricKey(size: .bits256)

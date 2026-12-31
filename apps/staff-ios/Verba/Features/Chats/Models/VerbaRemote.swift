@@ -544,6 +544,16 @@ enum VerbaRemote {
         text.range(of: #"^https://static\.klipy\.com/\S+\.(gif|webp)$"#, options: [.regularExpression, .caseInsensitive]) == nil ? nil : text
     }
 
+    static func threadParentTS(of message: VerbaAPISlackMessage) -> String? {
+        guard let threadTS = message.threadTs, threadTS != message.ts, message.isBroadcast ?? true else { return nil }
+        return threadTS
+    }
+
+    static func threadPreview(_ text: String) -> String {
+        let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return line.count > 90 ? "\(line.prefix(90))…" : line
+    }
+
     static func slackMessage(_ message: VerbaAPISlackMessage, identity: VerbaRemoteIdentity, people: inout [Int: VerbaPerson]) -> VerbaMessage? {
         guard message.isDeleted != true else { return nil }
         let sent = date(message.sentAt)
@@ -578,6 +588,7 @@ enum VerbaRemote {
             isEdited: message.isEdited ?? false
         )
         mapped.isSlack = true
+        mapped.threadParentTS = threadParentTS(of: message)
         mapped.slackText = message.text
         mapped.slackNodes = message.nodes
         mapped.isGap = message.isGap ?? false
