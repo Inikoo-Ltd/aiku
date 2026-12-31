@@ -20,9 +20,9 @@ enum class ReturnScreen { PickPallets, PickItems, Picked, Dispatched }
 private const val ACTIVE_STORED_ITEM = "active"
 private const val DISCONTINUING_STORED_ITEM = "discontinuing"
 private const val DISCONTINUED_STORED_ITEM = "discontinued"
-private const val PICKING_LINE = "picking"
+internal const val PICKING_LINE = "picking"
 internal const val PICKED_LINE = "picked"
-private const val NOT_PICKED_LINE = "not_picked"
+internal const val NOT_PICKED_LINE = "not_picked"
 private const val CANCELLED_LINE = "cancel"
 
 val returnStages = listOf(PalletReturnState.CONFIRMED, PalletReturnState.PICKING, PalletReturnState.PICKED, PalletReturnState.DISPATCHED)

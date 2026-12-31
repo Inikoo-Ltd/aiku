@@ -36,7 +36,8 @@ fun AuditStockSheet(
         subtitle = audited.singleOrNull()?.takeIf { locationOrgStockId != null }
             ?.let { stringResource(R.string.inventory_audit_one_subtitle, detail.name, it.location.code) }
             ?: stringResource(R.string.inventory_audit_subtitle, detail.name),
-        initialDraft = AuditDraft(lines = lines),
+        lines = lines,
+        reloadsAfterRefusal = state.reloadsAfterRefusal,
         reasons = state.reasons,
         reasonsProblem = state.reasonsProblem,
         onRetryReasons = onLoadReasons,

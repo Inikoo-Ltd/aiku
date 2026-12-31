@@ -42,8 +42,10 @@ import io.aiku.droid.data.api.StockDeliveryState
 import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.CardShape
+import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ProductPhoto
+import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.StatusBadge
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.Tone
@@ -68,6 +70,7 @@ internal val goodsInActionLooks: Map<String, ButtonLook> = mapOf(
     GoodsInActionKey.CLOSE to ButtonLook(ButtonStyle.Finish, R.drawable.ic_ui_check),
     GoodsInActionKey.CHECK to ButtonLook(ButtonStyle.Soft, R.drawable.ic_ui_check_double),
     GoodsInActionKey.SET_AS_RETURNED to ButtonLook(ButtonStyle.Finish, R.drawable.ic_ui_check),
+    GoodsInActionKey.RETURN_ALL to ButtonLook(ButtonStyle.Soft, R.drawable.ic_ui_check_double),
     GoodsInActionKey.UNRECEIVE to ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_undo),
     GoodsInActionKey.CANCEL to ButtonLook(ButtonStyle.Danger, R.drawable.ic_ui_x_circle),
     GoodsInActionKey.UNDO to ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_undo),
@@ -320,6 +323,29 @@ internal fun PlaceItemCard(
         }
         if (chip != null) {
             StatusBadge(text = chip, tone = chipTone)
+        }
+    }
+}
+
+@Composable
+internal fun UndoableRow(text: String, onUndo: (() -> Unit)?) {
+    val colors = LocalAikuColors.current
+
+    RowDivider()
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+        Text(text = text, fontSize = 13.sp, color = colors.textSecondary, modifier = Modifier.weight(1f))
+        if (onUndo != null) {
+            Text(
+                text = stringResource(R.string.goodsin_undo),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.cautionInk,
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(ControlShape)
+                    .clickable(role = Role.Button, onClick = onUndo)
+                    .padding(horizontal = 10.dp, vertical = 12.dp),
+            )
         }
     }
 }

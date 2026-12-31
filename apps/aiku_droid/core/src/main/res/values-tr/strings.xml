@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Giriş veya çıkış yapmak için bu QR kodunu kameraya gösterin</string>
     <string name="clocking_clock_in">Giriş yap</string>
     <string name="clocking_clock_out">Çıkış yap</string>
+    <string name="clocking_confirm_clock_out">Az önce, saat %1$s itibarıyla giriş yaptınız. Şimdi çıkış yapılsın mı?</string>
+    <string name="clocking_confirm_clock_in">Az önce, saat %1$s itibarıyla çıkış yaptınız. Şimdi giriş yapılsın mı?</string>
     <string name="clocking_clockings">Puantaj kayıtları</string>
     <string name="clocking_correction_pending">Düzeltme beklemede</string>
     <string name="clocking_correction_pending_body">Puantaj çizelgeniz değişmeden önce İK bunu kontrol eder.</string>
     <string name="clocking_day_back_to_history">Geçmişe dön</string>
     <string name="clocking_day_clock_in_out">Giriş / çıkış</string>
+    <string name="clocking_day_scheduled">Zamanlandı</string>
+    <string name="clocking_day_paid">Ücretli süre</string>
     <string name="clocking_day_closed">Kapalı</string>
     <string name="clocking_day_empty_body">Bu gün için puantaj çizelgesi yok.</string>
     <string name="clocking_day_empty_title">Bu gün puantaj kaydı yok</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Yıllık izin</string>
     <string name="clocking_leave_approval">Onay</string>
     <string name="clocking_leave_approval_progress">%1$d / %2$d</string>
+    <string name="clocking_leave_approval_completed">Tamamlandı</string>
     <string name="clocking_leave_certificate">Sağlık raporu</string>
     <string name="clocking_leave_certificate_current">Mevcut dosyalar</string>
     <string name="clocking_leave_certificate_missing">En az bir dosya seçin.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Bitiş tarihi</string>
     <string name="clocking_leave_full_day">Tam gün</string>
     <string name="clocking_leave_half_day">Yarım gün</string>
-    <string name="clocking_leave_half_day_toggle">Yarım gün</string>
+    <string name="clocking_leave_half_day_hint">Yarım gün izin yalnızca tek bir tarihe uygulanır.</string>
     <string name="clocking_leave_holidays_hint">Geçmiş günler, hafta sonları ve resmi tatiller seçilemez.</string>
     <string name="clocking_leave_medical">Hastalık izni</string>
     <string name="clocking_leave_morning">Sabah</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Neden (isteğe bağlı)</string>
     <string name="clocking_leave_request">İzin talep et</string>
     <string name="clocking_leave_requested">İzin talep edildi</string>
+    <string name="clocking_leave_approved">İzin talebi onaylandı</string>
     <string name="clocking_leave_start">Başlangıç tarihi</string>
     <string name="clocking_leave_type">İzin türü</string>
     <string name="clocking_leave_unpaid">Ücretsiz izin</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Puantaj cihazındaki QR kodu tarayın. Nerede puantaj yaptığınızı cihaz belirler.</string>
     <string name="clocking_overtime_date_worked">Çalışılan tarih</string>
     <string name="clocking_overtime_duration">Süre</string>
+    <string name="clocking_overtime_too_long">Fazla mesai en fazla 24 saat olabilir.</string>
+    <string name="clocking_overtime_ends_at">Bitiş saati: %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Bitiş saati: %1$s (ertesi gün)</string>
     <string name="clocking_overtime_edit_title">Fazla mesai talebini düzenle</string>
     <string name="clocking_overtime_empty_body">Talep ettiğiniz fazla mesailer burada görünür.</string>
     <string name="clocking_overtime_empty_title">Fazla mesai talebi yok</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">Devam ediyor</string>
     <string name="clocking_statistics_early_clock_out">Erken çıkış</string>
     <string name="clocking_statistics_invalid">Geçersiz</string>
+    <string name="clocking_statistics_absent">Devamsız</string>
     <string name="clocking_statistics_late_clock_in">Geç giriş</string>
     <string name="clocking_statistics_no_clock_out">Çıkış kaydı yok</string>
     <string name="clocking_statistics_on_time">Zamanında</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Gün</string>
     <string name="clocking_timesheets_empty_body">Giriş yaptığınız günler burada görünür.</string>
     <string name="clocking_timesheets_empty_title">Bu hafta puantaj kaydı yok</string>
+    <string name="clocking_timesheets_empty_month_title">Bu ay puantaj kaydı yok</string>
     <string name="clocking_timesheets_last_week">Geçen hafta</string>
     <string name="clocking_timesheets_next_week">Sonraki hafta</string>
     <string name="clocking_timesheets_note">Zaman takiplerini ve puantaj kayıtlarını görmek için bir güne dokunun. Bir puantaj kaydını düzeltmek için puantaj düzeltmesi talep edin.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Her iade ya tam paletlerden ya da depolanan ürünlerden oluşur. Müşterinin mağazasından gelen depolanan ürün iadelerinde platform gösterilir.</string>
     <string name="fulfilment_out_save_count">Sayımı kaydet</string>
     <string name="fulfilment_out_scan_already_picked">%1$s zaten toplandı</string>
+    <string name="fulfilment_out_scan_blocked">%1$s sayılmadı. Önce “Tekrar dene”ye dokunun.</string>
     <string name="fulfilment_out_scan_no_stock">%1$s için toplanacak stok kalmadı</string>
     <string name="fulfilment_out_scan_wrong_state">Bu iade şu anda toplanmıyor</string>
     <string name="fulfilment_out_search_returns">Referans veya müşteri ara</string>
@@ -640,7 +652,20 @@
     <string name="goodsin_camera_next">Sıradaki kontrol</string>
     <string name="goodsin_camera_scanned">Tarandı</string>
     <string name="goodsin_check_all">Tümünü kontrol et (%1$s)</string>
-    <string name="goodsin_check_all_body">Her kalemin kontrol edilen miktarı beklenen miktara ayarlanır.</string>
+    <string name="goodsin_check_all_body">Henüz sayılmamış her kalem beklenen miktarına ayarlanır. Daha önce sayılan kalemler olduğu gibi kalır.</string>
+    <string name="goodsin_booked_in_differences_note">Teslimat stoğa alındı. Fazla veya eksik teslim edilen satırlar: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s, %2$s lokasyonundan geri alınır ve yeniden yerleştirilmesi gerekir.</string>
+    <string name="goodsin_confirm_not_received_body">%1$s teslim alınmadı olarak işaretlensin mi? Diğer her şey stoğa alındığında teslimat onsuz kapanır.</string>
+    <string name="goodsin_confirm_rest_body">%1$s, %2$s teslim alınmış olarak kapatılsın mı? Kalan %3$s teslim alınmadı olarak kaydedilir ve satır Bekleyen kalemler listesinden çıkar.</string>
+    <string name="goodsin_finish_booking_in_title">Stoğa alma bitirilsin mi?</string>
+    <string name="goodsin_finish_booking_in_confirm">Evet, teslimat tamamlandı</string>
+    <string name="goodsin_return_all">Tümünü geri yerleştir</string>
+    <string name="goodsin_return_all_title">Tüm kalemler lokasyonlarına geri konulsun mu?</string>
+    <string name="goodsin_return_all_body">Yapılacak her kalem varsayılan lokasyonuna döner. Lokasyonu olmayan kalemler yapılacak olarak kalır.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">Yerleştirilecek son ürün bu. Teslimat, fazla veya eksik teslim edilen %d satırla stoğa alınacak. Teslimat tamamlandı mı?</item>
+        <item quantity="other">Yerleştirilecek son ürün bu. Teslimat, fazla veya eksik teslim edilen %d satırla stoğa alınacak. Teslimat tamamlandı mı?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Tüm kalemleri kontrol et</string>
     <string name="goodsin_check_all_title">Tüm kalemler kontrol edilsin mi?</string>
     <string name="goodsin_check_as_zero">0 olarak kontrol et · teslim alınmadı</string>
@@ -733,7 +758,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Stok teslimatı</string>
     <string name="goodsin_line_checked">%1$s kontrol edildi</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Toplama lokasyonu</string>
+    <string name="goodsin_location_picking">Toplama</string>
     <string name="goodsin_location_storing">Depolama</string>
     <string name="goodsin_location_wholesale">Toptan</string>
     <string name="goodsin_mark_received">Teslim alındı olarak işaretle</string>
@@ -928,6 +953,8 @@
     <string name="goodsout_bay_set_as_picked">Toplandı olarak işaretle · %1$s</string>
     <string name="goodsout_bay_subtitle">İrsaliye %1$s · toplanan ürünleri paketleme için buraya bırakın</string>
     <string name="goodsout_bay_title">Toplanan siparişler alanını seçin</string>
+    <string name="goodsout_bench_title">Hangi tezgâhta paketliyorsunuz?</string>
+    <string name="goodsout_packing_bench">Paketleme tezgâhı</string>
     <string name="goodsout_bay_use">Kullan: %1$s</string>
     <string name="goodsout_bay_use_none">Alanı kaldır</string>
     <string name="goodsout_bay_waiting_for_packing">Toplanan ürünler burada paketlenmeyi bekliyor</string>
@@ -1081,6 +1108,7 @@
     <string name="goodsout_extra_session_kicker">Toplama oturumu %1$s</string>
     <string name="goodsout_extra_session_no_notes">Bu oturumda irsaliye yok.</string>
     <string name="goodsout_extra_session_note_waiting">bekliyor</string>
+    <string name="goodsout_extra_session_set_as_packed">Paketlendi olarak işaretle</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Bu oturumdaki tüm satırlar toplandı veya bekliyor.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Toplanacak bir şey kalmadı</string>
     <string name="goodsout_extra_session_now_waiting">Toplama durdu: oturum bazı satırları bekliyor</string>
@@ -1210,6 +1238,7 @@
     <string name="goodsout_load_offline_body">Bağlantı yok. Wi-Fi bağlantısını kontrol edip tekrar deneyin.</string>
     <string name="goodsout_load_server_body">aiku sorun yaşıyor. Birazdan tekrar deneyin.</string>
     <string name="goodsout_location_empty">Boş</string>
+    <string name="goodsout_location_no_stock">%1$s lokasyonunda bu üründen stok yok.</string>
     <string name="goodsout_location_in_stock">Stokta %1$s</string>
     <string name="goodsout_location_picked_here">Burada %1$s toplandı</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1431,9 @@
     <string name="goodsout_type_replacement">yedek gönderi</string>
     <string name="goodsout_undo">Geri al</string>
     <string name="goodsout_undo_not_picked_hint">Miktar yeniden toplanacaklara döner.</string>
+    <string name="goodsout_undo_waiting_title">Depo için bekleyen miktarı geri almak istediğinizden emin misiniz?</string>
+    <string name="goodsout_undo_waiting_hint">Bu ürünün toplanması üzerinde başka kişiler çalışıyor olabilir, bu işlemi diğerlerine bildirmeniz gerekir</string>
+    <string name="goodsout_undo_waiting_confirm">Evet, beklemeyi geri al</string>
     <string name="goodsout_undo_picking_hint">Miktar yeniden toplanacaklara döner ve stoğu lokasyona geri gider.</string>
     <string name="goodsout_undo_picking_title">Bu toplama geri alınsın mı?</string>
     <string name="goodsout_unlock">Kilidi aç</string>
@@ -1453,7 +1485,7 @@
     <string name="inventory_add_title">Lokasyon ekle · %1$s</string>
     <string name="inventory_all">Tümü</string>
     <string name="inventory_audit_confirm_reason">Neden: %1$s</string>
-    <string name="inventory_audit_help">Sayımını değiştirmek için bir satıra dokunun. Her fark için bir neden gerekir: azalışlar için Sayım eksiği veya Hasarlı stok, artışlar için Sayım fazlası (bulunan stok) gibi. Değişmeyen bir sayım yeniden sayım olarak kaydedilir. Not isteğe bağlıdır.</string>
+    <string name="inventory_audit_help">Saymak için bir satıra dokunun. Yalnızca saydığınız lokasyonlar kaydedilir. Her fark için bir neden gerekir: azalışlar için Sayım eksiği veya Hasarlı stok, artışlar için Sayım fazlası (bulunan stok) gibi. Değişmeyen bir sayım yeniden sayım olarak kaydedilir. Not isteğe bağlıdır.</string>
     <string name="inventory_audit_no_change">değişiklik yok</string>
     <string name="inventory_audit_reason_decrease">%1$s için neden (azalış)</string>
     <string name="inventory_audit_reason_increase">%1$s için neden (artış)</string>
@@ -1513,7 +1545,10 @@
     <string name="inventory_move_from_label">Nereden</string>
     <string name="inventory_move_locations_missing">Nereden nereye taşınacağını seçin.</string>
     <string name="inventory_move_nothing">Bu SKO\'nun taşınacak stoğu olan bir lokasyonu yok.</string>
-    <string name="inventory_move_subtitle">İki lokasyonu arasında</string>
+    <string name="inventory_move_subtitle">Lokasyonları arasında</string>
+    <string name="inventory_audit_nothing_counted">Önce en az bir lokasyon sayın.</string>
+    <string name="inventory_move_to_several_label">Nereye (bir veya daha fazla)</string>
+    <string name="inventory_move_up_to">en fazla %1$s</string>
     <string name="inventory_move_title">Stoğu taşı · %1$s</string>
     <string name="inventory_move_to_label">Nereye</string>
     <string name="inventory_moved">Stok taşındı</string>
@@ -1713,6 +1748,7 @@
     <string name="locations_tab_partially_empty">Kısmen boş</string>
     <string name="locations_to_remove_now">Şimdi kaldırılacak</string>
     <string name="locations_type_picking">Toplama</string>
+    <string name="locations_level_min_above_max">Minimum stok maksimum stoktan büyük olamaz</string>
     <string name="locations_type_picking_help">SKO\'nun diğer toplama lokasyonu depolama lokasyonu olur</string>
     <string name="locations_type_storing">Depolama</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2004,8 @@
     <string name="states_search_scan_instead">Bunun yerine tara</string>
     <string name="states_server_body">Aiku yanıt vermedi. Son işleminiz kaydedilmedi. Birazdan tekrar deneyin.</string>
     <string name="states_server_title">Bir şeyler ters gitti</string>
-    <string name="states_session_body">Güvenliğiniz için uzun süre işlem yapılmadığından oturumunuz kapatıldı. Devam etmek için tekrar giriş yapın. Kaydettiğiniz hiçbir şey kaybolmadı.</string>
+    <string name="states_session_body">Oturumunuz kapatıldı. Devam etmek için tekrar giriş yapın. Kaydettiğiniz hiçbir şey kaybolmadı.</string>
+    <string name="states_session_password_body">Parolanız değiştirildiği için oturumunuz kapatıldı. Devam etmek için tekrar giriş yapın. Kaydettiğiniz hiçbir şey kaybolmadı.</string>
     <string name="states_session_sign_in">Tekrar giriş yap</string>
     <string name="states_session_title">Oturum süresi doldu</string>
     <string name="states_try_again">Tekrar dene</string>
@@ -1980,6 +2017,7 @@
     <string name="sync_kicker">Profil</string>
     <string name="sync_now_in_aiku">Şu anda Aiku\'da</string>
     <string name="sync_title">Çevrimdışı ve senkronizasyon</string>
+    <string name="sync_undone_too_late">Geri aldığınız bir işlem Aiku\'da zaten kaydedilmişti. Kontrol edin ve gerekirse düzeltin.</string>
     <string name="sync_yours">Sizinki</string>
     <string name="tab_home">Ana sayfa</string>
     <string name="tab_inbox">Gelen kutusu</string>

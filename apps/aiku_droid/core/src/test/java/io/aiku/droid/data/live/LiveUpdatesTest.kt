@@ -1,5 +1,6 @@
 package io.aiku.droid.data.live
 
+import io.aiku.droid.data.api.ChannelSignUp
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.RealtimeApi
 import io.aiku.droid.data.api.RealtimeResponses
@@ -19,14 +20,15 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveUpdatesTest {
 
-    private class FakeRealtimeApi : RealtimeApi {
+    private class FakeRealtimeApi(vararg answers: ChannelSignUp) : RealtimeApi {
+        private val queued = ArrayDeque(answers.toList())
         val authorized = mutableListOf<Pair<String, String>>()
 
         override suspend fun realtimeServer(token: String): GoodsOutResult<RealtimeServer?> = GoodsOutResult.Loaded(null)
 
-        override suspend fun authorizeChannel(token: String, socketId: String, channel: String): String? {
+        override suspend fun authorizeChannel(token: String, socketId: String, channel: String): ChannelSignUp {
             authorized += socketId to channel
-            return null
+            return queued.removeFirstOrNull() ?: ChannelSignUp.Refused
         }
     }
 
@@ -40,8 +42,9 @@ class LiveUpdatesTest {
         assertEquals("wss://ws.aiku.io:443/app/app-key?protocol=7&client=aiku-droid&version=1.4&flash=false", server?.socketUrl("aiku-droid", "1.4"))
         assertEquals("ws://192.168.0.140:6001/app/k?protocol=7&client=a&version=1&flash=false", RealtimeServer(key = "k", host = "192.168.0.140", port = 6001, scheme = "http").socketUrl("a", "1"))
         assertNull((RealtimeResponses.parseServer(200, """{"data":null}""") as GoodsOutResult.Loaded).value)
-        assertEquals("app-key:signature", RealtimeResponses.parseAuth(200, """{"auth":"app-key:signature"}"""))
-        assertNull(RealtimeResponses.parseAuth(403, """{"message":"Forbidden"}"""))
+        assertEquals(ChannelSignUp.Signed("app-key:signature"), RealtimeResponses.parseAuth(200, """{"auth":"app-key:signature"}"""))
+        assertEquals(ChannelSignUp.Refused, RealtimeResponses.parseAuth(403, """{"message":"Forbidden"}"""))
+        assertEquals(ChannelSignUp.Failed, RealtimeResponses.parseAuth(503, ""))
         assertEquals("""{"socket_id":"1.2","channel_name":"private-grp.personal.5"}""", RealtimeResponses.authBody("1.2", "private-grp.personal.5"))
     }
 
@@ -62,12 +65,54 @@ class LiveUpdatesTest {
 
         assertTrue(live.isConnected.value)
         assertEquals(listOf("123.456" to "private-grp.personal.5"), api.authorized)
-        assertEquals(listOf(LiveEvent(channel = "private-grp.personal.5", event = "permissions-changed", data = """{"user_id":5}""")), received)
+        assertEquals(
+            listOf(
+                LiveEvent(channel = "private-grp.personal.5", event = LiveEventNames.MISSED, data = ""),
+                LiveEvent(channel = "private-grp.personal.5", event = "permissions-changed", data = """{"user_id":5}"""),
+            ),
+            received,
+        )
+    }
+
+    @Test
+    fun `a channel that could not be signed is tried again with a growing pause, a refused one is not`() = runTest {
+        val api = FakeRealtimeApi(ChannelSignUp.Failed, ChannelSignUp.Failed, ChannelSignUp.Refused)
+        val live = LiveUpdates(OkHttpClient(), api, FakeSessions(), backgroundScope, "aiku-droid", "1.4")
+        live.receive("""{"event":"pusher:connection_established","data":"{\"socket_id\":\"123.456\",\"activity_timeout\":30}"}""")
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { live.events(LiveChannelNames.personal(5)).collect { } }
+        testScheduler.runCurrent()
+        assertEquals(1, api.authorized.size)
+
+        testScheduler.advanceTimeBy(1_001)
+        assertEquals(2, api.authorized.size)
+
+        testScheduler.advanceTimeBy(1_001)
+        assertEquals(2, api.authorized.size)
+        testScheduler.advanceTimeBy(1_001)
+        assertEquals(3, api.authorized.size)
+
+        testScheduler.advanceTimeBy(120_000)
+        assertEquals(3, api.authorized.size)
+    }
+
+    @Test
+    fun `a page that listened all the time is not told that it missed something`() = runTest {
+        val live = LiveUpdates(OkHttpClient(), FakeRealtimeApi(), FakeSessions(), backgroundScope, "aiku-droid", "1.4")
+        val received = mutableListOf<LiveEvent>()
+        live.receive("""{"event":"pusher:connection_established","data":"{\"socket_id\":\"123.456\",\"activity_timeout\":30}"}""")
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { live.events(LiveChannelNames.personal(5)).collect { received += it } }
+        testScheduler.runCurrent()
+
+        live.receive("""{"event":"pusher_internal:subscription_succeeded","channel":"private-grp.personal.5","data":"{}"}""")
+        testScheduler.runCurrent()
+
+        assertTrue(received.isEmpty())
     }
 
     @Test
     fun `channel names follow the server's channels`() {
         assertEquals("private-grp.mobile.stock_delivery.12", LiveChannelNames.record("stock_delivery", 12))
         assertEquals("private-grp.org.3.dispatching-backlog", LiveChannelNames.dispatchingBacklog(3))
+        assertEquals("private-grp.awa.stock_movement", LiveChannelNames.stock("awa"))
     }
 }

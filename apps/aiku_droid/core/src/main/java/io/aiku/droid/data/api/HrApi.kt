@@ -57,8 +57,10 @@ data class Leave(
     @SerialName("rejection_reason") val rejectionReason: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     val attachments: List<HrAttachment> = emptyList(),
+    @SerialName("is_editable_by_employee") val isEditableByEmployee: Boolean? = null,
 ) {
     val isPending: Boolean get() = status == HrStatus.PENDING
+    val isApproved: Boolean get() = status == HrStatus.APPROVED
     val isRejected: Boolean get() = status == HrStatus.REJECTED
     val isHalfDayDuration: Boolean get() = leaveTypeValue == HALF_DAY_VALUE
 }
@@ -82,6 +84,7 @@ data class LeaveTypeOption(
     val value: Double = 1.0,
 ) {
     val isMedical: Boolean get() = category == MEDICAL_CATEGORY
+    val isPartOfDay: Boolean get() = value < 1.0
 }
 
 @Serializable
@@ -178,7 +181,7 @@ data class HolidayCalendar(
     val leaves: List<Leave> = emptyList(),
 )
 
-class UploadFile(val name: String, val mimeType: String, val readBytes: () -> ByteArray)
+class UploadFile(val name: String, val mimeType: String, val source: String = name, val readBytes: () -> ByteArray)
 
 data class LeaveRequestInput(
     val type: String?,
@@ -230,21 +233,21 @@ sealed interface AttachmentDownload {
 interface HrApi {
     suspend fun leaves(token: String, page: Int, perPage: Int): ClockingResult<LeavePage>
 
-    suspend fun requestLeave(token: String, input: LeaveRequestInput): HrWriteResult<Leave>
+    suspend fun requestLeave(token: String, input: LeaveRequestInput, requestId: String): HrWriteResult<Leave>
 
-    suspend fun replaceLeaveAttachments(token: String, leaveId: Long, attachments: List<UploadFile>): HrWriteResult<Leave>
+    suspend fun replaceLeaveAttachments(token: String, leaveId: Long, attachments: List<UploadFile>, requestId: String): HrWriteResult<Leave>
 
     suspend fun clockingAdjustments(token: String, page: Int, perPage: Int): ClockingResult<ClockingAdjustmentPage>
 
-    suspend fun requestClockingAdjustment(token: String, input: ClockingAdjustmentInput): HrWriteResult<ClockingAdjustment>
+    suspend fun requestClockingAdjustment(token: String, input: ClockingAdjustmentInput, requestId: String): HrWriteResult<ClockingAdjustment>
 
-    suspend fun cancelClockingAdjustment(token: String, adjustmentId: Long): HrWriteResult<CancelledRequest>
+    suspend fun cancelClockingAdjustment(token: String, adjustmentId: Long, requestId: String): HrWriteResult<CancelledRequest>
 
     suspend fun overtimeRequests(token: String, page: Int, perPage: Int): ClockingResult<OvertimePage>
 
-    suspend fun requestOvertime(token: String, input: OvertimeRequestInput): HrWriteResult<OvertimeRequest>
+    suspend fun requestOvertime(token: String, input: OvertimeRequestInput, requestId: String): HrWriteResult<OvertimeRequest>
 
-    suspend fun updateOvertime(token: String, overtimeId: Long, input: OvertimeRequestInput): HrWriteResult<OvertimeRequest>
+    suspend fun updateOvertime(token: String, overtimeId: Long, input: OvertimeRequestInput, requestId: String): HrWriteResult<OvertimeRequest>
 
     suspend fun holidayCalendar(token: String, month: YearMonth): ClockingResult<HolidayCalendar>
 

@@ -67,6 +67,10 @@ interface OfflineWork {
 
     val queue: StateFlow<List<QueuedAction>>
 
+    val undoneTooLateCount: StateFlow<Int>
+
+    fun undoneTooLateTold()
+
     fun shouldQueue(record: OfflineRecordKey): Boolean
 
     fun enqueue(

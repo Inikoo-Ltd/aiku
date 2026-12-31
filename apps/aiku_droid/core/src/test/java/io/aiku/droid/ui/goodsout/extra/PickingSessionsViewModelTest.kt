@@ -154,9 +154,9 @@ class PickingSessionsViewModelTest {
 
         override suspend fun pickingSession(token: String, sessionId: Long): GoodsOutResult<PickingSession> = GoodsOutResult.Unreachable
 
-        override suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>): GoodsOutResult<PickingSession> = GoodsOutResult.Unreachable
+        override suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>, requestId: String?): GoodsOutResult<PickingSession> = GoodsOutResult.Unreachable
 
-        override suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite): GoodsOutResult<SessionActionOutcome> = GoodsOutResult.Unreachable
+        override suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite, requestId: String?): GoodsOutResult<SessionActionOutcome> = GoodsOutResult.Unreachable
 
         override suspend fun sessionScanPick(token: String, sessionId: Long, request: ScanPickRequest): GoodsOutResult<SessionScanPickOutcome> = GoodsOutResult.Unreachable
 

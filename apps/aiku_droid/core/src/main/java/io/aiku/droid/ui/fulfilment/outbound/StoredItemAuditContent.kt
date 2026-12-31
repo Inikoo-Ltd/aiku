@@ -139,6 +139,7 @@ private fun AuditContent(viewModel: StoredItemAuditViewModel, state: StoredItemA
         onHandled = viewModel::eventHandled,
         onSheetProblem = if (sheet is AuditSheet.Count) ({ sheetProblem = it }) else null,
         doneText = { done -> auditDoneText(done.action, audit, resources) },
+        otherText = { event -> returnOtherText(event, resources) },
         onDone = { done ->
             if (done.action !is StoredItemAuditWrite.Add) {
                 closeSheet()

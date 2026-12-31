@@ -200,7 +200,7 @@ class PalletReturnViewModelTest {
         detail.pickAllOfItem(62)
 
         val all = api.writes.last() as PalletReturnWrite.PickItem
-        assertEquals("req-2", all.clientRequestId)
+        assertNotEquals("req-1", all.clientRequestId)
         assertNull(all.quantity)
     }
 
@@ -218,6 +218,40 @@ class PalletReturnViewModelTest {
         detail.pickPallet(56)
 
         assertEquals(2, api.writes.size)
+    }
+
+    @Test
+    fun `a write without an answer reuses its id while the page is the same and is done when the page shows it`() {
+        val detail = viewModel(palletsPicking)
+
+        detail.pickPallet(56)
+        detail.pickPallet(56)
+
+        assertEquals(1, api.writeRequestIds.toSet().size)
+        assertTrue(detail.state.value.event is OutboundEvent.Refused)
+
+        val picked = palletsPicking.copy(pallets = palletsPicking.pallets.map { it.copy(lineState = "picked") })
+        api.palletReturn = GoodsOutResult.Loaded(picked)
+        detail.pickPallet(56)
+
+        assertTrue((detail.state.value.event as OutboundEvent.Done).isNothingChanged)
+        assertSame(picked, detail.state.value.palletReturn)
+    }
+
+    @Test
+    fun `an unanswered pick tapped again is the same pick and not picked names the quantity it saw`() {
+        val detail = viewModel(itemsPicking)
+
+        detail.pickItem(62, 1)
+        detail.pickItem(62, 1)
+
+        assertEquals(listOf("req-1", "req-1"), api.writes.map { (it as PalletReturnWrite.PickItem).clientRequestId })
+
+        api.writeResults = answer(itemsPicking)
+        detail.retryUnsure()
+        detail.notPicked(62, quantity = 1)
+
+        assertEquals(PalletReturnWrite.NotPicked(lineId = 62, quantity = 1, quantityNotPickedSeen = 0), api.writes.last())
     }
 
     @Test
@@ -261,7 +295,7 @@ class PalletReturnViewModelTest {
     }
 
     @Test
-    fun `an unanswered scan is retried with the same request id`() {
+    fun `an unanswered scan is sent again with its own request id and blocks the next scan until it is settled`() {
         val scanning = palletsPicking.copy(canScan = true)
         api.scanResults = { GoodsOutResult.Unreachable }
         val detail = viewModel(scanning)
@@ -270,10 +304,15 @@ class PalletReturnViewModelTest {
 
         assertTrue(detail.state.value.unsure is ReturnTask.Scan)
 
+        detail.scan("acme-p0121")
+
+        assertEquals(OutboundEvent.ScanBlocked("acme-p0121"), detail.state.value.event)
+        assertEquals(2, api.scans.size)
+
         api.scanResults = { GoodsOutResult.Loaded(PalletReturnScanOutcome(palletReturn = scanning, status = PalletReturnScanStatus.NOT_FOUND, message = null, lineId = null)) }
         detail.retryUnsure()
 
-        assertEquals(listOf("req-1", "req-1"), api.scans.map { it.clientRequestId })
+        assertEquals(listOf("req-1", "req-1", "req-1"), api.scans.map { it.clientRequestId })
         assertEquals(PalletReturnScanStatus.NOT_FOUND, (detail.state.value.event as OutboundEvent.Scanned).status)
     }
 

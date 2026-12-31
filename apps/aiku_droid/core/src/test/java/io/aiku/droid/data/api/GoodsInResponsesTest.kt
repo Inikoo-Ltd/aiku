@@ -327,6 +327,11 @@ class GoodsInResponsesTest {
         assertEquals("puts/700", undo.path)
         assertEquals("start", GoodsInResponses.returnWriteRequest(ReturnWrite.Start).path)
         assertEquals("set-as-returned", GoodsInResponses.returnWriteRequest(ReturnWrite.SetAsReturned).path)
+        assertEquals("return-all", GoodsInResponses.returnWriteRequest(ReturnWrite.ReturnAll).path)
+        assertEquals(
+            WriteRequest(WriteMethod.Delete, "placements/900", body = null),
+            GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.UndoPlacement(placementId = 900)),
+        )
     }
 
     @Test

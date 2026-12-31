@@ -113,6 +113,7 @@ fun ClockingScreen() {
     }
 
     LaunchedEffect(Unit) { clocking.refresh() }
+    ClockingLiveEffect(employeeId = state.status?.employee?.id) { clocking.refresh() }
 
     AppScreen(
         header = {
@@ -361,12 +362,12 @@ private fun ClockingSessionRow(session: ClockingSession, zone: ZoneId) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                 ClockingSessionTime(
                     label = stringResource(R.string.clocking_clock_in),
-                    time = clockingTime(session.clockIn?.clockedAt ?: session.startsAt, zone, withSeconds = true) ?: noValue,
+                    time = clockingTime(session.startedAt, zone, withSeconds = true) ?: noValue,
                     modifier = Modifier.weight(1f),
                 )
                 ClockingSessionTime(
                     label = stringResource(R.string.clocking_clock_out),
-                    time = clockingTime(session.clockOut?.clockedAt ?: session.endsAt, zone, withSeconds = true) ?: noValue,
+                    time = clockingTime(session.endedAt, zone, withSeconds = true) ?: noValue,
                     modifier = Modifier.weight(1f),
                 )
             }

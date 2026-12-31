@@ -123,6 +123,38 @@ class DeviceOfflineWorkTest {
     }
 
     @Test
+    fun `an undo that comes after aiku saved the action says so`() = runTest {
+        val queued = harness.pick(1)
+        harness.api.answer = { SyncAnswer.Unreachable }
+        harness.engine.run(maxBatches = 4)
+        work.undo(queued.localId)
+        harness.api.answer = { call ->
+            SyncAnswer.Answered(call.actions.map { result(it.sequence, OfflineSyncResponses.STATUS_ALREADY_DONE).copy(operation = "pick") }, null)
+        }
+
+        val outcome = harness.engine.run(maxBatches = 4)
+
+        assertEquals(1, outcome.undoneTooLate)
+        assertEquals(QueuedActionState.APPLIED, harness.queue.entries().single().state)
+    }
+
+    @Test
+    fun `an undo that aiku already stored stays undone`() = runTest {
+        val queued = harness.pick(1)
+        harness.api.answer = { SyncAnswer.Unreachable }
+        harness.engine.run(maxBatches = 4)
+        work.undo(queued.localId)
+        harness.api.answer = { call ->
+            SyncAnswer.Answered(call.actions.map { result(it.sequence, OfflineSyncResponses.STATUS_ALREADY_DONE).copy(operation = "void") }, null)
+        }
+
+        val outcome = harness.engine.run(maxBatches = 4)
+
+        assertEquals(0, outcome.undoneTooLate)
+        assertEquals(QueuedActionState.VOID, harness.queue.entries().single().state)
+    }
+
+    @Test
     fun `undo leaves an action alone once it is sent`() = runTest {
         val queued = harness.pick(1)
         harness.engine.run(maxBatches = 4)

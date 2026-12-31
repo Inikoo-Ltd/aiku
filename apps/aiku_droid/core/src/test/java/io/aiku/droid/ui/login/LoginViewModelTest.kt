@@ -537,7 +537,7 @@ class LoginViewModelTest {
 
         viewModel.resetPassword()
 
-        assertEquals(PasswordReset(login = "picker", code = "482913", password = "new-secret", passwordConfirmation = "new-secret"), api.resets.single())
+        assertEquals(PasswordReset(login = "picker", code = "482913", password = "new-secret", passwordConfirmation = "new-secret"), api.resets.single().copy(requestId = null))
         val state = viewModel.state.value
         assertEquals(LoginStep.Credentials, state.step)
         assertEquals("picker", state.username)

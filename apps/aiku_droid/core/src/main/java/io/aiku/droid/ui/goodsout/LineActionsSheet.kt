@@ -32,8 +32,10 @@ import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.extra.FieldLabel
+import io.aiku.droid.ui.goodsout.extra.HintText
 import io.aiku.droid.ui.goodsout.extra.PlainTextField
 import io.aiku.droid.ui.goodsout.extra.UndoPickingSheet
+import io.aiku.droid.ui.goodsout.extra.UndoWaitingSheet
 import io.aiku.droid.ui.goodsout.extra.WaitingLineSheet
 import io.aiku.droid.ui.inventory.fractionGlyphs
 
@@ -44,6 +46,7 @@ private sealed interface LineStep {
     data object Location : LineStep
     data class Waiting(val kind: WaitingKind) : LineStep
     data class Undo(val picking: LinePicking) : LineStep
+    data object UndoWaiting : LineStep
 }
 
 @StringRes
@@ -61,8 +64,24 @@ internal fun lineOffers(note: DeliveryNote, line: DeliveryNoteLine): LineOffers 
     return LineOffers(pickAll = hasLeft, notPicked = hasLeft && note.settings.allowPickerSetNotPicked, waiting = hasLeft && note.settings.allowWaiting)
 }
 
-internal fun DeliveryNoteLine.defaultLocation(): LineLocation? =
-    locations.firstOrNull { (it.quantityPicked ?: 0.0) > 0.0 } ?: locations.firstOrNull { (it.stock ?: 0.0) > 0.0 } ?: locations.firstOrNull()
+internal fun DeliveryNoteLine.defaultLocation(): LineLocation? {
+    val withStock = locations.filter { (it.stock ?: 0.0) > 0.0 }
+    return withStock.firstOrNull { (it.quantityPicked ?: 0.0) > 0.0 }
+        ?: withStock.firstOrNull()
+        ?: locations.firstOrNull { (it.quantityPicked ?: 0.0) > 0.0 }
+        ?: locations.firstOrNull()
+}
+
+internal fun DeliveryNoteLine.location(locationOrgStockId: Long?): LineLocation? =
+    locationOrgStockId?.let { id -> locations.firstOrNull { it.locationOrgStockId == id } }
+
+internal fun DeliveryNoteLine.pickableAt(location: LineLocation?): Double {
+    val stock = location?.stock ?: return quantityToPick
+    return minOf(quantityToPick, stock.coerceAtLeast(0.0))
+}
+
+internal fun DeliveryNoteLine.pickableText(quantity: Double): String =
+    quantityText(quantity, quantityToPickLabel.takeIf { quantity == quantityToPick })
 
 @Composable
 internal fun LineActionsSheet(
@@ -75,6 +94,7 @@ internal fun LineActionsSheet(
     queued: List<QueuedLineWork> = emptyList(),
     isQueueing: Boolean = false,
     onUndoQueued: (Long) -> Unit = {},
+    onLocationsChanged: () -> Unit = {},
 ) {
     var step by remember { mutableStateOf<LineStep>(LineStep.Actions) }
     var locationId by remember { mutableStateOf(line.defaultLocation()?.locationOrgStockId) }
@@ -91,6 +111,7 @@ internal fun LineActionsSheet(
             onChooseLocation = { step = LineStep.Location },
             onWaiting = { step = LineStep.Waiting(it) },
             onUndo = { step = LineStep.Undo(it) },
+            onUndoWaiting = { step = LineStep.UndoWaiting },
             onDismiss = onDismiss,
             queued = queued,
             isQueueing = isQueueing,
@@ -103,6 +124,14 @@ internal fun LineActionsSheet(
                 locationId = chosen
                 step = LineStep.Actions
             },
+            onBack = { step = LineStep.Actions },
+            onLocationsChanged = onLocationsChanged,
+        )
+        LineStep.UndoWaiting -> UndoWaitingSheet(
+            line = line,
+            isWorking = isWorking,
+            problem = problem,
+            onConfirm = { onAct(DeliveryNoteWrite.UndoWaiting(line.id)) },
             onBack = { step = LineStep.Actions },
         )
         is LineStep.Waiting -> WaitingLineSheet(
@@ -144,6 +173,7 @@ private fun LineActionsContent(
     onChooseLocation: () -> Unit,
     onWaiting: (WaitingKind) -> Unit,
     onUndo: (LinePicking) -> Unit,
+    onUndoWaiting: () -> Unit,
     onDismiss: () -> Unit,
     queued: List<QueuedLineWork>,
     isQueueing: Boolean,
@@ -153,6 +183,7 @@ private fun LineActionsContent(
     val toPick = line.quantityToPick
     val toPickText = quantityText(toPick, line.quantityToPickLabel)
     val offers = lineOffers(note, line)
+    val pickable = line.pickableAt(location)
     var reason by remember { mutableStateOf(NotPickedReason.OutOfStock) }
     var notPickedNote by remember { mutableStateOf("") }
     var isChoosingNotPicked by remember(line.id) { mutableStateOf(false) }
@@ -178,9 +209,9 @@ private fun LineActionsContent(
             )
         },
     ) {
-        if (offers.pickAll) {
+        if (offers.pickAll && pickable > 0.0) {
             AikuButton(
-                text = stringResource(R.string.goodsout_line_pick_all, toPickText),
+                text = stringResource(R.string.goodsout_line_pick_all, line.pickableText(pickable)),
                 onClick = {
                     pending = LineWrite.PickAll
                     onAct(DeliveryNoteWrite.PickAll(lineId = line.id, locationOrgStockId = location?.locationOrgStockId))
@@ -262,6 +293,18 @@ private fun LineActionsContent(
             }
         }
         QueuedWorkGroup(work = queued, line = line, onUndo = onUndoQueued)
+        if (line.canUndoWaiting) {
+            ListGroup {
+                IconInfoRow(
+                    icon = R.drawable.ic_ui_pause,
+                    tone = Tone.Warn,
+                    title = stringResource(R.string.goodsout_line_waiting_warehouse, quantityText(line.quantityWaitingWarehouse, line.quantityWaitingWarehouseLabel)),
+                    subtitle = "",
+                    actionLabel = stringResource(R.string.goodsout_undo),
+                    onAction = onUndoWaiting,
+                )
+            }
+        }
         if (line.pickings.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.goodsout_line_pickings))
             ListGroup {
@@ -294,10 +337,12 @@ private fun PickAtLocation(
     onSave: (Double) -> Unit,
 ) {
     val current = location.quantityPicked ?: 0.0
-    val maximum = current + line.quantityToPick
-    var amount by remember(location.locationOrgStockId, current, maximum) { mutableDoubleStateOf(current) }
+    val maximum = current + line.pickableAt(location)
+    var chosen by remember(location.locationOrgStockId, current) { mutableDoubleStateOf(current) }
+    val amount = chosen.coerceAtMost(maximum)
     val stock = location.stock?.let { quantityText(it, location.stockLabel) } ?: location.stockLabel?.takeIf { it.isNotBlank() }?.let(::fractionGlyphs)
-    if (maximum <= 0.0) {
+    val hasStock = location.stock?.let { it > 0.0 } ?: true
+    if (current + line.quantityToPick <= 0.0) {
         return
     }
 
@@ -306,29 +351,37 @@ private fun PickAtLocation(
         IconInfoRow(
             icon = R.drawable.ic_ui_location,
             title = location.code,
-            subtitle = stock?.let { stringResource(R.string.goodsout_location_in_stock, it) }.orEmpty(),
+            subtitle = when {
+                !hasStock -> stringResource(R.string.goodsout_location_empty)
+                else -> stock?.let { stringResource(R.string.goodsout_location_in_stock, it) }.orEmpty()
+            },
             actionLabel = if (canChooseLocation) stringResource(R.string.goodsout_change) else null,
             onAction = if (canChooseLocation) onChooseLocation else null,
         )
     }
+    if (!hasStock && line.quantityToPick > 0.0) {
+        HintText(text = stringResource(R.string.goodsout_location_no_stock, location.code))
+    }
+    if (maximum <= 0.0) {
+        return
+    }
     QuantityStepper(
         value = amount,
         valueText = quantityText(amount),
-        onValueChange = { amount = it },
+        onValueChange = { chosen = it },
         min = minimum.coerceIn(0.0, current),
         max = maximum,
         helper = stringResource(R.string.goodsout_line_pick_at_helper, location.code),
     )
-    if (amount != current) {
-        AikuButton(
-            text = stringResource(R.string.goodsout_line_save_pick, quantityText(amount), location.code),
-            onClick = { onSave(amount) },
-            icon = R.drawable.ic_ui_next,
-            isLoading = isWorking,
-            height = 52.dp,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+    AikuButton(
+        text = stringResource(R.string.goodsout_line_save_pick, quantityText(amount), location.code),
+        onClick = { onSave(amount) },
+        icon = R.drawable.ic_ui_next,
+        enabled = amount != current,
+        isLoading = isWorking,
+        height = 52.dp,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

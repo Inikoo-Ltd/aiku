@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -108,6 +109,10 @@ fun TimesheetsScreen() {
     val load: (Boolean) -> Unit = { isPull -> if (shownMonth != null) clocking.loadMonth(shownMonth, isPull) else clocking.loadWeek(requestedFrom, isPull) }
 
     LaunchedEffect(requestedFrom, shownMonth) { load(false) }
+    ClockingLiveEffect(employeeId = state.status?.employee?.id) {
+        clocking.refresh()
+        load(false)
+    }
 
     AppScreen(
         header = {
@@ -159,7 +164,7 @@ fun TimesheetsScreen() {
                 if (period.timesheets.isEmpty()) {
                     EmptyState(
                         icon = R.drawable.ic_ui_clock,
-                        title = stringResource(R.string.clocking_timesheets_empty_title),
+                        title = stringResource(if (shownMonth == null) R.string.clocking_timesheets_empty_title else R.string.clocking_timesheets_empty_month_title),
                         body = stringResource(R.string.clocking_timesheets_empty_body),
                     )
                 } else {
@@ -444,6 +449,7 @@ private fun TimesheetStatisticsGrid(statistics: TimesheetStatistics) {
         TimesheetStatistic(R.string.clocking_statistics_early_clock_out, statistics.earlyClockOut, Tone.Warn),
         TimesheetStatistic(R.string.clocking_statistics_no_clock_out, statistics.noClockOut, Tone.Warn),
         TimesheetStatistic(R.string.clocking_statistics_invalid, statistics.invalid, Tone.Danger),
+        TimesheetStatistic(R.string.clocking_statistics_absent, statistics.absent, Tone.Danger),
         TimesheetStatistic(R.string.clocking_statistics_total, statistics.total, Tone.Neutral),
     )
 
@@ -451,6 +457,7 @@ private fun TimesheetStatisticsGrid(statistics: TimesheetStatistics) {
         figures.chunked(STATISTICS_PER_ROW).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 row.forEach { figure -> TimesheetStatisticTile(figure = figure, modifier = Modifier.weight(1f).fillMaxHeight()) }
+                repeat(STATISTICS_PER_ROW - row.size) { Spacer(modifier = Modifier.weight(1f)) }
             }
         }
     }

@@ -37,6 +37,7 @@ class FakeFulfilmentOutboundApi : FulfilmentOutboundApi {
     var returnPages: (PalletReturnQuery) -> GoodsOutResult<PalletReturnPage> = { GoodsOutResult.Loaded(PalletReturnPage(emptyList(), ListMeta())) }
     var palletReturn: GoodsOutResult<PalletReturn> = GoodsOutResult.Unreachable
     val writes = mutableListOf<PalletReturnWrite>()
+    val writeRequestIds = mutableListOf<String?>()
     var writeResults: (PalletReturnWrite) -> GoodsOutResult<PalletReturnOutcome> = { GoodsOutResult.Unreachable }
     var writeGate: CompletableDeferred<Unit>? = null
     val scans = mutableListOf<PalletReturnScanRequest>()
@@ -59,8 +60,9 @@ class FakeFulfilmentOutboundApi : FulfilmentOutboundApi {
 
     override suspend fun palletReturn(token: String, warehouseId: Long, returnId: Long): GoodsOutResult<PalletReturn> = palletReturn
 
-    override suspend fun writePalletReturn(token: String, warehouseId: Long, returnId: Long, write: PalletReturnWrite): GoodsOutResult<PalletReturnOutcome> {
+    override suspend fun writePalletReturn(token: String, warehouseId: Long, returnId: Long, write: PalletReturnWrite, requestId: String?): GoodsOutResult<PalletReturnOutcome> {
         writes += write
+        writeRequestIds += requestId
         writeGate?.await()
         return writeResults(write)
     }
@@ -90,7 +92,7 @@ class FakeFulfilmentOutboundApi : FulfilmentOutboundApi {
 
     override suspend fun storedItemAudit(token: String, warehouseId: Long, auditId: Long): GoodsOutResult<StoredItemAudit> = audit
 
-    override suspend fun writeStoredItemAudit(token: String, warehouseId: Long, auditId: Long, write: StoredItemAuditWrite): GoodsOutResult<StoredItemAuditOutcome> {
+    override suspend fun writeStoredItemAudit(token: String, warehouseId: Long, auditId: Long, write: StoredItemAuditWrite, requestId: String?): GoodsOutResult<StoredItemAuditOutcome> {
         auditWrites += write
         return auditWriteResults(write)
     }

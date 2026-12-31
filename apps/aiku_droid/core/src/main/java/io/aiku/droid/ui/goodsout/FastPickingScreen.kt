@@ -72,6 +72,7 @@ import io.aiku.droid.ui.components.tone
 import io.aiku.droid.ui.live.LIVE_RECORD_DELIVERY_NOTE
 import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
 import io.aiku.droid.ui.live.LiveEffect
+import io.aiku.droid.ui.live.LiveStockEffect
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.OnlineOnlyRoute
@@ -110,6 +111,7 @@ fun FastPickingScreen(note: DeliveryNoteViewModel, reference: String) {
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { note.onStart() }
     LiveEffect(channel = state.note?.id?.let { LiveChannelNames.record(LIVE_RECORD_DELIVERY_NOTE, it) }, events = LIVE_RECORD_EVENTS) { note.onStart() }
+    LiveStockEffect(state.note?.lines.orEmpty().mapNotNull { it.orgStock?.id }.toSet()) { note.onStart() }
 
     RequireAbility(ability = Ability.PickAndPack, title = stringResource(R.string.module_goods_out), activeTab = MainTab.Menu) {
         val loaded = state.note
@@ -205,7 +207,7 @@ private fun FastPickingContent(viewModel: DeliveryNoteViewModel, state: Delivery
         refresh = PullRefresh(isRefreshing = state.isRefreshing, onRefresh = viewModel::refresh, isEnabled = state.canRefresh),
     ) {
         state.problem?.let { GoodsOutLoadProblem(problem = it, title = stringResource(R.string.goodsout_note_refresh_failed_title), onRetry = viewModel::retry) }
-        state.offlineCopy?.let { OfflineCopyNotice(copy = it) }
+        state.offlineCopy?.let { OfflineCopyNotice(copy = it, isPickedInSession = note.isPickedInSession) }
         if (!note.canWorkLines) {
             EmptyState(
                 icon = R.drawable.ic_ui_box,
@@ -336,12 +338,14 @@ private fun FastPickLine(
 ) {
     val colors = LocalAikuColors.current
     val offers = lineOffers(note, line)
+    val pickable = line.pickableAt(line.defaultLocation())
+    val canPickAll = offers.pickAll && pickable > 0.0
     val pickAll = { onSend(pickAllWrite(line)) }
     val notPicked = { onSend(outOfStockWrite(line)) }
-    val leading = if (offers.pickAll) {
+    val leading = if (canPickAll) {
         listOf(
             SwipeAction(
-                label = stringResource(R.string.goodsout_fast_picking_picked, quantityText(line.quantityToPick, line.quantityToPickLabel)),
+                label = stringResource(R.string.goodsout_fast_picking_picked, line.pickableText(pickable)),
                 icon = R.drawable.ic_ui_check,
                 container = colors.finish,
                 content = colors.onFinish,
@@ -374,7 +378,7 @@ private fun FastPickLine(
         leading = leading,
         trailing = trailing,
         onDragStarted = onDragStarted,
-        onFullLeading = pickAll.takeIf { offers.pickAll },
+        onFullLeading = pickAll.takeIf { canPickAll },
         onFullTrailing = notPicked.takeIf { offers.notPicked },
     ) {
         FastPickRow(line = line, queued = state.queuedFor(line.id), isSending = line.id in state.sendingLines, onMore = onMore)

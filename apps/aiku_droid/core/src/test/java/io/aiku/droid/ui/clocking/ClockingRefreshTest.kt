@@ -35,6 +35,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -110,6 +111,39 @@ class ClockingRefreshTest {
     }
 
     @Test
+    fun `the same overtime sent again after a lost answer keeps its request id until it is saved`() {
+        val overtime = OvertimeViewModel(hr, FakeSessions())
+        val input = OvertimeRequestInput(
+            overtimeTypeId = 4,
+            requestedDate = "2026-12-01",
+            requestedStartAt = null,
+            requestedEndAt = null,
+            requestedDurationMinutes = 60,
+            reason = null,
+        )
+
+        overtime.requestOvertime(input)
+        hr.overtimeAnswer = HrWriteResult.Saved(OvertimeRequest(id = 9))
+        overtime.requestOvertime(input)
+        overtime.requestOvertime(input)
+
+        val (first, second, third) = hr.overtimeRequestIds
+        assertEquals(first, second)
+        assertNotEquals(second, third)
+    }
+
+    @Test
+    fun `a refused overtime request reloads the list`() {
+        val overtime = OvertimeViewModel(hr, FakeSessions())
+        overtime.load()
+        hr.overtimeAnswer = HrWriteResult.Refused("This record no longer exists.")
+
+        overtime.requestOvertime(OvertimeRequestInput(overtimeTypeId = 4, requestedDate = null, requestedStartAt = null, requestedEndAt = null, requestedDurationMinutes = 60, reason = null))
+
+        assertEquals(listOf(1, 1), hr.overtimePages)
+    }
+
+    @Test
     fun `pulling the calendar reloads the shown month and keeps it while loading`() {
         val month = YearMonth.of(2026, 11)
         val calendar = ClockingCalendarViewModel(hr, FakeSessions())
@@ -181,6 +215,8 @@ class ClockingRefreshTest {
         val adjustmentPages = mutableListOf<Int>()
         var overtime = listOf(OvertimeRequest(id = 1))
         val overtimePages = mutableListOf<Int>()
+        val overtimeRequestIds = mutableListOf<String>()
+        var overtimeAnswer: HrWriteResult<OvertimeRequest> = HrWriteResult.Unreachable
         val calendarMonths = mutableListOf<YearMonth>()
         var calendarGate: CompletableDeferred<Unit>? = null
         var writeGate: CompletableDeferred<Unit>? = null
@@ -190,30 +226,33 @@ class ClockingRefreshTest {
             return ClockingResult.Loaded(LeavePage(leaves = leaves))
         }
 
-        override suspend fun requestLeave(token: String, input: LeaveRequestInput): HrWriteResult<Leave> {
+        override suspend fun requestLeave(token: String, input: LeaveRequestInput, requestId: String): HrWriteResult<Leave> {
             writeGate?.await()
             return HrWriteResult.Unreachable
         }
 
-        override suspend fun replaceLeaveAttachments(token: String, leaveId: Long, attachments: List<UploadFile>): HrWriteResult<Leave> = HrWriteResult.Unreachable
+        override suspend fun replaceLeaveAttachments(token: String, leaveId: Long, attachments: List<UploadFile>, requestId: String): HrWriteResult<Leave> = HrWriteResult.Unreachable
 
         override suspend fun clockingAdjustments(token: String, page: Int, perPage: Int): ClockingResult<ClockingAdjustmentPage> {
             adjustmentPages += page
             return ClockingResult.Loaded(ClockingAdjustmentPage(adjustments = adjustments))
         }
 
-        override suspend fun requestClockingAdjustment(token: String, input: ClockingAdjustmentInput): HrWriteResult<ClockingAdjustment> = HrWriteResult.Unreachable
+        override suspend fun requestClockingAdjustment(token: String, input: ClockingAdjustmentInput, requestId: String): HrWriteResult<ClockingAdjustment> = HrWriteResult.Unreachable
 
-        override suspend fun cancelClockingAdjustment(token: String, adjustmentId: Long): HrWriteResult<CancelledRequest> = HrWriteResult.Unreachable
+        override suspend fun cancelClockingAdjustment(token: String, adjustmentId: Long, requestId: String): HrWriteResult<CancelledRequest> = HrWriteResult.Unreachable
 
         override suspend fun overtimeRequests(token: String, page: Int, perPage: Int): ClockingResult<OvertimePage> {
             overtimePages += page
             return ClockingResult.Loaded(OvertimePage(overtimeRequests = overtime))
         }
 
-        override suspend fun requestOvertime(token: String, input: OvertimeRequestInput): HrWriteResult<OvertimeRequest> = HrWriteResult.Unreachable
+        override suspend fun requestOvertime(token: String, input: OvertimeRequestInput, requestId: String): HrWriteResult<OvertimeRequest> {
+            overtimeRequestIds += requestId
+            return overtimeAnswer
+        }
 
-        override suspend fun updateOvertime(token: String, overtimeId: Long, input: OvertimeRequestInput): HrWriteResult<OvertimeRequest> = HrWriteResult.Unreachable
+        override suspend fun updateOvertime(token: String, overtimeId: Long, input: OvertimeRequestInput, requestId: String): HrWriteResult<OvertimeRequest> = HrWriteResult.Unreachable
 
         override suspend fun holidayCalendar(token: String, month: YearMonth): ClockingResult<HolidayCalendar> {
             calendarMonths += month
@@ -244,7 +283,7 @@ class ClockingRefreshTest {
 
         override suspend fun shifts(token: String): ClockingResult<List<ShiftSchedule>> = ClockingResult.Loaded(emptyList())
 
-        override suspend fun clockWithQr(token: String, request: QrClockingRequest): QrClockingResult = QrClockingResult.Unreachable
+        override suspend fun clockWithQr(token: String, request: QrClockingRequest, requestId: String): QrClockingResult = QrClockingResult.Unreachable
 
         override suspend fun saveNote(token: String, clockingId: Long, notes: String?): ClockingNoteResult = ClockingNoteResult.Unreachable
     }

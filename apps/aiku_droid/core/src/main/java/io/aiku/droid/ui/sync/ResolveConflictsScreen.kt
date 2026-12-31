@@ -13,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
+import io.aiku.droid.data.api.OfflineInstruction
 import io.aiku.droid.data.api.OfflineOperationEntry
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
@@ -95,14 +96,25 @@ fun ResolveConflictsScreen(viewModel: ResolveConflictsViewModel) {
 }
 
 @Composable
+private fun whatHappenedTexts(operation: OfflineOperationEntry): List<String> {
+    val instruction = instructionText(operation)
+    val message = operation.message?.takeIf { it.isNotBlank() } ?: return listOfNotNull(instruction, reasonText(operation.reason))
+    return listOfNotNull(instruction?.takeUnless { isSaidIn(message, operation, it) }, message)
+}
+
+private fun isSaidIn(message: String, operation: OfflineOperationEntry, instruction: String): Boolean {
+    val location = operation.labels.locationCode?.takeIf { it.isNotBlank() }
+    val isPutBackSaid = operation.instruction == OfflineInstruction.PUT_BACK && location != null && location in message
+    return isPutBackSaid || message.contains(instruction.trimEnd('.'), ignoreCase = true)
+}
+
+@Composable
 internal fun OperationRow(operation: OfflineOperationEntry, onOpen: (Long) -> Unit, showItem: Boolean = false) {
     val id = operation.key
     val title = operation.labels.title.ifBlank { entryOperationLabel(operation) }
     val subtitle = listOfNotNull(
         operation.labels.subtitle?.takeIf { showItem && it.isNotBlank() },
-        instructionText(operation),
-        reasonText(operation.reason),
-        operation.message?.takeIf { it.isNotBlank() },
+        *whatHappenedTexts(operation).toTypedArray(),
     ).joinToString(LIST_SEPARATOR)
 
     ListRow(

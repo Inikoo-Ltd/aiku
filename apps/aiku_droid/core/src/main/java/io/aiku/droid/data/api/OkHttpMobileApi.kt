@@ -70,7 +70,7 @@ class OkHttpMobileApi(
             ),
         )
 
-        return password("$mobileApiUrl/password/reset", body, bearerToken = null)
+        return password("$mobileApiUrl/password/reset", body, bearerToken = null, requestId = reset.requestId)
     }
 
     override suspend fun changePassword(token: String, change: PasswordChange): PasswordResult {
@@ -82,11 +82,11 @@ class OkHttpMobileApi(
             ),
         )
 
-        return password("$mobileApiUrl/password", body, bearerToken = token)
+        return password("$mobileApiUrl/password", body, bearerToken = token, requestId = change.requestId)
     }
 
-    private suspend fun password(url: String, body: String, bearerToken: String?): PasswordResult =
-        execute(post(url, body, bearerToken))
+    private suspend fun password(url: String, body: String, bearerToken: String?, requestId: String? = null): PasswordResult =
+        execute(post(url, body, bearerToken).newBuilder().apply { requestId?.let { header(REQUEST_ID_HEADER, it) } }.build())
             ?.let { (statusCode, responseBody) -> AuthResponses.parsePassword(statusCode, responseBody) }
             ?: PasswordResult.Unreachable
 
@@ -127,8 +127,8 @@ class OkHttpMobileApi(
             ?.let { (statusCode, responseBody) -> ClockingResponses.parseShifts(statusCode, responseBody) }
             ?: ClockingResult.Unreachable
 
-    override suspend fun clockWithQr(token: String, request: QrClockingRequest): QrClockingResult =
-        execute(post("$mobileApiUrl/clocking/qr", ClockingResponses.qrClockingBody(request), bearerToken = token))
+    override suspend fun clockWithQr(token: String, request: QrClockingRequest, requestId: String): QrClockingResult =
+        execute(post("$mobileApiUrl/clocking/qr", ClockingResponses.qrClockingBody(request), bearerToken = token).newBuilder().requestId(requestId).build())
             ?.let { (statusCode, responseBody) -> ClockingResponses.parseQrClocking(statusCode, responseBody) }
             ?: QrClockingResult.Unreachable
 
@@ -149,14 +149,14 @@ class OkHttpMobileApi(
             ?.let { (statusCode, responseBody) -> HrResponses.parseLeaves(statusCode, responseBody) }
             ?: ClockingResult.Unreachable
 
-    override suspend fun requestLeave(token: String, input: LeaveRequestInput): HrWriteResult<Leave> =
+    override suspend fun requestLeave(token: String, input: LeaveRequestInput, requestId: String): HrWriteResult<Leave> =
         executeBuilt {
             val body = if (input.attachments.isEmpty()) {
                 HrResponses.leaveJson(input).toRequestBody(jsonMediaType)
             } else {
                 multipart(HrResponses.leaveFields(input), input.attachments)
             }
-            Request.Builder().url("$hrApiUrl/leaves").post(body).header("Authorization", "Bearer $token").build()
+            Request.Builder().url("$hrApiUrl/leaves").post(body).header("Authorization", "Bearer $token").requestId(requestId).build()
         }
             ?.let { (statusCode, responseBody) -> HrResponses.parseLeave(statusCode, responseBody) }
             ?: HrWriteResult.Unreachable
@@ -167,17 +167,19 @@ class OkHttpMobileApi(
                 .url("$mobileApiUrl/tickets")
                 .post(multipart(SupportResponses.fields(report), report.images, SupportResponses.IMAGES_FIELD))
                 .header("Authorization", "Bearer $token")
+                .apply { report.requestId?.let { requestId(it) } }
                 .build()
         }
             ?.let { (statusCode, responseBody) -> SupportResponses.parse(statusCode, responseBody) }
             ?: ProblemReportResult.Unreachable
 
-    override suspend fun replaceLeaveAttachments(token: String, leaveId: Long, attachments: List<UploadFile>): HrWriteResult<Leave> =
+    override suspend fun replaceLeaveAttachments(token: String, leaveId: Long, attachments: List<UploadFile>, requestId: String): HrWriteResult<Leave> =
         executeBuilt {
             Request.Builder()
                 .url("$hrApiUrl/leaves/$leaveId")
                 .post(multipart(fields = emptyList(), attachments = attachments))
                 .header("Authorization", "Bearer $token")
+                .requestId(requestId)
                 .build()
         }
             ?.let { (statusCode, responseBody) -> HrResponses.parseLeave(statusCode, responseBody) }
@@ -188,20 +190,20 @@ class OkHttpMobileApi(
             ?.let { (statusCode, responseBody) -> HrResponses.parseClockingAdjustments(statusCode, responseBody) }
             ?: ClockingResult.Unreachable
 
-    override suspend fun requestClockingAdjustment(token: String, input: ClockingAdjustmentInput): HrWriteResult<ClockingAdjustment> =
+    override suspend fun requestClockingAdjustment(token: String, input: ClockingAdjustmentInput, requestId: String): HrWriteResult<ClockingAdjustment> =
         executeBuilt {
             val body = if (input.attachments.isEmpty()) {
                 HrResponses.clockingAdjustmentJson(input).toRequestBody(jsonMediaType)
             } else {
                 multipart(HrResponses.clockingAdjustmentFields(input), input.attachments)
             }
-            Request.Builder().url("$hrApiUrl/adjustments").post(body).header("Authorization", "Bearer $token").build()
+            Request.Builder().url("$hrApiUrl/adjustments").post(body).header("Authorization", "Bearer $token").requestId(requestId).build()
         }
             ?.let { (statusCode, responseBody) -> HrResponses.parseClockingAdjustment(statusCode, responseBody) }
             ?: HrWriteResult.Unreachable
 
-    override suspend fun cancelClockingAdjustment(token: String, adjustmentId: Long): HrWriteResult<CancelledRequest> =
-        execute(Request.Builder().url("$hrApiUrl/adjustments/$adjustmentId").delete().header("Authorization", "Bearer $token").build())
+    override suspend fun cancelClockingAdjustment(token: String, adjustmentId: Long, requestId: String): HrWriteResult<CancelledRequest> =
+        execute(Request.Builder().url("$hrApiUrl/adjustments/$adjustmentId").delete().header("Authorization", "Bearer $token").requestId(requestId).build())
             ?.let { (statusCode, responseBody) -> HrResponses.parseCancellation(statusCode, responseBody) }
             ?: HrWriteResult.Unreachable
 
@@ -210,16 +212,17 @@ class OkHttpMobileApi(
             ?.let { (statusCode, responseBody) -> HrResponses.parseOvertimeRequests(statusCode, responseBody) }
             ?: ClockingResult.Unreachable
 
-    override suspend fun requestOvertime(token: String, input: OvertimeRequestInput): HrWriteResult<OvertimeRequest> =
-        execute(post("$hrApiUrl/overtime-requests", HrResponses.overtimeJson(input), bearerToken = token))
+    override suspend fun requestOvertime(token: String, input: OvertimeRequestInput, requestId: String): HrWriteResult<OvertimeRequest> =
+        execute(post("$hrApiUrl/overtime-requests", HrResponses.overtimeJson(input), bearerToken = token).newBuilder().requestId(requestId).build())
             ?.let { (statusCode, responseBody) -> HrResponses.parseOvertimeRequest(statusCode, responseBody) }
             ?: HrWriteResult.Unreachable
 
-    override suspend fun updateOvertime(token: String, overtimeId: Long, input: OvertimeRequestInput): HrWriteResult<OvertimeRequest> {
+    override suspend fun updateOvertime(token: String, overtimeId: Long, input: OvertimeRequestInput, requestId: String): HrWriteResult<OvertimeRequest> {
         val request = Request.Builder()
             .url("$hrApiUrl/overtime-requests/$overtimeId")
             .patch(HrResponses.overtimeJson(input).toRequestBody(jsonMediaType))
             .header("Authorization", "Bearer $token")
+            .requestId(requestId)
             .build()
 
         return execute(request)
@@ -283,13 +286,13 @@ class OkHttpMobileApi(
             ?.let { (statusCode, responseBody) -> PickingSessionResponses.parseSession(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 
-    override suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>): GoodsOutResult<PickingSession> =
-        execute(post("$mobileApiUrl/warehouses/$warehouseId/picking-sessions", PickingSessionResponses.createBody(deliveryNoteIds).toString(), bearerToken = token))
+    override suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>, requestId: String?): GoodsOutResult<PickingSession> =
+        execute(post("$mobileApiUrl/warehouses/$warehouseId/picking-sessions", PickingSessionResponses.createBody(deliveryNoteIds).toString(), bearerToken = token).withRequestId(requestId))
             ?.let { (statusCode, responseBody) -> PickingSessionResponses.parseSession(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 
-    override suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite): GoodsOutResult<SessionActionOutcome> =
-        execute(writeRequest("$mobileApiUrl/picking-sessions/$sessionId", PickingSessionResponses.writeRequest(write), token))
+    override suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite, requestId: String?): GoodsOutResult<SessionActionOutcome> =
+        execute(writeRequest("$mobileApiUrl/picking-sessions/$sessionId", PickingSessionResponses.writeRequest(write), token).withRequestId(requestId))
             ?.let { (statusCode, responseBody) -> PickingSessionResponses.parseWrite(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 
@@ -488,9 +491,10 @@ class OkHttpMobileApi(
             ?.let { (statusCode, responseBody) -> RealtimeResponses.parseServer(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 
-    override suspend fun authorizeChannel(token: String, socketId: String, channel: String): String? =
+    override suspend fun authorizeChannel(token: String, socketId: String, channel: String): ChannelSignUp =
         execute(post("$mobileApiUrl/broadcasting/auth", RealtimeResponses.authBody(socketId, channel), token))
             ?.let { (statusCode, responseBody) -> RealtimeResponses.parseAuth(statusCode, responseBody) }
+            ?: ChannelSignUp.Failed
 
     override suspend fun addableItems(token: String, warehouseId: Long, stockDeliveryId: Long, search: String?, orgStockId: Long?): GoodsOutResult<List<AddableItem>> =
         execute(get(urlWith("$mobileApiUrl/warehouses/$warehouseId/stock-deliveries/$stockDeliveryId/addable-items", GoodsInResponses.addableItemsParameters(search, orgStockId)), token))
@@ -504,7 +508,7 @@ class OkHttpMobileApi(
         write: StockDeliveryWrite,
     ): GoodsOutResult<StockDeliveryOutcome> {
         val baseUrl = "$mobileApiUrl/warehouses/$warehouseId/stock-deliveries/$stockDeliveryId"
-        return execute(writeRequest(baseUrl, GoodsInResponses.stockDeliveryWriteRequest(write), token))
+        return execute(writeRequest(baseUrl, GoodsInResponses.stockDeliveryWriteRequest(write), token).withRequestId(write.headerRequestId))
             ?.let { (statusCode, responseBody) -> GoodsInResponses.parseStockDeliveryWrite(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
     }

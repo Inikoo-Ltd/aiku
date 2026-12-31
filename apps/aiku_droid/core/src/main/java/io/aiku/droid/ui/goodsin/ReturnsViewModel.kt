@@ -273,6 +273,8 @@ class ReturnViewModel(
 
     fun setAsReturned() = act(ReturnWrite.SetAsReturned)
 
+    fun returnAll() = act(ReturnWrite.ReturnAll)
+
     private fun act(requested: ReturnWrite) {
         val token = sessions.session.value?.token ?: return
         val shown = mutableState.value.customerReturn
@@ -321,9 +323,11 @@ class ReturnViewModel(
         }
     }
 
-    private fun showLive(customerReturn: CustomerReturn) {
+    private fun showLive(customerReturn: CustomerReturn, isAfterRefusal: Boolean = false) {
         base = customerReturn
-        unsureWrites.nowSeenBy { customerReturn.itemOf(it) }
+        if (!isAfterRefusal) {
+            unsureWrites.nowSeenBy { customerReturn.itemOf(it) }
+        }
     }
 
     private fun CustomerReturn.itemOf(write: Any): CustomerReturnItem? = (write as? ReturnWrite)?.putItemId?.let(::item)
@@ -341,9 +345,10 @@ class ReturnViewModel(
         mutableState.update {
             it.copy(working = null, writeErrors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty(), event = result.goodsInRefusal())
         }
+        load(isAfterRefusal = true)
     }
 
-    private fun load(isPull: Boolean = false) {
+    private fun load(isPull: Boolean = false, isAfterRefusal: Boolean = false) {
         val token = sessions.session.value?.token ?: return
         loadJob?.cancel()
         mutableState.update { it.copy(isLoading = true, isRefreshing = isPull, problem = null) }
@@ -356,7 +361,7 @@ class ReturnViewModel(
             when (val result = loaded.result) {
                 is GoodsOutResult.Loaded -> {
                     if (loaded.copyAt == null) {
-                        showLive(result.value)
+                        showLive(result.value, isAfterRefusal)
                     } else {
                         base = result.value
                     }

@@ -301,15 +301,15 @@ interface FulfilmentInboundApi {
 
     suspend fun palletDelivery(token: String, warehouseId: Long, deliveryId: Long): GoodsOutResult<PalletDelivery>
 
-    suspend fun writePalletDelivery(token: String, warehouseId: Long, deliveryId: Long, write: PalletDeliveryWrite): GoodsOutResult<PalletDeliveryOutcome>
+    suspend fun writePalletDelivery(token: String, warehouseId: Long, deliveryId: Long, write: PalletDeliveryWrite, requestId: String? = null): GoodsOutResult<PalletDeliveryOutcome>
 
     suspend fun pallets(token: String, warehouseId: Long, query: PalletQuery): GoodsOutResult<PalletPage>
 
     suspend fun pallet(token: String, warehouseId: Long, palletId: Long): GoodsOutResult<Pallet>
 
-    suspend fun writePallet(token: String, warehouseId: Long, palletId: Long, write: PalletWrite): GoodsOutResult<PalletOutcome>
+    suspend fun writePallet(token: String, warehouseId: Long, palletId: Long, write: PalletWrite, requestId: String? = null): GoodsOutResult<PalletOutcome>
 
-    suspend fun startPalletAudit(token: String, warehouseId: Long, palletId: Long): GoodsOutResult<PalletAuditStart>
+    suspend fun startPalletAudit(token: String, warehouseId: Long, palletId: Long, requestId: String? = null): GoodsOutResult<PalletAuditStart>
 
     suspend fun fulfilmentLocations(token: String, warehouseId: Long, search: String): GoodsOutResult<List<FulfilmentLocation>>
 
@@ -335,8 +335,9 @@ class OkHttpFulfilmentInboundApi(private val http: OkHttpMobileApi) : Fulfilment
         warehouseId: Long,
         deliveryId: Long,
         write: PalletDeliveryWrite,
+        requestId: String?,
     ): GoodsOutResult<PalletDeliveryOutcome> =
-        http.execute(http.writeRequest(warehouseUrl(warehouseId), FulfilmentInboundResponses.palletDeliveryWriteRequest(deliveryId, write), token))
+        http.execute(http.writeRequest(warehouseUrl(warehouseId), FulfilmentInboundResponses.palletDeliveryWriteRequest(deliveryId, write), token).withRequestId(requestId))
             ?.let { (statusCode, responseBody) -> FulfilmentInboundResponses.parsePalletDeliveryWrite(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 
@@ -350,13 +351,13 @@ class OkHttpFulfilmentInboundApi(private val http: OkHttpMobileApi) : Fulfilment
             ?.let { (statusCode, responseBody) -> FulfilmentInboundResponses.parsePallet(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 
-    override suspend fun writePallet(token: String, warehouseId: Long, palletId: Long, write: PalletWrite): GoodsOutResult<PalletOutcome> =
-        http.execute(http.writeRequest("${warehouseUrl(warehouseId)}/pallets/$palletId", FulfilmentInboundResponses.palletWriteRequest(write), token))
+    override suspend fun writePallet(token: String, warehouseId: Long, palletId: Long, write: PalletWrite, requestId: String?): GoodsOutResult<PalletOutcome> =
+        http.execute(http.writeRequest("${warehouseUrl(warehouseId)}/pallets/$palletId", FulfilmentInboundResponses.palletWriteRequest(write), token).withRequestId(requestId))
             ?.let { (statusCode, responseBody) -> FulfilmentInboundResponses.parsePalletWrite(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 
-    override suspend fun startPalletAudit(token: String, warehouseId: Long, palletId: Long): GoodsOutResult<PalletAuditStart> =
-        http.execute(http.writeRequest("${warehouseUrl(warehouseId)}/pallets/$palletId", FulfilmentInboundResponses.auditStartRequest(), token))
+    override suspend fun startPalletAudit(token: String, warehouseId: Long, palletId: Long, requestId: String?): GoodsOutResult<PalletAuditStart> =
+        http.execute(http.writeRequest("${warehouseUrl(warehouseId)}/pallets/$palletId", FulfilmentInboundResponses.auditStartRequest(), token).withRequestId(requestId))
             ?.let { (statusCode, responseBody) -> FulfilmentInboundResponses.parseAuditStart(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 

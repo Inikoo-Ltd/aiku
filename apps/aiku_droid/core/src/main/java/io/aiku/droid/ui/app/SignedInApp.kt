@@ -527,6 +527,17 @@ private fun WarehouseApp(
             }
         }
     }
+    LaunchedEffect(navController, toasts) {
+        navController.currentBackStackEntryFlow.collect { toasts.pageChanged() }
+    }
+    val undoneTooLate by container.offlineWork.undoneTooLateCount.collectAsStateWithLifecycle()
+    val undoneTooLateText = stringResource(R.string.sync_undone_too_late)
+    LaunchedEffect(undoneTooLate) {
+        if (undoneTooLate > 0) {
+            toasts.show(undoneTooLateText, ToastKind.Warning)
+            container.offlineWork.undoneTooLateTold()
+        }
+    }
     val offlineOpen by container.offlineOpenRequests.isPending.collectAsStateWithLifecycle()
     LaunchedEffect(offlineOpen) {
         if (container.offlineOpenRequests.take()) {
@@ -1221,7 +1232,15 @@ private fun rememberPickingSession(container: AppContainer, sessionId: Long, war
     key = "picking-session-$sessionId",
     factory = viewModelFactory {
         initializer {
-            PickingSessionViewModel(container.pickingSessionApi, container.goodsOutApi, container.sessions, sessionId, warehouseId, container.pickingSessionHandoff)
+            PickingSessionViewModel(
+                container.pickingSessionApi,
+                container.goodsOutApi,
+                container.sessions,
+                sessionId,
+                warehouseId,
+                container.pickingSessionHandoff,
+                saveNotes = { deliveryNoteIds -> container.saveDeliveryNotes(warehouseId, deliveryNoteIds) },
+            )
         }
     },
 )

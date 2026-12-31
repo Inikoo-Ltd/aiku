@@ -70,6 +70,23 @@ class OvertimeFormTest {
     }
 
     @Test
+    fun `an edited duration leaves a zero part empty`() {
+        assertEquals("", overtimeDurationPart(0))
+        assertEquals("30", overtimeDurationPart(30))
+    }
+
+    @Test
+    fun `the end is shown up to 24 hours and says when it is the next day`() {
+        val date = LocalDate.of(2026, 11, 10)
+
+        assertEquals(OvertimeEnd(LocalTime.of(19, 30), isNextDay = false), overtimeEnd(date, LocalTime.of(18, 0), 90, london))
+        assertEquals(OvertimeEnd(LocalTime.of(0, 0), isNextDay = true), overtimeEnd(date, LocalTime.of(23, 0), 60, london))
+        assertEquals(OvertimeEnd(LocalTime.of(18, 0), isNextDay = true), overtimeEnd(date, LocalTime.of(18, 0), 1440, london))
+        assertNull(overtimeEnd(date, LocalTime.of(18, 0), 1441, london))
+        assertNull(overtimeEnd(date, null, 60, london))
+    }
+
+    @Test
     fun `an edited request starts at its local time`() {
         assertEquals(LocalTime.of(18, 0), overtimeStartTime("2026-11-10T18:00:00+00:00", london))
         assertEquals(LocalTime.of(18, 0), overtimeStartTime("2026-07-10T17:00:00Z", london))

@@ -70,7 +70,7 @@ class ChangePasswordViewModelTest {
 
         viewModel.changePassword()
 
-        assertEquals("7|abc" to PasswordChange("old", "new-secret", "new-secret"), api.changes.single())
+        assertEquals("7|abc" to PasswordChange("old", "new-secret", "new-secret"), api.changes.single().let { (token, change) -> token to change.copy(requestId = null) })
         assertTrue(viewModel.state.value.isChanged)
         assertEquals("", viewModel.state.value.currentPassword)
         assertEquals("", viewModel.state.value.newPassword)
@@ -134,6 +134,22 @@ class ChangePasswordViewModelTest {
             ),
             viewModel.state.value.alert,
         )
+    }
+
+    @Test
+    fun `a second tap after no answer sends the same change again, a changed form is a new one`() {
+        val api = FakeAuthApi(PasswordResult.Unreachable, PasswordResult.ServerError(503), PasswordResult.Unreachable)
+        val viewModel = filledFor(api)
+
+        viewModel.changePassword()
+        viewModel.changePassword()
+        viewModel.onNewPasswordChange("other-secret")
+        viewModel.onConfirmationChange("other-secret")
+        viewModel.changePassword()
+
+        val requestIds = api.changes.map { (_, change) -> change.requestId }
+        assertEquals(requestIds[0], requestIds[1])
+        assertFalse(requestIds[1] == requestIds[2])
     }
 
     private fun filledFor(api: FakeAuthApi) = ChangePasswordViewModel(api, sessions).apply {

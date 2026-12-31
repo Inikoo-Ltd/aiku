@@ -30,6 +30,7 @@ import io.aiku.droid.data.api.DeliveryNote
 import io.aiku.droid.data.api.ScanPackStatus
 import io.aiku.droid.data.api.ScanPickStatus
 import io.aiku.droid.data.api.ScanStatus
+import io.aiku.droid.data.live.LiveChannelNames
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AlertTone
 import io.aiku.droid.ui.components.AppHeader
@@ -47,6 +48,9 @@ import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.components.fakeData
+import io.aiku.droid.ui.live.LIVE_RECORD_DELIVERY_NOTE
+import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
+import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.scan.BarcodeSet
@@ -74,6 +78,7 @@ fun ScanToPickScreen(reference: String, note: DeliveryNoteViewModel?) {
     val state by note.state.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { note.onStart() }
+    LiveEffect(channel = state.note?.id?.let { LiveChannelNames.record(LIVE_RECORD_DELIVERY_NOTE, it) }, events = LIVE_RECORD_EVENTS) { note.onStart() }
 
     RequireAbility(ability = Ability.PickAndPack, title = stringResource(R.string.module_goods_out), activeTab = MainTab.Menu) {
         val loaded = state.note
@@ -136,7 +141,7 @@ private fun ScanToPickContent(viewModel: DeliveryNoteViewModel, state: DeliveryN
         },
     ) {
         state.problem?.let { GoodsOutLoadProblem(problem = it, title = stringResource(R.string.goodsout_note_refresh_failed_title), onRetry = viewModel::retry) }
-        state.offlineCopy?.let { OfflineCopyNotice(copy = it) }
+        state.offlineCopy?.let { OfflineCopyNotice(copy = it, isPickedInSession = note.isPickedInSession) }
         if (!canScan) {
             InlineAlert(title = stringResource(R.string.goodsout_scan_unavailable_title), body = stringResource(R.string.goodsout_scan_unavailable_body), tone = AlertTone.Info)
         } else {
@@ -255,7 +260,8 @@ internal fun ScanToPickPanel(
     val line = note.line(target.lineId) ?: return
     val remaining = line.quantityToPick
     val remainingText = quantityText(remaining, line.quantityToPickLabel)
-    val maxAmount = maxOf(1, floor(remaining).toInt())
+    val pickable = line.pickableAt(line.location(target.locationOrgStockId)).takeIf { it > 0.0 } ?: remaining
+    val maxAmount = maxOf(1, floor(pickable).toInt())
     var amount by remember(target.lineId) { mutableIntStateOf(1) }
     val shownAmount = amount.coerceIn(1, maxAmount)
     val code = line.orgStock?.code?.takeIf { it.isNotBlank() } ?: target.barcode
@@ -269,7 +275,7 @@ internal fun ScanToPickPanel(
         ),
         countLabel = stringResource(R.string.goodsout_scan_picked_chip, quantityText(line.quantityPicked, line.quantityPickedLabel)),
         remainingLabel = pluralStringResource(R.plurals.goodsout_left_on_item_label, pluralQuantity(remaining), remainingText),
-        allLabel = stringResource(R.string.goodsout_line_pick_all, remainingText),
+        allLabel = stringResource(R.string.goodsout_line_pick_all, line.pickableText(pickable)),
         onAll = onPickAll,
         amount = shownAmount,
         onAmountChange = { amount = it.coerceIn(1, maxAmount) },

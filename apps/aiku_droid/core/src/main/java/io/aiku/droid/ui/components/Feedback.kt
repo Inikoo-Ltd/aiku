@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -51,6 +53,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -59,6 +62,8 @@ import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.delay
 
 private const val TOAST_DURATION_MILLIS = 4_000L
+private const val PROBLEM_TOAST_DURATION_MILLIS = 10_000L
+private const val NEW_TOAST_NANOS = 500_000_000L
 private const val SHIMMER_DURATION_MILLIS = 1_400
 
 enum class AlertTone { Danger, Warn, Info, Success }
@@ -158,7 +163,9 @@ enum class ToastKind {
     Info,
     ;
 
-    val staysUntilReplaced: Boolean get() = this == Error || this == Warning
+    val isProblem: Boolean get() = this == Error || this == Warning
+
+    val durationMillis: Long get() = if (isProblem) PROBLEM_TOAST_DURATION_MILLIS else TOAST_DURATION_MILLIS
 }
 
 @Immutable
@@ -174,6 +181,22 @@ data class ToastMessage(
 class ToastState {
     var current by mutableStateOf<ToastMessage?>(null)
         private set
+
+    private val footerHeights = mutableStateMapOf<Any, Int>()
+
+    val footerHeight: Int get() = footerHeights.values.maxOrNull() ?: 0
+
+    fun footerShown(owner: Any, height: Int) {
+        footerHeights[owner] = height
+    }
+
+    fun footerGone(owner: Any) {
+        footerHeights.remove(owner)
+    }
+
+    fun pageChanged(now: Long = System.nanoTime()) {
+        current?.takeIf { it.kind.isProblem && now - it.id > NEW_TOAST_NANOS }?.let(::dismiss)
+    }
 
     fun show(text: String, kind: ToastKind = ToastKind.Success, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
         current = ToastMessage(text = text, kind = kind, actionLabel = actionLabel, onAction = onAction)
@@ -193,10 +216,8 @@ fun ToastHost(state: ToastState, modifier: Modifier = Modifier) {
     val message = state.current ?: return
 
     LaunchedEffect(message.id) {
-        if (!message.kind.staysUntilReplaced) {
-            delay(TOAST_DURATION_MILLIS)
-            state.dismiss(message)
-        }
+        delay(message.kind.durationMillis)
+        state.dismiss(message)
     }
     AikuToast(
         message = message,
@@ -204,7 +225,7 @@ fun ToastHost(state: ToastState, modifier: Modifier = Modifier) {
             state.dismiss(message)
             message.onAction?.invoke()
         },
-        modifier = modifier,
+        modifier = modifier.offset { IntOffset(x = 0, y = -state.footerHeight) },
     )
 }
 
@@ -228,7 +249,7 @@ fun AikuToast(message: ToastMessage, onAction: () -> Unit, modifier: Modifier = 
             .shadow(elevation = 10.dp, shape = shape, ambientColor = colors.shadow, spotColor = colors.shadow)
             .clip(shape)
             .background(colors.toast)
-            .semantics { liveRegion = if (message.kind.staysUntilReplaced) LiveRegionMode.Assertive else LiveRegionMode.Polite }
+            .semantics { liveRegion = if (message.kind.isProblem) LiveRegionMode.Assertive else LiveRegionMode.Polite }
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(26.dp).clip(CircleShape).background(badge)) {

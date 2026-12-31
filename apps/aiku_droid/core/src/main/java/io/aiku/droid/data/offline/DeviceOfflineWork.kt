@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,6 +43,9 @@ class DeviceOfflineWork(
     private val mutableQueue = MutableStateFlow<List<QueuedAction>>(emptyList())
     override val queue: StateFlow<List<QueuedAction>> = mutableQueue.asStateFlow()
 
+    private val mutableUndoneTooLate = MutableStateFlow(0)
+    override val undoneTooLateCount: StateFlow<Int> = mutableUndoneTooLate.asStateFlow()
+
     private val pendingByRecord = ConcurrentHashMap<OfflineRecordKey, MutableStateFlow<List<QueuedAction>>>()
 
     private val noticeMutex = Mutex()
@@ -66,6 +70,10 @@ class DeviceOfflineWork(
                 syncNow(SyncReason.RECONNECTED)
             }
         }
+    }
+
+    override fun undoneTooLateTold() {
+        mutableUndoneTooLate.value = 0
     }
 
     override fun shouldQueue(record: OfflineRecordKey): Boolean {
@@ -142,7 +150,7 @@ class DeviceOfflineWork(
     override suspend fun flush(record: OfflineRecordKey): Boolean {
         val userId = sessions.session.value?.userId ?: return false
         if (isOnline.value && hasPendingSend(userId, record)) {
-            engine.run(maxBatches = FLUSH_BATCHES) { !hasPendingSend(userId, record) }
+            runEngine(maxBatches = FLUSH_BATCHES) { !hasPendingSend(userId, record) }
         }
         return actions.entries().none { entry ->
             entry.userId == userId && entry.record == record &&
@@ -153,7 +161,7 @@ class DeviceOfflineWork(
     override fun newClientRequestId(): String = UUID.randomUUID().toString()
 
     suspend fun runInBackground(): SyncRunOutcome {
-        val outcome = engine.run(maxBatches = OfflineSyncRequests.BATCHES_PER_RUN)
+        val outcome = runEngine(maxBatches = OfflineSyncRequests.BATCHES_PER_RUN)
         if (outcome.newlyNeedingYou > 0) {
             notices?.needYou(needsYouCount.value)
         }
@@ -163,6 +171,9 @@ class DeviceOfflineWork(
         return outcome
     }
 
+    private suspend fun runEngine(maxBatches: Int, isDone: () -> Boolean = { false }): SyncRunOutcome =
+        engine.run(maxBatches, isDone).also { outcome -> mutableUndoneTooLate.update { it + outcome.undoneTooLate } }
+
     private suspend fun runOnReconnect() {
         if (runInBackground().status == SyncRunStatus.RETRY) {
             scheduler.schedule(SyncReason.QUEUED)
@@ -170,7 +181,7 @@ class DeviceOfflineWork(
     }
 
     private suspend fun runInForeground() {
-        val outcome = engine.run(maxBatches = MANUAL_BATCHES)
+        val outcome = runEngine(maxBatches = MANUAL_BATCHES)
         if (outcome.status == SyncRunStatus.RETRY || outcome.hasMore) {
             scheduler.schedule(SyncReason.QUEUED)
         }

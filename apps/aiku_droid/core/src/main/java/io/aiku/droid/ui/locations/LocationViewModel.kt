@@ -84,6 +84,7 @@ data class LocationUiState(
     val working: Any? = null,
     val event: StockEvent? = null,
     val writeErrors: Map<String, List<String>> = emptyMap(),
+    val reloadsAfterRefusal: Int = 0,
     val pending: List<QueuedAction> = emptyList(),
     val countWarning: CountWarning<LocationWrite>? = null,
     val copyAt: Instant? = null,
@@ -335,9 +336,11 @@ class LocationViewModel(
         }
     }
 
-    private fun showLive(location: LocationDetail) {
+    private fun showLive(location: LocationDetail, isAfterRefusal: Boolean = false) {
         base = location
-        unsureWrites.nowSeen(location.stockSeen())
+        if (!isAfterRefusal) {
+            unsureWrites.nowSeen(location.stockSeen())
+        }
     }
 
     private fun LocationDetail.stockSeen(): Any = orgStocks.map { listOf(it.locationOrgStockId, it.stock, it.version, it.auditedAt) }
@@ -349,9 +352,10 @@ class LocationViewModel(
         }
         val errors = (result as? GoodsOutResult.Invalid)?.errors.orEmpty()
         mutableState.update { it.copy(working = null, writeErrors = errors, event = result.stockRefusal()) }
+        load(isAfterRefusal = true)
     }
 
-    private fun load(isPull: Boolean = false) {
+    private fun load(isPull: Boolean = false, isAfterRefusal: Boolean = false) {
         val token = token() ?: return
         loadJob?.cancel()
         mutableState.update { it.copy(isLoading = true, isRefreshing = isPull, problem = null) }
@@ -364,12 +368,18 @@ class LocationViewModel(
             when (val result = loaded.result) {
                 is GoodsOutResult.Loaded -> {
                     if (loaded.copyAt == null) {
-                        showLive(result.value)
+                        showLive(result.value, isAfterRefusal)
                     } else {
                         base = result.value
                     }
                     mutableState.update {
-                        it.copy(location = result.value.withQueued(queue.pending.value), copyAt = loaded.copyAt, isLoading = false, isRefreshing = false)
+                        it.copy(
+                            location = result.value.withQueued(queue.pending.value),
+                            copyAt = loaded.copyAt,
+                            isLoading = false,
+                            isRefreshing = false,
+                            reloadsAfterRefusal = if (isAfterRefusal) it.reloadsAfterRefusal + 1 else it.reloadsAfterRefusal,
+                        )
                     }
                     if (loaded.copyAt == null && result.value.orgStocks.isNotEmpty()) {
                         loadReasons()
@@ -445,14 +455,26 @@ data class SkoSettingsDraft(
     val makeDefaultFor: Set<PickingChannel> = emptySet(),
 ) {
     val invalidLevels: Set<StockLevel>
-        get() = levelTexts().filterValues { text -> text.isNotBlank() && parseLevel(text) == null }.keys
+        get() = shownLevelTexts().filterValues { text -> text.isNotBlank() && parseLevel(text) == null }.keys
+
+    val isPicking: Boolean get() = type == LocationStockType.Picking
+
+    private val isMinimumAboveMaximum: Boolean
+        get() {
+            val min = parseLevel(minStock) ?: return false
+            val max = parseLevel(maxStock) ?: return false
+            return min > max
+        }
+
+    fun crossesLevels(original: LocationOrgStock): Boolean =
+        isPicking && isMinimumAboveMaximum && (parseLevel(minStock) != original.minStock || parseLevel(maxStock) != original.maxStock)
 
     fun update(original: LocationOrgStock): LocationOrgStockUpdate? {
-        if (invalidLevels.isNotEmpty()) {
+        if (invalidLevels.isNotEmpty() || crossesLevels(original)) {
             return null
         }
         val originalLevels = mapOf(StockLevel.Min to original.minStock, StockLevel.Max to original.maxStock, StockLevel.Replenishment to original.replenishmentStock)
-        val levels = levelTexts()
+        val levels = shownLevelTexts()
             .mapValues { (_, text) -> parseLevel(text) }
             .filter { (level, value) -> value != originalLevels[level] }
         val alreadyDefault = setOfNotNull(
@@ -467,8 +489,8 @@ data class SkoSettingsDraft(
         )
     }
 
-    private fun levelTexts(): Map<StockLevel, String> =
-        mapOf(StockLevel.Min to minStock, StockLevel.Max to maxStock, StockLevel.Replenishment to replenishmentStock)
+    private fun shownLevelTexts(): Map<StockLevel, String> =
+        if (isPicking) mapOf(StockLevel.Min to minStock, StockLevel.Max to maxStock) else mapOf(StockLevel.Replenishment to replenishmentStock)
 
     companion object {
         fun of(sko: LocationOrgStock): SkoSettingsDraft = SkoSettingsDraft(

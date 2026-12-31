@@ -65,6 +65,7 @@ internal fun List<PickedAttachment>.toUploadFiles(contentResolver: ContentResolv
     UploadFile(
         name = picked.name,
         mimeType = picked.mimeType,
+        source = picked.uri.toString(),
         readBytes = { contentResolver.openInputStream(picked.uri)?.use { it.readBytes() } ?: throw FileNotFoundException(picked.name) },
     )
 }

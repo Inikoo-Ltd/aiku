@@ -26,7 +26,7 @@ import io.aiku.droid.ui.navigation.LocalWarehouse
 import io.aiku.droid.ui.theme.LocalAikuColors
 
 @Composable
-internal fun PickLocationSheet(line: DeliveryNoteLine, selectedId: Long?, onChoose: (Long) -> Unit, onBack: () -> Unit) {
+internal fun PickLocationSheet(line: DeliveryNoteLine, selectedId: Long?, onChoose: (Long) -> Unit, onBack: () -> Unit, onLocationsChanged: () -> Unit = {}) {
     val colors = LocalAikuColors.current
     val can = LocalWarehouse.current.can
     val code = line.orgStock?.code?.takeIf { it.isNotBlank() } ?: stringResource(R.string.goodsout_line_unknown_sko)
@@ -40,6 +40,7 @@ internal fun PickLocationSheet(line: DeliveryNoteLine, selectedId: Long?, onChoo
             name = orgStock.name.takeIf { it.isNotBlank() },
             imageUrl = orgStock.imageUrl,
             onDismiss = { showSetPickingLocation = false },
+            onSaved = onLocationsChanged,
         )
         return
     }

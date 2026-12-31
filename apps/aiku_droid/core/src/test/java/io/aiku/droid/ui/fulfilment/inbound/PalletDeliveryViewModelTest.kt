@@ -110,6 +110,22 @@ class PalletDeliveryViewModelTest {
     }
 
     @Test
+    fun `a receive without an answer keeps its id and is done when the delivery shows it`() {
+        val delivery = viewModel(testDelivery("confirmed", emptyList(), actions = actions(FulfilmentInboundActionKey.RECEIVE)))
+
+        delivery.receive()
+
+        assertTrue(delivery.state.value.event is GoodsInEvent.Refused)
+
+        api.delivery = GoodsOutResult.Loaded(testDelivery("received", emptyList()))
+        delivery.receive()
+
+        assertEquals(1, api.requestIds.toSet().size)
+        assertTrue((delivery.state.value.event as GoodsInEvent.Done).isNothingChanged)
+        assertEquals("received", delivery.state.value.delivery?.state)
+    }
+
+    @Test
     fun `starting and finishing booking in are one write each`() {
         val delivery = viewModel(testDelivery("received", listOf(testPallet(1, state = "received")), actions = actions(FulfilmentInboundActionKey.START_BOOKING)))
         api.deliveryWriteResults = answer(bookingIn, message = "1 pallet set as not received was reset to booking in.")

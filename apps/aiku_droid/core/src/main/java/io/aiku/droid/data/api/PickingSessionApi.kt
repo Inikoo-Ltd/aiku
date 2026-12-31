@@ -60,6 +60,7 @@ data class SessionDeliveryNote(
     @SerialName("picking_percentage") val pickingPercentage: Double = 0.0,
     @SerialName("packing_percentage") val packingPercentage: Double = 0.0,
     @SerialName("has_waiting_items") val hasWaitingItems: Boolean = false,
+    @SerialName("can_be_packed") val canBePacked: Boolean = false,
     @SerialName("is_for_collection") val isForCollection: Boolean = false,
 )
 
@@ -148,6 +149,7 @@ data class SessionScanPickOutcome(
     val message: String?,
     val item: ScanPickItem?,
     val deliveryNote: DeliveryNoteRef?,
+    val warning: String? = null,
 )
 
 data class SessionScanPackOutcome(
@@ -194,9 +196,9 @@ interface PickingSessionApi {
 
     suspend fun pickingSession(token: String, sessionId: Long): GoodsOutResult<PickingSession>
 
-    suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>): GoodsOutResult<PickingSession>
+    suspend fun createPickingSession(token: String, warehouseId: Long, deliveryNoteIds: List<Long>, requestId: String? = null): GoodsOutResult<PickingSession>
 
-    suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite): GoodsOutResult<SessionActionOutcome>
+    suspend fun writeSession(token: String, sessionId: Long, write: PickingSessionWrite, requestId: String? = null): GoodsOutResult<SessionActionOutcome>
 
     suspend fun sessionScanPick(token: String, sessionId: Long, request: ScanPickRequest): GoodsOutResult<SessionScanPickOutcome>
 

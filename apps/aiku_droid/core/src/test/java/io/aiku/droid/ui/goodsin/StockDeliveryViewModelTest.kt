@@ -347,11 +347,37 @@ class StockDeliveryViewModelTest {
 
         assertEquals(
             listOf(
-                StockDeliveryWrite.RecordCheck(key = "labels", result = CheckResult.Failed, body = "Torn", incidentType = "damaged", incidentQuantity = 2.0),
-                StockDeliveryWrite.RecordCheck(key = "wrap", result = CheckResult.Passed, body = null, incidentType = null, incidentQuantity = null),
+                StockDeliveryWrite.RecordCheck(key = "labels", result = CheckResult.Failed, body = "Torn", incidentType = "damaged", incidentQuantity = 2.0, clientRequestId = "req-1"),
+                StockDeliveryWrite.RecordCheck(key = "wrap", result = CheckResult.Passed, body = null, incidentType = null, incidentQuantity = null, clientRequestId = "req-2"),
             ),
             api.deliveryWrites,
         )
+    }
+
+    @Test
+    fun `a check without an answer is sent again with the same id and the delivery is loaded again`() {
+        val delivery = viewModel(stockDelivery("received", listOf(deliveryItem(1)), actions = listOf(GoodsInActionKey.CHECKLIST)))
+        api.delivery = GoodsOutResult.Loaded(stockDelivery("received", listOf(deliveryItem(1), deliveryItem(2)), actions = listOf(GoodsInActionKey.CHECKLIST)))
+        api.deliveryWriteResults = { GoodsOutResult.ServerError(504) }
+
+        delivery.recordCheck(key = "labels", result = CheckResult.Failed, body = "Torn", incidentType = null, incidentQuantity = null)
+        delivery.recordCheck(key = "labels", result = CheckResult.Failed, body = "Torn", incidentType = null, incidentQuantity = null)
+
+        assertEquals(listOf("req-1", "req-1"), api.deliveryWrites.map { (it as StockDeliveryWrite.RecordCheck).clientRequestId })
+        assertEquals(2, delivery.state.value.delivery?.items?.size)
+    }
+
+    @Test
+    fun `a place that would be the only location of the SKO becomes its picking location by default`() {
+        val none = deliveryItem(1)
+        val one = deliveryItem(2, locations = listOf(itemLocation(5501, 220, "A-01")))
+        val two = deliveryItem(3, locations = listOf(itemLocation(5501, 220, "A-01"), itemLocation(5502, 221, "A-02")))
+
+        assertTrue(none.isPickingByDefault(isAnotherLocation = true))
+        assertTrue(one.isPickingByDefault(isAnotherLocation = false))
+        assertFalse(one.isPickingByDefault(isAnotherLocation = true))
+        assertFalse(two.isPickingByDefault(isAnotherLocation = false))
+        assertFalse(one.copy(hasPickingLocation = true).isPickingByDefault(isAnotherLocation = false))
     }
 
     @Test
@@ -414,7 +440,7 @@ class StockDeliveryViewModelTest {
         assertEquals(listOf(5L), delivery.state.value.addable.items.map { it.id })
 
         delivery.addItem(itemId = 5, skoQuantity = 2.0)
-        assertEquals(StockDeliveryWrite.AddItem(itemId = 5, skoQuantity = 2.0), api.deliveryWrites.last())
+        assertEquals(StockDeliveryWrite.AddItem(itemId = 5, skoQuantity = 2.0, clientRequestId = "req-1"), api.deliveryWrites.last())
     }
 
     @Test
@@ -445,7 +471,8 @@ class StockDeliveryViewModelTest {
         val untouched = deliveryItem(2, expected = 10.0, checked = 4.0)
 
         assertTrue(partly.needsCheck)
-        assertEquals(23.0, checkSheetStart(partly), 0.0)
+        assertEquals(0.0, checkSheetStart(partly), 0.0)
+        assertEquals(7.0, checkSheetTotal(partly, 0.0), 0.0)
         assertEquals(30.0, checkSheetTotal(partly, 23.0), 0.0)
         assertFalse(counted.needsCheck)
         assertEquals(5.0, checkSheetStart(counted), 0.0)

@@ -14,6 +14,7 @@ import io.aiku.droid.ui.sync.CLIENT_REQUEST_ID
 import io.aiku.droid.ui.sync.doubleField
 import io.aiku.droid.ui.sync.longField
 import io.aiku.droid.ui.sync.isUnsent
+import io.aiku.droid.ui.inventory.exactSkos
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -93,8 +94,8 @@ fun CustomerReturn.withQueued(actions: List<QueuedAction>): CustomerReturn {
 
 private fun CustomerReturnItem.withQueued(action: QueuedAction): CustomerReturnItem {
     val quantity = action.payload.doubleField(GoodsInOfflinePayloads.QUANTITY) ?: return this
-    val left = (remaining - quantity).coerceAtLeast(0.0)
     val packedIn = sko?.packedIn
+    val left = exactSkos((remaining - quantity).coerceAtLeast(0.0), packedIn)
     val changed = when (action.operation) {
         OfflineOperation.RETURN_PUT_BACK -> {
             val linkId = action.payload.longField(GoodsInOfflinePayloads.LOCATION_ORG_STOCK_ID)
@@ -128,8 +129,8 @@ private fun StockDeliveryItem.withPlacement(action: QueuedAction): StockDelivery
     val quantity = action.payload.doubleField(GoodsInOfflinePayloads.QUANTITY) ?: return this
     val linkId = action.payload.longField(GoodsInOfflinePayloads.LOCATION_ORG_STOCK_ID)
     val packedIn = sko?.packedIn
-    val toPlace = (skoToPlace - quantity).coerceAtLeast(0.0)
-    val outstanding = (skoOutstanding - quantity).coerceAtLeast(0.0)
+    val toPlace = exactSkos((skoToPlace - quantity).coerceAtLeast(0.0), packedIn)
+    val outstanding = exactSkos((skoOutstanding - quantity).coerceAtLeast(0.0), packedIn)
     return copy(
         skoOutstanding = outstanding,
         skoOutstandingLabel = skoLabel(outstanding, packedIn),

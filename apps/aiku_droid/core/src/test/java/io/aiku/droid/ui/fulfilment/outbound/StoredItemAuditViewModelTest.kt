@@ -113,7 +113,7 @@ class StoredItemAuditViewModelTest {
     }
 
     @Test
-    fun `an unanswered scan is retried with the same request id`() {
+    fun `an unanswered scan is sent again with its own request id and blocks the next scan until it is settled`() {
         api.auditWriteResults = { GoodsOutResult.Unreachable }
         val detail = viewModel(audit(null, StoredItemAuditActionKey.COUNT))
 
@@ -122,12 +122,28 @@ class StoredItemAuditViewModelTest {
         assertTrue(detail.state.value.unsure is StoredItemAuditWrite.Add)
         assertEquals(GoodsOutProblem.Offline, (detail.state.value.event as OutboundEvent.Refused).problem)
 
+        detail.scan("5060")
+
+        assertEquals(OutboundEvent.ScanBlocked("5060"), detail.state.value.event)
+        assertEquals(2, api.auditWrites.size)
+
         api.auditWriteResults = answer(audit(1, StoredItemAuditActionKey.COUNT))
         detail.retryUnsure()
 
-        assertEquals(listOf("req-1", "req-1"), api.auditWrites.map { (it as StoredItemAuditWrite.Add).clientRequestId })
+        assertEquals(listOf("req-1", "req-1", "req-1"), api.auditWrites.map { (it as StoredItemAuditWrite.Add).clientRequestId })
         assertNull(detail.state.value.unsure)
         assertEquals("MUG-BLUE", detail.state.value.lastScanned)
+    }
+
+    @Test
+    fun `completing without an answer counts as done when the audit is completed`() {
+        val detail = viewModel(audit(1, StoredItemAuditActionKey.COMPLETE))
+        api.audit = GoodsOutResult.Loaded(audit(1).copy(state = "completed"))
+
+        detail.complete()
+
+        assertTrue((detail.state.value.event as OutboundEvent.Done).isNothingChanged)
+        assertEquals("completed", detail.state.value.audit?.state)
     }
 
     @Test

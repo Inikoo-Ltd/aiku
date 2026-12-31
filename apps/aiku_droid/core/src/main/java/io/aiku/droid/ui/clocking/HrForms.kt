@@ -23,19 +23,21 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,12 +91,33 @@ private const val LOAD_MORE_DISTANCE_DP = 320
 private const val MAX_DAY_FRACTION_DIGITS = 1
 private val HrFieldShape = RoundedCornerShape(6.dp)
 private val HrDialogShape = RoundedCornerShape(14.dp)
+private const val FIRST_DAY_OF_WEEK_KEY = "fw"
+private const val MONDAY = "mon"
 private val HourMinute: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+internal val UsualStartOfWork: LocalTime = LocalTime.of(8, 0)
+internal val UsualEndOfWork: LocalTime = LocalTime.of(17, 0)
 
 internal fun HrSubmission.errorFor(vararg fields: String): String? =
     (this as? HrSubmission.Rejected)?.fieldErrors?.entries
         ?.firstOrNull { (key, _) -> fields.any { field -> key.matchesField(field) } }
         ?.value
+
+internal class HrFieldErrors(private val submission: HrSubmission) {
+
+    private var changedFields by mutableStateOf(emptySet<String>())
+
+    fun of(vararg fields: String): String? = submission.errorFor(*fields.filterNot { it in changedFields }.toTypedArray())
+
+    fun clear(vararg fields: String) {
+        changedFields = changedFields + fields
+    }
+}
+
+@Composable
+internal fun rememberFieldErrors(submission: HrSubmission): HrFieldErrors = remember(submission) { HrFieldErrors(submission) }
+
+private fun Locale.withWeeksFromMonday(): Locale =
+    runCatching { Locale.Builder().setLocale(this).setUnicodeLocaleKeyword(FIRST_DAY_OF_WEEK_KEY, MONDAY).build() }.getOrDefault(this)
 
 private fun String.matchesField(field: String): Boolean = this == field || startsWith("$field.")
 
@@ -330,11 +353,15 @@ internal fun HrDatePickerDialog(
         }
     }
     val shownYears = listOfNotNull(yearRange.first, yearRange.last, initial?.year, LocalDate.now().year)
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = initial?.utcMillis(),
-        yearRange = shownYears.min()..shownYears.max(),
-        selectableDates = selectableDates,
-    )
+    val locale = LocalConfiguration.current.locales[0]
+    val state = remember(locale) {
+        DatePickerState(
+            locale = locale.withWeeksFromMonday(),
+            initialSelectedDateMillis = initial?.utcMillis(),
+            yearRange = shownYears.min()..shownYears.max(),
+            selectableDates = selectableDates,
+        )
+    }
     val pickerColors = DatePickerDefaults.colors(
         containerColor = colors.surface,
         titleContentColor = colors.textTertiary,

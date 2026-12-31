@@ -108,11 +108,15 @@
     <string name="clocking_camera_qr_helper">Arătați acest cod QR camerei pentru a ponta intrarea sau ieșirea</string>
     <string name="clocking_clock_in">Intrare</string>
     <string name="clocking_clock_out">Ieșire</string>
+    <string name="clocking_confirm_clock_out">Ați pontat intrarea acum câteva clipe, la %1$s. Pontați ieșirea acum?</string>
+    <string name="clocking_confirm_clock_in">Ați pontat ieșirea acum câteva clipe, la %1$s. Pontați intrarea acum?</string>
     <string name="clocking_clockings">Pontaje</string>
     <string name="clocking_correction_pending">Corecție în așteptare</string>
     <string name="clocking_correction_pending_body">Departamentul HR o verifică înainte de a vă modifica foaia de pontaj.</string>
     <string name="clocking_day_back_to_history">Înapoi la istoric</string>
     <string name="clocking_day_clock_in_out">Intrare / ieșire</string>
+    <string name="clocking_day_scheduled">Programat</string>
+    <string name="clocking_day_paid">Timp plătit</string>
     <string name="clocking_day_closed">Închis</string>
     <string name="clocking_day_empty_body">Nu există foaie de pontaj pentru această zi.</string>
     <string name="clocking_day_empty_title">Niciun pontaj în această zi</string>
@@ -168,6 +172,7 @@
     <string name="clocking_leave_annual">Concediu de odihnă</string>
     <string name="clocking_leave_approval">Aprobare</string>
     <string name="clocking_leave_approval_progress">%1$d din %2$d</string>
+    <string name="clocking_leave_approval_completed">Finalizat</string>
     <string name="clocking_leave_certificate">Certificat medical</string>
     <string name="clocking_leave_certificate_current">Fișiere actuale</string>
     <string name="clocking_leave_certificate_missing">Alegeți cel puțin un fișier.</string>
@@ -184,7 +189,7 @@
     <string name="clocking_leave_end">Data de încheiere</string>
     <string name="clocking_leave_full_day">Zi întreagă</string>
     <string name="clocking_leave_half_day">Jumătate de zi</string>
-    <string name="clocking_leave_half_day_toggle">Jumătate de zi</string>
+    <string name="clocking_leave_half_day_hint">Concediul de jumătate de zi se aplică unei singure date.</string>
     <string name="clocking_leave_holidays_hint">Zilele trecute, weekendurile și sărbătorile legale nu pot fi alese.</string>
     <string name="clocking_leave_medical">Concediu medical</string>
     <string name="clocking_leave_morning">Dimineața</string>
@@ -192,6 +197,7 @@
     <string name="clocking_leave_reason">Motiv (opțional)</string>
     <string name="clocking_leave_request">Solicitați concediu</string>
     <string name="clocking_leave_requested">Concediu solicitat</string>
+    <string name="clocking_leave_approved">Cerere de concediu aprobată</string>
     <string name="clocking_leave_start">Data de începere</string>
     <string name="clocking_leave_type">Tipul de concediu</string>
     <string name="clocking_leave_unpaid">Concediu fără plată</string>
@@ -221,6 +227,9 @@
     <string name="clocking_open_camera_helper">Scanați codul QR de pe terminalul de pontaj. Terminalul stabilește unde v-ați pontat.</string>
     <string name="clocking_overtime_date_worked">Data lucrată</string>
     <string name="clocking_overtime_duration">Durată</string>
+    <string name="clocking_overtime_too_long">Orele suplimentare pot fi de cel mult 24 de ore.</string>
+    <string name="clocking_overtime_ends_at">Se termină la %1$s</string>
+    <string name="clocking_overtime_ends_at_next_day">Se termină la %1$s (ziua următoare)</string>
     <string name="clocking_overtime_edit_title">Editați cererea de ore suplimentare</string>
     <string name="clocking_overtime_empty_body">Orele suplimentare pe care le solicitați apar aici.</string>
     <string name="clocking_overtime_empty_title">Nicio cerere de ore suplimentare</string>
@@ -262,6 +271,7 @@
     <string name="clocking_session_ongoing">În desfășurare</string>
     <string name="clocking_statistics_early_clock_out">Ieșire devreme</string>
     <string name="clocking_statistics_invalid">Nevalid</string>
+    <string name="clocking_statistics_absent">Absent</string>
     <string name="clocking_statistics_late_clock_in">Intrare târzie</string>
     <string name="clocking_statistics_no_clock_out">Fără ieșire</string>
     <string name="clocking_statistics_on_time">La timp</string>
@@ -290,6 +300,7 @@
     <string name="clocking_timesheets_days">Zile</string>
     <string name="clocking_timesheets_empty_body">Zilele în care vă pontați intrarea apar aici.</string>
     <string name="clocking_timesheets_empty_title">Niciun pontaj săptămâna aceasta</string>
+    <string name="clocking_timesheets_empty_month_title">Niciun pontaj luna aceasta</string>
     <string name="clocking_timesheets_last_week">Săptămâna trecută</string>
     <string name="clocking_timesheets_next_week">Săptămâna viitoare</string>
     <string name="clocking_timesheets_note">Atingeți o zi pentru a vedea înregistrările de timp și pontajele. Pentru a corecta un pontaj, solicitați o ajustare de pontaj.</string>
@@ -527,6 +538,7 @@
     <string name="fulfilment_out_returns_note">Fiecare retur cuprinde paleți întregi sau articole depozitate. Retururile de articole depozitate din magazinul unui client afișează platforma.</string>
     <string name="fulfilment_out_save_count">Salvați numărătoarea</string>
     <string name="fulfilment_out_scan_already_picked">%1$s este deja cules</string>
+    <string name="fulfilment_out_scan_blocked">%1$s nu a fost numărat. Atingeți mai întâi „Încercați din nou”.</string>
     <string name="fulfilment_out_scan_no_stock">Nu a mai rămas stoc de %1$s de cules</string>
     <string name="fulfilment_out_scan_wrong_state">Acest retur nu este în curs de cules</string>
     <string name="fulfilment_out_search_returns">Căutați referința sau clientul</string>
@@ -640,7 +652,21 @@
     <string name="goodsin_camera_next">Următorul de verificat</string>
     <string name="goodsin_camera_scanned">Scanat</string>
     <string name="goodsin_check_all">Verificați toate %1$s</string>
-    <string name="goodsin_check_all_body">Cantitatea verificată a fiecărui articol este setată la cantitatea așteptată.</string>
+    <string name="goodsin_check_all_body">Fiecare articol încă nenumărat primește cantitatea așteptată. Articolele deja numărate rămân neschimbate.</string>
+    <string name="goodsin_booked_in_differences_note">Livrarea este recepționată în stoc. Linii livrate în plus sau în minus: %1$d</string>
+    <string name="goodsin_undo_placement_body">%1$s se scoate din %2$s și trebuie plasat din nou.</string>
+    <string name="goodsin_confirm_not_received_body">Marcați %1$s ca nerecepționat? Livrarea se închide fără acesta, după ce restul este recepționat în stoc.</string>
+    <string name="goodsin_confirm_rest_body">Închideți %1$s cu %2$s recepționate? Restul de %3$s se înregistrează ca nerecepționat, iar linia iese din Elemente în așteptare.</string>
+    <string name="goodsin_finish_booking_in_title">Finalizați recepția?</string>
+    <string name="goodsin_finish_booking_in_confirm">Da, livrarea este încheiată</string>
+    <string name="goodsin_return_all">Returnați tot</string>
+    <string name="goodsin_return_all_title">Returnați toate articolele la locațiile lor?</string>
+    <string name="goodsin_return_all_body">Fiecare articol rămas de făcut se întoarce la locația sa implicită. Articolele fără locație rămân de făcut.</string>
+    <plurals name="goodsin_finish_booking_in_body">
+        <item quantity="one">Acesta este ultimul articol de plasat la locație. Livrarea va fi recepționată în stoc cu %d linie livrată în plus sau în minus. Este livrarea încheiată?</item>
+        <item quantity="few">Acesta este ultimul articol de plasat la locație. Livrarea va fi recepționată în stoc cu %d linii livrate în plus sau în minus. Este livrarea încheiată?</item>
+        <item quantity="other">Acesta este ultimul articol de plasat la locație. Livrarea va fi recepționată în stoc cu %d de linii livrate în plus sau în minus. Este livrarea încheiată?</item>
+    </plurals>
     <string name="goodsin_check_all_items">Verificați toate articolele</string>
     <string name="goodsin_check_all_title">Verificați toate articolele?</string>
     <string name="goodsin_check_as_zero">Verificați ca 0 · nerecepționat</string>
@@ -733,7 +759,7 @@
     <string name="goodsin_kicker_stock_delivery_plain">Livrare de stoc</string>
     <string name="goodsin_line_checked">%1$s verificat</string>
     <string name="goodsin_location_dropshipping">Dropshipping</string>
-    <string name="goodsin_location_picking">Locație de cules</string>
+    <string name="goodsin_location_picking">Cules</string>
     <string name="goodsin_location_storing">Depozitare</string>
     <string name="goodsin_location_wholesale">En-gros</string>
     <string name="goodsin_mark_received">Marcați ca recepționat</string>
@@ -928,6 +954,8 @@
     <string name="goodsout_bay_set_as_picked">Setați ca cules · %1$s</string>
     <string name="goodsout_bay_subtitle">Nota de livrare %1$s · lăsați aici mărfurile culese pentru ambalare</string>
     <string name="goodsout_bay_title">Selectați zona comenzi culese</string>
+    <string name="goodsout_bench_title">La ce masă de ambalare lucrați?</string>
+    <string name="goodsout_packing_bench">Masă de ambalare</string>
     <string name="goodsout_bay_use">Folosiți %1$s</string>
     <string name="goodsout_bay_use_none">Eliminați zona</string>
     <string name="goodsout_bay_waiting_for_packing">Mărfurile culese așteaptă aici ambalarea</string>
@@ -1081,6 +1109,7 @@
     <string name="goodsout_extra_session_kicker">Sesiunea de cules %1$s</string>
     <string name="goodsout_extra_session_no_notes">Această sesiune nu are note de livrare.</string>
     <string name="goodsout_extra_session_note_waiting">în așteptare</string>
+    <string name="goodsout_extra_session_set_as_packed">Setați ca ambalat</string>
     <string name="goodsout_extra_session_nothing_to_pick_body">Fiecare linie din această sesiune este culeasă sau în așteptare.</string>
     <string name="goodsout_extra_session_nothing_to_pick_title">Nu a mai rămas nimic de cules</string>
     <string name="goodsout_extra_session_now_waiting">Culesul s-a oprit: sesiunea așteaptă unele linii</string>
@@ -1210,6 +1239,7 @@
     <string name="goodsout_load_offline_body">Nu există conexiune. Verificați Wi-Fi-ul și încercați din nou.</string>
     <string name="goodsout_load_server_body">aiku întâmpină probleme. Încercați din nou peste câteva momente.</string>
     <string name="goodsout_location_empty">Goală</string>
+    <string name="goodsout_location_no_stock">%1$s nu are stoc din acest articol.</string>
     <string name="goodsout_location_in_stock">%1$s în stoc</string>
     <string name="goodsout_location_picked_here">%1$s culese aici</string>
     <string name="goodsout_location_stock">%1$s (%2$s)</string>
@@ -1402,6 +1432,9 @@
     <string name="goodsout_type_replacement">înlocuire</string>
     <string name="goodsout_undo">Anulați</string>
     <string name="goodsout_undo_not_picked_hint">Cantitatea revine la cules.</string>
+    <string name="goodsout_undo_waiting_title">Sigur doriți să anulați cantitatea care așteaptă în depozit?</string>
+    <string name="goodsout_undo_waiting_hint">Este posibil ca alte persoane să fie informate despre progresul alegerii acestui articol, trebuie să le spui celorlalți despre această acțiune.</string>
+    <string name="goodsout_undo_waiting_confirm">Da, anulează așteptarea</string>
     <string name="goodsout_undo_picking_hint">Cantitatea revine la cules, iar stocul ei revine în locație.</string>
     <string name="goodsout_undo_picking_title">Anulați această culegere?</string>
     <string name="goodsout_unlock">Deblocați</string>
@@ -1453,7 +1486,7 @@
     <string name="inventory_add_title">Adăugați locație · %1$s</string>
     <string name="inventory_all">Toate</string>
     <string name="inventory_audit_confirm_reason">Motiv: %1$s</string>
-    <string name="inventory_audit_help">Atingeți un rând pentru a-i schimba numărătoarea. Fiecare diferență necesită un motiv: scăderi precum Lipsă la numărare sau Stoc deteriorat, creșteri precum Plus la numărare (stoc găsit). O numărătoare neschimbată se salvează ca renumărare. Nota este opțională.</string>
+    <string name="inventory_audit_help">Atingeți un rând pentru a-l număra. Se salvează numai locațiile numărate. Fiecare diferență necesită un motiv: scăderi precum Lipsă la numărare sau Stoc deteriorat, creșteri precum Plus la numărare (stoc găsit). O numărătoare neschimbată se salvează ca renumărare. Nota este opțională.</string>
     <string name="inventory_audit_no_change">nicio schimbare</string>
     <string name="inventory_audit_reason_decrease">Motiv pentru %1$s (scădere)</string>
     <string name="inventory_audit_reason_increase">Motiv pentru %1$s (creștere)</string>
@@ -1513,7 +1546,10 @@
     <string name="inventory_move_from_label">Din</string>
     <string name="inventory_move_locations_missing">Alegeți de unde și unde să mutați.</string>
     <string name="inventory_move_nothing">Nicio locație a acestui SKO nu are stoc de mutat.</string>
-    <string name="inventory_move_subtitle">Între două dintre locațiile sale</string>
+    <string name="inventory_move_subtitle">Între locațiile sale</string>
+    <string name="inventory_audit_nothing_counted">Numărați mai întâi cel puțin o locație.</string>
+    <string name="inventory_move_to_several_label">La (una sau mai multe)</string>
+    <string name="inventory_move_up_to">până la %1$s</string>
     <string name="inventory_move_title">Mutați stocul · %1$s</string>
     <string name="inventory_move_to_label">La</string>
     <string name="inventory_moved">Stoc mutat</string>
@@ -1713,6 +1749,7 @@
     <string name="locations_tab_partially_empty">Parțial goale</string>
     <string name="locations_to_remove_now">De eliminat acum</string>
     <string name="locations_type_picking">Cules</string>
+    <string name="locations_level_min_above_max">Stocul minim nu poate fi mai mare decât stocul maxim</string>
     <string name="locations_type_picking_help">Cealaltă locație de cules a SKO-ului devine locație de depozitare</string>
     <string name="locations_type_storing">Depozitare</string>
     <string name="locations_volume_m3">%1$s m³</string>
@@ -1968,7 +2005,8 @@
     <string name="states_search_scan_instead">Scanați în schimb</string>
     <string name="states_server_body">Aiku nu a răspuns. Ultima dvs. acțiune nu a fost salvată. Încercați din nou peste câteva momente.</string>
     <string name="states_server_title">Ceva nu a mers bine</string>
-    <string name="states_session_body">Din motive de securitate ați fost deconectat după o perioadă lungă de inactivitate. Autentificați-vă din nou pentru a continua. Nimic din ce ați salvat nu s-a pierdut.</string>
+    <string name="states_session_body">Ați fost deconectat. Autentificați-vă din nou pentru a continua. Nimic din ce ați salvat nu s-a pierdut.</string>
+    <string name="states_session_password_body">Parola dvs. a fost schimbată, de aceea ați fost deconectat. Autentificați-vă din nou pentru a continua. Nimic din ce ați salvat nu s-a pierdut.</string>
     <string name="states_session_sign_in">Autentificați-vă din nou</string>
     <string name="states_session_title">Sesiune expirată</string>
     <string name="states_try_again">Încercați din nou</string>
@@ -1980,6 +2018,7 @@
     <string name="sync_kicker">Profil</string>
     <string name="sync_now_in_aiku">Acum în Aiku</string>
     <string name="sync_title">Offline și sincronizare</string>
+    <string name="sync_undone_too_late">O acțiune pe care ați anulat-o era deja salvată în Aiku. Verificați-o și corectați-o dacă este nevoie.</string>
     <string name="sync_yours">Ale dvs.</string>
     <string name="tab_home">Acasă</string>
     <string name="tab_inbox">Inbox</string>

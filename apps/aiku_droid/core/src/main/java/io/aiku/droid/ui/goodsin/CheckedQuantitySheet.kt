@@ -28,14 +28,17 @@ import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.ListGroup
-import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.StatusBadge
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.ActionProblem
 import io.aiku.droid.ui.goodsout.pluralQuantity
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.SheetGroupLabel
+import io.aiku.droid.ui.inventory.SkoSteppers
+import io.aiku.droid.ui.inventory.exactSkos
+import io.aiku.droid.ui.inventory.skoText
 import io.aiku.droid.ui.theme.LocalAikuColors
+import kotlin.math.abs
 
 private const val SURPLUS_TOLERANCE = 0.00005
 
@@ -62,13 +65,10 @@ internal fun checkLook(item: StockDeliveryItem): CheckLook {
     }
 }
 
-internal fun checkSheetStart(item: StockDeliveryItem): Double = when {
-    item.skoPlaced <= 0.0 -> item.skoChecked ?: item.skoExpected
-    item.skoToPlace > 0.0 -> item.skoToPlace
-    else -> item.skoOutstanding
-}
+internal fun checkSheetStart(item: StockDeliveryItem): Double =
+    exactSkos(if (item.skoPlaced > 0.0) item.skoToPlace else item.skoChecked ?: item.skoExpected, item.sko?.packedIn)
 
-internal fun checkSheetTotal(item: StockDeliveryItem, counted: Double): Double = item.skoPlaced + counted
+internal fun checkSheetTotal(item: StockDeliveryItem, counted: Double): Double = exactSkos(item.skoPlaced + counted, item.sko?.packedIn)
 
 internal fun surplusToConfirm(item: StockDeliveryItem, total: Double): Double? {
     val surplus = total - item.skoExpected
@@ -85,23 +85,25 @@ internal fun putAwayProgress(item: StockDeliveryItem): String = stringResource(
 )
 
 @Composable
-internal fun differenceOf(checked: Double, expected: Double): Difference {
-    val gap = checked - expected
+internal fun differenceOf(checked: Double, expected: Double, packedIn: Double? = null): Difference {
+    val gap = exactSkos(checked, packedIn) - exactSkos(expected, packedIn)
+    val gapText = skoText(abs(gap), packedIn)
+    val expectedText = skoText(expected, packedIn)
     return when {
         checked == 0.0 && expected > 0.0 -> Difference(
-            chip = stringResource(R.string.goodsin_chip_not_received_by, quantityText(expected)),
+            chip = stringResource(R.string.goodsin_chip_not_received_by, expectedText),
             tone = Tone.Danger,
-            description = pluralStringResource(R.plurals.goodsin_difference_under, pluralQuantity(expected), quantityText(expected)),
+            description = pluralStringResource(R.plurals.goodsin_difference_under, pluralQuantity(expected), expectedText),
         )
         gap < 0 -> Difference(
-            chip = stringResource(R.string.goodsin_chip_under, quantityText(-gap)),
+            chip = stringResource(R.string.goodsin_chip_under, gapText),
             tone = Tone.Warn,
-            description = pluralStringResource(R.plurals.goodsin_difference_under, pluralQuantity(-gap), quantityText(-gap)),
+            description = pluralStringResource(R.plurals.goodsin_difference_under, pluralQuantity(-gap), gapText),
         )
         gap > 0 -> Difference(
-            chip = stringResource(R.string.goodsin_chip_over, quantityText(gap)),
+            chip = stringResource(R.string.goodsin_chip_over, gapText),
             tone = Tone.Orange,
-            description = pluralStringResource(R.plurals.goodsin_difference_over, pluralQuantity(gap), quantityText(gap)),
+            description = pluralStringResource(R.plurals.goodsin_difference_over, pluralQuantity(gap), gapText),
         )
         else -> Difference(
             chip = stringResource(R.string.goodsin_chip_matches),
@@ -124,9 +126,12 @@ internal fun CheckedQuantitySheet(
     val colors = LocalAikuColors.current
     var checked by remember(item.id) { mutableDoubleStateOf(checkSheetStart(item)) }
     var isConfirmingSurplus by remember(item.id) { mutableStateOf(false) }
+    var isConfirmingNotReceived by remember(item.id) { mutableStateOf(false) }
+    var isConfirmingRest by remember(item.id) { mutableStateOf(false) }
+    val packedIn = item.sko?.packedIn
     val total = checkSheetTotal(item, checked)
     val surplus = surplusToConfirm(item, total)
-    val difference = differenceOf(checked = total, expected = item.skoExpected)
+    val difference = differenceOf(checked = total, expected = item.skoExpected, packedIn = packedIn)
     val expectedText = quantityText(item.skoExpected, item.skoExpectedLabel)
 
     AikuBottomSheet(
@@ -136,8 +141,14 @@ internal fun CheckedQuantitySheet(
         footer = {
             ActionProblem(problem)
             AikuButton(
-                text = pluralStringResource(R.plurals.goodsin_save_checked, pluralQuantity(total), quantityText(total)),
-                onClick = { if (surplus == null) onSave(total, false) else isConfirmingSurplus = true },
+                text = pluralStringResource(R.plurals.goodsin_save_checked, pluralQuantity(total), skoText(total, packedIn)),
+                onClick = {
+                    when {
+                        total <= 0.0 -> isConfirmingNotReceived = true
+                        surplus != null -> isConfirmingSurplus = true
+                        else -> onSave(total, false)
+                    }
+                },
                 icon = R.drawable.ic_ui_check,
                 isLoading = isWorking,
                 height = 52.dp,
@@ -145,7 +156,7 @@ internal fun CheckedQuantitySheet(
             )
             AikuButton(
                 text = stringResource(R.string.goodsin_check_all, expectedText),
-                onClick = { onSave(item.skoExpected, false) },
+                onClick = { onSave(exactSkos(item.skoExpected, packedIn), false) },
                 style = ButtonStyle.Soft,
                 icon = R.drawable.ic_ui_check_double,
                 height = 52.dp,
@@ -154,7 +165,7 @@ internal fun CheckedQuantitySheet(
             if (item.skoPlaced <= 0.0) {
                 AikuButton(
                     text = stringResource(R.string.goodsin_check_as_zero),
-                    onClick = onNotReceived,
+                    onClick = { isConfirmingNotReceived = true },
                     style = ButtonStyle.Danger,
                     height = 52.dp,
                     modifier = Modifier.fillMaxWidth(),
@@ -163,7 +174,7 @@ internal fun CheckedQuantitySheet(
             if (item.canSetRestNotReceived) {
                 AikuButton(
                     text = stringResource(R.string.goodsin_rest_not_received),
-                    onClick = onRestNotReceived,
+                    onClick = { isConfirmingRest = true },
                     style = ButtonStyle.Danger,
                     isLoading = isWorking,
                     height = 52.dp,
@@ -176,13 +187,7 @@ internal fun CheckedQuantitySheet(
             HelperNote(text = putAwayProgress(item))
         }
         SheetGroupLabel(text = stringResource(if (item.skoPlaced > 0.0) R.string.goodsin_stepper_this_count else R.string.goodsin_stepper_checked))
-        QuantityStepper(
-            value = checked,
-            valueText = quantityText(checked),
-            onValueChange = { checked = it },
-            min = 0.0,
-            max = Double.MAX_VALUE,
-        )
+        SkoSteppers(value = checked, packedIn = packedIn, onValueChange = { checked = it }, max = Double.MAX_VALUE)
         ListGroup {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -202,7 +207,7 @@ internal fun CheckedQuantitySheet(
     if (isConfirmingSurplus && surplus != null) {
         ConfirmDialog(
             title = stringResource(R.string.goodsin_surplus_title),
-            body = stringResource(R.string.goodsin_surplus_body, item.code, quantityText(total), quantityText(surplus)),
+            body = stringResource(R.string.goodsin_surplus_body, item.code, skoText(total, packedIn), skoText(surplus, packedIn)),
             confirmLabel = stringResource(R.string.goodsin_surplus_confirm),
             confirmLook = ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_check),
             onConfirm = {
@@ -210,6 +215,38 @@ internal fun CheckedQuantitySheet(
                 onSave(total, true)
             },
             onDismiss = { isConfirmingSurplus = false },
+        )
+    }
+    if (isConfirmingNotReceived) {
+        ConfirmDialog(
+            title = stringResource(R.string.goodsin_not_received),
+            body = stringResource(R.string.goodsin_confirm_not_received_body, item.code),
+            confirmLabel = stringResource(R.string.goodsin_not_received),
+            confirmLook = ButtonLook(ButtonStyle.DangerStrong, R.drawable.ic_ui_x_circle),
+            onConfirm = {
+                isConfirmingNotReceived = false
+                onNotReceived()
+            },
+            onDismiss = { isConfirmingNotReceived = false },
+        )
+    }
+    if (isConfirmingRest) {
+        val received = item.skoChecked ?: 0.0
+        ConfirmDialog(
+            title = stringResource(R.string.goodsin_rest_not_received),
+            body = stringResource(
+                R.string.goodsin_confirm_rest_body,
+                item.code,
+                quantityText(received, item.skoCheckedLabel),
+                skoText(exactSkos((item.skoExpected - received).coerceAtLeast(0.0), packedIn), packedIn),
+            ),
+            confirmLabel = stringResource(R.string.goodsin_rest_not_received),
+            confirmLook = ButtonLook(ButtonStyle.DangerStrong, R.drawable.ic_ui_x_circle),
+            onConfirm = {
+                isConfirmingRest = false
+                onRestNotReceived()
+            },
+            onDismiss = { isConfirmingRest = false },
         )
     }
 }

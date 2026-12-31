@@ -51,6 +51,7 @@ internal fun returnOtherText(event: OutboundEvent, resources: Resources): String
     }
     is OutboundEvent.PalletFound -> resources.getString(R.string.fulfilment_out_pallet_found, event.reference)
     is OutboundEvent.NotOnReturn -> resources.getString(R.string.fulfilment_out_not_on_return, event.code)
+    is OutboundEvent.ScanBlocked -> resources.getString(R.string.fulfilment_out_scan_blocked, event.code)
     else -> null
 }
 

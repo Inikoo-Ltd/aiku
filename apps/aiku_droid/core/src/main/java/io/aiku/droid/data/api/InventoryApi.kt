@@ -222,7 +222,7 @@ data class LocationDetail(
     fun orgStock(locationOrgStockId: Long): LocationOrgStock? = orgStocks.firstOrNull { it.locationOrgStockId == locationOrgStockId }
 }
 
-data class AuditCount(val locationOrgStockId: Long, val quantity: Double, val reason: String?, val note: String?)
+data class AuditCount(val locationOrgStockId: Long, val quantity: Double, val reason: String?, val note: String?, val seenQuantity: Double? = null)
 
 data class MoveSomeItem(val orgStockId: Long, val quantity: Double, val removeAfterMove: Boolean)
 

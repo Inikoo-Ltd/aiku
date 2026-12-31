@@ -48,6 +48,8 @@ import io.aiku.droid.data.api.ProblemReport
 import io.aiku.droid.data.api.ProblemReportResult
 import io.aiku.droid.data.api.SupportApi
 import io.aiku.droid.data.api.SupportReferences
+import io.aiku.droid.data.api.UnsureWrites
+import io.aiku.droid.data.api.isUnsure
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.clocking.HrAttachmentPicker
 import io.aiku.droid.ui.clocking.HrFieldError
@@ -64,6 +66,7 @@ import io.aiku.droid.ui.navigation.LocalWarehouse
 import io.aiku.droid.ui.theme.Inter
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 enum class ReportProblemCategory(@StringRes val label: Int, val category: ProblemCategory) {
     UnknownBarcode(R.string.states_report_unknown_barcode_category, ProblemCategory.UnknownBarcode),
@@ -96,6 +99,7 @@ fun ReportProblemSheet(
     var files by remember { mutableStateOf(emptyList<PickedAttachment>()) }
     var isSending by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    val unsureWrites = remember { UnsureWrites { UUID.randomUUID().toString() } }
     val missingDetails = stringResource(R.string.states_report_details_required)
     val offlineMessage = stringResource(R.string.states_report_offline)
     val tooManyMessage = stringResource(R.string.states_report_too_many)
@@ -115,7 +119,10 @@ fun ReportProblemSheet(
         }
         isSending = true
         problem = null
+        val form = listOf(category, details, files, warehouseId)
+        val requestId = unsureWrites.requestIdFor(form)
         scope.launch {
+            unsureWrites.sending(form, requestId, seen = null)
             val report = ProblemReport(
                 category = category.category,
                 details = details,
@@ -125,8 +132,13 @@ fun ReportProblemSheet(
                 lastScan = lastScan,
                 warehouseId = warehouseId,
                 images = files.toUploadFiles(context.contentResolver),
+                requestId = requestId,
             )
-            when (val result = services.api.reportProblem(token, report)) {
+            val result = services.api.reportProblem(token, report)
+            if (!result.isUnsure) {
+                unsureWrites.settled(form)
+            }
+            when (result) {
                 is ProblemReportResult.Sent -> {
                     onDismiss()
                     toasts.show(sentMessage.format(result.reference))

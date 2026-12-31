@@ -12,6 +12,7 @@ import io.aiku.droid.data.api.PalletReturnScanRequest
 import io.aiku.droid.data.api.PalletReturnWrite
 import io.aiku.droid.data.api.ParcelWrite
 import io.aiku.droid.data.api.ReturnAddress
+import io.aiku.droid.data.api.ReturnItemLine
 import io.aiku.droid.data.api.Shipper
 import io.aiku.droid.data.api.UnsureWrites
 import io.aiku.droid.data.api.isUnsure
@@ -49,6 +50,17 @@ private val ReturnTask.shownAs: PalletReturnWrite?
         is ReturnTask.CreateShipment -> shipment
         is ReturnTask.Scan -> null
     }
+
+private fun PalletReturnWrite.isSameWorkAs(other: PalletReturnWrite): Boolean = withoutRequest() == other.withoutRequest()
+
+private fun PalletReturnWrite.withoutRequest(): PalletReturnWrite = when (this) {
+    is PalletReturnWrite.PickItem -> copy(clientRequestId = "", quantityPickedSeen = null)
+    is PalletReturnWrite.PickFromOtherPallet -> copy(clientRequestId = "")
+    else -> this
+}
+
+private val PalletReturnWrite.carriesRequestId: Boolean
+    get() = this is PalletReturnWrite.PickItem || this is PalletReturnWrite.PickFromOtherPallet || this is PalletReturnWrite.AddShipment
 
 class PalletReturnHandoff {
     private var palletReturn: PalletReturn? = null
@@ -105,6 +117,7 @@ class PalletReturnViewModel(
     val state: StateFlow<PalletReturnUiState> = mutableState.asStateFlow()
 
     private val pending = ArrayDeque<ReturnTask>()
+    private val unsureWrites = UnsureWrites(newRequestId)
     private val unsureShipments = handoff.unsureShipments(returnId, newRequestId)
     private var loadJob: Job? = null
     private var drainJob: Job? = null
@@ -149,11 +162,24 @@ class PalletReturnViewModel(
 
     fun pickPallet(lineId: Long) = act(PalletReturnWrite.PickPallet(lineId))
 
-    fun pickItem(lineId: Long, quantity: Int) = act(PalletReturnWrite.PickItem(lineId = lineId, quantity = quantity.coerceAtLeast(1), clientRequestId = newRequestId()))
+    fun pickItem(lineId: Long, quantity: Int) = act(
+        PalletReturnWrite.PickItem(
+            lineId = lineId,
+            quantity = quantity.coerceAtLeast(1),
+            clientRequestId = newRequestId(),
+            quantityPickedSeen = itemLine(lineId)?.quantityPicked,
+        ),
+    )
 
     fun pickAllOfItem(lineId: Long) = act(PalletReturnWrite.PickItem(lineId = lineId, quantity = null, clientRequestId = newRequestId()))
 
-    fun notPicked(lineId: Long, quantity: Int? = null) = act(PalletReturnWrite.NotPicked(lineId = lineId, quantity = quantity?.coerceAtLeast(1)))
+    fun notPicked(lineId: Long, quantity: Int? = null) = act(
+        PalletReturnWrite.NotPicked(
+            lineId = lineId,
+            quantity = quantity?.coerceAtLeast(1),
+            quantityNotPickedSeen = quantity?.let { itemLine(lineId)?.quantityNotPicked },
+        ),
+    )
 
     fun undo(lineId: Long) = act(PalletReturnWrite.Undo(lineId))
 
@@ -183,7 +209,8 @@ class PalletReturnViewModel(
         if (mutableState.value.unsure == null || drainJob?.isActive == true) {
             return
         }
-        mutableState.update { it.copy(unsure = null) }
+        loadJob?.cancel()
+        mutableState.update { it.copy(unsure = null, isLoading = false, isRefreshing = false) }
         drainJob = viewModelScope.launch { drain() }
     }
 
@@ -193,7 +220,9 @@ class PalletReturnViewModel(
         if (scanned.isEmpty()) {
             return
         }
-        if (palletReturn.canScan) {
+        if (palletReturn.canScan && mutableState.value.unsure != null) {
+            mutableState.update { it.copy(event = OutboundEvent.ScanBlocked(scanned)) }
+        } else if (palletReturn.canScan) {
             enqueue(ReturnTask.Scan(PalletReturnScanRequest(barcode = scanned, quantity = SCANNED_QUANTITY, clientRequestId = newRequestId())))
         } else {
             mutableState.update { it.copy(event = localMatch(palletReturn, scanned)) }
@@ -269,8 +298,16 @@ class PalletReturnViewModel(
 
     private fun canAct(): Boolean = token() != null && mutableState.value.palletReturn != null && drainJob?.isActive != true
 
+    private fun itemLine(lineId: Long): ReturnItemLine? = mutableState.value.palletReturn?.itemLine(lineId)?.second
+
     private fun act(write: PalletReturnWrite) {
-        if (canAct()) {
+        if (!canAct()) {
+            return
+        }
+        val unsure = (mutableState.value.unsure as? ReturnTask.Write)?.write
+        if (unsure?.isSameWorkAs(write) == true) {
+            retryUnsure()
+        } else {
             enqueue(ReturnTask.Write(write))
         }
     }
@@ -298,20 +335,45 @@ class PalletReturnViewModel(
                     writeErrors = emptyMap(),
                 )
             }
+            val before = mutableState.value.palletReturn
             val failure = when (task) {
                 is ReturnTask.Write -> runWrite(token, task.write, task.write)
                 is ReturnTask.CreateShipment -> runShipment(token, task)
-                is ReturnTask.Scan -> runScan(token, task.request)
+                is ReturnTask.Scan -> runScan(token, task.request).let { failed -> if (failed?.isUnsure == true) runScan(token, task.request) else failed }
             }
+            val shownAs = task.shownAs
+            val after = if (failure == null || failure == GoodsOutResult.SessionExpired || shownAs == null) null else reread(token)
             when {
                 failure == null -> pending.removeFirst()
-                failure == GoodsOutResult.SessionExpired -> {
+                failure == GoodsOutResult.SessionExpired || mutableState.value.isSessionExpired -> {
                     pending.clear()
                     mutableState.update { it.copy(working = null, scanning = null, queuedScans = 0, isSessionExpired = true) }
                     return
                 }
+                before != null && after != null && shownAs != null && shownAs.isDoneIn(before, after, failure.isUnsure, mutableState.value.addresses.items) -> {
+                    pending.removeFirst()
+                    unsureWrites.settled(shownAs)
+                    mutableState.update {
+                        it.copy(
+                            addresses = if (shownAs is PalletReturnWrite.SetLeaving) Choices() else it.addresses,
+                            event = OutboundEvent.Done(action = shownAs, message = null, isNothingChanged = true),
+                        )
+                    }
+                }
                 failure.isUnsure && task.isRetryable -> {
-                    mutableState.update { it.copy(working = null, scanning = null, unsure = task, event = failure.outboundRefusal(task.shownAs)) }
+                    pending.retainAll { queued -> queued === task || queued is ReturnTask.Scan }
+                    mutableState.update {
+                        it.copy(
+                            working = null,
+                            scanning = null,
+                            queuedScans = pending.count { queued -> queued is ReturnTask.Scan },
+                            unsure = task,
+                            event = failure.outboundRefusal(shownAs),
+                        )
+                    }
+                    if (task is ReturnTask.Scan) {
+                        loadJob = viewModelScope.launch { reread(token) }
+                    }
                     return
                 }
                 else -> {
@@ -325,31 +387,60 @@ class PalletReturnViewModel(
                 }
             }
             mutableState.update { it.copy(working = null, scanning = null, queuedScans = pending.count { queued -> queued is ReturnTask.Scan }) }
-            if (task is ReturnTask.CreateShipment && failure != null && unsureShipments.isUnsure(task.shipment) && pending.isEmpty()) {
-                load()
+            if (task is ReturnTask.Scan && failure != null && pending.isEmpty()) {
+                loadJob = viewModelScope.launch { reread(token) }
             }
         }
     }
 
-    private suspend fun runWrite(token: String, write: PalletReturnWrite, shownAs: PalletReturnWrite): GoodsOutResult<*>? =
-        when (val result = api.writePalletReturn(token, warehouseId, returnId, write)) {
+    private suspend fun runWrite(token: String, write: PalletReturnWrite, shownAs: PalletReturnWrite): GoodsOutResult<*>? {
+        val seen = mutableState.value.palletReturn?.seenBy(write)
+        val isRepeated = unsureWrites.isUnsure(write)
+        val requestId = if (write.carriesRequestId) null else unsureWrites.requestIdFor(write)
+        if (requestId != null) {
+            unsureWrites.sending(write, requestId, seen)
+        }
+        val result = api.writePalletReturn(token, warehouseId, returnId, write, requestId)
+        if (requestId != null) {
+            unsureWrites.answered(write, requestId, result, seen)
+        }
+        if (result !is GoodsOutResult.Loaded) {
+            return result
+        }
+        val outcome = result.value
+        val palletReturn = (if (isRepeated) reread(token) else null) ?: outcome.palletReturn.also(::nowSeen)
+        mutableState.update {
+            it.copy(
+                palletReturn = palletReturn,
+                problem = null,
+                addresses = if (write is PalletReturnWrite.SetLeaving) Choices() else it.addresses,
+                event = OutboundEvent.Done(
+                    action = shownAs,
+                    message = outcome.message,
+                    isNothingChanged = outcome.status == OutboundWriteStatus.NOTHING_CHANGED,
+                ),
+            )
+        }
+        return null
+    }
+
+    private fun nowSeen(palletReturn: PalletReturn) {
+        unsureShipments.nowSeen(palletReturn.shipments)
+        unsureWrites.nowSeenBy { write -> palletReturn.seenBy(write as PalletReturnWrite) }
+    }
+
+    private suspend fun reread(token: String): PalletReturn? =
+        when (val result = api.palletReturn(token, warehouseId, returnId)) {
             is GoodsOutResult.Loaded -> {
-                val outcome = result.value
-                unsureShipments.nowSeen(outcome.palletReturn.shipments)
-                mutableState.update {
-                    it.copy(
-                        palletReturn = outcome.palletReturn,
-                        problem = null,
-                        event = OutboundEvent.Done(
-                            action = shownAs,
-                            message = outcome.message,
-                            isNothingChanged = outcome.status == OutboundWriteStatus.NOTHING_CHANGED,
-                        ),
-                    )
-                }
+                nowSeen(result.value)
+                mutableState.update { it.copy(palletReturn = result.value, problem = null) }
+                result.value
+            }
+            GoodsOutResult.SessionExpired -> {
+                mutableState.update { it.copy(isSessionExpired = true) }
                 null
             }
-            else -> result
+            else -> null
         }
 
     private suspend fun runShipment(token: String, task: ReturnTask.CreateShipment): GoodsOutResult<*>? {
@@ -374,7 +465,7 @@ class PalletReturnViewModel(
         when (val result = api.scanPalletReturn(token, warehouseId, returnId, request)) {
             is GoodsOutResult.Loaded -> {
                 val outcome = result.value
-                unsureShipments.nowSeen(outcome.palletReturn.shipments)
+                nowSeen(outcome.palletReturn)
                 mutableState.update {
                     it.copy(
                         palletReturn = outcome.palletReturn,
@@ -395,7 +486,7 @@ class PalletReturnViewModel(
         loadJob = viewModelScope.launch {
             when (val result = api.palletReturn(token, warehouseId, returnId)) {
                 is GoodsOutResult.Loaded -> {
-                    unsureShipments.nowSeen(result.value.shipments)
+                    nowSeen(result.value)
                     mutableState.update { it.copy(palletReturn = result.value, isLoading = false, isRefreshing = false) }
                 }
                 GoodsOutResult.SessionExpired -> mutableState.update { it.copy(isLoading = false, isRefreshing = false, isSessionExpired = true) }

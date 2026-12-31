@@ -22,16 +22,13 @@ import io.aiku.droid.data.api.LeaveRequestInput
 import io.aiku.droid.data.api.LeaveSession
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.LocalToasts
-import io.aiku.droid.ui.components.SegmentedControl
 import io.aiku.droid.ui.components.ToastKind
-import io.aiku.droid.ui.components.ToggleRow
 import java.time.LocalDate
 
 private const val FIELD_TYPE = "type"
 private const val FIELD_START = "start_date"
 private const val FIELD_END = "end_date"
 private const val FIELD_DURATION = "duration_days"
-private const val FIELD_SESSION = "session"
 private const val FIELD_REASON = "reason"
 private const val FIELD_ATTACHMENTS = "attachments"
 private const val YEARS_AHEAD = 2
@@ -46,32 +43,31 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
     val toasts = LocalToasts.current
     val locale = LocalConfiguration.current.locales[0]
     val contentResolver = LocalContext.current.contentResolver
-    val requestedMessage = stringResource(R.string.clocking_leave_requested)
+    val savedMessage = stringResource(if (state.savedLeave?.isApproved == true) R.string.clocking_leave_approved else R.string.clocking_leave_requested)
     val typeOptions = state.overview?.typeOptions.orEmpty()
     val holidays = remember(state.overview) { state.overview?.holidays.orEmpty().mapNotNull { parseClockingDate(it.date) }.toSet() }
     val today = clockingState.today
     var typeCode by remember { mutableStateOf<String?>(null) }
     var startDate by remember { mutableStateOf<LocalDate?>(null) }
     var endDate by remember { mutableStateOf<LocalDate?>(null) }
-    var isHalfDay by remember { mutableStateOf(false) }
-    var isAfternoon by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("") }
     var files by remember { mutableStateOf(emptyList<PickedAttachment>()) }
     var pickingDate by remember { mutableStateOf<LeaveDateField?>(null) }
     var isPickingType by remember { mutableStateOf(false) }
     val selectedType = typeOptions.firstOrNull { it.code == typeCode }
     val isMedical = selectedType?.isMedical == true
+    val isHalfDay = selectedType?.isPartOfDay == true
     val submission = state.submission
+    val errors = rememberFieldErrors(submission)
     val shownFields = buildList {
         addAll(listOf(FIELD_TYPE, FIELD_START, FIELD_END, FIELD_DURATION, FIELD_REASON))
-        if (isHalfDay) add(FIELD_SESSION)
         if (isMedical) add(FIELD_ATTACHMENTS)
     }
 
     LaunchedEffect(Unit) { controller.resetSubmission() }
     LaunchedEffect(submission) {
         if (submission == HrSubmission.Saved) {
-            toasts.show(requestedMessage, ToastKind.Success)
+            toasts.show(savedMessage, ToastKind.Success)
             controller.resetSubmission()
             onDismiss()
         }
@@ -84,7 +80,7 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
             placeholder = stringResource(R.string.clocking_form_choose_type),
             icon = R.drawable.ic_ui_chevron_down,
             onClick = { isPickingType = true },
-            error = submission.errorFor(FIELD_TYPE),
+            error = errors.of(FIELD_TYPE),
             helper = when {
                 typeOptions.isEmpty() -> stringResource(R.string.clocking_leave_no_types)
                 else -> selectedType?.maxDaysPerYear?.let { maximum ->
@@ -92,21 +88,6 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
                 }
             },
         )
-        ToggleRow(
-            label = stringResource(R.string.clocking_leave_half_day_toggle),
-            checked = isHalfDay,
-            onCheckedChange = { isHalfDay = it },
-        )
-        if (isHalfDay) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SegmentedControl(
-                    options = listOf(stringResource(R.string.clocking_leave_morning), stringResource(R.string.clocking_leave_afternoon)),
-                    selectedIndex = if (isAfternoon) 1 else 0,
-                    onSelect = { isAfternoon = it == 1 },
-                )
-                submission.errorFor(FIELD_SESSION)?.let { HrFieldError(message = it) }
-            }
-        }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 HrPickerField(
@@ -115,7 +96,7 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
                     placeholder = stringResource(R.string.clocking_form_choose_date),
                     icon = R.drawable.ic_ui_chevron_down,
                     onClick = { pickingDate = LeaveDateField.Start },
-                    error = if (isHalfDay) submission.errorFor(FIELD_START, FIELD_END) else submission.errorFor(FIELD_START),
+                    error = if (isHalfDay) errors.of(FIELD_START, FIELD_END) else errors.of(FIELD_START),
                     modifier = Modifier.weight(1f),
                 )
                 if (!isHalfDay) {
@@ -125,19 +106,25 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
                         placeholder = stringResource(R.string.clocking_form_choose_date),
                         icon = R.drawable.ic_ui_chevron_down,
                         onClick = { pickingDate = LeaveDateField.End },
-                        error = submission.errorFor(FIELD_END),
+                        error = errors.of(FIELD_END),
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
+            if (isHalfDay) {
+                HrFieldHelper(text = stringResource(R.string.clocking_leave_half_day_hint))
+            }
             HrFieldHelper(text = stringResource(R.string.clocking_leave_holidays_hint))
-            submission.errorFor(FIELD_DURATION)?.let { HrFieldError(message = it) }
+            errors.of(FIELD_DURATION)?.let { HrFieldError(message = it) }
         }
         HrTextField(
             label = stringResource(R.string.clocking_leave_reason),
             value = reason,
-            onValueChange = { reason = it },
-            error = submission.errorFor(FIELD_REASON),
+            onValueChange = {
+                reason = it
+                errors.clear(FIELD_REASON)
+            },
+            error = errors.of(FIELD_REASON),
             singleLine = false,
         )
         if (isMedical) {
@@ -145,8 +132,11 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
                 label = stringResource(R.string.clocking_leave_certificate),
                 addLabel = stringResource(R.string.clocking_leave_upload_certificate),
                 files = files,
-                onFilesChange = { files = it },
-                error = submission.errorFor(FIELD_ATTACHMENTS),
+                onFilesChange = {
+                    files = it
+                    errors.clear(FIELD_ATTACHMENTS)
+                },
+                error = errors.of(FIELD_ATTACHMENTS),
             )
         }
         HrSubmissionProblem(submission = submission, shownFields = shownFields)
@@ -159,12 +149,8 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
                         type = typeCode,
                         startDate = startDate,
                         endDate = if (isHalfDay) startDate else endDate,
-                        isHalfDay = isHalfDay,
-                        session = when {
-                            !isHalfDay -> LeaveSession.FULL
-                            isAfternoon -> LeaveSession.AFTERNOON
-                            else -> LeaveSession.MORNING
-                        },
+                        isHalfDay = false,
+                        session = LeaveSession.FULL,
                         reason = reason.trim(),
                         attachments = if (isMedical) files.toUploadFiles(contentResolver) else emptyList(),
                     ),
@@ -179,7 +165,10 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
             title = stringResource(R.string.clocking_leave_type),
             options = typeOptions.map { HrOption(value = it.code, label = it.label.ifBlank { it.code }) },
             selected = typeCode,
-            onPick = { typeCode = it },
+            onPick = {
+                typeCode = it
+                errors.clear(FIELD_TYPE, FIELD_START, FIELD_END, FIELD_DURATION, FIELD_ATTACHMENTS)
+            },
             onDismiss = { isPickingType = false },
         )
     }
@@ -198,6 +187,7 @@ internal fun LeaveRequestSheet(onDismiss: () -> Unit) {
                 } else {
                     endDate = picked
                 }
+                errors.clear(FIELD_START, FIELD_END, FIELD_DURATION)
             },
             onDismiss = { pickingDate = null },
         )

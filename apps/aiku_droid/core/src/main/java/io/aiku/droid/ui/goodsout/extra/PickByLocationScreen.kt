@@ -33,6 +33,7 @@ import io.aiku.droid.data.api.Ability
 import io.aiku.droid.data.api.PickListEntry
 import io.aiku.droid.data.api.PickListLine
 import io.aiku.droid.data.api.PickingSession
+import io.aiku.droid.data.live.LiveChannelNames
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AlertTone
@@ -45,12 +46,14 @@ import io.aiku.droid.ui.components.EmptyTone
 import io.aiku.droid.ui.components.InlineAlert
 import io.aiku.droid.ui.components.ItemRow
 import io.aiku.droid.ui.components.ListGroup
+import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ProductPhoto
 import io.aiku.droid.ui.components.RequireAbility
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.ScanPanel
 import io.aiku.droid.ui.components.ScanPanelItem
 import io.aiku.droid.ui.components.SkeletonListCard
+import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.Tone
 import io.aiku.droid.ui.goodsout.DeliveryNoteEvents
 import io.aiku.droid.ui.goodsout.DeliveryNoteViewModel
@@ -62,18 +65,23 @@ import io.aiku.droid.ui.goodsout.canWorkLines
 import io.aiku.droid.ui.goodsout.deliveryNoteRoute
 import io.aiku.droid.ui.goodsout.pluralQuantity
 import io.aiku.droid.ui.goodsout.quantityText
+import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
+import io.aiku.droid.ui.live.LIVE_RECORD_PICKING_SESSION
+import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.scan.ScanEffect
 import io.aiku.droid.ui.states.SessionExpiredScreen
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlin.math.floor
+import kotlinx.coroutines.flow.first
 
 @Composable
 fun PickByLocationScreen(session: PickingSessionViewModel, reference: String, rememberNote: @Composable (Long) -> DeliveryNoteViewModel) {
     val state by session.state.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { session.onStart() }
+    LiveEffect(channel = state.session?.id?.let { LiveChannelNames.record(LIVE_RECORD_PICKING_SESSION, it) }, events = LIVE_RECORD_EVENTS) { session.onStart() }
 
     RequireAbility(ability = Ability.ViewGoodsOut, title = stringResource(R.string.module_goods_out), activeTab = MainTab.Menu) {
         val loaded = state.session
@@ -300,23 +308,34 @@ private fun SessionPickPanel(
 @Composable
 private fun ManualPickSheet(note: DeliveryNoteViewModel, line: PickListLine, onPicked: () -> Unit, onDismiss: () -> Unit) {
     val navigator = LocalAppNavigator.current
+    val toasts = LocalToasts.current
     val state by note.state.collectAsStateWithLifecycle()
     var problem by remember { mutableStateOf<String?>(null) }
     val loaded = state.note
     val noteLine = loaded?.line(line.deliveryNoteItemId)
-    val isReadOnly = loaded != null && !state.isLoading && !loaded.canWorkLines
+    var hasActed by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { note.retry() }
-    LaunchedEffect(isReadOnly) {
-        if (isReadOnly) {
-            onDismiss()
-            navigator.open(deliveryNoteRoute(id = loaded.id, reference = loaded.reference, state = loaded.state))
+    LaunchedEffect(Unit) {
+        note.retry()
+        val opened = note.state.first { it.note != null && !it.isLoading && !it.isWorking && it.event == null }.note
+        if (opened == null || hasActed) {
+            return@LaunchedEffect
         }
+        if (!opened.canWorkLines) {
+            onDismiss()
+            navigator.open(deliveryNoteRoute(id = opened.id, reference = opened.reference, state = opened.state))
+            return@LaunchedEffect
+        }
+        note.state.first { !hasActed && !it.isLoading && !it.isWorking && it.event == null && it.note?.canWorkLines == false }
+        problem?.let { toasts.show(it, ToastKind.Error) }
+        onPicked()
+        onDismiss()
     }
     DeliveryNoteEvents(
         event = state.event,
         onSheetProblem = { problem = it },
         onActed = {
+            hasActed = true
             onPicked()
             onDismiss()
         },
@@ -325,7 +344,21 @@ private fun ManualPickSheet(note: DeliveryNoteViewModel, line: PickListLine, onP
     )
 
     if (loaded != null && noteLine != null && loaded.canWorkLines) {
-        LineActionsSheet(note = loaded, line = noteLine, isWorking = state.isWorking, problem = problem, onAct = note::act, onDismiss = onDismiss)
+        LineActionsSheet(
+            note = loaded,
+            line = noteLine,
+            isWorking = state.isWorking,
+            problem = problem,
+            onAct = note::act,
+            onDismiss = onDismiss,
+            queued = state.queuedFor(noteLine.id),
+            isQueueing = state.isQueueing,
+            onUndoQueued = note::undoQueued,
+            onLocationsChanged = {
+                note.retry()
+                onPicked()
+            },
+        )
         return
     }
     AikuBottomSheet(

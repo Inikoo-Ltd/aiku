@@ -86,7 +86,7 @@ fun LeaveScreen() {
         ) { leave ->
             LeaveRow(
                 leave = leave,
-                canEdit = leave.isPending && overview?.typeOf(leave)?.isMedical == true,
+                canEdit = leave.isEditableByEmployee ?: (leave.isPending && overview?.typeOf(leave)?.isMedical == true),
                 onEdit = { editing = leave },
                 source = controller,
             )
@@ -160,7 +160,11 @@ private fun LeaveRow(leave: Leave, canEdit: Boolean, onEdit: () -> Unit, source:
         )
         HrRequestLine(
             label = stringResource(R.string.clocking_leave_approval),
-            value = stringResource(R.string.clocking_leave_approval_progress, leave.approvalCompletedSteps, leave.approvalTotalSteps),
+            value = when {
+                leave.isApproved -> stringResource(R.string.clocking_leave_approval_completed)
+                leave.isRejected -> leave.statusLabel
+                else -> stringResource(R.string.clocking_leave_approval_progress, leave.approvalCompletedSteps, leave.approvalTotalSteps)
+            },
         )
         HrRequestReason(reason = leave.reason, refusal = leave.rejectionReason?.takeIf { leave.isRejected })
         if (leave.attachments.isNotEmpty()) {

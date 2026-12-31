@@ -75,10 +75,12 @@ object FulfilmentOutboundResponses {
         is PalletReturnWrite.PickPallet -> post(linePath(write.lineId, "pick"))
         is PalletReturnWrite.PickItem -> post(linePath(write.lineId, "pick")) {
             if (write.quantity == null) put("all", true) else put("quantity", write.quantity)
+            write.quantityPickedSeen?.let { put("quantity_picked_seen", it) }
             put("client_request_id", write.clientRequestId)
         }
         is PalletReturnWrite.NotPicked -> post(linePath(write.lineId, "not-picked")) {
             write.quantity?.let { put("quantity", it) }
+            write.quantityNotPickedSeen?.let { put("quantity_not_picked_seen", it) }
         }
         is PalletReturnWrite.Undo -> post(linePath(write.lineId, "undo"))
         is PalletReturnWrite.PickFromOtherPallet -> post("pallet-stored-items/${write.palletStoredItemId}/pick") {
