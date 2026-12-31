@@ -7,7 +7,7 @@ import { faLink, faUnlink } from "@fal"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { get, set } from 'lodash-es'
-import { Slider } from 'primevue'
+import Slider from '@/Components/Pure/Slider.vue'
 import PureInputNumber from '@/Components/Pure/PureInputNumber.vue'
 import { limitPercentHeight } from '@/Composables/bannerDimension'
 

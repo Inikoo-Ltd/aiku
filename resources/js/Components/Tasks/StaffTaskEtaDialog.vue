@@ -8,12 +8,17 @@
 import { ref, watch } from "vue"
 import axios from "axios"
 import { format, parseISO } from "date-fns"
-import { Button } from "primevue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { faTimes, faCheck } from "@fal"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
+
+library.add(faTimes, faCheck)
 
 const props = defineProps<{
     task: { reference: string; due_at: string | null; requester: { name: string } | null }
@@ -75,9 +80,13 @@ const suggest = async () => {
                 <label :for="`staff-task-eta-reason-${task.reference}`" class="mb-1 block text-sm font-semibold text-gray-700">{{ ctrans("Why") }} <span class="text-red-500">*</span></label>
                 <Textarea :id="`staff-task-eta-reason-${task.reference}`" v-model="etaReason" rows="3" maxlength="500" autoResize fluid :placeholder="ctrans('What changed, so :name can agree', { name: requesterName() })" />
             </div>
-            <div class="flex justify-end gap-x-2">
-                <Button type="button" text severity="secondary" :label="ctrans('Back')" @click="visible = false" />
-                <Button type="submit" :label="ctrans('Suggest')" :loading="isSaving" :disabled="!etaDate || !etaReason.trim()" />
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Back')" @click="visible = false">
+                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button nativeType="submit" type="primary" full :label="ctrans('Suggest')" :loading="isSaving" :disabled="!etaDate || !etaReason.trim()">
+                    <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                </Button>
             </div>
         </form>
     </Dialog>

@@ -5,7 +5,7 @@ import { faInfoCircle } from '@fal'
 import { faFacebook, faLinkedin, faGoogle, faTwitter } from '@fortawesome/free-brands-svg-icons'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { ctrans } from '@/Composables/useTrans'
-import { Fieldset } from 'primevue'
+import Fieldset from '@/Components/Pure/Fieldset.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfiniteScroll.vue'
 import { routeType } from '@/types/route'
@@ -34,7 +34,7 @@ const onDeleteParcel = (index: number) => {
 <template>
     <div class="max-w-2xl rounded-md">
 
-        <Fieldset :legend="`${ctrans('Parts')} (${props.form[props.fieldName].length})`" xclass="mb-4">
+        <Fieldset :legend="`${ctrans('Parts')} (${props.form[props.fieldName].length})`">
             
             <!--  -->
             <div class="grid gap-y-2 xmax-h-64 xoverflow-y-auto xpr-2">

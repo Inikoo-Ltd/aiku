@@ -20,7 +20,7 @@ export const formatMicroseconds = (microseconds: number | null | undefined) => {
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import Panel from "primevue/panel"
+import Panel from "@/Components/Pure/Panel.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
@@ -104,7 +104,6 @@ const user = computed(() => {
     const panel = props.trace.summary.panels?.user
     return panel ? [[ctrans("User"), panel.user_id ? `${panel.name || ctrans("Unknown")} · #${panel.user_id}` : ctrans("Guest")], ["IP", panel.ip ?? "—"]] : []
 })
-const panelPt = { header: "!px-3 !py-2 text-sm", content: "!px-3 !pb-3 !pt-0" }
 </script>
 
 <template>
@@ -127,17 +126,17 @@ const panelPt = { header: "!px-3 !py-2 text-sm", content: "!px-3 !pb-3 !pt-0" }
         </div>
 
         <div v-if="trace.summary.panels" class="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-            <Panel :header="ctrans('Info')" toggleable :pt="panelPt">
+            <Panel :header="ctrans('Info')" compact>
                 <dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
                     <template v-for="[label, value] in info" :key="label"><dt class="text-gray-500">{{ label }}</dt><dd class="font-mono text-gray-700">{{ value }}</dd></template>
                 </dl>
             </Panel>
-            <Panel :header="ctrans('User')" toggleable :pt="panelPt">
+            <Panel :header="ctrans('User')" compact>
                 <dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
                     <template v-for="[label, value] in user" :key="label"><dt class="text-gray-500">{{ label }}</dt><dd class="font-mono text-gray-700">{{ value }}</dd></template>
                 </dl>
             </Panel>
-            <Panel :header="ctrans('Headers')" toggleable collapsed class="lg:col-span-2" :pt="panelPt">
+            <Panel :header="ctrans('Headers')" compact collapsed class="lg:col-span-2">
                 <dl class="grid grid-cols-[14rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
                     <template v-for="(value, name) in trace.summary.panels.headers" :key="name"><dt class="truncate font-mono text-gray-500">{{ name }}</dt><dd class="break-all font-mono text-gray-700">{{ value }}</dd></template>
                 </dl>

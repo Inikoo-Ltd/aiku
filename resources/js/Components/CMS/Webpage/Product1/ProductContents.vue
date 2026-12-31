@@ -8,7 +8,7 @@ import { notify } from '@kyvg/vue3-notification'
 import EditorV2 from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"
 import { useConfirm } from "@/Composables/useConfirm"
 import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
-import Skeleton from 'primevue/skeleton'
+import Skeleton from '@/Components/Pure/Skeleton.vue'
 import { debounce } from 'lodash-es'
 import axios from 'axios'
 import ProductSpecDocumentation from './ProductSpec&Documentation.vue'

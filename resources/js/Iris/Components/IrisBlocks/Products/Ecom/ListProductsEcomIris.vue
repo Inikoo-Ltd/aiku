@@ -7,7 +7,7 @@ import { ref, onMounted, onBeforeUnmount, watch, computed, toRaw, inject, define
 import axios from "axios"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { routeType } from "@/types/route"
-import Skeleton from "primevue/skeleton"
+import Skeleton from "@/Components/Pure/Skeleton.vue"
 import { debounce, get } from "lodash-es"
 import LoadingText from "@/Components/Utils/LoadingText.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"

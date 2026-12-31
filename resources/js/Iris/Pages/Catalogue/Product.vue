@@ -7,7 +7,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import PageHeading from '@/Components/Headings/PageHeadingPublic.vue'
 import { capitalize } from '@/Composables/capitalize'
 import { PageHeadingTypes } from '@/types/PageHeading'
-import Breadcrumb from 'primevue/breadcrumb'
+import Breadcrumb from '@/Components/Pure/Breadcrumb.vue'
 
 import CatalogueOverview from '@/Iris/Components/Catalogue/CatalogueOverview.vue'
 import CatalogueTabs from '@/Iris/Components/Catalogue/CatalogueTabs.vue'
@@ -78,31 +78,3 @@ defineProps<{
         </div>
     </div>
 </template>
-
-<style scoped>
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-:deep(.p-breadcrumb-list) {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-:deep(.p-breadcrumb-list > li) {
-    display: inline-flex;
-    align-items: center;
-    flex: 0 0 auto;
-}
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>

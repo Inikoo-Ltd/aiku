@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
-import ProgressBar from "primevue/progressbar"
+import ProgressBar from "@/Components/Pure/ProgressBar.vue"
 
 export interface DatabaseReplica {
     slot: string
@@ -77,7 +77,7 @@ const connection = (replica: DatabaseReplica) => replica.active
                 <div class="mt-0.5 text-xs text-gray-500">{{ connection(replica) }}</div>
                 <div v-if="replica.reconnects_at" class="mt-2 text-sm font-semibold text-amber-700 tabular-nums">{{ reconnectEta(replica.reconnects_at) }}</div>
                 <div v-if="replica.reconnects_at" class="mt-2 flex items-center gap-2">
-                    <ProgressBar :value="catchUpPercent(replica.reconnects_at)" :showValue="false" class="flex-1" style="height: 6px" :pt="{ value: { class: 'bg-amber-500' } }" />
+                    <ProgressBar :value="catchUpPercent(replica.reconnects_at)" :showValue="false" class="flex-1" style="height: 6px" valueClass="!bg-amber-500" />
                     <span class="text-xs font-semibold text-amber-700 tabular-nums">{{ catchUpPercent(replica.reconnects_at) }}%</span>
                 </div>
                 <p v-if="replica.issue || replica.note" class="mt-3 text-sm" :class="statuses[replica.status].text">{{ (replica.issue ?? replica.note)?.replace(/`/g, "") }}</p>

@@ -33,7 +33,7 @@ import { routeType } from "@/types/route"
 import FormCreateMasterFamily from "@/Components/Master/FormCreateMasterFamily.vue"
 import TableSubDepartments from "@/Components/Tables/Grp/Org/Catalogue/TableSubDepartments.vue"
 import ImagesManagement from "@/Components/Goods/ImagesManagement.vue"
-import Breadcrumb from "primevue/breadcrumb"
+import Breadcrumb from "@/Components/Pure/Breadcrumb.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue"
@@ -193,17 +193,3 @@ async function deleteItem() {
     <FormCreateMasterFamily :showDialog="showDialog" :storeProductRoute="storeRoute"
                             @update:show-dialog="(value) => showDialog = value" :shopsData="shopsData" />
 </template>
-
-<style scoped>
-/* Remove default breadcrumb styles */
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>

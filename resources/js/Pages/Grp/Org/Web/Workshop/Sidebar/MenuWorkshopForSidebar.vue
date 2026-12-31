@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ref, IframeHTMLAttributes, watch, provide, onMounted } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
@@ -8,7 +9,6 @@ import axios from "axios"
 import { Head } from "@inertiajs/vue3"
 import ScreenView from "@/Components/ScreenView.vue"
 import { setIframeView } from "@/Composables/Workshop"
-import ProgressSpinner from "primevue/progressspinner"
 import { routeType } from "@/types/route"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -213,7 +213,7 @@ const autoSave = async (value: any) => {
 			<!-- Iframe Preview -->
 			<div v-if="data.sidebar" class="relative flex-1 overflow-hidden">
 				<div v-if="isIframeLoading" class="loading-overlay">
-					<ProgressSpinner />
+					<LoadingIcon class="text-5xl text-[var(--app-accent)]" />
 				</div>
 				<iframe :src="iframeSrc" :title="props.title"
 					:class="[iframeClass, isIframeLoading ? 'hidden' : '']"

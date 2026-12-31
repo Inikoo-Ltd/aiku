@@ -2,9 +2,14 @@
 import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from "vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { faTimes, faCheck } from "@fal"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Toggle from "@/Components/Pure/Toggle.vue"
-import Button from "primevue/button"
+import Button from "@/Components/Elements/Buttons/Button.vue"
+
+library.add(faTimes, faCheck)
 
 const props = defineProps<{
   show: boolean
@@ -78,18 +83,13 @@ function onSubmit() {
         </Label>
       </div>
 
-      <div class="flex justify-end gap-3 pt-3">
-        <Button
-          :label="ctrans('Cancel')"
-          text
-          severity="secondary"
-          @click="emit('close')"
-        />
-        <Button
-          :label="ctrans('Create')"
-          icon="pi pi-check"
-          type="submit"
-        />
+      <div class="flex w-full gap-2 pt-3">
+        <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="emit('close')">
+          <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+        </Button>
+        <Button nativeType="submit" type="primary" full :label="ctrans('Create')">
+          <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+        </Button>
       </div>
     </form>
   </Dialog>

@@ -156,3 +156,11 @@ INI-773 (30 Dec 2026): text fields are `@/Components/Pure/InputText.vue` and `@/
 - The look is in `resources/css/text-field.css`, whose rules win over plain utilities as PrimeVue's did: write `!text-sm` or `!py-1` to change font, padding, border, radius, background or shadow. Scoped CSS targets `.app-input-text` and `.app-textarea` (both carry `.app-text-field`).
 - An icon inside a field is `IconField` around `InputIcon` and the InputText; a fixed text or button joined to it is `InputGroup` with `InputGroupAddon`. All four are in `@/Components/Pure/`, never PrimeVue's; their CSS is `resources/css/field-group.css` (`.app-icon-field`, `.app-input-icon`, `.app-input-group`, `.app-input-group-addon`).
 - Tests: `node --test tests/JavaScript/textField.test.ts`.
+
+## Small display components are our own in Components/Pure, never PrimeVue's
+INI-773 (31 Dec 2026): `Skeleton`, `Fieldset`, `Breadcrumb`, `Tag`, `Badge`, `Rating`, `ProgressBar`, `Slider`, `Card`, `Panel` and `Password` come from `@/Components/Pure/`, never from `primevue`. They take the PrimeVue props we used (Tag and Badge `severity`, ProgressBar `mode="indeterminate"`, Slider `range` and `@slideend`, Panel `collapsed`), not `pt`: put classes on the component itself.
+- PrimeVue's Button is `@/Components/Elements/Buttons/Button.vue` (see "Buttons have an icon"), ProgressSpinner is `LoadingIcon`, and Divider, Chip and Avatar are a line of markup.
+- Rating stars are amber; `readonly` and `disabled` draw a picture without radio buttons. Resize the stars with scoped CSS on `.app-rating-icon`. Pressing the chosen star clears it to null.
+- Skeleton, Fieldset and Tag win over plain utilities as PrimeVue's did: write `!text-xs` or `!w-20` to change them. ProgressBar takes the colour of its fill through `valueClass`.
+- Panel is a native `<details>`; `compact` is the small one. Attributes and classes on Password go to the input.
+- Tests: `node --test tests/JavaScript/displayComponents.test.ts`.

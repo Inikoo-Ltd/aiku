@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Table from "@/Components/Table/Table.vue"
-import Tag from "primevue/tag"
+import Tag from "@/Components/Pure/Tag.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 
 defineProps<{

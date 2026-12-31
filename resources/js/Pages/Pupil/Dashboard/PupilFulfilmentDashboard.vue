@@ -22,7 +22,6 @@ import Tag from '@/Components/Tag.vue'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import Dialog from '@/Components/Utils/Dialog.vue';
 import { get } from 'lodash-es'
-import ButtonPrimeVue from 'primevue/button';
 
 
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

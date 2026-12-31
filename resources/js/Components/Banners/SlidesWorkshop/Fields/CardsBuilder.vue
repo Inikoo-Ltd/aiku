@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Card, Divider, Slider } from 'primevue'
+import Card from '@/Components/Pure/Card.vue'
+import Slider from '@/Components/Pure/Slider.vue'
 import ToggleButton from '@/Components/Pure/ToggleButton.vue'
 import RadioButton from '@/Components/Pure/RadioButton.vue'
 import InputText from '@/Components/Pure/InputText.vue'
@@ -183,7 +184,7 @@ const normalizedCards = computed(() => Object.fromEntries(
                                 onLabel="Shadow On" offLabel="Shadow Off" />
                         </div>
 
-                        <Divider />
+                        <hr class="my-4 border-slate-200" />
 
                         <!-- SIZE -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -220,7 +221,7 @@ const normalizedCards = computed(() => Object.fromEntries(
 
                         </div>
 
-                        <Divider />
+                        <hr class="my-4 border-slate-200" />
 
                         <!-- COLOR -->
                         <div>
@@ -229,7 +230,7 @@ const normalizedCards = computed(() => Object.fromEntries(
                                 @update:modelValue="v => updateCard(key, { background: v })" />
                         </div>
 
-                        <Divider />
+                        <hr class="my-4 border-slate-200" />
 
                         <!-- POSITION -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -273,7 +274,7 @@ const normalizedCards = computed(() => Object.fromEntries(
                             </div>
                         </div>
 
-                        <Divider />
+                        <hr class="my-4 border-slate-200" />
 
                         <!-- OFFSET -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -288,7 +289,7 @@ const normalizedCards = computed(() => Object.fromEntries(
                             </div>
                         </div>
 
-                        <Divider />
+                        <hr class="my-4 border-slate-200" />
 
                         <!-- TEXT -->
                         <div class="space-y-3">
@@ -301,7 +302,7 @@ const normalizedCards = computed(() => Object.fromEntries(
                             </div>
                         </div>
 
-                        <Divider />
+                        <hr class="my-4 border-slate-200" />
 
                         <!-- BUTTON -->
                         <div class="space-y-3">

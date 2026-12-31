@@ -5,7 +5,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-import Tag from "primevue/tag"
+import Tag from "@/Components/Pure/Tag.vue"
 import Table from "@/Components/Table/Table.vue"
 import SeoBacklinkFilters from "@/Components/Seo/SeoBacklinkFilters.vue"
 import { ctrans } from "@/Composables/useTrans"

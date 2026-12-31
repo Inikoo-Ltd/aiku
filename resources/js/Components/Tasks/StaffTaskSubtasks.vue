@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
-import { Button } from "primevue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
@@ -177,8 +177,12 @@ defineExpose({ isSaving })
                     fluid
                     :placeholder="ctrans('What needs doing? Enter to add another')"
                     @keydown.esc="stopAdding" />
-                <Button type="submit" size="small" :label="ctrans('Add')" :disabled="!newTitle.trim()" />
-                <Button type="button" size="small" text severity="secondary" :label="ctrans('Close')" @click="stopAdding" />
+                <Button nativeType="submit" type="tertiary" size="s" class="shrink-0" :label="ctrans('Add')" :disabled="!newTitle.trim()">
+                    <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button type="tertiary" size="s" class="shrink-0" :label="ctrans('Close')" @click="stopAdding">
+                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
             </form>
         </div>
     </div>

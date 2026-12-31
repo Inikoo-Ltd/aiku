@@ -35,7 +35,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faOctopusDeploy } from "@fortawesome/free-brands-svg-icons";
 import ImagesManagement from "@/Components/Goods/ImagesManagement.vue";
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue";
-import Breadcrumb from 'primevue/breadcrumb'
+import Breadcrumb from '@/Components/Pure/Breadcrumb.vue'
 import ModalCreateCategoryOffers from '@/Components/Offers/ModalCreateCategoryOffers.vue'
 import TableOffers from "@/Components/Shop/Offers/TableOffers.vue"
 import RelatedProductCategory from "@/Components/Master/RelatedProductCategory.vue"
@@ -208,17 +208,3 @@ const component = computed(() => {
     </div>
     <component :is="component" :data="props[currentTab]" :tab="currentTab" :salesData="salesData" :salesAnalysisTeaser="sales_analysis_teaser" :breakdownRoute="breakdownRoute"></component>
 </template>
-
-<style scoped>
-/* Remove default breadcrumb styles */
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>

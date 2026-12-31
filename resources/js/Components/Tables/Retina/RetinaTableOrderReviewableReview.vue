@@ -6,7 +6,7 @@ import { inject, ref } from "vue"
 import Image from "@/Common/Components/Image.vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 
-import Rating from "primevue/rating"
+import Rating from "@/Components/Pure/Rating.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -211,9 +211,3 @@ const saveReview = async () => {
         </template>
     </Dialog>
 </template>
-
-<style scoped>
-:deep(.rating .p-rating-option-active .p-rating-icon) {
-    color: #f59e0b !important;
-}
-</style>

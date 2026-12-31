@@ -6,16 +6,16 @@ import PageHeading from '@/Components/Headings/PageHeading.vue'
 import TableChatConversations from '@/Components/Tables/Grp/Chat/TableChatConversations.vue'
 import { capitalize } from '@/Composables/capitalize'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faComments, faFileDownload } from '@fal'
+import { faComments, faFileDownload, faTimes } from '@fal'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Button from 'primevue/button'
+import Button from "@/Components/Elements/Buttons/Button.vue"
 
-library.add(faComments, faFileDownload)
+library.add(faComments, faFileDownload, faTimes)
 
 interface ExportOption {
     label: string
@@ -191,11 +191,14 @@ function triggerExport(): void {
         </div>
 
         <template #footer>
-            <Button :label="ctrans('Cancel')" severity="secondary" text @click="showExportModal = false" />
-            <Button @click="triggerExport">
-                <FontAwesomeIcon :icon="['fal', 'fa-file-download']" class="mr-1.5" fixed-width />
-                {{ ctrans("Download") }} {{ exportFormat.toUpperCase() }}
-            </Button>
+            <div class="flex w-full gap-2">
+                <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="showExportModal = false">
+                    <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                </Button>
+                <Button type="primary" full :label="`${ctrans('Download')} ${exportFormat.toUpperCase()}`" @click="triggerExport">
+                    <template #icon><FontAwesomeIcon icon="fal fa-file-download" fixed-width aria-hidden="true" /></template>
+                </Button>
+            </div>
         </template>
     </Dialog>
 </template>

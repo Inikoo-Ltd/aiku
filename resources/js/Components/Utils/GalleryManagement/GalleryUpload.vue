@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans";
 import FileUpload from 'primevue/fileupload'
-import Badge from 'primevue/badge'
+import Badge from '@/Components/Pure/Badge.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { computed, ref } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faUpload, faImages } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import ProgressBar from 'primevue/progressbar';
+import ProgressBar from '@/Components/Pure/ProgressBar.vue';
 
 
 library.add(faUpload, faImages)

@@ -13,7 +13,7 @@ import { faStickyNote, faUndo, faCheck, faDebug, faSave, faArrowAltLeft, faSkull
 import { ref, computed, watch, nextTick } from "vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import Fieldset from "primevue/fieldset"
+import Fieldset from "@/Components/Pure/Fieldset.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"

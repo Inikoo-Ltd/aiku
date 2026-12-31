@@ -19,7 +19,6 @@ import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure";
 import { routeType } from "@/types/route"
 import { useTruncate } from "@/Composables/useTruncate"
 import { ctrans } from "@/Composables/useTrans"
-import Fieldset from "primevue/fieldset"
 
 library.add(faChevronLeft, faChevronRight, faParachuteBox, faMoneyBillWave)
 
@@ -85,16 +84,15 @@ const isLoadingVisitActiveHorizontal = ref(false)
 </script>
 
 <template>
-    <Fieldset class="relative isolate ring-1 ring-white/20 rounded transition-all "
-        unstyled
+    <fieldset class="relative isolate ring-1 ring-white/20 rounded transition-all"
         :class="layout.leftSidebar.show ? 'px-1' : 'px-0'"
         :style="{ 'box-shadow': `0 0 0 1px ${layout.app.theme[1]}55` }">
-        <template v-if="nav.field_name" #legend>
+        <legend v-if="nav.field_name">
             <div class="ml-2 px-2 rounded mb-0.5 text-sm" :style="{ 'background-color': `${layout.app.theme[0]}` }">
                 <Transition name="slide-to-left"><span v-if="layout.leftSidebar.show">{{ nav.field_name }}</span></Transition>
                 <FontAwesomeIcon v-if="nav.field_icon" :icon="nav.field_icon" class="opacity-70" fixed-width aria-hidden="true" />
             </div>
-        </template>
+        </legend>
 
         <!-- Section: Before horizontal -->
         <div v-if="nav.before_horizontal?.subNavigation" class="py-1 border-b border-gray-600 space-y-1.5">
@@ -181,5 +179,5 @@ const isLoadingVisitActiveHorizontal = ref(false)
             </template>
         </div>
         <div v-if="isSomeSubnavActive()" class="absolute inset-0 bg-slate-50/10 rounded -z-10" />
-    </Fieldset>
+    </fieldset>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
 import { Link } from '@inertiajs/vue3'
-import Skeleton from 'primevue/skeleton'
+import Skeleton from '@/Components/Pure/Skeleton.vue'
 
 type User = {
     username: string

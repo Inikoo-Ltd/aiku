@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue"
 import axios from "axios"
-import Slider from "primevue/slider"
+import Slider from "@/Components/Pure/Slider.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import Select from "@/Components/Pure/Select.vue"

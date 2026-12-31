@@ -9,7 +9,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { Head, Link, router, usePoll } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Select from "@/Components/Pure/Select.vue"
-import ProgressBar from "primevue/progressbar"
+import ProgressBar from "@/Components/Pure/ProgressBar.vue"
 import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -351,7 +351,7 @@ onBeforeUnmount(() => {
             <template v-if="crawl.is_running">
                 <span class="flex items-center gap-2 font-medium text-gray-900">
                     {{ crawl.should_stop ? ctrans("Stopping") : ctrans("Crawling") }}
-                    <ProgressBar :value="progress" :showValue="false" class="!h-1.5 w-32" :pt="{ value: { class: '!bg-[var(--app-accent)]' } }" />
+                    <ProgressBar :value="progress" :showValue="false" class="!h-1.5 w-32" />
                 </span>
                 <span class="tabular-nums">{{ ctrans(":processed of :found URLs", { processed: locale.number(crawl.urls_processed), found: locale.number(Math.max(crawl.urls_found, crawl.urls_processed)) }) }}</span>
             </template>

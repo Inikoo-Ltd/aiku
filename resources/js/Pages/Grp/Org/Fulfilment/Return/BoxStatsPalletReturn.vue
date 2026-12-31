@@ -37,7 +37,7 @@ import html2canvas from 'html2canvas'
 
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
-import Fieldset from "primevue/fieldset"
+import Fieldset from "@/Components/Pure/Fieldset.vue"
 import { retinaUseDaysLeftFromToday, useFormatTime } from "@/Composables/useFormatTime"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { AddressManagement } from "@/types/PureComponent/Address";

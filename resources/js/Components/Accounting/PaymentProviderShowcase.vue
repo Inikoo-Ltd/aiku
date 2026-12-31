@@ -1,6 +1,6 @@
 <script setup lang='ts'>
 import { ctrans } from '@/Composables/useTrans'
-import Fieldset from 'primevue/fieldset'
+import Fieldset from '@/Components/Pure/Fieldset.vue'
 
 import btree from '@/../art/payment_service_providers/btree.svg'
 import cash from '@/../art/payment_service_providers/cash.svg'

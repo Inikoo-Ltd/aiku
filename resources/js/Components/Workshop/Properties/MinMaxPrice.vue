@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, toRefs, inject } from 'vue'
-import Slider from 'primevue/slider'
+import Slider from '@/Components/Pure/Slider.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { ctrans } from '@/Composables/useTrans'

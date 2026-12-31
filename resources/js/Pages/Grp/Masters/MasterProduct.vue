@@ -20,7 +20,7 @@ import MasterProductShowcase from "@/Components/Showcases/Grp/MasterProductShowc
 import { PageHeadingTypes } from "@/types/PageHeading"
 import TableProducts from "@/Components/Tables/Grp/Org/Catalogue/TableProducts.vue"
 import TradeUnitImagesManagement from "@/Components/Goods/ImagesManagement.vue"
-import Breadcrumb from "primevue/breadcrumb"
+import Breadcrumb from "@/Components/Pure/Breadcrumb.vue"
 import TradeUnitDocuments from "@/Components/Goods/TradeUnitDocuments.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
@@ -300,19 +300,3 @@ onMounted(() => {
         </div>
     </Dialog>
 </template>
-
-<style scoped>
-:deep(.p-breadcrumb) {
-    padding: 0;
-    margin: 0;
-    background: transparent;
-    border: none;
-}
-
-
-:deep(.p-breadcrumb-list > li.p-breadcrumb-separator:first-child) {
-    display: none !important;
-}
-</style>
-
-
