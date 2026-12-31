@@ -56,7 +56,7 @@ class SetMobileDeliveryNoteAsPacked
 
     private function ensurePackableWithoutPacking(DeliveryNote $deliveryNote): void
     {
-        if (!$this->isDropshipping($deliveryNote)) {
+        if (!$this->isDropshipping($deliveryNote) && !$this->isPackedFromPickingSession($deliveryNote)) {
             $this->refuseState(__('Only a dropshipping delivery note goes straight to packed; this one is packed from Packing.'));
         }
 

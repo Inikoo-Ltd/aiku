@@ -33,7 +33,7 @@ class StoreMobileNotPickedPicking
     {
         /** @var User $user */
         $user = $request->user();
-        $this->ensureLineAction($deliveryNote, $user);
+        $this->ensureCanWork($deliveryNote, $user);
         abort_unless($this->pickingSettings($deliveryNote->organisation)['allow_picker_set_not_picked'], 403, __('Pickers can not mark lines as not picked in this organisation.'));
         $this->ensureLineOfNote($deliveryNote, $deliveryNoteItem);
 
@@ -59,6 +59,8 @@ class StoreMobileNotPickedPicking
      */
     private function markNotPicked(DeliveryNote $deliveryNote, DeliveryNoteItem $deliveryNoteItem, User $user, array $data): JsonResponse
     {
+        $this->ensureLineCanBePicked($deliveryNote);
+
         $deliveryNoteItem->refresh();
         $outstanding = StoreNotPickPicking::make()->outstandingQuantity($deliveryNoteItem);
         $quantity    = isset($data['quantity']) ? (float) $data['quantity'] : $outstanding;

@@ -5,6 +5,7 @@ namespace App\Actions\HumanResources\Leave;
 use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
 use App\Actions\OrgAction;
 use App\Enums\HumanResources\Leave\LeaveStatusEnum;
+use App\Enums\HumanResources\Leave\LeaveTypeEnum;
 use App\Http\Resources\HumanResources\LeaveResource;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\EmployeeLeaveBalance;
@@ -236,26 +237,19 @@ class StoreLeave extends OrgAction
             return;
         }
 
-        if ($isHalfDay) {
-            $conflictingLeave = Leave::where('employee_id', $this->employee->id)
-                ->where('status', '!=', LeaveStatusEnum::REJECTED->value)
-                ->whereDate('start_date', $startDate)
-                ->where(function ($query) use ($session) {
-                    $query->where('is_half_day', false)
-                        ->orWhere(function ($q) use ($session) {
-                            $q->where('is_half_day', true)
-                                ->where('session', $session);
-                        });
-                })
-                ->exists();
+        $requestedPart    = $this->partOfDay((string) $type, $isHalfDay, $session, $this->selectedLeaveType);
+        $conflictingLeave = $this->conflictingLeave($this->employee, $startDate, $endDate, $requestedPart);
 
-            if ($conflictingLeave) {
-                $message = $session === 'Full'
-                    ? __('You already have a leave request on this date.')
-                    : __('You already have a :session half-day leave on this date.', ['session' => $session]);
-                $validator->errors()->add('session', $message);
-                return;
+        if ($conflictingLeave) {
+            if ($isHalfDay && $this->partOfDayOf($conflictingLeave) === $requestedPart) {
+                $validator->errors()->add('session', __('You already have a :session half-day leave on this date.', ['session' => $session]));
+            } elseif ($startDate->isSameDay($endDate)) {
+                $validator->errors()->add('start_date', __('You already have a leave request on this date.'));
+            } else {
+                $validator->errors()->add('start_date', __('You already have a leave request in this period.'));
             }
+
+            return;
         }
 
         $concurrencyService = new LeaveConcurrencyService();
@@ -440,6 +434,47 @@ class StoreLeave extends OrgAction
                 );
             }
         }
+    }
+
+    /**
+     * The pending or approved leave of this person that takes some of the same time: any shared date, unless both are
+     * half days of a different part of the day.
+     */
+    private function conflictingLeave(Employee $employee, Carbon $startDate, Carbon $endDate, string $requestedPart): ?Leave
+    {
+        return Leave::query()
+            ->with('leaveType')
+            ->where('employee_id', $employee->id)
+            ->whereIn('status', [LeaveStatusEnum::PENDING, LeaveStatusEnum::APPROVED])
+            ->whereDate('start_date', '<=', $endDate->toDateString())
+            ->whereDate('end_date', '>=', $startDate->toDateString())
+            ->orderBy('start_date')
+            ->get()
+            ->first(function (Leave $leave) use ($requestedPart) {
+                $part = $this->partOfDayOf($leave);
+
+                return $part === 'Full' || $requestedPart === 'Full' || $part === $requestedPart;
+            });
+    }
+
+    private function partOfDayOf(Leave $leave): string
+    {
+        return $this->partOfDay((string) $leave->type, (bool) $leave->is_half_day, (string) $leave->session, $leave->leaveType);
+    }
+
+    /**
+     * Half days are asked with a leave type of half a day or with a session. A half day type that does not say which
+     * half it is counts as a half of its own, so only a second one of the same type clashes with it.
+     */
+    private function partOfDay(string $type, bool $isHalfDay, string $session, ?LeaveType $leaveType): string
+    {
+        return match (true) {
+            $type === LeaveTypeEnum::HALFDAY_MORNING->value                      => 'Morning',
+            $type === LeaveTypeEnum::HALFDAY_AFTERNOON->value                    => 'Afternoon',
+            $isHalfDay && in_array($session, ['Morning', 'Afternoon'], true)     => $session,
+            $isHalfDay || $leaveType?->isHalfDay()                               => $type,
+            default                                                              => 'Full',
+        };
     }
 
     public function asController(ActionRequest $request): Leave

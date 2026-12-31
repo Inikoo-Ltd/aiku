@@ -6,6 +6,7 @@ use App\Actions\HumanResources\Clocking\StoreClocking;
 use App\Actions\HumanResources\Clocking\Traits\DeterminesClockingResult;
 use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
 use App\Enums\HumanResources\ClockingMachine\ClockingPolicyModeEnum;
+use App\Exceptions\ClockingRefused;
 use App\Models\HumanResources\Clocking;
 use App\Models\HumanResources\ClockingMachine;
 use App\Models\HumanResources\ClockingMachineCoordinatePolicy;
@@ -13,7 +14,6 @@ use App\Models\HumanResources\ClockingMachineQRCode;
 use App\Models\HumanResources\ClockingMachineCoordinatePolicyRule;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\WorkSchedule;
-use App\Notifications\LateClockInNotification;
 use Closure;
 use Exception;
 use Illuminate\Support\Carbon;
@@ -36,17 +36,17 @@ class ValidateClockingMachineQrCode
             $clockingMachineQRCode = ClockingMachineQRCode::where('hash', static::extractHash($qrCodeToken))->first();
 
             if (!$clockingMachineQRCode) {
-                throw new Exception(__('Invalid QR Code.'));
+                throw new ClockingRefused(__('Invalid QR Code.'));
             }
 
             $clockingMachine = $clockingMachineQRCode->clockingMachine;
 
             if (!$clockingMachine) {
-                throw new Exception(__('Clocking machine not found.'));
+                throw new ClockingRefused(__('Clocking machine not found.'));
             }
 
             if (!$clockingMachineQRCode->active) {
-                throw new Exception(__('This QR Code is no longer active. Please scan a new one.'));
+                throw new ClockingRefused(__('This QR Code is no longer active. Please scan a new one.'));
             }
 
             $config = $clockingMachine->config['qr'] ?? [];
@@ -54,14 +54,14 @@ class ValidateClockingMachineQrCode
             $employee = $this->resolveEmployee($clockingMachine);
 
             if (!$employee) {
-                throw new Exception(__('User is not associated with an employee record.'));
+                throw new ClockingRefused(__('User is not associated with an employee record.'));
             }
 
             $effectiveMode = $this->resolveEffectivePolicyMode($clockingMachine, $employee, now());
 
             if (($config['allow_coordinates'] ?? false) === true && !ClockingPolicyModeEnum::from($effectiveMode)->skipsLocationCheck()) {
                 if ($userLat === null || $userLng === null) {
-                    throw new Exception(__('Location access is required to validate this QR code.'));
+                    throw new ClockingRefused(__('Location access is required to validate this QR code.'));
                 }
 
                 $this->validateCoordinates($clockingMachine, $config, $userLat, $userLng);
@@ -83,6 +83,9 @@ class ValidateClockingMachineQrCode
                 return $this->processClocking($clockingMachine, $clockingMachineQRCode, $employee, $workScheduleId);
             });
 
+            $this->notifyLateClockIn($employee, $clockingResult['clocking']);
+            rescue(fn () => $this->updateQrCodeUsage($clockingMachineQRCode, $clockingResult['clocking']->clocked_at));
+
             return [
                 'machine' => $clockingMachine,
                 'clocking' => $clockingResult['clocking'],
@@ -95,7 +98,7 @@ class ValidateClockingMachineQrCode
             StoreQrScanLog::make()->handle(
                 $clockingMachine,
                 'failed',
-                $e->getMessage(),
+                ClockingRefused::messageFor($e, report: false),
                 $qrCodeToken,
                 $userLat,
                 $userLng,
@@ -142,15 +145,8 @@ class ValidateClockingMachineQrCode
             modelData: $modelData
         );
 
-        $isLate = $this->isLateClockIn($employee, $clocking, $clockedInAt);
-        $clocking->is_late = $isLate;
+        $clocking->is_late = $this->isLateClockIn($employee, $clocking, $clockedInAt);
         $clocking->saveQuietly();
-
-        if ($isLate && $clocking->workSchedule && $employee->user) {
-            $employee->user->notify(new LateClockInNotification($clocking));
-        }
-
-        $this->updateQrCodeUsage($clockingMachineQRCode, $clockedInAt);
 
         return [
             'clocking' => $clocking,
@@ -224,7 +220,7 @@ class ValidateClockingMachineQrCode
 
         $parts = array_map('trim', explode(',', (string) $targetCoords));
         if (count($parts) !== 2 || !is_numeric($parts[0]) || !is_numeric($parts[1])) {
-            throw new Exception(__('Clocking machine coordinate configuration is invalid.'));
+            throw new ClockingRefused(__('Clocking machine coordinate configuration is invalid.'));
         }
 
         [$targetLat, $targetLng] = $parts;
@@ -232,7 +228,7 @@ class ValidateClockingMachineQrCode
         $distance = $this->calculateDistance($userLat, $userLng, (float)$targetLat, (float)$targetLng);
 
         if ($distance > $radius) {
-            throw new Exception(__('This is the :site QR code, and your device reports a location away from :site. Scan the QR code of the site you are at. If you are at :site, enable Precise Location for your browser and try again.', ['site' => $clockingMachine->name]));
+            throw new ClockingRefused(__('This is the :site QR code, and your device reports a location away from :site. Scan the QR code of the site you are at. If you are at :site, enable Precise Location for your browser and try again.', ['site' => $clockingMachine->name]));
         }
     }
 
@@ -384,7 +380,7 @@ class ValidateClockingMachineQrCode
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => ClockingRefused::messageFor($e)
             ], 400);
         }
     }

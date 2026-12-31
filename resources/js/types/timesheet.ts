@@ -10,6 +10,8 @@ export interface Timesheet {
     date?: string | null,
     start_at?: string | null,
     end_at?: string | null,
+    start_time_local?: string | null,
+    end_time_local?: string | null,
     working_duration?: number | null,
     breaks_duration?: number | null,
 }

@@ -30,28 +30,31 @@ class AuditMobileOrgStock
     use AsController;
     use WithMobileCountWarnings;
     use WithMobileOrgStocks;
+    use WithMobileSeenStock;
     use WithMobileStockWriteRequests;
 
     public const float SAME_QUANTITY_TOLERANCE = 0.000001;
 
     /**
-     * @param array<int, array{location_org_stock_id: int, quantity: float|int|string, reason?: string|null, note?: string|null}> $counts
+     * @param array<int, array{location_org_stock_id: int, quantity: float|int|string, seen_quantity?: float|int|string|null, reason?: string|null, note?: string|null}> $counts
      *
      * @throws \Throwable
      */
     public function handle(OrgStock $orgStock, Warehouse $warehouse, array $counts, User $user, ?bool $isCountWarningConfirmed = null): bool
     {
-        $links  = $this->ownLinks($orgStock, $warehouse, Arr::pluck($counts, 'location_org_stock_id'));
-        $audits = $this->auditsWithReasons($counts, $links);
-        $this->ensureCountWarningsConfirmed($counts, $links, $isCountWarningConfirmed);
+        return DB::transaction(function () use ($orgStock, $warehouse, $counts, $user, $isCountWarningConfirmed) {
+            $this->lockCountedStockAsSeen($counts);
 
-        DB::transaction(function () use ($audits, $user, $isCountWarningConfirmed) {
+            $links  = $this->ownLinks($orgStock, $warehouse, Arr::pluck($counts, 'location_org_stock_id'));
+            $audits = $this->auditsWithReasons($counts, $links);
+            $this->ensureCountWarningsConfirmed($counts, $links, $isCountWarningConfirmed);
+
             foreach ($audits as $audit) {
                 AuditLocationOrgStock::make()->action($audit['link'], [...$audit['data'], 'confirm_count_warning' => (bool) $isCountWarningConfirmed], $user);
             }
-        });
 
-        return collect($audits)->contains('changes_stock', true);
+            return collect($audits)->contains('changes_stock', true);
+        });
     }
 
     /**
@@ -116,6 +119,7 @@ class AuditMobileOrgStock
             'counts.*'                       => ['required', 'array'],
             'counts.*.location_org_stock_id' => ['required', 'integer', 'min:1', 'max:'.self::MAX_ID, 'distinct'],
             'counts.*.quantity'              => ['required', 'numeric', 'gte:0'],
+            'counts.*.seen_quantity'         => ['sometimes', 'nullable', 'numeric'],
             'counts.*.reason'                => ['sometimes', 'nullable', Rule::enum(OrgStockMovementReasonEnum::class)],
             'counts.*.note'                  => ['sometimes', 'nullable', 'string'],
         ])->validate();

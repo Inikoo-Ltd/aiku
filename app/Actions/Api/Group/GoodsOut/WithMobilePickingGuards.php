@@ -111,9 +111,12 @@ trait WithMobilePickingGuards
         abort_unless($this->canHandleDeliveryNote($deliveryNote), 403, __('Somebody else is handling this delivery note. Take it over first.'));
     }
 
-    protected function ensureLineAction(DeliveryNote $deliveryNote, User $user): void
+    /**
+     * Checked inside the write and not before it: the repeat of a request that worked may find the note already picked,
+     * and it has to hear that it is done, not that the note is no longer being picked.
+     */
+    protected function ensureLineCanBePicked(DeliveryNote $deliveryNote): void
     {
-        $this->ensureCanWork($deliveryNote, $user);
         $this->ensureState($deliveryNote, [DeliveryNoteStateEnum::HANDLING]);
         $this->ensureCanHandle($deliveryNote);
     }
@@ -142,6 +145,22 @@ trait WithMobilePickingGuards
         }
 
         return $locationOrgStock;
+    }
+
+    /**
+     * The website never saves more than the location holds or the line still needs, so the phone is told when that was less than it asked for.
+     */
+    protected function savedLessWarning(DeliveryNoteItem $deliveryNoteItem, float $asked, float $saved, ?string $locationCode): ?string
+    {
+        if ($saved >= $asked - 0.001) {
+            return null;
+        }
+
+        return __('Only :saved of :asked could be picked from :location.', [
+            'saved'    => $this->formatScanQuantity($deliveryNoteItem, $saved),
+            'asked'    => $this->formatScanQuantity($deliveryNoteItem, $asked),
+            'location' => $locationCode,
+        ]);
     }
 
     /**

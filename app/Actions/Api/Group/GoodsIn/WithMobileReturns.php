@@ -74,6 +74,14 @@ trait WithMobileReturns
             ->exists();
     }
 
+    protected function hasUnhandledItem(ReturnDeliveryNote $returnDeliveryNote): bool
+    {
+        return ReturnDeliveryNoteItem::where('return_delivery_note_id', $returnDeliveryNote->id)
+            ->where('total_expected_qty', '>', 0)
+            ->where('is_handled', false)
+            ->exists();
+    }
+
     /**
      * @return array<int, array{key: string, label: string}>
      */
@@ -89,6 +97,7 @@ trait WithMobileReturns
                 $this->actionOption('put_back', __('Put back')),
                 $this->actionOption('undo', __('Undo')),
                 $this->hasHandledItem($returnDeliveryNote) ? $this->actionOption('set_as_returned', __('Set as returned')) : null,
+                $this->hasUnhandledItem($returnDeliveryNote) ? $this->actionOption('return_all', __('Return all')) : null,
             ])),
             default => [],
         };

@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User;
 
+use App\Actions\Api\Group\Auth\RevokeMobileTokens;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\SysAdmin\User;
@@ -29,7 +30,10 @@ class UpdateUserPassword extends OrgAction
     {
         data_set($modelData, 'reset_password', false);
 
-        return $this->update($user, $modelData, 'settings');
+        $user = $this->update($user, $modelData, 'settings');
+        RevokeMobileTokens::afterPasswordChange($user);
+
+        return $user;
     }
 
 

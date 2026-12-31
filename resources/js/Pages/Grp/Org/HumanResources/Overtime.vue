@@ -19,6 +19,7 @@ import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from '@kyvg/vue3-notification'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useFormatTime } from '@/Composables/useFormatTime'
+import { workplaceClock, workplaceIso } from '@/Composables/useWorkplaceTime'
 import { capitalize } from '@/Composables/capitalize'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { ctrans } from '@/Composables/useTrans'
@@ -37,6 +38,7 @@ const props = defineProps<{
     statusOptions: { value: string; label: string }[]
     statusCounts?: Record<string, number>
     can_edit?: boolean
+    timezone?: string | null
     filters?: {
         search: string
         status: string | null
@@ -144,7 +146,7 @@ watch(
 const statusLabel = (status: string): string =>
     props.statusOptions.find((option) => option.value === status)?.label ?? status
 
-const formatClock = (value?: string | null): string => (value ? useFormatTime(value, { formatTime: 'HH:mm' }) : '—')
+const formatClock = (value?: string | null): string => (value ? workplaceClock(value, props.timezone) : '—')
 
 const hasRecordedTime = (item: any): boolean => Boolean(item.recorded_start_at || item.recorded_duration_minutes)
 
@@ -351,22 +353,6 @@ const getFullDate = (dateStr: string, hour: string, minute: string) => {
     return new Date(y, m - 1, d, Number(hour), Number(minute));
 }
 
-const toLocalISOString = (date: Date) => {
-    const tzo = -date.getTimezoneOffset(),
-        dif = tzo >= 0 ? '+' : '-',
-        pad = (num: number) => {
-            const norm = Math.floor(Math.abs(num));
-            return (norm < 10 ? '0' : '') + norm;
-        };
-    return date.getFullYear() +
-        '-' + pad(date.getMonth() + 1) +
-        '-' + pad(date.getDate()) +
-        'T' + pad(date.getHours()) +
-        ':' + pad(date.getMinutes()) +
-        ':' + pad(date.getSeconds()) +
-        dif + pad(tzo / 60) + ':' + pad(tzo % 60);
-}
-
 const requestedDateModel = computed<Date | null>({
     get: () => isoToDate(form.requested_date),
     set: (value) => {
@@ -396,15 +382,15 @@ const openEditModal = (item: any) => {
 
     form.employee_id = item.employee_id ?? null
     form.overtime_type_id = item.overtime_type_id ?? null
-    form.requested_date = item.requested_date ? useFormatTime(item.requested_date, { formatTime: 'yyyy-MM-dd' }) : ''
+    form.requested_date = item.requested_date?.slice(0, 10) ?? ''
     form.status = item.status ?? 'pending'
     form.reason = item.reason ?? ''
 
     const startAt: string | null = item.requested_start_at ?? null
 
     if (startAt) {
-        form.start_hour = useFormatTime(startAt, { formatTime: 'HH' })
-        form.start_minute = useFormatTime(startAt, { formatTime: 'mm' })
+        form.start_hour = workplaceClock(startAt, props.timezone, 'HH')
+        form.start_minute = workplaceClock(startAt, props.timezone, 'mm')
     } else {
         form.start_hour = '00'
         form.start_minute = '00'
@@ -427,8 +413,8 @@ const openEditModal = (item: any) => {
         const recordedStart: string | null = item.recorded_start_at ?? null
 
         if (recordedStart) {
-            form.recorded_start_hour = useFormatTime(recordedStart, { formatTime: 'HH' })
-            form.recorded_start_minute = useFormatTime(recordedStart, { formatTime: 'mm' })
+            form.recorded_start_hour = workplaceClock(recordedStart, props.timezone, 'HH')
+            form.recorded_start_minute = workplaceClock(recordedStart, props.timezone, 'mm')
         } else {
             form.recorded_start_hour = '00'
             form.recorded_start_minute = '00'
@@ -462,29 +448,25 @@ const submitRequest = () => {
     form.transform((data) => {
         const requestedStartAt = getFullDate(data.requested_date, data.start_hour, data.start_minute)
         const requestedDurationMinutes = (Number(data.duration_hours) * 60) + Number(data.duration_minutes)
-        const requestedEndAt = new Date(requestedStartAt.getTime() + requestedDurationMinutes * 60000)
 
         let recordedStartAt = null
-        let recordedEndAt = null
         let recordedDurationMinutes = 0
 
         if (data.recorded_same_as_requested) {
             recordedStartAt = requestedStartAt
-            recordedEndAt = requestedEndAt
             recordedDurationMinutes = requestedDurationMinutes
         } else {
             recordedStartAt = getFullDate(data.requested_date, data.recorded_start_hour, data.recorded_start_minute)
             recordedDurationMinutes = (Number(data.recorded_duration_hours) * 60) + Number(data.recorded_duration_minutes)
-            recordedEndAt = new Date(recordedStartAt.getTime() + recordedDurationMinutes * 60000)
         }
 
         return {
             ...data,
-            requested_start_at: toLocalISOString(requestedStartAt),
-            requested_end_at: toLocalISOString(requestedEndAt),
+            requested_start_at: workplaceIso(requestedStartAt, props.timezone),
+            requested_end_at: workplaceIso(requestedStartAt, props.timezone, requestedDurationMinutes),
             requested_duration_minutes: requestedDurationMinutes,
-            recorded_start_at: recordedStartAt ? toLocalISOString(recordedStartAt) : null,
-            recorded_end_at: recordedEndAt ? toLocalISOString(recordedEndAt) : null,
+            recorded_start_at: workplaceIso(recordedStartAt, props.timezone),
+            recorded_end_at: workplaceIso(recordedStartAt, props.timezone, recordedDurationMinutes),
             recorded_duration_minutes: recordedDurationMinutes,
         }
     })
@@ -541,7 +523,7 @@ const submitRequest = () => {
     <div class="transition-opacity" :class="{ 'pointer-events-none opacity-50': isLoadingList }" :aria-busy="isLoadingList">
         <Table :resource="data">
             <template #cell(requested_date)="{ item }">
-                <span class="whitespace-nowrap tabular-nums">{{ formatDay(item.requested_date) }}</span>
+                <span class="whitespace-nowrap tabular-nums">{{ formatDay(item.requested_date?.slice(0, 10) ?? null) }}</span>
             </template>
             <template #cell(employee_name)="{ item }">
                 <span class="inline-flex items-center gap-2 whitespace-nowrap">

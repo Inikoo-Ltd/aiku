@@ -10,6 +10,7 @@
 namespace App\Actions\Api\Group\Clocking;
 
 use App\Actions\HumanResources\Employee\UI\IndexClockingEmployees;
+use App\Actions\HumanResources\Timesheet\CalculateTimesheetOvertime;
 use App\Actions\Production\ManufactureArtisanDay\HydrateManufactureArtisanDays;
 use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
 use App\Enums\HumanResources\Attendance\AttendanceAdjustmentStatusEnum;
@@ -17,6 +18,7 @@ use App\Http\Resources\HumanResources\TimesheetsResource;
 use App\Models\HumanResources\Clocking;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\Timesheet;
+use App\Models\HumanResources\WorkSchedule;
 use App\Models\SysAdmin\User;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
@@ -67,7 +69,7 @@ class GetMobileTimesheets
         $statistics = $clockingPage->getStatistics($employee, $query->clone(), $timezone, $start->toDateString(), $end->toDateString());
 
         $timesheets = $query
-            ->with('organisation.timezone')
+            ->with(['organisation.timezone', 'timeTrackers'])
             ->withExists(['attendanceAdjustments as has_pending_adjustment' => fn ($adjustments) => $adjustments->where('status', AttendanceAdjustmentStatusEnum::PENDING->value)])
             ->orderBy('date')
             ->get();
@@ -75,19 +77,25 @@ class GetMobileTimesheets
         $sessionsByTimesheet = $timesheets->mapWithKeys(fn (Timesheet $timesheet) => [
             $timesheet->id => $clockingPage->getClockingSessions($timesheet, $timezone),
         ]);
-        $clockings = $this->clockingsWithPlaces($sessionsByTimesheet);
+        $clockings    = $this->clockingsWithPlaces($sessionsByTimesheet);
+        $schedule     = $employee->getEffectiveWorkSchedule()?->load(['days', 'timezone']);
+        $paidTimes    = CalculateTimesheetOvertime::make()->handleMany($timesheets);
 
         return [
             'from'       => $start->toDateString(),
             'to'         => $end->toDateString(),
             'timezone'   => $timezone,
             'statistics'     => $statistics,
-            'target_seconds' => $this->targetSeconds($employee, $start, $end),
+            'target_seconds' => $this->targetSeconds($employee, $schedule, $start, $end),
             'timesheets'     => $timesheets
                 ->map(fn (Timesheet $timesheet) => array_merge(
                     ['id' => $timesheet->id],
                     $summary->timesheetSummary($timesheet, $timezone),
                     Arr::only(TimesheetsResource::make($timesheet)->resolve(), self::TABLE_FIELDS),
+                    [
+                        'scheduled_seconds' => $this->scheduledSeconds($employee, $schedule, $timesheet->date),
+                        'paid_seconds'      => $paidTimes->get($timesheet->id)['paid_duration'] ?? null,
+                    ],
                     ['sessions' => $this->sessionsWithPlaces($sessionsByTimesheet->get($timesheet->id), $clockings)]
                 ))
                 ->values()
@@ -95,16 +103,23 @@ class GetMobileTimesheets
         ];
     }
 
-    private function targetSeconds(Employee $employee, Carbon $start, Carbon $end): ?int
+    private function targetSeconds(Employee $employee, ?WorkSchedule $schedule, Carbon $start, Carbon $end): ?int
     {
-        $schedule = $employee->getEffectiveWorkSchedule()?->load(['days', 'timezone']);
-
         if (!$schedule) {
             return null;
         }
 
         return collect(CarbonPeriod::create($start->toDateString(), $end->toDateString()))
-            ->sum(fn (CarbonInterface $date) => HydrateManufactureArtisanDays::expectedMinutes($employee->scheduledShiftOn($date->toDateString(), $schedule))) * 60;
+            ->sum(fn (CarbonInterface $date) => $this->scheduledSeconds($employee, $schedule, $date));
+    }
+
+    private function scheduledSeconds(Employee $employee, ?WorkSchedule $schedule, CarbonInterface $date): ?int
+    {
+        if (!$schedule) {
+            return null;
+        }
+
+        return HydrateManufactureArtisanDays::expectedMinutes($employee->scheduledShiftOn($date->toDateString(), $schedule)) * 60;
     }
 
     private function clockingsWithPlaces(Collection $sessionsByTimesheet): Collection

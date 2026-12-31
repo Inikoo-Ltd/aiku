@@ -12,7 +12,7 @@ import ShowMyQr from "./ShowMyQr.vue"
 import ClockingStatusSummary from "@/Components/HumanResources/ClockingStatusSummary.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { useEchoEmployeeClocking } from "@/Stores/echo-employee-clocking"
-import { useFormatTime } from "@/Composables/useFormatTime"
+import { workplaceClock } from "@/Composables/useWorkplaceTime"
 
 library.add(faQrcode, faHashtag, faBarcode, faCamera, faCheck)
 
@@ -197,7 +197,7 @@ onUnmounted(() => {
 					<div class="flex justify-between gap-3 text-left">
 						<span class="text-gray-500">{{ ctrans("Time") }}</span>
 						<span class="text-right font-semibold text-gray-800">
-							{{ useFormatTime(clockEventResult.clockedAt, { formatTime: "hms" }) }}
+							{{ workplaceClock(clockEventResult.clockedAt, timezone, "PP HH:mm:ss") }}
 						</span>
 					</div>
 				</div>

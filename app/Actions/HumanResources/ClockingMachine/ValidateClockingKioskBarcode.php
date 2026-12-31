@@ -10,8 +10,8 @@ namespace App\Actions\HumanResources\ClockingMachine;
 
 use App\Actions\HumanResources\Clocking\StoreClocking;
 use App\Actions\HumanResources\Clocking\Traits\DeterminesClockingResult;
+use App\Exceptions\ClockingRefused;
 use App\Models\HumanResources\ClockingMachine;
-use App\Notifications\LateClockInNotification;
 use Exception;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -42,13 +42,12 @@ class ValidateClockingKioskBarcode
             ]
         );
 
-        $isLate = $this->isLateClockIn($employee, $clocking, $clockedInAt);
-        $clocking->is_late = $isLate;
-        $clocking->saveQuietly();
+        rescue(function () use ($employee, $clocking, $clockedInAt) {
+            $clocking->is_late = $this->isLateClockIn($employee, $clocking, $clockedInAt);
+            $clocking->saveQuietly();
+        });
 
-        if ($isLate && $clocking->workSchedule && $employee->user) {
-            $employee->user->notify(new LateClockInNotification($clocking));
-        }
+        $this->notifyLateClockIn($employee, $clocking);
 
         return [
             'employee'    => $employee,
@@ -89,7 +88,7 @@ class ValidateClockingKioskBarcode
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
+                'message' => ClockingRefused::messageFor($e),
             ], 400);
         }
     }

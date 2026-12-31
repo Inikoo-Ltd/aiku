@@ -48,10 +48,15 @@ class SetMobilePalletReturnLineAsNotPicked
         }
 
         $data = Validator::make($request->all(), [
-            'quantity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000'],
+            'quantity'                 => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000'],
+            'quantity_not_picked_seen' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000000'],
         ])->validate();
 
-        $message = $this->changePalletReturn($palletReturn, function (PalletReturn $palletReturn) use ($palletReturnItem, $data) {
+        [$status, $message] = $this->changePalletReturn($palletReturn, function (PalletReturn $palletReturn) use ($palletReturnItem, $data): array {
+            if ($this->isAlreadyAdded($palletReturnItem->refresh()->quantity_not_picked, $data['quantity_not_picked_seen'] ?? null, $data['quantity'] ?? null)) {
+                return ['nothing_changed', __('Already done.')];
+            }
+
             $line           = $this->lineReadyFor($palletReturn, $palletReturnItem, 'not_picked');
             $quantityToPick = $line->getQuantityLeftToPick();
             $quantity       = isset($data['quantity']) ? (float) $data['quantity'] : $quantityToPick;
@@ -62,9 +67,9 @@ class SetMobilePalletReturnLineAsNotPicked
 
             NotPickedPalletFromReturn::make()->handle($line, ['quantity_not_picked' => (float) $line->quantity_not_picked + $quantity]);
 
-            return __(':quantity × :reference set as not picked.', ['quantity' => (int) $quantity, 'reference' => $line->storedItem?->reference]);
+            return ['done', __(':quantity × :reference set as not picked.', ['quantity' => (int) $quantity, 'reference' => $line->storedItem?->reference])];
         });
 
-        return $this->respondWithPalletReturn($warehouse, $palletReturn, $user, 'done', $message);
+        return $this->respondWithPalletReturn($warehouse, $palletReturn, $user, $status, $message);
     }
 }

@@ -90,7 +90,7 @@ Route::prefix("chats")
         ->name("chats.")
         ->group(__DIR__ . "/chat_api.php");
 
-Route::prefix('mobile')->name('mobile.')->middleware(\App\Http\Middleware\MarkStaffActive::class)->group(__DIR__.'/mobile.php');
+Route::prefix('mobile')->name('mobile.')->middleware([\App\Http\Middleware\MarkStaffActive::class, \App\Http\Middleware\AnswerRepeatedMobileWrite::class])->group(__DIR__.'/mobile.php');
 
 Route::prefix('appointments')->name('appointments.')->group(function () {
     Route::get('widget-config', GetAppointmentWidgetConfig::class)->name('widget.config');

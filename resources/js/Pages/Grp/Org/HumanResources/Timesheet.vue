@@ -19,7 +19,8 @@ import TableClockings from "@/Components/Tables/Grp/Org/HumanResources/TableCloc
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faVoteYea, faArrowsH } from '@fal'
-import { useSecondsToMS, useHMAP } from '@/Composables/useFormatTime'
+import { useSecondsToMS } from '@/Composables/useFormatTime'
+import { workplaceClock } from '@/Composables/useWorkplaceTime'
 import { ctrans } from '@/Composables/useTrans'
 
 library.add( faVoteYea, faArrowsH )
@@ -37,6 +38,7 @@ const props = defineProps<{
     timesheet: {
         id?: number
         date?: string
+        timezone?: string | null
         store_clocking_route?: string
         work_start_at?: string
         work_end_at?: string
@@ -62,8 +64,8 @@ const formatHM = (value: string | null | undefined): string => value ? value.sli
 const duration = (seconds: number | undefined): string => seconds ? useSecondsToMS(seconds) : "-"
 
 const summary = computed(() => [
-    { label: ctrans('Start'), value: useHMAP(props.timesheet.work_start_at) || '-' },
-    { label: ctrans('End'), value: useHMAP(props.timesheet.work_end_at) || '-' },
+    { label: ctrans('Start'), value: workplaceClock(props.timesheet.work_start_at, props.timesheet.timezone) },
+    { label: ctrans('End'), value: workplaceClock(props.timesheet.work_end_at, props.timesheet.timezone) },
     { label: ctrans('Breaks'), value: duration(props.timesheet.breaks_duration as unknown as number) },
     { label: ctrans('Total worktime'), value: duration(props.timesheet.total_duration) },
     { label: ctrans('Paid time'), value: duration(props.timesheet.paid_duration) },
@@ -89,6 +91,7 @@ const extraProps = computed(() => {
         return {
             storeClockingRoute: props.timesheet.store_clocking_route,
             timesheetDate: props.timesheet.date,
+            timezone: props.timesheet.timezone,
         }
     }
 

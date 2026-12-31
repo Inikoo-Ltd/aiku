@@ -18,7 +18,6 @@ use App\Models\Inventory\Location;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -47,20 +46,13 @@ trait WithMobileStockDeliveryPlacing
             'client_request_id'       => ['required', 'uuid'],
         ]))->validate();
 
-        $cacheKey = self::mobileWriteKey($user->id, $data['client_request_id']);
-        if (!Cache::add($cacheKey, $stockDeliveryItem->id, now()->addDay())) {
-            return $this->respondWithStockDelivery($warehouse, $stockDelivery, $user, 'nothing_changed', __('Already placed.'));
-        }
-
-        try {
-            $message = $this->place($warehouse, $stockDeliveryItem, $data, $withQuantity ? (float) $data['quantity'] : null);
-        } catch (Throwable $exception) {
-            Cache::forget($cacheKey);
-
-            throw $exception;
-        }
-
-        return $this->respondWithStockDelivery($warehouse, $stockDelivery, $user, 'done', $message);
+        return $this->oncePerClientRequest(
+            $user,
+            $data['client_request_id'],
+            fn () => $this->place($warehouse, $stockDeliveryItem, $data, $withQuantity ? (float) $data['quantity'] : null),
+            fn () => $this->respondWithStockDelivery($warehouse, $stockDelivery, $user, 'nothing_changed', __('Already placed.')),
+            fn (string $message) => $this->respondWithStockDelivery($warehouse, $stockDelivery, $user, 'done', $message)
+        );
     }
 
     /**

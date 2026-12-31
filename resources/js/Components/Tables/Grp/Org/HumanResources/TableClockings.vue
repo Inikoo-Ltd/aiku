@@ -7,10 +7,10 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3";
 import { ref, computed } from "vue";
-import { format } from "date-fns";
 import Table from "@/Components/Table/Table.vue";
 import PreviewableImage from "@/Components/Utils/PreviewableImage.vue";
 import { useFormatTime } from "@/Composables/useFormatTime";
+import { toWorkplaceDate, workplaceClock, workplaceIso } from "@/Composables/useWorkplaceTime";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import Modal from "@/Components/Utils/Modal.vue";
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue";
@@ -27,11 +27,12 @@ const props = defineProps<{
     data: any,
     tab?: string,
     storeClockingRoute?: string,
-    timesheetDate?: string
+    timesheetDate?: string,
+    timezone?: string | null
 }>()
 
 const defaultClockedAt = (): Date => {
-    const now = new Date();
+    const now = toWorkplaceDate(new Date(), props.timezone);
 
     if (!props.timesheetDate) {
         return now;
@@ -74,7 +75,7 @@ const canEdit = computed<boolean>(() => {
 const openEditModal = (clocking: any) => {
     selectedClocking.value = clocking;
     notes.value = typeof clocking.notes === "string" ? clocking.notes : "";
-    clockedAt.value = clocking.clocked_at ? new Date(clocking.clocked_at) : null;
+    clockedAt.value = clocking.clocked_at ? toWorkplaceDate(clocking.clocked_at, props.timezone) : null;
     isEditModalOpen.value = true;
     errorMsg.value = null;
 };
@@ -100,7 +101,7 @@ const submitNotes = async () => {
             route("grp.models.clocking-machine.clocking.notes.update", selectedClocking.value.id),
             {
                 notes: notes.value,
-                clocked_at: clockedAt.value ? format(clockedAt.value, "yyyy-MM-dd'T'HH:mm:ssXXX") : null,
+                clocked_at: clockedAt.value ? workplaceIso(clockedAt.value, props.timezone) : null,
             }
         );
 
@@ -113,7 +114,7 @@ const submitNotes = async () => {
         selectedClocking.value.notes = notes.value;
 
         if (clockedAt.value) {
-            selectedClocking.value.clocked_at = clockedAt.value.toISOString();
+            selectedClocking.value.clocked_at = workplaceIso(clockedAt.value, props.timezone);
         }
 
         router.reload({
@@ -162,7 +163,7 @@ const submitAddClocking = async (): Promise<void> => {
 
     try {
         await axios.post(props.storeClockingRoute, {
-            clocked_at: format(newClockedAt.value, "yyyy-MM-dd'T'HH:mm:ssXXX"),
+            clocked_at: workplaceIso(newClockedAt.value, props.timezone),
             notes: newNotes.value || null,
         });
 
@@ -219,7 +220,7 @@ const submitAddClocking = async (): Promise<void> => {
 
             <template #cell(clocked_at)="{ item }">
                 <div class="text-gray-500">
-                    {{ useFormatTime(item.clocked_at, { formatTime: "hms" }) }}
+                    {{ workplaceClock(item.clocked_at, timezone, "PP HH:mm:ss") }}
                 </div>
             </template>
 
@@ -306,7 +307,7 @@ const submitAddClocking = async (): Promise<void> => {
                     <textarea
                         v-model="notes"
                         rows="4"
-                        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                     />
                 </div>
                     <p v-if="errorMsg" class="text-sm text-red-600">
@@ -372,7 +373,7 @@ const submitAddClocking = async (): Promise<void> => {
                         <textarea
                             v-model="newNotes"
                             rows="4"
-                            class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                         />
                     </div>
                     <p v-if="addErrorMsg" class="text-sm text-red-600">

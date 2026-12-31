@@ -241,6 +241,7 @@ class ShowHumanResourcesDashboard extends OrgAction
                     ],
                 ],
                 'attendance'    => $attendance->values()->all(),
+                'timezone'      => $this->organisation->timezone?->name,
                 'show'          => $show,
                 'showRoute'     => $showRoute(''),
                 'people'        => $people,

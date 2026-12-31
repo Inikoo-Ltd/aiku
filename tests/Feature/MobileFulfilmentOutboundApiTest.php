@@ -377,6 +377,13 @@ test('mobile sets stored item quantities as not picked and undoes a stored item 
     mfoPost('pallet_returns.lines.not_picked', $route, ['quantity' => 1])->assertOk()
         ->assertJsonPath('data.stored_items.0.lines.0.quantity_not_picked', 1)
         ->assertJsonPath('data.stored_items.0.lines.0.quantity_to_pick', 2);
+    mfoPost('pallet_returns.lines.not_picked', $route, ['quantity' => 1, 'quantity_not_picked_seen' => 0])->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('data.stored_items.0.lines.0.quantity_not_picked', 1);
+    mfoPost('pallet_returns.lines.not_picked', $route, ['quantity' => 2, 'quantity_not_picked_seen' => 0])->assertUnprocessable()->assertJsonValidationErrors('quantity');
+    mfoPost('pallet_returns.lines.pick', $route, ['quantity' => 2, 'quantity_picked_seen' => 0, 'client_request_id' => (string) Str::uuid()])->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('data.stored_items.0.lines.0.quantity_picked', 2);
     $rest = mfoPost('pallet_returns.lines.not_picked', $route)->assertOk()
         ->assertJsonPath('data.stored_items.0.lines.0.quantity_not_picked', 3)
         ->assertJsonPath('data.stored_items.0.lines.0.quantity_to_pick', 0)

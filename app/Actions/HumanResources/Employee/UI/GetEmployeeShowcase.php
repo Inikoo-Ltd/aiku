@@ -130,6 +130,7 @@ class GetEmployeeShowcase
             'average_seconds'      => $daysPresent ? intdiv($totalSeconds, $daysPresent) : 0,
             'leave_days_this_year' => $leaveDaysThisYear,
             'last_clocking_at'     => $employee->stats?->last_clocking_at,
+            'timezone'             => $employee->organisation->timezone?->name,
             'recent'               => $timesheets->take(7)->map(fn (Timesheet $timesheet) => [
                 'id'             => $timesheet->id,
                 'date'           => $timesheet->date->toDateString(),

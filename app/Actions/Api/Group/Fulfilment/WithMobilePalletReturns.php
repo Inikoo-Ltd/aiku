@@ -23,6 +23,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 trait WithMobilePalletReturns
 {
@@ -97,6 +98,25 @@ trait WithMobilePalletReturns
         }
 
         return $line;
+    }
+
+    /**
+     * A quantity that is added to what a line already has carries the quantity the phone saw before. When the line has exactly
+     * that much more, the same tap was saved already; when it has anything else, the person decided on old numbers.
+     *
+     * @throws ValidationException
+     */
+    protected function isAlreadyAdded(float|int|string|null $current, int|string|null $seen, int|string|null $added): bool
+    {
+        if ($seen === null || $added === null || (int) $current === (int) $seen) {
+            return false;
+        }
+
+        if ((int) $current === (int) $seen + (int) $added) {
+            return true;
+        }
+
+        throw ValidationException::withMessages(['quantity' => __('This line changed meanwhile. Check the quantities and try again.')]);
     }
 
     protected function shipmentRequired(PalletReturn $palletReturn): bool

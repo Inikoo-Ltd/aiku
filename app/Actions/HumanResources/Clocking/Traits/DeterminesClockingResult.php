@@ -8,6 +8,7 @@ use App\Models\HumanResources\Clocking;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\TimeTracker;
 use App\Models\HumanResources\WorkSchedule;
+use App\Notifications\LateClockInNotification;
 use Illuminate\Support\Carbon;
 
 trait DeterminesClockingResult
@@ -46,6 +47,18 @@ trait DeterminesClockingResult
     {
         return $this->resolveClockingActionType($clocking) !== ClockingActionEnum::CLOCK_OUT
             && $this->calculateLateClocking($employee, $clockedInAt, $clocking->workSchedule);
+    }
+
+    /**
+     * The clocking is already saved here, so a notification that can not be sent is reported and never undoes it.
+     */
+    private function notifyLateClockIn(Employee $employee, Clocking $clocking): void
+    {
+        rescue(function () use ($employee, $clocking) {
+            if ($clocking->is_late && $clocking->workSchedule && $employee->user) {
+                $employee->user->notify(new LateClockInNotification($clocking));
+            }
+        });
     }
 
     private function resolveClockingActionType(Clocking $clocking): ?ClockingActionEnum

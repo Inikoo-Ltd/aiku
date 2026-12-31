@@ -49,18 +49,26 @@ class PickMobilePalletReturnLine
         }
 
         $data = Validator::make($request->all(), [
-            'quantity'          => ['required_without:all', 'prohibits:all', 'integer', 'min:1', 'max:1000000'],
-            'all'               => ['sometimes', 'accepted'],
-            'client_request_id' => ['required', 'uuid'],
+            'quantity'             => ['required_without:all', 'prohibits:all', 'integer', 'min:1', 'max:1000000'],
+            'quantity_picked_seen' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:1000000'],
+            'all'                  => ['sometimes', 'accepted'],
+            'client_request_id'    => ['required', 'uuid'],
         ])->validate();
 
         return $this->oncePerRequest(
             $user,
             $data['client_request_id'],
-            fn () => $this->respondWithPalletReturn($warehouse, $palletReturn, $user, 'done', $this->changePalletReturn(
-                $palletReturn,
-                fn (PalletReturn $palletReturn) => $this->pickStoredItemLine($this->lineReadyFor($palletReturn, $palletReturnItem, 'pick'), $user, isset($data['quantity']) ? (int) $data['quantity'] : null)
-            )),
+            function () use ($warehouse, $palletReturn, $palletReturnItem, $user, $data) {
+                [$status, $message] = $this->changePalletReturn($palletReturn, function (PalletReturn $palletReturn) use ($palletReturnItem, $user, $data): array {
+                    if ($this->isAlreadyAdded($palletReturnItem->refresh()->quantity_picked, $data['quantity_picked_seen'] ?? null, $data['quantity'] ?? null)) {
+                        return ['nothing_changed', __('Already picked.')];
+                    }
+
+                    return ['done', $this->pickStoredItemLine($this->lineReadyFor($palletReturn, $palletReturnItem, 'pick'), $user, isset($data['quantity']) ? (int) $data['quantity'] : null)];
+                });
+
+                return $this->respondWithPalletReturn($warehouse, $palletReturn, $user, $status, $message);
+            },
             fn () => $this->respondWithPalletReturn($warehouse, $palletReturn, $user, 'nothing_changed', __('Already picked.'))
         );
     }

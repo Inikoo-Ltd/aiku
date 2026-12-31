@@ -10,6 +10,7 @@ import ScrollFadeArrow from '@/Components/Utils/ScrollFadeArrow.vue'
 import ProfilePagination from '@/Components/Profile/ProfilePagination.vue'
 import { useScrollArrows } from '@/Composables/useScrollArrows'
 import { useFormatTime, useSecondsToMS } from '@/Composables/useFormatTime'
+import { workplaceClock } from '@/Composables/useWorkplaceTime'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import { Timesheet } from '@/types/timesheet'
 import { Table } from '@/types/Table'
@@ -38,10 +39,6 @@ const { canScrollLeft, canScrollRight, scrollBy } = useScrollArrows(_horizontalS
 
 const formatDate = (value: string | null) => value
     ? useFormatTime(value, { localeCode: locale.language.code })
-    : '-'
-
-const formatClock = (value: string | null) => value
-    ? useFormatTime(value, { formatTime: 'hh:mm', localeCode: locale.language.code })
     : '-'
 
 const filteredTimesheets = computed(() => {
@@ -160,9 +157,9 @@ onBeforeUnmount(() => {
             <div ref="_horizontalScroller" class="h-full overflow-x-auto overflow-y-hidden">
                 <div class="flex h-full min-w-[42rem] flex-col">
                     <div class="shrink-0 flex items-center gap-x-4 px-4 py-3 border-b border-gray-200 bg-gray-50 text-sm font-semibold text-gray-700">
-                        <button type="button" @click="toggleSort" class="w-40 shrink-0 flex items-center gap-x-2 hover:text-indigo-600 transition-colors">
+                        <button type="button" @click="toggleSort" class="w-40 shrink-0 flex items-center gap-x-2 hover:text-[var(--app-accent)] transition-colors">
                             {{ ctrans('Date') }}
-                            <FontAwesomeIcon :icon="sortIcon" class="text-xs" :class="sortDirection ? 'text-indigo-600' : 'text-gray-400'" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon :icon="sortIcon" class="text-xs" :class="sortDirection ? 'text-[var(--app-accent)]' : 'text-gray-400'" fixed-width aria-hidden="true" />
                         </button>
                         <span class="w-24 shrink-0 text-right whitespace-nowrap">{{ ctrans('Start at') }}</span>
                         <span class="w-24 shrink-0 text-right whitespace-nowrap">{{ ctrans('End at') }}</span>
@@ -179,8 +176,8 @@ onBeforeUnmount(() => {
                                 </Link>
                                 <span v-else class="whitespace-nowrap text-gray-500">{{ formatDate(timesheet.date) }}</span>
                             </div>
-                            <div class="w-24 shrink-0 text-right tabular-nums whitespace-nowrap">{{ formatClock(timesheet.start_at) }}</div>
-                            <div class="w-24 shrink-0 text-right tabular-nums whitespace-nowrap">{{ formatClock(timesheet.end_at) }}</div>
+                            <div class="w-24 shrink-0 text-right tabular-nums whitespace-nowrap">{{ timesheet.start_time_local ?? workplaceClock(timesheet.start_at) }}</div>
+                            <div class="w-24 shrink-0 text-right tabular-nums whitespace-nowrap">{{ timesheet.end_time_local ?? workplaceClock(timesheet.end_at) }}</div>
                             <div class="flex-1 text-right tabular-nums">{{ useSecondsToMS(timesheet.working_duration) }}</div>
                             <div class="w-32 shrink-0 text-right tabular-nums">{{ useSecondsToMS(timesheet.breaks_duration) }}</div>
                         </div>

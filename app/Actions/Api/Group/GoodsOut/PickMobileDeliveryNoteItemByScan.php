@@ -10,8 +10,10 @@
 namespace App\Actions\Api\Group\GoodsOut;
 
 use App\Actions\Dispatching\DeliveryNoteItem\PickDeliveryNoteItemByScan;
+use App\Enums\Dispatching\Picking\PickingTypeEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
+use App\Models\Inventory\LocationOrgStock;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
@@ -33,7 +35,6 @@ class PickMobileDeliveryNoteItemByScan
         $this->ensureCanWork($deliveryNote, $user);
         abort_unless($this->pickingSettings($deliveryNote->organisation)['allow_scan_to_pick'], 403, __('Scan to pick is not enabled for this organisation.'));
         abort_if($this->isDropshipping($deliveryNote), 403, __('Dropshipping delivery notes are not picked by scanning.'));
-        $this->ensureCanHandle($deliveryNote);
 
         $data = Validator::make($request->all(), [
             'barcode'               => ['required', 'string', 'max:255'],
@@ -53,7 +54,14 @@ class PickMobileDeliveryNoteItemByScan
 
     private function pickByScan(DeliveryNote $deliveryNote, User $user, ActionRequest $request): JsonResponse
     {
+        $this->ensureCanHandle($deliveryNote);
+
+        $warning      = null;
         $pickedBefore = $deliveryNote->deliveryNoteItems()->pluck('quantity_picked', 'id');
+
+        if (!$request->filled('location_org_stock_id')) {
+            $request->merge(['location_org_stock_id' => $this->startedLocationWithStock($deliveryNote, $request)]);
+        }
 
         $outcome = PickDeliveryNoteItemByScan::make()->asController($deliveryNote, $request);
 
@@ -64,9 +72,36 @@ class PickMobileDeliveryNoteItemByScan
             $deliveryNoteItem = DeliveryNoteItem::with('orgStock')->findOrFail($outcome['item']['id']);
             $picked           = (float) $deliveryNoteItem->quantity_picked - (float) ($pickedBefore[$deliveryNoteItem->id] ?? 0);
             [$status, $message] = $this->pickedMessage($deliveryNoteItem, $picked, $outcome['item']['location_code'] ?? null, $outcome['scanned']);
+            $warning            = $request->filled('quantity')
+                ? $this->savedLessWarning($deliveryNoteItem, (float) $request->input('quantity'), $picked, $outcome['item']['location_code'] ?? null)
+                : null;
         }
 
-        return $this->respondWith($deliveryNote, $user, $status, $message, ['item' => $outcome['item']]);
+        return $this->respondWith($deliveryNote, $user, $status, $message, ['item' => $outcome['item'], ...array_filter(['warning' => $warning])]);
+    }
+
+    /**
+     * The scan goes on where the line was started while that location still holds stock; without one the website's own choice counts.
+     */
+    private function startedLocationWithStock(DeliveryNote $deliveryNote, ActionRequest $request): ?int
+    {
+        $itemId = $request->input('delivery_note_item_id');
+        $items  = $this->matchItems($deliveryNote->deliveryNoteItems()->with(['orgStock', 'shop'])->get(), trim((string) $request->input('barcode')));
+
+        /** @var DeliveryNoteItem|null $deliveryNoteItem */
+        $deliveryNoteItem = $items->first(fn (DeliveryNoteItem $item) => (!$itemId || $item->id === (int) $itemId) && PickDeliveryNoteItemByScan::quantityLeftToPick($item) > 0);
+
+        if (!$deliveryNoteItem) {
+            return null;
+        }
+
+        return LocationOrgStock::query()
+            ->where('org_stock_id', $deliveryNoteItem->org_stock_id)
+            ->where('warehouse_id', $deliveryNote->warehouse_id)
+            ->where('quantity', '>', 0)
+            ->whereIn('location_id', $deliveryNoteItem->pickings()->where('type', PickingTypeEnum::PICK)->where('quantity', '>', 0)->select('location_id'))
+            ->orderBy('picking_priority')
+            ->value('id');
     }
 
     /**

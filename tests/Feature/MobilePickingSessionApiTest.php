@@ -143,6 +143,7 @@ test('mobile makes a picking session from selected notes, lists it by state with
             'picking_percentage' => 0,
             'packing_percentage' => 0,
             'has_waiting_items'  => false,
+            'can_be_packed'      => false,
             'is_for_collection'  => false,
         ])
         ->and(mobileSessionCandidates($this->warehouse))->toBe([$first->id => false, $second->id => false]);
@@ -268,11 +269,17 @@ test('mobile scan-packs a picking session once its picking is finished', functio
     postGoodsOut('grp.api.mobile.picking_sessions.start_picking', $sessionId)->assertOk();
     $pack(['barcode' => $shelf->orgStock->barcode])->assertUnprocessable()->assertJsonValidationErrors(['state']);
 
-    postGoodsOut('grp.api.mobile.picking_sessions.scan_pick', $sessionId, ['barcode' => $shelf->orgStock->barcode])->assertOk()
+    $lastPick = ['barcode' => $shelf->orgStock->barcode, 'client_request_id' => (string) Str::uuid()];
+    postGoodsOut('grp.api.mobile.picking_sessions.scan_pick', $sessionId, $lastPick)->assertOk()
         ->assertJsonPath('result.status', 'picked')
         ->assertJsonPath('data.state', 'picking_finished')
         ->assertJsonPath('data.pick_list', [])
+        ->assertJsonPath('data.delivery_notes.0.can_be_packed', true)
         ->assertJsonPath('data.available_actions', [['key' => 'scan_pack', 'label' => 'Scan to pack']]);
+    postGoodsOut('grp.api.mobile.picking_sessions.scan_pick', $sessionId, $lastPick)->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('result.message', 'Already done.');
+    expect(goodsOutActionKeys($deliveryNote))->toContain('set_as_packed');
 
     $requestId = (string) Str::uuid();
     $pack(['barcode' => $shelf->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()

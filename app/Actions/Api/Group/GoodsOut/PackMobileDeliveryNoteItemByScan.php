@@ -34,7 +34,6 @@ class PackMobileDeliveryNoteItemByScan
         $this->ensureCanWork($deliveryNote, $user);
         abort_unless($this->pickingSettings($deliveryNote->organisation)['allow_scan_to_pack'], 403, __('Scan to pack is not enabled for this organisation.'));
         abort_if($this->isDropshipping($deliveryNote), 403, __('Dropshipping delivery notes are not packed by scanning.'));
-        $this->ensureCanHandle($deliveryNote);
 
         $data = Validator::make($request->all(), [
             'barcode'               => ['required', 'string', 'max:255'],
@@ -53,6 +52,8 @@ class PackMobileDeliveryNoteItemByScan
 
     private function packByScan(DeliveryNote $deliveryNote, User $user, ActionRequest $request): JsonResponse
     {
+        $this->ensureCanHandle($deliveryNote);
+
         $packedBefore = $deliveryNote->deliveryNoteItems()->get()->mapWithKeys(fn (DeliveryNoteItem $deliveryNoteItem) => [$deliveryNoteItem->id => $this->packedQuantity($deliveryNoteItem)]);
 
         $outcome = PackDeliveryNoteItemByScan::make()->asController($deliveryNote, $request);
