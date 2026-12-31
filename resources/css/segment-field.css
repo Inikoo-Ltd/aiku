@@ -1,0 +1,93 @@
+/*
+    * Author: Vika Aqordi
+    * Created on: 2026-12-31 09:01
+    * Github: https://github.com/aqordeon
+    * Copyright: 2026
+*/
+
+.app-segments {
+    display: inline-flex;
+    vertical-align: bottom;
+    user-select: none;
+    border-radius: 6px;
+}
+
+.app-segment.app-segment {
+    display: inline-flex;
+    position: relative;
+    overflow: hidden;
+    padding: 0.25rem;
+    font-size: 1rem;
+    font-weight: 500;
+    color: theme('textColor.slate.500');
+    background: theme('backgroundColor.slate.100');
+    border: 1px solid theme('backgroundColor.slate.100');
+    border-radius: 6px;
+    outline-color: transparent;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s, outline-color 0.2s, box-shadow 0.2s;
+}
+
+.app-segment-content {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 6px;
+    transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.app-segments > .app-segment {
+    border-width: 1px 1px 1px 0;
+    border-radius: 0;
+}
+
+.app-segments > .app-segment:where(:first-child) {
+    border-inline-start-width: 1px;
+    border-start-start-radius: 6px;
+    border-end-start-radius: 6px;
+}
+
+.app-segments > .app-segment:where(:last-child) {
+    border-start-end-radius: 6px;
+    border-end-end-radius: 6px;
+}
+
+.app-segment.app-segment-small {
+    font-size: 0.875rem;
+}
+
+.app-segment.app-segment-large {
+    font-size: 1.125rem;
+}
+
+.app-segment.app-segment:not(:disabled, .app-segment-checked):hover {
+    color: theme('textColor.slate.700');
+    background: theme('backgroundColor.slate.100');
+}
+
+.app-segment.app-segment-checked {
+    color: theme('textColor.slate.900');
+}
+
+.app-segment-checked .app-segment-content {
+    background: theme('backgroundColor.white');
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 2%), 0 1px 2px 0 rgb(0 0 0 / 4%);
+}
+
+.app-segment:focus-visible {
+    z-index: 1;
+    outline: 1px solid var(--app-accent, var(--theme-color-0, theme('colors.gray.500')));
+    outline-offset: 2px;
+}
+
+.app-segment:disabled {
+    cursor: default;
+    opacity: 1;
+    color: theme('textColor.slate.500');
+    background: theme('backgroundColor.slate.200');
+    border-color: theme('backgroundColor.slate.200');
+}

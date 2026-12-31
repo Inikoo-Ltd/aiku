@@ -241,7 +241,7 @@ struct InventoryLiveTests {
         let calls = Calls()
         let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
             orgStock: { _, _ in detail },
-            audit: { _, _, counts, requestID in
+            audit: { _, _, counts, requestID, _ in
                 await calls.audit(counts, requestID)
                 return result
             }
@@ -264,7 +264,7 @@ struct InventoryLiveTests {
         let calls = Calls()
         let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
             orgStock: { _, _ in detail },
-            audit: { _, _, counts, requestID in
+            audit: { _, _, counts, requestID, _ in
                 await calls.audit(counts, requestID)
                 return result
             }
@@ -296,7 +296,7 @@ struct InventoryLiveTests {
         let refusal = APIError.validation(message: "The stock changed while you were counting.", code: nil)
         let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
             orgStock: { _, _ in await calls.audits.isEmpty ? detail : changed },
-            audit: { _, _, counts, requestID in
+            audit: { _, _, counts, requestID, _ in
                 await calls.audit(counts, requestID)
                 throw refusal
             }
@@ -309,6 +309,27 @@ struct InventoryLiveTests {
         #expect(feed.reloadsAfterRefusal == 1)
         #expect(feed.sko?.location("C-01")?.quantity == 55)
         #expect(InventoryLive.message(for: refusal) == "The stock changed while you were counting.")
+    }
+
+    @Test func anUnusualCountAsksFirstAndIsSentAgainAsConfirmed() async throws {
+        let detail = try Self.detail()
+        let result = try Self.written("Stock count saved.")
+        let warning = APIError.validation(message: "This is far more than usual.", code: nil, fields: ["count_warning": ["This is far more than usual."]])
+        let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
+            orgStock: { _, _ in detail },
+            audit: { _, _, _, _, isWarningConfirmed in
+                guard isWarningConfirmed else { throw warning }
+                return result
+            }
+        ))
+        await feed.load()
+
+        await #expect(throws: warning) {
+            try await feed.audit(counted: ["C-01": 5_800], reasons: ["C-01": "count_gain"])
+        }
+        #expect(warning.countWarning == "This is far more than usual.")
+        #expect(feed.reloadsAfterRefusal == 0)
+        #expect(try await feed.audit(counted: ["C-01": 5_800], reasons: ["C-01": "count_gain"], isWarningConfirmed: true) == "Stock count saved.")
     }
 
     @Test func aMoveToSeveralLocationsNeverTakesMoreThanTheSourceHas() {
@@ -351,7 +372,7 @@ struct InventoryLiveTests {
         let calls = Calls()
         let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
             orgStock: { _, _ in detail },
-            audit: { _, _, counts, requestID in
+            audit: { _, _, counts, requestID, _ in
                 await calls.audit(counts, requestID)
                 return try Self.written("Stock count saved.")
             },

@@ -33,11 +33,11 @@ const fieldNameString = computed(() => props.fieldName)
     <div class="flex flex-col gap-2">
         <div class="flex items-center gap-6">
             <div class="flex items-center gap-2">
-                <Toggle v-model="visibilityPrivate" :classes="visibilityPrivate ? '!bg-indigo-500' : ''" />
+                <Toggle v-model="visibilityPrivate" />
                 <span class="text-sm">{{ ctrans('Private') }}</span>
             </div>
             <div class="flex items-center gap-2">
-                <Toggle v-model="visibilityPublic" :classes="visibilityPublic ? '!bg-indigo-500' : ''" />
+                <Toggle v-model="visibilityPublic" />
                 <span class="text-sm">{{ ctrans('Public') }}</span>
             </div>
         </div>

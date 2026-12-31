@@ -24,7 +24,8 @@ struct HiruMainView: View {
         }
         .environment(router)
         .environment(toasts)
-        .onChange(of: router.path.count) { toasts.pageChanged() }
+        .onChange(of: router.path) { toasts.pageChanged() }
+        .onChange(of: tabs.selected) { toasts.pageChanged() }
         .environment(tabs)
         .environment(\.appTabBar, AppTabBar { AnyView(HiruTabBar()) })
         .environment(\.accountProfileWork, AccountProfileSection(make: { AnyView(HiruProfileWorkSection()) }, refresh: { await ClockingStore.shared.load() }))

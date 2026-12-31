@@ -86,7 +86,7 @@
     <string name="verba_search_before">Before</string>
     <string name="verba_search_any_date">Any date</string>
     <string name="verba_search_has_file">Has a file</string>
-    <string name="verba_search_from_me_note">From me searches your Verba messages only.</string>
+    <string name="verba_search_verba_only_note">%1$s searches your Verba messages only.</string>
     <string name="verba_search_more_from_desks">Show more from V·Desks</string>
     <string name="verba_search_verbs_with">Verbs with %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs with you</string>
@@ -284,4 +284,17 @@
     <string name="verba_release_notes_body">Private notes and checklists for yourself, with a locked Hidden folder.</string>
     <string name="verba_desks_archived">Archived (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Has a link</string>
+    <string name="verba_search_mentions_me">Mentions me</string>
+    <string name="verba_activity_filter">Filter activity</string>
+    <string name="verba_activity_only_unread">Only unread</string>
+    <string name="verba_calls_filter">Filter calls</string>
+    <string name="verba_media_search">Search files and links</string>
+    <string name="verba_media_kind_media">Media</string>
+    <string name="verba_media_kind_files">Files</string>
+    <string name="verba_media_kind_links">Links</string>
+    <string name="verba_filter_no_match">Nothing matches “%1$s”</string>
+    <string name="verba_ask_aiku">Ask Aiku</string>
+    <string name="verba_stats_per_day">Messages per day</string>
+    <string name="verba_stats_when">When people chat</string>
 </resources>

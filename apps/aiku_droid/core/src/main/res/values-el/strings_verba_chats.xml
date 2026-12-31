@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Νέο</string>
+    <string name="verba_new_messages">Νέα μηνύματα</string>
+    <string name="verba_message_too_far">Αυτό το μήνυμα είναι πολύ παλιό για να εμφανιστεί εδώ</string>
+    <string name="verba_call_started_by">Ο χρήστης %1$s ξεκίνησε μια κλήση</string>
+    <string name="verba_call_sharing_by">Ο χρήστης %1$s κοινοποιεί την οθόνη του</string>
+    <string name="verba_task_description">Περιγραφή</string>
+    <string name="verba_task_closed">%1$s: %2$s</string>
+    <string name="verba_task_closed_status">κλειστό</string>
+    <string name="verba_photo_previous">Προηγούμενο αρχείο</string>
+    <string name="verba_photo_next">Επόμενο αρχείο</string>
+    <string name="verba_photo_hint">Τσιμπήστε ή πατήστε δύο φορές για ζουμ, σύρετε για μετακίνηση. Σύρετε στο πλάι για το επόμενο αρχείο.</string>
+    <string name="verba_photo_place">%1$d από %2$d</string>
+    <string name="verba_photo_download">Λήψη</string>
+    <string name="verba_photo_saved">Αποθηκεύτηκε</string>
+    <string name="verba_photo_close">Κλείσιμο</string>
+    <string name="verba_photo_failed">Δεν ήταν δυνατή η λήψη του αρχείου.</string>
+    <string name="verba_photo_zoom_in">Μεγέθυνση</string>
+    <string name="verba_photo_zoom_out">Σμίκρυνση</string>
+    <string name="verba_copy_image">Αντιγραφή εικόνας</string>
+    <string name="verba_image_copied">Η εικόνα αντιγράφηκε</string>
+    <string name="verba_image_copy_failed">Δεν ήταν δυνατή η αντιγραφή της εικόνας</string>
+    <string name="verba_draft_label">Πρόχειρο</string>
+    <string name="verba_emoji_matching">Emoji που ταιριάζουν με %1$s</string>
+    <string name="verba_emoji_custom">Προσαρμοσμένα</string>
+    <string name="verba_outside_hours">Η ώρα είναι %1$s για %2$s, εκτός του ωραρίου εργασίας.</string>
+    <string name="verba_on_leave_until">Σε άδεια έως %1$s</string>
+    <string name="verba_send_later_monday">Την επόμενη Δευτέρα στις %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Αποστολή εικόνων και αρχείων με την απόθεση</string>
+    <string name="verba_settings_send_picked_body">Στο τηλέφωνο: αμέσως μόλις τα επιλέξετε.</string>
+    <string name="verba_add_star">Προσθήκη στα «Με αστέρι»</string>
+    <string name="verba_remove_star">Αφαίρεση από τα «Με αστέρι»</string>
+    <string name="verba_ops_work">Συνομιλίες για τη δουλειά</string>
+    <string name="verba_clear_pick">Επιλέξτε ώρα</string>
+    <string name="verba_status_pick_future">Επιλέξτε μια μελλοντική ώρα.</string>
+    <string name="verba_status_choose_emoji">Επιλογή emoji</string>
+    <string name="verba_emoji_none">Δεν βρέθηκαν emoji</string>
+    <string name="verba_profile_office">Γραφείο</string>
+    <string name="verba_profile_on_leave">Σε άδεια</string>
+    <string name="verba_profile_until">Έως %1$s</string>
+</resources>

@@ -26,6 +26,10 @@ class VerbaExtrasTest {
 
         assertEquals(listOf(YearMonth.of(2026, 12), YearMonth.of(2026, 11)), groups.map { it.month })
         assertEquals(listOf("b", "c"), groups.first().items.map { it.key })
+
+        val oldestFirst = VerbaShared.groupByMonth(items.sortedBy { it.sentAt }, ZoneOffset.UTC, isOldestFirst = true)
+        assertEquals(listOf(YearMonth.of(2026, 11), YearMonth.of(2026, 12)), oldestFirst.map { it.month })
+        assertEquals(listOf("c", "b"), oldestFirst.last().items.map { it.key })
     }
 
     @Test

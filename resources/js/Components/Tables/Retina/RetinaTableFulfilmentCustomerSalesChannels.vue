@@ -12,7 +12,7 @@ import type { Table as TableTS } from "@/types/Table"
 import { CustomerSalesChannel } from "@/types/customer-sales-channel";
 import { ctrans } from "@/Composables/useTrans"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue";
-import Toggle from "primevue/toggleswitch";
+import Toggle from "@/Components/Pure/Toggle.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 
 defineProps<{

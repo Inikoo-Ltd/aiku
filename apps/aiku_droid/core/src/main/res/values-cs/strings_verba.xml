@@ -164,6 +164,7 @@
     <string name="verba_thread_title">Vlákno</string>
     <string name="verba_thread_gone">Toto vlákno už není k dispozici.</string>
     <string name="verba_thread_empty">Zatím žádné odpovědi. Začněte vlákno níže.</string>
+    <string name="verba_thread_show_more">Zobrazit další odpovědi</string>
     <string name="verba_thread_reply_placeholder">Odpovědět…</string>
     <string name="verba_thread_also_channel">Poslat i do kanálu</string>
     <string name="verba_thread_reply">Odpovědět</string>

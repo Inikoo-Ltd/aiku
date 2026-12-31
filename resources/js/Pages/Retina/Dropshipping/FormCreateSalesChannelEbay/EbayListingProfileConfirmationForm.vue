@@ -13,7 +13,7 @@ import { inject, onMounted, ref } from "vue";
     import { useForm } from "@inertiajs/vue3";
     import InputText from '@/Components/Pure/InputText.vue';
     import InputNumber from "@/Components/Pure/InputNumber.vue";
-    import ToggleSwitch from 'primevue/toggleswitch';
+    import Toggle from '@/Components/Pure/Toggle.vue';
     import PureInput from "@/Components/Pure/PureInput.vue";
     import { library } from "@fortawesome/fontawesome-svg-core";
     import Button from "@/Components/Elements/Buttons/Button.vue";
@@ -175,7 +175,7 @@ import { ctrans } from "@/Composables/useTrans"
 
                 <div class="flex flex-col gap-2 p-4 w-full md:w-80">
                     <label class="font-semibold">{{ ctrans("VAT Rates") }}</label>
-                    <ToggleSwitch v-model="form.is_vat_adjustment" />
+                    <Toggle v-model="form.is_vat_adjustment" />
                 </div>
 
                 <div v-if="form.is_vat_adjustment" class="flex flex-col gap-2 w-full md:w-80 p-4">

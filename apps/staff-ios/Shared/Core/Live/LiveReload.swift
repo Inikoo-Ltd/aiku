@@ -5,17 +5,24 @@ private struct LiveReloadKey: Equatable {
     let events: Set<String>
 }
 
+@MainActor
+private final class LatestLiveReload {
+    var action: @MainActor () async -> Void = {}
+}
+
 private struct LiveReloadModifier: ViewModifier {
     let channel: String?
     let events: Set<String>
     let live: LiveUpdates
     let action: @MainActor () async -> Void
+    @State private var latest = LatestLiveReload()
 
     func body(content: Content) -> some View {
-        content.task(id: LiveReloadKey(channel: channel, events: events)) {
+        latest.action = action
+        return content.task(id: LiveReloadKey(channel: channel, events: events)) {
             guard let channel else { return }
             for await _ in live.settledEvents(on: channel, named: events) {
-                await action()
+                await latest.action()
             }
         }
         .onChange(of: live.gaps) {

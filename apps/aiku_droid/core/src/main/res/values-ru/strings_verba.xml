@@ -164,6 +164,7 @@
     <string name="verba_thread_title">Ветка</string>
     <string name="verba_thread_gone">Эта ветка больше не доступна.</string>
     <string name="verba_thread_empty">Ответов пока нет. Начните ветку ниже.</string>
+    <string name="verba_thread_show_more">Показать еще ответы</string>
     <string name="verba_thread_reply_placeholder">Ответить…</string>
     <string name="verba_thread_also_channel">Отправить также в канал</string>
     <string name="verba_thread_reply">Ответить</string>

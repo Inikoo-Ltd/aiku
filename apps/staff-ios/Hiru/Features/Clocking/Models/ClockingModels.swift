@@ -322,6 +322,7 @@ enum ClockingScanOutcome: Hashable, Sendable {
     case success(ClockingEvent)
     case rejected
     case locationNeeded
+    case alreadySaved(ClockingEvent)
     case offline
 }
 

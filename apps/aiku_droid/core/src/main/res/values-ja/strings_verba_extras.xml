@@ -82,7 +82,7 @@
     <string name="verba_search_before">以前</string>
     <string name="verba_search_any_date">いつでも</string>
     <string name="verba_search_has_file">ファイルあり</string>
-    <string name="verba_search_from_me_note">「自分から」ではVerbaのメッセージのみを検索します。</string>
+    <string name="verba_search_verba_only_note">「%1$s」ではVerbaのメッセージのみを検索します。</string>
     <string name="verba_search_more_from_desks">V·Deskの結果をもっと見る</string>
     <string name="verba_search_verbs_with">%1$sとのVerbs</string>
     <string name="verba_search_verbs_with_you">自分とのVerbs</string>
@@ -271,4 +271,17 @@
     <string name="verba_release_notes_body">自分だけのメモとチェックリスト。ロックされた非表示フォルダもあります。</string>
     <string name="verba_desks_archived">アーカイブ済み(%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">リンクあり</string>
+    <string name="verba_search_mentions_me">自分へのメンション</string>
+    <string name="verba_activity_filter">アクティビティを絞り込む</string>
+    <string name="verba_activity_only_unread">未読のみ</string>
+    <string name="verba_calls_filter">通話を絞り込む</string>
+    <string name="verba_media_search">ファイルとリンクを検索</string>
+    <string name="verba_media_kind_media">メディア</string>
+    <string name="verba_media_kind_files">ファイル</string>
+    <string name="verba_media_kind_links">リンク</string>
+    <string name="verba_filter_no_match">「%1$s」に一致するものはありません</string>
+    <string name="verba_ask_aiku">Aikuに聞く</string>
+    <string name="verba_stats_per_day">1日あたりのメッセージ</string>
+    <string name="verba_stats_when">会話が多い時間帯</string>
 </resources>

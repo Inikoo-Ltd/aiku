@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faCheck } from "@fal"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import InputSwitch from "primevue/inputswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 
 library.add(faTimes, faCheck)
@@ -77,7 +77,7 @@ function onSubmit() {
       </div>
 
       <div class="flex items-center gap-3">
-        <InputSwitch v-model="inputWithHeaderRef" inputId="with-header" />
+        <Toggle v-model="inputWithHeaderRef" inputId="with-header" />
         <Label for="with-header" class="text-sm text-gray-700 select-none">
           {{ ctrans("Table Header") }}
         </Label>

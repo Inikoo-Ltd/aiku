@@ -140,7 +140,7 @@ fun VerbaMessageBox(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                 HeaderlessIcon(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_chat_add), onClick = onAttach)
                 VerbaFormattingToggle(isOn = isFormatting, onToggle = { isFormatting = !isFormatting })
-                VerbaEmojiButton(onPick = { emoji -> place(VerbaFormatting.insert(field.text, field.selection.start, field.selection.end, emoji)) })
+                VerbaEmojiButton(onPick = { emoji -> place(VerbaFormatting.insert(field.text, field.selection.start, field.selection.end, VerbaCustomEmoji.spaced(emoji, field.text.take(field.selection.min)))) })
                 HeaderlessIcon(
                     icon = R.drawable.ic_verba_at,
                     description = stringResource(R.string.verba_mention_someone),

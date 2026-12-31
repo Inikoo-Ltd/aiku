@@ -27,7 +27,7 @@ struct InventorySkoActions {
     var reasonsError: () -> String? = { nil }
     var loadReasons: () async -> Void = {}
     var reloadsAfterRefusal: () -> Int = { 0 }
-    var audit: ([String: Double], [String: String], String, [String: Double]) async throws -> String
+    var audit: ([String: Double], [String: String], String, [String: Double], Bool) async throws -> String
     var showsMoveReasons = true
     var move: (String, [InventoryMoveTarget], InventoryMoveReason) async throws -> String
     var consume: (String, Double, String) async throws -> String
@@ -119,7 +119,7 @@ private struct InventoryLiveSkoDetail: View {
             reasonsError: { feed.reasonsError },
             loadReasons: { await feed.loadReasons() },
             reloadsAfterRefusal: { feed.reloadsAfterRefusal },
-            audit: { try await feed.audit(counted: $0, reasons: $1, note: $2, seen: $3) },
+            audit: { try await feed.audit(counted: $0, reasons: $1, note: $2, seen: $3, isWarningConfirmed: $4) },
             showsMoveReasons: false,
             move: { from, targets, _ in try await feed.move(from: from, targets: targets) },
             consume: { try await feed.consume(location: $0, quantity: $1, note: $2) },

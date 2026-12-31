@@ -89,6 +89,7 @@ data class VerbaConversation(
     @SerialName("members_can_invite") val membersCanInvite: Boolean? = null,
     val image: VerbaAvatar? = null,
     @SerialName("member_events") val memberEvents: List<VerbaMemberEvent> = emptyList(),
+    val task: VerbaChatTask? = null,
 ) {
     val isOps: Boolean get() = contextType != null
     val isDirect: Boolean get() = type == "dm"
@@ -115,6 +116,16 @@ data class VerbaConversation(
 
     fun asMuted(isMuted: Boolean): VerbaConversation = copy(isMuted = isMuted, badgeCount = null)
 }
+
+@Serializable
+data class VerbaChatTask(
+    val reference: String = "",
+    @SerialName("is_open") val isOpen: Boolean = true,
+    @SerialName("status_label") val statusLabel: String? = null,
+    val description: String? = null,
+    @SerialName("model_label") val recordLabel: String? = null,
+    @SerialName("model_url") val recordUrl: String? = null,
+)
 
 @Serializable
 data class VerbaConversationList(
@@ -318,6 +329,7 @@ data class VerbaSettings(
     @SerialName("chat_push") val chatPush: Map<String, Boolean> = emptyMap(),
     @SerialName("polish_button") val polishButton: String = "polish_and_send",
     @SerialName("chat_auto_translate") val isAutoTranslate: Boolean = true,
+    @SerialName("verba_send_on_drop") val isSendingPickedFiles: Boolean = false,
     val starred: List<String> = emptyList(),
     val categories: List<VerbaChatCategory> = emptyList(),
     @SerialName("muted_desks") val mutedDesks: List<Long> = emptyList(),
@@ -344,7 +356,7 @@ data class VerbaChatCategory(
 data class VerbaSettingsEnvelope(val data: VerbaSettings)
 
 @Serializable
-data class VerbaPresenceStatus(val emoji: String? = null, val text: String? = null)
+data class VerbaPresenceStatus(val emoji: String? = null, val text: String? = null, val until: String? = null)
 
 @Serializable
 data class VerbaCoworker(
@@ -357,6 +369,7 @@ data class VerbaCoworker(
     @SerialName("slack_active") val isSlackActive: Boolean = false,
     val status: VerbaPresenceStatus? = null,
     @SerialName("quiet_until") val quietUntil: String? = null,
+    @SerialName("leave_until") val leaveUntil: String? = null,
     @SerialName("on_call") val isOnCall: Boolean = false,
 )
 
@@ -407,6 +420,7 @@ data class VerbaSlackDesks(
     @SerialName("desk_starred") val starred: List<String> = emptyList(),
     @SerialName("slack_listed_channels") val listedChannels: List<VerbaListedDesk> = emptyList(),
     @SerialName("is_verba_admin") val isVerbaAdmin: Boolean = false,
+    @SerialName("aiku_user_id") val aikuUserId: Long? = null,
 ) {
     val everyChannel: List<VerbaSlackChannel> get() = (channels + privateChannels.map { it.copy(isPrivate = true) }).distinctBy { it.id }
 
@@ -429,6 +443,7 @@ data class VerbaSlackWrite(
     @SerialName("max_large_file_bytes") val maxLargeFileBytes: Long? = null,
     @SerialName("member_count") val memberCount: Int? = null,
     val people: List<VerbaSlackMentionable> = emptyList(),
+    val channels: List<VerbaSlackMentionable> = emptyList(),
 ) {
     val canSend: Boolean get() = allowed && (reason == null || isStandIn)
 }
@@ -457,6 +472,7 @@ data class VerbaSlackChannelHeader(
     @SerialName("is_archived") val isArchived: Boolean = false,
     @SerialName("is_private") val isPrivate: Boolean = false,
     @SerialName("live_channel") val liveChannel: String? = null,
+    @SerialName("last_read_ts") val lastReadTs: String? = null,
     @SerialName("member_count") val memberCount: Int = 0,
     @SerialName("brought_by") val broughtBy: String? = null,
     val write: VerbaSlackWrite = VerbaSlackWrite(),

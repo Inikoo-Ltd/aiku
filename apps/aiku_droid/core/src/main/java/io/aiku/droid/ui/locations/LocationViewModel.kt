@@ -225,7 +225,7 @@ class LocationViewModel(
                         )
                     }
                 }
-                GoodsOutResult.Unreachable -> if (queued.size == 1 && enqueue(queued)) unsureWrites.settled(unnumbered) else refuse(result)
+                GoodsOutResult.Unreachable -> if (queued.size == 1 && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(unnumbered) else refuse(result)
                 else -> refuseWrite(result, unnumbered)
             }
         }
@@ -292,8 +292,8 @@ class LocationViewModel(
         return own?.takeIf { index == 0 } ?: queue.newClientRequestId()
     }
 
-    private suspend fun enqueue(writes: List<QueuedStockWrite>): Boolean {
-        val queued = writes.map { queue.enqueue(it.operation, it.payload) ?: return false }
+    private suspend fun enqueue(writes: List<QueuedStockWrite>, mayBeSaved: Boolean = false): Boolean {
+        val queued = writes.map { queue.enqueue(it.operation, it.payload, mayBeSaved) ?: return false }
         mutableState.update { it.copy(working = null, queueEvent = QueueEvent.Queued(queued.first().operation)) }
         return true
     }

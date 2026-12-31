@@ -222,7 +222,7 @@ class VerbaSearchViewModel(private val client: VerbaClient, initialFilter: Verba
     }
 }
 
-private enum class VerbaSearchPicker { Place, Person, After, Before }
+private enum class VerbaSearchPicker { Place, Person, Mentioned, After, Before }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -274,8 +274,8 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
             onPick = { picker = it },
             onChange = search::onFilter,
         )
-        if (filter.isFromMe) {
-            VerbaSearchNote(text = stringResource(R.string.verba_search_from_me_note))
+        verbaOnlyChoiceOf(filter)?.let { choice ->
+            VerbaSearchNote(text = stringResource(R.string.verba_search_verba_only_note, stringResource(choice)))
         }
         if (query.isEmpty() && !filter.hasAnyChoice) {
             return@AppScreen
@@ -297,6 +297,7 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
                     }
                     VerbaChatRow(
                         title = title,
+                        marks = hub.nameMarksOf(VerbaListing.partnerOf(conversation, myId)),
                         preview = conversationPreview(conversation, myId, hub),
                         time = VerbaTime.listLabel(hub.lastActivityOf(conversation), today, yesterday),
                         unread = hub.badgeOf(conversation),
@@ -380,7 +381,18 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
             },
             onDismiss = { picker = null },
         )
+        VerbaSearchPicker.Mentioned -> VerbaSearchPersonSheet(
+            title = stringResource(R.string.verba_activity_mentions),
+            hub = hub,
+            myId = myId,
+            onPick = { person ->
+                picker = null
+                search.onFilter(filter.copy(mentions = person))
+            },
+            onDismiss = { picker = null },
+        )
         VerbaSearchPicker.Person -> VerbaSearchPersonSheet(
+            title = stringResource(R.string.verba_search_from),
             hub = hub,
             myId = myId,
             onPick = { person ->
@@ -459,6 +471,19 @@ private fun VerbaSearchFilterChips(filter: VerbaSearchFilter, me: VerbaSearchPer
             onClick = { onChange(filter.copy(person = if (filter.isFromMe) null else me)) },
         )
         VerbaSearchChip(
+            label = stringResource(R.string.verba_activity_mentions),
+            value = filter.mentions?.takeIf { !it.isMe }?.name ?: stringResource(R.string.verba_search_anyone),
+            isSet = filter.mentions != null && !filter.mentionsMe,
+            onClick = { onPick(VerbaSearchPicker.Mentioned) },
+            onClear = { onChange(filter.copy(mentions = null)) },
+        )
+        VerbaSearchChip(
+            label = null,
+            value = stringResource(R.string.verba_search_mentions_me),
+            isSet = filter.mentionsMe,
+            onClick = { onChange(filter.copy(mentions = if (filter.mentionsMe) null else me)) },
+        )
+        VerbaSearchChip(
             label = stringResource(R.string.verba_search_after),
             value = filter.after?.let(::searchDateText) ?: anyDate,
             isSet = filter.after != null,
@@ -478,7 +503,21 @@ private fun VerbaSearchFilterChips(filter: VerbaSearchFilter, me: VerbaSearchPer
             isSet = filter.hasFile,
             onClick = { onChange(filter.copy(hasFile = !filter.hasFile)) },
         )
+        VerbaSearchChip(
+            label = null,
+            value = stringResource(R.string.verba_search_has_link),
+            isSet = filter.hasLink,
+            onClick = { onChange(filter.copy(hasLink = !filter.hasLink)) },
+        )
     }
+}
+
+private fun verbaOnlyChoiceOf(filter: VerbaSearchFilter): Int? = when {
+    filter.isFromMe -> R.string.verba_search_from_me
+    filter.mentionsMe -> R.string.verba_search_mentions_me
+    filter.mentions != null -> R.string.verba_activity_mentions
+    filter.hasLink -> R.string.verba_search_has_link
+    else -> null
 }
 
 private fun searchDateText(date: LocalDate): String = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
@@ -552,13 +591,13 @@ private fun VerbaSearchPlaceSheet(hub: VerbaHubState, myId: Long, onPick: (Verba
 }
 
 @Composable
-private fun VerbaSearchPersonSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaSearchPerson?) -> Unit, onDismiss: () -> Unit) {
+private fun VerbaSearchPersonSheet(title: String, hub: VerbaHubState, myId: Long, onPick: (VerbaSearchPerson?) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val people = hub.coworkers
         .filter { it.id != myId }
         .map { VerbaSearchPerson(userId = it.id, name = hub.nameOf(it.id, it.name)) }
         .sortedBy { it.name.lowercase() }
-    AikuBottomSheet(title = stringResource(R.string.verba_search_from), onDismiss = onDismiss) {
+    AikuBottomSheet(title = title, onDismiss = onDismiss) {
         SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_find_coworker))
         Spacer(modifier = Modifier.padding(top = 8.dp))
         VerbaSheetAction(icon = R.drawable.ic_ui_person, label = stringResource(R.string.verba_search_anyone), onClick = { onPick(null) })

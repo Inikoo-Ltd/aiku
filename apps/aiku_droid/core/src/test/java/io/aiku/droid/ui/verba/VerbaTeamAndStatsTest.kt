@@ -3,6 +3,7 @@ package io.aiku.droid.ui.verba
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaCoworker
 import io.aiku.droid.data.api.VerbaJson
+import io.aiku.droid.data.api.VerbaSlackDesks
 import io.aiku.droid.data.api.VerbaParticipant
 import io.aiku.droid.data.api.VerbaTeam
 import io.aiku.droid.data.api.VerbaTeamToggle
@@ -148,5 +149,49 @@ class VerbaTeamAndStatsTest {
         assertEquals("Sarah, Tom", VerbaPeopleRules.groupTitle(listOf("Sarah", "", "Tom")))
         assertTrue(VerbaPeopleRules.isUnnamedGroup(VerbaConversation(ulid = "G", type = "group")))
         assertFalse(VerbaPeopleRules.isUnnamedGroup(VerbaConversation(ulid = "O", type = "group", contextType = "Order")))
+    }
+
+    @Test
+    fun `messages per day fill whole weeks from Monday and days without messages count as none`() {
+        val stats = VerbaJson.json.decodeFromString<VerbaChatStats>(
+            """{"messages":9,"from":"2026-12-02","to":"2026-12-08","days":[{"day":"2026-12-02","messages":8,"words":40},{"day":"2026-12-07","messages":1}]}""",
+        )
+        val heat = VerbaStatsHeat.perDay(stats)!!
+
+        assertEquals(2, heat.columns)
+        assertEquals(7, heat.counts.size)
+        assertEquals(VerbaHeatCell(column = 0, row = 2), heat.busiest)
+        assertEquals(4, heat.levelOf(VerbaHeatCell(0, 2)))
+        assertEquals(1, heat.levelOf(VerbaHeatCell(1, 0)))
+        assertEquals(0, heat.levelOf(VerbaHeatCell(1, 1)))
+        assertNull(heat.levelOf(VerbaHeatCell(0, 0)))
+        assertEquals(LocalDate.of(2026, 12, 7), VerbaStatsHeat.dayAt(VerbaHeatCell(1, 0), VerbaStatsHeat.firstDayOf(stats)!!))
+    }
+
+    @Test
+    fun `all time shows the last 26 weeks`() {
+        val stats = VerbaChatStats(messages = 1, from = "2024-01-01", to = "2026-12-31")
+
+        assertEquals(LocalDate.of(2026, 7, 3), VerbaStatsHeat.firstDayOf(stats))
+        assertEquals(182, VerbaStatsHeat.perDay(stats)!!.counts.size)
+        assertNull(VerbaStatsHeat.perDay(VerbaChatStats(messages = 1)))
+    }
+
+    @Test
+    fun `messages per hour are read as weekday, hour and count`() {
+        val stats = VerbaJson.json.decodeFromString<VerbaChatStats>("""{"messages":15,"hours":[[1,9,12],[7,23,3],[8,1,5],[2]]}""")
+        val heat = VerbaStatsHeat.perHour(stats)
+
+        assertEquals(168, heat.counts.size)
+        assertEquals(12, heat.most)
+        assertEquals(VerbaHeatCell(column = 9, row = 0), heat.busiest)
+        assertEquals(1, heat.levelOf(VerbaHeatCell(column = 23, row = 6)))
+        assertNull(VerbaStatsHeat.perHour(VerbaChatStats()).busiest)
+    }
+
+    @Test
+    fun `the desks say who Aiku is for Ask Aiku`() {
+        assertEquals(41L, VerbaJson.json.decodeFromString<VerbaSlackDesks>("""{"aiku_user_id":41}""").aikuUserId)
+        assertNull(VerbaJson.json.decodeFromString<VerbaSlackDesks>("""{"aiku_user_id":null}""").aikuUserId)
     }
 }

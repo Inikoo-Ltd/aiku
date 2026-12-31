@@ -14,7 +14,7 @@ import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -692,7 +692,7 @@ function submit() {
                 <div v-for="toggle in SETTINGS_TOGGLES" :key="toggle.key">
                     <div class="flex items-center justify-between gap-3">
                         <label :for="`pallet-ledger-${toggle.key}`" class="text-gray-700">{{ toggle.label }}</label>
-                        <ToggleSwitch v-model="settingsForm[toggle.key]" :inputId="`pallet-ledger-${toggle.key}`" class="shrink-0" />
+                        <Toggle v-model="settingsForm[toggle.key]" :inputId="`pallet-ledger-${toggle.key}`" class="shrink-0" />
                     </div>
                     <p v-if="settingsError(toggle.key)" class="mt-1 text-xs text-red-500">{{ settingsError(toggle.key) }}</p>
                 </div>

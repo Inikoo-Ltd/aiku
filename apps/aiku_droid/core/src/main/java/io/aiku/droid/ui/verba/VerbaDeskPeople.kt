@@ -261,7 +261,10 @@ fun VerbaSlackMemberList(members: List<VerbaSlackMember>, hub: VerbaHubState, on
                     .padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 VerbaAvatar(name = name, url = member.avatar?.url ?: userId?.let { hub.avatarOf(it) }, size = 36.dp)
-                Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+                    Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    VerbaStatusMarks(marks = hub.nameMarksOf(userId.takeUnless { member.isBot }))
+                }
                 if (member.isBot) {
                     VerbaTag(text = stringResource(R.string.verba_bot_tag))
                 }

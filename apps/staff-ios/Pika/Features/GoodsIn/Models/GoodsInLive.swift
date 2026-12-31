@@ -305,6 +305,76 @@ extension MobileStockDelivery {
     }
 }
 
+extension MobileStockDeliveryFeedback.Rating {
+    var suggestedComment: String? {
+        guard let text = defaultComment?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
+    }
+}
+
+extension MobileStockDeliveryFeedback {
+    var topicLabels: [String] {
+        topics.map { key in
+            topicOptions.first { $0.key == key }.flatMap { $0.label.isEmpty ? nil : $0.label } ?? key
+        }
+    }
+
+    var recipientName: String? {
+        let name = [recipient?.code, recipient?.name]
+            .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        return name.isEmpty ? nil : name
+    }
+
+    @MainActor
+    var recipientLine: String? {
+        recipientName.map { L10n.text(recipient?.isAgent == true ? "For the agent" : "For") + " " + $0 }
+    }
+}
+
+struct GoodsInFeedbackDraft: Equatable, Sendable {
+    private(set) var rating: Int?
+    var topics: Set<String> = []
+    var comment = ""
+    var photos: [UploadFile] = []
+
+    private var writtenComment: String { comment.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var canSend: Bool {
+        guard let rating else { return false }
+        return rating == MobileStockDeliveryFeedback.highestRating || !writtenComment.isEmpty
+    }
+
+    mutating func rate(_ newRating: Int, in feedback: MobileStockDeliveryFeedback) {
+        let written = writtenComment
+        rating = newRating
+        if let suggested = feedback.option(for: newRating)?.suggestedComment {
+            if written.isEmpty { comment = suggested }
+        } else if feedback.ratings.contains(where: { $0.suggestedComment == written }) {
+            comment = ""
+        }
+    }
+
+    mutating func toggle(topic: String) {
+        if topics.contains(topic) {
+            topics.remove(topic)
+        } else {
+            topics.insert(topic)
+        }
+    }
+
+    func body(for feedback: MobileStockDeliveryFeedback) -> GoodsInFeedbackBody? {
+        guard let rating, canSend else { return nil }
+        return GoodsInFeedbackBody(
+            rating: rating,
+            topics: feedback.topicOptions.map(\.key).filter { topics.contains($0) },
+            comment: writtenComment.isEmpty ? nil : writtenComment,
+            photos: photos
+        )
+    }
+}
+
 struct GoodsInDoneLook: Equatable, Sendable {
     let chip: Chip?
     let required: String
@@ -535,6 +605,11 @@ final class GoodsInDeliveryFeed {
         ))
     }
 
+    func sendFeedback(_ feedback: GoodsInFeedbackBody) async {
+        await act(.feedback(feedback))
+        if case .feedback = lastWrite { lastWrite = nil }
+    }
+
     func clearWriteErrors() {
         writeErrors = [:]
     }
@@ -640,7 +715,7 @@ final class GoodsInDeliveryFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            if error as? APIError == .offline, let offlinePayload, queueOffline(write, offlinePayload) { return }
+            if error as? APIError == .offline, let offlinePayload, queueOffline(write, offlinePayload, mayBeSaved: true) { return }
             lastWrite = write
             if write.isPlacement, GoodsInText.isUnsure(error) {
                 unsurePlacement = write
@@ -649,8 +724,8 @@ final class GoodsInDeliveryFeed {
         }
     }
 
-    private func queueOffline(_ write: GoodsInDeliveryWrite, _ payload: OfflinePayload) -> Bool {
-        guard offlineQueue.enqueue(.placeStockDeliveryItem, payload: payload) != nil else { return false }
+    private func queueOffline(_ write: GoodsInDeliveryWrite, _ payload: OfflinePayload, mayBeSaved: Bool = false) -> Bool {
+        guard offlineQueue.enqueue(.placeStockDeliveryItem, payload: payload, mayBeSaved: mayBeSaved) != nil else { return false }
         lastWrite = write
         event = .queued
         return true
@@ -784,14 +859,14 @@ final class GoodsInReturnFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            if error as? APIError == .offline, let offlinePut, queueOffline(write, offlinePut) { return }
+            if error as? APIError == .offline, let offlinePut, queueOffline(write, offlinePut, mayBeSaved: true) { return }
             lastWrite = write
             event = .refused(message: GoodsInText.problem(error))
         }
     }
 
-    private func queueOffline(_ write: GoodsInReturnWrite, _ put: (operation: OfflineOperation, payload: OfflinePayload)) -> Bool {
-        guard offlineQueue.enqueue(put.operation, payload: put.payload) != nil else { return false }
+    private func queueOffline(_ write: GoodsInReturnWrite, _ put: (operation: OfflineOperation, payload: OfflinePayload), mayBeSaved: Bool = false) -> Bool {
+        guard offlineQueue.enqueue(put.operation, payload: put.payload, mayBeSaved: mayBeSaved) != nil else { return false }
         lastWrite = write
         event = .queued
         return true

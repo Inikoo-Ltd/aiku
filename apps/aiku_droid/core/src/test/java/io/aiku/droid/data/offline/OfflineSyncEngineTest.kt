@@ -2,6 +2,8 @@ package io.aiku.droid.data.offline
 
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -279,6 +281,16 @@ class OfflineSyncEngineTest {
 
         assertEquals(SyncRunStatus.RETRY, harness.engine.run(maxBatches = 4).status)
         assertEquals(1L, harness.queue.entries().single().sequence)
+    }
+
+    @Test
+    fun `the mark of a lost answer stays on the phone`() = runTest {
+        val record = OfflineRecordKey(OfflineRecordType.DELIVERY_NOTE, 5)
+        harness.work.enqueue(1, OfflineOperation.PICK, record, JsonObject(pickPayload(1) + (QueuedAction.MAY_BE_SAVED to JsonPrimitive(true))), "req-1", null)
+
+        harness.engine.run(maxBatches = 4)
+
+        assertEquals(pickPayload(1), api.calls.single().actions.single().payload)
     }
 
     @Test

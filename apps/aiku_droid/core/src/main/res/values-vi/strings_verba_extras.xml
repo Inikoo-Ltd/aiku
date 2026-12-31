@@ -82,7 +82,7 @@
     <string name="verba_search_before">Trước</string>
     <string name="verba_search_any_date">Mọi ngày</string>
     <string name="verba_search_has_file">Có tệp</string>
-    <string name="verba_search_from_me_note">Từ tôi chỉ tìm trong tin nhắn Verba của bạn.</string>
+    <string name="verba_search_verba_only_note">%1$s chỉ tìm trong tin nhắn Verba của bạn.</string>
     <string name="verba_search_more_from_desks">Hiển thị thêm từ V·Desks</string>
     <string name="verba_search_verbs_with">Verbs với %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs với bạn</string>
@@ -271,4 +271,17 @@
     <string name="verba_release_notes_body">Ghi chú và danh sách kiểm tra riêng cho bạn, kèm thư mục Đã ẩn có khóa.</string>
     <string name="verba_desks_archived">Đã lưu trữ (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Có link</string>
+    <string name="verba_search_mentions_me">Nhắc đến tôi</string>
+    <string name="verba_activity_filter">Lọc hoạt động</string>
+    <string name="verba_activity_only_unread">Chỉ chưa đọc</string>
+    <string name="verba_calls_filter">Lọc cuộc gọi</string>
+    <string name="verba_media_search">Tìm tệp và link</string>
+    <string name="verba_media_kind_media">Đa phương tiện</string>
+    <string name="verba_media_kind_files">Tệp</string>
+    <string name="verba_media_kind_links">Link</string>
+    <string name="verba_filter_no_match">Không có gì khớp với “%1$s”</string>
+    <string name="verba_ask_aiku">Hỏi Aiku</string>
+    <string name="verba_stats_per_day">Tin nhắn mỗi ngày</string>
+    <string name="verba_stats_when">Thời điểm mọi người trò chuyện</string>
 </resources>

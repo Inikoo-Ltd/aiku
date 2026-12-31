@@ -789,7 +789,7 @@ struct VerbaRaiseTicketSheet: View {
         }
         .task { await loadDraft() }
         .verbaSheet(isPresented: $picksFiles) {
-            VerbaAttachSheet(room: VerbaTicketFiles.count - files.count) { picked, leftOut, unreadable in
+            VerbaAttachSheet(room: VerbaTicketFiles.count - files.count) { picked, leftOut, unreadable, _ in
                 picksFiles = false
                 let added = VerbaTicketFiles.adding(picked, leftOut: leftOut, unreadable: unreadable, to: files)
                 files = added.files

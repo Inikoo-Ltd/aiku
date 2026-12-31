@@ -155,6 +155,7 @@ struct VerbaActiveCall {
     var chatUnread = 0
     var audioOptions: [VerbaAudioOption] = []
     var audioRoute: VerbaAudioRoute?
+    var connection: VerbaCallConnection?
 
     var hasHost: Bool { hostUserID != nil }
     var shownRecordingBy: String? { roomRecordingBy ?? recordingBy }
@@ -211,6 +212,7 @@ final class VerbaCallCenter {
     @ObservationIgnored private var closingRoom: Task<Void, Never>?
     @ObservationIgnored private var leftAloneTask: Task<Void, Never>?
     @ObservationIgnored private var pingTask: Task<Void, Never>?
+    @ObservationIgnored private var connectionTask: Task<Void, Never>?
     @ObservationIgnored private var ringTimeoutTask: Task<Void, Never>?
     @ObservationIgnored private var incomingTimeoutTask: Task<Void, Never>?
     @ObservationIgnored private var dismissed: [String: String] = [:]
@@ -1119,6 +1121,7 @@ final class VerbaCallCenter {
         active?.connectedAt = isWaiting ? nil : call.connectedAt ?? .now
         roomChanged()
         startPinging(join.call.ulid)
+        startReadingConnection(url: join.url)
         if isWaiting {
             startRingTimeout()
         }
@@ -1209,6 +1212,7 @@ final class VerbaCallCenter {
 
     private func loseConnection() {
         pingTask?.cancel()
+        connectionTask?.cancel()
         ringTimeoutTask?.cancel()
         stopWatchingForReturn()
         room = nil
@@ -1384,6 +1388,21 @@ final class VerbaCallCenter {
         }
     }
 
+    private func startReadingConnection(url: String) {
+        connectionTask?.cancel()
+        if active?.connection?.server != VerbaCallConnection(url: url).server {
+            active?.connection = VerbaCallConnection(url: url)
+        }
+        connectionTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: VerbaCallConnection.every)
+                guard !Task.isCancelled, let room = self?.room, let reading = await room.microphoneReading() else { continue }
+                guard !Task.isCancelled else { return }
+                self?.active?.connection?.record(reading)
+            }
+        }
+    }
+
     private func startPinging(_ ulid: String) {
         pingTask?.cancel()
         let seconds = pingSeconds
@@ -1462,6 +1481,7 @@ final class VerbaCallCenter {
 
     private func finish(notice: String?) {
         pingTask?.cancel()
+        connectionTask?.cancel()
         ringTimeoutTask?.cancel()
         stopWatchingForReturn()
         network?.stop()

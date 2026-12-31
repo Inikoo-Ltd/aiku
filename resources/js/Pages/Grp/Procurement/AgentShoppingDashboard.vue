@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { ref, computed } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SupplierOrderProposals, { type SupplierOrderProposalsData } from "@/Components/Procurement/SupplierOrderProposals.vue"
@@ -509,7 +509,7 @@ const prepare = () => {
 
                     <form v-if="canPrepareOrder" class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-gray-200 bg-white px-4 py-3" @submit.prevent="prepare">
                         <label class="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-                            <ToggleSwitch v-model="worstOnly" />
+                            <Toggle v-model="worstOnly" />
                             <span v-tooltip="ctrans('Leaves out products with enough stock to last until this order arrives and a month after. Products already out of stock and your best sellers (rank A and B) always go in.')" class="cursor-help underline decoration-dotted underline-offset-2">
                                 {{ ctrans("Only what would run out") }}
                             </span>

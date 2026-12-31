@@ -11,7 +11,7 @@ import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import ToggleSwitch from 'primevue/toggleswitch'
+import Toggle from '@/Components/Pure/Toggle.vue'
 import FileUpload from 'primevue/fileupload'
 import { notify } from '@kyvg/vue3-notification'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -324,11 +324,11 @@ function withdraw(term: Term) {
                     </label>
                     <div class="flex flex-col justify-end gap-2">
                         <label class="flex items-center gap-2">
-                            <ToggleSwitch v-model="form.show_on_po" />
+                            <Toggle v-model="form.show_on_po" />
                             <span>{{ ctrans('Print on the purchase order') }}</span>
                         </label>
                         <label v-if="agreement.options.organisation_id && !replaced" class="flex items-center gap-2">
-                            <ToggleSwitch v-model="onlyThisOrganisation" />
+                            <Toggle v-model="onlyThisOrganisation" />
                             <span>{{ ctrans('Only for this organisation') }}</span>
                         </label>
                     </div>

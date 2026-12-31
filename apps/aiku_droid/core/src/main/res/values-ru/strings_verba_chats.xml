@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Новый</string>
+    <string name="verba_new_messages">Новые сообщения</string>
+    <string name="verba_message_too_far">Это сообщение слишком давнее, чтобы показать его здесь</string>
+    <string name="verba_call_started_by">%1$s начинает звонок</string>
+    <string name="verba_call_sharing_by">%1$s показывает свой экран</string>
+    <string name="verba_task_description">Описание</string>
+    <string name="verba_task_closed">%1$s: %2$s</string>
+    <string name="verba_task_closed_status">закрыто</string>
+    <string name="verba_photo_previous">Предыдущий файл</string>
+    <string name="verba_photo_next">Следующий файл</string>
+    <string name="verba_photo_hint">Сведите пальцы или коснитесь дважды для масштаба, перетаскивайте для перемещения. Смахните для следующего файла.</string>
+    <string name="verba_photo_place">%1$d из %2$d</string>
+    <string name="verba_photo_download">Скачать</string>
+    <string name="verba_photo_saved">Сохранено</string>
+    <string name="verba_photo_close">Закрыть</string>
+    <string name="verba_photo_failed">Не удалось скачать файл.</string>
+    <string name="verba_photo_zoom_in">Увеличить</string>
+    <string name="verba_photo_zoom_out">Уменьшить</string>
+    <string name="verba_copy_image">Копировать изображение</string>
+    <string name="verba_image_copied">Изображение скопировано</string>
+    <string name="verba_image_copy_failed">Не удалось скопировать изображение</string>
+    <string name="verba_draft_label">Черновик</string>
+    <string name="verba_emoji_matching">Эмодзи по запросу %1$s</string>
+    <string name="verba_emoji_custom">Свои</string>
+    <string name="verba_outside_hours">Местное время пользователя %2$s: %1$s, это нерабочее время.</string>
+    <string name="verba_on_leave_until">В отпуске до %1$s</string>
+    <string name="verba_send_later_monday">В следующий понедельник в %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Отправлять картинки и файлы при перетаскивании</string>
+    <string name="verba_settings_send_picked_body">На телефоне: сразу после выбора.</string>
+    <string name="verba_add_star">Добавить в избранное</string>
+    <string name="verba_remove_star">Убрать из избранного</string>
+    <string name="verba_ops_work">Чаты о работе</string>
+    <string name="verba_clear_pick">Выберите время</string>
+    <string name="verba_status_pick_future">Выберите время в будущем.</string>
+    <string name="verba_status_choose_emoji">Выбрать эмодзи</string>
+    <string name="verba_emoji_none">Эмодзи не найдены</string>
+    <string name="verba_profile_office">Офис</string>
+    <string name="verba_profile_on_leave">В отпуске</string>
+    <string name="verba_profile_until">До %1$s</string>
+</resources>

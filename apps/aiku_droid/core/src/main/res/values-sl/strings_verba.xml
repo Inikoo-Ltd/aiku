@@ -164,6 +164,7 @@
     <string name="verba_thread_title">Nit</string>
     <string name="verba_thread_gone">Ta nit ni več na voljo.</string>
     <string name="verba_thread_empty">Še ni odgovorov. Začnite nit spodaj.</string>
+    <string name="verba_thread_show_more">Pokaži več odgovorov</string>
     <string name="verba_thread_reply_placeholder">Odgovori …</string>
     <string name="verba_thread_also_channel">Pošlji tudi v kanal</string>
     <string name="verba_thread_reply">Odgovori</string>

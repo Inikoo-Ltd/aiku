@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Jauns</string>
+    <string name="verba_new_messages">Jauni ziņojumi</string>
+    <string name="verba_message_too_far">Šis ziņojums ir pārāk sens, lai to šeit parādītu</string>
+    <string name="verba_call_started_by">%1$s sāka zvanu</string>
+    <string name="verba_call_sharing_by">%1$s kopīgo ekrānu</string>
+    <string name="verba_task_description">Apraksts</string>
+    <string name="verba_task_closed">%1$s stāvoklis: %2$s</string>
+    <string name="verba_task_closed_status">slēgts</string>
+    <string name="verba_photo_previous">Iepriekšējais fails</string>
+    <string name="verba_photo_next">Nākamais fails</string>
+    <string name="verba_photo_hint">Savelc pirkstus vai veic dubultskārienu, lai tālummainītu, velc, lai pārvietotu. Pavelc, lai skatītu nākamo failu.</string>
+    <string name="verba_photo_place">%1$d no %2$d</string>
+    <string name="verba_photo_download">Lejupielādēt</string>
+    <string name="verba_photo_saved">Saglabāts</string>
+    <string name="verba_photo_close">Aizvērt</string>
+    <string name="verba_photo_failed">Failu neizdevās lejupielādēt.</string>
+    <string name="verba_photo_zoom_in">Tuvināt</string>
+    <string name="verba_photo_zoom_out">Tālināt</string>
+    <string name="verba_copy_image">Kopēt attēlu</string>
+    <string name="verba_image_copied">Attēls nokopēts</string>
+    <string name="verba_image_copy_failed">Attēlu neizdevās nokopēt</string>
+    <string name="verba_draft_label">Melnraksts</string>
+    <string name="verba_emoji_matching">Emocijzīmes, kas atbilst %1$s</string>
+    <string name="verba_emoji_custom">Pielāgotie</string>
+    <string name="verba_outside_hours">%2$s tagad ir %1$s, ārpus darba laika.</string>
+    <string name="verba_on_leave_until">Atvaļinājumā līdz %1$s</string>
+    <string name="verba_send_later_monday">Nākamajā pirmdienā plkst. %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Sūtīt attēlus un failus, tiklīdz tie ievilkti</string>
+    <string name="verba_settings_send_picked_body">Tālrunī: tiklīdz tos izvēlaties.</string>
+    <string name="verba_add_star">Atzīmēt ar zvaigznīti</string>
+    <string name="verba_remove_star">Noņemt zvaigznīti</string>
+    <string name="verba_ops_work">Darba sarunas</string>
+    <string name="verba_clear_pick">Izvēlēties laiku</string>
+    <string name="verba_status_pick_future">Izvēlieties laiku nākotnē.</string>
+    <string name="verba_status_choose_emoji">Izvēlēties emocijzīmi</string>
+    <string name="verba_emoji_none">Emocijzīmes nav atrastas</string>
+    <string name="verba_profile_office">Birojs</string>
+    <string name="verba_profile_on_leave">Prombūtnē</string>
+    <string name="verba_profile_until">Līdz %1$s</string>
+</resources>

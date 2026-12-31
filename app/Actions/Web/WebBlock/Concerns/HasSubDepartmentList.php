@@ -33,7 +33,7 @@ trait HasSubDepartmentList
                     'product_categories.slug',
                     'product_categories.code',
                     WebsiteLanguage::column('product_categories.name'),
-                    'webpages.url',
+                    'webpages.canonical_url as url',
                     'webpages.canonical_url',
                 ]
             )

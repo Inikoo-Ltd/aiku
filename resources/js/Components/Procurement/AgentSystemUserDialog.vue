@@ -11,7 +11,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Password from "@/Components/Pure/Password.vue"
 import Select from "@/Components/Pure/Select.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
@@ -134,15 +134,9 @@ defineExpose({ openCreate, openEdit })
 			</label>
 
 			<div v-if="editing" class="flex items-center gap-2">
-				<ToggleSwitch
+				<Toggle
 					v-model="form.status"
-					inputId="agent-user-status"
-					:pt="{ slider: { class: form.status ? '!bg-green-500 !border-green-500' : '!bg-red-500 !border-red-500' }, handle: { class: '!bg-white flex items-center justify-center' } }"
-				>
-					<template #handle="{ checked }">
-						<FontAwesomeIcon :icon="checked ? faCheck : faTimes" :class="checked ? 'text-green-600' : 'text-red-500'" class="text-[10px]" fixed-width aria-hidden="true" />
-					</template>
-				</ToggleSwitch>
+					inputId="agent-user-status" :classes="form.status ? '' : '!bg-red-500'" />
 				<label for="agent-user-status" class="rounded px-1 text-gray-700" :class="isDirty('status') ? 'bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent-muted)]' : ''">{{ form.status ? ctrans("Active, can log in") : ctrans("Suspended, cannot log in") }}</label>
 			</div>
 			<span v-if="errors.status || errors.reason" class="block text-xs text-red-500">{{ errors.status || errors.reason }}</span>

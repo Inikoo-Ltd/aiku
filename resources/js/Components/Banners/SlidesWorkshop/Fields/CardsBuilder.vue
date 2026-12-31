@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ToggleButton } from 'primevue'
 import Card from '@/Components/Pure/Card.vue'
 import Slider from '@/Components/Pure/Slider.vue'
+import ToggleButton from '@/Components/Pure/ToggleButton.vue'
 import RadioButton from '@/Components/Pure/RadioButton.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import { faTrashAlt } from '@fal'

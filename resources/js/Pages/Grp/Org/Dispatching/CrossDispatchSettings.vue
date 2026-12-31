@@ -9,7 +9,7 @@ import { Head, Link, router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
@@ -251,7 +251,7 @@ function save() {
 					{{ ctrans("Invoice automatically each period") }}
 					<span class="block text-xs text-gray-500">{{ ctrans("Off: accounts issue each invoice from the statement.") }}</span>
 				</span>
-				<ToggleSwitch v-model="form.invoice_automatically" />
+				<Toggle v-model="form.invoice_automatically" />
 			</label>
 
 			<div v-if="dialogError" class="text-xs text-red-500">{{ dialogError }}</div>

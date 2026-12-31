@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Nou</string>
+    <string name="verba_new_messages">Mesaje noi</string>
+    <string name="verba_message_too_far">Mesajul este prea vechi pentru a fi afișat aici</string>
+    <string name="verba_call_started_by">%1$s a început un apel</string>
+    <string name="verba_call_sharing_by">%1$s își partajează ecranul</string>
+    <string name="verba_task_description">Descriere</string>
+    <string name="verba_task_closed">Starea %1$s: %2$s</string>
+    <string name="verba_task_closed_status">închis</string>
+    <string name="verba_photo_previous">Fișierul anterior</string>
+    <string name="verba_photo_next">Fișierul următor</string>
+    <string name="verba_photo_hint">Ciupiți sau atingeți de două ori pentru zoom, trageți pentru a deplasa. Glisați pentru fișierul următor.</string>
+    <string name="verba_photo_place">%1$d din %2$d</string>
+    <string name="verba_photo_download">Descărcați</string>
+    <string name="verba_photo_saved">Salvat</string>
+    <string name="verba_photo_close">Închide</string>
+    <string name="verba_photo_failed">Fișierul nu a putut fi descărcat.</string>
+    <string name="verba_photo_zoom_in">Mărește</string>
+    <string name="verba_photo_zoom_out">Micșorează</string>
+    <string name="verba_copy_image">Copiază imaginea</string>
+    <string name="verba_image_copied">Imagine copiată</string>
+    <string name="verba_image_copy_failed">Imaginea nu a putut fi copiată</string>
+    <string name="verba_draft_label">Ciornă</string>
+    <string name="verba_emoji_matching">Emoji care corespund cu %1$s</string>
+    <string name="verba_emoji_custom">Personalizate</string>
+    <string name="verba_outside_hours">Pentru %2$s este ora %1$s, în afara programului său de lucru.</string>
+    <string name="verba_on_leave_until">În concediu până la %1$s</string>
+    <string name="verba_send_later_monday">Lunea viitoare la %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Trimiteți imaginile și fișierele imediat ce sunt trase în chat</string>
+    <string name="verba_settings_send_picked_body">Pe telefon: imediat ce le alegi.</string>
+    <string name="verba_add_star">Adăugați la Favorite</string>
+    <string name="verba_remove_star">Eliminați din Favorite</string>
+    <string name="verba_ops_work">Conversații despre muncă</string>
+    <string name="verba_clear_pick">Alegeți o oră</string>
+    <string name="verba_status_pick_future">Alegeți o oră din viitor.</string>
+    <string name="verba_status_choose_emoji">Alegeți un emoji</string>
+    <string name="verba_emoji_none">Niciun emoji găsit</string>
+    <string name="verba_profile_office">Birou</string>
+    <string name="verba_profile_on_leave">În concediu</string>
+    <string name="verba_profile_until">Până la %1$s</string>
+</resources>

@@ -162,6 +162,7 @@
     <string name="verba_thread_title">Fil</string>
     <string name="verba_thread_gone">Ce fil n\'est plus disponible.</string>
     <string name="verba_thread_empty">Pas encore de réponses. Commencez le fil ci-dessous.</string>
+    <string name="verba_thread_show_more">Afficher plus de réponses</string>
     <string name="verba_thread_reply_placeholder">Répondre…</string>
     <string name="verba_thread_also_channel">Envoyer aussi dans le canal</string>
     <string name="verba_thread_reply">Répondre</string>

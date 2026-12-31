@@ -53,7 +53,10 @@ struct VerbaChatView: View {
                     messagesTab(chat)
                 }
             case .files:
-                VerbaChatFilesView(chatID: chatID)
+                VerbaChatFilesView(chatID: chatID) { messageID in
+                    tab = .messages
+                    store.jumpTargets[chatID] = messageID
+                }
             case .stats:
                 VerbaChatStatsView(chatID: chatID)
             case .team:
@@ -323,7 +326,7 @@ struct VerbaChatView: View {
                     }
                     .frame(width: 34)
                 }
-                if chat.directPersonID != nil || chat.kind == .group || chat.kind == .team {
+                if Self.canCall(in: chat) {
                     VerbaIconButton(systemName: "phone", label: "Call", tint: VerbaColor.muted) {
                         startCall(in: chat, isVideo: false)
                     }
@@ -404,6 +407,25 @@ struct VerbaChatView: View {
 
     private func startCall(in chat: VerbaChat, isVideo: Bool) {
         VerbaCallCenter.shared.start(in: chat, isVideo: isVideo)
+    }
+
+    private static func canCall(in chat: VerbaChat) -> Bool {
+        chat.directPersonID != nil || chat.kind == .group || chat.kind == .team
+    }
+
+    private func callBack(in chat: VerbaChat?) -> ((Bool) -> Void)? {
+        guard let chat, store.callsEnabled, Self.canCall(in: chat) else { return nil }
+        return { isVideo in startCall(in: chat, isVideo: isVideo) }
+    }
+
+    private func openThreadOrigin(of message: VerbaMessage) {
+        Task {
+            if let parentID = await store.threadParentID(of: message, in: chatID) {
+                openThread(parentID)
+            } else {
+                toasts.show(L10n.text("This thread is no longer available."), tone: .warn)
+            }
+        }
     }
 
     private func openThread(_ messageID: Int) {
@@ -604,7 +626,10 @@ struct VerbaChatView: View {
                             repeatsGap: previous?.isGap == true && previous?.day == message.day,
                             onOpenQuote: { quotedID in store.jumpTargets[chatID] = quotedID },
                             onSwipeReply: message.isDeleted || message.alert != nil ? nil : { reply(to: message, in: chat) },
-                            onSwipeForward: canForward(message) ? { sheet = .forward(message) } : nil
+                            onSwipeForward: canForward(message) ? { sheet = .forward(message) } : nil,
+                            onCallBack: callBack(in: chat),
+                            threadOrigin: store.threadParentPreview(of: message, in: chatID),
+                            onOpenThreadOrigin: message.threadParentTS == nil ? nil : { openThreadOrigin(of: message) }
                         )
                         .background(highlightedID == message.id ? VerbaColor.mentionSoft : Color.clear)
                         .id(message.id)
@@ -811,7 +836,8 @@ struct VerbaChatView: View {
                             }
                         }
                     }
-                }
+                },
+                onSeeReactions: { sheet = .reactors(message) }
             )
         case .deskOptions:
             if let chat, chat.isSlack {
@@ -877,8 +903,10 @@ struct VerbaChatView: View {
             VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message, chatID: chatID)
         case .receipts(let message):
             VerbaReceiptsSheet(message: message)
+        case .reactors(let message):
+            VerbaReactorsSheet(message: store.message(message.id, in: chatID) ?? message)
         case .reactions(let message):
-            VerbaEmojiPickerSheet(offersCustom: true, groups: VerbaPickerItems.reactionGroups) { emoji in
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
                 store.toggleReaction(emoji, on: message.id, in: chatID)
                 sheet = nil
             }
@@ -894,11 +922,11 @@ struct VerbaChatView: View {
                 sheet = nil
             }
         case .attach:
-            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: parentID) - work.files.count) { files, leftOut, unreadable in
+            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: parentID) - work.files.count) { files, leftOut, unreadable, isPasted in
                 sheet = nil
                 if let problem = store.attach(files, leftOut: leftOut, unreadable: unreadable, to: &work, in: chatID, parentID: parentID) {
                     toasts.show(problem, tone: .warn)
-                } else if VerbaSettings.shared.sendsFilesOnDrop {
+                } else if !isPasted, VerbaSettings.shared.sendsFilesOnDrop {
                     sendDraft()
                 }
             }
@@ -1398,6 +1426,7 @@ enum VerbaChatSheet: Identifiable {
     case bookmarks
     case editMessage(VerbaMessage)
     case editedVersions(VerbaMessage)
+    case reactors(VerbaMessage)
     case receipts(VerbaMessage)
     case chatMenu
     case wallpaper
@@ -1430,6 +1459,7 @@ enum VerbaChatSheet: Identifiable {
         case .bookmarks: "bookmarks"
         case .editMessage(let message): "edit-\(message.id)"
         case .editedVersions(let message): "editedVersions-\(message.id)"
+        case .reactors(let message): "reactors-\(message.id)"
         case .receipts(let message): "receipts-\(message.id)"
         case .chatMenu: "chatMenu"
         case .wallpaper: "wallpaper"

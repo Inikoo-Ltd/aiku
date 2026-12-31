@@ -86,7 +86,7 @@
     <string name="verba_search_before">Voor</string>
     <string name="verba_search_any_date">Elke datum</string>
     <string name="verba_search_has_file">Bevat een bestand</string>
-    <string name="verba_search_from_me_note">“Van mij” zoekt alleen in je Verba-berichten.</string>
+    <string name="verba_search_verba_only_note">“%1$s” zoekt alleen in je Verba-berichten.</string>
     <string name="verba_search_more_from_desks">Meer uit V·Desks tonen</string>
     <string name="verba_search_verbs_with">Verbs met %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs met jou</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Privénotities en lijstjes voor uzelf, met een vergrendelde map Verborgen.</string>
     <string name="verba_desks_archived">Gearchiveerd (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Bevat een link</string>
+    <string name="verba_search_mentions_me">Vermeldt mij</string>
+    <string name="verba_activity_filter">Activiteit filteren</string>
+    <string name="verba_activity_only_unread">Alleen ongelezen</string>
+    <string name="verba_calls_filter">Gesprekken filteren</string>
+    <string name="verba_media_search">Bestanden en links zoeken</string>
+    <string name="verba_media_kind_media">Media</string>
+    <string name="verba_media_kind_files">Bestanden</string>
+    <string name="verba_media_kind_links">Links</string>
+    <string name="verba_filter_no_match">Niets komt overeen met “%1$s”</string>
+    <string name="verba_ask_aiku">Vraag Aiku</string>
+    <string name="verba_stats_per_day">Berichten per dag</string>
+    <string name="verba_stats_when">Wanneer er wordt gechat</string>
 </resources>

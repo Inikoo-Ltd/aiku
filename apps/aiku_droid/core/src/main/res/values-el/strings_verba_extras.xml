@@ -86,7 +86,7 @@
     <string name="verba_search_before">Πριν</string>
     <string name="verba_search_any_date">Οποιαδήποτε ημερομηνία</string>
     <string name="verba_search_has_file">Έχει αρχείο</string>
-    <string name="verba_search_from_me_note">Το «Από εμένα» αναζητά μόνο τα μηνύματά σας στο Verba.</string>
+    <string name="verba_search_verba_only_note">Το «%1$s» αναζητά μόνο τα μηνύματά σας στο Verba.</string>
     <string name="verba_search_more_from_desks">Περισσότερα από τα V·Desks</string>
     <string name="verba_search_verbs_with">Verbs με: %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs μαζί σας</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Ιδιωτικές σημειώσεις και λίστες ελέγχου για εσάς, με κλειδωμένο φάκελο «Κρυφό».</string>
     <string name="verba_desks_archived">Αρχειοθετημένα (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Με σύνδεσμο</string>
+    <string name="verba_search_mentions_me">Με αναφέρει</string>
+    <string name="verba_activity_filter">Φιλτράρισμα δραστηριότητας</string>
+    <string name="verba_activity_only_unread">Μόνο μη αναγνωσμένα</string>
+    <string name="verba_calls_filter">Φιλτράρισμα κλήσεων</string>
+    <string name="verba_media_search">Αναζήτηση αρχείων και συνδέσμων</string>
+    <string name="verba_media_kind_media">Πολυμέσα</string>
+    <string name="verba_media_kind_files">Αρχεία</string>
+    <string name="verba_media_kind_links">Σύνδεσμοι</string>
+    <string name="verba_filter_no_match">Τίποτα δεν ταιριάζει με «%1$s»</string>
+    <string name="verba_ask_aiku">Ερώτηση στο Aiku</string>
+    <string name="verba_stats_per_day">Μηνύματα ανά ημέρα</string>
+    <string name="verba_stats_when">Πότε συνομιλούν οι χρήστες</string>
 </resources>

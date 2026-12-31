@@ -32,7 +32,6 @@ import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import Badge from '@/Components/Pure/Badge.vue'
 import Dropdown from '@/Components/Pure/Select.vue'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
-import ToggleButton from 'primevue/togglebutton'
 import { routeType } from '@/types/route'
 import '@vuepic/vue-datepicker/dist/main.css'
 import { useProspectFilterRecipients } from "@/Composables/useProspectFilterRecipients";

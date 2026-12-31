@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Novi</string>
+    <string name="verba_new_messages">Nove poruke</string>
+    <string name="verba_message_too_far">Ta je poruka predaleko u prošlosti da bi se ovdje prikazala</string>
+    <string name="verba_call_started_by">%1$s je započeo/la poziv</string>
+    <string name="verba_call_sharing_by">%1$s dijeli zaslon</string>
+    <string name="verba_task_description">Opis</string>
+    <string name="verba_task_closed">%1$s je u statusu %2$s</string>
+    <string name="verba_task_closed_status">zatvoreno</string>
+    <string name="verba_photo_previous">Prethodna datoteka</string>
+    <string name="verba_photo_next">Sljedeća datoteka</string>
+    <string name="verba_photo_hint">Stisni prste ili dvaput dodirni za zumiranje, povuci za pomicanje. Prijeđi prstom za sljedeću datoteku.</string>
+    <string name="verba_photo_place">%1$d od %2$d</string>
+    <string name="verba_photo_download">Preuzmi</string>
+    <string name="verba_photo_saved">Spremljeno</string>
+    <string name="verba_photo_close">Zatvori</string>
+    <string name="verba_photo_failed">Datoteku nije moguće preuzeti.</string>
+    <string name="verba_photo_zoom_in">Povećaj</string>
+    <string name="verba_photo_zoom_out">Smanji</string>
+    <string name="verba_copy_image">Kopiraj sliku</string>
+    <string name="verba_image_copied">Slika je kopirana</string>
+    <string name="verba_image_copy_failed">Sliku nije bilo moguće kopirati</string>
+    <string name="verba_draft_label">Nacrt</string>
+    <string name="verba_emoji_matching">Emoji koji odgovaraju %1$s</string>
+    <string name="verba_emoji_custom">Prilagođeni</string>
+    <string name="verba_outside_hours">Kod %2$s je %1$s, izvan radnog vremena.</string>
+    <string name="verba_on_leave_until">Na dopustu do %1$s</string>
+    <string name="verba_send_later_monday">Sljedeći ponedjeljak u %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Pošalji slike i datoteke čim se ispuste</string>
+    <string name="verba_settings_send_picked_body">Na telefonu: čim ih odaberete.</string>
+    <string name="verba_add_star">Označi zvjezdicom</string>
+    <string name="verba_remove_star">Ukloni zvjezdicu</string>
+    <string name="verba_ops_work">Razgovori o poslu</string>
+    <string name="verba_clear_pick">Odaberi vrijeme</string>
+    <string name="verba_status_pick_future">Odaberite vrijeme u budućnosti.</string>
+    <string name="verba_status_choose_emoji">Odaberi emoji</string>
+    <string name="verba_emoji_none">Nema pronađenih emojija</string>
+    <string name="verba_profile_office">Ured</string>
+    <string name="verba_profile_on_leave">Na dopustu</string>
+    <string name="verba_profile_until">Do %1$s</string>
+</resources>

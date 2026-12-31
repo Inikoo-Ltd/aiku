@@ -4,7 +4,7 @@ import Observation
 @MainActor
 @Observable
 final class ClockingStore {
-    static let shared = ClockingStore(service: .live(.shared), cache: .shared, publishTimeZone: { OrganisationTimeZone.set($0) })
+    static let shared = ClockingStore(service: .live(.shared), cache: .shared, memory: .standard, publishTimeZone: { OrganisationTimeZone.set($0) })
     static let historyDays = 28
 
     private(set) var today: ClockingDay
@@ -51,15 +51,21 @@ final class ClockingStore {
     @ObservationIgnored private let cache: ScreenCache?
     @ObservationIgnored private let publishTimeZone: @Sendable (TimeZone?) -> Void
     @ObservationIgnored private var loadTask: Task<Void, Never>?
-    @ObservationIgnored private var unansweredScan: UnansweredScan?
+    @ObservationIgnored private let memory: UserDefaults?
+    @ObservationIgnored private var unansweredScan: UnansweredScan? {
+        didSet { rememberUnansweredScan() }
+    }
 
-    private struct UnansweredScan {
-        let request: ClockingQrRequest
+    private struct UnansweredScan: Codable {
+        let qrCode: String
+        let requestID: String
         let knownClockings: Set<Int>
         let sentAt: Date
     }
 
-    static let unansweredScanKeptFor: TimeInterval = 300
+    static let justClockedFor: TimeInterval = 300
+    static let asksAboutScanFor: TimeInterval = 6 * 3_600
+    private static let unansweredScanKey = "io.aiku.clocking.unanswered-scan"
     static let clockDifference = 60
 
     private func isFrom(_ scan: UnansweredScan, _ event: ClockingEvent) -> Bool {
@@ -68,11 +74,51 @@ final class ClockingStore {
         return event.time >= sent - Self.clockDifference
     }
 
-    init(service: ClockingService, clock: @escaping @Sendable () -> Date = { .now }, cache: ScreenCache? = nil, publishTimeZone: @escaping @Sendable (TimeZone?) -> Void = { _ in }) {
+    private func isToday(_ scan: UnansweredScan) -> Bool {
+        ClockingMapper.dayString(scan.sentAt, in: timeZone) == today.date
+    }
+
+    private func isStillWorthAsking(_ scan: UnansweredScan) -> Bool {
+        clock().timeIntervalSince(scan.sentAt) < Self.asksAboutScanFor
+    }
+
+    private func savedClocking(of scan: UnansweredScan) async throws -> ClockingEvent? {
+        let events = isToday(scan) ? today.events : try await eventsOfEarlierDay(scan)
+        guard let last = events.max(by: { $0.time < $1.time }), isFrom(scan, last) else { return nil }
+        return last
+    }
+
+    private func eventsOfEarlierDay(_ scan: UnansweredScan) async throws -> [ClockingEvent] {
+        let hasNewerClocking = today.events.contains { event in
+            guard let id = event.clockingID else { return false }
+            return !scan.knownClockings.contains(id)
+        }
+        guard isStillWorthAsking(scan), !hasNewerClocking else { return [] }
+        let day = ClockingMapper.dayString(scan.sentAt, in: timeZone)
+        let answer = try await service.timesheets(day, day)
+        return ClockingMapper.events(from: answer.timesheets.first { $0.date == day }?.sessions ?? [], in: timeZone)
+    }
+
+    private func isJustSent(_ scan: UnansweredScan) -> Bool {
+        clock().timeIntervalSince(scan.sentAt) < Self.justClockedFor
+    }
+
+    private func rememberUnansweredScan() {
+        guard let memory else { return }
+        if let unansweredScan, let data = try? JSONEncoder().encode(unansweredScan) {
+            memory.set(data, forKey: Self.unansweredScanKey)
+        } else {
+            memory.removeObject(forKey: Self.unansweredScanKey)
+        }
+    }
+
+    init(service: ClockingService, clock: @escaping @Sendable () -> Date = { .now }, cache: ScreenCache? = nil, memory: UserDefaults? = nil, publishTimeZone: @escaping @Sendable (TimeZone?) -> Void = { _ in }) {
         self.service = service
         self.clock = clock
         self.cache = cache
+        self.memory = memory
         self.publishTimeZone = publishTimeZone
+        unansweredScan = memory?.data(forKey: Self.unansweredScanKey).flatMap { try? JSONDecoder().decode(UnansweredScan.self, from: $0) }
         today = ClockingMapper.day(date: ClockingMapper.dayString(clock(), in: .current), sessions: [], in: .current, isToday: true)
     }
 
@@ -396,20 +442,28 @@ final class ClockingStore {
         location = state
     }
 
-    func clock(code: String) async -> ClockingScanOutcome {
+    /// A scan whose answer was lost may have clocked. An older one that did is shown first, so the next scan never clocks the other way unasked.
+    func clock(code: String, isConfirmed: Bool = false) async -> ClockingScanOutcome {
         let scheduleID: Int? = if case .shift(let name) = schedule { shifts.first { $0.name == name }?.scheduleID } else { nil }
         var request = ClockingQrRequest(qrCode: code, latitude: coordinate?.latitude, longitude: coordinate?.longitude, workScheduleId: scheduleID)
-        if let unanswered = unansweredScan, clock().timeIntervalSince(unanswered.sentAt) < Self.unansweredScanKeptFor {
+        if !isConfirmed, let unanswered = unansweredScan {
             guard await reloadStatus() else { return .offline }
-            if let saved = today.events.max(by: { $0.time < $1.time }), isFrom(unanswered, saved) {
+            let saved: ClockingEvent?
+            do {
+                saved = try await savedClocking(of: unanswered)
+            } catch {
+                return .offline
+            }
+            if let saved {
+                guard isJustSent(unanswered) else { return .alreadySaved(saved) }
                 unansweredScan = nil
                 return .success(saved)
             }
-            if unanswered.request.qrCode == code {
-                request.requestID = unanswered.request.requestID
+            if unanswered.qrCode == code, isToday(unanswered) || isJustSent(unanswered) {
+                request.requestID = unanswered.requestID
             }
         }
-        unansweredScan = UnansweredScan(request: request, knownClockings: Set(today.events.compactMap(\.clockingID)), sentAt: clock())
+        unansweredScan = UnansweredScan(qrCode: code, requestID: request.requestID, knownClockings: Set(today.events.compactMap(\.clockingID)), sentAt: clock())
         do {
             let response = try await service.clockByQr(request)
             var workingHours: String?
@@ -443,7 +497,7 @@ final class ClockingStore {
             }
             let message = error.localizedDescription
             rejection = ClockingRejection(message: message, scanned: code)
-            if message.localizedCaseInsensitiveContains("location") {
+            if request.latitude == nil, message.localizedCaseInsensitiveContains("location") {
                 setLocation(nil)
                 return .locationNeeded
             }

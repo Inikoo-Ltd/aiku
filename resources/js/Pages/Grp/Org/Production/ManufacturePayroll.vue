@@ -9,7 +9,7 @@ import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Select from "@/Components/Pure/Select.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -126,7 +126,7 @@ const clockMinutes = (minutes: number) => `${Math.floor(minutes / 60)}:${String(
         </a>
         <div class="ml-auto flex items-end gap-3">
             <label class="flex items-center gap-2 pb-2 text-sm text-gray-600" v-tooltip="ctrans('Bands are still worked out and paid when hidden')">
-                <ToggleSwitch v-model="showPayBandsToArtisans" @update:modelValue="savePayBandsVisibility" />
+                <Toggle v-model="showPayBandsToArtisans" @update:modelValue="savePayBandsVisibility" />
                 {{ ctrans('Show pay bands on the floor tablet') }}
             </label>
             <label class="flex items-center gap-2 pb-2 text-sm text-gray-600">

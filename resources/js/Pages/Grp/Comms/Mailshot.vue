@@ -26,7 +26,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue";
 import axios from "axios"
 import { notify } from '@kyvg/vue3-notification'
 import { routeType } from "@/types/route";
-import { ToggleSwitch } from "primevue";
+import Toggle from "@/Components/Pure/Toggle.vue";
 import InputText from "@/Components/Pure/InputText.vue";
 import InputNumber from "@/Components/Pure/InputNumber.vue";
 import Popover from "@/Components/Utils/AnchoredPopover.vue";
@@ -846,7 +846,7 @@ watch(
                     :description="ctrans('The same email will be sent again, :hours hours after this one, to everyone who has not opened it.', { hours: hour })"
                     @modalClosedAction="resyncWaveToggle">
                     <template #default="{ changeModel }">
-                        <ToggleSwitch :key="waveToggleKey" :modelValue="checked" :aria-label="ctrans('Send a second wave')"
+                        <Toggle :key="waveToggleKey" :modelValue="checked" :aria-label="ctrans('Send a second wave')"
                             @update:modelValue="(value: boolean) => value ? changeModel() : handleToggleSecondWave(false)"
                             :disabled="isSavingToggle" />
                     </template>
@@ -861,7 +861,7 @@ watch(
                     :description="ctrans('The 2nd wave will not be sent. This cannot be turned back on.')"
                     @modalClosedAction="resyncWaveToggle">
                     <template #default="{ changeModel }">
-                        <ToggleSwitch :key="waveToggleKey" :modelValue="checked" :aria-label="ctrans('Second wave')"
+                        <Toggle :key="waveToggleKey" :modelValue="checked" :aria-label="ctrans('Second wave')"
                             @update:modelValue="() => changeModel()" :disabled="isSavingToggle" />
                     </template>
                     <template #btn-yes="{ closeModal }">

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Nový</string>
+    <string name="verba_new_messages">Nové zprávy</string>
+    <string name="verba_message_too_far">Ta zpráva je příliš daleko v historii, než aby se tu zobrazila</string>
+    <string name="verba_call_started_by">%1$s zahájil(a) hovor</string>
+    <string name="verba_call_sharing_by">%1$s sdílí obrazovku</string>
+    <string name="verba_task_description">Popis</string>
+    <string name="verba_task_closed">%1$s je ve stavu %2$s</string>
+    <string name="verba_task_closed_status">zavřeno</string>
+    <string name="verba_photo_previous">Předchozí soubor</string>
+    <string name="verba_photo_next">Další soubor</string>
+    <string name="verba_photo_hint">Přiblížíte sevřením prstů nebo dvojitým klepnutím, posunete tažením. Přejetím zobrazíte další soubor.</string>
+    <string name="verba_photo_place">%1$d z %2$d</string>
+    <string name="verba_photo_download">Stáhnout</string>
+    <string name="verba_photo_saved">Uloženo</string>
+    <string name="verba_photo_close">Zavřít</string>
+    <string name="verba_photo_failed">Soubor se nepodařilo stáhnout.</string>
+    <string name="verba_photo_zoom_in">Přiblížit</string>
+    <string name="verba_photo_zoom_out">Oddálit</string>
+    <string name="verba_copy_image">Kopírovat obrázek</string>
+    <string name="verba_image_copied">Obrázek zkopírován</string>
+    <string name="verba_image_copy_failed">Obrázek se nepodařilo zkopírovat</string>
+    <string name="verba_draft_label">Koncept</string>
+    <string name="verba_emoji_matching">Emoji odpovídající %1$s</string>
+    <string name="verba_emoji_custom">Vlastní</string>
+    <string name="verba_outside_hours">U %2$s je %1$s, mimo pracovní dobu.</string>
+    <string name="verba_on_leave_until">Na dovolené do %1$s</string>
+    <string name="verba_send_later_monday">Příští pondělí v %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Odesílat obrázky a soubory hned po přetažení</string>
+    <string name="verba_settings_send_picked_body">V telefonu: hned jak je vyberete.</string>
+    <string name="verba_add_star">Označit hvězdičkou</string>
+    <string name="verba_remove_star">Odebrat hvězdičku</string>
+    <string name="verba_ops_work">Chaty o práci</string>
+    <string name="verba_clear_pick">Vybrat čas</string>
+    <string name="verba_status_pick_future">Vyberte čas v budoucnu.</string>
+    <string name="verba_status_choose_emoji">Vybrat emoji</string>
+    <string name="verba_emoji_none">Žádné emoji nenalezeno</string>
+    <string name="verba_profile_office">Kancelář</string>
+    <string name="verba_profile_on_leave">Na dovolené</string>
+    <string name="verba_profile_until">Do %1$s</string>
+</resources>

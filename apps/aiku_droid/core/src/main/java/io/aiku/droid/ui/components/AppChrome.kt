@@ -556,7 +556,7 @@ private fun RowScope.VerbaBarTabs(active: MainTab?) {
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val items = listOfNotNull(
         BarItem(MainTab.Home, R.string.verba_section_home, R.drawable.ic_ui_home),
-        BarItem(MainTab.VerbaOps, R.string.verba_section_ops, R.drawable.ic_verba_ticket, visibleBadgeCount(hub.unreadOps)),
+        BarItem(MainTab.VerbaOps, R.string.verba_section_ops, R.drawable.ic_verba_ops, visibleBadgeCount(hub.unreadOps)),
         BarItem(MainTab.VerbaVerbs, R.string.verba_section_verbs, R.drawable.ic_ui_chat, visibleBadgeCount(hub.unreadVerbs)),
         BarItem(MainTab.VerbaDesks, R.string.verba_section_desks, R.drawable.ic_verba_hashtag, visibleBadgeCount(hub.unreadDesks), quietBadge = visibleBadgeCount(hub.desksWithNew)),
         BarItem(MainTab.VerbaAlerts, R.string.verba_section_alerts, R.drawable.ic_verba_siren, pulse = R.string.verba_alerts_needs_look.takeIf { hub.hasUnreadAlerts }).takeIf { hub.alertsFeed != null },

@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Viestiketju</string>
     <string name="verba_thread_gone">Tämä viestiketju ei ole enää saatavilla.</string>
     <string name="verba_thread_empty">Ei vielä vastauksia. Aloita viestiketju alta.</string>
+    <string name="verba_thread_show_more">Näytä lisää vastauksia</string>
     <string name="verba_thread_reply_placeholder">Vastaa…</string>
     <string name="verba_thread_also_channel">Lähetä myös kanavalle</string>
     <string name="verba_thread_reply">Vastaa</string>

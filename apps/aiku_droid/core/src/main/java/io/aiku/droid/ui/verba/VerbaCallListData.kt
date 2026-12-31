@@ -141,8 +141,15 @@ object VerbaRecordingTranslations {
 
 enum class VerbaCallFilter { All, Missed }
 
-suspend fun VerbaClient.calls(filter: VerbaCallFilter, page: Int = 1): GoodsOutResult<VerbaCallPage> =
-    getAs("calls/items", listOfNotNull("page" to page.toString(), if (filter == VerbaCallFilter.Missed) "filter[missed]" to "1" else null))
+suspend fun VerbaClient.calls(filter: VerbaCallFilter, page: Int = 1, words: String = ""): GoodsOutResult<VerbaCallPage> =
+    getAs(
+        "calls/items",
+        listOfNotNull(
+            "callsPage" to page.toString(),
+            words.takeIf { it.isNotEmpty() }?.let { "filter[global]" to it },
+            if (filter == VerbaCallFilter.Missed) "filter[missed]" to "1" else null,
+        ),
+    )
 
 suspend fun VerbaClient.liveCalls(): GoodsOutResult<VerbaLiveCalls> = getAs("calls/live")
 

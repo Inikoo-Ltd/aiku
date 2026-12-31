@@ -86,7 +86,7 @@
     <string name="verba_search_before">Előtte</string>
     <string name="verba_search_any_date">Bármely dátum</string>
     <string name="verba_search_has_file">Van fájlja</string>
-    <string name="verba_search_from_me_note">A „Tőlem” csak a Verba-üzeneteiben keres.</string>
+    <string name="verba_search_verba_only_note">A „%1$s” csak a Verba-üzeneteiben keres.</string>
     <string name="verba_search_more_from_desks">Több megjelenítése a V·Deskekből</string>
     <string name="verba_search_verbs_with">Verbs vele: %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs Önnel</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">Privát jegyzetek és listák csak Önnek, zárolt Rejtett mappával.</string>
     <string name="verba_desks_archived">Archivált (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Linket tartalmaz</string>
+    <string name="verba_search_mentions_me">Engem említ</string>
+    <string name="verba_activity_filter">Tevékenység szűrése</string>
+    <string name="verba_activity_only_unread">Csak olvasatlan</string>
+    <string name="verba_calls_filter">Hívások szűrése</string>
+    <string name="verba_media_search">Fájlok és hivatkozások keresése</string>
+    <string name="verba_media_kind_media">Média</string>
+    <string name="verba_media_kind_files">Fájlok</string>
+    <string name="verba_media_kind_links">Linkek</string>
+    <string name="verba_filter_no_match">Semmi sem felel meg ennek: “%1$s”</string>
+    <string name="verba_ask_aiku">Kérdezd Aikut</string>
+    <string name="verba_stats_per_day">Üzenetek naponta</string>
+    <string name="verba_stats_when">Mikor beszélgetnek</string>
 </resources>

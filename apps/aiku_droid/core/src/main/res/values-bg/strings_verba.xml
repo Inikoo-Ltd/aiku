@@ -160,6 +160,7 @@
     <string name="verba_thread_title">Нишка</string>
     <string name="verba_thread_gone">Тази нишка вече не е налична.</string>
     <string name="verba_thread_empty">Още няма отговори. Започнете нишката по-долу.</string>
+    <string name="verba_thread_show_more">Покажи още отговори</string>
     <string name="verba_thread_reply_placeholder">Отговор…</string>
     <string name="verba_thread_also_channel">Изпрати и в канала</string>
     <string name="verba_thread_reply">Отговори</string>

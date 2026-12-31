@@ -417,6 +417,9 @@ struct GoodsOutLineDTO: Decodable, Equatable, Sendable {
     var quantityWaitingWarehouseLabel: String?
     var quantityWaitingCrmLabel: String?
     var canUndoWaiting: Bool?
+    var canWorkOffline: Bool?
+
+    var isOnlineOnly: Bool { inPickingSession == true && canWorkOffline != true }
 
     var scanCodes: [String] {
         ((barcodes ?? []).compactMap { $0 } + [orgStock?.barcode].compactMap { $0 })

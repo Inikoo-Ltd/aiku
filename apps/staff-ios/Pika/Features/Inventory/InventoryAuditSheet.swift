@@ -8,7 +8,7 @@ struct InventoryAuditSheet: View {
     let onRetryReasons: () async -> Void
     let reloadsAfterRefusal: Int
     let onCancel: () -> Void
-    let onSave: ([String: Double], [String: String], String, [String: Double]) async throws -> String
+    let onSave: ([String: Double], [String: String], String, [String: Double], Bool) async throws -> String
     let onDone: (String) -> Void
     @State private var seenLocations: [InventorySkoLocation]
     @State private var counts: [String: Double] = [:]
@@ -17,6 +17,8 @@ struct InventoryAuditSheet: View {
     @State private var error: String?
     @State private var isSaving = false
     @State private var isConfirming = false
+    @State private var countWarning: String?
+    @State private var showsNothingCounted = false
 
     init(
         sko: InventorySko,
@@ -26,7 +28,7 @@ struct InventoryAuditSheet: View {
         onRetryReasons: @escaping () async -> Void = {},
         reloadsAfterRefusal: Int = 0,
         onCancel: @escaping () -> Void,
-        onSave: @escaping ([String: Double], [String: String], String, [String: Double]) async throws -> String,
+        onSave: @escaping ([String: Double], [String: String], String, [String: Double], Bool) async throws -> String,
         onDone: @escaping (String) -> Void
     ) {
         self.sko = sko
@@ -60,6 +62,9 @@ struct InventoryAuditSheet: View {
                 FieldError(error)
             }
         } footer: {
+            if showsNothingCounted, countedLocations.isEmpty {
+                InlineAlert(tone: .warn, title: "Count at least one location first.")
+            }
             AikuButton(isSaving ? "Saving…" : "Save audit", look: AikuButtonLook(.primary, icon: .check)) {
                 askToSave()
             }
@@ -75,12 +80,24 @@ struct InventoryAuditSheet: View {
         ) {
             save()
         }
+        .aikuConfirm(
+            "Check this count before saving",
+            isPresented: isAskingAboutWarning,
+            message: countWarning ?? "",
+            confirmTitle: "Save"
+        ) {
+            save(isWarningConfirmed: true)
+        }
         .onChange(of: sko.locations) { _, live in
             follow(live)
         }
         .onChange(of: reloadsAfterRefusal) {
             seenLocations = sko.locations
         }
+    }
+
+    private var isAskingAboutWarning: Binding<Bool> {
+        Binding { countWarning != nil } set: { if !$0 { countWarning = nil } }
     }
 
     private var seenSko: InventorySko {
@@ -90,7 +107,7 @@ struct InventoryAuditSheet: View {
     }
 
     private func follow(_ live: [InventorySkoLocation]) {
-        guard !isConfirming else { return }
+        guard !isConfirming, countWarning == nil else { return }
         seenLocations = live.map { location in
             guard counts[location.code] != nil else { return location }
             return seenLocations.first { $0.code == location.code } ?? location
@@ -109,8 +126,16 @@ struct InventoryAuditSheet: View {
         return seenLocations.filter { $0.code == onlyLocation }
     }
 
+    private var countedLocations: [InventorySkoLocation] {
+        auditedLocations.filter { isCounted($0) }
+    }
+
+    private func isCounted(_ location: InventorySkoLocation) -> Bool {
+        counts[location.code] != nil || auditedLocations.count == 1
+    }
+
     private var countedValues: [String: Double] {
-        Dictionary(auditedLocations.map { ($0.code, counted($0)) }, uniquingKeysWith: { first, _ in first })
+        Dictionary(countedLocations.map { ($0.code, counted($0)) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func counted(_ location: InventorySkoLocation) -> Double {
@@ -122,7 +147,7 @@ struct InventoryAuditSheet: View {
     }
 
     private var changedLocations: [InventorySkoLocation] {
-        auditedLocations.filter { change($0) != 0 }
+        countedLocations.filter { change($0) != 0 }
     }
 
     private func validReason(_ location: InventorySkoLocation) -> String? {
@@ -140,18 +165,21 @@ struct InventoryAuditSheet: View {
 
     private func locationRow(_ location: InventorySkoLocation) -> some View {
         let change = change(location)
+        let isCounted = isCounted(location)
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(location.code)
                         .font(.aiku(15, .bold))
                         .foregroundStyle(AikuColor.text)
-                    Text(L10n.format("was %@ · counted %@", location.quantityText, countedText(location)))
+                    Text(isCounted ? L10n.format("was %@ · counted %@", location.quantityText, countedText(location)) : L10n.format("was %@", location.quantityText))
                         .font(.aiku(13))
                         .foregroundStyle(AikuColor.text3)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if change == 0 {
+                if !isCounted {
+                    StatusChip("To count")
+                } else if change == 0 {
                     StatusChip("no change", tone: .success)
                 } else {
                     StatusChip(InventoryStockMovement.signed(change), tone: change < 0 ? .warn : .success)
@@ -159,6 +187,12 @@ struct InventoryAuditSheet: View {
             }
             DecimalQuantityStepper(value: countBinding(location), valueText: StockConfirmText.quantityLabel(counted(location), packedIn: sko.packedIn), packedIn: sko.packedIn)
                 .accessibilityLabel(L10n.format("Counted in %@", location.code))
+            if !isCounted {
+                AikuButton(L10n.format("Done: %@", countedText(location)), icon: .check, kind: .secondary) {
+                    counts[location.code] = counted(location)
+                }
+                .accessibilityIdentifier("inventory.audit.done.\(location.code)")
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -201,6 +235,10 @@ struct InventoryAuditSheet: View {
     }
 
     private func askToSave() {
+        guard !countedLocations.isEmpty else {
+            showsNothingCounted = true
+            return
+        }
         if let missing = changedLocations.first(where: { validReason($0) == nil }) {
             error = InventoryStockError.missingReason(missing.code).message
             return
@@ -208,18 +246,19 @@ struct InventoryAuditSheet: View {
         isConfirming = true
     }
 
-    private func save() {
+    private func save(isWarningConfirmed: Bool = false) {
         let audited = countedValues
         let chosen = reasons.filter { audited[$0.key] != nil }
         let typedNote = note
-        let seen = Dictionary(auditedLocations.map { ($0.code, $0.exactQuantity) }, uniquingKeysWith: { first, _ in first })
+        let seen = Dictionary(countedLocations.map { ($0.code, $0.exactQuantity) }, uniquingKeysWith: { first, _ in first })
         isSaving = true
         Task {
             defer { isSaving = false }
             do {
-                onDone(try await onSave(audited, chosen, typedNote, seen))
+                onDone(try await onSave(audited, chosen, typedNote, seen, isWarningConfirmed))
             } catch {
-                self.error = InventoryLive.message(for: error)
+                countWarning = (error as? APIError)?.countWarning
+                self.error = countWarning == nil ? InventoryLive.message(for: error) : nil
             }
         }
     }

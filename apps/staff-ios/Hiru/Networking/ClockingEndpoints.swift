@@ -76,6 +76,7 @@ struct ClockingStatistics: Codable, Equatable, Sendable {
     var earlyClockOut = 0
     var noClockOut = 0
     var invalid = 0
+    var absent = 0
     var total = 0
 }
 
@@ -106,7 +107,7 @@ extension ClockingTimesheetsResponse {
 
 extension ClockingStatistics {
     private enum CodingKeys: String, CodingKey {
-        case onTime, lateClockIn, earlyClockOut, noClockOut, invalid, total
+        case onTime, lateClockIn, earlyClockOut, noClockOut, invalid, absent, total
     }
 
     init(from decoder: Decoder) throws {
@@ -116,6 +117,7 @@ extension ClockingStatistics {
         earlyClockOut = try container.decodeIfPresent(Int.self, forKey: .earlyClockOut) ?? 0
         noClockOut = try container.decodeIfPresent(Int.self, forKey: .noClockOut) ?? 0
         invalid = try container.decodeIfPresent(Int.self, forKey: .invalid) ?? 0
+        absent = try container.decodeIfPresent(Int.self, forKey: .absent) ?? 0
         total = try container.decodeIfPresent(Int.self, forKey: .total) ?? 0
     }
 }

@@ -94,7 +94,7 @@
     <string name="verba_search_before">До</string>
     <string name="verba_search_any_date">Любая дата</string>
     <string name="verba_search_has_file">Есть файл</string>
-    <string name="verba_search_from_me_note">«От меня» ищет только в ваших сообщениях Verba.</string>
+    <string name="verba_search_verba_only_note">«%1$s» ищет только в ваших сообщениях Verba.</string>
     <string name="verba_search_more_from_desks">Показать еще из V·Desks</string>
     <string name="verba_search_verbs_with">Verbs с пользователем %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs с вами</string>
@@ -289,4 +289,17 @@
     <string name="verba_release_notes_body">Личные заметки и чек-листы с запертой папкой «Скрытые».</string>
     <string name="verba_desks_archived">В архиве (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Есть ссылка</string>
+    <string name="verba_search_mentions_me">Упоминает меня</string>
+    <string name="verba_activity_filter">Фильтр событий</string>
+    <string name="verba_activity_only_unread">Только непрочитанные</string>
+    <string name="verba_calls_filter">Фильтр звонков</string>
+    <string name="verba_media_search">Поиск по файлам и ссылкам</string>
+    <string name="verba_media_kind_media">Медиа</string>
+    <string name="verba_media_kind_files">Файлы</string>
+    <string name="verba_media_kind_links">Ссылки</string>
+    <string name="verba_filter_no_match">Нет совпадений по запросу «%1$s»</string>
+    <string name="verba_ask_aiku">Спросить Aiku</string>
+    <string name="verba_stats_per_day">Сообщения по дням</string>
+    <string name="verba_stats_when">Когда общаются</string>
 </resources>

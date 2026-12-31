@@ -1340,11 +1340,11 @@ function save() {
 .stage-view-toggle {
     padding: 1px;
 }
-.stage-view-toggle :deep(.p-togglebutton) {
+.stage-view-toggle :deep(.app-segment) {
     font-size: 0.6875rem;
     line-height: 1rem;
 }
-.stage-view-toggle :deep(.p-togglebutton-content) {
+.stage-view-toggle :deep(.app-segment-content) {
     padding: 0 0.5rem;
 }
 </style>

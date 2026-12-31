@@ -77,7 +77,7 @@ enum GoodsOutOfflinePlanner {
     static let workingStates: Set<String> = ["handling", "handling_blocked"]
 
     static func plan(note: GoodsOutDeliveryNoteDTO, work: GoodsOutLineWork, queued: [QueueEntry]) -> GoodsOutOfflinePlan {
-        guard let line = note.lines?.first(where: { $0.id == work.lineID }), line.inPickingSession != true else { return .onlineOnly }
+        guard let line = note.lines?.first(where: { $0.id == work.lineID }), !line.isOnlineOnly else { return .onlineOnly }
         let allowsActions = note.allowActions ?? false
         let canWork = work.isPacking ? note.state == "packing" && allowsActions : workingStates.contains(note.state) && allowsActions
         guard canWork else { return .onlineOnly }
@@ -122,7 +122,7 @@ enum GoodsOutOfflinePlanner {
         let current = line.locations?.first { $0.locationOrgStockId == locationOrgStockID }?.quantityPicked ?? 0
         let change = rounded(quantity - current)
         let unsent = queued.last {
-            $0.operation == .pick && $0.state == .waiting && $0.sequence == nil
+            $0.operation == .pick && $0.state == .waiting && $0.sequence == nil && $0.mayBeSaved != true
                 && $0.payloadInt(lineKey) == line.id && $0.payloadInt("location_org_stock_id") == locationOrgStockID
         }
         let total = rounded((unsent?.quantity ?? 0) + change)
@@ -172,7 +172,7 @@ enum GoodsOutOfflineScan {
             line.scanCodes.contains { $0.caseInsensitiveCompare(scanned) == .orderedSame }
         }
         guard let first = matching.first else { return .notOnNote }
-        let workable = matching.filter { $0.inPickingSession != true }
+        let workable = matching.filter { !$0.isOnlineOnly }
         guard !workable.isEmpty else { return .onlineOnly }
         guard let line = workable.first(where: { remaining($0, packing: packing) > 0 }) else {
             return .nothingLeft(sko: first.orgStock?.code ?? scanned)
@@ -345,7 +345,7 @@ extension GoodsOutStore {
             return .failed(message: "Earlier offline work on this needs you first")
         }
         let shown = GoodsOutOfflineOverlay.apply(offlineWork.shown(for: record), to: copy.dto, copySeenAt: copy.seenAt)
-        switch GoodsOutOfflinePlanner.plan(note: shown, work: work, queued: offlineWork.pending(for: record)) {
+        switch GoodsOutOfflinePlanner.plan(note: shown, work: work, queued: force ? [] : offlineWork.pending(for: record)) {
         case .onlineOnly:
             return force || !offlineWork.isOnline ? .failed(message: "This needs a connection") : nil
         case .nothingToDo:
@@ -361,7 +361,8 @@ extension GoodsOutStore {
                 record: record,
                 payload: payload,
                 clientRequestID: work.clientRequestID,
-                seenAt: copy.seenAt
+                seenAt: copy.seenAt,
+                mayBeSaved: force
             ) == nil {
                 return nil
             }

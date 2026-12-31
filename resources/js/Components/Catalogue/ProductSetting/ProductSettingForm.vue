@@ -8,7 +8,8 @@ import { faCheck, faExclamationTriangle, faExternalLink, faLanguage, faTimes } f
 import { ctrans } from "@/Composables/useTrans"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { InputGroup, InputGroupAddon, ToggleSwitch } from "primevue"
+import { InputGroup, InputGroupAddon } from "primevue"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
@@ -371,7 +372,7 @@ const [DefineMasterValue, MasterValue] = createReusableTemplate<{ value: string 
                 <div class="rounded-md border border-gray-200 p-3">
                     <div class="flex items-center justify-between gap-3 text-sm">
                         <label for="use-title-prefix-suffix" class="font-medium text-gray-700">{{ ctrans("Title extras") }}</label>
-                        <ToggleSwitch v-model="form.use_title_prefix_suffix" inputId="use-title-prefix-suffix" :disabled="!canEdit" />
+                        <Toggle v-model="form.use_title_prefix_suffix" inputId="use-title-prefix-suffix" :disabled="!canEdit" />
                     </div>
                     <p class="mt-1 text-xs text-gray-500">{{ ctrans("Adds your prefix and suffix around this page title. Switch it off if you want the title to show exactly as you typed it.") }}</p>
                     <div v-if="form.use_title_prefix_suffix" class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -510,11 +511,11 @@ const [DefineMasterValue, MasterValue] = createReusableTemplate<{ value: string 
             </header>
             <div v-if="shop.webpage" class="space-y-3">
                 <div class="flex items-center gap-4 text-sm font-medium text-gray-700">
-                    <ToggleSwitch v-model="form.index_page" inputId="index-page" :disabled="!canEdit" />
+                    <Toggle v-model="form.index_page" inputId="index-page" :disabled="!canEdit" />
                     <label for="index-page">{{ ctrans("Index page") }}</label>
                 </div>
                 <div class="flex items-center gap-4 text-sm font-medium text-gray-700">
-                    <ToggleSwitch v-model="form.follow_link" inputId="follow-link" :disabled="!canEdit" />
+                    <Toggle v-model="form.follow_link" inputId="follow-link" :disabled="!canEdit" />
                     <label for="follow-link">{{ ctrans("Follow link") }}</label>
                 </div>
             </div>

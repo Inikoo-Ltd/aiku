@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { ref } from "vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -49,7 +49,7 @@ const signedMoney = (amount: number | null) => amount === null ? "" : (amount > 
 
     <div class="mx-4 mt-4 flex flex-wrap items-center gap-4 text-sm text-gray-600">
         <label class="flex items-center gap-2">
-            <ToggleSwitch v-model="awaitingOnly" @update:modelValue="filterAwaiting" />
+            <Toggle v-model="awaitingOnly" @update:modelValue="filterAwaiting" />
             {{ ctrans('Only changes awaiting the accountant') }}
         </label>
         <span v-if="awaiting_count" class="rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-800">{{ ctrans(':count awaiting the accountant', { count: awaiting_count }) }}</span>

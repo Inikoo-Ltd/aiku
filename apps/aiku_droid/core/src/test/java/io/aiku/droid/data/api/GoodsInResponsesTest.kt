@@ -1,6 +1,7 @@
 package io.aiku.droid.data.api
 
 import java.time.LocalDate
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
@@ -410,5 +411,45 @@ class GoodsInResponsesTest {
         assertEquals(4.0, items.first().sko?.packedIn)
         assertEquals("org_stock_id", items.last().field)
         assertEquals(null, items.last().sko)
+    }
+
+    @Test
+    fun `delivery feedback is read, and an older aiku sends none`() {
+        val body = """{"data":{"id":7,"feedback":{"is_sent":false,"sent_at":null,"rating":null,"topics":[],"comment":null,
+            "recipient":{"code":"AG1","name":"Agent One","is_agent":true},"items_noted":2,
+            "ratings":[{"rating":5,"label":"Excellent","default_comment":"All good","placeholder":null},{"rating":"1","label":"Bad","default_comment":null,"placeholder":"What went wrong?"}],
+            "topic_options":[{"key":"packing","label":"Packing"}],"max_photos":10}}}"""
+
+        val feedback = (GoodsInResponses.parseStockDelivery(200, body) as GoodsOutResult.Loaded).value.feedback
+        val older = (GoodsInResponses.parseStockDelivery(200, """{"data":{"id":7}}""") as GoodsOutResult.Loaded).value.feedback
+        val notAllowed = (GoodsInResponses.parseStockDelivery(200, """{"data":{"id":7,"feedback":null}}""") as GoodsOutResult.Loaded).value.feedback
+
+        assertEquals(false, feedback?.isSent)
+        assertNull(feedback?.rating)
+        assertEquals(FeedbackRecipient(code = "AG1", name = "Agent One", isAgent = true), feedback?.recipient)
+        assertEquals(listOf(5, 1), feedback?.ratings?.map { it.rating })
+        assertEquals("All good", feedback?.ratings?.first()?.defaultComment)
+        assertEquals(listOf(FeedbackTopic("packing", "Packing")), feedback?.topicOptions)
+        assertEquals(10, feedback?.maxPhotos)
+        assertNull(older)
+        assertNull(notAllowed)
+    }
+
+    @Test
+    fun `feedback posts its rating, topics and trimmed comment`() {
+        val full = StockDeliveryWrite.SendFeedback(rating = 2, topics = listOf("packing", "labels"), comment = " Torn ", clientRequestId = "req-1")
+        val request = GoodsInResponses.stockDeliveryWriteRequest(full)
+        val plain = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.SendFeedback(rating = 5, topics = emptyList(), comment = null))
+
+        assertEquals("feedback", request.path)
+        assertEquals(JsonPrimitive(2), request.body?.get("rating"))
+        assertEquals(JsonArray(listOf(JsonPrimitive("packing"), JsonPrimitive("labels"))), request.body?.get("topics"))
+        assertEquals(JsonPrimitive("Torn"), request.body?.get("comment"))
+        assertEquals(setOf("rating"), plain.body?.keys)
+        assertEquals(
+            listOf("rating" to "2", "topics[]" to "packing", "topics[]" to "labels", "comment" to "Torn"),
+            GoodsInResponses.feedbackFields(full),
+        )
+        assertEquals("req-1", full.headerRequestId)
     }
 }

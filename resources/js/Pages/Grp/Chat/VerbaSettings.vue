@@ -9,7 +9,7 @@ import { Head, Link } from "@inertiajs/vue3"
 import { reactive, ref } from "vue"
 import axios from "axios"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCog, faHashtag, faArchive, faPlus, faPencil, faUserShield } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -176,7 +176,7 @@ const save = async (row: ChannelRow, changes: Partial<Pick<ChannelRow, "is_hidde
                     <span class="flex items-center gap-3">
                         <span v-if="memberErrors[person.id]" class="text-xs text-red-600" role="alert">{{ memberErrors[person.id] }}</span>
                         <span class="whitespace-nowrap text-xs text-gray-600">{{ ctrans("Full member") }}</span>
-                        <ToggleSwitch
+                        <Toggle
                             :model-value="person.verba_full_member"
                             :disabled="savingMember[person.id]"
                             :aria-label="ctrans('Make :name a full member of Verba', { name: person.name })"
@@ -215,7 +215,7 @@ const save = async (row: ChannelRow, changes: Partial<Pick<ChannelRow, "is_hidde
                     <p v-if="errors[item.id]" class="mt-1 text-xs text-red-600" role="alert">{{ errors[item.id] }}</p>
                 </template>
                 <template #cell(is_hidden_in_lists)="{ item }">
-                    <ToggleSwitch
+                    <Toggle
                         :model-value="item.is_hidden_in_lists"
                         :disabled="saving[item.id]"
                         :aria-label="ctrans('Hide :channel from every list', { channel: item.name ?? '' })"

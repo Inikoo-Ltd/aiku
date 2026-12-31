@@ -82,7 +82,7 @@
     <string name="verba_search_before">之前</string>
     <string name="verba_search_any_date">任意日期</string>
     <string name="verba_search_has_file">含文件</string>
-    <string name="verba_search_from_me_note">“来自我”仅搜索您的 Verba 消息。</string>
+    <string name="verba_search_verba_only_note">“%1$s”仅搜索您的 Verba 消息。</string>
     <string name="verba_search_more_from_desks">显示更多 V·Desk 结果</string>
     <string name="verba_search_verbs_with">与 %1$s 的 Verbs</string>
     <string name="verba_search_verbs_with_you">与您的 Verbs</string>
@@ -271,4 +271,17 @@
     <string name="verba_release_notes_body">只属于您的私人笔记和清单，带有上锁的隐藏文件夹。</string>
     <string name="verba_desks_archived">已归档（%1$d）</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">含链接</string>
+    <string name="verba_search_mentions_me">提及我</string>
+    <string name="verba_activity_filter">筛选活动</string>
+    <string name="verba_activity_only_unread">仅未读</string>
+    <string name="verba_calls_filter">筛选通话</string>
+    <string name="verba_media_search">搜索文件和链接</string>
+    <string name="verba_media_kind_media">媒体</string>
+    <string name="verba_media_kind_files">文件</string>
+    <string name="verba_media_kind_links">链接</string>
+    <string name="verba_filter_no_match">没有与“%1$s”匹配的内容</string>
+    <string name="verba_ask_aiku">问 Aiku</string>
+    <string name="verba_stats_per_day">每日消息数</string>
+    <string name="verba_stats_when">大家何时聊天</string>
 </resources>

@@ -1,5 +1,11 @@
 package io.aiku.droid.ui.verba
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import io.aiku.droid.ui.components.SearchField
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -95,20 +101,23 @@ class VerbaActivityViewModel(private val client: VerbaClient, private val onCoun
         }
     }
 
-    fun loadMore() {
-        val current = mutableState.value
-        val before = current.nextBefore ?: return
-        if (current.isLoadingMore) {
+    fun loadMore(includes: (VerbaActivityItem) -> Boolean = { true }) {
+        if (mutableState.value.nextBefore == null || mutableState.value.isLoadingMore) {
             return
         }
+        val filter = mutableState.value.filter
         viewModelScope.launch {
             mutableState.update { it.copy(isLoadingMore = true) }
-            when (val result = client.activity(current.filter, before)) {
-                is GoodsOutResult.Loaded -> mutableState.update {
-                    if (it.filter != current.filter) it else it.copy(items = mergeActivity(it.items, result.value.items), nextBefore = result.value.nextBefore, isLoadingMore = false)
+            var hasFound = false
+            while (!hasFound && mutableState.value.filter == filter) {
+                val before = mutableState.value.nextBefore ?: break
+                val page = (client.activity(filter, before) as? GoodsOutResult.Loaded)?.value ?: break
+                hasFound = page.items.any(includes)
+                mutableState.update {
+                    if (it.filter != filter || it.nextBefore != before) it else it.copy(items = mergeActivity(it.items, page.items), nextBefore = page.nextBefore)
                 }
-                else -> mutableState.update { if (it.filter != current.filter) it else it.copy(isLoadingMore = false) }
             }
+            mutableState.update { if (it.filter != filter) it else it.copy(isLoadingMore = false) }
         }
     }
 
@@ -144,6 +153,10 @@ fun VerbaActivityContent() {
     val opener = rememberVerbaLinkOpener()
     val today = remember { LocalDate.now() }
     val yesterday = stringResource(R.string.verba_yesterday)
+    var query by rememberSaveable { mutableStateOf("") }
+    var showsOnlyUnread by rememberSaveable { mutableStateOf(false) }
+    val includes: (VerbaActivityItem) -> Boolean = { item -> VerbaActivityRules.includes(item, query, showsOnlyUnread, shownName = shownNameOf(item, hub)) }
+    val shown = state.items.filter(includes)
 
     LaunchedEffect(Unit) { activity.load() }
     LaunchedEffect(hub.isLoading) {
@@ -167,6 +180,16 @@ fun VerbaActivityContent() {
             )
         }
     }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_activity_filter), modifier = Modifier.weight(1f))
+        HeaderlessIcon(
+            icon = R.drawable.ic_ui_mail,
+            description = stringResource(R.string.verba_activity_only_unread),
+            onClick = { showsOnlyUnread = !showsOnlyUnread },
+            tint = if (showsOnlyUnread) colors.softInk else colors.textSecondary,
+            modifier = Modifier.background(if (showsOnlyUnread) colors.soft else colors.background, CircleShape).semantics { selected = showsOnlyUnread },
+        )
+    }
     FilterChips(
         options = VerbaActivityFilter.entries.map { FilterOption(stringResource(activityFilterLabel(it))) },
         selectedIndex = state.filter.ordinal,
@@ -178,15 +201,18 @@ fun VerbaActivityContent() {
             GoodsOutLoadProblem(problem = state.problem!!, title = stringResource(R.string.verba_activity_failed), onRetry = activity::load)
         }
         !state.hasLoaded -> Column(modifier = Modifier.padding(horizontal = 16.dp)) { SkeletonListCard() }
-        state.items.isEmpty() -> EmptyState(
-            icon = R.drawable.ic_ui_bell,
-            title = stringResource(R.string.verba_activity_empty_title),
-            body = stringResource(R.string.verba_activity_empty_body),
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
         else -> {
+            if (shown.isEmpty()) {
+                val words = query.trim()
+                EmptyState(
+                    icon = R.drawable.ic_ui_bell,
+                    title = if (words.isEmpty()) stringResource(R.string.verba_activity_empty_title) else stringResource(R.string.verba_filter_no_match, words),
+                    body = stringResource(R.string.verba_activity_empty_body),
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
             Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
-                state.items.forEachIndexed { index, item ->
+                shown.forEachIndexed { index, item ->
                     if (index > 0) {
                         RowDivider()
                     }
@@ -206,7 +232,7 @@ fun VerbaActivityContent() {
                     text = stringResource(R.string.verba_load_more),
                     fontWeight = FontWeight.SemiBold,
                     color = colors.link,
-                    modifier = Modifier.padding(horizontal = 16.dp).clickable(role = Role.Button, enabled = !state.isLoadingMore, onClick = activity::loadMore).padding(vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp).clickable(role = Role.Button, enabled = !state.isLoadingMore, onClick = { activity.loadMore(includes) }).padding(vertical = 8.dp),
                 )
             }
         }
@@ -216,7 +242,7 @@ fun VerbaActivityContent() {
 @Composable
 private fun VerbaActivityRow(item: VerbaActivityItem, hub: VerbaHubState, time: String, onClick: () -> Unit) {
     val colors = LocalAikuColors.current
-    val who = item.userId?.let { hub.nameOf(it, item.who) } ?: item.who
+    val who = shownNameOf(item, hub)
     val where = item.where.orEmpty()
     val heading = when (item.kind) {
         VerbaActivityItem.KIND_MENTION -> stringResource(R.string.verba_activity_mention_in, where)
@@ -263,6 +289,8 @@ private fun VerbaActivityRow(item: VerbaActivityItem, hub: VerbaHubState, time: 
         }
     }
 }
+
+private fun shownNameOf(item: VerbaActivityItem, hub: VerbaHubState): String = item.userId?.let { hub.nameOf(it, item.who) } ?: item.who
 
 fun activityFilterLabel(filter: VerbaActivityFilter): Int = when (filter) {
     VerbaActivityFilter.All -> R.string.verba_activity_all

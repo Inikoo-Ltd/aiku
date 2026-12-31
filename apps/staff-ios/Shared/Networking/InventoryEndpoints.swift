@@ -480,6 +480,7 @@ struct MobileOrgStockAuditCount: Encodable, Sendable, Equatable {
 struct MobileOrgStockAuditBody: Encodable, Sendable {
     let counts: [MobileOrgStockAuditCount]
     var clientRequestId: String? = nil
+    var confirmCountWarning = false
 }
 
 struct MobileOrgStockMoveTarget: Encodable, Sendable, Equatable {
@@ -529,8 +530,8 @@ extension Endpoint {
 
     static let mobileStockMovementReasons = Endpoint(path: "mobile/stock-movement-reasons")
 
-    static func mobileOrgStockAudit(warehouseID: Int, id: Int, counts: [MobileOrgStockAuditCount], clientRequestID: String? = nil) -> Endpoint {
-        .jsonBody("mobile/warehouses/\(warehouseID)/org-stocks/\(id)/audit", method: .post, MobileOrgStockAuditBody(counts: counts, clientRequestId: clientRequestID))
+    static func mobileOrgStockAudit(warehouseID: Int, id: Int, counts: [MobileOrgStockAuditCount], clientRequestID: String? = nil, isWarningConfirmed: Bool = false) -> Endpoint {
+        .jsonBody("mobile/warehouses/\(warehouseID)/org-stocks/\(id)/audit", method: .post, MobileOrgStockAuditBody(counts: counts, clientRequestId: clientRequestID, confirmCountWarning: isWarningConfirmed))
     }
 
     static func mobileOrgStockAddLocation(warehouseID: Int, id: Int, body: MobileOrgStockAddLocationBody) -> Endpoint {
@@ -571,8 +572,8 @@ extension APIClient {
         try MobileStockMovementReasons.decode(from: await send(.mobileStockMovementReasons))
     }
 
-    func auditOrgStock(warehouseID: Int, id: Int, counts: [MobileOrgStockAuditCount], clientRequestID: String? = nil) async throws -> MobileOrgStockWriteResult {
-        try await send(.mobileOrgStockAudit(warehouseID: warehouseID, id: id, counts: counts, clientRequestID: clientRequestID), as: MobileOrgStockWriteResult.self)
+    func auditOrgStock(warehouseID: Int, id: Int, counts: [MobileOrgStockAuditCount], clientRequestID: String? = nil, isWarningConfirmed: Bool = false) async throws -> MobileOrgStockWriteResult {
+        try await send(.mobileOrgStockAudit(warehouseID: warehouseID, id: id, counts: counts, clientRequestID: clientRequestID, isWarningConfirmed: isWarningConfirmed), as: MobileOrgStockWriteResult.self)
     }
 
     func moveOrgStock(fromLinkID linkID: Int, targets: [MobileOrgStockMoveTarget], clientRequestID: String? = nil) async throws -> MobileOrgStockWriteResult {

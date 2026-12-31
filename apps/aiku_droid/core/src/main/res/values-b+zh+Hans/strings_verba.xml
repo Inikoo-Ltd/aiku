@@ -158,6 +158,7 @@
     <string name="verba_thread_title">话题</string>
     <string name="verba_thread_gone">此话题已不可用。</string>
     <string name="verba_thread_empty">还没有回复。在下方开始话题。</string>
+    <string name="verba_thread_show_more">显示更多回复</string>
     <string name="verba_thread_reply_placeholder">回复…</string>
     <string name="verba_thread_also_channel">同时发送到频道</string>
     <string name="verba_thread_reply">回复</string>

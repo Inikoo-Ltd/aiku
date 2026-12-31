@@ -9,6 +9,7 @@ struct VerbaInCallView: View {
         case settings
         case record
         case audio
+        case connection
 
         var id: String { rawValue }
     }
@@ -82,6 +83,7 @@ struct VerbaInCallView: View {
                 case .settings: VerbaCallSettingsPanel()
                 case .record: VerbaCallRecordPanel { self.panel = nil }
                 case .audio: VerbaCallAudioPanel { self.panel = nil }
+                case .connection: VerbaCallConnectionPanel()
                 }
             }
         }
@@ -99,6 +101,9 @@ struct VerbaInCallView: View {
             }
             HStack(spacing: 8) {
                 statusLine(call)
+                if !call.isLost {
+                    connectionButton(call.connection, signal: call.me?.signal)
+                }
                 Spacer(minLength: 4)
                 if call.ulid != nil, !call.isLost {
                     pill(title: "Copy meeting link", systemImage: "link") {
@@ -180,6 +185,29 @@ struct VerbaInCallView: View {
                     .foregroundStyle(VerbaColor.callPositive)
             }
         }
+    }
+
+    private func connectionButton(_ connection: VerbaCallConnection?, signal: VerbaCallSignal?) -> some View {
+        Button {
+            panel = .connection
+        } label: {
+            HStack(spacing: 5) {
+                if let signal {
+                    VerbaSignalBars(signal: signal)
+                }
+                Text(verbatim: connection?.pingNow.map { L10n.format("%lld ms", $0) } ?? "…")
+                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(.white.opacity(0.8))
+            }
+            .padding(.horizontal, 8)
+            .frame(minHeight: 28)
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.white.opacity(0.2)))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(L10n.text("Connection")))
+        .accessibilityValue(Text(verbatim: [signal.map { L10n.text($0.label) }, connection?.pingNow.map { L10n.format("%lld ms", $0) }].compactMap { $0 }.joined(separator: ", ")))
     }
 
     private func statusText(_ text: String, colour: Color) -> some View {
@@ -1630,5 +1658,82 @@ private struct VerbaCallPermissionAlert: ViewModifier {
 extension View {
     func verbaCallPermissionAlert(isActive: Bool) -> some View {
         modifier(VerbaCallPermissionAlert(isActive: isActive))
+    }
+}
+
+struct VerbaCallConnectionPanel: View {
+    private static let waiting: VerbaCallConnection? = VerbaCallConnection(url: "…")
+    private let calls = VerbaCallCenter.shared
+
+    var body: some View {
+        VerbaSheet(title: "Connection") {
+            if let connection = calls.active?.connection ?? Self.waiting {
+                chart(connection)
+                VStack(spacing: 0) {
+                    numberRow("Call server", value: connection.server)
+                    numberRow("Average ping", value: milliseconds(connection.averagePing))
+                    numberRow("Last ping", value: milliseconds(connection.lastPing))
+                    numberRow("Packet loss", value: connection.packetLoss.map { String(format: "%.1f%%", $0) } ?? "…")
+                    numberRow("Jitter", value: milliseconds(connection.jitter))
+                }
+                Text(L10n.text("Voices can arrive late from 250 ms ping, and sound robotic above 10% packet loss. If that lasts, leave the call and join again."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .foregroundStyle(VerbaColor.text)
+    }
+
+    private func milliseconds(_ value: Int?) -> String {
+        value.map { L10n.format("%lld ms", $0) } ?? "…"
+    }
+
+    private func numberRow(_ title: String, value: String) -> some View {
+        HStack {
+            Text(L10n.text(title))
+                .foregroundStyle(VerbaColor.muted)
+            Spacer()
+            Text(verbatim: value)
+                .monospacedDigit()
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .font(.system(size: 14))
+        .frame(minHeight: 34)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func chart(_ connection: VerbaCallConnection) -> some View {
+        let pings = connection.chartPings
+        let top = connection.chartTop
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(L10n.format("%lld ms", top))
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(VerbaColor.muted)
+            Canvas { context, size in
+                var middle = Path()
+                middle.move(to: CGPoint(x: 0, y: size.height / 2))
+                middle.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+                context.stroke(middle, with: .color(VerbaColor.line), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                guard !pings.isEmpty else { return }
+                var line = Path()
+                for (index, ping) in pings.enumerated() {
+                    let x = pings.count > 1 ? CGFloat(index) / CGFloat(pings.count - 1) * size.width : 0
+                    let y = size.height - CGFloat(ping.ms) / CGFloat(top) * size.height * 0.94
+                    if index == 0 { line.move(to: CGPoint(x: x, y: y)) } else { line.addLine(to: CGPoint(x: x, y: y)) }
+                }
+                context.stroke(line, with: .color(VerbaColor.callPositive), lineWidth: 2)
+            }
+            .frame(height: 70)
+            .accessibilityHidden(true)
+            HStack {
+                Text(verbatim: pings.first.map { VerbaRemote.time($0.at) } ?? "")
+                Spacer()
+                Text(verbatim: pings.last.map { VerbaRemote.time($0.at) } ?? "")
+            }
+            .font(.system(size: 11).monospacedDigit())
+            .foregroundStyle(VerbaColor.muted)
+        }
     }
 }

@@ -1,6 +1,9 @@
 package io.aiku.droid.ui.clocking
 
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.ContentResolver
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +30,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import io.aiku.droid.R
 import io.aiku.droid.data.api.HrAttachment
 import io.aiku.droid.data.api.UploadFile
@@ -48,6 +55,7 @@ import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.mimeTypeOf
+import io.aiku.droid.ui.components.newPhotoUri
 import io.aiku.droid.ui.components.rememberFileOpener
 import io.aiku.droid.ui.theme.LocalAikuColors
 import java.io.FileNotFoundException
@@ -56,10 +64,77 @@ internal const val HR_MAX_ATTACHMENTS = 3
 private const val MAX_ATTACHMENT_BYTES = 5L * 1024 * 1024
 private const val FALLBACK_FILE_NAME = "attachment"
 private const val FALLBACK_MIME_TYPE = "application/octet-stream"
-private val AllowedAttachmentTypes = arrayOf("application/pdf", "image/jpeg", "image/png")
+private const val SAVED_ATTACHMENT_FIELDS = 4
+private val AllowedAttachmentTypes = listOf("application/pdf", "image/jpeg", "image/png")
 
 @Immutable
 internal data class PickedAttachment(val uri: Uri, val name: String, val mimeType: String, val sizeBytes: Long?)
+
+@Immutable
+internal data class AttachmentLimits(
+    val maxFiles: Int,
+    val maxBytes: Long,
+    val mimeTypes: List<String>,
+    val hint: String,
+    val tooManyMessage: String,
+    val tooBigMessage: String,
+)
+
+@Immutable
+internal data class PhotoCameraTexts(val takePhoto: String, val unavailable: String)
+
+internal val PickedAttachmentsSaver = listSaver<List<PickedAttachment>, String>(
+    save = { files -> files.flatMap { listOf(it.uri.toString(), it.name, it.mimeType, it.sizeBytes?.toString().orEmpty()) } },
+    restore = { saved ->
+        saved.chunked(SAVED_ATTACHMENT_FIELDS) { (uri, name, mimeType, size) ->
+            PickedAttachment(uri = uri.toUri(), name = name, mimeType = mimeType, sizeBytes = size.toLongOrNull())
+        }
+    },
+)
+
+@Composable
+private fun hrAttachmentLimits(): AttachmentLimits = AttachmentLimits(
+    maxFiles = HR_MAX_ATTACHMENTS,
+    maxBytes = MAX_ATTACHMENT_BYTES,
+    mimeTypes = AllowedAttachmentTypes,
+    hint = stringResource(R.string.clocking_attachments_hint),
+    tooManyMessage = stringResource(R.string.clocking_attachments_too_many),
+    tooBigMessage = stringResource(R.string.clocking_attachments_too_big),
+)
+
+@Composable
+private fun rememberPhotoCamera(onTaken: (Uri) -> Unit, onUnavailable: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    var pendingPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { isTaken ->
+        val photo = pendingPhoto
+        pendingPhoto = null
+        if (isTaken && photo != null) {
+            onTaken(photo.toUri())
+        }
+    }
+    val openCamera: () -> Unit = {
+        val photo = context.newPhotoUri()
+        pendingPhoto = photo.toString()
+        try {
+            camera.launch(photo)
+        } catch (exception: ActivityNotFoundException) {
+            pendingPhoto = null
+            onUnavailable()
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
+        if (isGranted) openCamera() else onUnavailable()
+    }
+
+    return {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            openCamera()
+        } else {
+            permission.launch(Manifest.permission.CAMERA)
+        }
+    }
+}
 
 internal fun List<PickedAttachment>.toUploadFiles(contentResolver: ContentResolver): List<UploadFile> = map { picked ->
     UploadFile(
@@ -140,22 +215,25 @@ internal fun HrAttachmentPicker(
     onFilesChange: (List<PickedAttachment>) -> Unit,
     modifier: Modifier = Modifier,
     error: String? = null,
+    limits: AttachmentLimits = hrAttachmentLimits(),
+    camera: PhotoCameraTexts? = null,
 ) {
     val context = LocalContext.current
     var pickProblem by remember { mutableStateOf<String?>(null) }
-    val tooManyMessage = stringResource(R.string.clocking_attachments_too_many)
-    val tooBigMessage = stringResource(R.string.clocking_attachments_too_big)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    val addPicked: (List<Uri>) -> Unit = { uris ->
         val picked = uris.map { describeAttachment(context.contentResolver, it) }.filterNot { new -> files.any { it.uri == new.uri } }
-        val smallEnough = picked.filter { (it.sizeBytes ?: 0L) <= MAX_ATTACHMENT_BYTES }
-        val room = (HR_MAX_ATTACHMENTS - files.size).coerceAtLeast(0)
+        val smallEnough = picked.filter { (it.sizeBytes ?: 0L) <= limits.maxBytes }
+        val room = (limits.maxFiles - files.size).coerceAtLeast(0)
         pickProblem = when {
-            smallEnough.size < picked.size -> tooBigMessage
-            smallEnough.size > room -> tooManyMessage
+            smallEnough.size < picked.size -> limits.tooBigMessage
+            smallEnough.size > room -> limits.tooManyMessage
             else -> null
         }
         onFilesChange(files + smallEnough.take(room))
     }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), addPicked)
+    val takePhoto = rememberPhotoCamera(onTaken = { addPicked(listOf(it)) }, onUnavailable = { pickProblem = camera?.unavailable })
+    val hasCamera = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HrFieldLabel(text = label)
@@ -168,17 +246,27 @@ internal fun HrAttachmentPicker(
                 },
             )
         }
-        if (files.size < HR_MAX_ATTACHMENTS) {
+        if (files.size < limits.maxFiles) {
+            if (camera != null && hasCamera) {
+                AikuButton(
+                    text = camera.takePhoto,
+                    onClick = takePhoto,
+                    style = ButtonStyle.Soft,
+                    icon = R.drawable.ic_ui_camera,
+                    height = 44.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             AikuButton(
                 text = addLabel,
-                onClick = { launcher.launch(AllowedAttachmentTypes) },
+                onClick = { launcher.launch(limits.mimeTypes.toTypedArray()) },
                 style = ButtonStyle.Soft,
                 icon = R.drawable.ic_ui_plus,
                 height = 44.dp,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        HrFieldHelper(text = stringResource(R.string.clocking_attachments_hint))
+        HrFieldHelper(text = limits.hint)
         (error ?: pickProblem)?.let { HrFieldError(message = it) }
     }
 }

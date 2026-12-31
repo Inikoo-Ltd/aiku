@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus, faTrashAlt, faCalendarPlus } from "@fal"
@@ -118,7 +118,7 @@ const selectPt = { label: { class: "!py-1 !text-sm" } }
             <div v-for="day in weekDays" :key="day.dayOfWeek"
                 class="flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-gray-100 px-4 py-2 last:border-b-0">
                 <div class="flex w-40 items-center gap-3 pt-1">
-                    <ToggleSwitch
+                    <Toggle
                         :modelValue="availability.weekly[day.dayOfWeek].length > 0"
                         :aria-label="ctrans('Open on :day', { day: day.label })"
                         @update:modelValue="(isOpen: boolean) => setOpen(availability.weekly[day.dayOfWeek], isOpen)" />
@@ -173,7 +173,7 @@ const selectPt = { label: { class: "!py-1 !text-sm" } }
             <div v-for="(date, dateIndex) in availability.dates" :key="date.date"
                 class="flex flex-wrap items-start gap-x-4 gap-y-2 border-b border-gray-100 px-4 py-2 last:border-b-0">
                 <div class="flex w-56 items-center gap-3 pt-1">
-                    <ToggleSwitch
+                    <Toggle
                         :modelValue="date.hours.length > 0"
                         :aria-label="ctrans('Open on :day', { day: dateLabel(date.date) })"
                         @update:modelValue="(isOpen: boolean) => setOpen(date.hours, isOpen)" />
@@ -209,9 +209,3 @@ const selectPt = { label: { class: "!py-1 !text-sm" } }
         </p>
     </div>
 </template>
-
-<style scoped>
-:deep(.p-toggleswitch.p-toggleswitch-checked .p-toggleswitch-slider) {
-    background: var(--app-accent);
-}
-</style>

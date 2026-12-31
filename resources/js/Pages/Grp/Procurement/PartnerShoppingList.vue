@@ -846,11 +846,11 @@ function deleteItem(item: { id: number }, stopSuggesting = false) {
 </template>
 
 <style scoped>
-.priority-toggle :deep(.p-togglebutton) {
+.priority-toggle :deep(.app-segment) {
 	font-size: 0.6875rem;
 	line-height: 1rem;
 }
-.priority-toggle :deep(.p-togglebutton-content) {
+.priority-toggle :deep(.app-segment-content) {
 	padding: 0.125rem 0.375rem;
 }
 </style>

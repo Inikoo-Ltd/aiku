@@ -89,6 +89,7 @@ enum AppIcon: String, Sendable, CaseIterable {
     case edit = "square.and.pencil"
     case next = "arrow.right"
     case unlock = "lock.open"
+    case star = "star"
     case xCircle = "xmark.circle"
     case faPalletAlt = "fa.pallet-alt"
     case faChartNetwork = "fa.chart-network"

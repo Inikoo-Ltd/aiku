@@ -42,6 +42,7 @@ import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ConfirmDialog
+import io.aiku.droid.ui.components.CountBadge
 import io.aiku.droid.ui.components.GroupLabel
 import io.aiku.droid.ui.components.forConfirm
 import io.aiku.droid.ui.components.LabelCase
@@ -112,14 +113,13 @@ fun rememberNoteCategoryEditor(notes: NotesController): VerbaCategoryEditor {
 data class VerbaCategoryChoice(val section: String, val chatKey: String)
 
 @Composable
-fun VerbaCategoryHeader(category: VerbaChatCategory, isFolded: Boolean = false, onFold: (() -> Unit)? = null, onOptions: () -> Unit) {
+fun VerbaCategoryHeader(category: VerbaChatCategory, isFolded: Boolean, onFold: () -> Unit, onOptions: () -> Unit, unread: Int = 0) {
     val colors = LocalAikuColors.current
     val description = stringResource(R.string.verba_chat_category_options, category.name)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp)) {
-        if (onFold == null) {
-            GroupLabel(text = category.name, case = LabelCase.AsWritten, icon = R.drawable.ic_verba_folder, modifier = Modifier.weight(1f))
-        } else {
-            VerbaFoldLabel(text = category.name, isFolded = isFolded, onFold = onFold, modifier = Modifier.weight(1f))
+        VerbaFoldLabel(text = category.name, isFolded = isFolded, onFold = onFold, modifier = Modifier.weight(1f))
+        if (isFolded && unread > 0) {
+            CountBadge(count = unread)
         }
         Box(
             contentAlignment = Alignment.Center,

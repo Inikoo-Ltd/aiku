@@ -59,6 +59,7 @@ struct APIClientTests {
         let first = codes.code(for: pick(3, requestID: "a"))
         codes.answered(pick(3, requestID: "a"), statusCode: 502)
         #expect(codes.code(for: pick(3, requestID: "b")) == first)
+        codes.answered(pick(3, requestID: "b"), statusCode: 502)
         #expect(codes.code(for: pick(4, requestID: "c")) != first)
 
         codes.answered(pick(4, requestID: "c"), statusCode: 200)
@@ -121,6 +122,100 @@ struct APIClientTests {
 
         codes.answered(Endpoint(path: "mobile/delivery-notes/5/items/7/pickings/3", method: .delete), statusCode: 200, user: "Bearer a")
         #expect(codes.code(for: pick, user: "Bearer a") != first)
+    }
+
+    private func write(_ path: String, _ body: String = "{}", method: HTTPMethod = .post) -> Endpoint {
+        Endpoint(path: path, method: method, body: Data(body.utf8), contentType: "application/json")
+    }
+
+    @Test func freshDataThatShowsTheLostWriteMakesTheSameWriteANewAction() {
+        let codes = WriteRequestCodes()
+        let note = Endpoint(path: "mobile/delivery-notes/5")
+        let pack = write("mobile/delivery-notes/5/items/7/pack", #"{"quantity":2}"#)
+        codes.read(note, body: Data("before".utf8), sentAt: codes.now())
+        let first = codes.code(for: pack)
+        codes.lost(pack)
+        codes.read(note, body: Data("before".utf8), sentAt: codes.now())
+        #expect(codes.code(for: pack) == first)
+
+        codes.lost(pack)
+        codes.read(Endpoint(path: "mobile/delivery-notes/6"), body: Data("other".utf8), sentAt: codes.now())
+        #expect(codes.code(for: pack) == first)
+
+        codes.lost(pack)
+        codes.read(note, body: Data("packed".utf8), sentAt: codes.now())
+        #expect(codes.code(for: pack) != first)
+    }
+
+    @Test func aPageThatAlreadyShowedTheWriteBeforeItsAnswerWasLostCounts() {
+        let codes = WriteRequestCodes()
+        let note = Endpoint(path: "mobile/delivery-notes/5")
+        let pack = write("mobile/delivery-notes/5/items/7/pack", #"{"quantity":2}"#)
+        codes.read(note, body: Data("before".utf8), sentAt: codes.now())
+        let first = codes.code(for: pack)
+        codes.read(note, body: Data("packed".utf8), sentAt: codes.now())
+        codes.lost(pack)
+
+        codes.read(note, body: Data("packed".utf8), sentAt: codes.now())
+
+        #expect(codes.code(for: pack) != first)
+    }
+
+    @Test func aRefusalEndsOnlyItsOwnAction() {
+        let codes = WriteRequestCodes()
+        let consume = write("mobile/location-org-stocks/55/consume", #"{"quantity":2}"#)
+        let first = codes.code(for: consume)
+        codes.lost(consume)
+        codes.answered(write("mobile/location-org-stocks/55/move"), statusCode: 422)
+
+        #expect(codes.code(for: consume) == first)
+    }
+
+    @Test func aPageOfAnotherKindCountsOnlyWhenItShowsTheRecord() {
+        let codes = WriteRequestCodes()
+        let move = write("mobile/location-org-stocks/55/move", #"{"targets":[]}"#)
+        let first = codes.code(for: move)
+        codes.lost(move)
+        codes.read(Endpoint(path: "mobile/warehouses/4/org-stocks/9"), body: Data(#"{"locations":[{"id":551}]}"#.utf8), sentAt: codes.now())
+        #expect(codes.code(for: move) == first)
+
+        codes.lost(move)
+        codes.read(Endpoint(path: "mobile/warehouses/4/org-stocks/9"), body: Data(#"{"locations":[{"id":55}]}"#.utf8), sentAt: codes.now())
+        #expect(codes.code(for: move) != first)
+    }
+
+    @Test func anotherRequestInBetweenDoesNotEndALostOne() {
+        let codes = WriteRequestCodes()
+        let overtime = write("mobile/clocking/overtime-requests", #"{"minutes":60}"#)
+        let ticket = write("mobile/tickets", #"{"details":"x"}"#)
+        let firstOvertime = codes.code(for: overtime)
+        let firstTicket = codes.code(for: ticket)
+        codes.lost(overtime)
+        codes.lost(ticket)
+
+        codes.answered(write("mobile/clocking/leaves"), statusCode: 200)
+        codes.answered(write("mobile/clocking/overtime-requests", #"{"minutes":30}"#), statusCode: 200)
+        codes.answered(write("mobile/clocking/leaves/3", method: .delete), statusCode: 200)
+        codes.answered(write("mobile/clocking/overtime-requests/8", method: .patch), statusCode: 200)
+        codes.answered(write("mobile/password"), statusCode: 200)
+        codes.read(Endpoint(path: "mobile/clocking"), body: Data("status".utf8), sentAt: codes.now())
+
+        #expect(codes.code(for: overtime) == firstOvertime)
+        #expect(codes.code(for: ticket) == firstTicket)
+    }
+
+    @Test func aLostWriteKeepsItsCodeAfterARestartUntilTheOfflineQueueTakesIt() throws {
+        let suite = UUID().uuidString
+        let storage = try #require(UserDefaults(suiteName: suite))
+        defer { storage.removePersistentDomain(forName: suite) }
+        let pick = write("mobile/delivery-notes/5/items/7/pick", #"{"quantity":2,"client_request_id":"a"}"#)
+        let first = WriteRequestCodes(storage: storage).code(for: pick)
+
+        let restarted = WriteRequestCodes(storage: storage)
+        #expect(restarted.code(for: pick) == first)
+        restarted.handedOver(clientRequestID: "a")
+
+        #expect(restarted.code(for: pick) != first)
     }
 
     @Test func anOldUnansweredWriteIsANewAction() {

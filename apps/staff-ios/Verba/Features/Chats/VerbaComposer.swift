@@ -626,6 +626,7 @@ struct VerbaMessageActions: View {
     var onReceipts: (() -> Void)?
     var onMarkUnread: (() -> Void)?
     var onCopyImage: (() -> Void)?
+    var onSeeReactions: (() -> Void)?
     var isInThread = false
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
@@ -688,6 +689,9 @@ struct VerbaMessageActions: View {
     private var threadRows: some View {
         VerbaSheetRow(systemImage: "bubble.left", title: "Reply", action: onReply)
         copyRows
+        if let onSeeReactions, !message.reactions.isEmpty {
+            VerbaSheetRow(systemImage: "person.2", title: "See who reacted", action: onSeeReactions)
+        }
         if let onForward {
             VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward)
         }
@@ -741,6 +745,9 @@ struct VerbaMessageActions: View {
     private var markUnreadRow: some View {
         if let onMarkUnread {
             VerbaSheetRow(systemImage: "envelope.badge", title: "Mark as unread", action: onMarkUnread)
+        }
+        if let onSeeReactions, !message.reactions.isEmpty {
+            VerbaSheetRow(systemImage: "person.2", title: "See who reacted", action: onSeeReactions)
         }
     }
 

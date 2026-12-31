@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import draggable from "vuedraggable"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faGripVertical } from "@fas"
 import { ctrans } from "@/Composables/useTrans"
@@ -44,17 +44,10 @@ const error = computed(() => Object.entries(props.form.errors ?? {}).find(([key]
                     <FontAwesomeIcon :icon="faGripVertical" class="drag-handle cursor-grab text-gray-400" fixed-width :title="ctrans('Drag to reorder')" />
                     <span class="text-gray-400">{{ index + 1 }}.</span>
                     <span class="flex-1" :class="element.enabled ? '' : 'text-gray-400'">{{ labelOf(element.rule) }}</span>
-                    <ToggleSwitch :modelValue="element.enabled" :aria-label="labelOf(element.rule)" @update:modelValue="(value: boolean) => setEnabled(element.rule, value)" />
+                    <Toggle :modelValue="element.enabled" :aria-label="labelOf(element.rule)" @update:modelValue="(value: boolean) => setEnabled(element.rule, value)" />
                 </li>
             </template>
         </draggable>
         <p v-if="error" class="mt-1 text-xs text-red-600">{{ error }}</p>
     </div>
 </template>
-
-<style scoped>
-.warehouse-router-rules {
-    --p-toggleswitch-checked-background: var(--app-accent);
-    --p-toggleswitch-checked-hover-background: var(--app-accent-strong);
-}
-</style>

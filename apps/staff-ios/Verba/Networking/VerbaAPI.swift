@@ -683,6 +683,7 @@ struct VerbaAPISlackReaction: Codable, Hashable, Sendable {
     var name: String?
     var unicode: String?
     var count: Int?
+    var people: [String]?
 }
 
 struct VerbaAPISlackMessage: Codable, Hashable, Sendable {
@@ -694,6 +695,7 @@ struct VerbaAPISlackMessage: Codable, Hashable, Sendable {
     var sentAt: String?
     var replyCount: Int?
     var threadTs: String?
+    var isBroadcast: Bool?
     var isPinned: Bool?
     var isEdited: Bool?
     var text: String?

@@ -627,7 +627,7 @@ final class LocationsStore {
     }
 
     @discardableResult
-    func auditRemotely(location code: String, counts: [LocationsAuditCount], apiClient: APIClient) async throws -> LocationsWriteOutcome {
+    func auditRemotely(location code: String, counts: [LocationsAuditCount], isWarningConfirmed: Bool = false, apiClient: APIClient) async throws -> LocationsWriteOutcome {
         guard let location = warehouse.location(code: code), let id = location.remote?.id else { throw LocationsActionError.notLoaded }
         let changes = counts.compactMap { count -> MobileLocationAuditCount? in
             guard let slot = location.slot(count.skoReference), let linkID = slot.remoteLinkID else { return nil }
@@ -649,12 +649,12 @@ final class LocationsStore {
         let queued = payload.map { [OfflineQueuedStockWrite(operation: .auditLocation, payload: $0)] } ?? []
         if try await queueFirst(queued, on: queue) { return .queued }
         do {
-            applyDetail(try await apiClient.auditLocation(id: id, counts: changes, clientRequestID: requestID))
+            applyDetail(try await apiClient.auditLocation(id: id, counts: changes, clientRequestID: requestID, isWarningConfirmed: isWarningConfirmed))
         } catch APIError.offline {
             guard queueAfterLostConnection(queued, on: queue) else { throw APIError.offline }
             return .queued
         } catch {
-            if !error.isCancellation {
+            if !error.isCancellation, (error as? APIError)?.countWarning == nil {
                 await reloadAfterRefusedAudit(locationID: id, apiClient: apiClient)
             }
             throw error
@@ -818,7 +818,7 @@ final class LocationsStore {
 
     private func queueAfterLostConnection(_ writes: [OfflineQueuedStockWrite], on queue: OfflineRecordQueue) -> Bool {
         guard writes.count == 1, let write = writes.first else { return false }
-        return queue.enqueue(write.operation, payload: write.payload) != nil
+        return queue.enqueue(write.operation, payload: write.payload, mayBeSaved: true) != nil
     }
 
     private func queueFirst(_ writes: [OfflineQueuedStockWrite], on queue: OfflineRecordQueue) async throws -> Bool {

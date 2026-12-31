@@ -110,7 +110,7 @@ html.dark .dp--menu.app-date-picker-menu {
   --dp-disabled-color-text: var(--tone-ink-faint);
 }
 html.dark .multiselect .multiselect-option.is-pointed:not(.is-selected) { color: var(--tone-ink) !important; }
-html.dark .segmented-toggle .p-togglebutton-checked .p-togglebutton-content { background-color: var(--tone-line-strong); }
+html.dark .segmented-toggle .app-segment-checked .app-segment-content { background-color: var(--tone-line-strong); }
 html.dark .snow-pile { opacity: 0.3; }
 html.dark .dateColumnToggle button:not(.active) { color: var(--theme-color-4-ink, var(--theme-color-4)); }
 

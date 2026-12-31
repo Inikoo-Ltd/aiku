@@ -60,8 +60,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object VerbaMeRules {
-    fun statusOf(presence: VerbaMyPresence?): VerbaMyStatus? =
-        presence?.status?.takeIf { !it.emoji.isNullOrBlank() || !it.text.isNullOrBlank() }
+    fun statusOf(presence: VerbaMyPresence?, now: Instant = Instant.now()): VerbaMyStatus? =
+        presence?.status?.takeIf { (!it.emoji.isNullOrBlank() || !it.text.isNullOrBlank()) && !VerbaNameMarks.hasEnded(it.until, now) }
 
     fun momentOf(end: Instant, now: ZonedDateTime, locale: Locale = Locale.getDefault()): String? {
         if (VerbaPresenceRules.isUntilTurnedOff(end)) {
@@ -92,7 +92,7 @@ fun VerbaMe() {
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: staff.userId
     val name = hub.settings?.chatName?.takeIf { it.isNotBlank() } ?: staff.displayName
     val avatarUrl = hub.avatarOf(myId) ?: hub.conversations.firstNotNullOfOrNull { conversation -> conversation.participants.firstOrNull { it.id == myId }?.avatar?.url }
-    val statusEmoji = VerbaMeRules.statusOf(hub.myPresence)?.emoji?.takeIf { it.isNotBlank() }
+    val statusEmoji = VerbaMeRules.statusOf(hub.myPresence, hub.rememberNow().toInstant())?.emoji?.takeIf { it.isNotBlank() }
     val label = stringResource(R.string.verba_me_you, name)
 
     Box(
@@ -172,7 +172,7 @@ private fun VerbaMeSheet(name: String, presence: VerbaMyPresence?, onSetFocus: (
     }
 
     AikuBottomSheet(title = name, subtitle = presenceLine, onDismiss = onDismiss) {
-        val status = VerbaMeRules.statusOf(presence)
+        val status = VerbaMeRules.statusOf(presence, now.toInstant())
         if (status == null) {
             VerbaSheetAction(icon = R.drawable.ic_fa_clock_pencil, label = stringResource(R.string.verba_me_set_status), onClick = { open(VerbaSettingsRoute(tab = VerbaSettingsTabs.STATUS)) })
         } else {
@@ -236,7 +236,7 @@ private fun StatusRow(status: VerbaMyStatus, now: ZonedDateTime, onClick: () -> 
             .heightIn(min = 48.dp)
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
-        Text(text = status.emoji?.takeIf { it.isNotBlank() } ?: STATUS_FALLBACK_EMOJI, fontSize = 20.sp, modifier = Modifier.size(22.dp))
+        Text(text = status.emoji?.takeIf { it.isNotBlank() } ?: VerbaNameMarks.FALLBACK_EMOJI, fontSize = 20.sp, modifier = Modifier.size(22.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = status.text.orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (until != null) {
@@ -254,5 +254,4 @@ private val PAUSE_CHOICES = listOf(
     VerbaDoNotDisturb.UntilTurnedOff to R.string.verba_me_pause_until_back_on,
 )
 
-private const val STATUS_FALLBACK_EMOJI = "💬"
 private const val WHATS_NEW_DELAY_MILLIS = 1000L

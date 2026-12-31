@@ -14,7 +14,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import InputChips from "@/Components/Pure/InputChips.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import ToggleSwitch from "primevue/toggleswitch"
+import Toggle from "@/Components/Pure/Toggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -246,7 +246,7 @@ const promptMarket = (prompt: Prompt) => {
                     <span v-else class="text-gray-400">-</span>
                 </template>
                 <template #cell(is_active)="{ item: prompt }">
-                    <ToggleSwitch :modelValue="prompt.is_active" :disabled="togglingId === prompt.id" :aria-label="ctrans('Ask this prompt every week')" @update:modelValue="toggle(prompt)" />
+                    <Toggle :modelValue="prompt.is_active" :loading="togglingId === prompt.id" :aria-label="ctrans('Ask this prompt every week')" @update:modelValue="toggle(prompt)" />
                 </template>
                 <template #cell(actions)="{ item: prompt }">
                     <Button v-if="prompt.latest?.answer" type="tertiary" size="xs" :label="ctrans('Answer')" @click="shownPrompt = prompt" />

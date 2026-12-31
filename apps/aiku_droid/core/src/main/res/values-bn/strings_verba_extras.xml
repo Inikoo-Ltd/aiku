@@ -86,7 +86,7 @@
     <string name="verba_search_before">আগে</string>
     <string name="verba_search_any_date">যেকোনো তারিখ</string>
     <string name="verba_search_has_file">ফাইল আছে</string>
-    <string name="verba_search_from_me_note">\"আমার পাঠানো\" শুধু আপনার Verba মেসেজ খোঁজে।</string>
+    <string name="verba_search_verba_only_note">\"%1$s\" শুধু আপনার Verba মেসেজ খোঁজে।</string>
     <string name="verba_search_more_from_desks">V·Desk থেকে আরও দেখুন</string>
     <string name="verba_search_verbs_with">%1$s নামের সহকর্মীর সঙ্গে Verbs</string>
     <string name="verba_search_verbs_with_you">আপনার সঙ্গে Verbs</string>
@@ -277,4 +277,17 @@
     <string name="verba_release_notes_body">নিজের জন্য ব্যক্তিগত নোট ও চেকলিস্ট, সঙ্গে একটি লক করা লুকানো ফোল্ডার।</string>
     <string name="verba_desks_archived">আর্কাইভ করা (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">লিংক আছে</string>
+    <string name="verba_search_mentions_me">আমাকে উল্লেখ করে</string>
+    <string name="verba_activity_filter">অ্যাক্টিভিটি ফিল্টার করুন</string>
+    <string name="verba_activity_only_unread">শুধু অপঠিত</string>
+    <string name="verba_calls_filter">কল ফিল্টার করুন</string>
+    <string name="verba_media_search">ফাইল ও লিংক খুঁজুন</string>
+    <string name="verba_media_kind_media">মিডিয়া</string>
+    <string name="verba_media_kind_files">ফাইল</string>
+    <string name="verba_media_kind_links">লিংক</string>
+    <string name="verba_filter_no_match">“%1$s” লেখার সঙ্গে কিছু মেলেনি</string>
+    <string name="verba_ask_aiku">Aiku-কে জিজ্ঞাসা করুন</string>
+    <string name="verba_stats_per_day">প্রতিদিনের মেসেজ</string>
+    <string name="verba_stats_when">মানুষ কখন চ্যাট করেন</string>
 </resources>

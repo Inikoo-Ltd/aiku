@@ -275,22 +275,22 @@ const emptyText = computed(() => (words.value || onlyUnread.value ? ctrans("Noth
     background-color: var(--desk-chip);
 }
 
-.desk-kind-toggle :deep(.p-togglebutton) {
+.desk-kind-toggle :deep(.app-segment) {
     flex: 1 1 auto;
     color: var(--desk-text);
 }
 
-.desk-kind-toggle :deep(.p-togglebutton-content) {
+.desk-kind-toggle :deep(.app-segment-content) {
     justify-content: center;
     padding: 0.125rem 0.25rem;
 }
 
-.desk-kind-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):hover) {
+.desk-kind-toggle :deep(.app-segment:not(.app-segment-checked):hover) {
     background-color: var(--desk-chip-strong);
     color: var(--desk-strong);
 }
 
-.desk-kind-toggle :deep(.p-togglebutton-checked .p-togglebutton-content) {
+.desk-kind-toggle :deep(.app-segment-checked .app-segment-content) {
     background-color: var(--desk-active);
     color: var(--desk-active-text);
     box-shadow: none;

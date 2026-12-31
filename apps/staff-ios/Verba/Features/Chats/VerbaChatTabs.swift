@@ -3,6 +3,7 @@ import SwiftUI
 
 struct VerbaChatFilesView: View {
     let chatID: String
+    var onShowInChat: ((Int) -> Void)?
     @Environment(\.openURL) private var openURL
     @State private var filter: Filter = .all
     @State private var isOldestFirst = false
@@ -268,9 +269,57 @@ struct VerbaChatFilesView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: item.title))
+        .overlay(alignment: .bottomTrailing) {
+            if let show = showInChat(item) {
+                Button(action: show) {
+                    Image(systemName: "text.bubble")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 26, height: 26)
+                        .background(.black.opacity(0.55), in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.text("Show in chat"))
+            }
+        }
+        .contextMenu {
+            if let show = showInChat(item) {
+                Button(L10n.text("Show in chat"), systemImage: "text.bubble", action: show)
+            }
+        }
+    }
+
+    private func showInChat(_ item: VerbaSharedItem) -> (() -> Void)? {
+        guard let onShowInChat, let messageID = item.messageID else { return nil }
+        return { onShowInChat(messageID) }
+    }
+
+    @ViewBuilder
+    private func showInChatButton(_ item: VerbaSharedItem) -> some View {
+        if let show = showInChat(item) {
+            Button(action: show) {
+                Image(systemName: "text.bubble")
+                    .font(.system(size: 15))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.text("Show in chat"))
+        }
     }
 
     private func fileRow(_ item: VerbaSharedItem) -> some View {
+        HStack(spacing: 0) {
+            fileButton(item)
+            showInChatButton(item)
+        }
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+    }
+
+    private func fileButton(_ item: VerbaSharedItem) -> some View {
         Button {
             download(item)
         } label: {
@@ -292,13 +341,20 @@ struct VerbaChatFilesView: View {
                 }
             }
             .padding(10)
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
 
     private func linkRow(_ item: VerbaSharedItem) -> some View {
+        HStack(spacing: 0) {
+            linkButton(item)
+            showInChatButton(item)
+        }
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+    }
+
+    private func linkButton(_ item: VerbaSharedItem) -> some View {
         Button {
             if let url = URL(string: item.url) { openURL(url) }
         } label: {
@@ -314,7 +370,6 @@ struct VerbaChatFilesView: View {
                 Spacer()
             }
             .padding(10)
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

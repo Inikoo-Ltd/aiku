@@ -94,7 +94,7 @@
     <string name="verba_search_before">Pred</string>
     <string name="verba_search_any_date">Kateri koli datum</string>
     <string name="verba_search_has_file">Ima datoteko</string>
-    <string name="verba_search_from_me_note">Filter Od mene išče samo po vaših sporočilih v aplikaciji Verba.</string>
+    <string name="verba_search_verba_only_note">Filter %1$s išče samo po vaših sporočilih v aplikaciji Verba.</string>
     <string name="verba_search_more_from_desks">Pokaži več iz V·Desks</string>
     <string name="verba_search_verbs_with">Verbs z osebo %1$s</string>
     <string name="verba_search_verbs_with_you">Verbs z vami</string>
@@ -289,4 +289,17 @@
     <string name="verba_release_notes_body">Zasebne beležke in kontrolni seznami samo za vas, z zaklenjeno mapo Skrito.</string>
     <string name="verba_desks_archived">Arhivirano (%1$d)</string>
     <string name="verba_browse_team">V·Team</string>
+    <string name="verba_search_has_link">Ima povezavo</string>
+    <string name="verba_search_mentions_me">Omenja mene</string>
+    <string name="verba_activity_filter">Filtrirajte dejavnost</string>
+    <string name="verba_activity_only_unread">Samo neprebrano</string>
+    <string name="verba_calls_filter">Filtrirajte klice</string>
+    <string name="verba_media_search">Išči datoteke in povezave</string>
+    <string name="verba_media_kind_media">Predstavnost</string>
+    <string name="verba_media_kind_files">Datoteke</string>
+    <string name="verba_media_kind_links">Povezave</string>
+    <string name="verba_filter_no_match">Nič ne ustreza iskanju »%1$s«</string>
+    <string name="verba_ask_aiku">Vprašaj Aiku</string>
+    <string name="verba_stats_per_day">Sporočila na dan</string>
+    <string name="verba_stats_when">Kdaj se osebe pogovarjajo</string>
 </resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">Nové</string>
+    <string name="verba_new_messages">Nové správy</string>
+    <string name="verba_message_too_far">Táto správa je príliš stará na to, aby sa tu zobrazila</string>
+    <string name="verba_call_started_by">%1$s začal(a) hovor</string>
+    <string name="verba_call_sharing_by">%1$s zdieľa obrazovku</string>
+    <string name="verba_task_description">Popis</string>
+    <string name="verba_task_closed">%1$s je v stave %2$s</string>
+    <string name="verba_task_closed_status">zatvorené</string>
+    <string name="verba_photo_previous">Predchádzajúci súbor</string>
+    <string name="verba_photo_next">Ďalší súbor</string>
+    <string name="verba_photo_hint">Priblížite stiahnutím prstov alebo dvojitým ťuknutím, posuniete ťahaním. Potiahnutím zobrazíte ďalší súbor.</string>
+    <string name="verba_photo_place">%1$d z %2$d</string>
+    <string name="verba_photo_download">Stiahnuť</string>
+    <string name="verba_photo_saved">Uložené</string>
+    <string name="verba_photo_close">Zatvoriť</string>
+    <string name="verba_photo_failed">Súbor sa nepodarilo stiahnuť.</string>
+    <string name="verba_photo_zoom_in">Priblížiť</string>
+    <string name="verba_photo_zoom_out">Oddialiť</string>
+    <string name="verba_copy_image">Kopírovať obrázok</string>
+    <string name="verba_image_copied">Obrázok skopírovaný</string>
+    <string name="verba_image_copy_failed">Obrázok sa nepodarilo skopírovať</string>
+    <string name="verba_draft_label">Koncept</string>
+    <string name="verba_emoji_matching">Emoji zodpovedajúce výrazu %1$s</string>
+    <string name="verba_emoji_custom">Vlastné</string>
+    <string name="verba_outside_hours">%2$s má teraz %1$s, čo je mimo pracovnej doby.</string>
+    <string name="verba_on_leave_until">Na dovolenke do %1$s</string>
+    <string name="verba_send_later_monday">Budúci pondelok o %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">Odosielať obrázky a súbory hneď po pretiahnutí</string>
+    <string name="verba_settings_send_picked_body">V telefóne: hneď ako ich vyberiete.</string>
+    <string name="verba_add_star">Pridať do obľúbených</string>
+    <string name="verba_remove_star">Odstrániť z obľúbených</string>
+    <string name="verba_ops_work">Čety o práci</string>
+    <string name="verba_clear_pick">Vyberte čas</string>
+    <string name="verba_status_pick_future">Vyberte čas v budúcnosti.</string>
+    <string name="verba_status_choose_emoji">Vybrať emoji</string>
+    <string name="verba_emoji_none">Žiadne emoji sa nenašlo</string>
+    <string name="verba_profile_office">Kancelária</string>
+    <string name="verba_profile_on_leave">Na dovolenke</string>
+    <string name="verba_profile_until">Do %1$s</string>
+</resources>

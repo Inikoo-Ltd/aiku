@@ -143,6 +143,7 @@ class GoodsInOfflineTest {
         assertEquals("req-1", sent.clientRequestId)
         assertEquals("req-1", offline.queued.single().clientRequestId)
         assertEquals(JsonPrimitive("req-1"), offline.queued.single().payload["client_request_id"])
+        assertTrue(offline.queued.single().mayBeSaved)
         assertNull(detail.state.value.event)
     }
 
@@ -315,6 +316,7 @@ class GoodsInOfflineTest {
 
         val sent = api.deliveryWrites.single() as StockDeliveryWrite.PlaceAll
         assertEquals(sent.clientRequestId, offline.queued.single().clientRequestId)
+        assertTrue(offline.queued.single().mayBeSaved)
         assertEquals(JsonPrimitive(6), offline.queued.single().payload["quantity"])
         assertNull(delivery.state.value.unsurePlacement)
 

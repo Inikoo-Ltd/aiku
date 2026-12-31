@@ -227,7 +227,7 @@ class OfflineSyncEngine(
         performedAt = entry.performedAt,
         timeSourceIsServer = entry.timeSourceIsServer,
         seenAt = entry.seenAt,
-        payload = if (entry.sendsAsVoid) JsonObject(emptyMap()) else checkNotNull(entry.payload),
+        payload = if (entry.sendsAsVoid) JsonObject(emptyMap()) else JsonObject(checkNotNull(entry.payload) - QueuedAction.MAY_BE_SAVED),
     )
 
     private val SyncAnswer.Failed.isTemporary: Boolean

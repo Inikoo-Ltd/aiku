@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import SelectButton from 'primevue/selectbutton';
+import SelectButton from '@/Components/Pure/SelectButton.vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faAlignCenter, faAlignLeft, faAlignRight } from '@fal';
 

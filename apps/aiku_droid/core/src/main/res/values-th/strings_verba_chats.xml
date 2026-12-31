@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_new_line">ใหม่</string>
+    <string name="verba_new_messages">ข้อความใหม่</string>
+    <string name="verba_message_too_far">ข้อความนั้นเก่าเกินกว่าจะแสดงที่นี่</string>
+    <string name="verba_call_started_by">%1$s เริ่มการโทร</string>
+    <string name="verba_call_sharing_by">%1$s กำลังแชร์หน้าจอ</string>
+    <string name="verba_task_description">คำอธิบาย</string>
+    <string name="verba_task_closed">%1$s มีสถานะ %2$s</string>
+    <string name="verba_task_closed_status">ปิดแล้ว</string>
+    <string name="verba_photo_previous">ไฟล์ก่อนหน้า</string>
+    <string name="verba_photo_next">ไฟล์ถัดไป</string>
+    <string name="verba_photo_hint">จีบนิ้วหรือแตะสองครั้งเพื่อซูม ลากเพื่อเลื่อน ปัดเพื่อดูไฟล์ถัดไป</string>
+    <string name="verba_photo_place">%1$d จาก %2$d</string>
+    <string name="verba_photo_download">ดาวน์โหลด</string>
+    <string name="verba_photo_saved">บันทึกแล้ว</string>
+    <string name="verba_photo_close">ปิด</string>
+    <string name="verba_photo_failed">ดาวน์โหลดไฟล์ไม่สำเร็จ</string>
+    <string name="verba_photo_zoom_in">ขยาย</string>
+    <string name="verba_photo_zoom_out">ย่อ</string>
+    <string name="verba_copy_image">คัดลอกรูป</string>
+    <string name="verba_image_copied">คัดลอกรูปภาพแล้ว</string>
+    <string name="verba_image_copy_failed">คัดลอกรูปภาพไม่สำเร็จ</string>
+    <string name="verba_draft_label">ฉบับร่าง</string>
+    <string name="verba_emoji_matching">อีโมจิที่ตรงกับ %1$s</string>
+    <string name="verba_emoji_custom">กำหนดเอง</string>
+    <string name="verba_outside_hours">ขณะนี้เป็นเวลา %1$s ของ %2$s ซึ่งอยู่นอกเวลาทำงาน</string>
+    <string name="verba_on_leave_until">ลางานถึง %1$s</string>
+    <string name="verba_send_later_monday">วันจันทร์หน้าเวลา %2$s (%1$s)</string>
+    <string name="verba_settings_send_picked">ส่งรูปภาพและไฟล์ทันทีเมื่อลากมาวาง</string>
+    <string name="verba_settings_send_picked_body">บนโทรศัพท์: ส่งทันทีที่คุณเลือก</string>
+    <string name="verba_add_star">เพิ่มในรายการติดดาว</string>
+    <string name="verba_remove_star">นำออกจากรายการติดดาว</string>
+    <string name="verba_ops_work">แชตเกี่ยวกับงาน</string>
+    <string name="verba_clear_pick">เลือกเวลา</string>
+    <string name="verba_status_pick_future">เลือกเวลาในอนาคต</string>
+    <string name="verba_status_choose_emoji">เลือกอีโมจิ</string>
+    <string name="verba_emoji_none">ไม่พบอีโมจิ</string>
+    <string name="verba_profile_office">สำนักงาน</string>
+    <string name="verba_profile_on_leave">ลางาน</string>
+    <string name="verba_profile_until">จนถึง %1$s</string>
+</resources>

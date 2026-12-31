@@ -106,19 +106,19 @@ watch(filter, () => {
     display: flex;
     width: 100%;
 }
-.sku-filter-compact :deep(.p-togglebutton) {
+.sku-filter-compact :deep(.app-segment) {
     font-size: 0.75rem;
 }
-.sku-filter-compact :deep(.p-togglebutton-content) {
+.sku-filter-compact :deep(.app-segment-content) {
     padding: 0.25rem 0.5rem;
     white-space: nowrap;
 }
-.sku-filter :deep(.p-togglebutton) {
+.sku-filter :deep(.app-segment) {
     flex: 1 1 0;
     min-width: 0;
     font-size: 0.75rem;
 }
-.sku-filter :deep(.p-togglebutton-content) {
+.sku-filter :deep(.app-segment-content) {
     justify-content: center;
     padding: 0.25rem 0.375rem;
     white-space: nowrap;

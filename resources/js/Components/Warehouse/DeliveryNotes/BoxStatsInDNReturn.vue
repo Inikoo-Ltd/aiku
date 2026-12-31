@@ -18,7 +18,6 @@ import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { ToggleSwitch } from "primevue"
 import Fieldset from "@/Components/Pure/Fieldset.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { faMoneyBill1Wave } from "@fortawesome/free-solid-svg-icons"
@@ -872,9 +871,3 @@ const replacementRoute = (replacement) => {
 		</div>
 	</Modal>
 </template>
-
-<style scoped>
-.p-toggleswitch {
-    --p-toggleswitch-checked-background: #3b82f6;
-}
-</style>

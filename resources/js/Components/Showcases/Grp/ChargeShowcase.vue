@@ -8,7 +8,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
-import { ToggleSwitch } from "primevue"
+import Toggle from "@/Components/Pure/Toggle.vue"
 
 library.add(faInfoCircle, faTimes, faEye, faCog, faCheck)
 
@@ -100,12 +100,12 @@ const rows = computed(() => [
                         {{ charge.label ?? charge.name }}
                         <span class="text-gray-400">({{ money(charge.amount) }})</span>
                     </span>
-                    <ToggleSwitch v-model="previewToggleValue">
+                    <Toggle v-model="previewToggleValue">
                         <template #handle="{ checked }">
                             <FontAwesomeIcon v-if="checked" icon="far fa-check" class="text-sm text-green-500" fixed-width aria-hidden="true" />
                             <FontAwesomeIcon v-else icon="fal fa-times" class="text-sm text-red-500" fixed-width aria-hidden="true" />
                         </template>
-                    </ToggleSwitch>
+                    </Toggle>
                 </div>
             </div>
 

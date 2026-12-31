@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -144,6 +145,9 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
     val zone = organisationZone()
     var sheet by remember { mutableStateOf<DeliverySheet?>(null) }
     var sheetProblem by remember { mutableStateOf<String?>(null) }
+    var isFeedbackOpen by rememberSaveable { mutableStateOf(false) }
+    val feedback = delivery.feedback
+    val feedbackSentText = stringResource(R.string.goodsin_feedback_sent)
     val view = state.view
     val unreceive = delivery.action(GoodsInActionKey.UNRECEIVE)
     val cancel = delivery.action(GoodsInActionKey.CANCEL)
@@ -151,6 +155,7 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
     val close = delivery.action(GoodsInActionKey.CLOSE)
     val closeSheet: () -> Unit = {
         sheet = null
+        isFeedbackOpen = false
         sheetProblem = null
         viewModel.clearWriteErrors()
     }
@@ -177,12 +182,12 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
     GoodsInEvents(
         event = state.event,
         onHandled = viewModel::eventHandled,
-        onSheetProblem = if (sheet != null) ({ sheetProblem = it }) else null,
+        onSheetProblem = if (sheet != null || isFeedbackOpen) ({ sheetProblem = it }) else null,
         doneText = { done -> doneText(done, state.delivery ?: delivery) { id, args -> resources.getString(id, *args) } },
         onDone = { closeSheet() },
     )
     QueueEventEffect(event = state.queueEvent, reference = delivery.reference, onHandled = viewModel::queueEventHandled, onQueued = closeSheet)
-    ScanEffect(enabled = delivery.scansLines(view) && sheet == null) { scan -> viewModel.scanLine(scan.code) }
+    ScanEffect(enabled = delivery.scansLines(view) && sheet == null && !isFeedbackOpen) { scan -> viewModel.scanLine(scan.code) }
     LaunchedEffect(outcome) {
         when (outcome) {
             is LineScanOutcome.Line -> openLine(outcome.itemId)
@@ -202,8 +207,16 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
         viewModel.scanOutcomeHandled()
     }
 
-    LaunchedEffect(state.shouldOfferClose, sheet) {
-        if (state.shouldOfferClose && sheet == null) {
+    LaunchedEffect(feedback?.isSent, state.event, isFeedbackOpen) {
+        if (isFeedbackOpen && feedback?.isSent != false && state.event == null) {
+            if (feedback != null) {
+                toasts.show(feedbackSentText)
+            }
+            closeSheet()
+        }
+    }
+    LaunchedEffect(state.shouldOfferClose, sheet, isFeedbackOpen) {
+        if (state.shouldOfferClose && sheet == null && !isFeedbackOpen) {
             viewModel.closeOffered()
             openSheet(DeliverySheet.Close)
         }
@@ -252,6 +265,15 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
         OrdererCard(delivery = delivery, zone = zone)
         DeliveryInfoCard(delivery = delivery)
         SummaryCard(delivery = delivery)
+        feedback?.let {
+            DeliveryFeedbackBlock(
+                feedback = it,
+                onGive = {
+                    sheetProblem = null
+                    isFeedbackOpen = true
+                },
+            )
+        }
         ViewTabs(options = delivery.views().map { it to viewLabel(delivery, it) }, active = view, onSelect = viewModel::selectView)
         state.lookingUpCode?.let { code -> InlineAlert(title = stringResource(R.string.scan_looking_up, code), tone = AlertTone.Info) }
         QueuedActionsBlock(rows = state.pending.map { QueuedRow(it, placementQueuedText(it, delivery)) }, onUndo = viewModel::undoQueued)
@@ -274,6 +296,22 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
             }
             null -> Unit
         }
+    }
+
+    if (isFeedbackOpen && feedback != null && !feedback.isSent) {
+        DeliveryFeedbackSheet(
+            feedback = feedback,
+            reference = delivery.reference,
+            isWorking = state.isWorking,
+            problem = sheetProblem,
+            errors = state.writeErrors,
+            onEdit = {
+                sheetProblem = null
+                viewModel.clearWriteErrors()
+            },
+            onSend = viewModel::sendFeedback,
+            onDismiss = closeSheet,
+        )
     }
 
     when (val current = sheet) {
@@ -452,6 +490,7 @@ private fun doneText(done: GoodsInEvent.Done, delivery: StockDelivery, text: (In
     is StockDeliveryWrite.Check -> checkDoneText(done, delivery, text)
     is StockDeliveryWrite.UndoPlacement -> text(R.string.goodsin_toast_put_undone, emptyArray())
     is StockDeliveryWrite.RecordCheck -> text(if (action.result == CheckResult.Passed) R.string.goodsin_toast_check_passed else R.string.goodsin_toast_check_failed, emptyArray())
+    is StockDeliveryWrite.SendFeedback -> text(R.string.goodsin_feedback_sent, emptyArray())
     else -> null
 }
 
