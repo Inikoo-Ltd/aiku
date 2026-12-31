@@ -39,4 +39,37 @@ struct VerbaListOrderTests {
         #expect(VerbaContextLabel.key(of: "ChatSession") == "Customer chat")
         #expect(VerbaContextLabel.key(of: "Supplier") == "Record (thing)")
     }
+
+    @Test func groupsStartOpenExceptArchivedAndFoldPerSection() {
+        var changed: Set<String> = []
+        #expect(!VerbaFolds.isFolded(.joined, in: .desks, changed: changed))
+        #expect(VerbaFolds.isFolded(.archived, in: .desks, changed: changed))
+        changed = VerbaFolds.toggled(.starred, in: .desks, changed: changed)
+        changed = VerbaFolds.toggled(.archived, in: .desks, changed: changed)
+        #expect(VerbaFolds.isFolded(.starred, in: .desks, changed: changed))
+        #expect(!VerbaFolds.isFolded(.starred, in: .verbs, changed: changed))
+        #expect(!VerbaFolds.isFolded(.archived, in: .desks, changed: changed))
+        #expect(changed == ["desks:starred", "desks:archived"])
+        changed = VerbaFolds.toggled(.starred, in: .desks, changed: changed)
+        #expect(!VerbaFolds.isFolded(.starred, in: .desks, changed: changed))
+    }
+
+    @Test func aSearchShowsWhatIsInsideAFoldedGroup() {
+        let changed = VerbaFolds.toggled(.verbs, in: .verbs, changed: [])
+        #expect(!VerbaFolds.isShown(.verbs, in: .verbs, changed: changed, filter: ""))
+        #expect(!VerbaFolds.isShown(.archived, in: .desks, changed: [], filter: "  "))
+        #expect(VerbaFolds.isShown(.verbs, in: .verbs, changed: changed, filter: "eka"))
+        #expect(VerbaFolds.isShown(.archived, in: .desks, changed: [], filter: "old"))
+    }
+
+    @MainActor @Test func foldsStayOnThePhoneUntilSignOut() {
+        let defaults = UserDefaults(suiteName: "verba.folds.\(UUID().uuidString)")!
+        let settings = VerbaSettings(defaults: defaults)
+        #expect(settings.changedChatFolds.isEmpty)
+        let category = VerbaChatCategory(id: "c1", section: "verbs", name: "Team", items: [])
+        settings.changedChatFolds = VerbaFolds.toggled(.category(category), in: .verbs, changed: settings.changedChatFolds)
+        #expect(VerbaSettings(defaults: defaults).changedChatFolds == ["verbs:category-c1"])
+        settings.forgetAccount()
+        #expect(VerbaSettings(defaults: defaults).changedChatFolds.isEmpty)
+    }
 }

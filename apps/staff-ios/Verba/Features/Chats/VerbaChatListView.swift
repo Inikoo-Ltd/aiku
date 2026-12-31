@@ -6,7 +6,6 @@ struct VerbaChatListView: View {
     @Environment(VerbaTabs.self) private var tabs
     @Environment(ToastCenter.self) private var toasts
     @State private var filter = ""
-    @State private var collapsed: Set<VerbaListGroup> = [.archived]
     @State private var actionsChat: VerbaChat?
     @State private var wallpaperChat: VerbaChat?
     @State private var categoryChat: VerbaChat?
@@ -20,6 +19,7 @@ struct VerbaChatListView: View {
     @State private var swipingChatID: String?
     @State private var swipeWidth: CGFloat = 0
     private let store = VerbaStore.shared
+    private let settings = VerbaSettings.shared
     private static let onlineShown = 12
     private static let peopleResults = 20
 
@@ -94,9 +94,9 @@ struct VerbaChatListView: View {
                     }
                     ForEach(groups, id: \.group) { entry in
                         if entry.group != .notes {
-                            groupHeader(entry.group)
+                            groupHeader(entry.group, unread: entry.chats.reduce(0) { $0 + $1.badgeCount })
                         }
-                        if !collapsed.contains(entry.group) || (entry.group == .archived && !filter.trimmingCharacters(in: .whitespaces).isEmpty) {
+                        if entry.group == .notes || VerbaFolds.isShown(entry.group, in: section, changed: settings.changedChatFolds, filter: filter) {
                             ForEach(entry.chats) { chat in
                                 row(chat)
                             }
@@ -336,17 +336,14 @@ struct VerbaChatListView: View {
         .background(VerbaColor.sidebarChip, in: RoundedRectangle(cornerRadius: 8))
     }
 
-    private func groupHeader(_ group: VerbaListGroup) -> some View {
-        HStack(spacing: 0) {
+    private func groupHeader(_ group: VerbaListGroup, unread: Int) -> some View {
+        let isFolded = VerbaFolds.isFolded(group, in: section, changed: settings.changedChatFolds)
+        return HStack(spacing: 0) {
             Button {
-                if collapsed.contains(group) {
-                    collapsed.remove(group)
-                } else {
-                    collapsed.insert(group)
-                }
+                settings.changedChatFolds = VerbaFolds.toggled(group, in: section, changed: settings.changedChatFolds)
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: collapsed.contains(group) ? "chevron.right" : "chevron.down")
+                    Image(systemName: isFolded ? "chevron.right" : "chevron.down")
                         .font(.system(size: 9, weight: .bold))
                     if case .category(let category) = group {
                         Text(verbatim: category.name)
@@ -357,6 +354,9 @@ struct VerbaChatListView: View {
                             .font(.system(size: 13, weight: .semibold))
                     }
                     Spacer()
+                    if isFolded, unread > 0 {
+                        VerbaCountBadge(count: unread)
+                    }
                 }
                 .foregroundStyle(VerbaColor.sidebarText)
                 .padding(.horizontal, 6)
