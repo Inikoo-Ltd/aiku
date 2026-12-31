@@ -84,6 +84,19 @@ struct VerbaChatMediaTests {
         #expect(VerbaRemote.threadPreview(String(repeating: "a", count: 100)) == String(repeating: "a", count: 90) + "…")
     }
 
+    @Test func callConnectionKeepsPingsLossAndJitterAsOnDesktop() {
+        var connection = VerbaCallConnection(url: "wss://calls.aiku.io:7880/rtc")
+        #expect(connection.server == "calls.aiku.io")
+        #expect(connection.pingNow == nil)
+        connection.record(VerbaCallMicReading(roundTrip: 0.04, packetsSent: 100, packetsLost: 0, jitter: 0.0123))
+        connection.record(VerbaCallMicReading(roundTrip: 0.06, packetsSent: 190, packetsLost: 10, jitter: nil))
+        #expect(connection.lastPing == 60)
+        #expect(connection.averagePing == 50)
+        #expect(connection.packetLoss == 10)
+        #expect(connection.jitter == 12)
+        #expect(connection.chartTop == 100)
+    }
+
     @Test func aSealedDraftOpensOnlyWithItsKey() throws {
         let key = SymmetricKey(size: .bits256)
         let other = SymmetricKey(size: .bits256)

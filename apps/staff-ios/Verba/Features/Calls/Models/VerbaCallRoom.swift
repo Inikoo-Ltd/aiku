@@ -202,6 +202,19 @@ final class VerbaCallRoom {
         room.connectionState == .reconnecting
     }
 
+    func microphoneReading() async -> VerbaCallMicReading? {
+        guard room.connectionState == .connected, let track = room.localParticipant.firstAudioPublication?.track as? LocalAudioTrack else { return nil }
+        await track.set(reportStatistics: true)
+        guard let statistics = track.statistics else { return nil }
+        let remote = statistics.remoteInboundRtpStream.first
+        return VerbaCallMicReading(
+            roundTrip: remote?.roundTripTime,
+            packetsSent: statistics.outboundRtpStream.first?.packetsSent ?? 0,
+            packetsLost: remote?.packetsLost ?? 0,
+            jitter: remote?.jitter
+        )
+    }
+
     func setMicrophone(isOn: Bool) async -> Bool {
         let wasPublished = room.localParticipant.firstAudioPublication != nil
         let cleaning = VerbaMicrophoneCleaning.remembered
