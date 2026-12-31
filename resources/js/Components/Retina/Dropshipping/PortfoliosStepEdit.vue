@@ -71,12 +71,13 @@ watch(() => props.recentlyUpdatedProduct, (newPorto) => {
 
 
 const searchText = ref('')
-const searchedFields = ['code', 'name', 'category', 'price', 'description'] as const
+const searchedText = ({ code, name, category, price, description }: Portfolio) =>
+    [code, name, category, price, description].join('\n').toLowerCase()
 const foundPortfolios = computed(() => {
     const search = searchText.value.trim().toLowerCase()
 
     return search
-        ? props.portfolios.filter((portfolio) => searchedFields.some((field) => String(portfolio[field] ?? '').toLowerCase().includes(search)))
+        ? props.portfolios.filter((portfolio) => searchedText(portfolio).includes(search))
         : props.portfolios
 })
 

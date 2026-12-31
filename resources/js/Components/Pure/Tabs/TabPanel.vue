@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, inject } from "vue"
+import { computed } from "vue"
+import { injectRequired } from "@/Composables/injectRequired"
 import { tabsKey, type TabValue } from "@/Composables/tabsContext"
 
 const props = defineProps<{
     value: TabValue
 }>()
 
-const tabs = inject(tabsKey)!
+const tabs = injectRequired(tabsKey)
 
 const isActive = computed(() => tabs.current.value === props.value)
 </script>

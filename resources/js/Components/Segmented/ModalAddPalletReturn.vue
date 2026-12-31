@@ -84,12 +84,6 @@ const fetchProductList = async (url?: string, append = false) => {
 		optionsMeta.value = data.meta
 		optionsLinks.value = data.links
 
-		if (!addedProductIds.value) {
-			addedProductIds.value = new Set()
-		}
-		if (!addedOrderIds.value) {
-			addedOrderIds.value = new Set()
-		}
 		data.data.forEach((product: any) => {
 			if (product.purchase_order_id) {
 				addedProductIds.value.add(product.purchase_order_id)
@@ -130,9 +124,9 @@ const formProducts = useForm({
 })
 
 
-useLoadMoreInView(loadMoreMarker, optionsLinks, (url) => {
+useLoadMoreInView(loadMoreMarker, optionsLinks, async (url) => {
 	if (!isLoading.value && !isLoadingMore.value) {
-		fetchProductList(url, true)
+		await fetchProductList(url, true)
 	}
 })
 

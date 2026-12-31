@@ -7,7 +7,7 @@ import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import Pagination from "@/Components/Table/Pagination.vue"
 import { currentPageUrl } from "@/Composables/currentPageUrl"
-import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
+import { pageOfLink, type Paginated } from "@/Composables/pageLinks"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faFilePdf, faSearch } from "@fal"
@@ -42,9 +42,7 @@ const props = defineProps<{
 	search: string
 	filter: string
 	filters: { label: string; value: string }[]
-	data: {
-		data: InvoiceRow[]
-	} & PageLinks
+	data: Paginated<InvoiceRow>
 }>()
 
 const locale = inject("locale", aikuLocaleStructure)

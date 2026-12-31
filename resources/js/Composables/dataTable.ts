@@ -1,6 +1,11 @@
+import type { StyleValue } from "vue"
 import { deepEquals, resolveField } from "./selectOptions.ts"
 
 export type SortOrder = 1 | -1
+
+export type SortState = SortOrder | null
+
+export type RowSelection<Row> = Row | Row[] | null
 
 export interface SortRule {
     field: string
@@ -8,6 +13,22 @@ export interface SortRule {
 }
 
 export type ColumnAlign = "left" | "right" | "center"
+
+export interface ColumnProps {
+    field?: string
+    header?: string
+    align?: ColumnAlign
+    sortable?: unknown
+    sortField?: string
+    selectionMode?: "multiple"
+    frozen?: unknown
+    alignFrozen?: "left" | "right"
+    class?: unknown
+    style?: StyleValue
+    headerClass?: unknown
+    headerStyle?: StyleValue
+    bodyClass?: unknown
+}
 
 export interface ColumnNode {
     type?: unknown
@@ -17,7 +38,7 @@ export interface ColumnNode {
 
 export interface TableColumn {
     key: string
-    props: Record<string, unknown>
+    props: ColumnProps
     slots: Record<string, unknown>
 }
 
@@ -29,8 +50,8 @@ const camelCase = (name: string): string => name.replace(/-(\w)/g, (_, letter: s
 const slotsOf = (children: unknown): Record<string, unknown> =>
     children && typeof children === "object" && !Array.isArray(children) ? { ...children } : {}
 
-export const columnsFrom = (nodes: ColumnNode[], columnType: unknown): TableColumn[] => {
-    const flatten = (list: ColumnNode[]): ColumnNode[] =>
+export const columnsFrom = (nodes: (ColumnNode | null)[], columnType: unknown): TableColumn[] => {
+    const flatten = (list: (ColumnNode | null)[]): ColumnNode[] =>
         list.flatMap((node) => {
             if (node?.type === columnType) {
                 return [node]
@@ -42,8 +63,8 @@ export const columnsFrom = (nodes: ColumnNode[], columnType: unknown): TableColu
     const used = new Map<string, number>()
 
     return flatten(nodes).map((node) => {
-        const props = Object.fromEntries(Object.entries(node.props ?? {}).map(([name, value]) => [camelCase(name), value]))
-        const name = String(props.field ?? props.header ?? "column")
+        const props = Object.fromEntries(Object.entries(node.props ?? {}).map(([name, value]) => [camelCase(name), value])) as ColumnProps
+        const name = props.field ?? props.header ?? "column"
         const count = used.get(name) ?? 0
         used.set(name, count + 1)
 
@@ -53,14 +74,14 @@ export const columnsFrom = (nodes: ColumnNode[], columnType: unknown): TableColu
 
 export const isOn = (value: unknown): boolean => value === "" || Boolean(value)
 
-const compareText = new Intl.Collator(undefined, { numeric: true }).compare
+const collator = new Intl.Collator(undefined, { numeric: true })
 
 const compareValues = (first: unknown, second: unknown, order: SortOrder): number => {
     if (isEmpty(first) || isEmpty(second)) {
         return Number(isEmpty(first)) - Number(isEmpty(second))
     }
     if (typeof first === "string" && typeof second === "string") {
-        return compareText(first, second) * order
+        return collator.compare(first, second) * order
     }
     if (first === second) {
         return 0

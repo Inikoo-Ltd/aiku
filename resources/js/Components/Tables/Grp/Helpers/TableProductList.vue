@@ -248,9 +248,9 @@ const onSubmitAddProducts = async (data: any, slotProps: any) => {
   }
 };
 
-useLoadMoreInView(loadMoreMarker, optionsLinks, (url) => {
+useLoadMoreInView(loadMoreMarker, optionsLinks, async (url) => {
   if (!isLoading.value && !isLoadingMore.value) {
-    fetchProductList(url, true);
+    await fetchProductList(url, true);
   }
 });
 
@@ -268,8 +268,8 @@ const onValueChange = (slotProps: any) => {
   slotProps.data.quantity_ordered = parseFloat(slotProps.data.quantity_ordered || 0);
 };
 
-onMounted(() => {
-  fetchProductList();
+onMounted(async () => {
+  await fetchProductList();
 });
 </script>
 

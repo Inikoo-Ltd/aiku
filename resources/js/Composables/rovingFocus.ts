@@ -22,9 +22,9 @@ export const focusIndexFor = (key: string, index: number, count: number, keys: R
 }
 
 export const moveFocus = (event: KeyboardEvent, items: HTMLElement[], keys: RovingKeys): void => {
-    const target = focusIndexFor(event.key, items.indexOf(event.target as HTMLElement), items.length, keys)
+    const target = focusIndexFor(event.key, items.findIndex((item) => item === event.target), items.length, keys)
     if (target !== null) {
         event.preventDefault()
-        items[target].focus()
+        items.at(target)?.focus()
     }
 }

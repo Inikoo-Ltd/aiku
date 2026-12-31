@@ -1,14 +1,14 @@
-import type { ComputedRef, InjectionKey, Slots } from "vue"
+import type { ComputedRef, InjectionKey, Slots, WritableComputedRef } from "vue"
 
 export type PanelValue = string | number
 
-export type AccordionValue = PanelValue | PanelValue[] | null | undefined
+export type AccordionValue = PanelValue | PanelValue[] | null
 
 export interface AccordionContext {
     id: string
     slots: Slots
-    isOpen: (value: PanelValue) => boolean
-    toggle: (value: PanelValue) => void
+    open: WritableComputedRef<AccordionValue>
+    multiple: ComputedRef<boolean>
 }
 
 export interface AccordionPanelContext {
@@ -22,10 +22,10 @@ export const accordionKey: InjectionKey<AccordionContext> = Symbol("accordion")
 
 export const accordionPanelKey: InjectionKey<AccordionPanelContext> = Symbol("accordion-panel")
 
-export const isPanelOpen = (open: AccordionValue, value: PanelValue): boolean =>
+export const isPanelOpen = (open: AccordionValue | undefined, value: PanelValue): boolean =>
     Array.isArray(open) ? open.includes(value) : open === value
 
-export const toggledPanels = (open: AccordionValue, value: PanelValue, multiple: boolean): AccordionValue => {
+export const toggledPanels = (open: AccordionValue | undefined, value: PanelValue, multiple: boolean): AccordionValue => {
     const isOpen = isPanelOpen(open, value)
     if (!multiple) {
         return isOpen ? null : value

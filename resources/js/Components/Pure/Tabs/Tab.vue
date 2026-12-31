@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, inject } from "vue"
+import { computed } from "vue"
+import { injectRequired } from "@/Composables/injectRequired"
 import { tabsKey, type TabValue } from "@/Composables/tabsContext"
 
 const props = defineProps<{
@@ -7,7 +8,7 @@ const props = defineProps<{
     disabled?: boolean
 }>()
 
-const tabs = inject(tabsKey)!
+const tabs = injectRequired(tabsKey)
 
 const isActive = computed(() => tabs.current.value === props.value)
 </script>
@@ -23,7 +24,7 @@ const isActive = computed(() => tabs.current.value === props.value)
         :aria-controls="`${tabs.id}-panel-${value}`"
         :tabindex="isActive ? 0 : -1"
         :disabled="disabled"
-        @click="tabs.select(value)"
+        @click="tabs.current.value = value"
     >
         <slot />
     </button>

@@ -8,7 +8,7 @@ import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import Pagination from "@/Components/Table/Pagination.vue"
 import { currentPageUrl } from "@/Composables/currentPageUrl"
-import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
+import { pageOfLink, type Paginated } from "@/Composables/pageLinks"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -57,9 +57,7 @@ const props = defineProps<{
 		options: { label: string; value: string; count: number; tooltip: string }[]
 	}
 	bulk_labels: BulkLabels
-	data: {
-		data: AgentBarcodeRow[]
-	} & PageLinks
+	data: Paginated<AgentBarcodeRow>
 }>()
 
 const levelLabels: Record<string, string> = {

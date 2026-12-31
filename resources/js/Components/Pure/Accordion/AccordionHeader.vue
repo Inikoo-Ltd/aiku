@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, inject } from "vue"
+import { computed } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faChevronUp } from "@far"
 import { accordionKey, accordionPanelKey } from "@/Composables/accordionContext"
+import { injectRequired } from "@/Composables/injectRequired"
 
-const { slots } = inject(accordionKey)!
-const { isOpen, headerId, contentId, toggle } = inject(accordionPanelKey)!
+const { slots } = injectRequired(accordionKey)
+const { isOpen, headerId, contentId, toggle } = injectRequired(accordionPanelKey)
 
 const customIcon = computed(() => (isOpen.value ? slots.collapseicon : slots.expandicon))
 </script>

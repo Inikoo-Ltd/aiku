@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { provide, ref, shallowRef, useId, useSlots, watch } from "vue"
-import { accordionKey, isPanelOpen, toggledPanels, type AccordionValue, type PanelValue } from "@/Composables/accordionContext"
+import { computed, provide, ref, shallowRef, useId, useSlots, watch } from "vue"
+import { accordionKey, type AccordionValue } from "@/Composables/accordionContext"
 import { moveFocus } from "@/Composables/rovingFocus"
 
 const props = defineProps<{
@@ -13,16 +13,19 @@ const emit = defineEmits<{
 }>()
 
 const root = ref<HTMLElement | null>(null)
-const open = shallowRef(props.value)
+const openPanels = shallowRef(props.value ?? null)
 
 watch(() => props.value, (value) => {
-    open.value = value
+    openPanels.value = value ?? null
 })
 
-const toggle = (value: PanelValue) => {
-    open.value = toggledPanels(open.value, value, props.multiple)
-    emit("update:value", open.value)
-}
+const open = computed({
+    get: () => openPanels.value,
+    set: (value) => {
+        openPanels.value = value
+        emit("update:value", value)
+    },
+})
 
 const onKeydown = (event: KeyboardEvent) => {
     const headers = Array.from(root.value?.querySelectorAll<HTMLElement>(".app-accordionheader") ?? [])
@@ -30,7 +33,7 @@ const onKeydown = (event: KeyboardEvent) => {
     moveFocus(event, headers, { next: "ArrowDown", previous: "ArrowUp" })
 }
 
-provide(accordionKey, { id: useId(), slots: useSlots(), isOpen: (value) => isPanelOpen(open.value, value), toggle })
+provide(accordionKey, { id: useId(), slots: useSlots(), open, multiple: computed(() => props.multiple) })
 </script>
 
 <template>

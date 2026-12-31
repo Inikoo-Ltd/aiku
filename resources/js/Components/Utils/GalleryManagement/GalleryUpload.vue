@@ -12,7 +12,7 @@ import ProgressBar from 'primevue/progressbar';
 
 library.add(faUpload, faImages)
 
-const fileUploadRef = ref<InstanceType<typeof FileUpload> | null>(null)
+const fileUploadRef = ref<{ clear: () => void } | null>(null)
 const uploadedFiles = ref<File[]>([])
 const previews = new Map<string, string>()
 
@@ -55,7 +55,11 @@ const previewOf = (file: File) => {
     return previews.get(key)
 }
 
-onBeforeUnmount(() => previews.forEach((url) => URL.revokeObjectURL(url)))
+onBeforeUnmount(() => {
+    previews.forEach((url) => {
+        URL.revokeObjectURL(url)
+    })
+})
 
 const handleFileSelection = (event: { files: File[] }) => {
     if (event.files.length > 0) {

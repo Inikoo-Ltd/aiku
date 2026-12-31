@@ -220,7 +220,7 @@ const HideButton = computed(() => {
     return pagination.value.total > pagination.value.per_page
 })
 
-const isPaged = computed(() => pagination.value?.total > Math.min(15, Number(pagination.value?.per_page) || 15))
+const isPaged = computed(() => pagination.value.total > Math.min(15, Number(pagination.value.per_page) || 15))
 
 const previousPageUrl = computed(() => {
     if ("prev_page_url" in pagination.value) {

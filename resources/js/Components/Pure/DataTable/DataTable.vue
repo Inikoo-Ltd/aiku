@@ -1,5 +1,6 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Row">
 import { computed, ref, useSlots, watch, type FunctionalComponent, type StyleValue } from "vue"
+import type { AnyFn } from "@vueuse/core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheckSquare } from "@fas"
 import { faSquare } from "@fal"
@@ -15,15 +16,14 @@ import {
     sortRows,
     toggledSelection,
     type ColumnNode,
-    type SortOrder,
+    type RowSelection,
     type SortRule,
+    type SortState,
     type TableColumn,
 } from "@/Composables/dataTable"
 import { pageLinksFor, pageOfLink } from "@/Composables/pageLinks"
 import { resolveField } from "@/Composables/selectOptions"
 import { ctrans } from "@/Composables/useTrans"
-
-type Row = any
 
 const props = withDefaults(
     defineProps<{
@@ -40,9 +40,9 @@ const props = withDefaults(
         sortOrder?: number | null
         sortMode?: "single" | "multiple"
         removableSort?: boolean
-        selection?: Row | Row[] | null
+        selection?: RowSelection<Row>
         selectionMode?: "single"
-        rowClass?: (row: Row) => unknown
+        rowClass?: AnyFn
         scrollable?: boolean
         scrollHeight?: string
         tableStyle?: StyleValue
@@ -54,7 +54,7 @@ const emit = defineEmits<{
     "update:first": [first: number]
     "update:selection": [selection: Row[]]
     page: [event: { page: number, rows: number, first: number }]
-    sort: [event: { sortField: string | null, sortOrder: SortOrder | null }]
+    sort: [event: { sortField: string | null, sortOrder: SortState }]
     "row-click": [event: { originalEvent: Event, data: Row, index: number }]
     scroll: [event: Event]
 }>()
@@ -106,8 +106,8 @@ const onRowsPerPage = (rows: number | string) => {
     goTo(0)
 }
 
-const sortKey = ({ props: column }: TableColumn): string => String(column.sortField ?? column.field ?? "")
-const orderOf = (column: TableColumn): SortOrder | null => sortRules.value.find(({ field }) => field === sortKey(column))?.order ?? null
+const sortKey = ({ props: column }: TableColumn): string => column.sortField ?? column.field ?? ""
+const orderOf = (column: TableColumn): SortState => sortRules.value.find(({ field }) => field === sortKey(column))?.order ?? null
 const ariaSort = (column: TableColumn) => {
     if (!isOn(column.props.sortable)) {
         return undefined
@@ -127,10 +127,15 @@ const onSort = (column: TableColumn, event: MouseEvent) => {
     }
 }
 
-const cellValue = (row: Row, column: TableColumn): unknown => resolveField(row, column.props.field as string | undefined)
+const cellValue = (row: Row, column: TableColumn): unknown => resolveField(row, column.props.field)
 const alignClass = ({ props: column }: TableColumn) => (column.align && column.align !== "left" ? `app-datatable-${column.align}` : "")
-const frozenClass = ({ props: column }: TableColumn) =>
-    isOn(column.frozen) ? `app-datatable-frozen-${column.alignFrozen === "right" ? "end" : "start"}` : ""
+const frozenClass = ({ props: column }: TableColumn) => {
+    if (!isOn(column.frozen)) {
+        return ""
+    }
+
+    return column.alignFrozen === "right" ? "app-datatable-frozen-end" : "app-datatable-frozen-start"
+}
 
 const rowKey = (row: Row, index: number): PropertyKey => (resolveField(row, props.dataKey) as PropertyKey | null) ?? `row-${index}`
 
@@ -139,13 +144,18 @@ const selectedRows = computed<Row[]>(() => {
         return props.selection
     }
 
-    return props.selection ? [props.selection] : []
+    return props.selection ? [props.selection as Row] : []
 })
 const isSelected = (row: Row): boolean => selectedRows.value.some((item) => isSameRow(item, row, props.dataKey))
 const isAllSelected = computed(() => allRows.value.length > 0 && allRows.value.every(isSelected))
 
-const toggleRow = (row: Row) => emit("update:selection", toggledSelection(selectedRows.value, row, props.dataKey))
-const toggleAll = () => emit("update:selection", isAllSelected.value ? [] : [...sortedRows.value])
+const toggleRow = (row: Row) => {
+    emit("update:selection", toggledSelection(selectedRows.value, row, props.dataKey))
+}
+
+const toggleAll = () => {
+    emit("update:selection", isAllSelected.value ? [] : [...sortedRows.value])
+}
 
 const isControl = (event: Event): boolean => {
     const control = (event.target as HTMLElement).closest("a, button, input, select, textarea, label, [role='combobox']")
@@ -159,20 +169,25 @@ const onRowClick = (event: Event, row: Row, index: number) => {
     }
 }
 
+const tableBodies = ref<HTMLTableSectionElement[]>([])
+const focusRow = (index: number) => {
+    tableBodies.value.at(0)?.rows.item(index - start.value)?.focus()
+}
+
 const onRowKey = (event: KeyboardEvent, row: Row, index: number) => {
     if (!props.selectionMode || event.target !== event.currentTarget) {
         return
     }
 
-    const line = event.currentTarget as HTMLElement
-
     if (event.key === "Enter" || event.key === " ") {
         event.preventDefault()
         onRowClick(event, row, index)
-    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    } else if (event.key === "ArrowDown") {
         event.preventDefault()
-        const next = event.key === "ArrowDown" ? line.nextElementSibling : line.previousElementSibling
-        ;(next as HTMLElement | null)?.focus()
+        focusRow(index + 1)
+    } else if (event.key === "ArrowUp") {
+        event.preventDefault()
+        focusRow(index - 1)
     }
 }
 </script>
@@ -185,7 +200,7 @@ const onRowKey = (event: KeyboardEvent, row: Row, index: number) => {
 
         <div class="app-datatable-body">
             <div class="app-datatable-scroll" :style="{ maxHeight: scrollHeight }" @scroll="emit('scroll', $event)">
-                <template v-for="columns in [tableColumns()]" :key="0">
+                <template v-for="(columns, table) in [tableColumns()]" :key="table">
                     <table class="app-datatable-table" :style="tableStyle">
                         <thead class="app-datatable-thead" :class="{ 'app-datatable-thead-sticky': scrollHeight }">
                             <tr>
@@ -195,7 +210,7 @@ const onRowKey = (event: KeyboardEvent, row: Row, index: number) => {
                                     scope="col"
                                     class="app-datatable-header-cell"
                                     :class="[alignClass(column), frozenClass(column), column.props.class, column.props.headerClass]"
-                                    :style="[column.props.style, column.props.headerStyle] as StyleValue"
+                                    :style="[column.props.style, column.props.headerStyle]"
                                     :aria-sort="ariaSort(column)">
                                     <button
                                         v-if="column.props.selectionMode"
@@ -230,7 +245,7 @@ const onRowKey = (event: KeyboardEvent, row: Row, index: number) => {
                             </tr>
                         </thead>
 
-                        <tbody class="app-datatable-tbody">
+                        <tbody ref="tableBodies" class="app-datatable-tbody">
                             <tr
                                 v-for="(row, index) in shownRows"
                                 :key="rowKey(row, start + index)"
@@ -245,7 +260,7 @@ const onRowKey = (event: KeyboardEvent, row: Row, index: number) => {
                                     :key="column.key"
                                     class="app-datatable-cell"
                                     :class="[alignClass(column), frozenClass(column), column.props.class, column.props.bodyClass]"
-                                    :style="column.props.style as StyleValue">
+                                    :style="column.props.style">
                                     <button
                                         v-if="column.props.selectionMode"
                                         type="button"
@@ -276,7 +291,7 @@ const onRowKey = (event: KeyboardEvent, row: Row, index: number) => {
                                     :key="column.key"
                                     class="app-datatable-cell"
                                     :class="[alignClass(column), frozenClass(column), column.props.class]"
-                                    :style="column.props.style as StyleValue">
+                                    :style="column.props.style">
                                     <SlotContent :render="column.slots.footer" />
                                 </td>
                             </tr>

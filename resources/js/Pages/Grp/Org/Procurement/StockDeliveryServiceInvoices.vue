@@ -11,7 +11,7 @@ import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Pagination from "@/Components/Table/Pagination.vue"
 import { currentPageUrl } from "@/Composables/currentPageUrl"
-import { pageOfLink, type PageLinks } from "@/Composables/pageLinks"
+import { pageOfLink, type Paginated } from "@/Composables/pageLinks"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSearch, faPaperclip, faFileInvoiceDollar } from "@fal"
@@ -35,9 +35,7 @@ const props = defineProps<{
 	types: { label: string; value: string }[]
 	org_currency: string
 	can_edit: boolean
-	data: {
-		data: ServiceInvoiceRow[]
-	} & PageLinks
+	data: Paginated<ServiceInvoiceRow>
 }>()
 
 const locale = useLocaleStore()

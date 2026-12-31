@@ -78,8 +78,10 @@ const take = (originalEvent: Event, incoming: File[]) => {
     }
 }
 
+type FileField = Pick<HTMLInputElement, "files" | "value">
+
 const onChange = (event: Event) => {
-    const field = event.target as HTMLInputElement
+    const field = event.target as EventTarget & FileField
     const incoming = Array.from(field.files ?? [])
     field.value = ""
     if (incoming.length > 0) {
@@ -88,7 +90,10 @@ const onChange = (event: Event) => {
 }
 
 const removeFile = (index: number) => {
-    const file = files.value[index]
+    const file = files.value.at(index)
+    if (!file) {
+        return
+    }
     files.value = files.value.filter((_, position) => position !== index)
     messages.value = []
     emit("remove", { file, files: [...files.value] })
@@ -130,7 +135,7 @@ defineExpose({ choose, clear })
                 <span class="min-w-0 truncate text-sm text-gray-500">{{ chosenLabel }}</span>
             </slot>
         </div>
-        <input ref="input" type="file" class="hidden" :accept="accept ?? undefined" :multiple="multiple" :disabled="disabled" @change="onChange" />
+        <input ref="input" type="file" class="hidden" :aria-label="chooseLabel ?? ctrans('Choose file')" :accept="accept ?? undefined" :multiple="multiple" :disabled="disabled" @change="onChange" />
         <p v-for="message in messages" :key="message" role="alert" class="mt-1 text-xs text-red-600">{{ message }}</p>
     </div>
     <div
@@ -151,7 +156,7 @@ defineExpose({ choose, clear })
                 </Button>
             </slot>
         </div>
-        <input ref="input" type="file" class="hidden" :accept="accept ?? undefined" :multiple="multiple" :disabled="disabled" @change="onChange" />
+        <input ref="input" type="file" class="hidden" :aria-label="chooseLabel ?? ctrans('Choose file')" :accept="accept ?? undefined" :multiple="multiple" :disabled="disabled" @change="onChange" />
         <p v-for="message in messages" :key="message" role="alert" class="text-xs text-red-600">{{ message }}</p>
         <div :class="contentClass">
             <slot name="content" :files="files" :removeFileCallback="removeFile">

@@ -1,30 +1,33 @@
 <script setup lang="ts">
 import { computed, provide, ref, useId, watch } from "vue"
-import { tabsKey, type TabValue } from "@/Composables/tabsContext"
+import { tabsKey, type SelectedTab } from "@/Composables/tabsContext"
 
 const props = defineProps<{
-    value?: TabValue | null
+    value?: SelectedTab
     lazy?: boolean
 }>()
 
 const emit = defineEmits<{
-    "update:value": [value: TabValue]
+    "update:value": [value: SelectedTab]
 }>()
 
-const current = ref(props.value)
+const selected = ref(props.value ?? null)
 
 watch(() => props.value, (value) => {
-    current.value = value
+    selected.value = value ?? null
 })
 
-const select = (value: TabValue) => {
-    if (current.value !== value) {
-        current.value = value
-        emit("update:value", value)
-    }
-}
+const current = computed({
+    get: () => selected.value,
+    set: (value) => {
+        if (selected.value !== value) {
+            selected.value = value
+            emit("update:value", value)
+        }
+    },
+})
 
-provide(tabsKey, { id: useId(), current, lazy: computed(() => props.lazy), select })
+provide(tabsKey, { id: useId(), current, lazy: computed(() => props.lazy) })
 </script>
 
 <template>

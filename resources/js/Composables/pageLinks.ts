@@ -14,6 +14,10 @@ export interface PageLinks {
     next_page_url: string | null
 }
 
+export interface Paginated<Row> extends PageLinks {
+    data: Row[]
+}
+
 const linkTo = (page: number): string => `#page=${page}`
 
 export const pageOfLink = (url: string | null | undefined): number | null => {

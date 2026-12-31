@@ -1,12 +1,13 @@
-import type { ComputedRef, InjectionKey, Ref } from "vue"
+import type { ComputedRef, InjectionKey, WritableComputedRef } from "vue"
 
 export type TabValue = string | number
 
+export type SelectedTab = TabValue | null
+
 export interface TabsContext {
     id: string
-    current: Ref<TabValue | null | undefined>
+    current: WritableComputedRef<SelectedTab>
     lazy: ComputedRef<boolean>
-    select: (value: TabValue) => void
 }
 
 export const tabsKey: InjectionKey<TabsContext> = Symbol("tabs")

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { StyleValue } from "vue"
+import type { Slots, StyleValue } from "vue"
 import type { ColumnAlign } from "@/Composables/dataTable"
 
 defineProps<{
@@ -16,11 +16,7 @@ defineProps<{
     headerStyle?: StyleValue
 }>()
 
-defineSlots<{
-    header?: () => unknown
-    body?: (scope: { data: any, index: number }) => unknown
-    footer?: () => unknown
-}>()
+defineSlots<Slots>()
 </script>
 
 <template>

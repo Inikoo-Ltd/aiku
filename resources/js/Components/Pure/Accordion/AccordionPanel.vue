@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { computed, inject, provide } from "vue"
-import { accordionKey, accordionPanelKey, type PanelValue } from "@/Composables/accordionContext"
+import { computed, provide } from "vue"
+import { accordionKey, accordionPanelKey, isPanelOpen, toggledPanels, type PanelValue } from "@/Composables/accordionContext"
+import { injectRequired } from "@/Composables/injectRequired"
 
 const props = defineProps<{
     value: PanelValue
 }>()
 
-const accordion = inject(accordionKey)!
+const accordion = injectRequired(accordionKey)
 
-const isOpen = computed(() => accordion.isOpen(props.value))
+const isOpen = computed(() => isPanelOpen(accordion.open.value, props.value))
 
 provide(accordionPanelKey, {
     isOpen,
     headerId: computed(() => `${accordion.id}-header-${props.value}`),
     contentId: computed(() => `${accordion.id}-content-${props.value}`),
-    toggle: () => accordion.toggle(props.value),
+    toggle: () => {
+        accordion.open.value = toggledPanels(accordion.open.value, props.value, accordion.multiple.value)
+    },
 })
 </script>
 

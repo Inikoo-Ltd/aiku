@@ -1,12 +1,13 @@
 import { onBeforeUnmount, watch } from "vue"
 import type { Ref } from "vue"
+import type { AnyFn } from "@vueuse/core"
 
 type PageLinks = { next?: string | null } | null | undefined
 
 export const useLoadMoreInView = (
     marker: Ref<HTMLElement | null>,
     links: Ref<PageLinks>,
-    loadNext: (url: string) => unknown
+    loadNext: AnyFn
 ) => {
     let observer: IntersectionObserver | null = null
 
@@ -24,7 +25,7 @@ export const useLoadMoreInView = (
         }
 
         observer = new IntersectionObserver((entries) => {
-            if (entries[entries.length - 1].isIntersecting) {
+            if (entries.at(-1)?.isIntersecting) {
                 loadNext(nextUrl)
             }
         })

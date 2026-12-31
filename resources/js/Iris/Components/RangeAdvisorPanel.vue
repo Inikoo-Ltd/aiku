@@ -695,10 +695,6 @@ a.range-pack-name:hover {
     color: #151515;
 }
 
-.range-panel-little-bird .range-tabs :deep(.app-tab:not(.app-tab-active):hover) {
-    color: #151515;
-}
-
 @media (max-width: 639px) {
     .range-panel-little-bird .range-tabs :deep(.app-tablist-tab-list) {
         border-radius: 0;
@@ -722,6 +718,7 @@ a.range-pack-name:hover {
 
 .range-panel-little-bird .range-tabs :deep(.app-tab:not(.app-tab-active):hover) {
     background-color: transparent;
+    color: #151515;
 }
 
 .range-panel-little-bird .range-tabs :deep(.app-tab-active) {
