@@ -76,7 +76,7 @@ const filters = () => ({
 })
 
 const visit = (parameters: Record<string, string | number>) =>
-	router.get(route(route().current() as string, route().params), parameters, { preserveState: true, preserveScroll: true, replace: true })
+	router.get(route(route().current() as string, route().routeParams), parameters, { preserveState: true, preserveScroll: true, replace: true })
 
 watch(search, debounce(() => visit(filters()), 400))
 

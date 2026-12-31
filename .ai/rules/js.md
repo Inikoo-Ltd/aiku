@@ -145,6 +145,7 @@ INI-778 (30 Dec 2026): `Tabs`, `TabList`, `Tab`, `TabPanels` and `TabPanel` are 
 - Style them with scoped `:deep(.app-tab | .app-tab-active | .app-tablist-tab-list | .app-tablist-nav-button | .app-tabpanels | .app-accordionpanel | .app-accordionpanel-active | .app-accordionheader | .app-accordioncontent-content)`. The active tab is marked by its bottom border, so colour it with `border-color`.
 - An `AccordionHeader` is a button: put inputs and other buttons beside it, never inside (`@/Components/CMS/Fields/TabsInput.vue`), else a space typed in the input toggles the panel.
 - Page numbers are `@/Components/Table/Pagination.vue`, with `:hasData="true"` written out (a bare `hasData` reads as false). `:onClick` gets a link: read the page with `pageOfLink` from `@/Composables/pageLinks`; when the server sends only page, per page and total, build `:meta` with `pageLinksFor`.
+- To reload a page with a new search or filter use `route(route().current(), route().routeParams)`. `route().params` also holds the query of the current address, so `page=2` and a cleared filter come back.
 - Tests: `node --experimental-strip-types --test tests/JavaScript/tabsAccordionPages.test.ts`.
 
 ## Small tables built from an array are our DataTable, never primevue/datatable
