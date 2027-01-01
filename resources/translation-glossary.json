@@ -1153,7 +1153,7 @@
         "Yes, unlink location :xloc": "Ja, Lagerplatz :xloc trennen",
         "Yes, update it": "Ja, aktualisieren",
         "You": "Sie",
-        "You are not authenticated yet, please click auth store button": "Sie sind noch nicht authentifiziert. Bitte klicken Sie auf die Schaltfläche „Auth Store“",
+        "You are not authenticated yet, please click auth store button": "Sie sind noch nicht authentifiziert. Bitte klicken Sie auf die Schaltfläche „Shop autorisieren“",
         "You can change the name later in Edit section": "Sie können den Namen später im Abschnitt „Bearbeiten“ ändern",
         "You can edit it in workshop": "Sie können es im Editor bearbeiten",
         "You can log in with your old username and password or use your google account to login (if the emails match)": "Sie können sich mit Ihrem alten Benutzernamen und Passwort anmelden oder Ihr Google-Konto zur Anmeldung verwenden (wenn die E-Mail-Adressen übereinstimmen)",
@@ -1320,7 +1320,17 @@
         "will be paid with balance": "wird mit dem Guthaben bezahlt",
         "will receive :count unit|will receive :count units": "erhält :count Einheit|erhält :count Einheiten",
         "workshop": "Editor",
-        "Passkey name (e.g. My laptop)": "Passkey-Name (z.B. Mein Laptop)"
+        "Passkey name (e.g. My laptop)": "Passkey-Name (z.B. Mein Laptop)",
+        "Open staging mirror": "Staging-Spiegel öffnen",
+        "Create platform manual": "Manuelle Plattform erstellen",
+        "Stock Update is disabled:": "Lagerbestandsaktualisierung ist deaktiviert:",
+        "Stock update started": "Lagerbestandsaktualisierung gestartet",
+        "Stock update failed": "Lagerbestandsaktualisierung fehlgeschlagen",
+        "± % over live RRP": "± % über aktueller UVP",
+        "Unlink (:_count)": "Verknüpfung aufheben (:_count)",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Sie sind noch nicht verbunden. Klicken Sie auf „Shop autorisieren“, um die Verbindung herzustellen, und folgen Sie den Anweisungen.",
+        "Unlink Bundle": "Bundle-Verknüpfung aufheben",
+        "Yes, unlink :count products": "Ja, :count Verknüpfungen aufheben"
     },
     "es": {
         " Products for sale": " Productos a la venta",
@@ -2531,8 +2541,8 @@
         "You": "Usted",
         "You Dont Have Rental Agreement": "No tiene contrato de alquiler",
         "You already have a pending adjustment request for this date.": "Ya tiene una solicitud de ajuste pendiente para esta fecha.",
-        "You are not authenticated yet, please click auth store button": "Aún no está autenticado; haga clic en el botón de autenticación de la tienda",
-        "You are not connected yet, click auth store to connect and follow the instructions.": "Aún no está conectado; haga clic en autenticar tienda para conectarse y siga las instrucciones.",
+        "You are not authenticated yet, please click auth store button": "Aún no está autenticado; haga clic en el botón \"Autorizar tienda\"",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Aún no está conectado; haga clic en \"Autorizar tienda\" para conectarse y siga las instrucciones.",
         "You can Generate a new API Token for this user. This token can be used to authenticate API requests.": "Puede generar un nuevo token de API para este usuario. Este token se puede usar para autenticar solicitudes de API.",
         "You can add your client 🤷🏽‍♂️": "Puede añadir a su cliente 🤷🏽‍♂️",
         "You can add your customer 🤷🏽‍♂️": "Puede añadir a su cliente 🤷🏽‍♂️",
@@ -3912,7 +3922,7 @@
         "Yes, delete channel": "Oui, supprimer le canal",
         "Yes, reset channel": "Oui, réinitialiser le canal",
         "You": "Vous",
-        "You are not authenticated yet, please click auth store button": "Vous n'êtes pas encore authentifié, veuillez cliquer sur le bouton d'authentification",
+        "You are not authenticated yet, please click auth store button": "Vous n'êtes pas encore authentifié, veuillez cliquer sur le bouton « Autoriser la boutique »",
         "You can log in with your old username and password or use your google account to login (if the emails match)": "Vous pouvez vous connecter avec votre ancien nom d'utilisateur et votre ancien mot de passe ou utiliser votre compte Google (si les adresses e-mail correspondent)",
         "You can not place more than the checked quantity (:remaining remaining)": "Vous ne pouvez pas ajouter une quantité supérieure à celle disponible (:remaining restant(s))",
         "You don't need Gold Reward status to access the lower price": "Vous n'avez pas besoin du statut Gold pour bénéficier du prix réduit",
@@ -4042,7 +4052,9 @@
         "Holiday Year": "Année de congés",
         "Packing List": "Liste de colisage",
         "Backlog": "À traiter",
-        "Subject": "Objet"
+        "Subject": "Objet",
+        "Create platform manual": "Créer une plateforme manuelle",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Vous n'êtes pas encore connecté. Cliquez sur « Autoriser la boutique » pour vous connecter et suivez les instructions."
     },
     "hi": {
         " Products for sale": " बिक्री के लिए उत्पाद",
@@ -4891,7 +4903,7 @@
         "Create new tag": "नया टैग बनाएं",
         "Create overtime request": "ओवरटाइम अनुरोध बनाएं",
         "Create overtime type": "ओवरटाइम प्रकार बनाएं",
-        "Create platform manual": "प्लेटफ़ॉर्म मैनुअल बनाएं",
+        "Create platform manual": "मैनुअल प्लेटफ़ॉर्म बनाएं",
         "Create purchase orders": "खरीद ऑर्डर बनाएं",
         "Create raw material": "कच्चा माल बनाएं",
         "Create refund": "रिफ़ंड बनाएं",
@@ -9079,11 +9091,11 @@
         "You already have an open task, close it first": "आपका एक कार्य पहले से खुला है, पहले उसे बंद करें",
         "You are about to change the invoice date. This action will also update all related transaction dates.": "आप इनवॉइस की तारीख बदलने जा रहे हैं। इससे सभी संबंधित लेनदेन की तारीखें भी अपडेट हो जाएंगी।",
         "You are eligible to receive a gift": "आप एक उपहार पाने के योग्य हैं",
-        "You are not authenticated yet, please click auth store button": "आप अभी तक प्रमाणित नहीं हैं, कृपया auth store बटन पर क्लिक करें",
+        "You are not authenticated yet, please click auth store button": "आप अभी तक प्रमाणित नहीं हैं, कृपया \"स्टोर अधिकृत करें\" बटन पर क्लिक करें",
         "You are not authorised to continue. Please contact support for assistance.": "आपको आगे बढ़ने की अनुमति नहीं है। सहायता के लिए कृपया सपोर्ट से संपर्क करें।",
         "You are not authorised to edit offers": "आपको ऑफ़र संपादित करने की अनुमति नहीं है",
         "You are not authorised to edit prices": "आपको कीमतें संपादित करने की अनुमति नहीं है",
-        "You are not connected yet, click auth store to connect and follow the instructions.": "आप अभी तक कनेक्ट नहीं हैं, कनेक्ट करने के लिए auth store पर क्लिक करें और निर्देशों का पालन करें।",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "आप अभी तक कनेक्ट नहीं हैं, कनेक्ट करने के लिए \"स्टोर अधिकृत करें\" पर क्लिक करें और निर्देशों का पालन करें।",
         "You are required to add the Country Code as prefix": "आपको प्रीफ़िक्स के रूप में देश कोड जोड़ना होगा",
         "You can Generate a new API Token for this user. This token can be used to authenticate API requests.": "आप इस उपयोगकर्ता के लिए नया API टोकन बना सकते हैं। इस टोकन का उपयोग API अनुरोधों को प्रमाणित करने के लिए किया जा सकता है।",
         "You can add your client 🤷🏽‍♂️": "आप अपना क्लाइंट जोड़ सकते हैं 🤷🏽‍♂️",
@@ -13522,11 +13534,11 @@
         "You already have an open task, close it first": "तपाईंको एउटा कार्य पहिले नै खुला छ, पहिले त्यसलाई बन्द गर्नुहोस्",
         "You are about to change the invoice date. This action will also update all related transaction dates.": "तपाईं इनभ्वाइस मिति परिवर्तन गर्न लाग्दै हुनुहुन्छ। यसले सम्बन्धित सबै कारोबारका मितिहरू पनि अद्यावधिक गर्नेछ।",
         "You are eligible to receive a gift": "तपाईं उपहार पाउन योग्य हुनुहुन्छ",
-        "You are not authenticated yet, please click auth store button": "तपाईं अझै प्रमाणित हुनुभएको छैन, कृपया auth store बटनमा क्लिक गर्नुहोस्",
+        "You are not authenticated yet, please click auth store button": "तपाईं अझै प्रमाणित हुनुभएको छैन, कृपया \"स्टोर अधिकृत गर्नुहोस्\" बटनमा क्लिक गर्नुहोस्",
         "You are not authorised to continue. Please contact support for assistance.": "तपाईंलाई जारी राख्ने अनुमति छैन। सहायताका लागि कृपया सपोर्टलाई सम्पर्क गर्नुहोस्।",
         "You are not authorised to edit offers": "तपाईंलाई अफरहरू सम्पादन गर्ने अनुमति छैन",
         "You are not authorised to edit prices": "तपाईंलाई मूल्यहरू सम्पादन गर्ने अनुमति छैन",
-        "You are not connected yet, click auth store to connect and follow the instructions.": "तपाईं अझै जडान हुनुभएको छैन, जडान गर्न auth store मा क्लिक गरी निर्देशनहरू पालना गर्नुहोस्।",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "तपाईं अझै जडान हुनुभएको छैन, जडान गर्न \"स्टोर अधिकृत गर्नुहोस्\" मा क्लिक गरी निर्देशनहरू पालना गर्नुहोस्।",
         "You are now free to set your own prices on eBay, we will not upload or overwrite them.": "अब तपाईं eBay मा आफ्नै मूल्य राख्न स्वतन्त्र हुनुहुन्छ, हामी तिनलाई अपलोड वा अधिलेखन गर्दैनौं।",
         "You can Generate a new API Token for this user. This token can be used to authenticate API requests.": "तपाईं यो प्रयोगकर्ताका लागि नयाँ API Token बनाउन सक्नुहुन्छ। यो टोकन API अनुरोधहरू प्रमाणित गर्न प्रयोग गर्न सकिन्छ।",
         "You can add your client 🤷🏽‍♂️": "तपाईं आफ्नो क्लाइन्ट थप्न सक्नुहुन्छ 🤷🏽‍♂️",
@@ -15940,7 +15952,7 @@
         "Yes, return the pallet": "Ya, kembalikan palet",
         "Yes, rollback": "Ya, kembalikan",
         "Yes, unlink location :xloc": "Ya, putuskan tautan lokasi :xloc",
-        "You are not authenticated yet, please click auth store button": "Anda belum terautentikasi, silakan klik tombol autentikasi toko",
+        "You are not authenticated yet, please click auth store button": "Anda belum terautentikasi, silakan klik tombol \"Otorisasi Toko\"",
         "You can change the name later in Edit section": "Anda dapat mengubah namanya nanti di bagian Edit",
         "You can edit it in workshop": "Anda dapat mengeditnya di workshop",
         "You can log in with your old username and password or use your google account to login (if the emails match)": "Anda dapat masuk menggunakan nama pengguna dan kata sandi lama Anda atau menggunakan akun Google Anda untuk masuk (jika alamat emailnya cocok)",
@@ -16170,7 +16182,8 @@
         "Is blocking": "Memblokir",
         "not promised": "belum dijanjikan",
         "Go up a level": "Naik satu tingkat",
-        "Open customer orders": "Pesanan pelanggan terbuka"
+        "Open customer orders": "Pesanan pelanggan terbuka",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Anda belum terhubung, klik \"Otorisasi Toko\" untuk terhubung dan ikuti petunjuknya."
     },
     "sk": {
         "AI": "AI",
@@ -17051,8 +17064,8 @@
         "Yes, rollback": "Áno, vrátiť späť",
         "Yes, unlink location :xloc": "Áno, zrušiť prepojenie s lokáciou :xloc",
         "You": "Vy",
-        "You are not authenticated yet, please click auth store button": "Zatiaľ nie ste overení, kliknite na tlačidlo autorizácie obchodu",
-        "You are not connected yet, click auth store to connect and follow the instructions.": "Zatiaľ nie ste pripojení, kliknite na autorizovať obchod pre pripojenie a postupujte podľa pokynov.",
+        "You are not authenticated yet, please click auth store button": "Zatiaľ nie ste overení, kliknite na tlačidlo „Autorizovať obchod“",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Zatiaľ nie ste pripojení, kliknite na „Autorizovať obchod“ pre pripojenie a postupujte podľa pokynov.",
         "You can edit it in workshop": "Môžete to upraviť vo workshope",
         "You can't unselect because you already have spaces.": "Výber nemôžete zrušiť, pretože už máte priestory.",
         "You have been unsubscribed, sorry for any inconvenience caused.": "Boli ste odhlásení z odberu, ospravedlňujeme sa za prípadné nepríjemnosti.",
@@ -19448,8 +19461,8 @@
         "You Dont Have Rental Agreement": "Não tem contrato de aluguer",
         "You already have a pending adjustment request for this date.": "Já tem um pedido de ajuste pendente para esta data.",
         "You are eligible to receive a gift": "Tem uma oferta à sua espera",
-        "You are not authenticated yet, please click auth store button": "Ainda não está autenticado, clique no botão de autenticação da loja",
-        "You are not connected yet, click auth store to connect and follow the instructions.": "Ainda não está conectado. Clique em \"Autenticação na loja\" para se conectar e siga as instruções.",
+        "You are not authenticated yet, please click auth store button": "Ainda não está autenticado, clique no botão \"Autorizar loja\"",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Ainda não está conectado. Clique em \"Autorizar loja\" para se conectar e siga as instruções.",
         "You can Generate a new API Token for this user. This token can be used to authenticate API requests.": "Pode gerar um novo token de API para este utilizador. Este token pode ser usado para autenticar pedidos de API.",
         "You can add your client 🤷🏽‍♂️": "Pode adicionar o seu cliente 🤷🏽‍♂️",
         "You can add your customer 🤷🏽‍♂️": "Pode adicionar o seu cliente 🤷🏽‍♂️",
@@ -19727,7 +19740,9 @@
         "wholesale candles": "velas por grosso",
         "will be notified when in Stock": "Será notificado quando o produto estiver em stock",
         "will receive :count unit|will receive :count units": "receberá :count unidade|receberá :count unidades",
-        "working": "a trabalhar"
+        "working": "a trabalhar",
+        "Create platform manual": "Criar plataforma manual",
+        "Your TikTok shop has no warehouse yet. Add a warehouse in TikTok Seller Center and set it as default, then choose your shop and press Save again.": "A sua loja TikTok ainda não tem armazém. Adicione um armazém no TikTok Seller Center e defina-o como predefinido; depois escolha a sua loja e prima novamente Guardar."
     },
     "zh-Hans": {
         "(Active)": "（活跃）",
@@ -22040,7 +22055,8 @@
         "with": "含",
         "with refunds": "含退款",
         "working": "在职",
-        "workshop": "工作室"
+        "workshop": "工作室",
+        "Create platform manual": "创建手动平台"
     },
     "bg": {
         "AI": "ИИ",
@@ -22101,7 +22117,10 @@
         "lines": "реда",
         "makes :count unit|makes :count units": "прави :count единица|прави :count единици",
         "not promised": "необещано",
-        "will receive :count unit|will receive :count units": "ще получи :count единица|ще получи :count единици"
+        "will receive :count unit|will receive :count units": "ще получи :count единица|ще получи :count единици",
+        "You are not authenticated yet, please click auth store button": "Все още не сте удостоверени, моля, кликнете върху бутона „Авторизирай магазина“",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Все още не сте свързани, кликнете върху „Авторизирай магазина“, за да се свържете, и следвайте инструкциите.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Вашият магазин не отговори в рамките на 2 минути. Обикновено причината е защитна стена, която блокира нашите сървъри, или много бавен хостинг. Помолете своя хостинг доставчик да разреши нашите IP адреси: :ips"
     },
     "cs": {
         "AI": "AI",
@@ -22166,7 +22185,9 @@
         "not promised": "nepřislíbeno",
         "will receive :count unit|will receive :count units": "dostane :count jednotku|dostane :count jednotky|dostane :count jednotek",
         "Sign in with passkey": "Přihlásit se přístupovým klíčem",
-        "Could not sign in with passkey": "Nepodařilo se přihlásit přístupovým klíčem"
+        "Could not sign in with passkey": "Nepodařilo se přihlásit přístupovým klíčem",
+        "You are not authenticated yet, please click auth store button": "Ještě nejste ověřeni, klikněte prosím na tlačítko „Autorizovat obchod“.",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Ještě nejste připojeni, klikněte na tlačítko „Autorizovat obchod“ pro připojení a postupujte podle pokynů."
     },
     "hr": {
         "AI": "AI",
@@ -22262,7 +22283,10 @@
         "Reorder Reminders": "Podsjetnici za ponovnu narudžbu",
         "Download Marketing Pack": "Preuzmite marketinški paket",
         "Promote, Engage, Sell": "Promovirajte, povežite se s kupcima, prodajte",
-        "Premium Dispatch": "Premium dostava"
+        "Premium Dispatch": "Premium dostava",
+        "You are not authenticated yet, please click auth store button": "Još niste autentificirani, kliknite gumb „Autoriziraj trgovinu”",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Još niste povezani, kliknite „Autoriziraj trgovinu” za povezivanje i slijedite upute.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Vaša trgovina nije odgovorila u roku od 2 minute. Uzrok je obično vatrozid koji blokira naše poslužitelje ili vrlo spor hosting. Zamolite svojeg pružatelja hostinga da dopusti naše IP adrese: :ips"
     },
     "hu": {
         "Auth Store": "Áruház engedélyezése",
@@ -22323,7 +22347,10 @@
         "makes :count unit|makes :count units": ":count egységet készít|:count egységet készít",
         "not promised": "nem lekötött",
         "remaining": "hátra",
-        "will receive :count unit|will receive :count units": ":count egységet kap|:count egységet kap"
+        "will receive :count unit|will receive :count units": ":count egységet kap|:count egységet kap",
+        "You are not authenticated yet, please click auth store button": "Még nem hitelesítetted magad, kattints az „Áruház engedélyezése” gombra.",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Még nem csatlakoztál, kattints az „Áruház engedélyezése” gombra a csatlakozáshoz, és kövesd az utasításokat.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Az áruháza 2 percen belül nem válaszolt. Ezt általában egy tűzfal okozza, amely blokkolja a szervereinket, vagy egy nagyon lassú tárhely. Kérje meg a tárhelyszolgáltatóját, hogy engedélyezze az IP-címeinket: :ips"
     },
     "it": {
         "AI": "IA",
@@ -24224,12 +24251,12 @@
         "You already have an open task, close it first": "Ha già un'attività aperta, la chiuda prima",
         "You are about to change the invoice date. This action will also update all related transaction dates.": "Sta per modificare la data della fattura. Questa azione aggiornerà anche tutte le date delle transazioni correlate.",
         "You are eligible to receive a gift": "Ha diritto a ricevere un regalo",
-        "You are not authenticated yet, please click auth store button": "Non è ancora autenticato, faccia clic sul pulsante \"Autentica negozio\"",
+        "You are not authenticated yet, please click auth store button": "Non è ancora autenticato, faccia clic sul pulsante \"Autorizza negozio\"",
         "You are not authorised to continue. Please contact support for assistance.": "Non è autorizzato a proseguire. Contatti l'assistenza per ricevere supporto.",
         "You are not authorised to edit offers": "Non è autorizzato a modificare le offerte",
         "You are not authorised to edit prices": "Non è autorizzato a modificare i prezzi",
         "You are not checking anything": "Non sta controllando nulla",
-        "You are not connected yet, click auth store to connect and follow the instructions.": "Non è ancora connesso, faccia clic su auth store per connettersi e segua le istruzioni.",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Non è ancora connesso, faccia clic su \"Autorizza negozio\" per connettersi e segua le istruzioni.",
         "You are now free to set your own prices on eBay, we will not upload or overwrite them.": "Ora può impostare liberamente i suoi prezzi su eBay: non li caricheremo né sovrascriveremo.",
         "You are required to add the Country Code as prefix": "È obbligatorio aggiungere il codice Paese come prefisso",
         "You can Generate a new API Token for this user. This token can be used to authenticate API requests.": "Può generare un nuovo token API per questo utente. Questo token può essere utilizzato per autenticare le richieste API.",
@@ -24567,7 +24594,9 @@
         "{1} :count order has not been dispatched and was placed at the current pack size. Its lines keep the quantity and the price already agreed, so the warehouse would ship the new pack size at the old price. Check the order before saving.|[2,*] :count orders have not been dispatched and were placed at the current pack size. Their lines keep the quantity and the price already agreed, so the warehouse would ship the new pack size at the old price. Check them before saving.": "{1} :count ordine non è stato spedito ed è stato effettuato con l'attuale formato di confezione. Le relative righe manterranno la quantità e il prezzo già concordati, quindi il magazzino spedirebbe il nuovo formato di confezione al vecchio prezzo. Controlli l'ordine prima di salvare.|[2,*] :count ordini non sono stati spediti e sono stati effettuati con l'attuale formato di confezione. Le relative righe manterranno la quantità e il prezzo già concordati, quindi il magazzino spedirebbe il nuovo formato di confezione al vecchio prezzo. Controlli gli ordini prima di salvare.",
         "{1} Saving updates 1 shop product and translates it with AI into that shop language.|[2,*] Saving updates all :count shop products and translates them with AI into each shop language.": "{1} Il salvataggio aggiorna 1 prodotto del negozio e lo traduce con l'AI nella lingua del negozio.|[2,*] Il salvataggio aggiorna tutti i :count prodotti dei negozi e li traduce con l'AI nella lingua di ciascun negozio.",
         "{1} The 1 shop product following this master changes with it.|[2,*] The :count shop products following this master change with it.": "{1} Il prodotto del negozio collegato a questo master cambia insieme ad esso.|[2,*] I :count prodotti del negozio collegati a questo master cambiano insieme ad esso.",
-        "🔒 This is a pre-order the customer has paid a deposit for. Unlock it from the pre-order panel before changing it.": "🔒 Questo è un preordine per il quale il cliente ha versato un acconto. Lo sblocchi dal pannello dei preordini prima di modificarlo."
+        "🔒 This is a pre-order the customer has paid a deposit for. Unlock it from the pre-order panel before changing it.": "🔒 Questo è un preordine per il quale il cliente ha versato un acconto. Lo sblocchi dal pannello dei preordini prima di modificarlo.",
+        "Create platform manual": "Crea piattaforma manuale",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Il suo negozio non ha risposto entro 2 minuti. Di solito la causa è un firewall che blocca i nostri server o un hosting molto lento. Chieda al suo fornitore di hosting di consentire i nostri indirizzi IP: :ips"
     },
     "ja": {
         "This will overwrite :count products dimensions, are you sure want to continue ?": ":count点の商品の寸法が上書きされます。続行しますか？",
@@ -24622,7 +24651,9 @@
         "lines": "行",
         "makes :count unit|makes :count units": ":countユニットを製造|:countユニットを製造",
         "not promised": "未引当",
-        "will receive :count unit|will receive :count units": ":countユニットを受け取ります|:countユニットを受け取ります"
+        "will receive :count unit|will receive :count units": ":countユニットを受け取ります|:countユニットを受け取ります",
+        "Match": "照合",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "ストアから2分以内に応答がありませんでした。通常は、ファイアウォールが当社のサーバーをブロックしているか、ホスティングが非常に遅いことが原因です。ホスティング会社に、次の IP アドレスを許可するよう依頼してください: :ips"
     },
     "nl": {
         "Auth Store": "Winkel autoriseren",
@@ -24683,7 +24714,13 @@
         "makes :count unit|makes :count units": "maakt :count eenheid|maakt :count eenheden",
         "not promised": "niet toegezegd",
         "remaining": "resterend",
-        "will receive :count unit|will receive :count units": "ontvangt :count eenheid|ontvangt :count eenheden"
+        "will receive :count unit|will receive :count units": "ontvangt :count eenheid|ontvangt :count eenheden",
+        "Create platform manual": "Handmatig platform aanmaken",
+        "Match": "Match",
+        "You are not authenticated yet, please click auth store button": "Je bent nog niet geauthenticeerd. Klik op de knop 'Winkel autoriseren'.",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Je bent nog niet verbonden. Klik op 'Winkel autoriseren' om verbinding te maken en volg de instructies.",
+        "Your TikTok shop has no warehouse yet. Add a warehouse in TikTok Seller Center and set it as default, then choose your shop and press Save again.": "Je TikTok-shop heeft nog geen magazijn. Voeg een magazijn toe in TikTok Seller Center en stel het in als standaard, kies daarna je shop en druk opnieuw op Opslaan.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Je winkel heeft niet binnen 2 minuten geantwoord. Meestal komt dit door een firewall die onze servers blokkeert of door een erg trage host. Vraag je hostingprovider om onze IP-adressen toe te staan: :ips"
     },
     "pl": {
         "See :name’s picks for you": "Zobacz, co :name wybrał dla Ciebie",
@@ -26084,7 +26121,7 @@
         "Yes, I would like to receive occasional offers and news from :brand on WhatsApp.": "Tak, chcę otrzymywać okazjonalne oferty i informacje od :brand na WhatsAppie.",
         "You Dont Have Rental Agreement": "Brak umowy najmu",
         "You are eligible to receive a gift": "Przysługuje Państwu prezent",
-        "You are not authenticated yet, please click auth store button": "Sklep nie został jeszcze autoryzowany, prosimy kliknąć przycisk autoryzacji sklepu",
+        "You are not authenticated yet, please click auth store button": "Sklep nie został jeszcze autoryzowany, prosimy kliknąć przycisk „Autoryzuj sklep”",
         "You are not authorised to continue. Please contact support for assistance.": "Brak uprawnień do kontynuowania. Prosimy o kontakt z pomocą techniczną.",
         "You can Generate a new API Token for this user. This token can be used to authenticate API requests.": "Można wygenerować nowy token API dla tego użytkownika. Ten token może służyć do uwierzytelniania żądań API.",
         "You can add, edit or delete your saved cards. This is a to manage your payment methods.": "Można dodawać, edytować lub usuwać zapisane karty. To narzędzie pozwala zarządzać metodami płatności.",
@@ -26311,7 +26348,11 @@
         "will receive :count unit|will receive :count units": "otrzyma :count jednostkę|otrzyma :count jednostki|otrzyma :count jednostek",
         "working…": "przetwarzanie…",
         "{1} :count order has not been dispatched and was placed at the current pack size. Its lines keep the quantity and the price already agreed, so the warehouse would ship the new pack size at the old price. Check the order before saving.|[2,*] :count orders have not been dispatched and were placed at the current pack size. Their lines keep the quantity and the price already agreed, so the warehouse would ship the new pack size at the old price. Check them before saving.": "{1} :count zamówienie nie zostało wysłane i zostało złożone w aktualnej wielkości opakowania. Jego wiersze zachowują uzgodnioną ilość i cenę, więc magazyn wyśle nowy rozmiar opakowania po starej cenie. Sprawdź zamówienie przed zapisaniem.|[2,*] :count zamówienia(-eń) nie zostały(-o) wysłane(-ych) i zostały(-o) złożone(-ych) w aktualnej wielkości opakowania. Ich wiersze zachowują uzgodnioną ilość i cenę, więc magazyn wyśle nowy rozmiar opakowania po starej cenie. Sprawdź je przed zapisaniem.",
-        "{1} Saving updates 1 shop product and translates it with AI into that shop language.|[2,*] Saving updates all :count shop products and translates them with AI into each shop language.": "{1} Zapisanie zaktualizuje 1 produkt w sklepie i przetłumaczy go za pomocą AI na język tego sklepu.|[2,*] Zapisanie zaktualizuje wszystkie produkty w sklepach (:count) i przetłumaczy je za pomocą AI na język każdego sklepu."
+        "{1} Saving updates 1 shop product and translates it with AI into that shop language.|[2,*] Saving updates all :count shop products and translates them with AI into each shop language.": "{1} Zapisanie zaktualizuje 1 produkt w sklepie i przetłumaczy go za pomocą AI na język tego sklepu.|[2,*] Zapisanie zaktualizuje wszystkie produkty w sklepach (:count) i przetłumaczy je za pomocą AI na język każdego sklepu.",
+        "Create platform manual": "Utwórz platformę ręczną",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Nie masz jeszcze połączenia. Kliknij przycisk „Autoryzuj sklep”, aby nawiązać połączenie i postępuj zgodnie z instrukcjami.",
+        "Your TikTok shop has no warehouse yet. Add a warehouse in TikTok Seller Center and set it as default, then choose your shop and press Save again.": "Twój sklep TikTok nie ma jeszcze magazynu. Dodaj magazyn w TikTok Seller Center i ustaw go jako domyślny, następnie wybierz swój sklep i ponownie kliknij Zapisz.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Twój sklep nie odpowiedział w ciągu 2 minut. Zwykle powodem jest zapora blokująca nasze serwery lub bardzo wolny hosting. Poproś dostawcę hostingu o zezwolenie na nasze adresy IP: :ips"
     },
     "ro": {
         "Auth Store": "Autorizați magazinul",
@@ -26370,7 +26411,10 @@
         "lines": "linii",
         "makes :count unit|makes :count units": "produce :count unitate|produce :count unități|produce :count de unități",
         "not promised": "nepromis",
-        "will receive :count unit|will receive :count units": "va primi :count unitate|va primi :count unități|va primi :count de unități"
+        "will receive :count unit|will receive :count units": "va primi :count unitate|va primi :count unități|va primi :count de unități",
+        "You are not authenticated yet, please click auth store button": "Nu sunteți încă autentificat, vă rugăm să faceți clic pe butonul „Autorizați magazinul”.",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Nu sunteți încă conectat, faceți clic pe „Autorizați magazinul” pentru a vă conecta și urmați instrucțiunile.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Magazinul dumneavoastră nu a răspuns în 2 minute. De obicei, cauza este un firewall care blochează serverele noastre sau o găzduire foarte lentă. Cereți furnizorului de găzduire să permită adresele noastre IP: :ips"
     },
     "sv": {
         "Auth Store": "Auktorisera butik",
@@ -26437,7 +26481,11 @@
         "Passkeys": "Nycklar",
         "Sign in with passkey": "Logga in med nyckel",
         "This browser does not support passkeys": "Den här webbläsaren stöder inte nycklar",
-        "This device already has a passkey for this account": "Den här enheten har redan en nyckel för det här kontot"
+        "This device already has a passkey for this account": "Den här enheten har redan en nyckel för det här kontot",
+        "Create platform manual": "Skapa manuell plattform",
+        "You are not authenticated yet, please click auth store button": "Du är inte autentiserad än, vänligen klicka på knappen ”Auktorisera butik”",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Du är inte ansluten än, klicka på ”Auktorisera butik” för att ansluta och följ instruktionerna.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Din butik svarade inte inom 2 minuter. Det beror oftast på en brandvägg som blockerar våra servrar eller på ett mycket långsamt webbhotell. Be ditt webbhotell att tillåta våra IP-adresser: :ips"
     },
     "uk": {
         "AI": "ШІ",
@@ -26496,61 +26544,87 @@
         "lines": "рядки",
         "makes :count unit|makes :count units": "виготовляє :count одиницю|виготовляє :count одиниці|виготовляє :count одиниць",
         "not promised": "незарезервовано",
-        "will receive :count unit|will receive :count units": "отримає :count одиницю|отримає :count одиниці|отримає :count одиниць"
+        "will receive :count unit|will receive :count units": "отримає :count одиницю|отримає :count одиниці|отримає :count одиниць",
+        "Create platform manual": "Створити ручну платформу",
+        "You are not authenticated yet, please click auth store button": "Ви ще не автентифіковані, натисніть кнопку «Авторизувати магазин»",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Ви ще не підключені, натисніть «Авторизувати магазин», щоб підключитися, та дотримуйтесь інструкцій.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Ваш магазин не відповів протягом 2 хвилин. Зазвичай причина в брандмауері, який блокує наші сервери, або в дуже повільному хостингу. Попросіть свого хостинг-провайдера дозволити наші IP-адреси: :ips"
     },
     "lv": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Tiks pārrakstīti izmēri produktiem: :count. Vai tiešām vēlaties turpināt?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Tiks pārrakstīti izmēri produktiem: :count. Vai tiešām vēlaties turpināt?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Jūsu veikals neatbildēja 2 minūšu laikā. Parasti iemesls ir ugunsmūris, kas bloķē mūsu serverus, vai ļoti lēns mitināšanas pakalpojums. Lūdziet mitināšanas pakalpojuma sniedzējam atļaut mūsu IP adreses: :ips"
     },
     "sl": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "S tem boste prepisali mere izbranih izdelkov (:count). Ali res želite nadaljevati?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "S tem boste prepisali mere izbranih izdelkov (:count). Ali res želite nadaljevati?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Vaša trgovina se ni odzvala v 2 minutah. Običajno je vzrok požarni zid, ki blokira naše strežnike, ali zelo počasno gostovanje. Ponudnika gostovanja prosite, naj dovoli naše naslove IP: :ips"
     },
     "el": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Αυτή η ενέργεια θα αντικαταστήσει τις διαστάσεις :count προϊόντων, θέλετε σίγουρα να συνεχίσετε;"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Αυτή η ενέργεια θα αντικαταστήσει τις διαστάσεις :count προϊόντων, θέλετε σίγουρα να συνεχίσετε;",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Το κατάστημά σας δεν απάντησε μέσα σε 2 λεπτά. Συνήθως φταίει ένα τείχος προστασίας που αποκλείει τους διακομιστές μας ή μια πολύ αργή φιλοξενία. Ζητήστε από τον πάροχο φιλοξενίας να επιτρέψει τις διευθύνσεις IP μας: :ips"
     },
     "da": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Dette overskriver målene på produkterne (antal: :count). Er du sikker på, at du vil fortsætte?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Dette overskriver målene på produkterne (antal: :count). Er du sikker på, at du vil fortsætte?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Din butik svarede ikke inden for 2 minutter. Det skyldes som regel en firewall, der blokerer vores servere, eller en meget langsom hosting. Bed din hostingudbyder om at tillade vores IP-adresser: :ips"
     },
     "fi": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Tämä korvaa tuotteiden (:count) mitat. Haluatko varmasti jatkaa?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Tämä korvaa tuotteiden (:count) mitat. Haluatko varmasti jatkaa?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Kauppasi ei vastannut 2 minuutin kuluessa. Syynä on yleensä palomuuri, joka estää palvelimemme, tai hyvin hidas webhotelli. Pyydä webhotellin tarjoajaa sallimaan IP-osoitteemme: :ips"
     },
     "lt": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Bus perrašyti prekių (:count) matmenys. Ar tikrai norite tęsti?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Bus perrašyti prekių (:count) matmenys. Ar tikrai norite tęsti?",
+        "You are not authenticated yet, please click auth store button": "Autentifikacija dar neatlikta, spustelėkite mygtuką „Autorizuoti parduotuvę“",
+        "You are not connected yet, click auth store to connect and follow the instructions.": "Ryšys dar neužmegztas, spustelėkite „Autorizuoti parduotuvę“, kad prisijungtumėte, ir vadovaukitės instrukcijomis.",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Jūsų parduotuvė neatsakė per 2 minutes. Dažniausiai taip nutinka dėl užkardos, blokuojančios mūsų serverius, arba labai lėto prieglobos serverio. Paprašykite prieglobos teikėjo leisti mūsų IP adresus: :ips"
     },
     "nb": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Dette vil overskrive produktmålene. Antall produkter: :count. Er du sikker på at du vil fortsette?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Dette vil overskrive produktmålene. Antall produkter: :count. Er du sikker på at du vil fortsette?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Butikken din svarte ikke innen 2 minutter. Dette skyldes vanligvis en brannmur som blokkerer serverne våre, eller et svært tregt webhotell. Be webhotellet ditt om å tillate IP-adressene våre: :ips"
     },
     "et": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "See kirjutab üle :count toote mõõdud. Kas soovite kindlasti jätkata?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "See kirjutab üle :count toote mõõdud. Kas soovite kindlasti jätkata?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Teie pood ei vastanud 2 minuti jooksul. Tavaliselt on põhjuseks tulemüür, mis blokeerib meie servereid, või väga aeglane veebimajutus. Paluge oma veebimajutajal lubada meie IP-aadressid: :ips"
     },
     "ar": {
         "AI": "AI",
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "سيؤدي هذا إلى استبدال أبعاد المنتجات وعددها :count، هل أنت متأكد من المتابعة؟"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "سيؤدي هذا إلى استبدال أبعاد المنتجات وعددها :count، هل أنت متأكد من المتابعة؟",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "لم يستجب متجرك خلال دقيقتين. يرجع ذلك عادةً إلى جدار حماية يحظر خوادمنا أو إلى استضافة بطيئة جدًا. اطلب من مزوّد الاستضافة السماح بعناوين IP الخاصة بنا: :ips"
     },
     "he": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "המידות של המוצרים יוחלפו (מוצרים: :count). להמשיך?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "המידות של המוצרים יוחלפו (מוצרים: :count). להמשיך?",
+        "Match": "התאמה",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "החנות שלכם לא הגיבה בתוך 2 דקות. בדרך כלל הסיבה היא חומת אש שחוסמת את השרתים שלנו או אחסון איטי מאוד. בקשו מספק האחסון לאפשר את כתובות ה-IP שלנו: :ips"
     },
     "ko": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "상품 :count개의 치수를 덮어씁니다. 계속하시겠습니까?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "상품 :count개의 치수를 덮어씁니다. 계속하시겠습니까?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "스토어가 2분 이내에 응답하지 않았습니다. 보통 방화벽이 당사 서버를 차단하거나 호스팅이 매우 느린 경우입니다. 호스팅 업체에 당사 IP 주소를 허용해 달라고 요청하세요: :ips"
     },
     "th": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "การดำเนินการนี้จะเขียนทับขนาดของสินค้า :count รายการ แน่ใจหรือไม่ว่าต้องการดำเนินการต่อ?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "การดำเนินการนี้จะเขียนทับขนาดของสินค้า :count รายการ แน่ใจหรือไม่ว่าต้องการดำเนินการต่อ?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "ร้านค้าของคุณไม่ตอบกลับภายใน 2 นาที สาเหตุมักเป็นไฟร์วอลล์ที่บล็อกเซิร์ฟเวอร์ของเรา หรือโฮสติ้งที่ช้ามาก กรุณาขอให้ผู้ให้บริการโฮสติ้งอนุญาตที่อยู่ IP ของเรา: :ips"
     },
     "ru": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Это перезапишет габариты товаров (всего: :count), вы уверены, что хотите продолжить?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Это перезапишет габариты товаров (всего: :count), вы уверены, что хотите продолжить?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Ваш магазин не ответил в течение 2 минут. Обычно причина в брандмауэре, который блокирует наши серверы, или в очень медленном хостинге. Попросите своего хостинг-провайдера разрешить наши IP-адреса: :ips"
     },
     "ur": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "اس سے منتخب پروڈکٹس (:count) کی پیمائش بدل دی جائے گی، کیا آپ واقعی جاری رکھنا چاہتے ہیں؟"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "اس سے منتخب پروڈکٹس (:count) کی پیمائش بدل دی جائے گی، کیا آپ واقعی جاری رکھنا چاہتے ہیں؟",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "آپ کے اسٹور نے 2 منٹ کے اندر جواب نہیں دیا۔ عموماً اس کی وجہ ہمارے سرورز کو بلاک کرنے والا فائر وال یا بہت سست ہوسٹنگ ہوتی ہے۔ اپنے ہوسٹنگ فراہم کنندہ سے ہمارے IP پتوں کی اجازت دینے کو کہیں: :ips"
     },
     "vi": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Thao tác này sẽ ghi đè kích thước của :count sản phẩm, bạn có chắc chắn muốn tiếp tục không?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Thao tác này sẽ ghi đè kích thước của :count sản phẩm, bạn có chắc chắn muốn tiếp tục không?",
+        "Match": "Khớp",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Cửa hàng của bạn không phản hồi trong vòng 2 phút. Nguyên nhân thường là tường lửa chặn máy chủ của chúng tôi hoặc dịch vụ lưu trữ quá chậm. Hãy yêu cầu nhà cung cấp lưu trữ cho phép các địa chỉ IP của chúng tôi: :ips"
     },
     "bn": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "এতে :countটি পণ্যের মাপ প্রতিস্থাপিত হবে, আপনি কি নিশ্চিত যে চালিয়ে যেতে চান?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "এতে :countটি পণ্যের মাপ প্রতিস্থাপিত হবে, আপনি কি নিশ্চিত যে চালিয়ে যেতে চান?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "আপনার স্টোর ২ মিনিটের মধ্যে সাড়া দেয়নি। সাধারণত কোনো ফায়ারওয়াল আমাদের সার্ভার ব্লক করলে বা হোস্টিং খুব ধীর হলে এমন হয়। আপনার হোস্টিং প্রদানকারীকে আমাদের IP ঠিকানাগুলো অনুমোদন করতে বলুন: :ips"
     },
     "zh-Hant": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "這將覆寫 :count 款商品的尺寸，確定要繼續嗎？"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "這將覆寫 :count 款商品的尺寸，確定要繼續嗎？",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "您的商店未在 2 分鐘內回應。通常是防火牆封鎖了我們的伺服器，或主機速度非常慢。請要求您的主機供應商允許我們的 IP 位址：:ips"
     },
     "ms": {
-        "This will overwrite :count products dimensions, are you sure want to continue ?": "Ini akan menulis ganti dimensi :count produk, adakah anda pasti mahu meneruskan?"
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Ini akan menulis ganti dimensi :count produk, adakah anda pasti mahu meneruskan?",
+        "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "Kedai anda tidak memberi respons dalam masa 2 minit. Biasanya puncanya ialah tembok api yang menyekat pelayan kami atau pengehosan yang sangat perlahan. Minta penyedia pengehosan anda membenarkan alamat IP kami: :ips"
     }
 }

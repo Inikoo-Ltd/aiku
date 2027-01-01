@@ -1022,6 +1022,7 @@
     "The account connected to your store is not allowed to edit products. Reconnect the channel using an account with write permissions.": "與您商店連接的帳戶無權編輯商品。請使用具有寫入權限的帳戶重新連接此銷售管道。",
     "The account connected to your store is not allowed to read products. Reconnect the channel using an account with read permissions.": "與您商店連接的帳戶無權讀取商品。請使用具有讀取權限的帳戶重新連接此銷售管道。",
     "Your store rejected the credentials. Reconnect the channel to generate new ones.": "您的商店拒絕了憑證。請重新連接此銷售管道以產生新的憑證。",
+    "Your store did not answer within 2 minutes. This is usually a firewall blocking our servers or a very slow host. Ask your hosting provider to allow our IP addresses: :ips": "您的商店未在 2 分鐘內回應。通常是防火牆封鎖了我們的伺服器，或主機速度非常慢。請要求您的主機供應商允許我們的 IP 位址：:ips",
     "This product no longer exists in your store, upload it again or match it with an existing product.": "此商品已不在您的商店中，請重新上傳或將它與現有商品配對。",
     "TikTok limits how many products a new shop may list. This is a TikTok limit, not a problem with your product. Remove listings you no longer need, or ask TikTok to raise your probation tier, then upload again.": "TikTok 限制新商店可刊登的商品數量。這是 TikTok 的限制，並非您的商品有問題。請移除不再需要的刊登商品，或請 TikTok 提高您的試用期等級，然後重新上傳。",
     "TikTok accepted the product but will not review it until your shop is fully set up. Finish the outstanding tasks in TikTok Shop Seller Center, then upload again.": "TikTok 已接受此商品，但要等您的商店完成全部設定後才會審查。請在 TikTok Shop Seller Center 完成未完成的任務，然後重新上傳。",
