@@ -21,7 +21,7 @@ import Aura from "@primevue/themes/aura";
 import { definePreset } from "@primevue/themes";
 import { ctrans } from "@/Composables/useTrans";
 import { mirrorBlockStylesFor } from "@/Composables/styles";
-import { sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
+import { isIosChromeInjectedRecursion, sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
 
 const translationsReady = startTranslations();
@@ -164,7 +164,8 @@ createInertiaApp(
                        attachStacktrace: false,
                        enhanceFetchErrorMessages: false,
                        ignoreErrors    : sentryIgnoreErrors,
-                       denyUrls        : sentryDenyUrls
+                       denyUrls        : sentryDenyUrls,
+                       beforeSend      : (event) => (isIosChromeInjectedRecursion(event, navigator.userAgent) ? null : event)
                      });
           earlyErrors.forEach((error) => captureException(error, { mechanism: { type: "generic", handled: false } }));
         });

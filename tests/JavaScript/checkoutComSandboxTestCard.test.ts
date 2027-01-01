@@ -42,7 +42,7 @@ test("never shows test card details in production or when the environment is mis
 	assert.doesNotMatch(await render("production"), /real credit/)
 })
 
-test("the card form reports a failure only when Checkout.com's script cannot load", async () => {
+test("the card form shows a failure and sends it to Sentry only when Checkout.com's script cannot load", async () => {
 	const directory = mkdtempSync(join(root, "node_modules", ".cache", "card-form-"))
 	const outfile = join(directory, "flow.mjs")
 	writeFileSync(join(directory, "loader.js"), "export const loadCheckoutWebComponents = (options) => globalThis.loadCardForm(options)")
@@ -55,6 +55,8 @@ test("the card form reports a failure only when Checkout.com's script cannot loa
 		logLevel: "silent",
 	})
 	const { useCheckoutCom } = await import(outfile)
+	const reported: string[] = []
+	Object.assign(globalThis, { reportError: (error: Error) => reported.push(error.message) })
 	const formAfter = async (loadCardForm: () => Promise<unknown>) => {
 		Object.assign(globalThis, { loadCardForm })
 		const form = useCheckoutCom({ data: {}, public_key: "pk", environment: "sandbox" })
@@ -63,5 +65,7 @@ test("the card form reports a failure only when Checkout.com's script cannot loa
 	}
 
 	assert.deepEqual(await formAfter(() => Promise.reject(new Error("blocked"))), [false, true])
+	assert.deepEqual(reported, ["blocked"])
 	assert.deepEqual(await formAfter(() => Promise.resolve({ create: () => ({ mount: () => {} }) })), [false, false])
+	assert.deepEqual(reported, ["blocked"])
 })

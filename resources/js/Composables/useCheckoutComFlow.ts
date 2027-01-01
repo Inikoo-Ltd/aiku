@@ -59,6 +59,7 @@ export function useCheckoutCom(checkoutComData: CheckoutComFlow, otherOptions?: 
       flowComponent.mount(`#${containerId}`)
     } catch (error) {
       console.error("Error initializing Checkout.com:", error)
+      globalThis.reportError?.(error)
       hasFormFailed.value = true
     } finally {
       isLoading.value = false

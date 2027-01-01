@@ -147,6 +147,7 @@ onMounted(async () => {
         }, 2000)
     } catch (error) {
         console.error("Checkout.com card form failed to load:", error)
+        globalThis.reportError?.(error)
         isLoading.value = false
         hasFormFailed.value = true
     }
