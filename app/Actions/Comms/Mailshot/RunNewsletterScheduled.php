@@ -41,12 +41,7 @@ class RunNewsletterScheduled
         $newsletterQuery->whereRaw("scheduled_at AT TIME ZONE 'UTC' <= ?", [$currentDateTime]); // make sure have save time zone before compare
 
         foreach ($newsletterQuery->cursor() as $newsletter) {
-            PrepareNewsletterRecipients::dispatch($newsletter);
-
-            $newsletter->update([
-                'state' => MailshotStateEnum::SENDING,
-                'start_sending_at' => Carbon::now()->utc(), // maybe need to convert to local timezone
-            ]);
+            $newsletter->startSendingIfStillDue(fn () => PrepareNewsletterRecipients::dispatch($newsletter));
         }
     }
 

@@ -17,6 +17,7 @@ use App\Models\Masters\MasterProductCategory;
 use App\Mcp\Tools\OrgStockFlagsTool;
 use App\Actions\Chat\ChatSession\WaitForCustomerReply;
 use App\Actions\Inventory\OrgStock\DiscontinueOrgStocks;
+use App\Enums\Comms\Mailshot\MailshotStateEnum;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
@@ -116,6 +117,7 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::TRADE_UNIT_BATTERY_TYPE => $this->tradeUnitBatteryType($target),
             McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->staffChatLists($target),
             McpChangeTypeEnum::MAILSHOT_CONTENT => $this->mailshotContent($target),
+            McpChangeTypeEnum::MAILSHOT_SCHEDULE => $this->mailshotSchedule($target),
             McpChangeTypeEnum::WEBPAGE_CONTENT => isset($target['model_has_web_block_ids'])
                 ? ['layouts' => ModelHasWebBlocks::with('webBlock')->whereIn('id', $target['model_has_web_block_ids'])->orderBy('id')->get()
                     ->mapWithKeys(fn (ModelHasWebBlocks $block) => [$block->id => json_decode(json_encode($block->webBlock->layout), true)])->all()]
@@ -132,6 +134,21 @@ class GetMcpChangeSnapshot
                 $target['components'] ?? []
             ),
         };
+    }
+
+    /**
+     * @return array{mailshots: array<int, array{name: string, state: string, scheduled_at: ?string}>}
+     */
+    private function mailshotSchedule(array $target): array
+    {
+        return [
+            'mailshots' => Mailshot::with('shop')->whereIn('id', $target['mailshot_ids'])->orderBy('id')->get()
+                ->mapWithKeys(fn (Mailshot $mailshot) => [$mailshot->id => [
+                    'name'         => $mailshot->shop->code.' '.$mailshot->subject,
+                    'state'        => $mailshot->state->value,
+                    'scheduled_at' => $mailshot->state === MailshotStateEnum::SCHEDULED ? $mailshot->scheduled_at?->toIso8601ZuluString() : null,
+                ]])->all(),
+        ];
     }
 
     /**
@@ -600,6 +617,12 @@ class GetMcpChangeSnapshot
 
         if ($type === McpChangeTypeEnum::CHAT_SPAM) {
             return ($snapshot['is_spam'] ? 'in spam' : 'in the inbox').($snapshot['sender_blocked'] ? ', sender blocked' : '');
+        }
+
+        if ($type === McpChangeTypeEnum::MAILSHOT_SCHEDULE) {
+            return collect($snapshot['mailshots'])
+                ->map(fn (array $mailshot) => $mailshot['name'].': '.($mailshot['scheduled_at'] ? 'scheduled for '.$mailshot['scheduled_at'] : $mailshot['state']))
+                ->implode('; ');
         }
 
         if ($type === McpChangeTypeEnum::MAILSHOT_CONTENT) {

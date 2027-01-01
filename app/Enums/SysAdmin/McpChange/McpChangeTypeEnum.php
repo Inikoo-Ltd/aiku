@@ -43,6 +43,7 @@ enum McpChangeTypeEnum: string
     case PRODUCT_FAMILY = 'product_family';
     case WEBPAGE_CONTENT = 'webpage_content';
     case MAILSHOT_CONTENT = 'mailshot_content';
+    case MAILSHOT_SCHEDULE = 'mailshot_schedule';
     case STARTER_PACK = 'starter_pack';
     case FAMILY_PRODUCT_ORDER = 'family_product_order';
     case SUPPLIER_COSTS = 'supplier_costs';
@@ -81,6 +82,7 @@ enum McpChangeTypeEnum: string
             'product_family'        => __('Product moved to another family or made golden'),
             'webpage_content'       => __('Webpage texts (draft)'),
             'mailshot_content'      => __('Newsletter or marketing email texts (draft)'),
+            'mailshot_schedule'     => __('Newsletters and marketing emails scheduled'),
             'starter_pack'          => __('Starter pack created'),
             'family_product_order'  => __('Order of the products on a family page'),
             'supplier_costs'        => __('Supplier costs and open purchase order prices'),
@@ -111,6 +113,7 @@ enum McpChangeTypeEnum: string
             McpChangeTypeEnum::STAFF_CHAT_LISTS => 'can_use_mcp_settings',
             McpChangeTypeEnum::WEBPAGE_CONTENT => 'can_use_mcp_webpages',
             McpChangeTypeEnum::MAILSHOT_CONTENT => 'can_use_mcp_mailshots',
+            McpChangeTypeEnum::MAILSHOT_SCHEDULE => 'can_use_mcp_mailshot_schedule',
         };
     }
 

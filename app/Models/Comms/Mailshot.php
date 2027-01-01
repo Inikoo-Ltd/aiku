@@ -30,11 +30,13 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 use App\Models\Traits\HasSearch;
 use App\Models\Web\Webpage;
+use Throwable;
 
 /**
  * App\Models\Comms\Mailshot
@@ -314,6 +316,43 @@ class Mailshot extends Model implements Auditable
         }
 
         $variant->assertSubjectIsNotDefault();
+    }
+
+    /**
+     * The row is locked and read again, so an email cancelled or moved to another time a moment before is not sent.
+     * When the queue does not take it, it goes back on the schedule and the next run tries again.
+     */
+    public function startSendingIfStillDue(callable $dispatch): bool
+    {
+        $started = DB::transaction(function () {
+            $mailshot = self::whereKey($this->id)->lockForUpdate()->first();
+
+            if (!$mailshot || $mailshot->state !== MailshotStateEnum::SCHEDULED || $mailshot->start_sending_at || !$mailshot->scheduled_at || $mailshot->scheduled_at->isFuture()) {
+                return false;
+            }
+
+            return $mailshot->update([
+                'state'            => MailshotStateEnum::SENDING,
+                'start_sending_at' => now(),
+            ]);
+        });
+
+        if (!$started) {
+            return false;
+        }
+
+        try {
+            $dispatch();
+        } catch (Throwable $exception) {
+            self::findOrFail($this->id)->update([
+                'state'            => MailshotStateEnum::SCHEDULED,
+                'start_sending_at' => null,
+            ]);
+
+            throw $exception;
+        }
+
+        return true;
     }
 
     public function hasEmailDesign(): bool

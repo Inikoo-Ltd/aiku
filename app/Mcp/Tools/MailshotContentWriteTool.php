@@ -90,7 +90,7 @@ class MailshotContentWriteTool extends AikuMailshotContentTool
             'unchanged'     => collect($resolved['rows'])->where('status', 'unchanged')->count(),
             'sent'          => false,
             'change_log_id' => $this->mcpChange?->id,
-            'note'          => trim('Saved as a draft. Nothing was sent: tell the user to open the workshop_url, check it, publish and send it from there. '.$this->readyNote($mailshot).' Anyone with the workshop already open should reload it first, or their next save overwrites this. To undo, use ai-changes-tool with this change_log_id after the user confirmed.'),
+            'note'          => trim('Saved as a draft. Nothing was sent: tell the user to open the workshop_url, check it and publish it there. Once published, a person sends or schedules it in Aiku, or mailshot-schedule-tool schedules it if this user has it. '.$this->readyNote($mailshot).' Anyone with the workshop already open should reload it first, or their next save overwrites this. To undo, use ai-changes-tool with this change_log_id after the user confirmed.'),
         ]);
     }
 

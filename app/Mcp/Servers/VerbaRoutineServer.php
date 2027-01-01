@@ -19,6 +19,7 @@ use App\Mcp\Tools\InfoWebsiteVideoTool;
 use App\Mcp\Tools\InfoWebsiteWriteTool;
 use App\Mcp\Tools\WebpageContentWriteTool;
 use App\Mcp\Tools\MailshotContentWriteTool;
+use App\Mcp\Tools\MailshotScheduleTool;
 use App\Mcp\Tools\TicketUploadLinkTool;
 use App\Mcp\Tools\VerbaQuestionsTool;
 use App\Mcp\Tools\VerbaSendTool;
@@ -47,6 +48,7 @@ class VerbaRoutineServer extends AikuServer
         InfoWebsiteWriteTool::class,
         WebpageContentWriteTool::class,
         MailshotContentWriteTool::class,
+        MailshotScheduleTool::class,
         InfoWebsiteImageTool::class,
         InfoWebsiteVideoTool::class,
         AiChangesTool::class,

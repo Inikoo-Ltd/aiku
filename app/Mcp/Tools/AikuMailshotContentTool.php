@@ -109,9 +109,10 @@ abstract class AikuMailshotContentTool extends Tool
         return Response::error('Writing newsletters and marketing emails is not enabled for this user. Do not retry; an administrator enrols it on the user\'s edit page.');
     }
 
-    protected function editableShop(Request $request): Shop|Response
+    protected function editableShop(Request $request, ?string $given = null): Shop|Response
     {
-        $identifier = strtolower(trim((string) $request->string('shop')));
+        $given    ??= (string) $request->string('shop');
+        $identifier = strtolower(trim($given));
         $shops      = Shop::where('group_id', $request->user()->group_id)->orderBy('id')->get(['id', 'slug', 'code', 'name', 'organisation_id'])
             ->filter(fn (Shop $shop) => $this->canEditMarketing($request, $shop));
 
@@ -124,7 +125,7 @@ abstract class AikuMailshotContentTool extends Tool
             return Response::error('You cannot edit the marketing emails of any shop.');
         }
 
-        return Response::error("'{$request->string('shop')}' is not a shop whose marketing emails you can edit. Use one of: ".$shops->map(fn (Shop $shop) => $shop->code.' ('.$shop->name.')')->implode(', ').'.');
+        return Response::error("'$given' is not a shop whose marketing emails you can edit. Use one of: ".$shops->map(fn (Shop $shop) => $shop->code.' ('.$shop->name.')')->implode(', ').'.');
     }
 
     protected function canEditMarketing(Request $request, Shop $shop): bool
@@ -141,9 +142,9 @@ abstract class AikuMailshotContentTool extends Tool
             ->latest('id');
     }
 
-    protected function findMailshot(Request $request, Shop $shop): Mailshot|Response
+    protected function findMailshot(Request $request, Shop $shop, ?string $given = null): Mailshot|Response
     {
-        $identifier = trim((string) $request->string('mailshot'));
+        $identifier = trim($given ?? (string) $request->string('mailshot'));
         $mailshot   = Mailshot::where('shop_id', $shop->id)->whereIn('type', self::TYPES)
             ->where(fn ($query) => ctype_digit($identifier) ? $query->where('id', (int) $identifier)->orWhere('slug', $identifier) : $query->where('slug', $identifier))
             ->first();

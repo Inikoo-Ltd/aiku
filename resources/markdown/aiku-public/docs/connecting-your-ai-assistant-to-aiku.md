@@ -151,6 +151,10 @@ Before changing anything your assistant shows you what will change and waits for
 
 > *"Which newsletters are still drafts in the AW shop? Make the subject of the Christmas one shorter."*
 
+**Can schedule newsletters and marketing emails.** Schedule emails that are already published in the workshop, in one or several shops at once, move them to another time, or cancel the schedule until they start sending. You first see, for each shop, the subject, how many people get it, the exact time and other emails due around then. It never sends straight away.
+
+> *"Schedule the January newsletter in all our European shops for Friday at 9:00."*
+
 ### Procurement
 
 **Can add to the manufacturing hub shopping list.** See what to order from the hub, most urgent first, and add SKOs in whole batches. The hub sees the list only once someone sends it.

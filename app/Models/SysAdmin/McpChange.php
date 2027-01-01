@@ -74,9 +74,27 @@ class McpChange extends Model
         return $this->belongsTo(User::class, 'reverted_by_id');
     }
 
+    /**
+     * The emails a mailshot_schedule change put on the schedule, with their time. Undoing only takes emails off it. A
+     * change that also moved or cancelled one cannot be undone: nobody would see what goes out, to whom and when.
+     *
+     * @return array<int, string>
+     */
+    public function newlyScheduledMailshots(): array
+    {
+        $scheduledBefore = fn (int $id): ?string => $this->before['mailshots'][$id]['scheduled_at'] ?? null;
+        $changed         = collect($this->after['mailshots'] ?? [])->filter(fn (array $mailshot, int $id) => $mailshot['scheduled_at'] !== $scheduledBefore($id));
+
+        return $changed->contains(fn (array $mailshot, int $id) => $scheduledBefore($id) !== null) ? [] : $changed->map(fn (array $mailshot) => $mailshot['scheduled_at'])->all();
+    }
+
     public function canBeRevertedBy(User $user): bool
     {
         if ($this->reverted_at || !$this->type->canBeReverted()) {
+            return false;
+        }
+
+        if ($this->type === McpChangeTypeEnum::MAILSHOT_SCHEDULE && !$this->newlyScheduledMailshots()) {
             return false;
         }
 
@@ -110,6 +128,12 @@ class McpChange extends Model
                 $shop->fulfilment ? "supervisor-fulfilment-shop.{$shop->fulfilment->id}" : null,
                 $shop->fulfilment ? "fulfilment-shop.{$shop->fulfilment->id}.edit" : null,
             ]));
+        }
+
+        if ($this->type === McpChangeTypeEnum::MAILSHOT_SCHEDULE) {
+            $shopIds = data_get($this->data, 'target.shop_ids', []);
+
+            return $shopIds && collect($shopIds)->every(fn (int $shopId) => $user->authTo(["marketing.$shopId.edit", "supervisor-marketing.$shopId"]));
         }
 
         if ($this->type === McpChangeTypeEnum::MAILSHOT_CONTENT) {

@@ -58,6 +58,7 @@ defineProps<{
             <span v-if="item.reverted_at" class="text-xs text-gray-500 whitespace-nowrap">
                 {{ ctrans("Reverted by :user", { user: item.reverted_by_username ?? '-' }) }}
                 {{ useFormatTime(item.reverted_at, { formatTime: 'hm' }) }}
+                <span v-if="item.not_undone" class="block whitespace-normal font-medium text-amber-600">{{ ctrans("Not undone, already sending: :emails", { emails: item.not_undone }) }}</span>
             </span>
             <ModalConfirmation
                 v-else-if="item.can_revert"

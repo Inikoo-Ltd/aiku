@@ -93,6 +93,7 @@ class AiChangesTool extends Tool
             'after'        => $mcpChange->after,
             'reverted_at'  => $mcpChange->reverted_at?->toIso8601String(),
             'reverted_by'  => $mcpChange->revertedBy?->username,
+            'not_undone'   => $mcpChange->data['not_undone'] ?? null,
             'can_revert'   => $mcpChange->canBeRevertedBy($user),
         ];
     }

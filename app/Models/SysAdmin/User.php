@@ -102,6 +102,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property bool $can_use_mcp_redirects
  * @property bool $can_use_mcp_webpages
  * @property bool $can_use_mcp_mailshots
+ * @property bool $can_use_mcp_mailshot_schedule
  * @property-read bool $can_use_mcp_info_websites
  * @property-read bool $can_create_mcp_info_websites
  * @property bool $can_use_mcp_procurement
@@ -615,6 +616,7 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         'can_use_mcp_redirects',
         'can_use_mcp_webpages',
         'can_use_mcp_mailshots',
+        'can_use_mcp_mailshot_schedule',
         'can_use_mcp_procurement',
         'can_use_mcp_place_orders',
         'can_use_mcp_costing',

@@ -33,6 +33,7 @@ class McpChangesResource extends JsonResource
             'shops'                => $mcpChange->data['shops'] ?? [],
             'before_text'          => $mcpChange->data['before_text'] ?? null,
             'after_text'           => $mcpChange->data['after_text'] ?? null,
+            'not_undone'           => $mcpChange->data['not_undone'] ?? null,
             'reverted_at'          => $mcpChange->reverted_at,
             'reverted_by_username' => $this->reverted_by_username,
             'can_revert'           => $mcpChange->canBeRevertedBy($request->user()),

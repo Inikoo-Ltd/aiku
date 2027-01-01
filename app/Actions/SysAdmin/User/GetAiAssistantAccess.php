@@ -38,6 +38,7 @@ class GetAiAssistantAccess
             'can_use_mcp_redirects'        => $user->can_use_mcp && $user->can_use_mcp_redirects,
             'can_use_mcp_webpages'         => $user->can_use_mcp && $user->can_use_mcp_webpages,
             'can_use_mcp_mailshots'        => $user->can_use_mcp && $user->can_use_mcp_mailshots,
+            'can_use_mcp_mailshot_schedule' => $user->can_use_mcp && $user->can_use_mcp_mailshot_schedule,
             'can_use_mcp_offers'           => $user->can_use_mcp && $user->can_use_mcp_offers,
             'can_use_mcp_info_websites'    => $user->can_use_mcp && $user->can_use_mcp_info_websites,
             'can_use_mcp_procurement'      => $user->can_use_mcp && $user->can_use_mcp_procurement,
@@ -117,6 +118,10 @@ class GetAiAssistantAccess
             'can_use_mcp_mailshots'        => [
                 __('Which newsletters are still drafts in the AW shop?'),
                 __('Rewrite the subject and the first paragraph of that newsletter for our Christmas offer, and show me before and after.'),
+            ],
+            'can_use_mcp_mailshot_schedule' => [
+                __('Schedule the January newsletter in all our European shops for Friday at 9:00.'),
+                __('Which newsletters are scheduled this week, and when does each one go out?'),
             ],
             'can_use_mcp_offers'           => [
                 __('Put 20% off the Incense Cones and Soap Dishes families in the German shop from 4 to 31 January.'),
@@ -268,6 +273,18 @@ class GetAiAssistantAccess
                     __('The texts are saved as a draft in the email workshop. Nothing is sent: a person opens the workshop, publishes and sends it.'),
                     __('Never links, pictures, code or the unsubscribe part, and never an email that is sending, sent or scheduled.'),
                     __('Every change is kept in the AI changes list with their name and request, and can be undone there.'),
+                    __('Only in the shops where this person can edit marketing in Aiku.'),
+                ],
+                'note'  => $confirms,
+            ],
+            'can_use_mcp_mailshot_schedule' => [
+                'title' => __('Schedule newsletters and marketing emails'),
+                'items' => [
+                    __('Schedule newsletters and marketing emails already published in the workshop, in one or several shops at once. The time is the local time of each shop.'),
+                    __('Show first, for each shop, the subject, how many people get it, the exact time, and other emails due around then.'),
+                    __('Move a scheduled email to another time, or cancel its schedule, until it starts sending.'),
+                    __('Never send straight away, and never an email with unpublished changes or without an unsubscribe link.'),
+                    __('Every change is kept in the AI changes list with their name and request. Undoing one there only takes emails off the schedule, until they start sending.'),
                     __('Only in the shops where this person can edit marketing in Aiku.'),
                 ],
                 'note'  => $confirms,

@@ -7287,6 +7287,330 @@ describe('mailshot content tools', function () {
     ]);
 });
 
+describe('mailshot schedule tool', function () {
+    beforeEach(function () {
+        [, , $this->otherShop] = createOwnShop('scheduletool');
+
+        $this->publish = function (App\Models\Comms\Mailshot $mailshot, string $html = '<p>News</p><a href="{{unsubscribe}}">Unsubscribe</a>') {
+            return App\Actions\Comms\Mailshot\PublishMailShot::make()->action($mailshot, ['layout' => ['page' => ['rows' => [['text' => $html]]]], 'compiled_layout' => $html]);
+        };
+        $this->store = function (App\Models\Catalogue\Shop $shop, string $subject): App\Models\Comms\Mailshot {
+            $outbox = $shop->outboxes()->where('code', App\Enums\Comms\Outbox\OutboxCodeEnum::NEWSLETTER)->first();
+
+            return App\Actions\Comms\Mailshot\StoreMailshot::make()->action($outbox, [...App\Models\Comms\Mailshot::factory()->definition(), 'subject' => $subject]);
+        };
+
+        $this->mailshots = [];
+        foreach ([[$this->shop, 'Europe/London'], [$this->otherShop, 'Europe/Bucharest']] as [$shop, $timeZone]) {
+            $shop->update(['timezone_id' => App\Models\Helpers\Timezone::where('name', $timeZone)->firstOrFail()->id]);
+            $customer = createCustomer($shop);
+            $customer->update(['email' => 'reader@'.$shop->slug.'.test']);
+            $customer->comms->update(['is_subscribed_to_newsletter' => true]);
+            $this->mailshots[] = ($this->publish)(($this->store)($shop, 'January news '.$shop->code))->refresh();
+        }
+        [$this->mailshot, $this->otherMailshot] = $this->mailshots;
+
+        $this->user->update(['can_use_mcp_mailshot_schedule' => true]);
+
+        $this->emails = fn (?array $mailshots = null) => collect($mailshots ?? $this->mailshots)->map(fn ($mailshot) => ['shop' => $mailshot->shop->slug, 'mailshot' => (string) $mailshot->id])->all();
+        $this->call   = function (array $arguments): array {
+            actingAs($this->user);
+
+            return json_decode((string) app(App\Mcp\Tools\MailshotScheduleTool::class)->handle(new Laravel\Mcp\Request($arguments))->content(), true);
+        };
+        $this->confirm = fn (array $arguments) => ($this->call)([...$arguments, 'plan_version' => ($this->call)($arguments)['plan_version'], 'request_text' => 'yes, do it']);
+    });
+
+    test('needs its own switch and the marketing permission of the shop', function () {
+        $arguments = ['action' => 'schedule', 'emails' => ($this->emails)(), 'send_at' => '2027-07-02 09:00'];
+
+        $this->user->update(['can_use_mcp_mailshot_schedule' => false, 'can_use_mcp_mailshots' => true]);
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotScheduleTool::class, $arguments)
+            ->assertHasErrors(['Scheduling newsletters and marketing emails is not enabled for this user']);
+
+        $staff = guestWithoutPositions($this->group)->getUser();
+        $staff->update(['can_use_mcp' => true, 'can_use_mcp_mailshot_schedule' => true]);
+        AikuServer::actingAs($staff)->tool(App\Mcp\Tools\MailshotScheduleTool::class, $arguments)
+            ->assertOk()
+            ->assertSee('You cannot edit the marketing emails of any shop')
+            ->assertSee('"plan":[]');
+    });
+
+    test('the plan changes nothing, and the yes saves the local time of each shop as the right moment', function (string $now, string $sendAt, string $london, string $bucharest) {
+        $this->travelTo(Illuminate\Support\Carbon::parse($now));
+        $arguments = ['action' => 'schedule', 'emails' => ($this->emails)(), 'send_at' => $sendAt];
+
+        $plan = ($this->call)($arguments);
+        expect($plan['left_out'])->toBe([])
+            ->and($plan['plan'])->toHaveCount(2)
+            ->and($plan['plan'][0]['send_at'])->toContain('Friday', '09:00', 'Europe/London')
+            ->and($plan['plan'][0]['send_at_utc'])->toBe($london.' UTC')
+            ->and($plan['plan'][1]['send_at'])->toContain('Friday', '09:00', 'Europe/Bucharest')
+            ->and($plan['plan'][1]['send_at_utc'])->toBe($bucharest.' UTC')
+            ->and($plan['plan'][0]['estimated_recipients'])->toBeGreaterThan(0)
+            ->and($this->mailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::READY);
+
+        $done = ($this->call)([...$arguments, 'plan_version' => $plan['plan_version'], 'request_text' => 'yes']);
+        expect($done['changed'])->toBe(2)
+            ->and($done['not_changed'])->toBe([])
+            ->and($this->mailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::SCHEDULED)
+            ->and(Illuminate\Support\Facades\DB::table('mailshots')->where('id', $this->mailshot->id)->selectRaw("to_char(scheduled_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at")->value('at'))->toBe($london)
+            ->and(Illuminate\Support\Facades\DB::table('mailshots')->where('id', $this->otherMailshot->id)->selectRaw("to_char(scheduled_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at")->value('at'))->toBe($bucharest);
+    })->with([
+        'winter' => ['2027-01-05 10:00:00', '2027-01-08 09:00', '2027-01-08 09:00', '2027-01-08 07:00'],
+        'summer' => ['2027-06-28 10:00:00', '2027-07-02 09:00', '2027-07-02 08:00', '2027-07-02 06:00'],
+    ]);
+
+    test('one time zone for every shop means the same moment everywhere', function () {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+
+        $plan = ($this->call)(['action' => 'schedule', 'emails' => ($this->emails)(), 'send_at' => '2027-01-08 09:00', 'time_zone' => 'Europe/Bratislava']);
+
+        expect(collect($plan['plan'])->pluck('send_at_utc')->all())->toBe(['2027-01-08 08:00 UTC', '2027-01-08 08:00 UTC']);
+    });
+
+    test('nothing is sent before its time, and a cancelled one is not sent at all', function () {
+        Illuminate\Support\Facades\Queue::fake();
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+        ($this->confirm)(['action' => 'schedule', 'emails' => ($this->emails)(), 'send_at' => '2027-01-08 09:00', 'time_zone' => 'UTC']);
+
+        App\Actions\Comms\Mailshot\RunNewsletterScheduled::run();
+        expect($this->mailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::SCHEDULED);
+
+        $seenByTheRunner = App\Models\Comms\Mailshot::find($this->otherMailshot->id);
+        $cancelled       = ($this->confirm)(['action' => 'cancel', 'emails' => ($this->emails)([$this->otherMailshot])]);
+        expect($cancelled['changed'])->toBe(1)
+            ->and($this->otherMailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::READY)
+            ->and($this->otherMailshot->scheduled_at)->toBeNull();
+
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-08 09:00:30'));
+        App\Actions\Comms\Mailshot\RunNewsletterScheduled::run();
+
+        $dispatched = false;
+        expect($this->mailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::SENDING)
+            ->and($this->mailshot->start_sending_at)->not->toBeNull()
+            ->and($this->otherMailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::READY)
+            ->and($seenByTheRunner->startSendingIfStillDue(function () use (&$dispatched) {
+                $dispatched = true;
+            }))->toBeFalse()
+            ->and($dispatched)->toBeFalse();
+
+        $tooLate = ($this->call)(['action' => 'cancel', 'emails' => ($this->emails)([$this->mailshot])]);
+        expect($tooLate['left_out'][0]['reason'])->toContain('it is sending');
+    });
+
+    test('an email that cannot go is left out with its reason and the others are scheduled', function (string $reason, Closure $break) {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+        $break->call($this);
+
+        $done = ($this->confirm)(['action' => 'schedule', 'emails' => ($this->emails)(), 'send_at' => '2027-01-08 09:00']);
+
+        expect($done['changed'])->toBe(1)
+            ->and($done['scheduled'][0]['mailshot_id'])->toBe($this->otherMailshot->id)
+            ->and($done['not_changed'][0]['reason'])->toContain($reason)
+            ->and($this->mailshot->refresh()->state)->not->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::SCHEDULED);
+    })->with([
+        'never published'      => ['not published yet', function () {
+            $this->mailshot->update(['state' => App\Enums\Comms\Mailshot\MailshotStateEnum::IN_PROCESS]);
+        }],
+        'unpublished changes'  => ['changes in the workshop that are not published', function () {
+            App\Actions\Comms\Mailshot\UpdateWorkshopMailShot::run($this->mailshot, ['layout' => ['page' => ['rows' => []]]]);
+        }],
+        'no unsubscribe link'  => ['no unsubscribe link', function () {
+            ($this->publish)($this->mailshot, '<p>News</p>');
+        }],
+        'already sent'         => ['it is sent', function () {
+            $this->mailshot->update(['state' => App\Enums\Comms\Mailshot\MailshotStateEnum::SENT, 'sent_at' => now()]);
+        }],
+        'stopped before'       => ['already started, stopped or cancelled', function () {
+            $this->mailshot->update(['start_sending_at' => now()]);
+        }],
+        'a second wave'        => ['second wave', function () {
+            $this->mailshot->update(['is_second_wave' => true]);
+        }],
+        'from the old system'  => ['imported from the old system', function () {
+            $this->mailshot->update(['source_id' => '1:99887766']);
+        }],
+        'the default subject'  => ['default one', function () {
+            $this->mailshot->update(['subject' => 'Newsletter '.$this->mailshot->created_at->format('j M Y')]);
+        }],
+        'nobody to send it to' => ['nobody would get it', function () {
+            App\Models\CRM\CustomerComms::whereIn('customer_id', $this->shop->customers()->select('id'))->update(['is_subscribed_to_newsletter' => false]);
+        }],
+    ]);
+
+    test('a time in the past, too close or skipped by the clocks is refused', function (string $sendAt, string $reason) {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-03-27 10:00:00'));
+
+        $plan = ($this->call)(['action' => 'schedule', 'emails' => ($this->emails)([$this->mailshot]), 'send_at' => $sendAt]);
+
+        expect($plan['plan'])->toBe([])
+            ->and($plan['left_out'][0]['reason'])->toContain($reason);
+    })->with([
+        ['2027-03-27 09:59', 'has passed'],
+        ['2027-03-27 10:05', 'at least 10 minutes from now'],
+        ['2027-03-28 01:30', 'does not exist in Europe/London'],
+    ]);
+
+    test('a yes to an older plan is refused, and so is a yes without a plan', function () {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+        $arguments = ['action' => 'schedule', 'emails' => ($this->emails)(), 'send_at' => '2027-01-08 09:00'];
+        $plan      = ($this->call)($arguments);
+        ($this->publish)($this->mailshot, '<p>Other news</p><a href="{{unsubscribe}}">Unsubscribe</a>');
+
+        foreach ([$arguments, [...$arguments, 'send_at' => '2027-01-08 10:00']] as $changed) {
+            AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotScheduleTool::class, [...$changed, 'plan_version' => $plan['plan_version'], 'request_text' => 'yes'])
+                ->assertHasErrors(['changed since the user saw it']);
+        }
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotScheduleTool::class, [...$arguments, 'request_text' => 'yes'])->assertHasErrors();
+
+        expect($this->otherMailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::READY);
+    });
+
+    test('the plan names other emails and second waves due around that time', function () {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+        $near = ($this->publish)(($this->store)($this->shop, 'Near one'));
+        $far  = ($this->publish)(($this->store)($this->shop, 'Far one'));
+        App\Actions\Comms\Mailshot\SetMailshotAsScheduled::make()->action($near, ['scheduled_at' => '2027-01-08T15:00:00Z']);
+        App\Actions\Comms\Mailshot\SetMailshotAsScheduled::make()->action($far, ['scheduled_at' => '2027-01-12T15:00:00Z']);
+        $sent = ($this->store)($this->shop, 'Sent one');
+        $sent->update(['state' => App\Enums\Comms\Mailshot\MailshotStateEnum::SENT, 'sent_at' => '2027-01-04 08:00:00', 'is_second_wave_enabled' => true, 'send_delay_hours' => 48]);
+        $wave = ($this->store)($this->shop, 'Second wave of the sent one');
+        $wave->update(['state' => App\Enums\Comms\Mailshot\MailshotStateEnum::READY, 'is_second_wave' => true, 'parent_mailshot_id' => $sent->id, 'send_delay_hours' => 96]);
+
+        $plan = ($this->call)(['action' => 'schedule', 'emails' => ($this->emails)([$this->mailshot]), 'send_at' => '2027-01-08 09:00']);
+        $due  = $plan['plan'][0]['other_emails_due_within_24_hours'];
+
+        expect(collect($due)->pluck('subject')->all())->toBe(['Second wave of the sent one', 'Near one'])
+            ->and($due[0]['second_wave'])->toBeTrue()
+            ->and($due[0]['due'])->toContain('Friday 8 January 2027, 08:00');
+
+        $far->update(['scheduled_at' => null]);
+        $shown = ($this->call)(['action' => 'show', 'shops' => [$this->shop->slug]])['shops'][0];
+        expect(collect($shown['emails'])->firstWhere('mailshot_id', $near->id)['scheduled_for'])->toContain('15:00 (Europe/London)')
+            ->and(collect($shown['emails'])->firstWhere('mailshot_id', $far->id)['scheduled_for'])->toBeNull()
+            ->and(collect($shown['second_waves'])->pluck('mailshot_id')->all())->toBe([$wave->id]);
+    });
+
+    test('undo only takes emails off the schedule, and never puts back a time that was moved or cancelled', function () {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+        $lastChange = fn () => App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MAILSHOT_SCHEDULE)->latest('id')->first();
+        $at         = fn () => $this->mailshot->refresh()->scheduled_at?->toIso8601ZuluString();
+        $emails     = ($this->emails)();
+        $undo       = fn (App\Models\SysAdmin\McpChange $mcpChange) => App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+
+        ($this->confirm)(['action' => 'schedule', 'emails' => $emails, 'send_at' => '2027-01-08 09:00']);
+        $first = $lastChange();
+        expect($first->request_text)->toBe('yes, do it')
+            ->and($first->data['after_text'])->toContain('scheduled for 2027-01-08T09:00:00Z', 'scheduled for 2027-01-08T07:00:00Z')
+            ->and($first->canBeRevertedBy($this->user))->toBeTrue();
+        $this->user->update(['can_use_mcp_mailshot_schedule' => false]);
+        $withoutSwitch = guestWithoutPositions($this->group)->getUser();
+        expect($first->canBeRevertedBy($withoutSwitch))->toBeFalse();
+        $this->user->update(['can_use_mcp_mailshot_schedule' => true]);
+
+        $plan = ($this->call)(['action' => 'schedule', 'emails' => $emails, 'send_at' => '2027-01-09 11:00']);
+        expect($plan['plan'][0]['currently_scheduled_for'])->toContain('Friday 8 January 2027, 09:00');
+        ($this->confirm)(['action' => 'schedule', 'emails' => $emails, 'send_at' => '2027-01-09 11:00']);
+        $move = $lastChange();
+        expect($at())->toBe('2027-01-09T11:00:00Z')
+            ->and($move->canBeRevertedBy($this->user))->toBeFalse()
+            ->and(fn () => $undo($move))->toThrow(Illuminate\Validation\ValidationException::class)
+            ->and(fn () => $undo($first))->toThrow(Illuminate\Validation\ValidationException::class, 'changed again')
+            ->and($at())->toBe('2027-01-09T11:00:00Z');
+
+        ($this->confirm)(['action' => 'cancel', 'emails' => $emails]);
+        $cancel = $lastChange();
+        expect($cancel->canBeRevertedBy($this->user))->toBeFalse()
+            ->and(fn () => $undo($cancel))->toThrow(Illuminate\Validation\ValidationException::class)
+            ->and($at())->toBeNull();
+
+        ($this->confirm)(['action' => 'schedule', 'emails' => $emails, 'send_at' => '2027-01-08 09:00']);
+        $undo($lastChange());
+        expect($at())->toBeNull()
+            ->and($this->mailshot->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::READY);
+    });
+
+    test('undo takes off the emails still waiting after the first shop started, and says which one went', function () {
+        Illuminate\Support\Facades\Queue::fake();
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+        ($this->confirm)(['action' => 'schedule', 'emails' => ($this->emails)(), 'send_at' => '2027-01-08 09:00']);
+        $change = App\Models\SysAdmin\McpChange::latest('id')->first();
+
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-08 07:00:30'));
+        App\Actions\Comms\Mailshot\RunNewsletterScheduled::run();
+        expect($this->otherMailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::SENDING);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\AiChangesTool::class, ['revert_id' => $change->id, 'request_text' => 'undo that'])
+            ->assertOk()
+            ->assertSee($this->otherShop->code.' January news');
+        expect($change->refresh()->data['not_undone'])->toBe($this->otherShop->code.' '.$this->otherMailshot->subject)
+            ->and($this->mailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::READY)
+            ->and($this->mailshot->scheduled_at)->toBeNull()
+            ->and($this->otherMailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::SENDING);
+
+        $this->mailshot->update(['subject' => 'January news again']);
+        ($this->confirm)(['action' => 'schedule', 'emails' => ($this->emails)([$this->mailshot]), 'send_at' => '2027-01-08 09:00']);
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-08 09:00:30'));
+        App\Actions\Comms\Mailshot\RunNewsletterScheduled::run();
+        expect(fn () => App\Actions\SysAdmin\McpChange\RevertMcpChange::run(App\Models\SysAdmin\McpChange::latest('id')->first(), $this->user))
+            ->toThrow(Illuminate\Validation\ValidationException::class, 'started sending');
+    });
+
+    test('an email the queue did not take goes back on the schedule', function () {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+        App\Actions\Comms\Mailshot\SetMailshotAsScheduled::make()->action($this->mailshot, ['scheduled_at' => '2027-01-08T09:00:00Z']);
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-08 09:00:30'));
+
+        expect(fn () => $this->mailshot->startSendingIfStillDue(fn () => throw new RuntimeException('queue down')))->toThrow(RuntimeException::class)
+            ->and($this->mailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::SCHEDULED)
+            ->and($this->mailshot->start_sending_at)->toBeNull()
+            ->and($this->mailshot->startSendingIfStillDue(fn () => null))->toBeTrue()
+            ->and($this->mailshot->refresh()->state)->toBe(App\Enums\Comms\Mailshot\MailshotStateEnum::SENDING);
+    });
+
+    test('the plan shows the second wave and version B, and a change in either needs a new yes', function () {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+        $arguments = ['action' => 'schedule', 'emails' => ($this->emails)([$this->mailshot]), 'send_at' => '2027-01-08 09:00'];
+        $plan      = fn () => ($this->call)($arguments);
+
+        App\Actions\Comms\Mailshot\SetMailshotSecondWaveStatus::run($this->mailshot, ['status' => true]);
+        $wave = $this->mailshot->refresh()->secondWave;
+        $wave->update(['send_delay_hours' => 48]);
+        $withWave = $plan();
+        expect($withWave['left_out'])->toBe([])
+            ->and($withWave['plan'][0]['its_second_wave'])->toMatchArray(['subject' => $this->mailshot->subject.' (2nd)', 'same_texts_as_first_email' => true])
+            ->and($withWave['plan'][0]['its_second_wave']['about'])->toContain('Sunday 10 January 2027, 09:00')
+            ->and($withWave['plan'][0]['ab_test_version_b'])->toBeNull();
+
+        $wave->email->liveSnapshot->update(['compiled_layout' => '<p>Other</p><a href="{{unsubscribe}}">Unsubscribe</a>']);
+        $changed = $plan();
+        expect($changed['plan_version'])->not->toBe($withWave['plan_version'])
+            ->and($changed['plan'][0]['its_second_wave']['same_texts_as_first_email'])->toBeFalse();
+
+        $wave->email->liveSnapshot->update(['compiled_layout' => '<p>No link</p>']);
+        expect($plan()['left_out'][0]['reason'])->toContain('its second wave: it has no unsubscribe link');
+
+        App\Actions\Comms\Mailshot\SetMailshotSecondWaveStatus::run($this->mailshot->refresh(), ['status' => false]);
+        $variant = ($this->publish)(($this->store)($this->shop, 'Version B subject'));
+        $variant->update(['ab_test_variant_of_id' => $this->mailshot->id]);
+        expect($plan()['plan'][0]['ab_test_version_b']['subject'])->toBe('Version B subject')
+            ->and($plan()['plan'][0]['its_second_wave'])->toBeNull();
+    });
+
+    test('a time with an offset is saved as the moment it means', function () {
+        $this->travelTo(Illuminate\Support\Carbon::parse('2027-01-05 10:00:00'));
+
+        App\Actions\Comms\Mailshot\SetMailshotAsScheduled::make()->action($this->mailshot, ['scheduled_at' => '2027-01-08T09:00:00+02:00']);
+
+        expect($this->mailshot->refresh()->scheduled_at->toIso8601ZuluString())->toBe('2027-01-08T07:00:00Z');
+    });
+
+    test('an unattended routine does not get it', function () {
+        expect(App\Mcp\Servers\VerbaRoutineServer::toolNamed(app(App\Mcp\Tools\MailshotScheduleTool::class)->name()))->toBeNull();
+    });
+});
+
 test('mailshot performance takes empty dates as no dates', function () {
     $answer = function (array $dates): string {
         $response = AikuServer::actingAs($this->user)->tool(MailshotPerformanceTool::class, ['shop' => $this->shop->slug, ...$dates]);

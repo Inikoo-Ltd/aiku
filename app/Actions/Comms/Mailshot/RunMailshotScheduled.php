@@ -41,12 +41,7 @@ class RunMailshotScheduled
         $mailshotQuery->whereRaw("scheduled_at AT TIME ZONE 'UTC' <= ?", [$currentDateTime]); // make sure have save time zone before compare
 
         foreach ($mailshotQuery->cursor() as $mailshot) {
-            PrepareMailshotRecipients::dispatch($mailshot);
-            //TODO: update the mailshot state to Sending
-            $mailshot->update([
-                'state' => MailshotStateEnum::SENDING,
-                'start_sending_at' => Carbon::now()->utc(), // maybe need to convert to local timezone
-            ]);
+            $mailshot->startSendingIfStillDue(fn () => PrepareMailshotRecipients::dispatch($mailshot));
         }
     }
 

@@ -93,6 +93,7 @@ use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use App\Enums\Comms\Mailshot\MailshotStateEnum;
+use App\Actions\Comms\Mailshot\CancelMailshotSchedule;
 use App\Actions\Comms\Mailshot\UpdateMailshot;
 use App\Actions\Comms\Mailshot\UpdateWorkshopMailShot;
 use App\Mcp\Tools\AikuMailshotContentTool;
@@ -148,8 +149,8 @@ class RevertMcpChange
             $current['offers'] = array_intersect_key($current['offers'], $mcpChange->after['offers']);
         }
 
-        if ($current != $mcpChange->after) {
-            throw ValidationException::withMessages(['message' => __('This was changed again after the AI change, so it cannot be reverted automatically. Look at it and fix it by hand.')]);
+        if ($mcpChange->type !== McpChangeTypeEnum::MAILSHOT_SCHEDULE && $current != $mcpChange->after) {
+            throw ValidationException::withMessages(['message' => $this->changedAgainMessage()]);
         }
 
         DB::transaction(function () use ($mcpChange, $target, $user) {
@@ -185,6 +186,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->revertStaffChatLists($mcpChange->before),
                 McpChangeTypeEnum::WEBPAGE_CONTENT => $this->revertWebpageContent($target, $mcpChange->before),
                 McpChangeTypeEnum::MAILSHOT_CONTENT => $this->revertMailshotContent($target, $mcpChange->before),
+                McpChangeTypeEnum::MAILSHOT_SCHEDULE => $this->revertMailshotSchedule($mcpChange),
             };
 
             $mcpChange->update([
@@ -463,6 +465,42 @@ class RevertMcpChange
 
         UpdateMailshot::make()->action($mailshot, Arr::only($before, ['subject', 'preview_text']));
         UpdateWorkshopMailShot::run($mailshot, ['layout' => $before['layout']]);
+    }
+
+    /**
+     * Email by email: one that started sending in an earlier time zone does not keep the others on the schedule.
+     */
+    private function revertMailshotSchedule(McpChange $mcpChange): void
+    {
+        $takenOff = 0;
+        $started  = [];
+        foreach ($mcpChange->newlyScheduledMailshots() as $mailshotId => $scheduledAt) {
+            $mailshot = Mailshot::whereKey($mailshotId)->lockForUpdate()->firstOrFail();
+
+            if ($mailshot->start_sending_at) {
+                $started[] = $mcpChange->after['mailshots'][$mailshotId]['name'];
+            } elseif ($mailshot->state === MailshotStateEnum::SCHEDULED) {
+                if (!$mailshot->scheduled_at?->eq(Carbon::parse($scheduledAt))) {
+                    throw ValidationException::withMessages(['message' => $this->changedAgainMessage()]);
+                }
+
+                CancelMailshotSchedule::make()->handle($mailshot);
+                $takenOff++;
+            }
+        }
+
+        if (!$takenOff) {
+            throw ValidationException::withMessages(['message' => $started ? __('This email has started sending, so it cannot be undone.') : $this->changedAgainMessage()]);
+        }
+
+        if ($started) {
+            $mcpChange->update(['data' => [...$mcpChange->data, 'not_undone' => implode('; ', $started)]]);
+        }
+    }
+
+    private function changedAgainMessage(): string
+    {
+        return __('This was changed again after the AI change, so it cannot be reverted automatically. Look at it and fix it by hand.');
     }
 
     private function revertRelatedProducts(array $target, array $before): void

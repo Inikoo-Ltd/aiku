@@ -77,6 +77,7 @@ use App\Mcp\Tools\WebpageContentTool;
 use App\Mcp\Tools\WebpageContentWriteTool;
 use App\Mcp\Tools\MailshotContentTool;
 use App\Mcp\Tools\MailshotContentWriteTool;
+use App\Mcp\Tools\MailshotScheduleTool;
 use App\Mcp\Tools\InfoWebsiteCreateTool;
 use App\Mcp\Tools\InfoWebsitesTool;
 use App\Mcp\Tools\InfoWebsitePreviewTool;
@@ -197,6 +198,7 @@ class AikuServer extends Server
         WebpageContentWriteTool::class,
         MailshotContentTool::class,
         MailshotContentWriteTool::class,
+        MailshotScheduleTool::class,
         InfoWebsitesTool::class,
         InfoWebsiteCreateTool::class,
         InfoWebsitePreviewTool::class,

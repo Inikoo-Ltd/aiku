@@ -152,6 +152,10 @@ Antes de cambiar nada, tu asistente te muestra qué va a cambiar y espera tu sí
 
 > *"¿Qué newsletters siguen en borrador en la tienda AW? Acorta el asunto de la de Navidad."*
 
+**Can schedule newsletters and marketing emails.** Programa emails que ya están publicados en el workshop, en una o varias tiendas a la vez, cámbialos de hora o cancela la programación hasta que empiecen a enviarse. Antes ves, tienda por tienda, el asunto, cuántas personas lo reciben, la hora exacta y otros emails previstos para esas horas. Nunca envía al momento.
+
+> *"Programa la newsletter de enero en todas nuestras tiendas europeas para el viernes a las 9:00."*
+
 ### Procurement
 
 **Can add to the manufacturing hub shopping list.** Mira qué pedir al hub, lo más urgente primero, y añade SKOs por lotes completos. El hub solo ve la lista cuando alguien la envía.

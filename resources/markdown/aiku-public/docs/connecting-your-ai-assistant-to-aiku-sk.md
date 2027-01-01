@@ -152,6 +152,10 @@ Skôr než niečo zmení, asistent ti ukáže, čo sa zmení, a čaká na tvoje 
 
 > *"Ktoré newslettre sú v obchode AW ešte koncepty? Skráť predmet toho vianočného."*
 
+**Can schedule newsletters and marketing emails.** Naplánuj emaily, ktoré sú už publikované vo workshope, v jednom alebo viacerých obchodoch naraz, presuň ich na iný čas alebo zruš naplánovanie, kým sa nezačnú odosielať. Najprv pri každom obchode uvidíš predmet, koľko ľudí ho dostane, presný čas a ďalšie emaily plánované okolo toho času. Nikdy neodosiela okamžite.
+
+> *"Naplánuj januárový newsletter vo všetkých našich európskych obchodoch na piatok o 9:00."*
+
 ### Procurement
 
 **Can add to the manufacturing hub shopping list.** Pozri, čo objednať z hubu, od najnaliehavejšieho, a pridávaj SKO po celých dávkach. Hub vidí zoznam až vtedy, keď ho niekto odošle.
