@@ -40,6 +40,7 @@ Meníme variant, pretože ho potrebujeme na odosielanie zásob a prijímanie obj
 
 - Jediný variant produktu nahradíme variantom s naším SKU, čiarovým kódom, hmotnosťou a nákladmi a uskladníme ho v lokalite <b>aiku-</b>.
 - Vašu predajnú cenu ponecháme, ak mal variant cenu vyššiu ako nula. Ak nie, použijeme vašu predajnú cenu z <b>Moje produkty</b>.
+- Ponecháme vašu pôvodnú cenu pred zľavou, vaše nastavenie dane aj jednotkovú cenu. Vlastnú cenu pred zľavou nedopĺňame.
 
 Ak predávate naše produkty ako varianty jedného produktu v Shopify, dajte každému variantu SKU jeho produktu. Pri spárovaní prepojíme len variant, ktorý nesie naše SKU, a nič iné na ňom nemeníme: ani cenu, ani SKU, ani čiarový kód. Nie je čo zapínať.
 

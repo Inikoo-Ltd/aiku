@@ -1040,6 +1040,34 @@ test('an rrp changed on a listed ebay bundle becomes its portfolio price and is 
         ->and((float) $portfolio->selling_price)->toEqual(16.99);
 });
 
+test('renaming a listed shopify bundle keeps the price the merchant set in the store, and a new rrp is sent (MER-39)', function () {
+    $products = [['product_id' => $this->product->id, 'quantity' => 1]];
+    $bundle   = StoreBundle::make()->action($this->customerSalesChannel, [
+        'name'     => 'Soap Gift Set',
+        'rrp'      => 21.6,
+        'products' => $products,
+    ]);
+
+    $portfolio = Portfolio::where('bundle_id', $bundle->id)->firstOrFail();
+    $portfolio->update(['platform_product_id' => 'gid://shopify/Product/7390', 'platform_status' => true, 'customer_price' => 24.99]);
+
+    \App\Actions\Dropshipping\Shopify\Product\UpdateShopifyProduct::mock()->shouldReceive('handle')->andReturn([true, '']);
+    \App\Actions\Dropshipping\Shopify\Product\UpdateShopifyProductVariant::mock()
+        ->shouldReceive('handle')
+        ->once()
+        ->withArgs(fn (Portfolio $sentPortfolio) => (float) $sentPortfolio->customer_price === 19.99)
+        ->andReturn([true, '']);
+
+    UpdateBundle::make()->action($bundle, ['name' => 'Fruit Gift Set', 'rrp' => 21.6, 'products' => $products]);
+
+    expect((float) $portfolio->refresh()->customer_price)->toEqual(24.99)
+        ->and($portfolio->customer_product_name)->toBe('Fruit Gift Set');
+
+    UpdateBundle::make()->action($bundle->refresh(), ['name' => 'Fruit Gift Set', 'rrp' => 19.99, 'products' => $products]);
+
+    expect((float) $portfolio->refresh()->customer_price)->toEqual(19.99);
+});
+
 test('saving a bundle whose ebay listing is a draft updates the draft without publishing it', function () {
     $ebayChannel = StoreCustomerSalesChannel::make()->action(
         $this->customer,

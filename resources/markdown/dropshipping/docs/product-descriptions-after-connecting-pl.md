@@ -40,6 +40,7 @@ Zmieniamy natomiast wariant, ponieważ jest nam potrzebny do wysyłania stanów 
 
 - Jedyny wariant produktu zastępujemy wariantem z naszym SKU, kodem kreskowym, wagą i kosztem, a jego stan prowadzimy w lokalizacji <b>aiku-</b>.
 - Zachowujemy Państwa cenę sprzedaży, jeśli wariant miał cenę większą od zera. W przeciwnym razie używamy Państwa ceny sprzedaży z <b>Moje produkty</b>.
+- Zachowujemy Państwa cenę porównawczą, ustawienie podatku i cenę jednostkową. Nie dodajemy własnej ceny porównawczej.
 
 Jeśli nasze produkty sprzedają Państwo jako warianty jednego produktu Shopify, każdemu wariantowi należy nadać SKU jego produktu. Przy dopasowaniu łączymy tylko wariant z naszym SKU i niczego więcej w nim nie zmieniamy: ani ceny, ani SKU, ani kodu kreskowego. Nie ma nic do włączania.
 

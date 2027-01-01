@@ -209,7 +209,7 @@ class FixShopifyPortfolios
         }
 
         $portfolio->refresh();
-        StoreShopifyProductVariant::run($portfolio);
+        StoreShopifyProductVariant::run($portfolio, 0);
     }
 
     public function fixLevel3(Portfolio $portfolio, ShopifyUser $shopifyUser, bool $productExistsInShopify, int $numberMatches, array $matches): array

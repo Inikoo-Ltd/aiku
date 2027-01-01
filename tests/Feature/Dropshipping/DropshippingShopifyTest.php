@@ -751,7 +751,7 @@ test('uploading a product creates it, creates one variant with the right stock a
     ShopifyFake::fake([
         'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
         'productCreate'               => ShopifyFake::graphql(['productCreate' => ['product' => $created, 'userErrors' => []]]),
-        'ProductVariantsList'         => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8100', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7100', 'title' => 'Listed Product']]]]]]),
+        'ProductVariantsList'         => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8100', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7100', 'title' => 'Listed Product']]]]]]]),
         'ProductVariantsCreate'       => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8101', 'title' => 'Default Title']], 'userErrors' => []]]),
         'getProduct'                  => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7100', 'gid://shopify/ProductVariant/8101', $portfolio->sku)]),
         'GET shop.json'               => ['shop' => ['id' => 1]],
@@ -880,7 +880,7 @@ test('an upload records a portfolio log that ends ok when shopify accepts the pr
     ShopifyFake::fake([
         'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
         'productCreate'                 => ShopifyFake::graphql(['productCreate' => ['product' => $created, 'userErrors' => []]]),
-        'ProductVariantsList'           => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8300', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7300', 'title' => 'Listed Product']]]]]]),
+        'ProductVariantsList'           => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8300', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7300', 'title' => 'Listed Product']]]]]]]),
         'ProductVariantsCreate'         => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8301', 'title' => 'Default Title']], 'userErrors' => []]]),
         'getProduct'                    => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7300', 'gid://shopify/ProductVariant/8301', $portfolio->sku)]),
         'GET shop.json'                 => ['shop' => ['id' => 1]],
@@ -997,9 +997,9 @@ test('draft shopify products can be matched, archived ones cannot', function () 
         ->and($pickerQuery)->not->toContain('archived');
 });
 
-test('matching a portfolio to an existing shopify product keeps the price the merchant already set', function () {
+test('matching a portfolio to an existing shopify product keeps the price, compare-at price, tax setting and unit price the merchant already set (MER-39)', function (bool $taxable, ?string $compareAtPrice, array $unitPrice, array $keptUnitPrice) {
     Queue::fake();
-    $shopifyUser = shopifyProductChannel($this, 'product-existing');
+    $shopifyUser = shopifyProductChannel($this, 'product-existing-'.($taxable ? 'taxed' : 'untaxed'));
     $channel     = $shopifyUser->customerSalesChannel;
     $portfolio   = StorePortfolio::make()->action($channel, $this->product, []);
     $portfolio->update(['sku' => 'match-me', 'customer_price' => 12]);
@@ -1008,7 +1008,7 @@ test('matching a portfolio to an existing shopify product keeps the price the me
     ShopifyFake::fake([
         'getVariantStockLocations'     => shopifyVariantStockLocations(),
         'getProductVariantsToAdopt'     => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8200', 'sku' => 'match-me']]]]]]),
-        'ProductVariantsList'           => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8200', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7200', 'title' => 'Already Listed']]]]]]),
+        'ProductVariantsList'           => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8200', 'title' => 'Default', 'price' => '9.00', 'compareAtPrice' => $compareAtPrice, 'taxable' => $taxable, 'showUnitPrice' => $unitPrice['quantityUnit'] !== null, 'unitPriceMeasurement' => $unitPrice, 'product' => ['id' => 'gid://shopify/Product/7200', 'title' => 'Already Listed']]]]]]]),
         'ProductVariantsCreate'         => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8201', 'title' => 'Default Title']], 'userErrors' => []]]),
         'getProduct'                    => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7200', 'gid://shopify/ProductVariant/8201', 'match-me', '9.00')]),
         'GET shop.json'                 => ['shop' => ['id' => 1]],
@@ -1021,10 +1021,48 @@ test('matching a portfolio to an existing shopify product keeps the price the me
 
     $variant = ShopifyFake::calls('ProductVariantsCreate')[0]['variables']['variants'][0];
     expect($variant['price'])->toBe('9.00')
-        ->and($variant['compareAtPrice'])->toBe('9.00')
+        ->and($variant['compareAtPrice'])->toBe($compareAtPrice)
+        ->and($variant['taxable'])->toBe($taxable)
+        ->and(\Illuminate\Support\Arr::only($variant, ['unitPriceMeasurement', 'showUnitPrice']))->toEqual($keptUnitPrice)
         ->and($portfolio->platform_product_id)->toBe('gid://shopify/Product/7200')
         ->and($portfolio->platform_product_variant_id)->toBe('gid://shopify/ProductVariant/8201')
         ->and($portfolio->platform_status)->toBeTrue();
+})->with([
+    'small business with a unit price' => [
+        false,
+        null,
+        ['quantityUnit' => 'G', 'quantityValue' => 110.0, 'referenceUnit' => 'KG', 'referenceValue' => 1],
+        ['unitPriceMeasurement' => ['quantityUnit' => 'G', 'quantityValue' => 110.0, 'referenceUnit' => 'KG', 'referenceValue' => 1], 'showUnitPrice' => true],
+    ],
+    'taxed, on sale, no unit price'    => [
+        true,
+        '15.00',
+        ['quantityUnit' => null, 'quantityValue' => 0.0, 'referenceUnit' => null, 'referenceValue' => 0],
+        [],
+    ],
+]);
+
+test('a match is refused and the merchant\'s variant is left alone when its price and settings can not be read (MER-39)', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-existing-unread');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'match-me', 'customer_price' => 12]);
+
+    ShopifyFake::fake([
+        'getProductVariantsToAdopt'     => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8210', 'sku' => 'match-me']]]]]]),
+        'ProductVariantsList'           => ShopifyFake::graphql(['product' => ['variants' => ['edges' => []]]]),
+        'getProductsByVariant'          => ShopifyFake::graphql(['products' => ['edges' => []]]),
+        'GET shop.json'                 => ['shop' => ['id' => 1]],
+        'getProductExistence'           => ShopifyFake::graphql(['product' => null]),
+        'getProductInventoryAtLocation' => ShopifyFake::graphql(['product' => null]),
+    ]);
+
+    [$matched, $message] = MatchPortfolioToCurrentShopifyProduct::run($portfolio->refresh(), ['shopify_product_id' => 'gid://shopify/Product/7210']);
+
+    expect($matched)->toBeFalse()
+        ->and($message)->toContain('nothing was changed')
+        ->and(ShopifyFake::calls('ProductVariantsCreate'))->toBeEmpty()
+        ->and($portfolio->refresh()->platform_product_id)->toBeNull();
 });
 
 test('matching to a product sold as several variants links the variant that carries our sku and never creates another or touches its price', function () {
@@ -1083,7 +1121,7 @@ test('matching to a single-variant listing on any channel replaces it with our o
         'getProductVariantsToAdopt'     => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [
             ['node' => ['id' => 'gid://shopify/ProductVariant/8601', 'sku' => 'our-sku']],
         ]]]]),
-        'ProductVariantsList'           => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8601', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7600', 'title' => 'Merchant Listing']]]]]]),
+        'ProductVariantsList'           => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8601', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7600', 'title' => 'Merchant Listing']]]]]]]),
         'ProductVariantsCreate'         => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8602', 'title' => 'Default Title']], 'userErrors' => []]]),
         'getProduct'                    => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7600', 'gid://shopify/ProductVariant/8602', 'our-sku', '9.00')]),
         'GET shop.json'                 => ['shop' => ['id' => 1]],
@@ -1109,13 +1147,13 @@ test('matching to a listing whose only variant has the merchant\'s own options r
 
     ShopifyFake::fake([
         'getProductVariantsToAdopt'     => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8621', 'sku' => '']]]]]]),
-        'ProductVariantsList'           => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => [
+        'ProductVariantsList'           => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => [
             'id'              => 'gid://shopify/ProductVariant/8621',
             'title'           => 'Red / Large',
             'price'           => '9.00',
             'selectedOptions' => [['name' => 'Barva', 'value' => 'Red'], ['name' => 'Size', 'value' => 'Large']],
             'product'         => ['id' => 'gid://shopify/Product/7620', 'title' => 'Merchant Listing', 'hasOnlyDefaultVariant' => false],
-        ]]]]]),
+        ]]]]]]),
         'ProductVariantsCreate'         => ShopifyFake::graphql(['productVariantsBulkCreate' => $accepted
             ? ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8622', 'title' => 'Red / Large']], 'userErrors' => []]
             : ['productVariants' => [], 'userErrors' => [['field' => ['variants', '0'], 'message' => 'You need to add option values for Barva']]]]),
@@ -1254,7 +1292,7 @@ test('a failed match to a single-variant listing keeps the portfolio on the list
         'getProductVariantsToAdopt' => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [
             ['node' => ['id' => 'gid://shopify/ProductVariant/8611', 'sku' => 'their-sku']],
         ]]]]),
-        'ProductVariantsList'       => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'ProductVariantsList'       => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8610', 'title' => 'Default Title', 'price' => '9.00']]]]]]),
         'ProductVariantsCreate'     => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [], 'userErrors' => [['field' => ['variants'], 'message' => 'Shopify said no']]]]),
         'GET shop.json'                 => ['shop' => ['id' => 1]],
         'getProductExistence'           => ShopifyFake::graphql(['product' => ['id' => 'gid://shopify/Product/7609', 'title' => 'Our Listing', 'status' => 'ACTIVE']]),
@@ -1452,7 +1490,7 @@ test('editing only the price of a shopify portfolio does not overwrite the title
     $portfolio->refresh();
 
     ShopifyFake::fake([
-        'ProductVariantsList' => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8402', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7400', 'title' => 'Juego de 3 cestas']]]]]]),
+        'ProductVariantsList' => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8402', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7400', 'title' => 'Juego de 3 cestas']]]]]]]),
         'ProductVariantsBulkUpdate' => ShopifyFake::graphql(['productVariantsBulkUpdate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8402', 'price' => '12.00', 'compareAtPrice' => '12.00']], 'userErrors' => []]]),
         'getProduct'                => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7400', 'gid://shopify/ProductVariant/8402', 'crbask-05a', '12.00')]),
     ]);
@@ -1462,6 +1500,7 @@ test('editing only the price of a shopify portfolio does not overwrite the title
     ]);
 
     expect(ShopifyFake::calls('ProductVariantsBulkUpdate'))->toHaveCount(1)
+        ->and(ShopifyFake::calls('ProductVariantsBulkUpdate')[0]['variables']['variants'][0])->not->toHaveKey('compareAtPrice')
         ->and(ShopifyFake::calls('productUpdate'))->toBeEmpty();
 });
 
@@ -1472,7 +1511,7 @@ test('a price shopify refuses is only reported to the customer saving it, never 
     $portfolio->update(['sku' => 'crbask-05a', 'customer_price' => 10, 'platform_product_id' => 'gid://shopify/Product/7400']);
 
     ShopifyFake::fake([
-        'ProductVariantsList'       => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8402', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7400', 'title' => 'Juego de 3 cestas']]]]]]),
+        'ProductVariantsList'       => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8402', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7400', 'title' => 'Juego de 3 cestas']]]]]]]),
         'ProductVariantsBulkUpdate' => ShopifyFake::graphql(['productVariantsBulkUpdate' => ['productVariants' => [], 'userErrors' => [['field' => ['price'], 'message' => 'Price is too high']]]]),
     ]);
 
@@ -1534,7 +1573,7 @@ function myProductsRowOf(Portfolio $portfolio): array
 function shopifyPriceAnswer(bool $accepted): array
 {
     return [
-        'ProductVariantsList'       => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8402', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7400', 'title' => 'Juego de 3 cestas']]]]]]),
+        'ProductVariantsList'       => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8402', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7400', 'title' => 'Juego de 3 cestas']]]]]]]),
         'ProductVariantsBulkUpdate' => ShopifyFake::graphql(['productVariantsBulkUpdate' => $accepted
             ? ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8402', 'price' => '12.00', 'compareAtPrice' => '12.00']], 'userErrors' => []]
             : ['productVariants' => [], 'userErrors' => [['field' => ['price'], 'message' => 'Price is too high']]]]),
@@ -2588,7 +2627,7 @@ test('an upload never creates a second product for a portfolio whose product is 
     ShopifyFake::fake([
         'getProductExistence'   => ShopifyFake::graphql(['product' => ['id' => 'gid://shopify/Product/7500', 'title' => 'Listed Product', 'status' => 'ACTIVE']]),
         'getProductInventoryAtLocation' => ShopifyFake::graphql(['product' => ['variants' => ['edges' => []]]]),
-        'ProductVariantsList'   => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'ProductVariantsList'   => ShopifyFake::graphql(['product' => ['variants' => ['edges' => []]]]),
         'ProductVariantsCreate' => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8500', 'title' => 'Default Title']], 'userErrors' => []]]),
         'getProduct'            => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7500', 'gid://shopify/ProductVariant/8500', 'THERE-1')]),
     ]);
@@ -2619,7 +2658,7 @@ test('an upload never creates a second product for a portfolio whose product is 
     ShopifyFake::fake([
         'getProductExistence'           => ShopifyFake::graphql(['product' => ['id' => 'gid://shopify/Product/7500', 'title' => 'Listed Product', 'status' => 'ACTIVE']]),
         'getProductInventoryAtLocation' => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/9999', 'inventoryItem' => ['inventoryLevel' => ['id' => 'gid://shopify/InventoryLevel/2']]]]]]]]),
-        'ProductVariantsList'           => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'ProductVariantsList'           => ShopifyFake::graphql(['product' => ['variants' => ['edges' => []]]]),
         'ProductVariantsCreate'         => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8501', 'title' => 'Default Title']], 'userErrors' => []]]),
         'getProduct'                    => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7500', 'gid://shopify/ProductVariant/8501', 'THERE-1')]),
     ]);
@@ -2649,7 +2688,7 @@ test('an upload creates the product again when the one the portfolio points to i
         'getProductExistence'   => ShopifyFake::graphql(['product' => null]),
         'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
         'productCreate'         => ShopifyFake::graphql(['productCreate' => ['product' => shopifyProductNode('gid://shopify/Product/7601', 'gid://shopify/ProductVariant/8600', ''), 'userErrors' => []]]),
-        'ProductVariantsList'   => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'ProductVariantsList'   => ShopifyFake::graphql(['product' => ['variants' => ['edges' => []]]]),
         'ProductVariantsCreate' => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8601', 'title' => 'Default Title']], 'userErrors' => []]]),
         'getProduct'            => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7601', 'gid://shopify/ProductVariant/8601', 'GONE-1')]),
     ]);
@@ -3776,7 +3815,7 @@ function shopifyUploadFakes(): void
     ShopifyFake::fake([
         'productVariantsWithSku'        => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
         'productCreate'                 => ShopifyFake::graphql(['productCreate' => ['product' => shopifyProductNode('gid://shopify/Product/7100', 'gid://shopify/ProductVariant/8100', ''), 'userErrors' => []]]),
-        'ProductVariantsList'           => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8100', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7100', 'title' => 'Listed Product']]]]]]),
+        'ProductVariantsList'           => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8100', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7100', 'title' => 'Listed Product']]]]]]]),
         'ProductVariantsCreate'         => ShopifyFake::graphql(['productVariantsBulkCreate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8101', 'title' => 'Default Title']], 'userErrors' => []]]),
         'getProduct'                    => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7100', 'gid://shopify/ProductVariant/8101', 'TR-1')]),
         'GET shop.json'                 => ['shop' => ['id' => 1]],
@@ -3963,7 +4002,7 @@ test('re-translate replaces the texts of a live shopify product only when its ow
         ->and($portfolio->refresh()->customer_product_name)->toBe('My own title');
 
     ShopifyFake::fake([
-        'ProductVariantsList'       => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8500', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7500', 'title' => 'My own title']]]]]]),
+        'ProductVariantsList'       => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8500', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7500', 'title' => 'My own title']]]]]]]),
         'ProductVariantsBulkUpdate' => ShopifyFake::graphql(['productVariantsBulkUpdate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8500']], 'userErrors' => []]]),
         'productUpdate'             => ShopifyFake::graphql(['productUpdate' => ['product' => shopifyProductNode('gid://shopify/Product/7500', 'gid://shopify/ProductVariant/1', 'x'), 'userErrors' => []]]),
         'getProduct'                => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7500', 'gid://shopify/ProductVariant/8500', 'TR-1')]),
@@ -4000,7 +4039,7 @@ test('a shopify edit sends a changed title or description to the store, and a pr
     ]);
 
     $fakes = [
-        'ProductVariantsList'       => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8600', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7600', 'title' => 'Their title']]]]]]),
+        'ProductVariantsList'       => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8600', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7600', 'title' => 'Their title']]]]]]]),
         'ProductVariantsBulkUpdate' => ShopifyFake::graphql(['productVariantsBulkUpdate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8600']], 'userErrors' => []]]),
         'getProduct'                => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7600', 'gid://shopify/ProductVariant/8600', 'ED-1')]),
         'productUpdate'             => ShopifyFake::graphql(['productUpdate' => ['product' => shopifyProductNode('gid://shopify/Product/7600', 'gid://shopify/ProductVariant/1', 'x'), 'userErrors' => []]]),
@@ -4042,7 +4081,7 @@ test('a price edit of a product whose texts were never edited sends no text, as 
     ]);
 
     ShopifyFake::fake([
-        'ProductVariantsList'       => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8700', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7700', 'title' => 'x']]]]]]),
+        'ProductVariantsList'       => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8700', 'title' => 'Default Title', 'price' => '0.00', 'updatedAt' => 'x', 'inventoryQuantity' => 0, 'product' => ['id' => 'gid://shopify/Product/7700', 'title' => 'x']]]]]]]),
         'ProductVariantsBulkUpdate' => ShopifyFake::graphql(['productVariantsBulkUpdate' => ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8700']], 'userErrors' => []]]),
         'getProduct'                => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7700', 'gid://shopify/ProductVariant/8700', 'ED-2')]),
     ]);

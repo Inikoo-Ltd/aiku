@@ -63,6 +63,7 @@ class UpdateBundle extends OrgAction
             $product = $bundle->bundleable;
             $portfolio = Portfolio::where('bundle_id', $bundle->id)->first();
             $shopBundleDiscount = Bundle::discountPercentage($product->shop);
+            $rrpBeforeSave = $product->rrp;
 
             $this->update($product, Arr::only($modelData, ['name', 'description', 'rrp']));
 
@@ -158,6 +159,10 @@ class UpdateBundle extends OrgAction
             }
 
             $portfolioPrice = $productRrp ?? Arr::get($modelData, 'rrp');
+            if ($portfolioPrice !== null && round((float) $portfolioPrice, 2) === round((float) $rrpBeforeSave, 2)) {
+                $portfolioPrice = null;
+            }
+
             if ($portfolioPrice !== null) {
                 data_set($portfolioData, 'selling_price', $portfolioPrice);
                 data_set($portfolioData, 'customer_price', $portfolioPrice);

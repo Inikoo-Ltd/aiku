@@ -72,9 +72,8 @@ class UpdateShopifyProductVariant extends RetinaAction
         }
 
         try {
-            $variantId = $isAdopted
-                ? $portfolio->platform_product_variant_id
-                : Arr::get(FindSpecificShopifyProductVariant::run($customerSalesChannel, $productID), 'id');
+            $currentVariant = $isAdopted ? null : FindSpecificShopifyProductVariant::run($customerSalesChannel, $productID);
+            $variantId      = $isAdopted ? $portfolio->platform_product_variant_id : Arr::get($currentVariant, 'id');
 
             if (!$variantId) {
                 $errorMessage = 'No variant ID found for product: '.$productID;
@@ -100,13 +99,9 @@ class UpdateShopifyProductVariant extends RetinaAction
             }
             MUTATION;
 
-            if ($portfolio->customer_price > 0 && $portfolio->customer_price !== $product->rrp) {
-                $price        = $portfolio->customer_price;
-                $comparePrice = $portfolio->customer_price;
-            } else {
-                $price        = $product->dropshippingBasePrice();
-                $comparePrice = $price;
-            }
+            $price = $portfolio->customer_price > 0 && $portfolio->customer_price !== $product->rrp
+                ? $portfolio->customer_price
+                : $product->dropshippingBasePrice();
 
             [$price, $currencyError] = $this->priceInShopifyStoreCurrency($shopifyUser, $customerSalesChannel->shop->currency, $price);
 
@@ -116,15 +111,15 @@ class UpdateShopifyProductVariant extends RetinaAction
                 return [false, $currencyError];
             }
 
-            $comparePrice = $price;
+            $variant = ['id' => $variantId, 'price' => $price];
+
+            if (Arr::get($currentVariant, 'compare_at_price') !== null) {
+                $variant['compareAtPrice'] = $price;
+            }
 
             $variables = [
                 'productId' => $productID,
-                'variants'  => [
-                    $isAdopted
-                        ? ['id' => $variantId, 'price' => $price]
-                        : ['id' => $variantId, 'price' => $price, 'compareAtPrice' => $comparePrice],
-                ],
+                'variants'  => [$variant],
             ];
 
             $response = $client->request($mutation, $variables);

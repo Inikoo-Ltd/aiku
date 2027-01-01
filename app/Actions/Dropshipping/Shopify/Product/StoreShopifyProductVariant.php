@@ -32,8 +32,10 @@ class StoreShopifyProductVariant extends RetinaAction
     use WithShopifyStoreCurrency;
 
 
+    private const string UNREAD_VARIANT_MESSAGE = 'Could not read the price and settings of this Shopify product, so nothing was changed. Try to match it again in a few minutes';
+
     /** level 1: upload includes price
-     *  level 0: match excludes price
+     *  level 0: match replaces the merchant's variant, so it is refused when that variant can not be read
      */
     public function handle(Portfolio $portfolio, $level = 1): array
     {
@@ -182,13 +184,24 @@ class StoreShopifyProductVariant extends RetinaAction
 
             $currentVariant = FindSpecificShopifyProductVariant::run($customerSalesChannel, $portfolio->platform_product_id);
 
-            if (Arr::get($currentVariant, 'price') > 0 && Arr::get($currentVariant, 'price') !== $customerPrice) {
+            if ($currentVariant === null && $level === 0) {
+                $errorMessage = self::UNREAD_VARIANT_MESSAGE;
+                UpdatePortfolio::run($portfolio, [
+                    'errors_response' => $this->portfolioErrorResponse($errorMessage) ?? ['message' => $errorMessage]
+                ]);
+
+                return [false, $errorMessage];
+            }
+
+            if (Arr::get($currentVariant, 'price') > 0) {
                 data_set($variants[0], 'price', Arr::get($currentVariant, 'price'));
-                data_set($variants[0], 'compareAtPrice', Arr::get($currentVariant, 'price'));
+                data_set($variants[0], 'compareAtPrice', Arr::get($currentVariant, 'compare_at_price'));
             } else {
                 data_set($variants[0], 'price', $customerPrice);
                 data_set($variants[0], 'compareAtPrice', $customerPrice);
             }
+
+            $variants[0] = [...$variants[0], ...Arr::get($currentVariant, 'settings_to_keep', [])];
 
             $optionsToKeep = Arr::get($currentVariant, 'options_to_keep', []);
 

@@ -1008,7 +1008,7 @@ const clearPendingSync = (bundleId: number) => {
 	pendingSyncBundleIds.value = pendingSyncBundleIds.value.filter(id => id !== bundleId)
 }
 
-const syncBundleToPlatform = (payload: any) => {
+const syncBundleToPlatform = (payload: any, rrpChanged: boolean) => {
 	const portfolioId = selectedEditProduct.value?.id
 	const bundleId = selectedEditProduct.value?.bundle_id
 
@@ -1017,7 +1017,7 @@ const syncBundleToPlatform = (payload: any) => {
 		{
 			title: payload.name,
 			description: payload.description,
-			price: payload.rrp,
+			...(rrpChanged ? { price: payload.rrp } : {}),
 		},
 		{
 			preserveScroll: true,
@@ -1060,6 +1060,7 @@ const submitBundle = (withSync = false) => {
 	}
 
 	const payload = bundlePayload.value
+	const rrpChanged = JSON.parse(bundleSnapshotOnLoad.value ?? '{}').rrp !== payload.rrp
 	const bundleId = selectedEditProduct.value?.bundle_id
 	const routeParams = {
 		...props.bundle_routes.update.parameters,
@@ -1080,7 +1081,7 @@ const submitBundle = (withSync = false) => {
 				bundleSnapshotOnLoad.value = JSON.stringify(payload)
 
 				if (withSync) {
-					syncBundleToPlatform(payload)
+					syncBundleToPlatform(payload, rrpChanged)
 					return
 				}
 

@@ -40,6 +40,7 @@ Alteramos a variante, porque precisamos dela para enviar stock e receber encomen
 
 - Substituímos a variante única do produto por uma com o nosso SKU, código de barras, peso e custo, e stock no local <b>aiku-</b>.
 - Mantemos o teu preço de venda se a variante já tinha um preço acima de zero. Se não, usamos o teu preço de venda de <b>Os meus produtos</b>.
+- Mantemos o teu preço comparativo, a tua definição de impostos e o teu preço unitário. Não acrescentamos nenhum preço comparativo nosso.
 
 Se vendes os nossos produtos como as variantes de um único produto Shopify, dá a cada variante o SKU do seu produto. Ao associar, só ligamos a variante que tem o nosso SKU e não alteramos mais nada nela: nem o preço, nem o SKU, nem o código de barras. Não há nada para ativar.
 

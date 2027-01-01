@@ -40,6 +40,7 @@ A változatot módosítjuk, mert szükségünk van rá a készlet küldéséhez 
 
 - A termék egyetlen változatát lecseréljük egy olyanra, amelynek a mi SKU-nk, vonalkódunk, súlyunk és költségünk van, és az <b>aiku-</b> helyszínen tartjuk a készletét.
 - Az Ön eladási árát megtartjuk, ha a változat ára nulla fölött volt. Ha nem, a <b>Termékeim</b> oldalon megadott eladási árát használjuk.
+- Megtartjuk az Ön összehasonlító árát, adóbeállítását és egységárát. Saját összehasonlító árat nem adunk hozzá.
 
 Ha a termékeinket egyetlen Shopify-termék változataiként értékesíti, adja meg minden változatnak a saját termékének SKU-ját. A párosításkor csak azt a változatot kapcsoljuk össze, amelyik a mi SKU-nkat viseli, és semmi mást nem módosítunk rajta: sem az árat, sem a SKU-t, sem a vonalkódot. Nincs mit bekapcsolni.
 

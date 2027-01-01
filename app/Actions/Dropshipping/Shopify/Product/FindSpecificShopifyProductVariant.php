@@ -20,7 +20,7 @@ class FindSpecificShopifyProductVariant
     use AsAction;
 
 
-    public function handle(CustomerSalesChannel $customerSalesChannel, string $variantId): ?array
+    public function handle(CustomerSalesChannel $customerSalesChannel, string $productId): ?array
     {
         /** @var ShopifyUser $shopifyUser */
         $shopifyUser = $customerSalesChannel->user;
@@ -29,8 +29,6 @@ class FindSpecificShopifyProductVariant
             return null;
         }
 
-        $productId = $this->convertGidToSimpleId($variantId);
-
         $client = $shopifyUser->getShopifyClient(true); // Get GraphQL client
 
         if (!$client) {
@@ -38,25 +36,33 @@ class FindSpecificShopifyProductVariant
         }
 
         try {
-            // GraphQL query to get a specific product variant by ID
             $query = <<<'QUERY'
-            query ProductVariantsList($productId: String!) {
-              productVariants(first: 10, query: $productId) {
-                edges {
-                  node {
-                    id
-                    title
-                    price
-                    updatedAt
-                    inventoryQuantity
-                    selectedOptions {
-                      name
-                      value
-                    }
-                    product {
+            query ProductVariantsList($productId: ID!) {
+              product(id: $productId) {
+                variants(first: 10) {
+                  edges {
+                    node {
                       id
                       title
-                      hasOnlyDefaultVariant
+                      price
+                      compareAtPrice
+                      taxable
+                      showUnitPrice
+                      unitPriceMeasurement {
+                        quantityUnit
+                        quantityValue
+                        referenceUnit
+                        referenceValue
+                      }
+                      selectedOptions {
+                        name
+                        value
+                      }
+                      product {
+                        id
+                        title
+                        hasOnlyDefaultVariant
+                      }
                     }
                   }
                 }
@@ -79,22 +85,22 @@ class FindSpecificShopifyProductVariant
 
             $body = $response['body']->toArray();
 
-            // Check if variant was found
-            if (!isset($body['data']['productVariants']) || empty($body['data']['productVariants'])) {
+            $variants = Arr::get($body, 'data.product.variants.edges', []);
+            $variant  = Arr::get($variants, '0.node');
+
+            if (!$variant) {
                 return null;
             }
 
-            $variants = Arr::get($body['data']['productVariants'], 'edges', []);
-            $variant  = Arr::get($variants, '0.node');
-
             $isOnlyVariantWithOptions = count($variants) === 1 && Arr::get($variant, 'product.hasOnlyDefaultVariant') === false;
 
-            // Return variant data as object
             return [
                 'id' => $variant['id'],
                 'title' => $variant['title'],
                 'price' => $variant['price'],
-                'options_to_keep' => $isOnlyVariantWithOptions ? Arr::get($variant, 'selectedOptions', []) : []
+                'compare_at_price' => Arr::get($variant, 'compareAtPrice'),
+                'options_to_keep' => $isOnlyVariantWithOptions ? Arr::get($variant, 'selectedOptions', []) : [],
+                'settings_to_keep' => $this->settingsToKeep($variant)
             ];
         } catch (\Exception $e) {
             Log::error("Exception in variant search: ".$e->getMessage());
@@ -104,25 +110,31 @@ class FindSpecificShopifyProductVariant
 
     public function getCommandSignature(): string
     {
-        return 'shopify:find-variant {customerSalesChannel} {variantId}';
+        return 'shopify:find-variant {customerSalesChannel} {productId}';
     }
 
-    public function convertGidToSimpleId(string $gid): string
+    /**
+     * What the merchant set on the variant and our own variant has to carry when it replaces it: a variant created
+     * without these fields is taxed and has no unit price.
+     *
+     * @return array<string, mixed>
+     */
+    private function settingsToKeep(array $variant): array
     {
-        // Extract the resource type and ID from GID
-        // Format: gid://shopify/{ResourceType}/{ID}
-        if (preg_match('#gid://shopify/([^/]+)/(\d+)#', $gid, $matches)) {
-            $resourceType = strtolower($matches[1]); // Product, ProductVariant, etc.
-            $id = $matches[2];
+        $settings = [];
 
-            // Convert to snake_case format
-            $resourceType = preg_replace('/(?<!^)[A-Z]/', '_$0', $resourceType);
-            $resourceType = strtolower($resourceType);
-
-            return "{$resourceType}_id:{$id}";
+        if (Arr::get($variant, 'taxable') !== null) {
+            $settings['taxable'] = $variant['taxable'];
         }
 
-        return $gid; // Return as-is if format doesn't match
+        $measurement = Arr::only(Arr::get($variant, 'unitPriceMeasurement') ?? [], ['quantityUnit', 'quantityValue', 'referenceUnit', 'referenceValue']);
+
+        if (count(array_filter($measurement)) === 4 && !in_array('UNKNOWN', $measurement, true)) {
+            $settings['unitPriceMeasurement'] = $measurement;
+            $settings['showUnitPrice']        = (bool) Arr::get($variant, 'showUnitPrice', true);
+        }
+
+        return $settings;
     }
 
     public function asCommand(Command $command): void
@@ -135,14 +147,14 @@ class FindSpecificShopifyProductVariant
         }
 
         $shopifyUser = $customerSalesChannel->user;
-        $variantId = $command->argument('variantId');
+        $productId = $command->argument('productId');
 
         if (!$shopifyUser) {
             $command->error("Shopify user not found");
             return;
         }
 
-        $variant = $this->handle($customerSalesChannel, $variantId);
+        $variant = $this->handle($customerSalesChannel, $productId);
         dd($variant);
     }
 }
