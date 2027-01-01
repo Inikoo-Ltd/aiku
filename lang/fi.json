@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Animoitu GIF-kuva :name on liian raskas näytettäväksi: siinä on :frames ruutua kokoa :width x :height pikseliä, ja tässä koossa ruutuja voi olla enintään :max. Tallenna se vähemmillä ruuduilla tai pienemmillä mitoilla.",
     "Order status": "Tilauksen tila",
     "Order from this partner": "Tilaa tältä kumppanilta",
     "choose dates inside one month, AEAT takes one declaration per month": "valitse päivämäärät yhden kuukauden sisältä, AEAT ottaa vastaan yhden ilmoituksen kuukaudessa",

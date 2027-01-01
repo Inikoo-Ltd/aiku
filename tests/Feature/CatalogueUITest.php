@@ -3746,6 +3746,33 @@ test('a picture dropped on a trade unit media box is uploaded to the list and it
         ->and($frontSideTags[$mediaIds[0]])->toBeNull();
 });
 
+test('an animated GIF with more pixels over all its frames than imgproxy takes is refused on a trade unit, a lighter one is stored', function () {
+    setPermissionsTeamId($this->group->id);
+    actingAs(tap(
+        StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser()
+    )->givePermissionTo(['goods.edit']));
+
+    $tradeUnit   = $this->product->tradeUnits()->first();
+    $animatedGif = function (int $frames): \Illuminate\Http\UploadedFile {
+        $header = 'GIF89a'.pack('vv', 1080, 1080)."\x80\x00\x00\x00\x00\x00\xFF\xFF\xFF";
+        $frame  = "\x00\x21\xF9\x04\x00\x03\x00\x00\x00\x2C\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01";
+
+        return \Illuminate\Http\UploadedFile::fake()->createWithContent("spin-$frames.gif", $header.substr(str_repeat($frame, $frames), 1)."\x00\x3B");
+    };
+    $upload = fn (\Illuminate\Http\UploadedFile $file) => $this->postJson(route('grp.models.trade-unit.upload_images', $tradeUnit->id), ['images' => [$file]]);
+
+    $upload($animatedGif(86))->assertUnprocessable()->assertJsonValidationErrors([
+        'images.0' => 'Animated GIF spin-86.gif is too heavy to be shown: it has 86 frames of 1080 x 1080 pixels, and at that size the most is 85.',
+    ]);
+
+    $mediaIds = $upload($animatedGif(85))->assertOk()->json('media_ids');
+    expect($tradeUnit->images()->findOrFail($mediaIds[0])->is_animated)->toBeTrue();
+
+    $upload(\Illuminate\Http\UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['images.0' => 'Only JPG, PNG or GIF images are allowed']);
+});
+
 test('accounts can edit billables, staff without product or accounting edit cannot', function () {
     setPermissionsTeamId($this->group->id);
     $newUser = function (array $permissions) {

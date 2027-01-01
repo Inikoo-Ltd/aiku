@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Анимираният GIF :name е твърде тежък, за да се покаже: има :frames кадъра по :width x :height пиксела, а при този размер най-много може да са :max. Запазете го с по-малко кадри или с по-малки размери.",
     "Order status": "Статус на поръчката",
     "Order from this partner": "Поръчай от този партньор",
     "choose dates inside one month, AEAT takes one declaration per month": "изберете дати в рамките на един месец, AEAT приема по една декларация на месец",

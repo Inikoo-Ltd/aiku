@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Animasyonlu GIF :name gösterilemeyecek kadar ağır: :width x :height piksel boyutunda :frames kare içeriyor, bu boyutta en fazla :max kare olabilir. Daha az kareyle veya daha küçük boyutlarla kaydedin.",
     "Order status": "Sipariş durumu",
     "Order from this partner": "Bu iş ortağından sipariş ver",
     "choose dates inside one month, AEAT takes one declaration per month": "tek bir ay içindeki tarihleri seçin, AEAT ayda bir beyanname kabul eder",

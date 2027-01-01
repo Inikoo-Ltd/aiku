@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "アニメーション GIF :name は重すぎて表示できません。:width x :height ピクセルのフレームが :frames 枚あり、このサイズでは最大 :max 枚までです。フレーム数を減らすか、サイズを小さくして保存してください。",
     "Order status": "発注状況",
     "Order from this partner": "このパートナーに発注",
     "choose dates inside one month, AEAT takes one declaration per month": "同じ月内の日付を選択してください。AEATが受け付ける申告は月に1件です",

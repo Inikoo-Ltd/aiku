@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Animuotas GIF :name per sunkus, kad būtų rodomas: kadrų skaičius :frames, matmenys :width x :height pikselių, o esant tokiam dydžiui jų gali būti daugiausia :max. Išsaugokite jį su mažiau kadrų arba mažesniais matmenimis.",
     "Order status": "Užsakymo būsena",
     "Order from this partner": "Užsakyti iš šio partnerio",
     "choose dates inside one month, AEAT takes one declaration per month": "pasirinkite vieno mėnesio datas, AEAT priima vieną deklaraciją per mėnesį",

@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "La GIF animata :name è troppo pesante per essere mostrata: ha :frames fotogrammi di :width x :height pixel e a quella dimensione il massimo è :max. Salvala con meno fotogrammi o dimensioni più piccole.",
     "Order status": "Stato dell'ordine",
     "Order from this partner": "Ordina da questo partner",
     "choose dates inside one month, AEAT takes one declaration per month": "scegliere date all’interno di un solo mese, l’AEAT accetta una dichiarazione al mese",

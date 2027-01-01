@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "动画 GIF :name 过大，无法显示：它有 :frames 帧，每帧 :width x :height 像素，此尺寸最多只能有 :max 帧。请减少帧数或缩小尺寸后再保存。",
     "Order status": "订单状态",
     "Order from this partner": "从此合作伙伴订购",
     "choose dates inside one month, AEAT takes one declaration per month": "请选择同一个月内的日期，AEAT 每月只接收一份申报",

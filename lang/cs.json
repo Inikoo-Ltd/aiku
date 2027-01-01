@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Animovaný GIF :name je příliš náročný na zobrazení: počet snímků je :frames při rozměrech :width x :height pixelů a při této velikosti jich může být nejvýše :max. Uložte ho s menším počtem snímků nebo s menšími rozměry.",
     "Order status": "Stav objednávky",
     "Order from this partner": "Objednat od tohoto partnera",
     "choose dates inside one month, AEAT takes one declaration per month": "zvolte data v rámci jednoho měsíce, AEAT přijímá jedno hlášení za měsíc",

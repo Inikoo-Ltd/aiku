@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "متحرک GIF :name دکھانے کے لیے بہت بھاری ہے: اس میں :width x :height پکسلز کے :frames فریمز ہیں، اور اس سائز میں زیادہ سے زیادہ :max ہو سکتے ہیں۔ اسے کم فریمز یا چھوٹے سائز کے ساتھ محفوظ کریں۔",
     "Order status": "آرڈر کی حیثیت",
     "Order from this partner": "اس پارٹنر سے آرڈر کریں",
     "choose dates inside one month, AEAT takes one declaration per month": "ایک ہی مہینے کے اندر کی تاریخیں منتخب کریں، AEAT ہر مہینے کا ایک ہی ڈیکلریشن قبول کرتا ہے",

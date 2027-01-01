@@ -600,6 +600,7 @@ const saveBarcode = async (value: string | null) => {
 }
 
 const isUploadingImages = ref(false)
+const internalImagesError = ref<string | null>(null)
 
 const uploadInternalImages = async (event: Event) => {
     const input = event.target as HTMLInputElement
@@ -613,16 +614,13 @@ const uploadInternalImages = async (event: Event) => {
     Array.from(input.files).forEach((file) => formData.append("images[]", file))
 
     isUploadingImages.value = true
+    internalImagesError.value = null
 
     try {
         await axios.post(route(uploadRoute.name, uploadRoute.parameters), formData)
         router.reload({ only: ["showcase"] })
-    } catch (error) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: ctrans("Could not upload the pictures"),
-            type: "error",
-        })
+    } catch (error: any) {
+        internalImagesError.value = Object.values<string[]>(error?.response?.data?.errors ?? {})[0]?.[0] ?? ctrans("Could not upload the pictures")
     } finally {
         isUploadingImages.value = false
         input.value = ""
@@ -748,6 +746,7 @@ const [DefineProductExtras, ReuseProductExtras] = createReusableTemplate()
                         <input type="file" accept="image/*" multiple class="hidden" @change="uploadInternalImages" />
                     </label>
                 </div>
+                <p v-if="internalImagesError" role="alert" class="mt-2 text-sm text-red-600">{{ internalImagesError }}</p>
                 <div v-if="data.internal_images.images.length" class="mt-2 flex flex-wrap gap-2">
                     <div v-for="(internalImage, index) in data.internal_images.images" :key="internalImage.id"
                         class="group relative h-16 w-16 overflow-hidden rounded border"

@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "GIF เคลื่อนไหว :name หนักเกินกว่าจะแสดงได้: มี :frames เฟรม ขนาด :width x :height พิกเซล และที่ขนาดนี้มีได้สูงสุด :max เฟรม ให้บันทึกโดยลดจำนวนเฟรมหรือลดขนาดภาพ",
     "Order status": "สถานะคำสั่งซื้อ",
     "Order from this partner": "สั่งซื้อจากพาร์ตเนอร์รายนี้",
     "choose dates inside one month, AEAT takes one declaration per month": "เลือกวันที่ภายในเดือนเดียวกัน AEAT รับใบสำแดงได้เดือนละหนึ่งฉบับ",

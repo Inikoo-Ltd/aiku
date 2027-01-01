@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Το κινούμενο GIF :name είναι πολύ βαρύ για να εμφανιστεί: έχει :frames καρέ των :width x :height pixel και σε αυτό το μέγεθος το μέγιστο είναι :max. Αποθηκεύστε το με λιγότερα καρέ ή μικρότερες διαστάσεις.",
     "Order status": "Κατάσταση παραγγελίας",
     "Order from this partner": "Παραγγελία από αυτόν τον συνεργάτη",
     "choose dates inside one month, AEAT takes one declaration per month": "επιλέξτε ημερομηνίες εντός ενός μήνα, η AEAT δέχεται μία δήλωση ανά μήνα",

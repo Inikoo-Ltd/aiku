@@ -367,7 +367,7 @@ async function uploadFiles(files: FileList | File[], loadingKey: string = "uploa
         }
 
     } catch (e: any) {
-        const message = e?.response?.status === 422 ? ctrans("Only JPG, PNG or GIF images are allowed") : ctrans("Failed to upload image(s)")
+        const message = e?.response?.status === 422 ? Object.values<string[]>(e.response.data?.errors ?? {})[0]?.[0] ?? ctrans("Only JPG, PNG or GIF images are allowed") : ctrans("Failed to upload image(s)")
         if (loadingKey === "upload") {
             listError.value = message
         } else {

@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Den animerade GIF-filen :name är för tung för att visas: den har :frames bildrutor på :width x :height pixlar, och i den storleken får det vara högst :max. Spara den med färre bildrutor eller mindre mått.",
     "Order status": "Orderstatus",
     "Order from this partner": "Beställ från den här partnern",
     "choose dates inside one month, AEAT takes one declaration per month": "välj datum inom en och samma månad, AEAT tar emot en deklaration per månad",

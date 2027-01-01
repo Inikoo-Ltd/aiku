@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "GIF động :name quá nặng để hiển thị: ảnh có :frames khung hình cỡ :width x :height pixel, và ở kích thước đó tối đa là :max. Hãy lưu với ít khung hình hơn hoặc kích thước nhỏ hơn.",
     "Order status": "Trạng thái đơn hàng",
     "Order from this partner": "Đặt hàng từ đối tác này",
     "choose dates inside one month, AEAT takes one declaration per month": "chọn ngày trong cùng một tháng, AEAT chỉ nhận một tờ khai mỗi tháng",

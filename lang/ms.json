@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "GIF beranimasi :name terlalu berat untuk dipaparkan: ia mempunyai :frames bingkai bersaiz :width x :height piksel, dan pada saiz itu maksimum ialah :max. Simpan dengan kurang bingkai atau dimensi lebih kecil.",
     "Order status": "Status pesanan",
     "Order from this partner": "Pesan daripada rakan niaga ini",
     "choose dates inside one month, AEAT takes one declaration per month": "pilih tarikh dalam satu bulan yang sama, AEAT hanya menerima satu pengisytiharan setiap bulan",

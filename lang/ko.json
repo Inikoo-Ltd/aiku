@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "애니메이션 GIF :name은(는) 너무 무거워 표시할 수 없습니다. :width x :height 픽셀 프레임이 :frames개 있으며, 이 크기에서는 최대 :max개까지 가능합니다. 프레임 수를 줄이거나 크기를 줄여 저장하세요.",
     "Order status": "발주 상태",
     "Order from this partner": "이 파트너에 발주",
     "choose dates inside one month, AEAT takes one declaration per month": "한 달 이내의 날짜를 선택하십시오. AEAT는 월별로 신고서 한 건만 접수합니다",

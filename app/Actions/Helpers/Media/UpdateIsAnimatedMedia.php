@@ -66,6 +66,11 @@ class UpdateIsAnimatedMedia
         return $count > 1;
     }
 
+    public function countGifFrames(string $path): int
+    {
+        return (int) preg_match_all('#\x21\xF9\x04.{4}\x00#s', file_get_contents($path));
+    }
+
     public function getCommandSignature(): string
     {
         return 'media:is_animated {media?}';

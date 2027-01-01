@@ -1,4 +1,5 @@
 {
+    "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "অ্যানিমেটেড GIF :name দেখানোর জন্য খুব ভারী: এতে :width x :height পিক্সেলের :frames টি ফ্রেম আছে, এই আকারে সর্বোচ্চ :max টি হতে পারে। কম ফ্রেম বা ছোট মাপে সংরক্ষণ করুন।",
     "Order status": "অর্ডারের অবস্থা",
     "Order from this partner": "এই পার্টনারের কাছে অর্ডার করুন",
     "choose dates inside one month, AEAT takes one declaration per month": "একই মাসের মধ্যে তারিখ নির্বাচন করুন, AEAT প্রতি মাসে একটি ঘোষণাপত্র গ্রহণ করে",
