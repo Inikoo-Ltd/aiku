@@ -33,7 +33,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tool;
 
-#[Description('Change a ticket or create a help ticket. With a reference: add a comment (posted as you, optionally with files: uploads from ticket-upload-link-tool, or small attachments as base64; internal=true keeps it visible to the help desk only, for technical notes: ids repaired, commands run, root cause), correct a comment you already posted by passing its comment_id with the rewritten comment instead of posting a follow-up, rewrite subject or description, change status (open, in_progress, waiting with optional waiting_hours, resolved, cancelled), priority, assignee (username; any engineer can take a ticket over by passing their own), kind, module or tags, or ask QA to check it (ask_qa with QA usernames, comma separated, or anyone, comment as the note). Without a reference: creates a new HELP ticket (or an INI engineer ticket with type=engineer, or a PRE premonition ticket with type=premonition for something found broken in aiku while serving customers, or a MER ticket with type=merlin and conversation = the ULID of a Merlin (AI shopping assistant) conversation, for a problem of that customer from that conversation that only engineers can fix: it is tied to the customer, shop and conversation) with subject, and optional description, kind, module, priority. Every change is recorded as the authenticated user, or as the user named in acting_as when a help desk supervisor passes it. Anyone can raise a HELP ticket and comment on tickets they raised; every other change is for engineers, lead engineers and QA.')]
+#[Description('Change a ticket or create a help ticket. With a reference: add a comment (posted as you, optionally with files: uploads from ticket-upload-link-tool, or small attachments as base64; internal=true keeps it visible to the help desk only, for technical notes: ids repaired, commands run, root cause), correct a comment you already posted by passing its comment_id with the rewritten comment instead of posting a follow-up, rewrite subject or description, change status (open, in_progress, waiting with optional waiting_hours, resolved, cancelled), priority, assignee (username; any engineer can take a ticket over by passing their own), kind, module or tags, or ask QA to check it (ask_qa with QA usernames, comma separated, or anyone, comment as the note). Without a reference: creates a new HELP ticket (or an INI engineer ticket with type=engineer, or a PRE premonition ticket with type=premonition for something found broken in aiku while serving customers, or a MER ticket with type=merlin and conversation = the ULID of a Merlin (AI shopping assistant) conversation, for a problem of that customer from that conversation that only engineers can fix: it is tied to the customer, shop and conversation) with subject, and optional description, kind, module, priority. Every change is recorded as the authenticated user, or as the user named in acting_as when a help desk supervisor passes it. Anyone can raise a HELP ticket, comment on tickets they raised and cancel them while they are open (status=cancelled with the reason as comment; a cancelled ticket is final); every other change is for engineers, lead engineers and QA.')]
 class TicketWriteTool extends Tool
 {
     public function shouldRegister(Request $request): bool
@@ -75,9 +75,12 @@ class TicketWriteTool extends Tool
         $user       = $request->user();
         $uploaderId = $user->id;
 
+        $helpDeskFields   = ['acting_as', 'subject', 'description', 'priority', 'kind', 'module', 'assignee', 'tags', 'internal', 'to_customer', 'post_mortem', 'ask_qa', 'commit', 'type'];
+        $isOnlyCancelling = $request->get('status') === TicketStatusEnum::CANCELLED->value && !$request->hasAny([...$helpDeskFields, 'comment_id']);
+
         $isStaffReporter = !Ticket::canUseAssistant($user);
-        if ($isStaffReporter && $request->hasAny(['acting_as', 'subject', 'description', 'status', 'priority', 'kind', 'module', 'assignee', 'tags', 'internal', 'to_customer', 'post_mortem', 'ask_qa', 'commit', 'type']) && $request->filled('reference')) {
-            return Response::error('On a ticket you raised you can add comments and attachments. Changing tickets is for engineers and QA.');
+        if ($isStaffReporter && $request->hasAny([...$helpDeskFields, 'status']) && $request->filled('reference') && !$isOnlyCancelling) {
+            return Response::error('On a ticket you raised you can add comments and attachments, or cancel it while it is open (status cancelled, with the reason as comment). Other changes are for engineers and QA.');
         }
         if ($isStaffReporter && $request->filled('acting_as')) {
             return Response::error('Only a help desk supervisor can act as another user.');
@@ -137,7 +140,7 @@ class TicketWriteTool extends Tool
             return Response::error('Ticket not found or not visible to you.');
         }
         if ($isStaffReporter && !$ticket->isReportedBy($user)) {
-            return Response::error('You can only comment on tickets you raised.');
+            return Response::error('You can only comment on or cancel tickets you raised.');
         }
         if ($isStaffReporter && $ticket->isClosedToRepliesFrom($user)) {
             return Response::error($ticket->closedToRepliesMessage($user));
@@ -145,8 +148,15 @@ class TicketWriteTool extends Tool
         if (!Ticket::canBeManagedBy($user) && !$ticket->isReportedBy($user) && $request->hasAny(['subject', 'description'])) {
             return Response::error('Only the help desk or the reporter can change the subject or description. You can comment on it.');
         }
+        $isCancellingAsReporter = $isOnlyCancelling && $ticket->canBeCancelledByReporter($user) && !$ticket->canBeUpdatedBy($user);
+        if ($isCancellingAsReporter && $ticket->closes_source) {
+            return Response::error('Cancelling this ticket sends the reason to the customer and ends their conversation. Cancel it on the ticket page, which shows that before you write it. Nothing was changed.');
+        }
+        if ($isCancellingAsReporter && $request->hasAny(['uploads', 'attachments']) && !$request->filled('comment')) {
+            return Response::error('Pass the reason as comment when cancelling a ticket with files. Nothing was changed.');
+        }
         $isTakingOver = $request->filled('assignee') && $request->get('assignee') === $user->username && $ticket->canBeTakenOverBy($user);
-        if (($request->hasAny(['status', 'priority', 'kind', 'module']) || ($request->has('assignee') && !$isTakingOver)) && !$ticket->canBeUpdatedBy($user)) {
+        if (($request->hasAny(['status', 'priority', 'kind', 'module']) || ($request->has('assignee') && !$isTakingOver)) && !$isCancellingAsReporter && !$ticket->canBeUpdatedBy($user)) {
             return Response::error('Only the engineer assigned to the ticket or a lead engineer can change its status, priority, kind, module or assignee. Any engineer can take a ticket over by passing their own username as assignee. You can comment on it.');
         }
         if ($request->has('tags') && !$ticket->canContributeBy($user)) {
@@ -239,6 +249,11 @@ class TicketWriteTool extends Tool
             $changes['deploy_commit'] = $request->string('commit')->toString();
         }
 
+        if ($isCancellingAsReporter && $request->filled('comment')) {
+            $changes['status_comment'] = $request->string('comment')->toString();
+            $changes['images']         = $attachments;
+        }
+
         if ($changes) {
             $ticket = UpdateTicket::make()->action($ticket, $changes);
         }
@@ -259,7 +274,7 @@ class TicketWriteTool extends Tool
             return Response::json(['updated' => $ticket->reference, 'changes' => array_keys($changes), 'edited' => $ticketComment->id, 'ticket' => TicketResource::make($ticket->fresh())->resolve()]);
         }
 
-        if (($request->filled('comment') || $attachments) && !$isClosingAfterDeployment && !$isAskingQa) {
+        if (($request->filled('comment') || $attachments) && !$isClosingAfterDeployment && !$isAskingQa && !$isCancellingAsReporter) {
             if (!$ticket->assignee_id && !$isStaffReporter) {
                 return Response::error("$ticket->reference has no assignee. Assign it before commenting.");
             }

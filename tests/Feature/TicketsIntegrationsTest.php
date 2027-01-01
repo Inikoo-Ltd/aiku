@@ -166,6 +166,52 @@ test('any staff user raises and comments on their own help ticket through MCP bu
     AikuServer::actingAs($otherStaff)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'comment' => 'Me too'])->assertHasErrors();
 });
 
+test('a reporter cancels their own open ticket through MCP and nothing else', function () {
+    $staff      = User::factory()->create(['group_id' => $this->group->id]);
+    $otherStaff = User::factory()->create(['group_id' => $this->group->id]);
+
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, ['subject' => 'Scanner does not pair'])->assertOk();
+    $ticket = Ticket::where('subject', 'Scanner does not pair')->firstOrFail();
+    $cancel = ['reference' => $ticket->reference, 'status' => 'cancelled'];
+
+    AikuServer::actingAs($otherStaff)->tool(TicketWriteTool::class, $cancel)->assertHasErrors();
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, [...$cancel, 'priority' => 'low'])->assertHasErrors();
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, [...$cancel, 'attachments' => [['name' => 'proof.txt', 'base64' => base64_encode('proof')]]])->assertHasErrors();
+    expect($ticket->refresh()->status)->toBe(TicketStatusEnum::OPEN)
+        ->and($ticket->priority)->toBe(ChatPriorityEnum::NORMAL);
+
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, [...$cancel, 'comment' => 'Battery was flat'])->assertOk();
+    expect($ticket->refresh()->status)->toBe(TicketStatusEnum::CANCELLED)
+        ->and($ticket->closed_at)->not->toBeNull()
+        ->and($ticket->comments()->where('body', 'Battery was flat')->pluck('author_id')->all())->toBe([$staff->id]);
+
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, $cancel)->assertHasErrors();
+
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, ['subject' => 'Raised by mistake'])->assertOk();
+    $mistake = Ticket::where('subject', 'Raised by mistake')->firstOrFail();
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, ['reference' => $mistake->reference, 'status' => 'cancelled'])->assertOk();
+    expect($mistake->refresh()->status)->toBe(TicketStatusEnum::CANCELLED);
+
+    $fromChat = StoreTicket::make()->action($this->group, ['subject' => 'Customer waits for this', 'reporter_type' => 'User', 'reporter_id' => $staff->id, 'closes_source' => true]);
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, ['reference' => $fromChat->reference, 'status' => 'cancelled', 'comment' => 'Never mind'])->assertHasErrors(['ticket page']);
+    expect($fromChat->refresh()->status)->toBe(TicketStatusEnum::OPEN)
+        ->and($fromChat->comments()->exists())->toBeFalse();
+
+    $withFile = StoreTicket::make()->action($this->group, ['subject' => 'Works after a restart', 'reporter_type' => 'User', 'reporter_id' => $staff->id]);
+    $png      = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    AikuServer::actingAs($staff)->tool(TicketWriteTool::class, ['reference' => $withFile->reference, 'status' => 'cancelled', 'comment' => 'See the picture', 'attachments' => [['name' => 'works.png', 'base64' => $png]]])->assertOk()->assertSee('"attached":1');
+    expect($withFile->refresh()->status)->toBe(TicketStatusEnum::CANCELLED)
+        ->and($withFile->comments()->where('body', 'See the picture')->sole()->media()->count())->toBe(1);
+
+    setPermissionsTeamId($this->group->id);
+    $engineer = User::factory()->create(['group_id' => $this->group->id]);
+    $engineer->assignRole('help-desk-clerk');
+    $unassigned = StoreTicket::make()->action($this->group, ['subject' => 'Engineer changed their mind', 'reporter_type' => 'User', 'reporter_id' => $engineer->id]);
+    AikuServer::actingAs($engineer)->tool(TicketWriteTool::class, ['reference' => $unassigned->reference, 'status' => 'cancelled', 'comment' => 'Not needed'])->assertOk();
+    expect($unassigned->refresh()->status)->toBe(TicketStatusEnum::CANCELLED)
+        ->and($unassigned->comments()->where('body', 'Not needed')->count())->toBe(1);
+});
+
 test('assistant raises, lists, works and closes a ticket through MCP', function () {
     $created = AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['subject' => 'Picking screen freezes', 'module' => 'dispatching', 'priority' => 'high']);
     $created->assertOk();
