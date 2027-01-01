@@ -359,6 +359,25 @@ test('packing list and delivery note tell a replacement from a free gift', funct
         ->and(\App\Actions\Dispatching\DeliveryNote\PdfDeliveryNote::make()->handle($deliveryNote)->getStatusCode())->toBe(200);
 });
 
+test('the delivery note prints an address as plain text, never as markup', function () {
+    [$deliveryNote] = finalisedDeliveryNote($this);
+
+    $printed = view('deliveryNote.templates.pdf.delivery-note', [
+        'deliveryNote'    => $deliveryNote,
+        'shop'            => $deliveryNote->shop,
+        'order'           => $deliveryNote->orders()->first(),
+        'customer'        => $deliveryNote->customer,
+        'shopAddress'     => "<img src=\"http://example.test/shop\">\nShop town",
+        'deliveryAddress' => "<tts>187|164|172</tts>\nSmith & Sons",
+        'items'           => $deliveryNote->deliveryNoteItems,
+    ])->render();
+
+    expect($printed)->not->toContain('<tts>')
+        ->and($printed)->not->toContain('<img src="http://example.test/shop">')
+        ->and($printed)->toContain("&lt;tts&gt;187|164|172&lt;/tts&gt;<br />\nSmith &amp; Sons")
+        ->and($printed)->toContain('Shop town');
+});
+
 test('delivery note item packing and unpack', function () {
     [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
     $deliveryNote = \App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToPicked::run($deliveryNote);

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
+use Mpdf\MpdfImageException;
 use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Mccarlosen\LaravelMpdf\LaravelMpdf;
 use Rawilk\Printing\Api\PrintNode\Enums\PrintJobOption;
@@ -152,14 +153,14 @@ trait WithPrintDeliveryNoteLeaflet
     /**
      * Lays an image on one A6 page, scaled to fit whole and centred, never cropped.
      * The bytes go in as an mPDF image variable: inlined as base64 they exceed the HTML size mPDF accepts.
+     * An image mPDF cannot draw, such as a transparent PNG over its maxImagePixels, is refused: on its own mPDF prints a
+     * small broken image icon instead and the insert would count as printed.
      */
     protected function imageLeafletPdf(string $bytes): string
     {
         $size = getimagesizefromstring($bytes);
         if ($size === false) {
-            throw ValidationException::withMessages([
-                'messages' => __('The insert image could not be read. Ask the customer to upload it again as an A6 PDF.'),
-            ]);
+            throw $this->unreadableLeafletImage();
         }
 
         [$width, $height]        = $size;
@@ -181,10 +182,23 @@ trait WithPrintDeliveryNoteLeaflet
 
         $mpdf                       = $pdf->getMpdf();
         $mpdf->imageVars['leaflet'] = $bytes;
+        $mpdf->showImageErrors      = true;
         $mpdf->AddPage();
-        $mpdf->Image('var:leaflet', ($pageWidth - $imageWidth) / 2, ($pageHeight - $imageHeight) / 2, $imageWidth, $imageHeight, '', '', true, false);
+
+        try {
+            $mpdf->Image('var:leaflet', ($pageWidth - $imageWidth) / 2, ($pageHeight - $imageHeight) / 2, $imageWidth, $imageHeight, '', '', true, false);
+        } catch (MpdfImageException) {
+            throw $this->unreadableLeafletImage();
+        }
 
         return $pdf->output();
+    }
+
+    private function unreadableLeafletImage(): ValidationException
+    {
+        return ValidationException::withMessages([
+            'messages' => __('The insert image could not be read. Ask the customer to upload it again as an A6 PDF.'),
+        ]);
     }
 
     /**

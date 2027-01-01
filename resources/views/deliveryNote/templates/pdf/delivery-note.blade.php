@@ -47,7 +47,7 @@
         <td style="width: 50%;">
             <strong>From:</strong> <br>
             {{$deliveryNote->shop->name}} <br>
-            {!! nl2br($shopAddress ?? 'Delivery Address') !!}<br>
+            {!! nl2br(e($shopAddress ?? 'Delivery Address')) !!}<br>
             @if($shop->phone)
             Phone: {{$shop->phone}} <br>
             @endif
@@ -58,7 +58,7 @@
         <td style="width: 50%;">
             <strong>To:</strong> <br>
             {{ $customer->name ?? 'Customer Name' }}<br>
-            {!! nl2br($deliveryAddress ?? 'Delivery Address') !!}<br>
+            {!! nl2br(e($deliveryAddress ?? 'Delivery Address')) !!}<br>
         </td>
     </tr>
 </table>

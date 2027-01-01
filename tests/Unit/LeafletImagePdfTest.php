@@ -48,6 +48,17 @@ test('an unreadable leaflet image is refused with a message', function () {
     leafletImagePdf('not an image');
 })->throws(ValidationException::class);
 
+test('a transparent leaflet image too large to draw is refused instead of printing a broken image icon', function () {
+    $image = imagecreatetruecolor(5300, 7470);
+    imagealphablending($image, false);
+    imagesavealpha($image, true);
+    imagefill($image, 0, 0, imagecolorallocatealpha($image, 200, 0, 0, 40));
+    ob_start();
+    imagepng($image, null, 1);
+
+    leafletImagePdf(ob_get_clean());
+})->throws(ValidationException::class);
+
 test('the leaflet job names the A6 paper of the printer', function (array $papers, ?string $expected) {
     $printer = new class () {
         use WithPrintNode;
