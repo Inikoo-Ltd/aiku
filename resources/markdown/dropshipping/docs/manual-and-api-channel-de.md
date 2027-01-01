@@ -53,7 +53,7 @@ Im Menü, unter dem Kanalnamen, finden Sie:
 - <b>My Products</b>: die von Ihnen in diesem Kanal verkauften Produkte. Siehe [Managing products on the Manual/API channel](/docs/managing-products-on-the-manual-channel).
 - <b>Clients</b>: Ihre Käufer. Siehe [Managing clients](/docs/managing-clients).
 - <b>Orders</b>: Ihre aufgegebenen Bestellungen. Siehe [Placing orders manually](/docs/placing-orders-manually).
-- <b>API</b>: Tokens und Dokumentation, um Ihr eigenes System zu verbinden. Der Button <b>API</b> oben auf der Kanalseite, neben <b>Edit</b>, öffnet dieselbe Seite. Wenn das Fenster schmal ist oder der Chat neben der Seite geöffnet ist, zeigt das Menü unter Umständen nur Symbole ohne Namen: Nutzen Sie den Button oder suchen Sie das Steckersymbol.
+- <b>API</b>: Tokens und Dokumentation, um Ihr eigenes System zu verbinden. Der Button <b>API</b> oben auf der Kanalseite, neben <b>Bearbeiten</b>, öffnet dieselbe Seite. Wenn das Fenster schmal ist oder der Chat neben der Seite geöffnet ist, zeigt das Menü unter Umständen nur Symbole ohne Namen: Nutzen Sie den Button oder suchen Sie das Steckersymbol.
 
 Der übliche Arbeitsweg ist:
 
@@ -63,7 +63,7 @@ Der übliche Arbeitsweg ist:
 
 ## Den Namen ändern oder den Kanal schließen
 
-Um den Kanal umzubenennen, drücken Sie auf der Kanalseite <b>Edit</b> und ändern Sie <b>Store name</b>.
+Um den Kanal umzubenennen, drücken Sie auf der Kanalseite <b>Bearbeiten</b> und ändern Sie <b>Geschäftsname</b>.
 
 Um einen Kanal zu schließen, gehen Sie zu <b>Channels</b> und drücken Sie die Schließen-Schaltfläche in der Spalte <b>Action</b> (Tooltip <b>Close channel</b>). Das Fenster <b>Close this channel?</b> erklärt, was das Schließen bewirkt; geben Sie den Kanalnamen ein und drücken Sie <b>Close channel</b>. Ein geschlossener Kanal verschwindet aus dem Menü. Ihre vergangenen Bestellungen und Rechnungen bleiben erhalten.
 

@@ -64,7 +64,7 @@ A megszokott munkamenet:
 
 ## A név módosítása vagy a csatorna bezárása
 
-A csatorna átnevezéséhez nyomja meg a <b>Módosítás</b> gombot a csatorna oldalán, és írja át a <b>Store name</b> mezőt.
+A csatorna átnevezéséhez nyomja meg a <b>Módosítás</b> gombot a csatorna oldalán, és írja át a <b>Áruház neve</b> mezőt.
 
 A csatorna bezárásához lépjen a <b>Csatornák</b> oldalra, és nyomja meg a bezárás gombot a <b>Művelet</b> oszlopban (az elemleírás: <b>Csatorna bezárása</b>). A <b>Lezárja ezt a csatornát?</b> ablak leírja, mit jelent a bezárás; írja be a csatorna nevét, és nyomja meg a <b>Csatorna bezárása</b> gombot. A bezárt csatorna eltűnik a menüből. A korábbi rendelések és számlák megmaradnak.
 
