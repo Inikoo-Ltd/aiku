@@ -105,7 +105,7 @@ test('website image uploads refuse an animated gif over the size cap and keep sm
         use App\Actions\Web\WithUploadWebImage;
     };
     $gif = function (int $frames, int $kb): Illuminate\Http\UploadedFile {
-        $bytes = 'GIF89a'.str_repeat("\x00\x21\xF9\x04\x00\x00\x00\x00\x00\x2C", $frames);
+        $bytes = 'GIF89a'.pack('vv', 100, 100)."\x00\x00\x00".str_repeat("\x00\x21\xF9\x04\x00\x00\x00\x00\x00\x2C", $frames);
         $path  = tempnam(sys_get_temp_dir(), 'gif');
         file_put_contents($path, str_pad($bytes, $kb * 1024, "\x00"));
 
