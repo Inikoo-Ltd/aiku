@@ -5,7 +5,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import axios from 'axios'
 import { ref } from "vue"
-import { notify } from "@kyvg/vue3-notification"
+import { uploadErrorMessage } from "@/Composables/uploadErrorMessage"
 import Modal from '@/Components/Utils/Modal.vue'
 import CropImage from "@/Components/CropImage/CropImage.vue"
 
@@ -23,6 +23,7 @@ const isDragging = ref(false);
 const uploadedFilesList = ref([])
 const fileInput = ref();
 const isOpenModalCrop = ref(false)
+const uploadError = ref<string | null>(null)
 
 const emits = defineEmits<{
     (e: 'onUpload', value: Object): void
@@ -30,6 +31,7 @@ const emits = defineEmits<{
 }>()
 
 const onUpload = async () => {
+    uploadError.value = null
     if (!props.useCrop) {
         try {
             const formData = new FormData();
@@ -43,12 +45,7 @@ const onUpload = async () => {
             });
             emits('onUpload', response.data)
         } catch (error) {
-            console.error('error', error);
-            notify({
-                title: ctrans("Failed"),
-                text: ctrans("Error while uploading data"),
-                type: "error"
-            })
+            uploadError.value = uploadErrorMessage(error, ctrans("Error while uploading data"))
         }
     } else {
         isOpenModalCrop.value = true
@@ -56,7 +53,8 @@ const onUpload = async () => {
 };
 
 const addComponent = (event) => {
-    uploadedFilesList.value = event.target.files;
+    uploadedFilesList.value = Array.from(event.target.files);
+    event.target.value = ""
     onUpload();
 }
 
@@ -79,8 +77,9 @@ const drop = (e) => {
 </script>
 
 <template>
+    <p v-if="uploadError" role="alert" class="mb-2 text-sm text-red-600">{{ uploadError }}</p>
     <div @dragover="dragover" @dragleave="dragleave" @drop="drop"
-        class="relative block h-full w-full rounded-lg border-2 border-dashed border-gray-300 p-12 text-center hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 p-auto">
+        class="relative block h-full w-full rounded-lg border-2 border-dashed border-gray-300 p-12 text-center hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)] focus:ring-offset-2 p-auto">
         <font-awesome-icon :icon="['fas', 'image']" class="mx-auto h-12 w-12 text-gray-400" fixed-width />
         <label class="bg-transparent inset-0 absolute inline-block cursor-pointer" for="fileInput">
         </label>

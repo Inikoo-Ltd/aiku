@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
+import { uploadErrorMessage } from "@/Composables/uploadErrorMessage"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import GalleryDialog from "@/Components/Utils/GalleryManagement/GalleryDialog.vue"
 import Image from "@common/Components/Image.vue"
@@ -50,12 +51,6 @@ const cropperVisible = ref(false)
 const cropperRef = ref<any>(null)
 const isLoadingSubmit = ref(false)
 const uploadError = ref<string | null>(null)
-
-const uploadErrorMessage = (error: any, fallback: string): string => {
-    const errors = error?.response?.data?.errors
-    const firstFieldError = errors ? Object.values(errors).flat()[0] : null
-    return (firstFieldError as string) || error?.response?.data?.message || fallback
-}
 
 // --- Aspect Ratio Control ---
 const aspectRatios = computed(() => {

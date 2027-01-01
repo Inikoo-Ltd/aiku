@@ -4,7 +4,7 @@ import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import GalleryDialog from "@/Components/Utils/GalleryManagement/GalleryDialog.vue"
 import Image from "@common/Components/Image.vue"
-import { notify } from "@kyvg/vue3-notification"
+import { uploadErrorMessage } from "@/Composables/uploadErrorMessage"
 import axios from "axios"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faImage, faPhotoVideo, faTrashAlt } from "@fal"
@@ -33,6 +33,7 @@ const isOpenGalleryImages = ref(false)
 const isDragging = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const addedFiles = ref<File[]>([])
+const uploadError = ref<string | null>(null)
 
 const setAlt = async (imageFile) => {
     const payload = new FormData();
@@ -53,6 +54,7 @@ const setAlt = async (imageFile) => {
 
 
 const handleUpload = async () => {
+    uploadError.value = null
     try {
         const formData = new FormData()
         addedFiles.value.forEach((file, index) => {
@@ -76,7 +78,7 @@ const handleUpload = async () => {
         }
         addedFiles.value = []
     } catch (error) {
-        notify({ title: ctrans("Failed"), text: ctrans("Error while uploading data"), type: "error" })
+        uploadError.value = uploadErrorMessage(error, ctrans("Error while uploading data"))
     }
 }
 
@@ -84,6 +86,7 @@ const onFileChange = (event: Event) => {
     const target = event.target as HTMLInputElement
     if (target.files) {
         addedFiles.value = Array.from(target.files)
+        target.value = ""
         handleUpload()
     }
 }
@@ -143,6 +146,8 @@ const deleteImage = () => {
             </div>
         </div>
     </div>
+
+    <p v-if="uploadError" role="alert" class="mt-1 text-xs text-red-600">{{ uploadError }}</p>
 
     <ImageUploadRecommendationHint :recommendation="recommendation" />
 

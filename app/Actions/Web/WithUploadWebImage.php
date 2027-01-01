@@ -10,6 +10,7 @@ namespace App\Actions\Web;
 
 use App\Actions\Helpers\Media\StoreMediaFromFile;
 use App\Actions\Helpers\Media\UpdateIsAnimatedMedia;
+use App\Actions\Traits\WithAnimatedGifFramesRule;
 use App\Actions\Traits\WithAttachMediaToModel;
 use App\Http\Resources\Helpers\ImageResource;
 use App\Models\SysAdmin\Group;
@@ -24,7 +25,9 @@ use Illuminate\Support\Collection;
 
 trait WithUploadWebImage
 {
+    use WithAnimatedGifFramesRule;
     use WithAttachMediaToModel;
+
     public function handle(WebBlock|Website|Group|Announcement|WebsiteDialog $model, string $scope, array $modelData): Collection
     {
         $medias = [];
@@ -55,7 +58,7 @@ trait WithUploadWebImage
     {
         return [
             'images'   => ['required'],
-            'images.*' => ["mimes:jpg,png,jpeg,gif,avif,webp", "max:50000", $this->animatedGifSizeRule()],
+            'images.*' => ["mimes:jpg,png,jpeg,gif,avif,webp", "max:50000", $this->animatedGifSizeRule(), $this->animatedGifFramesRule()],
         ];
     }
 

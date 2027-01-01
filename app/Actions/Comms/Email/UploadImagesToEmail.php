@@ -4,6 +4,7 @@ namespace App\Actions\Comms\Email;
 
 use App\Actions\Helpers\Media\StoreMediaFromFile;
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithAnimatedGifFramesRule;
 use App\Actions\Traits\WithAttachMediaToModel;
 use App\Http\Resources\Helpers\ImageResource;
 use App\Models\Catalogue\Shop;
@@ -16,6 +17,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class UploadImagesToEmail extends OrgAction
 {
+    use WithAnimatedGifFramesRule;
     use WithAttachMediaToModel;
 
     public const string MEDIA_SCOPE = 'email';
@@ -68,7 +70,7 @@ class UploadImagesToEmail extends OrgAction
     {
         return [
             'images'   => ['required', 'array', 'max:10'],
-            'images.*' => ['required', 'file', 'mimes:jpg,jpeg,png,gif', 'max:10240'],
+            'images.*' => ['required', 'file', 'mimes:jpg,jpeg,png,gif', 'max:10240', $this->animatedGifFramesRule()],
         ];
     }
 

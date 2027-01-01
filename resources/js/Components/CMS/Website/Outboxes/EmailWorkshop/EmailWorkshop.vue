@@ -26,6 +26,7 @@ import WorkshopShortcutsDialog from '@/Components/Workshop/WorkshopShortcutsDial
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { WorkshopShortcut, formatShortcutCombo, useWorkshopShortcuts } from '@/Composables/useWorkshopShortcuts'
 import { ctrans } from '@/Composables/useTrans'
+import { uploadErrorMessage } from '@/Composables/uploadErrorMessage'
 import {
     DELETE_SELECTION_COMBOS, ROW_DRAG_MODE, UploadedImage, droppedImageFiles, isDraggingFiles, setModuleImage, EmailColumn, EmailJson, EmailModule, EmailRow, INLINE_EDITABLE_TYPES, MailshotMetadata, MODULE_TYPES,
     columnWidthPercent, createDynamicBlockRows, createModule, createProductRows, createRow, dynamicContentSource, ProductCard, ProductCardAppearance, isEmptyMergeContent, duplicateWithNewUuids, normaliseEmailJson,
@@ -607,8 +608,8 @@ const onCanvasDrop = async (event: DragEvent) => {
     uploadingImageCount.value += files.length
     try {
         placeDroppedImages(await uploadImages(files), moduleUuid, rowUuid)
-    } catch {
-        imageDropError.value = ctrans('The image could not be uploaded, please try again')
+    } catch (error) {
+        imageDropError.value = uploadErrorMessage(error, ctrans('The image could not be uploaded, please try again'))
     } finally {
         uploadingImageCount.value -= files.length
     }

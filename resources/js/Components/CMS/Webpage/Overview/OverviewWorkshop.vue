@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { ctrans } from "@/Composables/useTrans"
 import Image from "@common/Components/Image.vue"
 import { ref, onMounted, onBeforeUnmount } from "vue"
 import Moveable from "vue3-moveable"
 import Editor from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"
 import { getStyles } from "@/Composables/styles"
 import GalleryDialog from "@/Components/Utils/GalleryManagement/GalleryDialog.vue"
-import { notify } from "@kyvg/vue3-notification"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faImage, faEdit } from "@far"
@@ -106,31 +104,6 @@ const onChangeImage = (image) => {
 	onSave()
 }
 
-
-const onUpload = async (files: File[], clear: Function) => {
-	try {
-		const formData = new FormData()
-		Array.from(files).forEach((file, index) => {
-			formData.append(`images[${index}]`, file)
-		})
-		const response = await axios.post(
-			route(props.webpageData?.images_upload_route.name, { modelHasWebBlocks: props.blockData?.id }),
-			formData,
-			{
-				headers: {
-					"Content-Type": "multipart/form-data",
-				},
-			}
-		)
-		onChangeImage(response.data.data)
-	} catch (error) {
-		notify({
-			title: ctrans("Failed"),
-			text: ctrans("Error while uploading data"),
-			type: "error",
-		})
-	}
-}
 
 onMounted(() => {
 	document.addEventListener("click", handleClickOutside)
@@ -257,6 +230,6 @@ onBeforeUnmount(() => {
 					},
 			}"
 			@submitSelectedImages="onChangeImage" 
-			:submitUpload="onUpload"
+			@onSuccessUpload="(uploaded) => onChangeImage(uploaded.data)"
 			/>
 </template>

@@ -991,6 +991,17 @@ test('upload images to email from workshop', function (Mailshot $mailShot) {
     postJson($uploadRoute, [
         'images' => [UploadedFile::fake()->image('hero.webp', 20, 20)],
     ])->assertUnprocessable();
+
+    $animatedGif = function (int $frames): UploadedFile {
+        $header = 'GIF89a'.pack('vv', 1080, 1080)."\x80\x00\x00\x00\x00\x00\xFF\xFF\xFF";
+        $frame  = "\x00\x21\xF9\x04\x00\x03\x00\x00\x00\x2C\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01";
+
+        return UploadedFile::fake()->createWithContent("spin-$frames.gif", $header.substr(str_repeat($frame, $frames), 1)."\x00\x3B");
+    };
+    postJson($uploadRoute, ['images' => [$animatedGif(86)]])->assertUnprocessable()->assertJsonValidationErrors([
+        'images.0' => 'Animated GIF spin-86.gif is too heavy to be shown: it has 86 frames of 1080 x 1080 pixels, and at that size the most is 85.',
+    ]);
+    postJson($uploadRoute, ['images' => [$animatedGif(85)]])->assertSuccessful()->assertJsonCount(1, 'data');
 })->depends('update mailshot');
 
 test('mailshot hydrate', function (Mailshot $mailShot) {

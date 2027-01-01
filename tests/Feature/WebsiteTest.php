@@ -824,6 +824,21 @@ test('workshop repair uploads one base64 file of a script block and leaves publi
         ->assertNotFound();
 })->depends('create b2b website');
 
+test('an animated GIF with more pixels over all its frames than imgproxy takes is refused on a website, a lighter one is stored', function (Website $website) {
+    $uploadRoute = route('grp.models.website.header.images.store', $website->id);
+
+    $animatedGif = function (int $frames): UploadedFile {
+        $header = 'GIF89a'.pack('vv', 1080, 1080)."\x80\x00\x00\x00\x00\x00\xFF\xFF\xFF";
+        $frame  = "\x00\x21\xF9\x04\x00\x03\x00\x00\x00\x2C\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01";
+
+        return UploadedFile::fake()->createWithContent("spin-$frames.gif", $header.substr(str_repeat($frame, $frames), 1)."\x00\x3B");
+    };
+    postJson($uploadRoute, ['images' => [$animatedGif(86)]])->assertUnprocessable()->assertJsonValidationErrors([
+        'images.0' => 'Animated GIF spin-86.gif is too heavy to be shown: it has 86 frames of 1080 x 1080 pixels, and at that size the most is 85.',
+    ]);
+    postJson($uploadRoute, ['images' => [$animatedGif(85)]])->assertSuccessful()->assertJsonCount(1, 'data');
+})->depends('create b2b website');
+
 test('delete model has web block', function (ModelHasWebBlocks $modelHasWebBlock) {
     // clean up external links
     DB::table('web_block_has_external_link')->where('group_id', $modelHasWebBlock->group_id)->delete();

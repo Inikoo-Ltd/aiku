@@ -17,8 +17,8 @@ import { faCloudUpload, faImages, faPhotoVideo, faCopyright, faBooks } from "@fa
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { routeType } from '@/types/route'
-import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
+import { uploadErrorMessage } from '@/Composables/uploadErrorMessage'
 import { ImageData } from '@/types/Image'
 library.add(faCube, faStar, faImage, faCloudUpload, faImages, faPhotoVideo, faCopyright, faBooks)
 
@@ -71,6 +71,7 @@ const emits = defineEmits<{
 
 
 const isLoading = ref(false)
+const uploadError = ref<string | null>(null)
 
 const onSubmitUpload = async (files: File[]) => {
     const formData = new FormData();
@@ -80,6 +81,7 @@ const onSubmitUpload = async (files: File[]) => {
 
     try {
         isLoading.value = true;
+        uploadError.value = null;
         uploadProgress.value = 0;
         const response = await axios.post(
             route(props.uploadRoute.name, props.uploadRoute.parameters),
@@ -102,18 +104,12 @@ const onSubmitUpload = async (files: File[]) => {
             galleryUploadRef.value.fileUploadRef.uploadedFiles = files
             galleryUploadRef.value.fileUploadRef.files = []
         }
-        notify({
-            title: ctrans('Success'),
-            text: ctrans('New image added'),
-            type: 'success',
-        });
     } catch (error) {
         uploadProgress.value = null
-        notify({
-            title: ctrans('Something went wrong'),
-            text: ctrans('Failed to add new image'),
-            type: 'error',
-        });
+        uploadError.value = uploadErrorMessage(error, ctrans('Failed to add new image'))
+        if (galleryUploadRef.value) {
+            galleryUploadRef.value.fileUploadRef.files = []
+        }
     } finally {
         isLoading.value = false;
         uploadProgress.value = 0;
@@ -165,6 +161,7 @@ const beforeSubmitImage = (files) => {
                         @selectImage="(image) => emits('selectImage', image)"
                         @submitSelectedImages="(images) => emits('submitSelectedImages', images)"
                     />
+                    <p v-if="tab.key === 'upload' && uploadError" role="alert" class="mt-2 shrink-0 text-sm text-red-600">{{ uploadError }}</p>
                 </TabPanel>
             </TabPanels>
         </TabGroup>
