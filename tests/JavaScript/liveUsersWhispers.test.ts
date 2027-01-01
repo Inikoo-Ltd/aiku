@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { createPinia, setActivePinia } from "pinia"
-import { announcedUser, useLiveUsers } from "../../resources/js/Stores/active-users.ts"
+import "./appModuleHooks.ts"
+
+const { announcedUser, useLiveUsers } = await import("../../resources/js/Stores/active-users.ts")
 
 const fakeEcho = () => {
 	const whispers: string[] = []

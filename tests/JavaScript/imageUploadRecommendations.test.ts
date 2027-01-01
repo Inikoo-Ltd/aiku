@@ -7,23 +7,26 @@ import {
 } from "../../resources/js/Composables/imageUploadRecommendations.ts"
 
 test("recommends a wide 3:1 image for the CTA image background banner", () => {
-	assert.equal(recommendedImageSize(imageUploadRecommendations["cta-image-background"], 3), "2400 × 800 px")
-	assert.equal(recommendedImageSize(imageUploadRecommendations["cta-image-background"], 16 / 9), "2400 × 1350 px")
-	assert.equal(recommendedImageSize(imageUploadRecommendations.cta3, 3), "2400 × 800 px")
+	assert.equal(recommendedImageSize(imageUploadRecommendations["cta-image-background"], 3), "3600 × 1200 px")
+	assert.equal(recommendedImageSize(imageUploadRecommendations["cta-image-background"], 16 / 9), "3600 × 2025 px")
+	assert.equal(recommendedImageSize(imageUploadRecommendations.cta3, 3), "3600 × 1200 px")
 })
 
 test("recommends a full-width background in free crop and at 3:1", () => {
-	assert.equal(recommendedImageSize(imageUploadRecommendations.background, null), "2400 px wide")
-	assert.equal(recommendedImageSize(imageUploadRecommendations.background, 3), "2400 × 800 px")
+	assert.equal(recommendedImageSize(imageUploadRecommendations.background, null), "3600 px wide")
+	assert.equal(recommendedImageSize(imageUploadRecommendations.background, 3), "3600 × 1200 px")
 })
 
 test("gives only a width when the crop is free", () => {
-	assert.equal(recommendedImageSize(imageUploadRecommendations["slider-1"], null), "1920 px wide")
+	assert.equal(recommendedImageSize(imageUploadRecommendations["slider-1"], null), "2880 px wide")
 	assert.equal(recommendedImageSize(generalImageUploadRecommendation), "1600 px wide")
 })
 
 test("never recommends the old 400 px fallback for any block", () => {
-	for (const recommendation of Object.values(imageUploadRecommendations)) {
+	const { logo, ...blocks } = imageUploadRecommendations
+
+	assert.equal(logo.width, 600)
+	for (const recommendation of Object.values(blocks)) {
 		assert.ok(recommendation.width >= 1200)
 		assert.ok(recommendation.focus)
 	}

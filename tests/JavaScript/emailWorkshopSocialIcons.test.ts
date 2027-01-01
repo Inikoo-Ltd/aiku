@@ -1,12 +1,14 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {
+import "./appModuleHooks.ts"
+
+const {
 	applySocialIconSet,
 	createSocialIcon,
 	setSocialIconSources,
 	socialIconSetOf,
 	socialIconSrc,
-} from "../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/emailWorkshopBlocks.ts"
+} = await import("../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/emailWorkshopBlocks.ts")
 
 const ownIcons = {
 	"circle-color/tiktok": "https://img.aiku.test/circle-color-tiktok.png",

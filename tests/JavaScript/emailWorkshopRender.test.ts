@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {
+import "./appModuleHooks.ts"
+
+const {
 	applyLinkColor,
 	buttonLinkStyle,
 	createRenderContext,
@@ -12,8 +14,8 @@ import {
 	textBlockLinkColor,
 	textBlockParagraphSpacing,
 	withoutLinkUnderlineChoices,
-} from "../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/renderEmailHtml.ts"
-import {
+} = await import("../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/renderEmailHtml.ts")
+const {
 	MODULE_TYPES,
 	backgroundImageCss,
 	backgroundImageUrl,
@@ -22,7 +24,7 @@ import {
 	createRow,
 	setBackgroundImage,
 	setButtonBorder,
-} from "../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/emailWorkshopBlocks.ts"
+} = await import("../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/emailWorkshopBlocks.ts")
 
 const emailWithBody = (computedStyle: Record<string, unknown> = {}) => ({
 	page: {

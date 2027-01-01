@@ -30,18 +30,19 @@ test("reports label info content when at least one item is shown", () => {
 })
 
 test("hides the regulatory product tab from logged out visitors", () => {
-	const product = { label_info: labelInfoWith(["ce_marking"]) }
+	const product = { is_label_info_approved: true, label_info: labelInfoWith(["ce_marking"]) }
 
 	assert.equal(isProductTabVisible("regulatory_label_information", {}, product, false), false)
 	assert.equal(isProductTabVisible("regulatory_label_information", {}, product, true), true)
 })
 
-test("shows the regulatory product tab only when the product has label info", () => {
+test("shows the regulatory product tab only when the product has approved label info", () => {
 	assert.equal(
-		isProductTabVisible("regulatory_label_information", {}, { label_info: labelInfoWith(["ce_marking"]) }, true),
+		isProductTabVisible("regulatory_label_information", {}, { is_label_info_approved: true, label_info: labelInfoWith(["ce_marking"]) }, true),
 		true
 	)
-	assert.equal(isProductTabVisible("regulatory_label_information", {}, { label_info: labelInfoWith([]) }, true), false)
+	assert.equal(isProductTabVisible("regulatory_label_information", {}, { label_info: labelInfoWith(["ce_marking"]) }, true), false)
+	assert.equal(isProductTabVisible("regulatory_label_information", {}, { is_label_info_approved: true, label_info: labelInfoWith([]) }, true), false)
 	assert.equal(isProductTabVisible("regulatory_label_information", {}, {}, true), false)
 })
 

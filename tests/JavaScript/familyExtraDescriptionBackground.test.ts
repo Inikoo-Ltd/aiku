@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
-import { getStyles, splitBackgroundStyles } from "../../resources/js/Composables/styles.ts"
+import "./appModuleHooks.ts"
+
+const { getStyles, splitBackgroundStyles } = await import("../../resources/js/Composables/styles.ts")
 
 const flatBackground = {
 	background: { type: "color", color: "#f4f4f4", image: { original: null } },

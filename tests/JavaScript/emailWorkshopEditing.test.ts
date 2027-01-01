@@ -1,6 +1,11 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import {
+import { formattedClipboardContent, stripPastedFormatting } from "../../resources/js/Components/Forms/Fields/BubleTextEditor/pastedHtml.ts"
+import { readFileSync } from "node:fs"
+import { fontSizeInPixels } from "../../resources/js/Components/Forms/Fields/BubleTextEditor/editorTools.ts"
+import "./appModuleHooks.ts"
+
+const {
 	DELETE_SELECTION_COMBOS,
 	EMAIL_CLIPBOARD_STORAGE_KEY,
 	copyEmailSelection,
@@ -20,10 +25,7 @@ import {
 	isUnsubscribeModuleLocked,
 	setModuleImage,
 	unsubscribeBlockCount,
-} from "../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/emailWorkshopBlocks.ts"
-import { formattedClipboardContent, stripPastedFormatting } from "../../resources/js/Components/Forms/Fields/BubleTextEditor/pastedHtml.ts"
-import { readFileSync } from "node:fs"
-import { fontSizeInPixels } from "../../resources/js/Components/Forms/Fields/BubleTextEditor/editorTools.ts"
+} = await import("../../resources/js/Components/CMS/Website/Outboxes/EmailWorkshop/emailWorkshopBlocks.ts")
 
 const rowWith = (...modules: any[]) => {
 	const row = createRow([12], "650px")
