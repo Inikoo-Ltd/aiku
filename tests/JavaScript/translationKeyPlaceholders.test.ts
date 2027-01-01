@@ -92,13 +92,14 @@ test("the Retina basket recommendations translate through ctrans, not a trans al
 
 const fullyTranslatedLocales = ["sk", "es"]
 
-test("every fully translated language keeps the placeholders of its key", () => {
+test("every fully translated language keeps the placeholders of its English text", () => {
+	const english: Record<string, string> = JSON.parse(readFileSync(join(langDirectory, "en.json"), "utf8"))
 	const placeholders = (text: string) => [...new Set(text.match(/(?<![\w/]):[A-Za-z_][A-Za-z0-9_]*/g) ?? [])].sort()
 
 	for (const locale of fullyTranslatedLocales) {
 		const strings: Record<string, string> = JSON.parse(readFileSync(join(langDirectory, `${locale}.json`), "utf8"))
 		const offenders = Object.entries(strings)
-			.filter(([key, value]) => placeholders(key).join() !== placeholders(value).join())
+			.filter(([key, value]) => placeholders(english[key] ?? key).join() !== placeholders(value).join())
 			.map(([key]) => key)
 
 		assert.deepEqual(offenders, [], locale)
@@ -178,8 +179,7 @@ test("a word with two meanings is looked up by a key of its own at each call sit
 		["resources/js/Components/DevOps/telemetry.ts", /ctrans\("Jobs"\)/, "Queue jobs"],
 		["resources/js/Components/Tables/Grp/Org/CRM/TableCustomerReorderProducts.vue", /ctrans\("Due"\)/, "Due now"],
 		["resources/js/Pages/Grp/Org/HumanResources/LeaveAdmin.vue", /ctrans\('Record'\)/, "Record leave"],
-		["resources/js/Components/Seo/SeoAiVisibilityOverview.vue", /ctrans\("Named"\)/, "Brand named"],
-		["resources/js/Components/Seo/SeoAiPrompts.vue", /ctrans\("Named"\)/, "Brand named"],
+		["app/Actions/Web/Seo/UI/ShowSeoSiteAiVisibility.php", /__\('Named'\)/, "Brand named"],
 		["resources/js/Components/Offers/ModalCreateStepDiscountProduct.vue", /ctrans\('Add step'\)/, "Add discount step"],
 		["app/Actions/Web/WebsiteNotFoundPath/UI/IndexWebsiteNotFoundPaths.php", /__\('Hits'\)/, "404 visits"],
 		["resources/js/Components/Seo/serpFeatures.ts", /ctrans\("Shopping"\)/, "Shopping results"],
@@ -197,7 +197,7 @@ test("a word with two meanings is looked up by a key of its own at each call sit
 		["resources/js/Components/Navigation/Breadcrumbs.vue", /ctrans\('Up'\)/, "Go up a level"],
 		["resources/js/Components/Warehouse/Inventory/OrgStockDiscontinuePreviewModal.vue", /ctrans\("Open orders"\)/, "Open customer orders"],
 		["resources/js/Components/DataDisplay/WebpageEngagement.vue", /ctrans\("Bounce rate"\)/, "Visit bounce rate"],
-		["resources/js/Pages/Grp/Org/Web/SeoDashboard.vue", /ctrans\("Bounce rate"\)/, "Visit bounce rate"],
+		["resources/js/Pages/Grp/Org/Web/WebsiteTraffic.vue", /ctrans\("Bounce rate"\)/, "Visit bounce rate"],
 		["resources/js/Components/Tables/Retina/RetinaTableOrderReviewableReview.vue", /Rate this :type/, "Rate this family"],
 		["resources/js/Components/Retina/FormReview.vue", /Share your experience with this "\)/, "Share your experience with this product"],
 		["resources/js/Pages/Grp/Org/HumanResources/DashboardLeave.vue", /ctrans\(\"Holiday\"\)/, "Public holiday"],
@@ -227,7 +227,6 @@ test("a word with two meanings is looked up by a key of its own at each call sit
 		["app/Actions/Billables/Charge/UI/IndexCustomersInCharge.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Customer location"],
 		["app/Actions/Discounts/OfferCampaign/UI/IndexCustomersInOfferTotal.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Customer location"],
 		["app/Actions/Discounts/OfferCampaign/UI/IndexCustomersInOffer.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Customer location"],
-		["app/Actions/Pupil/IndexPupilPlatformCustomerClients.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Customer location"],
 		["app/Actions/Dropshipping/Customers/UI/IndexCustomers.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Customer location"],
 		["app/Actions/CRM/Customer/UI/IndexCustomers.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]location['"]/, "Customer location"],
 		["app/Actions/CRM/Customer/UI/IndexCustomerClients.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]location['"]/, "Customer location"],
@@ -237,7 +236,6 @@ test("a word with two meanings is looked up by a key of its own at each call sit
 		["app/Actions/Billables/Charge/UI/IndexCustomersInCharge.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]location['"]/, "Customer location"],
 		["app/Actions/Discounts/OfferCampaign/UI/IndexCustomersInOfferTotal.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]location['"]/, "Customer location"],
 		["app/Actions/Discounts/OfferCampaign/UI/IndexCustomersInOffer.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]location['"]/, "Customer location"],
-		["app/Actions/Pupil/IndexPupilPlatformCustomerClients.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]location['"]/, "Customer location"],
 		["app/Actions/Dropshipping/Customers/UI/IndexCustomers.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]location['"]/, "Customer location"],
 		["app/Actions/SupplyChain/Agent/UI/IndexAgents.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Supplier location"],
 		["app/Actions/SupplyChain/Supplier/UI/IndexAgentSuppliers.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Supplier location"],
@@ -267,7 +265,7 @@ test("a word with two meanings is looked up by a key of its own at each call sit
 		["resources/js/Pages/Grp/Org/Calendar/OrganisationCalendar.vue", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Event location"],
 		["resources/js/Components/HumanResources/WorkplaceShowcase.vue", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Location['"]/, "Workplace location"],
 		["resources/js/Pages/Grp/Org/Production/ToRestock.vue", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Lead time['"]/, "Production lead time"],
-		["resources/js/Components/Seo/SeoDashboardJourney.vue", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Placed['"]/, "Order placed"],
+		["app/Actions/Web/Website/UI/ShowWebsiteTraffic.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Placed['"]/, "Order placed"],
 		["resources/js/Components/Tables/Grp/Org/Procurement/TablePurchaseOrderTransactions.vue", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Packing['"]/, "Packing instructions"],
 		["app/Enums/UI/Procurement/OrgSupplierProductTabsEnum.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Packing['"]/, "Packing details"],
 		["app/Actions/Procurement/OrgSupplierProducts/UI/EditOrgSupplierProduct.php", /(ctrans|ctransChoice|trans|__|trans_choice|\$t)\(\s*['"]Packing['"]/, "Packing details"],
