@@ -16,7 +16,7 @@ Senden Sie <b>POST</b> an <b>https://api.aiku.io/dropshipping/clients</b> mit Ih
 
 ## Was ein Kunde ist
 
-Ein Kunde ist die Person oder das Unternehmen, an die Sie eine Bestellung senden: Ihr Käufer. Jede Bestellung, die Sie über die API erstellen, gehört zu einem Kunden, daher legt Ihr System zuerst den Kunden an und erstellt dann Bestellungen für ihn. Über die API angelegte Kunden erscheinen unter <b>Clients</b> in Ihrem Kanal, genau wie die, die Sie von Hand hinzufügen.
+Ein Kunde ist die Person oder das Unternehmen, an die Sie eine Bestellung senden: Ihr Käufer. Jede Bestellung, die Sie über die API erstellen, gehört zu einem Kunden, daher legt Ihr System zuerst den Kunden an und erstellt dann Bestellungen für ihn. Über die API angelegte Kunden erscheinen unter <b>Endkunden</b> in Ihrem Kanal, genau wie die, die Sie von Hand hinzufügen.
 
 Sie brauchen zuerst ein API-Token. Siehe [The Manual/API channel](/docs/manual-and-api-channel), wie Sie eines erhalten. Das Token bestimmt den Kanal: Kunden werden in dem Kanal angelegt, zu dem das Token gehört. Das Token darf nicht nur lesend sein.
 
@@ -176,7 +176,7 @@ Lehnen wir eine Anfrage wegen der Daten ab, antworten wir mit <b>422</b> und ein
 - <b>"The reference has already been taken"</b>. Ein anderer Kunde in diesem Kanal hat diese <b>reference</b>. Verwenden Sie eine andere, oder ändern Sie den bestehenden Kunden mit <b>PATCH</b>.
 - <b>"The phone must be at least 6 characters"</b>. Senden Sie die vollständige Telefonnummer, oder lassen Sie <b>phone</b> weg.
 - <b>401</b> mit einer Meldung über den <b>Authorization</b>-Header. Das Token fehlt, ist unvollständig oder wurde gelöscht. Kopieren Sie das ganze Token, einschließlich der Zahl und des <b>|</b> am Anfang. Staging braucht sein eigenes Token.
-- <b>403 "This API token is read only."</b>. Erzeugen Sie ein Token ohne angehaktes <b>Read only</b>.
+- <b>403 "This API token is read only."</b>. Erzeugen Sie ein Token ohne angehaktes <b>Nur lesen</b>.
 - <b>429</b>. Jedes Token kann bis zu 120 Anfragen pro Minute stellen. Verlangsamen Sie Ihr System und versuchen Sie es nach einer Minute erneut.
 
-Jede Anfrage Ihres Systems wird im Tab <b>API calls</b> auf der Seite <b>API</b> Ihres Kanals aufgeführt, mit der Antwort, die wir gegeben haben. Schauen Sie zuerst dort nach, wenn eine Anfrage nicht das tut, was Sie erwarten.
+Jede Anfrage Ihres Systems wird im Tab <b>API-Aufrufe</b> auf der Seite <b>API</b> Ihres Kanals aufgeführt, mit der Antwort, die wir gegeben haben. Schauen Sie zuerst dort nach, wenn eine Anfrage nicht das tut, was Sie erwarten.

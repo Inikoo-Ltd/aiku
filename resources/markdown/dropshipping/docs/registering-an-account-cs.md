@@ -53,17 +53,17 @@ Zaškrtněte <b>Souhlasím s podmínkami</b> a stiskněte <b>Registrovat se</b>.
 - Pošleme vám uvítací e-mail.
 - Příště se přihlaste e-mailem (nebo uživatelským jménem) a heslem, nebo přes <b>Přihlášení přes Google</b>, pokud jste se registrovali přes Google.
 
-Chcete-li své údaje později změnit, přihlaste se do účtu, který jste zaregistrovali, přejděte v levé nabídce na <b>Manage Account</b> a poté na <b>Account Settings</b>. Tam můžete změnit kontaktní jméno, firmu, e-mail, telefon, fakturační a doručovací adresu a daňové číslo.
+Chcete-li své údaje později změnit, přihlaste se do účtu, který jste zaregistrovali, přejděte v levé nabídce na <b>Nastavení</b> a poté na <b>Nastavení účtu</b>. Tam můžete změnit kontaktní jméno, firmu, e-mail, telefon, fakturační a doručovací adresu a daňové číslo.
 
 Chcete-li umožnit práci ve stejném účtu dalším lidem, viz [Správa uživatelů](/docs/managing-users).
 
 ## Když se něco pokazí
 
 - <b>Tento e-mail je již zaregistrován.</b> Na tomto webu už účet s tímto e-mailem existuje. Přihlaste se, nebo na přihlašovací stránce stiskněte <b>Zapomněli jste heslo?</b>.
-- <b>Phone number is required</b>: vyplňte telefonní číslo s předvolbou své země.
+- <b>Telefonní číslo je povinné</b>: vyplňte telefonní číslo s předvolbou své země.
 - Pole pod adresou je označeno jako chybějící: některé země vyžadují PSČ nebo další pole adresy. Vyplňte je a znovu stiskněte <b>Registrovat se</b>.
 - <b>Password does not match</b>: zadejte stejné heslo do <b>Heslo</b> i <b>Znovu zadejte heslo</b>.
-- <b>HTML tags are not allowed.</b> nebo <b>Script tags are not allowed.</b>: odstraňte z polí znaky jako &lt; a &gt;.
+- <b>Značky HTML nejsou povoleny.</b> nebo <b>Značky skriptů nejsou povoleny.</b>: odstraňte z polí znaky jako &lt; a &gt;.
 - Formulář se zatřese u řádku s podmínkami: zaškrtněte <b>Souhlasím s podmínkami</b>.
 - <b>Přihlášení přes Google se nezdařilo. Kontaktujte prosím administrátora.</b>: zkuste to znovu, nebo se místo toho zaregistrujte e-mailem a heslem.
-- Stránka hlásí <b>We still prepare your account</b>: chvíli počkejte a stránku znovu otevřete.
+- Stránka hlásí <b>Váš účet ještě připravujeme</b>: chvíli počkejte a stránku znovu otevřete.

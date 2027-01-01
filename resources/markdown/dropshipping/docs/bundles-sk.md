@@ -18,7 +18,7 @@ Každý balíček patrí k jednému kanálu. V menu otvorte <b>Kanály</b>, klik
 
 ## Vytvorenie balíčka z Moje balíčky
 
-1. Na karte <b>Moje balíčky</b> stlačte <b>Vytvoriť balíček</b>. Otvorí sa okno <b>Vytvorte svoj balíček</b> v kroku <b>STEP 1/2</b>.
+1. Na karte <b>Moje balíčky</b> stlačte <b>Vytvoriť balíček</b>. Otvorí sa okno <b>Vytvorte svoj balíček</b> v kroku <b>KROK 1/2</b>.
 2. Zadajte <b>Názov balíčka</b> alebo stlačte tlačidlo s iskrou (<b>Vygenerovať pomocou AI</b>), aby sa názov napísal za vás, keď si vyberiete produkty.
 3. Vyhľadajte produkty. Rovnako ako pri pridávaní produktov môžete vyhľadávať podľa <b>Produkt</b>, <b>Oddelenie</b>, <b>Pododdelenie</b> alebo <b>Rodina</b>. Vyberte produkty a nastavte množstvo každého z nich.
 4. Pole vpravo priebežne sčítava ceny:
@@ -26,7 +26,7 @@ Každý balíček patrí k jednému kanálu. V menu otvorte <b>Kanály</b>, klik
    - <b>Cena balíčka</b>: koľko nám za balíček platíte. Je nižšia ako nákladová cena iba vtedy, ak váš web ponúka zľavu na balíčky; inak sú obe rovnaké.
    - <b>OPC</b>: celková odporúčaná maloobchodná cena.
    - <b>Zisk</b>: OPC mínus cena balíčka, s percentom.
-5. Stlačte <b>Ďalej</b>. Ste v kroku <b>STEP 2 / 2</b>.
+5. Stlačte <b>Ďalej</b>. Ste v kroku <b>KROK 2 / 2</b>.
 6. Napíšte <b>Popis</b> alebo stlačte <b>Vygenerovať pomocou AI</b>. Text, ktorý vytvorí, môžete upraviť.
 7. Pridajte obrázky. Presuňte súbory na <b>Nahrať médiá</b> (<b>Presuňte sem obrázky alebo kliknite</b>) alebo stlačte <b>Vybrať existujúce médiá</b> a použite fotografie produktov v balíčku. <b>HLAVNÝ OBRÁZOK</b> vyberiete okrúhlym tlačidlom na obrázku.
 8. Voliteľné: stlačením <b>Generovať obrázok pomocou AI</b> vytvoríte nový obrázok. Najprv vyberte niekoľko obrázkov, označte obrázky produktov, ktoré sa majú zahrnúť, napíšte <b>Opíšte svoj obrázok</b> a stlačte <b>Generovať</b>.
@@ -55,7 +55,7 @@ SKU odoslané do vášho obchodu nie je kód produktu balíčka. Skladá sa zo s
 
 ## Zmena alebo odstránenie balíčka
 
-- <b>Upraviť balíček</b> (tlačidlo s ceruzkou): zmeňte názov, popis, obrázky, produkty a OPC. <b>Uložiť</b> uloží zmeny iba u nás. Ak je balíček prepojený s vaším obchodom, <b>Uložiť a synchronizovať</b> odošle nový názov a popis aj do vášho obchodu (<b>Bundle saved and synchronised with ...</b>). Po obyčajnom <b>Uložiť</b> sa na riadku zobrazí výstražná ikona s textom <b>Saved changes have not been pushed to ... yet</b>.
+- <b>Upraviť balíček</b> (tlačidlo s ceruzkou): zmeňte názov, popis, obrázky, produkty a OPC. <b>Uložiť</b> uloží zmeny iba u nás. Ak je balíček prepojený s vaším obchodom, <b>Uložiť a synchronizovať</b> odošle nový názov a popis aj do vášho obchodu (<b>Balíček bol uložený a synchronizovaný s platformou ...</b>). Po obyčajnom <b>Uložiť</b> sa na riadku zobrazí výstražná ikona s textom <b>Uložené zmeny sa zatiaľ neodoslali na platformu ...</b>.
 - <b>Koncepty na eBay</b>: ak je zapnuté nahrávanie ako koncept, balíček sa na eBay vytvorí, ale nezverejní. Uloženie v okne <b>Upraviť balíček</b> aktualizuje koncept na eBay a nezverejní ho. Keď budete pripravení, stlačte v jeho riadku <b>Zverejniť na eBay</b>.
 - <b>Zmena produktov balíčka, ktorý je už vo vašom obchode alebo už bol objednaný</b>: jeho produkty sú zamknuté, pretože ich opisuje jeho SKU a cena vo vašom obchode a jeho minulé objednávky. V okne <b>Upraviť balíček</b> stlačte <b>Duplikovať balíček</b>. Kópia má rovnaký názov, popis, obrázky, produkty a OPC, nie je prepojená s vaším obchodom a môžete ju voľne meniť. Upravte ju, odošlite do svojho obchodu cez <b>Vytvoriť nový produkt</b>, potom pri starom balíčku použite <b>Zrušiť prepojenie balíčka</b> a vo svojom obchode odstráňte jeho ponuku.
 - <b>Zrušiť prepojenie balíčka</b> (červené tlačidlo zrušenia prepojenia): balíček sa zastaví. Označíme ho ako vyradený, takže ho už nemožno objednať, a jeho prepojenie s vaším obchodom sa odstráni. Nepýta sa vopred a nemožno to vrátiť späť: ak chcete rovnakú sadu predávať znova, vytvorte nový balíček. Ponuka zostane vo vašom obchode, preto ju tam odstráňte.

@@ -81,11 +81,11 @@ Shopify cambia i suoi menu di tanto in tanto, quindi i nomi nel tuo pannello pot
 
 ## Quando qualcosa non va
 
-**I nostri prodotti risultano esauriti su Shopify.** Controlla il profilo di spedizione <b>AW Connect shipping</b> come sopra, e che il paese del cliente sia in uno dei tuoi mercati. Controlla anche che il prodotto sia connesso: in <b>My Products</b> deve mostrare una stretta di mano verde. Vedi [Gestire i prodotti su Shopify](/docs/managing-products-on-shopify).
+**I nostri prodotti risultano esauriti su Shopify.** Controlla il profilo di spedizione <b>AW Connect shipping</b> come sopra, e che il paese del cliente sia in uno dei tuoi mercati. Controlla anche che il prodotto sia connesso: in <b>I miei prodotti</b> deve mostrare una stretta di mano verde. Vedi [Gestire i prodotti su Shopify](/docs/managing-products-on-shopify).
 
-**Errore di caricamento "No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Manca la sede <b>aiku-</b>. Apri il canale. Se vedi <b>Click here to install</b>, premilo e installa l'app su Shopify. Se il canale mostra <b>Reset channel</b>, usalo per creare di nuovo la sede.
+**Errore di caricamento "No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Manca la sede <b>aiku-</b>. Apri il canale. Se vedi <b>Clicchi qui per installare</b>, premilo e installa l'app su Shopify. Se il canale mostra <b>Reimposta canale</b>, usalo per creare di nuovo la sede.
 
-**Messaggio di log "The specified inventory item is not stocked at the location".** Il prodotto su Shopify non ha scorte nella sede <b>aiku-</b>, per esempio perché è stato spostato in un'altra sede su Shopify. Ricollega il prodotto con <b>Connect with other product</b> in <b>My Products</b>.
+**Messaggio di log "The specified inventory item is not stocked at the location".** Il prodotto su Shopify non ha scorte nella sede <b>aiku-</b>, per esempio perché è stato spostato in un'altra sede su Shopify. Ricollega il prodotto con <b>Collega a un altro prodotto</b> in <b>I miei prodotti</b>.
 
 **Gli ordini non ci arrivano.** Shopify ci invia solo gli ordini per gli articoli con scorte nella sede <b>aiku-</b>. Se il prodotto aveva scorte nella tua sede, Shopify si aspetta che lo spedisca tu. Vedi [I tuoi ordini Shopify e il loro stato](/docs/shopify-order-status).
 
@@ -93,6 +93,6 @@ Shopify cambia i suoi menu di tanto in tanto, quindi i nomi nel tuo pannello pot
 <ul>
 <li><b>Controlla il nostro profilo di spedizione:</b> pannello Shopify → <b>Settings</b> → <b>Shipping and delivery</b> → <b>AW Connect shipping</b>.</li>
 <li><b>Spedizione per mercati:</b> pannello Shopify → <b>Markets</b> → il tuo mercato → <b>Shipping</b>.</li>
-<li><b>Controlla il canale:</b> <b>Channels</b> → il tuo negozio Shopify → le tre icone accanto al suo nome.</li>
+<li><b>Controlla il canale:</b> <b>Canali</b> → il tuo negozio Shopify → le tre icone accanto al suo nome.</li>
 </ul>
 </aside>

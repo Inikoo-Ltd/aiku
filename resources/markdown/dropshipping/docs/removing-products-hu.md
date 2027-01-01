@@ -21,8 +21,8 @@ A <b>Termékeim</b> oldalon eltávolíthat egy terméket a csatornáról, vagy c
 
 1. Nyissa meg a <b>Csatornák</b> menüpontot, kattintson a csatornájára, és nyissa meg a <b>Termékeim</b> oldalt.
 2. Keresse meg a terméket. Használja a keresőmezőt vagy a <b>Megszűnt</b> szűrőt.
-3. WooCommerce-en, eBay-en, TikTok Shopon, Wixen és Allegrón nyomja meg a sor végén lévő piros koponya gombot. Az elemleírása: <b>Unselect product. This will remove the product from ...</b>.
-4. Egy ablak ezt kérdezi: <b>Remove ... from ...?</b>, és ezt írja: <b>A termék ki lesz véve ebből a csatornából.</b> Erősítse meg.
+3. WooCommerce-en, eBay-en, TikTok Shopon, Wixen és Allegrón nyomja meg a sor végén lévő piros koponya gombot. Az elemleírása: <b>Termék kijelölésének visszavonása. Ez eltávolítja a terméket innen: ...</b>.
+4. Egy ablak ezt kérdezi: <b>Eltávolítja a terméket (...) innen: ...?</b>, és ezt írja: <b>A termék ki lesz véve ebből a csatornából.</b> Erősítse meg.
 
 Mi történik az áruházában lévő listázással:
 
@@ -55,12 +55,12 @@ Ez a platformcsatornákon működik, a manuális csatornán nem.
 
 1. Jelölje be a termékeket a listában. Az oldalon lévő összes termék kijelöléséhez jelölje be a jelölőoszlop tetején lévő négyzetet. A gyorsabb munkához jelenítsen meg több sort oldalanként a lista alatti választóval, legfeljebb 150-et.
 2. Nyomja meg a lista felett megjelenő gombok egyikét:
-   - <b>Unlink (...)</b>: megszünteti a kapcsolatot az áruházával. A termékek a <b>Termékeim</b> listában, a listázások pedig az áruházában maradnak.
-   - <b>Unlink & Delete (...)</b>: eltávolítja a termékeket a <b>Termékeim</b> listából, és módosítja az áruházában lévő listázásokat: WooCommerce-en, Wixen, Magentón és Amazonon a termékeket töröljük az áruházából, eBay-en a listázásokat lezárjuk, Shopify-on a termékek megmaradnak, de már nem tartunk rájuk készletet, TikTok Shopon és Allegrón pedig a listázások megmaradnak. Az így eltávolított csomagok a <b>Csomagjaim</b> listából is törlődnek.
+   - <b>Leválasztás (...)</b>: megszünteti a kapcsolatot az áruházával. A termékek a <b>Termékeim</b> listában, a listázások pedig az áruházában maradnak.
+   - <b>Leválasztás és törlés (...)</b>: eltávolítja a termékeket a <b>Termékeim</b> listából, és módosítja az áruházában lévő listázásokat: WooCommerce-en, Wixen, Magentón és Amazonon a termékeket töröljük az áruházából, eBay-en a listázásokat lezárjuk, Shopify-on a termékek megmaradnak, de már nem tartunk rájuk készletet, TikTok Shopon és Allegrón pedig a listázások megmaradnak. Az így eltávolított csomagok a <b>Csomagjaim</b> listából is törlődnek.
 
-Mindkét gomb megnyit egy ablakot, amely megmutatja, hány terméket jelölt be, és megerősítést kér. Olvassa el, mielőtt megnyomja az <b>Igen</b> gombot: egyik sem vonható vissza. Az <b>Unlink & Delete</b> után a termékek, az Ön által beállított nevekkel, árakkal és leírásokkal együtt, eltűnnek a <b>Termékeim</b> listából, és ha meggondolja magát, Önnek kell őket újra hozzáadnia.
+Mindkét gomb megnyit egy ablakot, amely megmutatja, hány terméket jelölt be, és megerősítést kér. Olvassa el, mielőtt megnyomja az <b>Igen</b> gombot: egyik sem vonható vissza. A <b>Leválasztás és törlés</b> után a termékek, az Ön által beállított nevekkel, árakkal és leírásokkal együtt, eltűnnek a <b>Termékeim</b> listából, és ha meggondolja magát, Önnek kell őket újra hozzáadnia.
 
-Több száz termék törléséhez, például ha tévedésből túl sokat importált, ismételje meg ezeket a lépéseket oldalanként: jelenítsen meg 150 sort, jelölje be a felső négyzetet, nyomja meg az <b>Unlink & Delete (...)</b> gombot, és a következő termékek feljönnek az oldalra. Ha egyszerre több mint 20 terméket távolít el, a háttérben, nagyjából másodpercenként eggyel távolítjuk el őket: néhány perc múlva frissítse az oldalt, hogy a listát már nélkülük lássa.
+Több száz termék törléséhez, például ha tévedésből túl sokat importált, ismételje meg ezeket a lépéseket oldalanként: jelenítsen meg 150 sort, jelölje be a felső négyzetet, nyomja meg a <b>Leválasztás és törlés (...)</b> gombot, és a következő termékek feljönnek az oldalra. Ha egyszerre több mint 20 terméket távolít el, a háttérben, nagyjából másodpercenként eggyel távolítjuk el őket: néhány perc múlva frissítse az oldalt, hogy a listát már nélkülük lássa.
 
 ## Csomag eltávolítása
 

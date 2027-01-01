@@ -23,7 +23,7 @@ Zásoby do vašeho obchodu posíláme jen u produktů, které jsou v <b>Moje pro
 
 ### 1. Je kanál připojen?
 
-V nabídce otevřete <b>Kanály</b>, klikněte na svůj kanál a otevřete <b>Moje produkty</b>. Pokud červené pole hlásí <b>Your channel is not connected yet to the platform</b>, nemůžeme nic poslat. Nejprve kanál znovu připojte. Na Shopify se ujistěte, že jste ve Shopify stiskli <b>Install</b> a dokončili tak připojení.
+V nabídce otevřete <b>Kanály</b>, klikněte na svůj kanál a otevřete <b>Moje produkty</b>. Pokud červené pole hlásí <b>Váš kanál ještě není připojen k platformě</b>, nemůžeme nic poslat. Nejprve kanál znovu připojte. Na Shopify se ujistěte, že jste ve Shopify stiskli <b>Install</b> a dokončili tak připojení.
 
 ### 2. Je produkt propojen?
 
@@ -49,7 +49,7 @@ Na stránce kanálu stiskněte <b>Správa prodejního kanálu</b> (nebo <b>Uprav
 
 ### 5. Odešlete zásoby hned
 
-V <b>Moje produkty</b> stiskněte <b>Aktualizovat skladové zásoby</b> (Shopify, WooCommerce, eBay, TikTok Shop a Wix). Zobrazí se <b>Aktualizace zásob byla zahájena</b>. Může to trvat několik minut. Poté otevřete záložku <b>Protokoly</b>: řádky typu <b>Update Stock</b> ukazují <b>Hotovo</b> nebo <b>Nepodařilo se</b> spolu s odpovědí vaší platformy.
+V <b>Moje produkty</b> stiskněte <b>Aktualizovat skladové zásoby</b> (Shopify, WooCommerce, eBay, TikTok Shop a Wix). Zobrazí se <b>Aktualizace zásob byla zahájena</b>. Může to trvat několik minut. Poté otevřete záložku <b>Protokoly</b>: řádky typu <b>update-stock</b> ukazují <b>Hotovo</b> nebo <b>Nepodařilo se</b> spolu s odpovědí vaší platformy.
 
 Pokud se zobrazí <b>Nic k aktualizaci</b>, žádný z vašich produktů zatím není propojen. Vraťte se ke kroku 2.
 

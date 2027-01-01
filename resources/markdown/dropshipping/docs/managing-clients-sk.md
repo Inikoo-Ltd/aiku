@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/700042737fbd9873bef6608bee6b8079.mp4
 ---
 
 <aside class="tldr">
-Klient je osoba, ktorej predávate: balík posielame na adresu klienta. V kanáli Manual/API otvorte <b>Klienti</b> a stlačením <b>Vytvoriť koncového zákazníka</b> pridajte jedného alebo <b>Upload File</b> pridajte viacerých z tabuľky. Každá objednávka v kanáli Manual/API sa vytvára zo stránky klienta.
+Klient je osoba, ktorej predávate: balík posielame na adresu klienta. V kanáli Manual/API otvorte <b>Klienti</b> a stlačením <b>Vytvoriť koncového zákazníka</b> pridajte jedného alebo <b>Nahrať súbor</b> pridajte viacerých z tabuľky. Každá objednávka v kanáli Manual/API sa vytvára zo stránky klienta.
 </aside>
 
 ## Kde sa klienti nachádzajú
@@ -45,8 +45,8 @@ Adresa musí byť úplná pre krajinu, ktorú vyberiete. Formulár vám povie, �
 
 ## Pridanie viacerých klientov z tabuľky
 
-1. Na stránke <b>Klienti</b> stlačte <b>Upload File</b>.
-2. V okne <b>Import your clients</b> stiahnite šablónu.
+1. Na stránke <b>Klienti</b> stlačte <b>Nahrať súbor</b>.
+2. V okne <b>Importujte svojich klientov</b> stiahnite šablónu.
 3. Vyplňte jedného klienta na riadok s týmito stĺpcami: contact_name, company_name, email, phone, address_line_1, address_line_2, postal_code, locality, country_code. Každý stĺpec okrem address_line_2 musí byť vyplnený a email musí byť platná emailová adresa.
 4. Pre country_code použite dvojpísmenový kód krajiny, napríklad GB, ES, DE alebo FR.
 5. Nahrajte súbor.

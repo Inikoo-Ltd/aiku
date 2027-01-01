@@ -19,10 +19,10 @@ Tu saldo se usa siempre primero. Lo que el saldo no cubre lo pagas en el checkou
 
 ## Pagar en el checkout
 
-1. En el <b>Panel Control</b>, en <b>Enlaces rápidos (Accesos directos)</b>, pulsa <b>Crear pedido manual</b>.
-2. En <b>Seleccionar Cliente / Consumidor</b>, elige la persona a la que envías, o pulsa <b>Crea un nuevo cliente aquí</b>. Pulsa <b>Crear orden</b>.
+1. En el <b>Panel</b>, en <b>Enlaces rápidos (Accesos directos)</b>, pulsa <b>Crear pedido manual</b>.
+2. En <b>Seleccionar cliente final</b>, elige la persona a la que envías, o pulsa <b>Crear un nuevo cliente aquí</b>. Pulsa <b>Crear pedido</b>.
 3. Añade productos a la cesta, comprueba la dirección y pulsa <b>Continuar con el pago</b>. Si tu saldo cubre todo el pedido, la cesta muestra <b>Realizar pedido</b> en su lugar: púlsalo y el pedido se paga con tu saldo.
-4. El checkout muestra tu <b>Número de orden</b> y el resumen. Si tienes dinero en tu saldo, se usa primero: ves cuánto se pagará con saldo y <b>Por favor pague el resto con su método preferido a continuación:</b>.
+4. El checkout muestra tu <b>Número de pedido</b> y el resumen. Si tienes dinero en tu saldo, se usa primero: ves cuánto se pagará con saldo y <b>Por favor pague el resto con su método preferido a continuación:</b>.
 5. En <b>Pagos en línea</b>, elige cómo pagar el resto y sigue los pasos. Tu banco puede pedirte que confirmes el pago en su app o con un código.
 6. Después de pagar, ves <b>Pago realizado. Esperando confirmación...</b>. Cuando se confirma el pago, el pedido se envía a nuestro almacén.
 
@@ -51,9 +51,9 @@ El elemento <b>Tarjetas guardadas</b> aparece en el menú de la izquierda en cua
 Para guardar una tarjeta:
 
 1. Pulsa <b>Tarjetas guardadas</b> en el menú de la izquierda. La página se llama <b>Panel de control de tarjetas de crédito</b>.
-2. Pulsa <b>Guardar tarjeta de crédito</b> arriba (o <b>Agregar tarjeta de crédito</b> encima de tu lista de tarjetas).
+2. Pulsa <b>Guardar tarjeta de crédito</b> arriba (o <b>Añadir tarjeta de crédito</b> encima de tu lista de tarjetas).
 3. Introduce los datos de tu tarjeta. Tu banco te pedirá que confirmes. Esto es necesario para poder cobrar la tarjeta más adelante sin que estés presente.
-4. La tarjeta aparece en la lista, que muestra su <b>Card type</b>, estado <b>Expired</b>, <b>Last 4 digits</b> y <b>Added date</b>.
+4. La tarjeta aparece en la lista, que muestra su <b>Tipo de tarjeta</b>, estado <b>Caducado</b>, <b>Últimos 4 dígitos</b> y <b>Fecha de adición</b>.
 
 Aquí solo se pueden guardar tarjetas. Apple Pay, Google Pay y PayPal no se pueden guardar para pagos automáticos.
 
@@ -61,19 +61,19 @@ Aquí solo se pueden guardar tarjetas. Apple Pay, Google Pay y PayPal no se pued
 
 ## Más de una tarjeta
 
-- La tarjeta predeterminada tiene un tic verde. Pulsa <b>Establecer como predeterminado</b> en otra tarjeta para usarla primero.
+- La tarjeta predeterminada tiene un tic verde. Pulsa <b>Establecer por defecto</b> en otra tarjeta para usarla primero.
 - Cuando necesitamos pagar un pedido, probamos primero la tarjeta predeterminada, luego tus otras tarjetas, una por una, hasta que una funcione.
-- Para eliminar una tarjeta, pulsa <b>Desconectar</b> y confirma.
+- Para eliminar una tarjeta, pulsa <b>Desvincular</b> y confirma.
 
 Revisa la fecha de caducidad de tus tarjetas. Cuando una tarjeta caduque, guarda la nueva y elimina la antigua.
 
 ## Cuando algo falla
 
 - <b>Algo salió mal</b> / <b>No se pudo comunicar con el servicio de pago.</b>: el pago no llegó a iniciarse. Actualiza la página del checkout e inténtalo de nuevo, o elige otro método.
-- <b>Payment still processing</b> / <b>Your order will be submitted automatically once the payment is confirmed.</b>: tu banco aún no ha confirmado. No pagues de nuevo. Comprueba el pedido en unos minutos.
-- <b>Order already submitted</b> / <b>This order has already been submitted and cannot be paid again.</b>: el pedido ya está pagado. Se te lleva a la página del pedido.
-- <b>Online payments are temporarily unavailable</b>: el servicio de pago no responde. Inténtalo más tarde, o recarga tu saldo y paga con él.
-- <b>Insert file missing</b>: un inserto de tu pedido no tiene archivo. Vuelve a la cesta y sube el archivo antes de pagar.
-- <b>We cannot deliver to …</b> o <b>Your current billing address (…) is marked as forbidden</b>: no podemos cobrar para esta dirección. Cambia la dirección o contacta con nosotros.
-- Un pedido de tu tienda muestra <b>No pagado</b> y te llegó un correo diciendo que está en espera: tu saldo no era suficiente y ninguna tarjeta guardada funcionó. Recarga tu saldo y pulsa <b>Pay … with balance</b> en el pedido. Consulta [Recargar y pagar con saldo](/docs/topping-up-and-paying-with-balance).
-- Tu tarjeta fue rechazada en un pago automático: tu banco rechazó el cobro. Compruébala en <b>Saved Cards</b> — puede estar rechazada o caducada — luego recarga tu saldo y paga con él, o guarda otra tarjeta y ponla como predeterminada.
+- <b>Pago aún en proceso</b> / <b>Su pedido se enviará automáticamente en cuanto se confirme el pago.</b>: tu banco aún no ha confirmado. No pagues de nuevo. Comprueba el pedido en unos minutos.
+- <b>Pedido ya enviado</b> / <b>Este pedido ya se ha enviado y no se puede pagar de nuevo.</b>: el pedido ya está pagado. Se te lleva a la página del pedido.
+- <b>Los pagos en línea no están disponibles temporalmente</b>: el servicio de pago no responde. Inténtalo más tarde, o recarga tu saldo y paga con él.
+- <b>Falta el archivo de inserto</b>: un inserto de tu pedido no tiene archivo. Vuelve a la cesta y sube el archivo antes de pagar.
+- <b>No podemos realizar envíos a …</b> o <b>Su dirección de facturación actual (…) está marcada como no permitida</b>: no podemos cobrar para esta dirección. Cambia la dirección o contacta con nosotros.
+- Un pedido de tu tienda muestra <b>No pagado</b> y te llegó un correo diciendo que está en espera: tu saldo no era suficiente y ninguna tarjeta guardada funcionó. Recarga tu saldo y pulsa <b>Pagar … con saldo</b> en el pedido. Consulta [Recargar y pagar con saldo](/docs/topping-up-and-paying-with-balance).
+- Tu tarjeta fue rechazada en un pago automático: tu banco rechazó el cobro. Compruébala en <b>Tarjetas guardadas</b> — puede estar rechazada o caducada — luego recarga tu saldo y paga con él, o guarda otra tarjeta y ponla como predeterminada.

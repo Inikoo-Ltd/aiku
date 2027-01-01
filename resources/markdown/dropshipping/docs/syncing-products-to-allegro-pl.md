@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Należy otworzyć kanał Allegro, przejść do <b>Moje produkty</b> i kliknąć <b>Dodaj produkty</b>. Wybrać produkty i kliknąć <b>Dodaj</b>. Następnie kliknąć <b>Upload all as new product</b>, aby utworzyć je jako oferty na Allegro, lub <b>Dopasuj wszystko do domyślnego produktu</b>, aby połączyć je z już istniejącymi ofertami. Produkt z trzema zielonymi znacznikami jest aktywny na Allegro. Jeśli przesłanie się nie powiedzie, należy najechać myszą na czerwony komunikat w jego wierszu, aby zobaczyć powód.
+Należy otworzyć kanał Allegro, przejść do <b>Moje produkty</b> i kliknąć <b>Dodaj produkty</b>. Wybrać produkty i kliknąć <b>Dodaj</b>. Następnie kliknąć <b>Prześlij wszystko jako nowe produkty</b>, aby utworzyć je jako oferty na Allegro, lub <b>Dopasuj wszystko do domyślnego produktu</b>, aby połączyć je z już istniejącymi ofertami. Produkt z trzema zielonymi znacznikami jest aktywny na Allegro. Jeśli przesłanie się nie powiedzie, należy najechać myszą na czerwony komunikat w jego wierszu, aby zobaczyć powód.
 </aside>
 
 ## Zanim Państwo zaczną
@@ -23,16 +23,16 @@ Państwa kanał Allegro musi pokazywać na swoim panelu trzy zielone znaczniki, 
 1. Otworzyć swój kanał Allegro z menu i przejść do <b>Moje produkty</b>.
 2. Jeśli lista jest pusta, kliknąć <b>Dodaj produkt</b> na środku strony. W przeciwnym razie kliknąć <b>Dodaj produkty</b> w prawym górnym rogu. Otworzy się okno z naszym katalogiem.
 3. Wyszukać po nazwie lub kodzie produktu albo przeglądać według <b>Kategoria</b>, <b>Podkategoria</b> lub <b>Rodzina</b>.
-4. Zaznaczyć wybrane produkty. Przycisk w prawym górnym rogu pokazuje, ile ich wybrano, na przykład <b>Add 5</b>. Kliknąć go.
+4. Zaznaczyć wybrane produkty. Przycisk w prawym górnym rogu pokazuje, ile ich wybrano, na przykład <b>Dodaj 5</b>. Kliknąć go.
 
 <!-- screenshot: the Add products window with some products ticked and the Add button -->
 
-Produkty są teraz w <b>Moje produkty</b>, ale jeszcze nie na Allegro. Żółty komunikat informuje <b>You have ... products not synced yet</b>.
+Produkty są teraz w <b>Moje produkty</b>, ale jeszcze nie na Allegro. Żółty komunikat informuje <b>Liczba niezsynchronizowanych produktów: ...</b>.
 
 ## Tworzenie ofert na Allegro
 
-- Aby utworzyć wszystkie, należy kliknąć <b>Upload all as new product</b> w żółtym komunikacie. Okno pokazuje <b>Przesyłanie portfoliów...</b> i odlicza produkty. Gdy pojawi się <b>Przesyłanie zakończone!</b>, strona odświeża się sama. Jeśli nie, należy odświeżyć stronę.
-- Aby utworzyć tylko niektóre, należy zaznaczyć je na liście i kliknąć <b>Create New (N)</b>, gdzie N to liczba zaznaczonych produktów.
+- Aby utworzyć wszystkie, należy kliknąć <b>Prześlij wszystko jako nowe produkty</b> w żółtym komunikacie. Okno pokazuje <b>Przesyłanie portfoliów...</b> i odlicza produkty. Gdy pojawi się <b>Przesyłanie zakończone!</b>, strona odświeża się sama. Jeśli nie, należy odświeżyć stronę.
+- Aby utworzyć tylko niektóre, należy zaznaczyć je na liście i kliknąć <b>Utwórz nowy (N)</b>, gdzie N to liczba zaznaczonych produktów.
 - Aby utworzyć jeden, należy kliknąć <b>Utwórz nowy produkt</b> w jego wierszu.
 
 <!-- screenshot: My Products with the yellow "products not synced yet" message and the Upload all as new product button -->
@@ -58,8 +58,8 @@ Co zawiera oferta:
 Jeśli produkt jest już na Allegro jako Państwa własna oferta, należy ją połączyć zamiast tworzyć drugą. Połączenie nie zmienia Państwa oferty na Allegro.
 
 - <b>Dopasuj wszystko do domyślnego produktu</b> w żółtym komunikacie łączy każdy produkt, którego identyfikator zewnętrzny (<b>sygnatura</b>) na Allegro jest taki sam jak nasz kod produktu. Produkty bez dopasowania pozostają bez zmian. Łączenie odbywa się w tle, więc po chwili należy odświeżyć stronę.
-- Aby połączyć tylko niektóre produkty, należy je zaznaczyć i kliknąć <b>Match (N)</b>.
-- W przypadku jednego produktu należy kliknąć <b>Dopasuj do istniejącego produktu w swoim sklepie</b> w jego wierszu, wybrać ofertę i kliknąć <b>Link ... to selected item on your platform</b>.
+- Aby połączyć tylko niektóre produkty, należy je zaznaczyć i kliknąć <b>Dopasuj (N)</b>.
+- W przypadku jednego produktu należy kliknąć <b>Dopasuj do istniejącego produktu w swoim sklepie</b> w jego wierszu, wybrać ofertę i kliknąć <b>Połącz ... z wybranym produktem na Państwa platformie</b>.
 
 Aby dopasować, należy najpierw wpisać nasz kod produktu w polu identyfikatora zewnętrznego Państwa oferty na Allegro.
 
@@ -72,8 +72,8 @@ Aby zobaczyć swoje oferty w Allegro, należy zalogować się do <b>Moje Allegro
 ## Zmiana lub usuwanie produktów
 
 - Nie można edytować tytułu, opisu ani ceny oferty Allegro z poziomu <b>Moje produkty</b>, a po utworzeniu oferty nigdy jej nie zmieniamy. Zmiany należy wprowadzać w Allegro.
-- <b>Unlink (N)</b> kończy powiązanie zaznaczonych produktów z ich ofertami. Oferty pozostają na Allegro.
-- <b>Unlink & Delete (N)</b> lub kosz w wierszu usuwa produkt z <b>Moje produkty</b>. Niczego nie usuwamy na Allegro: oferta tam pozostaje. Jeśli nie chcą jej Państwo już sprzedawać, należy zakończyć ją w Allegro.
+- <b>Odłącz (N)</b> kończy powiązanie zaznaczonych produktów z ich ofertami. Oferty pozostają na Allegro.
+- <b>Odłącz i usuń (N)</b> lub kosz w wierszu usuwa produkt z <b>Moje produkty</b>. Niczego nie usuwamy na Allegro: oferta tam pozostaje. Jeśli nie chcą jej Państwo już sprzedawać, należy zakończyć ją w Allegro.
 
 ## Gdy coś pójdzie nie tak
 
@@ -89,13 +89,13 @@ Allegro nie zakończyło weryfikacji konta. Należy dokończyć weryfikację w A
 Na Państwa koncie Allegro brakuje cennika wysyłki <b>AW-EU-</b>. Należy ponownie połączyć to samo konto Allegro z <b>Utwórz kanały</b>: utworzymy cennik jeszcze raz. Jeśli komunikat nie znika, prosimy napisać do nas na czacie na naszej stronie.
 
 <b>You cannot create a product without providing correct values for all the required parameters: [...]</b> lub <b>Missing mandatory parameters: ...</b>
-Kategoria wybrana przez Allegro wymaga szczegółów, których nie mamy dla tego produktu, na przykład długości lub kodu kreskowego (EAN). Należy wybrać inny produkt albo samodzielnie utworzyć ofertę w Allegro i połączyć ją przyciskiem <b>Dopasowanie</b>.
+Kategoria wybrana przez Allegro wymaga szczegółów, których nie mamy dla tego produktu, na przykład długości lub kodu kreskowego (EAN). Należy wybrać inny produkt albo samodzielnie utworzyć ofertę w Allegro i połączyć ją przyciskiem <b>Dopasuj</b>.
 
 <b>Allegro has no matching category for "..."</b>
-Allegro nie znalazło kategorii dla produktu. Należy samodzielnie utworzyć ofertę w Allegro i połączyć ją przyciskiem <b>Dopasowanie</b> albo wybrać inny produkt.
+Allegro nie znalazło kategorii dla produktu. Należy samodzielnie utworzyć ofertę w Allegro i połączyć ją przyciskiem <b>Dopasuj</b> albo wybrać inny produkt.
 
 <b>Unable to get the ... exchange rate.</b>
 W tej chwili nie mogliśmy przeliczyć ceny na walutę Państwa Allegro. Należy spróbować przesłać ponownie później.
 
-<b>Brakuje przycisku Upload all as new product</b>
+<b>Brakuje przycisku „Prześlij wszystko jako nowe produkty”</b>
 Przycisk oraz <b>Dodaj produkty</b> znikają na krótko, gdy konto Allegro nie odpowiedziało. Po chwili należy odświeżyć stronę. Jeśli nadal ich brakuje, należy sprawdzić, czy panel kanału nadal ma trzy zielone znaczniki. Jeśli nie, należy kliknąć <b>Połącz ponownie</b>.

@@ -14,7 +14,7 @@ Verbinden Sie Ihren Shop als Vertriebskanal, fügen Sie ihm unsere Produkte hinz
 
 ## 1. Ihren Shop verbinden
 
-Klicken Sie im linken Menü auf <b>Channels</b>, dann auf <b>Add Sales Channel</b>. Wählen Sie, wo Sie verkaufen:
+Klicken Sie im linken Menü auf <b>Kanäle</b>, dann auf <b>Vertriebskanal hinzufügen</b>. Wählen Sie, wo Sie verkaufen:
 
 - [Shopify](/docs/connecting-shopify)
 - [eBay](/docs/connecting-ebay)
@@ -24,23 +24,23 @@ Klicken Sie im linken Menü auf <b>Channels</b>, dann auf <b>Add Sales Channel</
 - [Allegro](/docs/connecting-allegro), nur bei aw-dropship.eu und aw-dropship.es
 - [Manual/API](/docs/manual-and-api-channel), wenn Sie Bestellungen selbst oder über Ihr eigenes System aufgeben möchten.
 
-Sie können mehr als einen Shop verbinden. Jeder verbundene Shop erscheint im linken Menü unter <b>Channels</b> mit eigenem <b>My Products</b> und <b>Orders</b>. Ein Manual/API-Kanal hat außerdem <b>Baskets</b>, <b>Clients</b> und <b>API</b>.
+Sie können mehr als einen Shop verbinden. Jeder verbundene Shop erscheint im linken Menü unter <b>Kanäle</b> mit eigenem <b>Meine Produkte</b> und <b>Bestellungen</b>. Ein Manual/API-Kanal hat außerdem <b>Warenkörbe</b>, <b>Endkunden</b> und <b>API</b>.
 
 ## 2. Produkte hinzufügen
 
-Finden Sie Produkte im <b>Catalogue</b> und fügen Sie sie zu <b>My Products</b> Ihres Kanals hinzu. Bei einem verbundenen Shop laden Sie sie von dort in Ihren Shop hoch. Nur Produkte in <b>My Products</b> können über diesen Kanal bestellt werden: Eine Bestellung für ein dort nicht vorhandenes Produkt kommt nicht durch.
+Finden Sie Produkte im <b>Katalog</b> und fügen Sie sie zu <b>Meine Produkte</b> Ihres Kanals hinzu. Bei einem verbundenen Shop laden Sie sie von dort in Ihren Shop hoch. Nur Produkte in <b>Meine Produkte</b> können über diesen Kanal bestellt werden: Eine Bestellung für ein dort nicht vorhandenes Produkt kommt nicht durch.
 
 ## 3. Zahlung einrichten
 
-Speichern Sie eine Karte unter <b>Saved Cards</b>, oder halten Sie mit <b>Top Up</b> Geld auf Ihrem Guthaben. Bestellungen aus Ihrem Shop werden automatisch bezahlt, zuerst vom Guthaben, dann von der Karte. Eine Bestellung, die wir nicht bezahlen können, wartet und wird nicht versendet. Siehe [Topping up and paying with balance](/docs/topping-up-and-paying-with-balance).
+Speichern Sie eine Karte unter <b>Gespeicherte Karten</b>, oder halten Sie mit <b>Aufladen</b> Geld auf Ihrem Guthaben. Bestellungen aus Ihrem Shop werden automatisch bezahlt, zuerst vom Guthaben, dann von der Karte. Eine Bestellung, die wir nicht bezahlen können, wartet und wird nicht versendet. Siehe [Topping up and paying with balance](/docs/topping-up-and-paying-with-balance).
 
 ## 4. Ihre Bestellungen verfolgen
 
-Öffnen Sie Ihren Kanal und klicken Sie auf <b>Orders</b>, um jede Bestellung und ihren Status zu sehen. Siehe [Reviewing your orders](/docs/reviewing-orders).
+Öffnen Sie Ihren Kanal und klicken Sie auf <b>Bestellungen</b>, um jede Bestellung und ihren Status zu sehen. Siehe [Reviewing your orders](/docs/reviewing-orders).
 
 Sobald eine Bestellung versendet ist, steht die Tracking-Nummer an der Bestellung und wird an Ihren Shop zurückgesendet. Siehe [Finding the tracking number of an order](/docs/tracking-numbers).
 
-Ihre Rechnungen finden Sie unter <b>Invoices</b>. Siehe [Your invoices](/docs/invoices).
+Ihre Rechnungen finden Sie unter <b>Rechnungen</b>. Siehe [Your invoices](/docs/invoices).
 
 ## 5. Die Grenzen kennen
 

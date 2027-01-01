@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Gehen Sie zu <b>Channels</b>, drücken Sie <b>Add Sales Channel</b>, dann <b>Connect</b> auf der Allegro-Karte. Allegro öffnet sich in einem neuen Tab: Melden Sie sich mit Ihrem Verkäuferkonto an und erlauben Sie den Zugriff. Allegro schickt Sie zurück zu Ihrem neuen Kanal. Bevor Sie Produkte hochladen, stellen Sie sicher, dass Ihr Allegro-Konto verifiziert ist und Reklamationsbedingungen (<b>Warunki reklamacji</b>) hat.
+Gehen Sie zu <b>Kanäle</b>, drücken Sie <b>Vertriebskanal hinzufügen</b>, dann <b>Verbinden</b> auf der Allegro-Karte. Allegro öffnet sich in einem neuen Tab: Melden Sie sich mit Ihrem Verkäuferkonto an und erlauben Sie den Zugriff. Allegro schickt Sie zurück zu Ihrem neuen Kanal. Bevor Sie Produkte hochladen, stellen Sie sicher, dass Ihr Allegro-Konto verifiziert ist und Reklamationsbedingungen (<b>Warunki reklamacji</b>) hat.
 </aside>
 
 ## Bevor Sie beginnen
@@ -22,9 +22,9 @@ Gehen Sie zu <b>Channels</b>, drücken Sie <b>Add Sales Channel</b>, dann <b>Con
 
 ## Ihr Allegro-Konto verbinden
 
-1. Öffnen Sie <b>Channels</b> im Menü. Auf der Seite <b>Sales Channels</b> werden Ihre bereits vorhandenen Kanäle aufgelistet.
-2. Drücken Sie <b>Add Sales Channel</b>. Die Seite <b>Create Channels</b> öffnet sich.
-3. Suchen Sie die <b>Allegro</b>-Karte und drücken Sie <b>Connect</b>. Allegro öffnet sich in einem neuen Tab.
+1. Öffnen Sie <b>Kanäle</b> im Menü. Auf der Seite <b>Vertriebskanäle</b> werden Ihre bereits vorhandenen Kanäle aufgelistet.
+2. Drücken Sie <b>Vertriebskanal hinzufügen</b>. Die Seite <b>Kanäle erstellen</b> öffnet sich.
+3. Suchen Sie die <b>Allegro</b>-Karte und drücken Sie <b>Verbinden</b>. Allegro öffnet sich in einem neuen Tab.
 4. Melden Sie sich mit Ihrem Allegro-Verkäuferkonto an.
 5. Allegro fragt Sie, ob unsere App Ihre Angebote, Bestellungen und den Versand verwalten darf. Erlauben Sie es.
 6. Allegro schickt Sie zurück zu Ihrem Dropshipping-Konto und öffnet das Dashboard Ihres neuen Kanals.
@@ -47,13 +47,13 @@ Reklamationsbedingungen (<b>Warunki reklamacji</b>) erstellen wir nicht. Richten
 
 ## Prüfen, ob der Kanal bereit ist
 
-Auf dem Kanal-Dashboard sehen Sie neben dem Kanalnamen drei kleine Häkchen: <b>App installed</b>, <b>Exist in platform</b> und <b>Platform status</b>. Halten Sie die Maus über ein Häkchen, um seinen Namen zu sehen. Drei grüne Häkchen bedeuten, dass der Kanal bereit ist. Fahren Sie mit der Anleitung zum Hinzufügen und Synchronisieren von Produkten auf Allegro fort.
+Auf dem Kanal-Dashboard sehen Sie neben dem Kanalnamen drei kleine Häkchen: <b>App installiert</b>, <b>Existiert auf der Plattform</b> und <b>Plattformstatus</b>. Halten Sie die Maus über ein Häkchen, um seinen Namen zu sehen. Drei grüne Häkchen bedeuten, dass der Kanal bereit ist. Fahren Sie mit der Anleitung zum Hinzufügen und Synchronisieren von Produkten auf Allegro fort.
 
 <!-- screenshot: das Allegro-Kanal-Dashboard mit dem Kanalnamen und drei grünen Häkchen -->
 
 ## Bestellungen von Allegro
 
-Wir prüfen Ihr Allegro-Konto alle zwei Stunden auf neue Bestellungen. Eine Bestellung wird übernommen, sobald Allegro sie als bereit zur Bearbeitung markiert, was bedeutet, dass der Käufer bezahlt hat, und wenn sie mindestens eines unserer Produkte enthält. Sie können auch <b>Fetch orders</b> auf dem Kanal-Dashboard drücken, um sofort zu prüfen. Es funktioniert nach ein paar Minuten wieder.
+Wir prüfen Ihr Allegro-Konto alle zwei Stunden auf neue Bestellungen. Eine Bestellung wird übernommen, sobald Allegro sie als bereit zur Bearbeitung markiert, was bedeutet, dass der Käufer bezahlt hat, und wenn sie mindestens eines unserer Produkte enthält. Sie können auch <b>Bestellungen abrufen</b> auf dem Kanal-Dashboard drücken, um sofort zu prüfen. Es funktioniert nach ein paar Minuten wieder.
 
 Wir bezahlen die Bestellung von Ihrem Guthaben oder Ihrer gespeicherten Karte und versenden sie dann. Sobald sie unser Lager verlässt, tragen wir Spediteur und Tracking-Nummer in die Bestellung bei Allegro ein. Prüfen Sie den Bestellstatus in Allegro und ändern Sie ihn selbst, wenn Allegro sie noch als nicht versendet anzeigt.
 
@@ -62,10 +62,10 @@ Möchte Ihr Käufer etwas zurücksenden, darf er nichts zurückschicken, bevor e
 ## Wenn etwas schiefgeht
 
 <b>The page says: Your channel is not connected yet to the platform.</b>
-Wir erreichen Ihr Allegro-Konto nicht mehr. Der Allegro-Zugriff läuft nach einiger Zeit ab, oder er wurde in Allegro entfernt. Die drei Häkchen werden nicht angezeigt. Drücken Sie oben rechts im Dashboard <b>Reconnect</b> und melden Sie sich erneut bei Allegro an.
+Wir erreichen Ihr Allegro-Konto nicht mehr. Der Allegro-Zugriff läuft nach einiger Zeit ab, oder er wurde in Allegro entfernt. Die drei Häkchen werden nicht angezeigt. Drücken Sie oben rechts im Dashboard <b>Erneut verbinden</b> und melden Sie sich erneut bei Allegro an.
 
 <b>The Allegro tab shows a message instead of sending you back</b>
-Die Anmeldung wurde abgebrochen, oder Allegro hat sie abgelehnt. Schließen Sie den Tab, gehen Sie zurück zu <b>Create Channels</b> und drücken Sie erneut <b>Connect</b>. Achten Sie darauf, sich mit einem Verkäuferkonto anzumelden.
+Die Anmeldung wurde abgebrochen, oder Allegro hat sie abgelehnt. Schließen Sie den Tab, gehen Sie zurück zu <b>Kanäle erstellen</b> und drücken Sie erneut <b>Verbinden</b>. Achten Sie darauf, sich mit einem Verkäuferkonto anzumelden.
 
 <b>Uploads fail with: You do not have any Complaints Terms.</b>
 Ihr Konto hat keine Reklamationsbedingungen. Erstellen Sie sie in Allegro unter Ihren Verkaufseinstellungen (<b>Warunki reklamacji</b>), und laden Sie dann erneut hoch.
@@ -74,7 +74,7 @@ Ihr Konto hat keine Reklamationsbedingungen. Erstellen Sie sie in Allegro unter 
 Allegro hat die Prüfung Ihres Kontos noch nicht abgeschlossen. Schließen Sie die Verifizierung in Allegro ab, und laden Sie dann erneut hoch.
 
 <b>Uploads fail with: No shipping price list set.</b>
-Die Versandpreisliste <b>AW-EU-</b> fehlt in Ihrem Allegro-Konto. Gehen Sie zu <b>Create Channels</b>, drücken Sie <b>Connect</b> auf der Allegro-Karte, und melden Sie sich mit demselben Allegro-Konto an. Wir suchen die Liste erneut und erstellen sie, falls sie fehlt. Ihr Kanal und Ihre Produkte bleiben unverändert. Verschwindet die Meldung nicht, kontaktieren Sie uns im Chat auf unserer Website.
+Die Versandpreisliste <b>AW-EU-</b> fehlt in Ihrem Allegro-Konto. Gehen Sie zu <b>Kanäle erstellen</b>, drücken Sie <b>Verbinden</b> auf der Allegro-Karte, und melden Sie sich mit demselben Allegro-Konto an. Wir suchen die Liste erneut und erstellen sie, falls sie fehlt. Ihr Kanal und Ihre Produkte bleiben unverändert. Verschwindet die Meldung nicht, kontaktieren Sie uns im Chat auf unserer Website.
 
 <b>You want to start again</b>
-Drücken Sie unter der Warnung im Kanal-Dashboard auf <b>Delete</b> neben <b>Or delete the channel and try again</b>, geben Sie den Kanalnamen ein und drücken Sie <b>Close channel</b>. Verbinden Sie sich dann erneut über <b>Create Channels</b>.
+Drücken Sie unter der Warnung im Kanal-Dashboard auf <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b>, geben Sie den Kanalnamen ein und drücken Sie <b>Kanal schließen</b>. Verbinden Sie sich dann erneut über <b>Kanäle erstellen</b>.

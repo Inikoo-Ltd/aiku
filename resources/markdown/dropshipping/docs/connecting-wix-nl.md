@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Ga naar <b>Kanalen</b>, druk op <b>Add Sales Channel</b> en dan op <b>Connect</b> bij de Wix-kaart. Wix opent in een nieuw tabblad: kies uw site en installeer onze app. Zodra de installatie klaar is, stuurt Wix u terug naar uw nieuwe kanaal in uw dropshippingaccount. Uw Wix-site moet <b>Wix Stores</b> geïnstalleerd hebben, anders blijft het kanaal niet klaar.
+Ga naar <b>Kanalen</b>, druk op <b>Verkoopkanaal toevoegen</b> en dan op <b>Verbinden</b> bij de Wix-kaart. Wix opent in een nieuw tabblad: kies uw site en installeer onze app. Zodra de installatie klaar is, stuurt Wix u terug naar uw nieuwe kanaal in uw dropshippingaccount. Uw Wix-site moet <b>Wix Stores</b> geïnstalleerd hebben, anders blijft het kanaal niet klaar.
 </aside>
 
 ## Voordat u begint
@@ -24,9 +24,9 @@ Ga naar <b>Kanalen</b>, druk op <b>Add Sales Channel</b> en dan op <b>Connect</b
 
 ## Uw Wix-site koppelen
 
-1. Open <b>Kanalen</b> in het menu. De pagina <b>Sales Channels</b> toont de kanalen die u al heeft.
-2. Druk op <b>Add Sales Channel</b>. De pagina <b>Create Channels</b> opent.
-3. Zoek de kaart <b>Wix</b> en druk op <b>Connect</b>. Wix opent in een nieuw tabblad.
+1. Open <b>Kanalen</b> in het menu. De pagina <b>Verkoopkanalen</b> toont de kanalen die u al heeft.
+2. Druk op <b>Verkoopkanaal toevoegen</b>. De pagina <b>Kanalen maken</b> opent.
+3. Zoek de kaart <b>Wix</b> en druk op <b>Verbinden</b>. Wix opent in een nieuw tabblad.
 4. Vraagt Wix erom, log dan in. Kies de site die u wilt koppelen en installeer de app. Wix toont de machtigingen die de app nodig heeft; accepteer ze om verder te gaan. Zie <b>Wat de app kan zien en doen</b> hieronder.
 5. Zodra de installatie klaar is, stuurt Wix u terug naar uw dropshippingaccount en opent het dashboard van uw nieuwe kanaal.
 
@@ -34,9 +34,9 @@ Ga naar <b>Kanalen</b>, druk op <b>Add Sales Channel</b> en dan op <b>Connect</b
 
 <!-- screenshot: de Wix-pagina waar u de site kiest en de app installeert -->
 
-Rond de installatie binnen twee uur na het drukken op <b>Connect</b> af. Daarna verloopt de link en moet u opnieuw op <b>Connect</b> drukken.
+Rond de installatie binnen twee uur na het drukken op <b>Verbinden</b> af. Daarna verloopt de link en moet u opnieuw op <b>Verbinden</b> drukken.
 
-Het kanaal krijgt de naam van uw Wix-site. U kunt deze later wijzigen in <b>Manage Sales Channel</b>, <b>Store name</b>.
+Het kanaal krijgt de naam van uw Wix-site. U kunt deze later wijzigen in <b>Beheer het verkoopkanaal</b>, <b>Winkelnaam</b>.
 
 ## Wat de app kan zien en doen
 
@@ -54,9 +54,9 @@ We komen niet aan uw Wix-betalingen, het ontwerp van uw site of uw andere Wix-ap
 
 Op het kanaaldashboard, naast de kanaalnaam, ziet u drie kleine vinkjes:
 
-- <b>App installed</b>: wij kunnen uw Wix-site bereiken.
-- <b>Exist in platform</b>: de site bestaat op Wix.
-- <b>Platform status</b>: de site is klaar om onze producten te verkopen.
+- <b>App geïnstalleerd</b>: wij kunnen uw Wix-site bereiken.
+- <b>Bestaan op platform</b>: de site bestaat op Wix.
+- <b>Platformstatus</b>: de site is klaar om onze producten te verkopen.
 
 Houd de muis boven een vinkje om de naam ervan te zien. Drie groene vinkjes betekenen dat u klaar bent om producten toe te voegen. Ga verder met de handleiding over het uploaden van producten naar Wix.
 
@@ -64,11 +64,11 @@ Kunnen wij uw Wix-site helemaal niet bereiken, dan worden de vinkjes niet getoon
 
 <!-- screenshot: het kanaaldashboard met het Wix-logo, de kanaalnaam en drie groene vinkjes -->
 
-Het dashboard toont ook vakken voor <b>Orders</b> en <b>Products</b>. Druk op <b>View all</b> in een vak om die lijst te openen.
+Het dashboard toont ook vakken voor <b>Bestellingen</b> en <b>Producten</b>. Druk op <b>Alles bekijken</b> in een vak om die lijst te openen.
 
 ## Meer dan één Wix-site koppelen
 
-Elke Wix-site is een eigen kanaal. Om nog een site toe te voegen, gaat u terug naar <b>Kanalen</b>, drukt u opnieuw op <b>Add Sales Channel</b> en <b>Connect</b> bij de Wix-kaart, en kiest u de andere site in Wix.
+Elke Wix-site is een eigen kanaal. Om nog een site toe te voegen, gaat u terug naar <b>Kanalen</b>, drukt u opnieuw op <b>Verkoopkanaal toevoegen</b> en <b>Verbinden</b> bij de Wix-kaart, en kiest u de andere site in Wix.
 
 ## Als er iets misgaat
 
@@ -84,16 +84,16 @@ Dit bericht komt van Wix, nog voordat u onze app bereikt: Wix staat niet toe dat
 Heeft u alles hierboven gecontroleerd en verschijnt het bericht nog steeds, neem dan contact op via de chat op onze website met uw website-adres en wij zoeken het voor u uit.
 
 <b>Er staat: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
-Uw site heeft geen webwinkel. Voeg in Wix de app Wix Stores toe aan de site. Open dan het kanaal in uw dropshippingaccount en druk op <b>Try to reconnect</b>.
+Uw site heeft geen webwinkel. Voeg in Wix de app Wix Stores toe aan de site. Open dan het kanaal in uw dropshippingaccount en druk op <b>Probeer opnieuw verbinding te maken</b>.
 
 <b>Er staat: Your channel is not connected yet to the platform.</b>
-Wij konden uw Wix-site niet bereiken. Dit gebeurt wanneer de app van de site is verwijderd, of de installatie niet is afgerond. Druk op <b>Try to reconnect</b>. De Wix-installer opent opnieuw: installeer de app op dezelfde site.
+Wij konden uw Wix-site niet bereiken. Dit gebeurt wanneer de app van de site is verwijderd, of de installatie niet is afgerond. Druk op <b>Probeer opnieuw verbinding te maken</b>. De Wix-installer opent opnieuw: installeer de app op dezelfde site.
 
 <b>Het Wix-tabblad toont een kort bericht in plaats van u terug te sturen</b>
-- <b>The Wix installation was not completed</b>: de installatie werd voortijdig gestopt. Druk opnieuw op <b>Connect</b> en doorloop alle stappen in Wix.
-- Een foutpagina: de link is ouder dan twee uur. Ga terug naar <b>Create Channels</b> en druk opnieuw op <b>Connect</b>.
+- <b>De Wix-installatie is niet voltooid</b>: de installatie werd voortijdig gestopt. Druk opnieuw op <b>Verbinden</b> en doorloop alle stappen in Wix.
+- Een foutpagina: de link is ouder dan twee uur. Ga terug naar <b>Kanalen maken</b> en druk opnieuw op <b>Verbinden</b>.
 
 <b>U wilt opnieuw beginnen</b>
-Druk onder de waarschuwing op het kanaaldashboard op <b>Delete</b> naast <b>Or delete the channel and try again</b>, typ de kanaalnaam en druk op <b>Close channel</b>. Verbind daarna de site opnieuw vanuit <b>Create Channels</b>.
+Druk onder de waarschuwing op het kanaaldashboard op <b>Verwijderen</b> naast <b>Of verwijder het kanaal en probeer het opnieuw.</b>, typ de kanaalnaam en druk op <b>Sluit kanaal</b>. Verbind daarna de site opnieuw vanuit <b>Kanalen maken</b>.
 
-Heeft u onze app bewust van uw Wix-site verwijderd, dan stopt het kanaal met werken: wij kunnen geen voorraad sturen of bestellingen ontvangen. Installeer de app opnieuw met <b>Try to reconnect</b> om het kanaal weer te gebruiken.
+Heeft u onze app bewust van uw Wix-site verwijderd, dan stopt het kanaal met werken: wij kunnen geen voorraad sturen of bestellingen ontvangen. Installeer de app opnieuw met <b>Probeer opnieuw verbinding te maken</b> om het kanaal weer te gebruiken.

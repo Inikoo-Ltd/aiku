@@ -11,13 +11,13 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Bezahlt ein Käufer in Ihrem Wix-Shop, sendet Wix die Bestellung von selbst an uns. Wir buchen die Zahlung von Ihrem Guthaben oder Ihrer gespeicherten Karte ab, kommissionieren, verpacken und versenden sie dann an Ihren Käufer. Sobald sie unser Lager verlässt, markieren wir die Bestellung in Wix als erfüllt, mit der Tracking-Nummer, sofern vorhanden. Sie verfolgen die Bestellung unter <b>Orders</b> in Ihrem Wix-Kanal. Sie müssen in Wix nichts unternehmen.
+Bezahlt ein Käufer in Ihrem Wix-Shop, sendet Wix die Bestellung von selbst an uns. Wir buchen die Zahlung von Ihrem Guthaben oder Ihrer gespeicherten Karte ab, kommissionieren, verpacken und versenden sie dann an Ihren Käufer. Sobald sie unser Lager verlässt, markieren wir die Bestellung in Wix als erfüllt, mit der Tracking-Nummer, sofern vorhanden. Sie verfolgen die Bestellung unter <b>Bestellungen</b> in Ihrem Wix-Kanal. Sie müssen in Wix nichts unternehmen.
 </aside>
 
 ## Wie uns eine Bestellung erreicht
 
 1. Ihr Käufer bestellt und bezahlt in Ihrem Wix-Shop.
-2. Sobald Wix die Bestellung genehmigt, teilt es uns dies sofort mit. Wir legen die Bestellung in Ihrem Wix-Kanal unter <b>Orders</b> an.
+2. Sobald Wix die Bestellung genehmigt, teilt es uns dies sofort mit. Wir legen die Bestellung in Ihrem Wix-Kanal unter <b>Bestellungen</b> an.
 3. Wir übernehmen nur Bestellungen mit mindestens einem mit unseren Produkten verknüpften Produkt. Von Ihnen verkaufte Produkte, die nicht unsere sind, bleiben in Wix, damit Sie sie selbst versenden.
 
 In Wix zeigt die Bestellung als bezahlt und nicht erfüllt an. Das ist normal: So bleibt es, bis wir sie versenden.
@@ -35,18 +35,18 @@ Sobald sie bezahlt ist, geht die Bestellung an unser Lager.
 
 Können wir das Geld nicht abbuchen, wartet die Bestellung und geht nicht ans Lager. Wir schicken Ihnen eine E-Mail, die besagt, dass die Bestellung zurückgestellt ist, mit dem ausstehenden Betrag und einem Link zur Bestellung. So geben Sie sie frei:
 
-- Laden Sie Ihr Guthaben mit <b>Top Up</b> im Menü auf. Öffnen Sie dann die Bestellung. Deckt Ihr Guthaben den Betrag, zeigt die Bestellung <b>Order ... is not paid yet</b> mit Ihrem Guthaben und einer Schaltfläche <b>Pay ... with balance</b>. Drücken Sie sie.
-- Um dies künftig zu vermeiden, speichern Sie eine Karte unter <b>Saved Cards</b>. Bestellungen aus Ihrem Kanal werden dann ohne Wartezeit bezahlt und versendet.
+- Laden Sie Ihr Guthaben mit <b>Aufladen</b> im Menü auf. Öffnen Sie dann die Bestellung. Deckt Ihr Guthaben den Betrag, zeigt die Bestellung <b>Bestellung ... ist noch nicht bezahlt</b> mit Ihrem Guthaben und einer Schaltfläche <b>... mit Guthaben bezahlen</b>. Drücken Sie sie.
+- Um dies künftig zu vermeiden, speichern Sie eine Karte unter <b>Gespeicherte Karten</b>. Bestellungen aus Ihrem Kanal werden dann ohne Wartezeit bezahlt und versendet.
 
 <!-- screenshot: eine unbezahlte Wix-Bestellung mit dem Feld "not paid yet" und der Schaltfläche Pay with balance -->
 
 ## Ihre Bestellungen verfolgen
 
-1. Öffnen Sie Ihren Wix-Kanal aus dem Menü und gehen Sie zu <b>Orders</b>.
-2. Die Liste zeigt unsere <b>Reference</b>, den <b>client</b>, das <b>Date</b>, die Anzahl <b>items</b> und den <b>total</b>. Das Symbol unter <b>Status</b> zeigt, wo sich die Bestellung befindet, zum Beispiel <b>Submitted</b>, <b>In Warehouse</b>, <b>Packed</b> oder <b>Dispatched</b>. Halten Sie die Maus über das Symbol, um es zu lesen.
+1. Öffnen Sie Ihren Wix-Kanal aus dem Menü und gehen Sie zu <b>Bestellungen</b>.
+2. Die Liste zeigt unsere <b>Referenz</b>, <b>Endkunde</b>, <b>Datum</b>, die Anzahl <b>Artikel</b> und <b>gesamt</b>. Das Symbol unter <b>Status</b> zeigt, wo sich die Bestellung befindet, zum Beispiel <b>Übermittelt</b>, <b>Im Lager</b>, <b>Verpackt</b> oder <b>Versendet</b>. Halten Sie die Maus über das Symbol, um es zu lesen.
 3. Drücken Sie eine Bestellung, um ihre Produkte, die Angaben des Käufers und ihre Sendungen mit Tracking-Nummer nach dem Versand zu sehen.
 
-Das Suchfeld durchsucht unsere Bestellreferenz. Um eine Wix-Bestellung zu finden, suchen Sie den Namen des Käufers unter <b>client</b>, oder sortieren Sie nach <b>Date</b>.
+Das Suchfeld durchsucht unsere Bestellreferenz. Um eine Wix-Bestellung zu finden, suchen Sie den Namen des Käufers unter <b>Endkunde</b>, oder sortieren Sie nach <b>Datum</b>.
 
 <!-- screenshot: die Orders-Liste eines Wix-Kanals mit den Status-Symbolen -->
 
@@ -70,16 +70,16 @@ Ein Käufer, der etwas zurücksenden möchte, wendet sich an Sie, nicht an uns. 
 <b>A test order or a real order did not come over</b>
 Prüfen Sie dies der Reihe nach:
 - Die Bestellung muss in Wix genehmigt sein. Eine noch auf Zahlung wartende Bestellung kommt nicht durch.
-- Mindestens ein Produkt der Bestellung muss mit unseren verknüpft sein. Es muss in <b>My Products</b> drei grüne Häkchen zeigen. Ein von Ihnen selbst in Wix erstelltes und nie verknüpftes Produkt ist nicht unseres.
+- Mindestens ein Produkt der Bestellung muss mit unseren verknüpft sein. Es muss in <b>Meine Produkte</b> drei grüne Häkchen zeigen. Ein von Ihnen selbst in Wix erstelltes und nie verknüpftes Produkt ist nicht unseres.
 - Ihr Kanal muss weiterhin verbunden sein. Öffnen Sie das Kanal-Dashboard und prüfen Sie die drei grünen Häkchen.
 
-Die Schaltfläche <b>Fetch orders</b> auf dem Kanal-Dashboard funktioniert bei Wix noch nicht. Sie zeigt <b>Not available</b>. Wix sendet uns Bestellungen von selbst, eine übersehene Bestellung braucht daher unsere Hilfe: Kontaktieren Sie uns im Chat auf unserer Website, mit der Wix-Bestellnummer.
+Die Schaltfläche <b>Bestellungen abrufen</b> auf dem Kanal-Dashboard funktioniert bei Wix noch nicht. Sie zeigt <b>Nicht verfügbar</b>. Wix sendet uns Bestellungen von selbst, eine übersehene Bestellung braucht daher unsere Hilfe: Kontaktieren Sie uns im Chat auf unserer Website, mit der Wix-Bestellnummer.
 
 <b>The order came over but is not moving</b>
 Öffnen Sie sie. Ist sie noch nicht bezahlt, bezahlen Sie sie wie oben gezeigt. Prüfen Sie auch Ihre E-Mail: Wir schreiben Ihnen, wenn eine Bestellung zurückgestellt ist.
 
 <b>The order came over with fewer products than in Wix</b>
-Nur mit unseren verknüpfte Produkte kommen durch. Versenden Sie die anderen selbst, oder verknüpfen Sie sie vor Ihrem nächsten Verkauf mit unseren Produkten in <b>My Products</b>.
+Nur mit unseren verknüpfte Produkte kommen durch. Versenden Sie die anderen selbst, oder verknüpfen Sie sie vor Ihrem nächsten Verkauf mit unseren Produkten in <b>Meine Produkte</b>.
 
 <b>The order stays not fulfilled in Wix after we sent it</b>
 Dies passiert, wenn der Kanal getrennt wurde oder die App von Ihrer Wix-Website entfernt wurde. Ohne sie können wir Wix nicht aktualisieren. Verbinden Sie den Kanal über sein Dashboard erneut. Markieren Sie die Bestellung dann selbst in Wix als erfüllt und fügen Sie die Tracking-Nummer von der Bestellseite hinzu.

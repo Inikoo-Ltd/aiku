@@ -36,7 +36,7 @@ Lépjen a <b>Csatornák</b> pontra, nyomja meg az <b>Értékesítési csatorna h
 
 A telepítést a <b>Csatlakozás</b> megnyomásától számított két órán belül fejezze be. Ezután a hivatkozás lejár, és újra meg kell nyomnia a <b>Csatlakozás</b> gombot.
 
-A csatorna a Wix-oldala nevét kapja. Később megváltoztathatja az <b>Értékesítési csatorna kezelése</b>, <b>Store name</b> alatt.
+A csatorna a Wix-oldala nevét kapja. Később megváltoztathatja az <b>Értékesítési csatorna kezelése</b>, <b>Áruház neve</b> alatt.
 
 ## Mit lát és mit tehet az alkalmazás
 
@@ -90,7 +90,7 @@ Az oldalának nincs online áruháza. A Wixen adja hozzá az oldalhoz a Wix Stor
 Nem értük el a Wix-oldalát. Ez akkor fordul elő, ha az alkalmazást eltávolították az oldalról, vagy a telepítés nem fejeződött be. Nyomja meg a <b>Próbáljon meg újracsatlakozni</b> gombot. A Wix telepítője újra megnyílik: telepítse az alkalmazást ugyanarra az oldalra.
 
 <b>A Wix lap visszairányítás helyett rövid üzenetet mutat</b>
-- <b>The Wix installation was not completed</b>: a telepítést a vége előtt megszakították. Nyomja meg újra a <b>Csatlakozás</b> gombot, és fejezze be az összes lépést a Wixen.
+- <b>A Wix telepítése nem fejeződött be</b>: a telepítést a vége előtt megszakították. Nyomja meg újra a <b>Csatlakozás</b> gombot, és fejezze be az összes lépést a Wixen.
 - Hibaoldal: a hivatkozás több mint két órája készült. Lépjen vissza a <b>Csatornák létrehozása</b> oldalra, és nyomja meg újra a <b>Csatlakozás</b> gombot.
 
 <b>Újra szeretné kezdeni</b>

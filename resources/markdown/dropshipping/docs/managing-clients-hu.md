@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/700042737fbd9873bef6608bee6b8079.mp4
 ---
 
 <aside class="tldr">
-A végügyfél az a személy, akinek értékesít: a csomagot a végügyfél címére küldjük. Egy Manual/API csatornában nyissa meg a <b>Végügyfelek</b> oldalt, és nyomja meg a <b>Végügyfél létrehozása</b> gombot egy hozzáadásához, vagy a <b>Upload File</b> gombot sok hozzáadásához táblázatból. A Manual/API csatorna minden rendelése egy végügyfél oldaláról jön létre.
+A végügyfél az a személy, akinek értékesít: a csomagot a végügyfél címére küldjük. Egy Manual/API csatornában nyissa meg a <b>Végügyfelek</b> oldalt, és nyomja meg a <b>Végügyfél létrehozása</b> gombot egy hozzáadásához, vagy a <b>Fájl feltöltése</b> gombot sok hozzáadásához táblázatból. A Manual/API csatorna minden rendelése egy végügyfél oldaláról jön létre.
 </aside>
 
 ## Hol találhatók a végügyfelek
@@ -41,12 +41,12 @@ Csak a Manual/API csatornáknak van <b>Végügyfelek</b> oldaluk. A csatlakoztat
 
 Megnyílik a végügyfél oldala. Innen megnyomhatja a <b>Rendelés létrehozása</b> gombot. Lásd: [Rendelések kézi leadása](/docs/placing-orders-manually).
 
-A címnek teljesnek kell lennie a választott országhoz. Az űrlap megmondja, mi hiányzik, például <b>The address is required</b>, <b>The town is required</b>, <b>The postal code is required</b> vagy <b>The province is required</b>. Egyes országokban nincs irányítószám vagy város, és ilyenkor az űrlap nem kéri őket.
+A címnek teljesnek kell lennie a választott országhoz. Az űrlap megmondja, mi hiányzik, például <b>A cím megadása kötelező</b>, <b>A település megadása kötelező</b>, <b>Az irányítószám megadása kötelező</b> vagy <b>A tartomány megadása kötelező</b>. Egyes országokban nincs irányítószám vagy város, és ilyenkor az űrlap nem kéri őket.
 
 ## Sok végügyfél hozzáadása táblázatból
 
-1. A <b>Végügyfelek</b> oldalon nyomja meg a <b>Upload File</b> gombot.
-2. Az <b>Import your clients</b> ablakban töltse le a sablont.
+1. A <b>Végügyfelek</b> oldalon nyomja meg a <b>Fájl feltöltése</b> gombot.
+2. Az <b>Importálja végügyfeleit</b> ablakban töltse le a sablont.
 3. Soronként egy végügyfelet töltsön ki, ezekkel az oszlopokkal: contact_name, company_name, email, phone, address_line_1, address_line_2, postal_code, locality, country_code. Az address_line_2 kivételével minden oszlopot ki kell tölteni, és az e-mailnek érvényes e-mail-címnek kell lennie.
 4. A country_code mezőhöz a kétbetűs országkódot használja, például GB, ES, DE vagy FR.
 5. Töltse fel a fájlt.

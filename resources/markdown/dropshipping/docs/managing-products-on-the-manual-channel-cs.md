@@ -28,7 +28,7 @@ Každý řádek produktu zobrazuje obrázek, název a kód, zásoby, které mám
 2. Otevře se okno <b>Přidejte produkty k vašemu produktu</b>.
 3. Vyberte, podle čeho hledat: <b>Produkt</b> hledá v názvech a kódech produktů, <b>Kategorie</b>, <b>Podkategorie</b> a <b>Řada</b> najdou produkty ve skupině s daným názvem.
 4. Pište do vyhledávacího pole a zaškrtněte produkty, které chcete.
-5. Stiskněte <b>Add … products and close</b>. Číslo je počet produktů, které jste zaškrtli.
+5. Stiskněte <b>Přidat … products and close</b>. Číslo je počet produktů, které jste zaškrtli.
 
 <!-- screenshot: okno Add products s filtrem Product / Department / Sub-department / Family a tlačítkem Add products and close -->
 
@@ -40,7 +40,7 @@ Zobrazí se <b>Portfolia byla úspěšně přidána</b> a produkty se objeví v 
 
 1. Stiskněte tlačítko pro nahrání vedle <b>Přidat produkty</b> (nápověda <b>Import ze souboru xlsx</b>).
 2. V okně <b>Hromadný import portfolií</b> stiskněte <b>Stáhnout šablonu (.xlsx)</b>.
-3. Do sloupce <b>sku</b> vyplňte naše kódy produktů, jeden na řádek. Sloupec <b>název</b> je volitelný.
+3. Do sloupce <b>sku</b> vyplňte naše kódy produktů, jeden na řádek. Sloupec <b>title</b> je volitelný.
 4. Nahrajte soubor.
 
 Řádky se přeskočí, pokud kód v našem obchodě neexistuje nebo produkt není na prodej. Historie nahrávání ukazuje, co bylo přidáno a co selhalo.

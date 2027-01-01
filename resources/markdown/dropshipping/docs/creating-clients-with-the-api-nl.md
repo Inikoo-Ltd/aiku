@@ -16,7 +16,7 @@ Stuur <b>POST</b> naar <b>https://api.aiku.io/dropshipping/clients</b> met uw AP
 
 ## Wat een klant is
 
-Een klant is de persoon of het bedrijf naar wie u een bestelling stuurt: uw koper. Elke bestelling die u via de API aanmaakt, hoort bij een klant. Uw systeem maakt dus eerst de klant aan en daarna de bestellingen voor die klant. Klanten die via de API zijn aangemaakt, verschijnen onder <b>Clients</b> in uw kanaal, net als de klanten die u met de hand toevoegt.
+Een klant is de persoon of het bedrijf naar wie u een bestelling stuurt: uw koper. Elke bestelling die u via de API aanmaakt, hoort bij een klant. Uw systeem maakt dus eerst de klant aan en daarna de bestellingen voor die klant. Klanten die via de API zijn aangemaakt, verschijnen onder <b>Eindklanten</b> in uw kanaal, net als de klanten die u met de hand toevoegt.
 
 U heeft eerst een API-token nodig. Zie [Het Manual/API-kanaal](/docs/manual-and-api-channel) om te lezen hoe u er een krijgt. Het token bepaalt het kanaal: klanten worden aangemaakt in het kanaal waartoe het token behoort. Het token mag niet alleen-lezen zijn.
 
@@ -176,7 +176,7 @@ Weigeren wij een verzoek vanwege de gegevens, dan antwoorden wij met <b>422</b>,
 - <b>"The reference has already been taken"</b>. Een andere klant in dit kanaal heeft die <b>reference</b>. Gebruik een andere, of wijzig de bestaande klant met <b>PATCH</b>.
 - <b>"The phone must be at least 6 characters"</b>. Stuur het volledige telefoonnummer, of laat <b>phone</b> weg.
 - <b>401</b> met een bericht over de <b>Authorization</b>-header. Het token ontbreekt, is onvolledig of is verwijderd. Kopieer het hele token, inclusief het nummer en de <b>|</b> aan het begin. Staging heeft een eigen token nodig.
-- <b>403 "This API token is read only."</b>. Genereer een token zonder <b>Read only</b> aangevinkt.
+- <b>403 "This API token is read only."</b>. Genereer een token zonder <b>Alleen-lezen</b> aangevinkt.
 - <b>429</b>. Elk token kan tot 120 verzoeken per minuut doen. Vertraag en probeer het na een minuut opnieuw.
 
-Elk verzoek dat uw systeem doet, staat met ons antwoord in het tabblad <b>API calls</b> op de pagina <b>API</b> van uw kanaal. Kijk daar eerst als een verzoek niet doet wat u verwacht.
+Elk verzoek dat uw systeem doet, staat met ons antwoord in het tabblad <b>API-aanroepen</b> op de pagina <b>API</b> van uw kanaal. Kijk daar eerst als een verzoek niet doet wat u verwacht.

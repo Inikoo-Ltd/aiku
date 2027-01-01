@@ -28,7 +28,7 @@ Każdy wiersz produktu pokazuje zdjęcie, nazwę i kod, posiadany przez nas zapa
 2. Otworzy się okno <b>Dodaj produkty do swojego produktu</b>.
 3. Wybierz, po czym wyszukiwać: <b>Produkt</b> przeszukuje nazwy i kody produktów, a <b>Kategoria</b>, <b>Podkategoria</b> i <b>Rodzina</b> znajdują produkty z grupy o danej nazwie.
 4. Wpisz tekst w polu wyszukiwania i zaznacz wybrane produkty.
-5. Kliknij <b>Add … products and close</b>. Liczba oznacza, ile zaznaczono.
+5. Kliknij <b>Dodaj … products and close</b>. Liczba oznacza, ile zaznaczono.
 
 <!-- screenshot: the Add products window with the Product / Department / Sub-department / Family filter and the Add products and close button -->
 
@@ -40,7 +40,7 @@ Zobaczysz <b>Pomyślnie dodano portfolia</b>, a produkty pojawią się na liści
 
 1. Kliknij przycisk przesyłania obok <b>Dodaj produkty</b> (podpowiedź <b>Importuj z pliku xlsx</b>).
 2. W oknie <b>Zbiorczy import portfoliów</b> kliknij <b>Pobierz szablon (.xlsx)</b>.
-3. Wypełnij kolumnę <b>SKU</b> naszymi kodami produktów, po jednym w wierszu. Kolumna <b>tytuł</b> jest opcjonalna.
+3. Wypełnij kolumnę <b>sku</b> naszymi kodami produktów, po jednym w wierszu. Kolumna <b>title</b> jest opcjonalna.
 4. Prześlij plik.
 
 Wiersze są pomijane, gdy kod nie istnieje w naszym sklepie lub produkt nie jest na sprzedaż. Historia przesyłania pokazuje, co zostało dodane, a co się nie powiodło.
@@ -78,7 +78,7 @@ Kliknij przycisk <b>X</b> w wierszu produktu (podpowiedź <b>Usuń produkt z lis
 ## Gdy coś pójdzie nie tak
 
 - <b>Nie mogę znaleźć produktu w oknie Dodaj produkty.</b> Sprawdź, czy szukasz we właściwej zakładce: <b>Produkt</b> szuka nazw i kodów produktów, <b>Rodzina</b> i <b>Kategoria</b> szukają nazw grup. Okno nie pokazuje produktów, które są już na liście, produktów niedostępnych na sprzedaż ani wycofanych.
-- <b>Przesłanie arkusza pominęło wiersze z komunikatem "Nie znaleziono SKU w tym sklepie".</b> Kod w kolumnie <b>SKU</b> nie jest jednym z naszych kodów produktów na tej stronie. Skopiuj kod dokładnie tak, jak widnieje przy produkcie.
+- <b>Przesłanie arkusza pominęło wiersze z komunikatem "Nie znaleziono SKU w tym sklepie".</b> Kod w kolumnie <b>sku</b> nie jest jednym z naszych kodów produktów na tej stronie. Skopiuj kod dokładnie tak, jak widnieje przy produkcie.
 - <b>Przesłanie arkusza pominęło wiersze z komunikatem "Produkt nie jest na sprzedaż".</b> Obecnie nie sprzedajemy tego produktu. Pomiń go.
 - <b>Produkt jest oznaczony jako wycofany lub niedostępny na sprzedaż.</b> Nie można go zamówić. Usuń go ze swojej strony internetowej i z <b>Moje produkty</b>.
 - <b>Produktu nie ma w magazynie.</b> Pozostaje na liście. Użyj <b>Brak w magazynie</b>, aby znaleźć te produkty i ukryć je na swojej stronie, dopóki nie wrócą.

@@ -53,17 +53,17 @@ Jelölje be az <b>Elfogadom a felhasználási feltételeket</b> négyzetet, és 
 - Köszöntő e-mailt küldünk Önnek.
 - Legközelebb jelentkezzen be az e-mail-címével (vagy felhasználónevével) és jelszavával, vagy a <b>Bejelentkezés Google-fiókkal</b> gombbal, ha Google-fiókkal regisztrált.
 
-Az adatai későbbi módosításához jelentkezzen be a regisztrált fiókkal, lépjen a bal oldali menüben a <b>Manage Account</b>, majd az <b>Account Settings</b> menüpontra. Ott módosíthatja a kapcsolattartó nevét, a céget, az e-mail-címet, a telefonszámot, a számlázási és a szállítási címet, valamint az adószámot.
+Az adatai későbbi módosításához jelentkezzen be a regisztrált fiókkal, lépjen a bal oldali menüben a <b>Beállítások</b>, majd a <b>Fiókbeállítások</b> menüpontra. Ott módosíthatja a kapcsolattartó nevét, a céget, az e-mail-címet, a telefonszámot, a számlázási és a szállítási címet, valamint az adószámot.
 
 Ha más személyek is használhatják ugyanazt a fiókot, lásd: [Felhasználók kezelése](/docs/managing-users).
 
 ## Ha valami nem működik
 
 - <b>Ez az e-mail-cím már regisztrálva van.</b> Ezen a weboldalon már van fiók ezzel az e-mail-címmel. Jelentkezzen be, vagy nyomja meg a bejelentkezési oldalon az <b>Elfelejtett jelszó?</b> hivatkozást.
-- <b>Phone number is required</b>: töltse ki a telefonszámot az országhívó számmal együtt.
+- <b>A telefonszám megadása kötelező</b>: töltse ki a telefonszámot az országhívó számmal együtt.
 - A cím alatt egy mező hiányzóként van megjelölve: egyes országokban az irányítószám vagy más címmezők szükségesek. Töltse ki őket, és nyomja meg újra a <b>Regisztráció</b> gombot.
 - <b>Password does not match</b>: írja be ugyanazt a jelszót a <b>Jelszó</b> és a <b>Jelszó újraírása</b> mezőbe.
-- <b>HTML tags are not allowed.</b> vagy <b>Script tags are not allowed.</b>: távolítsa el a &lt; és &gt; jellegű karaktereket a mezőkből.
+- <b>A HTML-címkék nem engedélyezettek.</b> vagy <b>A szkriptcímkék nem engedélyezettek.</b>: távolítsa el a &lt; és &gt; jellegű karaktereket a mezőkből.
 - Az űrlap megrázkódik a felhasználási feltételek soránál: jelölje be az <b>Elfogadom a felhasználási feltételeket</b> négyzetet.
 - <b>Nem sikerült bejelentkezni a Google-lel. Kérjük, vegye fel a kapcsolatot a rendszergazdával.</b>: próbálja újra, vagy regisztráljon inkább e-mail-címmel és jelszóval.
-- Az oldal ezt írja: <b>We still prepare your account</b>: várjon egy pillanatot, és nyissa meg újra az oldalt.
+- Az oldal ezt írja: <b>Még készítjük az Ön fiókját</b>: várjon egy pillanatot, és nyissa meg újra az oldalt.

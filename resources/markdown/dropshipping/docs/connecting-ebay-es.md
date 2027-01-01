@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b> en la tarjeta de Ebay. Escribe un nombre, pulsa <b>Próximo</b>, pulsa <b>Tienda de autorización</b> y aprueba la conexión en eBay, luego vuelve y pulsa <b>Próximo</b>. Elige tus políticas de devoluciones, envío y pago y pulsa <b>Próximo</b> otra vez. Tu cuenta de eBay debe ser una cuenta de vendedor terminada, o eBay rechazará todos los anuncios.
+Ve a <b>Canales</b>, pulsa <b>Añadir canal de ventas</b> y luego <b>Conectar</b> en la tarjeta de Ebay. Escribe un nombre, pulsa <b>Siguiente</b>, pulsa <b>Autorizar tienda</b> y aprueba la conexión en eBay, luego vuelve y pulsa <b>Siguiente</b>. Elige tus políticas de devoluciones, envío y pago y pulsa <b>Siguiente</b> otra vez. Tu cuenta de eBay debe ser una cuenta de vendedor terminada, o eBay rechazará todos los anuncios.
 </aside>
 
 ## Antes de empezar
@@ -22,21 +22,21 @@ Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b
 
 ## Paso 1: Iniciar la conexión
 
-1. Abre <b>Canales</b> en el menú y pulsa <b>Agregar canal de ventas</b>.
+1. Abre <b>Canales</b> en el menú y pulsa <b>Añadir canal de ventas</b>.
 2. En la tarjeta de <b>Ebay</b> pulsa <b>Conectar</b>. Se abre una ventana llamada <b>eBay</b>.
 3. En <b>Nombre de cuenta de eBay</b> escribe un nombre para este canal, por ejemplo tu nombre de usuario de eBay. Es el nombre que verás en tu lista de canales. Puedes cambiarlo más tarde.
-4. Pulsa <b>Próximo</b>.
+4. Pulsa <b>Siguiente</b>.
 
 <!-- screenshot: la página Add Sales Channel con la tarjeta Ebay y su botón Connect -->
 
 ## Paso 2: Autorizarnos en eBay
 
-1. En <b>Configuración de autenticación</b> pulsa <b>Tienda de autorización</b>. eBay se abre en una pestaña nueva.
+1. En <b>Configuración de autenticación</b> pulsa <b>Autorizar tienda</b>. eBay se abre en una pestaña nueva.
 2. Inicia sesión en eBay si te lo pide y aprueba la conexión.
 3. Ves un mensaje breve de que tu tienda se ha autenticado. La pestaña se cierra sola al cabo de un momento. Si se queda abierta, ciérrala.
-4. Vuelve a la ventana <b>eBay</b> y pulsa <b>Próximo</b>.
+4. Vuelve a la ventana <b>eBay</b> y pulsa <b>Siguiente</b>.
 
-Si pulsas <b>Próximo</b> antes de aprobar en eBay verás "You are not authenticated yet, please click auth store button". Pulsa <b>Tienda de autorización</b> y termina primero en eBay.
+Si pulsas <b>Siguiente</b> antes de aprobar en eBay verás "You are not authenticated yet, please click auth store button". Pulsa <b>Autorizar tienda</b> y termina primero en eBay.
 
 Cuando apruebas, nos aseguramos de que tu cuenta de eBay tiene una política de devoluciones, envío y pago, y creamos una básica de cada una si hace falta, para que el siguiente paso tenga siempre algo que elegir.
 
@@ -46,12 +46,12 @@ Cuando apruebas, nos aseguramos de que tu cuenta de eBay tiene una política de 
 
 eBay usa políticas comerciales para las devoluciones, el envío y el pago. Cargamos las que tiene tu cuenta de eBay.
 
-- <b>Configuración básica</b>: <b>Aplicación</b> y <b>Cuenta</b> se rellenan por ti. Activa <b>Tasas de IVA</b> y elige una categoría de <b>TINA</b> si quieres que los precios que te mostramos incluyan el IVA. Esto no cambia los precios enviados a eBay.
-- <b>Devoluciones</b>: en <b>Política de devoluciones</b> elige un <b>Perfil</b>. En <b>Volver a la configuración</b> elige <b>Se aceptan devoluciones</b> o <b>No se aceptan devoluciones</b> en <b>Se acepta la devolución</b>. Si aceptas devoluciones, elige también <b>Devolución pagada por</b> (<b>Vendedor</b> o <b>Comprador</b>) y <b>Devolución en (día)</b> (14, 30 o 60 días), y puedes escribir una <b>Explicación detallada de la política de devoluciones</b>.
+- <b>Configuración básica</b>: <b>Aplicación</b> y <b>Cuenta</b> se rellenan por ti. Activa <b>Tipos de IVA</b> y elige una categoría de <b>IVA</b> si quieres que los precios que te mostramos incluyan el IVA. Esto no cambia los precios enviados a eBay.
+- <b>Devoluciones</b>: en <b>Política de devoluciones</b> elige un <b>Perfil</b>. En <b>Configuración de devoluciones</b> elige <b>Se aceptan devoluciones</b> o <b>No se aceptan devoluciones</b> en <b>Se acepta la devolución</b>. Si aceptas devoluciones, elige también <b>Devolución pagada por</b> (<b>Vendedor</b> o <b>Comprador</b>) y <b>Plazo de devolución (días)</b> (14, 30 o 60 días), y puedes escribir una <b>Explicación detallada de la política de devoluciones</b>.
 - <b>Envío</b>: en <b>Política comercial de franqueo</b> elige un <b>Perfil</b>. Esto fija los servicios de envío, los costes y el tiempo de preparación de tus anuncios.
-- <b>Pagos</b>: en <b>Política de pagos comerciales</b> elige un <b>Perfil</b>. Si tu cuenta usa los pagos gestionados de eBay, elige tu perfil de pagos de eBay.
+- <b>Pagos</b>: en <b>Política comercial de pago</b> elige un <b>Perfil</b>. Si tu cuenta usa los pagos gestionados de eBay, elige tu perfil de pagos de eBay.
 
-Las tres políticas y <b>Se acepta la devolución</b> son obligatorias. Pulsa <b>Próximo</b>. Te lleva a tu nuevo canal.
+Las tres políticas y <b>Se acepta la devolución</b> son obligatorias. Pulsa <b>Siguiente</b>. Te lleva a tu nuevo canal.
 
 <b>Consejo:</b> la política de envío que elijas debe tener al menos un servicio de envío válido para el sitio de eBay en el que vendes. Si no lo tiene, todas las subidas fallan. Compruébalo en eBay, en tus políticas comerciales, antes de elegirla.
 
@@ -59,22 +59,22 @@ Las tres políticas y <b>Se acepta la devolución</b> son obligatorias. Pulsa <b
 
 ## Si la conexión no ha terminado
 
-Si cierras la ventana antes del final, la página del canal muestra "Your registration is not complete yet, you can continue here". Pulsa <b>Continuar con el registro</b> para volver al paso donde te quedaste. O pulsa <b>Borrar</b> junto a "Or delete the channel and try again", escribe el nombre del canal, pulsa <b>Cerrar canal</b> y empieza de nuevo.
+Si cierras la ventana antes del final, la página del canal muestra "Your registration is not complete yet, you can continue here". Pulsa <b>Continuar con el registro</b> para volver al paso donde te quedaste. O pulsa <b>Eliminar</b> junto a "Or delete the channel and try again", escribe el nombre del canal, pulsa <b>Cerrar canal</b> y empieza de nuevo.
 
 ## Mensajes en la página de tu canal
 
-- <b>eBay has not finished setting up your seller account</b>: eBay rechaza todos los anuncios hasta que tu registro de vendedor esté completo. Inicia sesión en eBay, termina los datos que falten y vuelve a subir.
-- <b>Important Notice</b> sobre una cuenta de vendedor: un recordatorio de que tu cuenta de eBay debe estar registrada como vendedor. Pulsa <b>I understand, hide this message</b> para ocultarlo.
-- <b>Important Notice</b> sobre la <b>eBay Overseas Warehouse Block Policy</b>: la ves cuando el país de tu cuenta es uno donde eBay puede bloquear anuncios de artículos almacenados en otro país. Si eBay bloquea tus anuncios, contacta con el servicio de atención al vendedor de eBay para pedir aprobación. Solo eBay puede levantar este bloqueo.
-- <b>Stock Update is enabled</b> o <b>Stock Update is disabled</b>, y el aviso de precios: indican cómo se envían el stock y los precios a eBay. Pulsa <b>Manage stock settings</b> o <b>Manage pricing settings</b> para cambiarlos.
+- <b>eBay no ha terminado de configurar su cuenta de vendedor</b>: eBay rechaza todos los anuncios hasta que tu registro de vendedor esté completo. Inicia sesión en eBay, termina los datos que falten y vuelve a subir.
+- <b>Aviso importante</b> sobre una cuenta de vendedor: un recordatorio de que tu cuenta de eBay debe estar registrada como vendedor. Pulsa <b>Lo entiendo, ocultar este mensaje</b> para ocultarlo.
+- <b>Aviso importante</b> sobre la <b>eBay Overseas Warehouse Block Policy</b>: la ves cuando el país de tu cuenta es uno donde eBay puede bloquear anuncios de artículos almacenados en otro país. Si eBay bloquea tus anuncios, contacta con el servicio de atención al vendedor de eBay para pedir aprobación. Solo eBay puede levantar este bloqueo.
+- <b>La actualización de stock está activada</b> o <b>La actualización de stock está desactivada</b>, y el aviso de precios: indican cómo se envían el stock y los precios a eBay. Pulsa <b>Gestionar ajustes de stock</b> o <b>Gestionar ajustes de precios</b> para cambiarlos.
 
 ## Cambiar la configuración más tarde
 
 En la página del canal pulsa <b>Gestionar el canal de ventas</b>. Ahí puedes cambiar:
 
-- <b>Store name</b>.
-- <b>Pricing Policy</b>: <b>± % over live RRP</b>, <b>± £ over live RRP</b> (€ en las tiendas Europe y España), o <b>Do not follow RRP</b> si pones los precios tú mismo en eBay. Con <b>Do not follow RRP</b> nunca subimos ni sobrescribimos tus precios de eBay.
-- <b>Upload as draft</b>: los productos nuevos se crean en eBay sin publicar, para que puedas revisarlos antes de que se publiquen.
+- <b>Nombre de la tienda</b>.
+- <b>Política de precios</b>: <b>± % sobre el PVP actual</b>, <b>± £ sobre el PVP actual</b> (€ en las tiendas Europe y España), o <b>No seguir el PVP</b> si pones los precios tú mismo en eBay. Con <b>No seguir el PVP</b> nunca subimos ni sobrescribimos tus precios de eBay.
+- <b>Subir como borrador</b>: los productos nuevos se crean en eBay sin publicar, para que puedas revisarlos antes de que se publiquen.
 - <b>Envío</b>, <b>Devoluciones</b> y tu configuración de stock: <b>Actualización de stock</b>, <b>Cantidad máxima para anunciar</b> y <b>Umbral de stock</b>.
 
 Consulta [Gestionar productos y pedidos en eBay](/docs/managing-products-on-ebay) para saber cómo funcionan los precios y el stock.
@@ -83,7 +83,7 @@ Consulta [Gestionar productos y pedidos en eBay](/docs/managing-products-on-ebay
 
 Si eBay deja de aceptar nuestra conexión, por ejemplo después de que quites nuestro acceso en eBay, el canal aparece como no conectado y sale un botón <b>Reconectar</b>. Púlsalo y aprueba la conexión en eBay otra vez. Cuando veas el mensaje de que tu tienda se ha autenticado, cierra esa página y abre tu canal de nuevo desde <b>Canales</b>.
 
-Si conectas con <b>Agregar canal de ventas</b> una cuenta de eBay que ya tiene aquí un canal conectado o reconectado desde octubre de 2026, la reconocemos y seguimos usando ese canal con sus productos en lugar de crear uno segundo. Un canal que cerraste por error se vuelve a abrir así, con sus productos, siempre que no tengas otro canal abierto para esa cuenta de eBay. Para un canal conectado antes de octubre de 2026 y que no se ha reconectado desde entonces, <b>Agregar canal de ventas</b> crea un segundo canal vacío: pulsa en su lugar <b>Reconectar</b> en tu canal original y después cierra el vacío.
+Si conectas con <b>Añadir canal de ventas</b> una cuenta de eBay que ya tiene aquí un canal conectado o reconectado desde octubre de 2026, la reconocemos y seguimos usando ese canal con sus productos en lugar de crear uno segundo. Un canal que cerraste por error se vuelve a abrir así, con sus productos, siempre que no tengas otro canal abierto para esa cuenta de eBay. Para un canal conectado antes de octubre de 2026 y que no se ha reconectado desde entonces, <b>Añadir canal de ventas</b> crea un segundo canal vacío: pulsa en su lugar <b>Reconectar</b> en tu canal original y después cierra el vacío.
 
 ## Eliminar el canal
 
@@ -92,8 +92,8 @@ En <b>Canales</b>, pulsa el botón <b>Cerrar canal</b> en la fila de tu canal de
 ## Cuando algo va mal
 
 - <b>La tarjeta de Ebay muestra Maintenance en lugar de Connect</b>: las conexiones de eBay no están disponibles en tu tienda en este momento. Contáctanos.
-- <b>"You are not authenticated yet, please click auth store button"</b>: pulsaste <b>Próximo</b> antes de aprobar en eBay, o la aprobación no terminó. Pulsa <b>Tienda de autorización</b> de nuevo y aprueba.
-- <b>Unable to authenticate to eBay, o se conectó la cuenta de eBay equivocada</b>: eBay autoriza la cuenta que ha iniciado sesión en ese navegador. Cierra sesión en eBay, inicia sesión con la cuenta correcta y pulsa <b>Tienda de autorización</b> de nuevo. Una ventana privada u otro navegador también sirven.
+- <b>Aún no está autenticado; haga clic en el botón "Autorizar tienda"</b>: pulsaste <b>Siguiente</b> antes de aprobar en eBay, o la aprobación no terminó. Pulsa <b>Autorizar tienda</b> de nuevo y aprueba.
+- <b>Unable to authenticate to eBay, o se conectó la cuenta de eBay equivocada</b>: eBay autoriza la cuenta que ha iniciado sesión en ese navegador. Cierra sesión en eBay, inicia sesión con la cuenta correcta y pulsa <b>Autorizar tienda</b> de nuevo. Una ventana privada u otro navegador también sirven.
 - <b>Las listas de políticas están vacías o ves "Something went wrong"</b>: cierra la ventana, abre la página del canal y pulsa <b>Continuar con el registro</b>. Si sigue fallando, comprueba en eBay que tu cuenta es una cuenta de vendedor.
 - <b>"invalid data in the associated fulfilment policy"</b> al subir: la política de envío que elegiste no tiene ningún servicio de envío válido. Abre tus políticas comerciales en eBay, añade al menos un servicio de envío a esa política y vuelve a subir.
 - <b>El canal aparece como no conectado</b>: pulsa <b>Reconectar</b>.

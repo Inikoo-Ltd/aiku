@@ -83,9 +83,9 @@ Shopify modifie ses menus de temps en temps, les noms peuvent donc être un peu 
 
 **Nos produits apparaissent épuisés dans Shopify.** Vérifiez le profil d'expédition <b>AW Connect shipping</b> comme ci-dessus, et que le pays du client fait partie de l'un de vos marchés. Vérifiez aussi que le produit est connecté : dans <b>Mes produits</b>, il doit afficher une poignée de main verte. Voir [Gérer les produits sur Shopify](/docs/managing-products-on-shopify).
 
-**Erreur d'import « No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent ».** L'emplacement <b>aiku-</b> est manquant. Ouvrez le canal. Si vous voyez <b>Click here to install</b>, appuyez dessus et installez l'application dans Shopify. Si le canal affiche <b>Reset channel</b>, utilisez-le pour recréer l'emplacement.
+**Erreur d'import « No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent ».** L'emplacement <b>aiku-</b> est manquant. Ouvrez le canal. Si vous voyez <b>Cliquez ici pour installer</b>, appuyez dessus et installez l'application dans Shopify. Si le canal affiche <b>Réinitialiser le canal</b>, utilisez-le pour recréer l'emplacement.
 
-**Message de journal « The specified inventory item is not stocked at the location ».** Le produit dans Shopify n'est pas stocké à l'emplacement <b>aiku-</b>, par exemple parce qu'il a été déplacé vers un autre emplacement dans Shopify. Reliez le produit à nouveau avec <b>Connect with other product</b> dans <b>Mes produits</b>.
+**Message de journal « The specified inventory item is not stocked at the location ».** Le produit dans Shopify n'est pas stocké à l'emplacement <b>aiku-</b>, par exemple parce qu'il a été déplacé vers un autre emplacement dans Shopify. Reliez le produit à nouveau avec <b>Associer à un autre produit</b> dans <b>Mes produits</b>.
 
 **Les commandes ne nous parviennent pas.** Shopify ne nous envoie que les commandes des articles stockés à l'emplacement <b>aiku-</b>. Si le produit était stocké dans votre propre emplacement, Shopify s'attend à ce que vous l'envoyiez vous-même. Voir [Vos commandes Shopify et leur statut](/docs/shopify-order-status).
 
@@ -93,6 +93,6 @@ Shopify modifie ses menus de temps en temps, les noms peuvent donc être un peu 
 <ul>
 <li><b>Vérifier notre profil d'expédition :</b> administration Shopify → <b>Settings</b> → <b>Shipping and delivery</b> → <b>AW Connect shipping</b>.</li>
 <li><b>Expédition par marché :</b> administration Shopify → <b>Markets</b> → votre marché → <b>Shipping</b>.</li>
-<li><b>Vérifier le canal :</b> <b>Channels</b> → votre boutique Shopify → les trois icônes à côté de son nom.</li>
+<li><b>Vérifier le canal :</b> <b>Canaux</b> → votre boutique Shopify → les trois icônes à côté de son nom.</li>
 </ul>
 </aside>

@@ -56,8 +56,8 @@ Jeśli żadna z tych metod nie zadziała, zamówienie czeka, a my wysyłamy wiad
 Aby opłacić oczekujące zamówienie:
 
 1. Doładować saldo kwotą co najmniej równą należnej. Zob. [Opłacanie zamówień](/docs/topping-up-and-paying-with-balance).
-2. Otworzyć zamówienie ponownie. Żółte pole informuje <b>Order ... is not paid yet</b> i pokazuje <b>Saldo</b>.
-3. Kliknąć przycisk <b>Pay ... with balance</b>. Pokazuje on należną kwotę.
+2. Otworzyć zamówienie ponownie. Żółte pole informuje <b>Zamówienie ... nie zostało jeszcze opłacone</b> i pokazuje <b>Saldo</b>.
+3. Kliknąć przycisk <b>Zapłać ... saldem</b>. Pokazuje on należną kwotę.
 
 Zamówienie trafi wtedy do magazynu. Przycisk pojawia się tylko wtedy, gdy saldo pokrywa całą należną kwotę, a zamówienie ma status <b>Złożony</b> lub <b>W kompletacji</b>.
 
@@ -85,7 +85,7 @@ Oto dodatkowe opłaty w tym serwisie:
 
 ## Gdy nie wszystko zostało wysłane
 
-Czasami nie możemy wysłać każdego produktu, na przykład gdy któryś skończy się w trakcie kompletacji. Strona zamówienia pokazuje wtedy <b>Dispatched | Modified</b>, a na liście obok statusu pojawia się żółta ikona ostrzeżenia. Zakładka <b>Transakcje</b> pokazuje, których produktów nie wysłano. Środki za produkty, których nie wysłaliśmy, wracają na Państwa saldo samoczynnie w chwili fakturowania zamówienia.
+Czasami nie możemy wysłać każdego produktu, na przykład gdy któryś skończy się w trakcie kompletacji. Strona zamówienia pokazuje wtedy <b>Wysłano | Modified</b>, a na liście obok statusu pojawia się żółta ikona ostrzeżenia. Zakładka <b>Transakcje</b> pokazuje, których produktów nie wysłano. Środki za produkty, których nie wysłaliśmy, wracają na Państwa saldo samoczynnie w chwili fakturowania zamówienia.
 
 ## Zamówienia anulowane
 

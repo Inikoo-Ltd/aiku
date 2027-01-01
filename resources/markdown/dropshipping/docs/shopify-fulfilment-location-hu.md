@@ -57,7 +57,7 @@ A termékeinket csak azokba az országokba értékesítjük, amelyeket az Ön pi
 A vevői az <b>AW Standard</b> helyett az Ön saját szállítási díját is fizethetik a termékeinkre, például ha egy rendelési érték fölött ingyenes szállítást kínál.
 
 1. A Shopify-adminban nyissa meg a <b>Markets</b> oldalt, majd minden piacot, amelyre értékesít, majd a <b>Szállítás</b> menüpontot. Módosítsa mindegyik díját, és győződjön meg arról, hogy a <b>Ships from</b> tartalmazza az <b>aiku-</b> helyszínt. Enélkül a vevői nem látnak szállítást a termékeinkre.
-2. A csatornája <b>Beállítások</b> oldalán, a <b>Szállítás</b> alatt kapcsolja be a <b>Use my own shipping rates</b> lehetőséget. Néhány percen belül kikapcsoljuk az <b>AW Connect shipping</b> profil minden <b>AW Standard</b> díját, és kikapcsolva tartjuk őket, amikor az áraink változnak.
+2. A csatornája <b>Beállítások</b> oldalán, a <b>Szállítás</b> alatt kapcsolja be a <b>Saját szállítási díjak használata</b> lehetőséget. Néhány percen belül kikapcsoljuk az <b>AW Connect shipping</b> profil minden <b>AW Standard</b> díját, és kikapcsolva tartjuk őket, amikor az áraink változnak.
 3. Adjon le egy tesztrendelést az egyik termékünkkel, hogy a pénztárban csak az Ön díjait lássa.
 
 Az, amit minden rendelésért számlázunk Önnek, nem változik: továbbra is a saját szállítási díjunkat számláljuk. Kapcsolja ki a beállítást, hogy az <b>AW Standard</b> újra megjelenjen.

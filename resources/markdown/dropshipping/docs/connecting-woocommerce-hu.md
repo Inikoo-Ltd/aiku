@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/04e74bbae1750bef3e60a615e44bc096.mp4
 ---
 
 <aside class="tldr">
-Lépjen a <b>Csatornák</b> pontra, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, majd a Woocommerce kártyán a <b>Csatlakozás</b> gombot. Írjon be egy nevet az áruházának, és nyomja meg a <b>Következő</b> gombot. Írja be az áruháza címét, nyomja meg az <b>Áruház hitelesítése</b> gombot, hagyja jóvá alkalmazásunkat a WooCommerce-ben, térjen vissza, és nyomja meg a <b>Következő</b> gombot. Ha a tárhelye blokkolja az automatikus kulcsokat, a kulcsokat létrehozhatja a WooCommerce-ben, és saját maga is beillesztheti.
+Lépjen a <b>Csatornák</b> pontra, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, majd a Woocommerce kártyán a <b>Csatlakozás</b> gombot. Írjon be egy nevet az áruházának, és nyomja meg a <b>Következő</b> gombot. Írja be az áruháza címét, nyomja meg az <b>Áruház engedélyezése</b> gombot, hagyja jóvá alkalmazásunkat a WooCommerce-ben, térjen vissza, és nyomja meg a <b>Következő</b> gombot. Ha a tárhelye blokkolja az automatikus kulcsokat, a kulcsokat létrehozhatja a WooCommerce-ben, és saját maga is beillesztheti.
 </aside>
 
 ## Mielőtt elkezdi
@@ -34,7 +34,7 @@ A WooCommerce az összes dropshipping weboldalunkon elérhető. Azon a weboldalo
 2. Nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot.
 3. Keresse meg a <b>Woocommerce</b> kártyát, és nyomja meg a <b>Csatlakozás</b> gombot. Megnyílik egy ablak.
 4. A <b>WooCommerce-fiók neve</b> mezőbe írjon be egy nevet az áruházának, például az üzlete nevét. A név kötelező, és ezt a nevet látja majd a csatornalistában. Nyomja meg a <b>Következő</b> gombot.
-5. A <b>Hitelesítési beállítások</b> alatt írja be az áruháza teljes címét, például <b>https://mystore.com</b>. Nyomja meg az <b>Áruház hitelesítése</b> gombot.
+5. A <b>Hitelesítési beállítások</b> alatt írja be az áruháza teljes címét, például <b>https://mystore.com</b>. Nyomja meg az <b>Áruház engedélyezése</b> gombot.
 6. Először ellenőrizzük, hogy az áruháza válaszol-e. Ha igen, új lap nyílik a WordPress-oldalán. Ha a WordPress kéri, jelentkezzen be.
 7. A WooCommerce megmutatja, hogy az <b>AW Connect</b> <b>Read/Write</b> hozzáférést kér. Ellenőrizze, hogy a megfelelő áruházba van-e bejelentkezve, majd nyomja meg a <b>Jóváhagyás</b> gombot.
 8. A lap rövid üzenetet mutat, és magától bezárul. Térjen vissza a dropshipping fiókjában lévő ablakhoz, és nyomja meg a <b>Következő</b> gombot.
@@ -50,7 +50,7 @@ Ha a böngészője blokkolja az új lapot, a jóváhagyó oldal ugyanabban a lap
 
 ## Ha az áruháza nem tudta elküldeni a kulcsokat
 
-Jóváhagyáskor a WooCommerce a tárhelyéről elküldi az új kulcsokat a szervereinknek. Néhány tárhelyszolgáltató ezt blokkolja. Ilyenkor ezt látja: <b>Az üzlete jóváhagyta a csatlakozást, de nem tudta elküldeni nekünk a kulcsokat</b>, a <b>Következő</b> pedig ezt mondja: <b>You are not connected yet</b>.
+Jóváhagyáskor a WooCommerce a tárhelyéről elküldi az új kulcsokat a szervereinknek. Néhány tárhelyszolgáltató ezt blokkolja. Ilyenkor ezt látja: <b>Az üzlete jóváhagyta a csatlakozást, de nem tudta elküldeni nekünk a kulcsokat</b>, a <b>Következő</b> pedig ezt mondja: <b>Még nem csatlakoztál</b>.
 
 Még mindig csatlakozhat a kulcsok saját kezű beillesztésével:
 
@@ -79,7 +79,7 @@ Ha törli a WooCommerce-csatornáját, majd később ugyanazt az áruházcímet 
 
 ## Ha az áruháza nem válaszol
 
-Rendszeresen ellenőrizzük a csatlakoztatott áruházát. Ha az áruháza nem válaszol, vagy a kulcsok nem működnek tovább, a csatorna ezt mutatja: <b>Your channel is not connected yet to the platform</b>. Fölötte láthatja az áruháza által küldött hibaüzenetet. Amíg ez látszik, a terméklistája el van rejtve, és nem tölthet fel termékeket az áruházába.
+Rendszeresen ellenőrizzük a csatlakoztatott áruházát. Ha az áruháza nem válaszol, vagy a kulcsok nem működnek tovább, a csatorna ezt mutatja: <b>A csatornája még nincs csatlakoztatva a platformhoz</b>. Fölötte láthatja az áruháza által küldött hibaüzenetet. Amíg ez látszik, a terméklistája el van rejtve, és nem tölthet fel termékeket az áruházába.
 
 A javításhoz:
 
@@ -96,18 +96,18 @@ Ha az áruháza hosszú ideig folyamatosan hibázik, leállítjuk az ellenőrzé
 
 ## Ha valami nem működik
 
-Ezek az üzenetek jelenhetnek meg, amikor megnyomja az <b>Áruház hitelesítése</b> gombot, és ezt tehet.
+Ezek az üzenetek jelenhetnek meg, amikor megnyomja az <b>Áruház engedélyezése</b> gombot, és ezt tehet.
 
-- <b>We could not resolve your store domain</b>: a cím elgépelt, vagy a domain nem él. Másolja ki a címet a böngészőjéből, amikor az áruháza meg van nyitva.
-- <b>Your store SSL certificate could not be verified</b>: a tanúsítványa lejárt, önaláírt vagy hiányos. Kérje meg a tárhelyszolgáltatóját, hogy újítsa meg vagy javítsa ki.
-- <b>Your store refused our connection</b> vagy <b>Your store did not answer within 2 minutes</b>: a tárhelye vagy a tűzfala blokkolja a szervereinket. Az üzenet felsorolja az IP-címeinket. Küldje el őket a tárhelyszolgáltatójának, és kérje, hogy engedélyezze őket.
-- <b>Your store redirects to ...</b>: az áruháza másik címen található, például www-vel vagy anélkül. Adja meg az üzenetben megnevezett címet.
-- <b>Your store url redirects in a loop</b>: adja meg az áruháza végleges címét, azt, amelyet a böngészőben lát az oldal betöltődése után.
-- <b>We could not find the WooCommerce API on this store</b>: a WooCommerce nem aktív, a REST API-ja ki van kapcsolva, vagy a permalinkek <b>Plain</b> értékre vannak állítva. Módosítsa a permalinkeket a WordPressben, a <b>Settings</b>, <b>Permalinks</b> alatt.
-- <b>Your store answered with 401</b> vagy <b>403</b> <b>and blocked our request</b>: egy biztonsági bővítmény, tűzfal vagy a Cloudflare blokkol minket. Engedélyezze a <b>/wp-json/</b> címre irányuló kéréseket abban az eszközben.
-- <b>Your WooCommerce store returned an error 500</b> (vagy másik, 5-tel kezdődő szám): a weboldalán hiba van. Ellenőrizze a tárhelye hibanaplóját, vagy kérdezze a tárhelyszolgáltatóját, majd próbálja újra.
-- <b>Your store answered with ... but did not return the WooCommerce REST API</b>: a cím nem a WordPress-oldalára mutat. Ellenőrizze, hogy magát az áruházat adta-e meg, nem egy nyitóoldalt vagy másik oldalt.
-- <b>You are not connected yet, click auth store to connect and follow the instructions</b>: a <b>Következő</b> gombot a WooCommerce-ben történő jóváhagyás előtt nyomta meg, a jóváhagyás nem érkezett meg hozzánk, vagy több mint egy óra telt el. Nyomja meg újra az <b>Áruház hitelesítése</b> gombot, vagy illessze be a kulcsokat saját maga a fent bemutatott módon.
-- <b>We can't access your store, make sure you already put correct store url</b>: megkaptuk a kulcsokat, de nem tudtuk használni őket azon a címen. Ellenőrizze a címet, és azt, hogy a kulcsok <b>Read/Write</b> jogosultsággal rendelkeznek-e.
+- <b>Nem sikerült feloldani az áruház domainjét</b>: a cím elgépelt, vagy a domain nem él. Másolja ki a címet a böngészőjéből, amikor az áruháza meg van nyitva.
+- <b>Áruházának SSL-tanúsítványa nem ellenőrizhető</b>: a tanúsítványa lejárt, önaláírt vagy hiányos. Kérje meg a tárhelyszolgáltatóját, hogy újítsa meg vagy javítsa ki.
+- <b>Áruháza elutasította a kapcsolódásunkat</b> vagy <b>Az áruháza 2 percen belül nem válaszolt</b>: a tárhelye vagy a tűzfala blokkolja a szervereinket. Az üzenet felsorolja az IP-címeinket. Küldje el őket a tárhelyszolgáltatójának, és kérje, hogy engedélyezze őket.
+- <b>Az Ön áruháza átirányít ide: ...</b>: az áruháza másik címen található, például www-vel vagy anélkül. Adja meg az üzenetben megnevezett címet.
+- <b>Az Ön áruházának URL-je végtelen átirányítási hurkot okoz</b>: adja meg az áruháza végleges címét, azt, amelyet a böngészőben lát az oldal betöltődése után.
+- <b>Nem találtuk a WooCommerce API-t ezen az áruházon</b>: a WooCommerce nem aktív, a REST API-ja ki van kapcsolva, vagy a permalinkek <b>Plain</b> értékre vannak állítva. Módosítsa a permalinkeket a WordPressben, a <b>Settings</b>, <b>Permalinks</b> alatt.
+- <b>Az Ön áruháza 401</b> vagy <b>403</b> <b>kóddal válaszolt, és blokkolta a kérésünket</b>: egy biztonsági bővítmény, tűzfal vagy a Cloudflare blokkol minket. Engedélyezze a <b>/wp-json/</b> címre irányuló kéréseket abban az eszközben.
+- <b>Az Ön WooCommerce-áruháza 500 hibakódot adott vissza</b> (vagy másik, 5-tel kezdődő szám): a weboldalán hiba van. Ellenőrizze a tárhelye hibanaplóját, vagy kérdezze a tárhelyszolgáltatóját, majd próbálja újra.
+- <b>Az Ön áruháza ... kóddal válaszolt, de nem adta vissza a WooCommerce REST API-t</b>: a cím nem a WordPress-oldalára mutat. Ellenőrizze, hogy magát az áruházat adta-e meg, nem egy nyitóoldalt vagy másik oldalt.
+- <b>Még nem csatlakoztál, kattints az „Áruház engedélyezése” gombra a csatlakozáshoz, és kövesd az utasításokat</b>: a <b>Következő</b> gombot a WooCommerce-ben történő jóváhagyás előtt nyomta meg, a jóváhagyás nem érkezett meg hozzánk, vagy több mint egy óra telt el. Nyomja meg újra az <b>Áruház engedélyezése</b> gombot, vagy illessze be a kulcsokat saját maga a fent bemutatott módon.
+- <b>Nem tudjuk elérni az áruházát, győződjön meg róla, hogy a megfelelő áruház URL-t adta meg</b>: megkaptuk a kulcsokat, de nem tudtuk használni őket azon a címen. Ellenőrizze a címet, és azt, hogy a kulcsok <b>Read/Write</b> jogosultsággal rendelkeznek-e.
 
 A saját weboldalán fellépő problémákat, például ha az áruháza nem elérhető, lassú vagy blokkol minket, csak Ön vagy a tárhelyszolgáltatója tudja megoldani. A weboldala beállításait mi nem tudjuk módosítani.

@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b> en la tarjeta de Shopify. Escribe el nombre <b>myshopify.com</b> de tu tienda, no tu propio dominio, y pulsa <b>Conectar</b>. Shopify se abre en una pestaña nueva: pulsa <b>Install</b> ahí. La conexión solo se termina cuando la aplicación está instalada en Shopify.
+Ve a <b>Canales</b>, pulsa <b>Añadir canal de ventas</b> y luego <b>Conectar</b> en la tarjeta de Shopify. Escribe el nombre <b>myshopify.com</b> de tu tienda, no tu propio dominio, y pulsa <b>Conectar</b>. Shopify se abre en una pestaña nueva: pulsa <b>Install</b> ahí. La conexión solo se termina cuando la aplicación está instalada en Shopify.
 </aside>
 
 ## Antes de empezar
@@ -24,8 +24,8 @@ Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b
 ## Conectar tu tienda
 
 1. Abre <b>Canales</b> en el menú. La página <b>Canales de venta</b> muestra los canales que ya tienes.
-2. Pulsa <b>Agregar canal de ventas</b>.
-3. Busca la tarjeta de <b>Shopify</b> y pulsa <b>Conectar</b>. Se abre una ventana: <b>Ingrese su nombre de dominio único de Shopify</b>.
+2. Pulsa <b>Añadir canal de ventas</b>.
+3. Busca la tarjeta de <b>Shopify</b> y pulsa <b>Conectar</b>. Se abre una ventana: <b>Introduzca su nombre de dominio único de Shopify</b>.
 4. Escribe el nombre de tu tienda en el recuadro. El final, <b>.myshopify.com</b>, ya está escrito por ti. También puedes pegar la dirección completa <b>xxx.myshopify.com</b> o la dirección <b>admin.shopify.com/store/...</b>: solo nos quedamos con el nombre de la tienda.
 5. Pulsa <b>Conectar</b>.
 6. Shopify se abre en una pestaña nueva y te pide instalar nuestra aplicación. Pulsa <b>Install</b>. Si no se abre ninguna pestaña nueva, tu navegador la bloqueó: permite las ventanas emergentes para nuestra web, o usa <b>Haga clic aquí para instalar</b> en la página del canal (ver más abajo).
@@ -35,7 +35,7 @@ Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b
 
 El nuevo canal ya está en tu lista de <b>Canales de venta</b>. Ábrelo para ver su panel.
 
-Si no estás seguro de cuál es el nombre de tu tienda, pulsa el enlace <b>haga clic aquí</b> junto a <b>¿No estás seguro de cuál es el nombre de tu tienda Shopify?</b> en esa misma ventana.
+Si no estás seguro de cuál es el nombre de tu tienda, pulsa el enlace <b>Haga clic aquí</b> junto a <b>¿No está seguro de cuál es el nombre de su tienda Shopify?</b> en esa misma ventana.
 
 ## Lo que configuramos en tu tienda
 
@@ -52,7 +52,7 @@ No necesitas hacer nada de esto a mano.
 Abre el canal desde <b>Canales</b>. Cuando nuestra aplicación está instalada, aparecen tres iconos pequeños junto al nombre de la tienda. Pasa el ratón por encima para leer sus nombres:
 
 - <b>Aplicación instalada</b>: nuestra aplicación está instalada y podemos leer tu tienda.
-- <b>Existen en la plataforma</b> y <b>Estado de la plataforma</b>: nuestra ubicación de logística está configurada en tu tienda.
+- <b>Existe en la plataforma</b> y <b>Estado de la plataforma</b>: nuestra ubicación de logística está configurada en tu tienda.
 
 Cuando las tres son marcas verdes, el panel muestra los recuadros <b>Pedidos</b> y <b>Productos</b> y, en el menú izquierdo bajo tu canal, <b>Mis productos</b> y <b>Pedidos</b>. Ahora puedes añadir productos: consulta [Gestionar productos en Shopify](/docs/managing-products-on-shopify).
 
@@ -60,14 +60,14 @@ Cuando las tres son marcas verdes, el panel muestra los recuadros <b>Pedidos</b>
 
 ## Si dice que el canal todavía no está conectado
 
-Si ves <b>Your channel is not connected yet to the platform. Please connect it to be able to synchronize your products.</b>, la aplicación no se instaló en Shopify. Este es el problema más común. Pasa cuando se cerró la pestaña de Shopify antes de pulsar <b>Install</b>, o cuando tu navegador bloqueó la pestaña nueva.
+Si ves <b>Su canal aún no está conectado a la plataforma. Conéctelo para poder sincronizar sus productos.</b>, la aplicación no se instaló en Shopify. Este es el problema más común. Pasa cuando se cerró la pestaña de Shopify antes de pulsar <b>Install</b>, o cuando tu navegador bloqueó la pestaña nueva.
 
 1. Inicia sesión en tu administrador de Shopify en el mismo navegador.
-2. En la página del canal, haz clic en <b>Haga clic aquí para instalar</b>, al final de <b>Make sure you click the button "Install" in the Shopify dashboard to finalize the connection.</b>
+2. En la página del canal, haz clic en <b>Haga clic aquí para instalar</b>, al final de <b>Asegúrese de hacer clic en el botón "Instalar" en el panel de Shopify para finalizar la conexión.</b>
 3. Shopify se abre en la misma pestaña. Pulsa <b>Install</b>.
 4. Vuelve a la página del canal y recárgala.
 
-Si sigue sin funcionar, puedes pulsar <b>Borrar</b> junto a <b>O elimina el canal y vuelve a intentarlo.</b>, escribir el nombre del canal y pulsar <b>Cerrar canal</b>, y conectar la tienda de nuevo desde el principio.
+Si sigue sin funcionar, puedes pulsar <b>Eliminar</b> junto a <b>O elimine el canal y vuelva a intentarlo</b>, escribir el nombre del canal y pulsar <b>Cerrar canal</b>, y conectar la tienda de nuevo desde el principio.
 
 ## Si la página de Shopify tarda demasiado en cargar (España)
 
@@ -80,7 +80,7 @@ Si sigue sin cargar fuera del horario de partidos, dinos en el chat la hora a la
 
 ## Eliminar o reiniciar un canal
 
-- <b>Delete channel</b>: aparece en un canal conectado. Abre la ventana <b>¿Cerrar este canal?</b>; escribe el nombre del canal y pulsa <b>Cerrar canal</b> para confirmar. Si conectas la misma tienda Shopify más tarde, podemos reabrir el canal antiguo con sus productos en lugar de crear uno nuevo.
+- <b>Eliminar canal</b>: aparece en un canal conectado. Abre la ventana <b>¿Cerrar este canal?</b>; escribe el nombre del canal y pulsa <b>Cerrar canal</b> para confirmar. Si conectas la misma tienda Shopify más tarde, podemos reabrir el canal antiguo con sus productos en lugar de crear uno nuevo.
 - <b>Restablecer canal</b>: aparece cuando el canal perdió la conexión pero todavía tiene productos. Vuelve a configurar la ubicación de logística y los mensajes de pedidos. Tus productos deben enlazarse de nuevo después. Los pedidos ya realizados no cambian.
 
 ## Cuando algo va mal
@@ -89,13 +89,13 @@ Si sigue sin cargar fuera del horario de partidos, dinos en el chat la hora a la
 
 **"Shopify shop ... not found".** Ninguna tienda Shopify tiene ese nombre. Comprueba la ortografía. El nombre suele ser un código de letras y números, no el nombre de tu tienda.
 
-**"Esta tienda Shopify ya está conectada a otra cuenta."** La tienda está vinculada a otra cuenta de dropshipping, por eso no aparece aquí en tu lista de <b>Canales de venta</b>. Si esa cuenta es tuya, inicia sesión en ella y usa la tienda allí. Si prefieres usar la tienda en esta cuenta, pulsa primero <b>Delete channel</b> en la otra cuenta y después vuelve a conectar la tienda aquí. Si la otra cuenta no es tuya, contacta con nosotros.
+**"Esta tienda Shopify ya está conectada a otra cuenta."** La tienda está vinculada a otra cuenta de dropshipping, por eso no aparece aquí en tu lista de <b>Canales de venta</b>. Si esa cuenta es tuya, inicia sesión en ella y usa la tienda allí. Si prefieres usar la tienda en esta cuenta, pulsa primero <b>Eliminar canal</b> en la otra cuenta y después vuelve a conectar la tienda aquí. Si la otra cuenta no es tuya, contacta con nosotros.
 
 **"Shop name cannot contain spaces".** El nombre myshopify.com nunca tiene espacios. Cópialo de Shopify en lugar de escribir el nombre de tu tienda.
 
 **Conecté Shopify pero sigue diciendo que no está conectado.** La aplicación no se instaló. Sigue los pasos de <b>Si dice que el canal todavía no está conectado</b> arriba.
 
-**"Click here to install" muestra "Something went wrong".** El canal perdió su enlace con tu tienda. Pulsa <b>Borrar</b> junto a <b>O elimina el canal y vuelve a intentarlo.</b>, escribe el nombre del canal, pulsa <b>Cerrar canal</b> y conecta la tienda de nuevo.
+**"Click here to install" muestra "Something went wrong".** El canal perdió su enlace con tu tienda. Pulsa <b>Eliminar</b> junto a <b>O elimine el canal y vuelva a intentarlo</b>, escribe el nombre del canal, pulsa <b>Cerrar canal</b> y conecta la tienda de nuevo.
 
 **Después de pulsar Connect, no se abre ninguna pestaña de Shopify.** Tu navegador bloqueó la pestaña nueva. Permite las ventanas emergentes para nuestra web, o abre el canal y usa <b>Haga clic aquí para instalar</b>.
 
@@ -105,7 +105,7 @@ Si nada de esto ayuda, contacta con atención al cliente y dales tu nombre mysho
 
 <aside class="wayfinder"><strong>Dónde hacer clic</strong>
 <ul>
-<li><b>Conectar una tienda nueva:</b> <b>Canales</b> → <b>Agregar canal de ventas</b> → <b>Shopify</b> → <b>Conectar</b>.</li>
+<li><b>Conectar una tienda nueva:</b> <b>Canales</b> → <b>Añadir canal de ventas</b> → <b>Shopify</b> → <b>Conectar</b>.</li>
 <li><b>Terminar una instalación:</b> abre el canal → <b>Haga clic aquí para instalar</b> → <b>Install</b> en Shopify.</li>
 <li><b>Comprobar la conexión:</b> abre el canal → los tres iconos junto a su nombre.</li>
 <li><b>Cambiar la configuración de stock:</b> abre el canal → <b>Gestionar el canal de ventas</b>.</li>

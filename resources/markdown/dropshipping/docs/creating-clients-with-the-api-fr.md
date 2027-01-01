@@ -176,7 +176,7 @@ Quand nous refusons une requête à cause des données, nous répondons <b>422</
 - <b>"The reference has already been taken"</b>. Un autre client de ce canal a cette <b>reference</b>. Utilisez-en une autre, ou modifiez le client existant avec <b>PATCH</b>.
 - <b>"The phone must be at least 6 characters"</b>. Envoyez le numéro de téléphone complet, ou omettez <b>phone</b>.
 - <b>401</b> avec un message sur l'en-tête <b>Authorization</b>. Le jeton est absent, incomplet ou supprimé. Copiez le jeton en entier, y compris le numéro et le <b>|</b> au début. Le staging a besoin de son propre jeton.
-- <b>403 "This API token is read only."</b>. Générez un jeton sans <b>Read only</b> coché.
+- <b>403 "This API token is read only."</b>. Générez un jeton sans <b>Lecture seule</b> coché.
 - <b>429</b>. Chaque jeton peut faire jusqu'à 120 requêtes par minute. Ralentissez et réessayez après une minute.
 
-Chaque requête que fait votre système est listée dans l'onglet <b>API calls</b> de la page <b>API</b> de votre canal, avec la réponse que nous avons donnée. Regardez d'abord là quand une requête ne fait pas ce que vous attendez.
+Chaque requête que fait votre système est listée dans l'onglet <b>Appels API</b> de la page <b>API</b> de votre canal, avec la réponse que nous avons donnée. Regardez d'abord là quand une requête ne fait pas ce que vous attendez.

@@ -11,13 +11,13 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b> en la tarjeta de Wix. Wix se abre en una pestaña nueva: elige tu sitio e instala nuestra aplicación. Cuando la instalación termina, Wix te devuelve a tu nuevo canal en tu cuenta de dropshipping. Tu sitio Wix debe tener <b>Wix Stores</b> instalado, o el canal se queda sin estar listo.
+Ve a <b>Canales</b>, pulsa <b>Añadir canal de ventas</b> y luego <b>Conectar</b> en la tarjeta de Wix. Wix se abre en una pestaña nueva: elige tu sitio e instala nuestra aplicación. Cuando la instalación termina, Wix te devuelve a tu nuevo canal en tu cuenta de dropshipping. Tu sitio Wix debe tener <b>Wix Stores</b> instalado, o el canal se queda sin estar listo.
 </aside>
 
 ## Antes de empezar
 
 - Necesitas un sitio Wix con <b>Wix Stores</b> instalado. Añadimos productos a Wix Stores y leemos tus pedidos desde ahí. Puedes instalar nuestra aplicación en un sitio sin Wix Stores, pero el canal se queda sin estar listo hasta que lo añadas.
-- AW Connect funciona con sitios creados con el <b>Wix Editor</b> y con <b>Wix Studio</b>. Tu tienda también necesita el catálogo más nuevo de Wix Stores. La mayoría de las tiendas ya lo tienen; si la tuya no, Wix no te dejará instalar AW Connect. Consulta <b>Cuando algo va mal</b> más abajo para ver cómo comprobarlo.
+- AW Connect funciona con sitios creados con el <b>Wix Editor</b> y con <b>Wix Studio</b>. Tu tienda también necesita el catálogo más nuevo de Wix Stores. La mayoría de las tiendas ya lo tienen; si la tuya no, Wix no te dejará instalar AW Connect. Consulta <b>Cuando algo sale mal</b> más abajo para ver cómo comprobarlo.
 - Un plan gratuito de Wix no es un problema: AW Connect se instala tanto en planes gratuitos como de pago de Wix.
 - Inicia sesión en Wix en el mismo navegador, con la cuenta que es propietaria del sitio.
 - Wix está disponible en todas nuestras webs de dropshipping. Conéctalo desde la web donde tienes tu cuenta de dropshipping.
@@ -25,7 +25,7 @@ Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b
 ## Conectar tu sitio Wix
 
 1. Abre <b>Canales</b> en el menú. La página <b>Canales de venta</b> muestra los canales que ya tienes.
-2. Pulsa <b>Agregar canal de ventas</b>. Se abre la página <b>Crear canales</b>.
+2. Pulsa <b>Añadir canal de ventas</b>. Se abre la página <b>Crear canales</b>.
 3. Busca la tarjeta de <b>Wix</b> y pulsa <b>Conectar</b>. Wix se abre en una pestaña nueva.
 4. Si Wix te lo pide, inicia sesión. Elige el sitio que quieres conectar e instala la aplicación. Wix muestra los permisos que necesita la aplicación; acéptalos para continuar. Consulta <b>Qué puede ver y hacer la aplicación</b> más abajo.
 5. Cuando la instalación termina, Wix te devuelve a tu cuenta de dropshipping y abre el panel de tu nuevo canal.
@@ -36,7 +36,7 @@ Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b
 
 Termina la instalación dentro de las dos horas siguientes a pulsar <b>Conectar</b>. Después el enlace caduca y tienes que pulsar <b>Conectar</b> de nuevo.
 
-El canal recibe el nombre de tu sitio Wix. Puedes cambiarlo más tarde en <b>Gestionar el canal de ventas</b>, <b>Store name</b>.
+El canal recibe el nombre de tu sitio Wix. Puedes cambiarlo más tarde en <b>Gestionar el canal de ventas</b>, <b>Nombre de la tienda</b>.
 
 ## Qué puede ver y hacer la aplicación
 
@@ -55,7 +55,7 @@ No tocamos tus pagos de Wix, el diseño de tu sitio ni tus otras aplicaciones de
 En el panel del canal, junto al nombre del canal, ves tres marcas pequeñas:
 
 - <b>Aplicación instalada</b>: podemos acceder a tu sitio Wix.
-- <b>Existen en la plataforma</b>: el sitio existe en Wix.
+- <b>Existe en la plataforma</b>: el sitio existe en Wix.
 - <b>Estado de la plataforma</b>: el sitio está listo para vender nuestros productos.
 
 Pasa el ratón por encima de una marca para ver su nombre. Tres marcas verdes significan que estás listo para añadir productos. Continúa con la guía de subir productos a Wix.
@@ -64,11 +64,11 @@ Si no podemos acceder en absoluto a tu sitio Wix, las marcas no aparecen. En su 
 
 <!-- screenshot: el panel del canal con el logo de Wix, el nombre del canal y tres marcas verdes -->
 
-El panel también muestra recuadros para <b>Pedidos</b> y <b>Productos</b>. Pulsa <b>View all</b> en un recuadro para abrir esa lista.
+El panel también muestra recuadros para <b>Pedidos</b> y <b>Productos</b>. Pulsa <b>Ver todo</b> en un recuadro para abrir esa lista.
 
 ## Conectar más de un sitio Wix
 
-Cada sitio Wix es su propio canal. Para añadir otro sitio, vuelve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y <b>Conectar</b> en la tarjeta de Wix otra vez, y elige el otro sitio en Wix.
+Cada sitio Wix es su propio canal. Para añadir otro sitio, vuelve a <b>Canales</b>, pulsa <b>Añadir canal de ventas</b> y <b>Conectar</b> en la tarjeta de Wix otra vez, y elige el otro sitio en Wix.
 
 ## Cuando algo va mal
 
@@ -84,16 +84,16 @@ Este mensaje viene de Wix, antes incluso de llegar a nuestra aplicación: Wix no
 Si ya has comprobado todo lo anterior y el mensaje sigue apareciendo, contáctanos por el chat de nuestra web con la dirección de tu sitio y lo investigaremos.
 
 <b>La página dice: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
-Tu sitio no tiene tienda online. En Wix, añade la aplicación Wix Stores al sitio. Luego abre el canal en tu cuenta de dropshipping y pulsa <b>Intenta reconectarte</b>.
+Tu sitio no tiene tienda online. En Wix, añade la aplicación Wix Stores al sitio. Luego abre el canal en tu cuenta de dropshipping y pulsa <b>Intente volver a conectarse</b>.
 
 <b>La página dice: Your channel is not connected yet to the platform.</b>
-No pudimos acceder a tu sitio Wix. Esto pasa cuando la aplicación se quitó del sitio, o la instalación no terminó. Pulsa <b>Intenta reconectarte</b>. El instalador de Wix se abre de nuevo: instala la aplicación en el mismo sitio.
+No pudimos acceder a tu sitio Wix. Esto pasa cuando la aplicación se quitó del sitio, o la instalación no terminó. Pulsa <b>Intente volver a conectarse</b>. El instalador de Wix se abre de nuevo: instala la aplicación en el mismo sitio.
 
 <b>La pestaña de Wix muestra un mensaje breve en lugar de devolverte</b>
-- <b>The Wix installation was not completed</b>: la instalación se detuvo antes del final. Pulsa <b>Conectar</b> de nuevo y termina todos los pasos en Wix.
+- <b>La instalación de Wix no se completó</b>: la instalación se detuvo antes del final. Pulsa <b>Conectar</b> de nuevo y termina todos los pasos en Wix.
 - Una página de error: el enlace tiene más de dos horas. Vuelve a <b>Crear canales</b> y pulsa <b>Conectar</b> de nuevo.
 
 <b>Quieres empezar de nuevo</b>
-Debajo del aviso en el panel del canal, pulsa <b>Borrar</b> junto a <b>O elimina el canal y vuelve a intentarlo.</b>, escribe el nombre del canal y pulsa <b>Cerrar canal</b>. Luego conecta el sitio de nuevo desde <b>Crear canales</b>.
+Debajo del aviso en el panel del canal, pulsa <b>Eliminar</b> junto a <b>O elimine el canal y vuelva a intentarlo</b>, escribe el nombre del canal y pulsa <b>Cerrar canal</b>. Luego conecta el sitio de nuevo desde <b>Crear canales</b>.
 
-Si quitaste nuestra aplicación de tu sitio Wix a propósito, el canal deja de funcionar: no podemos enviar stock ni recibir pedidos. Reinstala la aplicación con <b>Intenta reconectarte</b> para volver a usar el canal.
+Si quitaste nuestra aplicación de tu sitio Wix a propósito, el canal deja de funcionar: no podemos enviar stock ni recibir pedidos. Reinstala la aplicación con <b>Intente volver a conectarse</b> para volver a usar el canal.

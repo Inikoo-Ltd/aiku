@@ -18,10 +18,10 @@ Ihr TikTok Shop braucht ein Standardlager, bevor Sie ihn verbinden. Wir senden I
 
 Wenn Sie TikTok verbinden, lesen wir das Standardlager Ihres TikTok Shops. Jedes von Ihnen hochgeladene Produkt erhält seinen Bestand in diesem Lager, und wir halten diesen Bestand aktuell.
 
-- Hat Ihr Shop kein Lager, zeigt die Kanalseite <b>Your TikTok shop has no warehouse yet. Add a warehouse in TikTok Seller Center and set it as default, then choose your shop and press Save again.</b>
+- Hat Ihr Shop kein Lager, zeigt die Kanalseite <b>Ihr TikTok-Shop hat noch kein Lager. Fügen Sie im TikTok Seller Center ein Lager hinzu, legen Sie es als Standard fest, wählen Sie dann Ihren Shop aus und klicken Sie erneut auf „Speichern“.</b>
 - Wir merken uns das Lager, das bei Ihrer Verbindung als Standard eingestellt war. Löschen Sie es später nicht und tauschen Sie es nicht gegen ein anderes aus. Müssen Sie es ändern, kontaktieren Sie uns zuerst im Chat auf unserer Website.
 
-Richten Sie das Lager ein, bevor Sie <b>Connect</b> drücken. Haben Sie bereits verbunden, richten Sie es jetzt ein, öffnen Sie dann Ihren Kanal, wählen Sie Ihren Shop und drücken Sie <b>Save</b>.
+Richten Sie das Lager ein, bevor Sie <b>Verbinden</b> drücken. Haben Sie bereits verbunden, richten Sie es jetzt ein, öffnen Sie dann Ihren Kanal, wählen Sie Ihren Shop und drücken Sie <b>Speichern</b>.
 
 ## Ihr eigenes Lager nutzen, nicht unseres
 
@@ -46,11 +46,11 @@ Verknüpfen Sie eine „Shipped by Seller"-Versandvorlage mit diesem Lager. Wir 
 
 ## Wenn etwas schiefgeht
 
-<b>Your TikTok shop has no warehouse yet.</b> Fügen Sie im Seller Center ein Lager hinzu, stellen Sie es als Standard ein, öffnen Sie dann Ihren Kanal, wählen Sie Ihren Shop und drücken Sie <b>Save</b>.
+<b>Ihr TikTok-Shop hat noch kein Lager.</b> Fügen Sie im Seller Center ein Lager hinzu, stellen Sie es als Standard ein, öffnen Sie dann Ihren Kanal, wählen Sie Ihren Shop und drücken Sie <b>Speichern</b>.
 
-<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> oder <b>WarehouseId of Inventory[0] is invalid</b> beim Hochladen von Produkten: Wir haben kein TikTok-Lager für Ihren Kanal, oder das gemerkte Lager ist nicht mehr in Ihrem Shop. Prüfen Sie, dass Ihr Shop in Seller Center ein Standardlager hat, gehen Sie dann zu <b>Channels</b>, drücken Sie <b>Add Sales Channel</b>, <b>Connect</b> auf der TikTok-Karte und <b>Auth Store</b>, mit demselben TikTok-Konto. Wir lesen die Lager Ihres Shops neu und nehmen das Standardlager. Kanal und Produkte bleiben erhalten. Sobald Sie unsere App in TikTok genehmigt haben, können Sie das Fenster schließen: Sie müssen nicht auf <b>Next</b> drücken.
+<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> oder <b>WarehouseId of Inventory[0] is invalid</b> beim Hochladen von Produkten: Wir haben kein TikTok-Lager für Ihren Kanal, oder das gemerkte Lager ist nicht mehr in Ihrem Shop. Prüfen Sie, dass Ihr Shop in Seller Center ein Standardlager hat, gehen Sie dann zu <b>Kanäle</b>, drücken Sie <b>Vertriebskanal hinzufügen</b>, <b>Verbinden</b> auf der TikTok-Karte und <b>Shop autorisieren</b>, mit demselben TikTok-Konto. Wir lesen die Lager Ihres Shops neu und nehmen das Standardlager. Kanal und Produkte bleiben erhalten. Sobald Sie unsere App in TikTok genehmigt haben, können Sie das Fenster schließen: Sie müssen nicht auf <b>Nächste</b> drücken.
 
-<b>the warehouse does not belong to this shop</b> beim Hochladen von Produkten: Das von uns gemerkte Lager wurde gelöscht oder gehört zu einem anderen Shop. Verbinden Sie sich erneut mit <b>Auth Store</b>, wie oben.
+<b>the warehouse does not belong to this shop</b> beim Hochladen von Produkten: Das von uns gemerkte Lager wurde gelöscht oder gehört zu einem anderen Shop. Verbinden Sie sich erneut mit <b>Shop autorisieren</b>, wie oben.
 
 <b>requires a return warehouse</b> beim Hochladen von Produkten: Fügen Sie im Seller Center ein Retourenlager hinzu und laden Sie erneut hoch.
 

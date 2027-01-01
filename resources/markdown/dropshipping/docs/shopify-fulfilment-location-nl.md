@@ -83,9 +83,9 @@ Shopify wijzigt zijn menu's af en toe, dus de namen kunnen in uw beheer iets and
 
 **Onze producten tonen als uitverkocht in Shopify.** Controleer het verzendprofiel <b>AW Connect shipping</b> zoals hierboven, en of het land van de klant in een van uw markten zit. Controleer ook of het product verbonden is: in <b>Mijn producten</b> moet een groene handdruk te zien zijn. Zie [Producten beheren op Shopify](/docs/managing-products-on-shopify).
 
-**Uploadfout "No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** De <b>aiku-</b>-locatie ontbreekt. Open het kanaal. Ziet u <b>Click here to install</b>, druk er dan op en installeer de app in Shopify. Toont het kanaal <b>Reset channel</b>, gebruik dit dan om de locatie opnieuw aan te maken.
+**Uploadfout "No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** De <b>aiku-</b>-locatie ontbreekt. Open het kanaal. Ziet u <b>Klik hier om te installeren</b>, druk er dan op en installeer de app in Shopify. Toont het kanaal <b>Resetkanaal</b>, gebruik dit dan om de locatie opnieuw aan te maken.
 
-**Logbericht "The specified inventory item is not stocked at the location".** Het product staat in Shopify niet op voorraad op de <b>aiku-</b>-locatie, bijvoorbeeld omdat het naar een andere locatie in Shopify is verplaatst. Koppel het product opnieuw met <b>Connect with other product</b> in <b>Mijn producten</b>.
+**Logbericht "The specified inventory item is not stocked at the location".** Het product staat in Shopify niet op voorraad op de <b>aiku-</b>-locatie, bijvoorbeeld omdat het naar een andere locatie in Shopify is verplaatst. Koppel het product opnieuw met <b>Verbinden met andere producten</b> in <b>Mijn producten</b>.
 
 **Bestellingen bereiken ons niet.** Shopify stuurt ons alleen bestellingen voor artikelen die op de <b>aiku-</b>-locatie op voorraad staan. Stond het product op uw eigen locatie op voorraad, dan verwacht Shopify dat u het zelf verstuurt. Zie [Uw Shopify-bestellingen en hun status](/docs/shopify-order-status).
 
@@ -93,6 +93,6 @@ Shopify wijzigt zijn menu's af en toe, dus de namen kunnen in uw beheer iets and
 <ul>
 <li><b>Controleer ons verzendprofiel:</b> Shopify-beheer → <b>Settings</b> → <b>Shipping and delivery</b> → <b>AW Connect shipping</b>.</li>
 <li><b>Verzending per markt:</b> Shopify-beheer → <b>Markets</b> → uw markt → <b>Shipping</b>.</li>
-<li><b>Controleer het kanaal:</b> <b>Channels</b> → uw Shopify-winkel → de drie iconen naast zijn naam.</li>
+<li><b>Controleer het kanaal:</b> <b>Kanalen</b> → uw Shopify-winkel → de drie iconen naast zijn naam.</li>
 </ul>
 </aside>

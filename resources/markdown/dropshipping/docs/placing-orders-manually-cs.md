@@ -31,7 +31,7 @@ Otevře se košík nové objednávky. Nahoře zobrazuje koncového zákazníka, 
 ## Přidání produktů
 
 - <b>Přidat produkty</b> otevře okno <b>Přidat produkty do objednávky</b>. Hledejte podle názvu nebo kódu produktu, zadejte množství a produkty přidejte. Můžete vybrat jakýkoli produkt, který prodáváme, nejen ty z <b>Moje produkty</b>.
-- <b>Nahrát produkty</b> přidá mnoho produktů z tabulky. V okně si stáhněte šablonu (.xlsx), vyplňte sloupce <b>kód</b> a <b>množství</b> a nahrajte ji.
+- <b>Nahrát produkty</b> přidá mnoho produktů z tabulky. V okně si stáhněte šablonu (.xlsx), vyplňte sloupce <b>code</b> a <b>quantity</b> a nahrajte ji.
 
 Produkty se objeví v seznamu. Množství zde můžete změnit nebo řádek odebrat. Odhadovaná hmotnost balíku je zobrazena vedle adresy.
 
@@ -39,7 +39,7 @@ Produkty se objeví v seznamu. Množství zde můžete změnit nebo řádek odeb
 
 ## Volba možností doručení
 
-- <b>Kolekce</b>: zapněte, pokud objednávku z našeho skladu vyzvednete vy nebo kurýr, kterého objednáte, místo abychom ji poslali my. Je za to příplatek. Když je vypnuto, pošleme objednávku na zobrazenou adresu. Chcete-li ji pro tuto objednávku změnit, stiskněte <b>Upravit</b> pod adresou.
+- <b>Osobní odběr</b>: zapněte, pokud objednávku z našeho skladu vyzvednete vy nebo kurýr, kterého objednáte, místo abychom ji poslali my. Je za to příplatek. Když je vypnuto, pošleme objednávku na zobrazenou adresu. Chcete-li ji pro tuto objednávku změnit, stiskněte <b>Upravit</b> pod adresou.
 - Rychlejší odeslání: u AW Dropship UK se tato možnost jmenuje <b>Same Day Dispatch</b>, u AW Dropship Europe <b>Premium Dispatch</b> a u AW Dropship España <b>Envío Premium</b>. Je za to příplatek. Podmínky si přečtěte u ikony informací vedle ní.
 - <b>Extra protective packing for fragile items</b> (pouze AW Dropship UK): extra balení pro křehké produkty. Je za to příplatek.
 - <b>Pokyny k doručení</b>: poznámka pro kurýra. <b>Tato zpráva bude vytištěna na přepravním štítku</b>, takže ji pište pro kurýra, ne pro nás.
@@ -83,18 +83,18 @@ Ikona stavu říká, kde objednávka je. Najetím myši zobrazíte název:
 
 Ikony nahoře u objednávky ukazují možnosti, které jste zvolili: hvězdička pro <b>Prémiové odeslání</b>, krabice pro <b>Extra balení</b>.
 
-Pokud některé položky nemůžeme odeslat, objednávka zobrazí, že <b>Some items are not being sent</b>. Peníze za tyto položky se vrací automaticky.
+Pokud některé položky nemůžeme odeslat, objednávka zobrazí, že <b>Některé položky se neodesílají</b>. Peníze za tyto položky se vrací automaticky.
 
 Stránka objednávky uvádí její faktury s tlačítkem pro stažení. Všechny vaše faktury najdete také v nabídce pod <b>Faktury</b>.
 
 ## Když se něco pokazí
 
 - <b>Na stránce koncového zákazníka nevidím Vytvořit objednávku.</b> Tlačítko je pouze u koncových zákazníků kanálu Manual/API. U připojených kanálů objednávky přicházejí z vašeho obchodu.
-- <b>Košík hlásí „We cannot deliver to …“.</b> Do této země nezasíláme. Změňte doručovací adresu, nebo zapněte <b>Kolekce</b>, pokud si dopravu zajišťujete sami.
+- <b>Košík hlásí „We cannot deliver to …“.</b> Do této země nezasíláme. Změňte doručovací adresu, nebo zapněte <b>Osobní odběr</b>, pokud si dopravu zajišťujete sami.
 - <b>Košík hlásí, že vaše fakturační adresa je zakázaná.</b> Aktualizujte fakturační adresu ve svém účtu, nebo nám napište do chatu na našem webu.
 - <b>Pokračovat k pokladně je šedé a vyžaduje nahrání souboru.</b> Zvolili jste tištěnou vložku, která potřebuje vaši grafiku. Nahrajte pro ni soubor, nebo vložku před pokladnou odeberte.
 - <b>Platba kartou selhala.</b> Pokladna hlásí <b>Něco se pokazilo</b>. Zkontrolujte údaje o kartě a zda vaše banka platbu schválila, a zkuste to znovu. Můžete také dobít zůstatek a zaplatit jím.
 - <b>Pokladna hlásí „Payment still processing“.</b> Neplaťte znovu. Objednávka se odešle automaticky, jakmile je platba potvrzena.
 - <b>Pokladna hlásí „Order already submitted“.</b> Objednávka je již zaplacena. Otevřete ji v <b>Objednávky</b>.
-- <b>Má objednávka je zobrazena jako Nezaplaceno.</b> Platba objednávku nepokryla. Přidejte peníze na zůstatek pomocí <b>Dobití</b>, otevřete objednávku a stiskněte <b>Pay … with balance</b>. Tlačítko se zobrazí, když váš zůstatek pokrývá dlužnou částku. Objednávka poté jde do skladu.
+- <b>Má objednávka je zobrazena jako Nezaplaceno.</b> Platba objednávku nepokryla. Přidejte peníze na zůstatek pomocí <b>Dobití</b>, otevřete objednávku a stiskněte <b>Platba … se zůstatkem</b>. Tlačítko se zobrazí, když váš zůstatek pokrývá dlužnou částku. Objednávka poté jde do skladu.
 - <b>Potřebuji změnit nebo zrušit objednávku, kterou jsem již zaplatil(a).</b> Tlačítko pro zrušení neexistuje. Napište nám co nejdříve do chatu na našem webu. Zrušit nebo změnit ji můžeme jen před odesláním. Jakmile je zabalena, může být pozdě.

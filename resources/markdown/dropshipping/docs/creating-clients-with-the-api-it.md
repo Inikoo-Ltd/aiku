@@ -16,7 +16,7 @@ Invia <b>POST</b> a <b>https://api.aiku.io/dropshipping/clients</b> con il tuo t
 
 ## Cos'è un cliente
 
-Un cliente è la persona o l'azienda a cui invii un ordine: il tuo acquirente. Ogni ordine che crei tramite l'API appartiene a un cliente, quindi il tuo sistema crea prima il cliente, poi crea gli ordini per lui. I clienti creati tramite l'API compaiono in <b>Clients</b> sotto il tuo canale, come quelli che aggiungi a mano.
+Un cliente è la persona o l'azienda a cui invii un ordine: il tuo acquirente. Ogni ordine che crei tramite l'API appartiene a un cliente, quindi il tuo sistema crea prima il cliente, poi crea gli ordini per lui. I clienti creati tramite l'API compaiono in <b>Clienti finali</b> sotto il tuo canale, come quelli che aggiungi a mano.
 
 Prima ti serve un token API. Vedi [Il canale Manual/API](/docs/manual-and-api-channel) per sapere come ottenerlo. Il token decide il canale: i clienti vengono creati nel canale a cui appartiene il token. Il token non deve essere di sola lettura.
 
@@ -176,7 +176,7 @@ Quando rifiutiamo una richiesta a causa dei dati, rispondiamo <b>422</b> con un 
 - <b>"The reference has already been taken"</b>. Un altro cliente in questo canale ha quella <b>reference</b>. Usane una diversa, oppure modifica il cliente esistente con <b>PATCH</b>.
 - <b>"The phone must be at least 6 characters"</b>. Invia il numero di telefono completo, oppure ometti <b>phone</b>.
 - <b>401</b> con un messaggio sull'header <b>Authorization</b>. Il token manca, è incompleto o è stato eliminato. Copia tutto il token, compreso il numero e <b>|</b> all'inizio. Staging ha bisogno del suo token.
-- <b>403 "This API token is read only."</b>. Genera un token senza <b>Read only</b> spuntato.
+- <b>403 "This API token is read only."</b>. Genera un token senza <b>Sola lettura</b> spuntato.
 - <b>429</b>. Ogni token può fare fino a 120 richieste al minuto. Rallenta e riprova dopo un minuto.
 
-Ogni richiesta fatta dal tuo sistema è elencata nella scheda <b>API calls</b> della pagina <b>API</b> del tuo canale, con la risposta che abbiamo dato. Guarda lì per prima cosa quando una richiesta non fa quello che ti aspetti.
+Ogni richiesta fatta dal tuo sistema è elencata nella scheda <b>Chiamate API</b> della pagina <b>API</b> del tuo canale, con la risposta che abbiamo dato. Guarda lì per prima cosa quando una richiesta non fa quello che ti aspetti.

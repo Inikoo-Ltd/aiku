@@ -51,7 +51,7 @@ Balíčky jsou vynechány. Chcete-li je zahrnout, nejprve otevřete <b>⋮</b> a
 Stiskněte <b>⋮</b> (<b>Další možnosti exportu</b>). Otevře se panel:
 
 - <b>Balíčky</b>: zaškrtněte <b>Zahrnout balíčky</b>, aby se přidaly vaše balíčky. Ve výchozím stavu je vypnuto a platí pro obě stažení CSV.
-- <b>Sloupce k exportu</b>: zaškrtněte sloupce, které chcete. <b>Vybrat vše</b> a <b>Zrušit výběr všeho</b> jsou nahoře. Sloupce jsou kódy a názvy produktu, kategorie, podkategorie a řady, čárový kód, materiály, rozměry, hmotnosti, původ a celní kódy, <b>Sklad</b> (číslo), <b>Stav</b> (<b>Skladem</b> nebo <b>Není skladem</b>), <b>Na prodej</b> a <b>Data updated</b>.
+- <b>Sloupce k exportu</b>: zaškrtněte sloupce, které chcete. <b>Vybrat vše</b> a <b>Zrušit výběr všeho</b> jsou nahoře. Sloupce jsou kódy a názvy produktu, kategorie, podkategorie a řady, čárový kód, materiály, rozměry, hmotnosti, původ a celní kódy, <b>Sklad</b> (číslo), <b>Stav</b> (<b>Skladem</b> nebo <b>Není skladem</b>), <b>Na prodej</b> a <b>Data aktualizována</b>.
 - <b>Stav produktu</b>: <b>Aktivní</b>, <b>Ukončuje se</b>, <b>Ukončeno</b>. Na začátku je zaškrtnuto jen <b>Aktivní</b>.
 - <b>Stav prodeje produktu</b>: <b>Vyloučit produkty, které nejsou na prodej</b>, <b>Vyloučit produkty, které nejsou skladem</b>, <b>Pouze produkty, které nejsou na prodej</b>.
 
@@ -62,7 +62,7 @@ Stiskněte <b>Exportovat rozšířené vlastnosti</b>. Soubor se otevře na nov�
 ## Všechny fotografie produktů (zip)
 
 1. Stiskněte <b>Obrázky</b>. Okno oznámí <b>Your download images request is being processed.</b> Shromáždíme fotografie každého produktu v seznamu.
-2. Až bude vše připraveno, okno oznámí <b>Your images are ready for download.</b> Stiskněte <b>Stáhnout</b> a uložte soubor zip.
+2. Až bude vše připraveno, okno oznámí <b>Vaše obrázky jsou připraveny ke stažení.</b> Stiskněte <b>Stáhnout</b> a uložte soubor zip.
 3. Tlačítko nyní zní <b>Stáhnout obrázky</b>. Najetím myši zjistíte, jak dlouho ještě odkaz funguje. Odkaz vyprší jeden den po vytvoření.
 
 Každá fotografie je pojmenována kódem produktu a číslem, například <b>abc-01__12345.jpg</b>, takže poznáte, ke kterému produktu patří.
@@ -76,7 +76,7 @@ V tomto stažení nejsou žádná videa produktů.
 V části <b>Katalog</b> otevřete produkt, řadu, podkategorii, kategorii nebo kolekci. Vpravo nahoře:
 
 - <b>CSV</b> stáhne její produkty se stejnými sloupci jako úplný soubor CSV.
-- Na stránkách produktů, řad a kolekcí stiskněte <b>⋮</b> a v části <b>Vyberte jiný typ souboru ke stažení</b> vyberte <b>images</b>, abyste stáhli jejich fotografie jako soubor zip.
+- Na stránkách produktů, řad a kolekcí stiskněte <b>⋮</b> a v části <b>Vyberte jiný typ souboru ke stažení</b> vyberte <b>Obrázky</b>, abyste stáhli jejich fotografie jako soubor zip.
 
 Na stránkách katalogu našeho webu má každá řada a produkt v seznamu dvě ikony stažení: <b>Stáhnout produkty (csv)</b> a <b>Stáhnout obrázky (zip)</b>.
 

@@ -52,6 +52,6 @@ Dopo aver salvato, tutti i prodotti nel tuo negozio TikTok usano questo template
 
 <b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Questo ordine usa TikTok Shipping, e può essere annullato. Collega un template "Shipped by Seller" al tuo magazzino, così i tuoi prossimi ordini potranno essere spediti.
 
-<b>TikTok still shows the order as not shipped.</b> Inviamo il numero di tracking quando l'ordine viene spedito. Se TikTok non accetta il nostro corriere per quell'ordine, il tracking potrebbe non comparire. Controlla l'ordine in <b>Orders</b> sul tuo canale, e se è stato spedito, chiedici nella chat del nostro sito, indicando il numero d'ordine.
+<b>TikTok still shows the order as not shipped.</b> Inviamo il numero di tracking quando l'ordine viene spedito. Se TikTok non accetta il nostro corriere per quell'ordine, il tracking potrebbe non comparire. Controlla l'ordine in <b>Ordini</b> sul tuo canale, e se è stato spedito, chiedici nella chat del nostro sito, indicando il numero d'ordine.
 
-<b>A TikTok order did not arrive in Orders.</b> Arrivano solo gli ordini con prodotti presenti in <b>My Products</b> del tuo canale, e solo quando TikTok li segna come in attesa di spedizione. I prodotti che hai elencato tu stesso su TikTok, senza caricarli o abbinarli da qui, vengono ignorati.
+<b>A TikTok order did not arrive in Orders.</b> Arrivano solo gli ordini con prodotti presenti in <b>I miei prodotti</b> del tuo canale, e solo quando TikTok li segna come in attesa di spedizione. I prodotti che hai elencato tu stesso su TikTok, senza caricarli o abbinarli da qui, vengono ignorati.

@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/cc712303da7a0c212ba9a8d40389dc03.mp4
 ---
 
 <aside class="tldr">
-Přejděte do části <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b> a poté <b>Připojit</b> na kartě Ebay. Zadejte název, stiskněte <b>Další</b>, stiskněte <b>Autorizační obchod</b> a schvalte připojení na eBay, pak se vraťte a stiskněte <b>Další</b>. Vyberte zásady pro vrácení zboží, poštovné a platby a znovu stiskněte <b>Další</b>. Váš účet eBay musí být dokončený prodejní účet, jinak eBay odmítne všechny nabídky.
+Přejděte do části <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b> a poté <b>Připojit</b> na kartě Ebay. Zadejte název, stiskněte <b>Další</b>, stiskněte <b>Autorizovat obchod</b> a schvalte připojení na eBay, pak se vraťte a stiskněte <b>Další</b>. Vyberte zásady pro vrácení zboží, poštovné a platby a znovu stiskněte <b>Další</b>. Váš účet eBay musí být dokončený prodejní účet, jinak eBay odmítne všechny nabídky.
 </aside>
 
 ## Než začnete
@@ -32,12 +32,12 @@ Přejděte do části <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b>
 
 ## Krok 2: Autorizace na eBay
 
-1. V části <b>Nastavení ověřování</b> stiskněte <b>Autorizační obchod</b>. eBay se otevře na nové kartě.
+1. V části <b>Nastavení ověřování</b> stiskněte <b>Autorizovat obchod</b>. eBay se otevře na nové kartě.
 2. Pokud budete vyzváni, přihlaste se k eBay a schvalte připojení.
 3. Zobrazí se krátká zpráva, že byl váš obchod ověřen. Karta se za chvíli zavře sama. Pokud zůstane otevřená, zavřete ji.
 4. Vraťte se do okna <b>eBay</b> a stiskněte <b>Další</b>.
 
-Pokud stisknete <b>Další</b> dříve, než schválíte na eBay, zobrazí se "You are not authenticated yet, please click auth store button". Nejprve stiskněte <b>Autorizační obchod</b> a dokončete postup na eBay.
+Pokud stisknete <b>Další</b> dříve, než schválíte na eBay, zobrazí se "You are not authenticated yet, please click auth store button". Nejprve stiskněte <b>Autorizovat obchod</b> a dokončete postup na eBay.
 
 Po schválení zajistíme, aby váš účet eBay měl zásady pro vrácení zboží, poštovné a platby, a podle potřeby vytvoříme od každého základní verzi, takže v dalším kroku bude vždy z čeho vybírat.
 
@@ -65,16 +65,16 @@ Pokud okno zavřete před koncem, stránka kanálu zobrazí "Your registration i
 ## Zprávy na stránce kanálu
 
 - <b>eBay nedokončil nastavení vašeho prodejního účtu</b>: eBay odmítá všechny nabídky, dokud není vaše prodejní registrace dokončena. Přihlaste se na eBay, doplňte chybějící údaje a poté nahrávejte znovu.
-- <b>Important Notice</b> o prodejním účtu: připomenutí, že váš účet eBay musí být registrován jako prodejní. Stisknutím <b>Rozumím, skrýt tuto zprávu</b> ji skryjete.
-- <b>Important Notice</b> o <b>eBay Overseas Warehouse Block Policy</b>: zobrazí se, když je země vašeho účtu taková, kde může eBay blokovat nabídky zboží uloženého v jiné zemi. Pokud eBay vaše nabídky blokuje, obraťte se na zákaznickou podporu eBay a požádejte o schválení. Tuto blokaci může zrušit jen eBay.
-- <b>Stock Update is enabled</b> nebo <b>Stock Update is disabled</b> a upozornění k cenám: informují vás, jak se zásoby a ceny odesílají na eBay. Stisknutím <b>Správa nastavení akcií</b> nebo <b>Spravovat nastavení cen</b> je změníte.
+- <b>Důležité upozornění</b> o prodejním účtu: připomenutí, že váš účet eBay musí být registrován jako prodejní. Stisknutím <b>Rozumím, skrýt tuto zprávu</b> ji skryjete.
+- <b>Důležité upozornění</b> o <b>eBay Overseas Warehouse Block Policy</b>: zobrazí se, když je země vašeho účtu taková, kde může eBay blokovat nabídky zboží uloženého v jiné zemi. Pokud eBay vaše nabídky blokuje, obraťte se na zákaznickou podporu eBay a požádejte o schválení. Tuto blokaci může zrušit jen eBay.
+- <b>Aktualizace zásob je povolena</b> nebo <b>Aktualizace zásob je zakázána</b> a upozornění k cenám: informují vás, jak se zásoby a ceny odesílají na eBay. Stisknutím <b>Správa nastavení akcií</b> nebo <b>Spravovat nastavení cen</b> je změníte.
 
 ## Pozdější změna nastavení
 
 Na stránce kanálu stiskněte <b>Správa prodejního kanálu</b>. Zde můžete změnit:
 
 - <b>Název obchodu</b>.
-- <b>Cenová politika</b>: <b>± % nad aktuální doporučenou maloobchodní cenou</b>, <b>± £ over live RRP</b> (€ v obchodech Europe a España) nebo <b>Nedodržujte doporučenou maloobchodní cenu</b>, pokud ceny na eBay nastavujete sami. S možností <b>Nedodržujte doporučenou maloobchodní cenu</b> vaše ceny na eBay nikdy nenahráváme ani nepřepisujeme.
+- <b>Cenová politika</b>: <b>± % nad aktuální doporučenou maloobchodní cenou</b>, <b>± £ oproti aktuální doporučené maloobchodní ceně</b> (€ v obchodech Europe a España) nebo <b>Nedodržujte doporučenou maloobchodní cenu</b>, pokud ceny na eBay nastavujete sami. S možností <b>Nedodržujte doporučenou maloobchodní cenu</b> vaše ceny na eBay nikdy nenahráváme ani nepřepisujeme.
 - <b>Nahrát jako koncept</b>: nové produkty se na eBay vytvoří nezveřejněné, takže je můžete před zveřejněním zkontrolovat.
 - <b>Doprava</b>, <b>Vrácení zboží</b> a nastavení zásob: <b>Aktualizace zásob</b>, <b>Maximální množství k inzerci</b> a <b>Práh zásob</b>.
 
@@ -93,8 +93,8 @@ V části <b>Kanály</b> stiskněte tlačítko <b>Zavřít kanál</b> na řádku
 ## Když se něco pokazí
 
 - <b>Karta Ebay zobrazuje Maintenance místo Connect</b>: připojení k eBay momentálně ve vašem obchodě nejsou dostupná. Napište nám do chatu na našem webu.
-- <b>"You are not authenticated yet, please click auth store button"</b>: stiskli jste <b>Další</b> dříve, než jste schválili na eBay, nebo se schválení nedokončilo. Znovu stiskněte <b>Autorizační obchod</b> a schvalte.
-- <b>Nelze se ověřit na eBay, nebo byl připojen nesprávný účet eBay</b>: eBay autorizuje účet přihlášený v daném prohlížeči. Odhlaste se z eBay, přihlaste se správným účtem a znovu stiskněte <b>Autorizační obchod</b>. Pomůže i anonymní okno nebo jiný prohlížeč.
+- <b>Ještě nejste ověřeni, klikněte prosím na tlačítko „Autorizovat obchod“</b>: stiskli jste <b>Další</b> dříve, než jste schválili na eBay, nebo se schválení nedokončilo. Znovu stiskněte <b>Autorizovat obchod</b> a schvalte.
+- <b>Nelze se ověřit na eBay, nebo byl připojen nesprávný účet eBay</b>: eBay autorizuje účet přihlášený v daném prohlížeči. Odhlaste se z eBay, přihlaste se správným účtem a znovu stiskněte <b>Autorizovat obchod</b>. Pomůže i anonymní okno nebo jiný prohlížeč.
 - <b>Seznamy zásad jsou prázdné nebo se zobrazuje "Something went wrong"</b>: zavřete okno, otevřete stránku kanálu a stiskněte <b>Pokračovat v registraci</b>. Pokud to stále selhává, zkontrolujte na eBay, že je váš účet prodejní.
 - <b>"invalid data in the associated fulfilment policy"</b> při nahrávání: vybraná poštovní politika nemá žádnou platnou poštovní službu. Otevřete své obchodní zásady na eBay, přidejte k této politice alespoň jednu poštovní službu a poté nahrávejte znovu.
 - <b>Kanál se zobrazuje jako nepřipojený</b>: stiskněte <b>Znovu se připojte</b>.

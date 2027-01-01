@@ -18,10 +18,10 @@ Il tuo negozio TikTok ha bisogno di un magazzino predefinito prima che tu lo col
 
 Quando colleghi TikTok, leggiamo il magazzino predefinito del tuo negozio TikTok. Ogni prodotto che carichi ottiene il suo stock in quel magazzino, e lo teniamo aggiornato.
 
-- Se il tuo negozio non ha un magazzino, la pagina del canale mostra <b>Your TikTok shop has no warehouse yet. Add a warehouse in TikTok Seller Center and set it as default, then choose your shop and press Save again.</b>
+- Se il tuo negozio non ha un magazzino, la pagina del canale mostra <b>Il suo negozio TikTok non ha ancora un magazzino. Aggiunga un magazzino in TikTok Seller Center e lo imposti come predefinito, poi scelga il suo negozio e prema Salva di nuovo.</b>
 - Ricordiamo il magazzino che era predefinito quando ti sei collegato. Non eliminarlo né sostituirlo con un altro in seguito. Se devi cambiarlo, chiedici prima nella chat del nostro sito.
 
-Configura il magazzino prima di premere <b>Connect</b>. Se ti sei già collegato, configuralo adesso, poi apri il tuo canale, scegli il tuo negozio e premi <b>Save</b>.
+Configura il magazzino prima di premere <b>Collega</b>. Se ti sei già collegato, configuralo adesso, poi apri il tuo canale, scegli il tuo negozio e premi <b>Salva</b>.
 
 ## Usa il tuo magazzino, non il nostro
 
@@ -46,11 +46,11 @@ Collega un template di spedizione "Shipped by Seller" a questo magazzino. Inviam
 
 ## Quando qualcosa non funziona
 
-<b>Your TikTok shop has no warehouse yet.</b> Aggiungi un magazzino nel Seller Center, impostalo come predefinito, poi apri il tuo canale, scegli il tuo negozio e premi <b>Save</b>.
+<b>Il suo negozio TikTok non ha ancora un magazzino.</b> Aggiungi un magazzino nel Seller Center, impostalo come predefinito, poi apri il tuo canale, scegli il tuo negozio e premi <b>Salva</b>.
 
-<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> o <b>WarehouseId of Inventory[0] is invalid</b> quando carichi prodotti: non abbiamo un magazzino TikTok per il tuo canale, oppure quello memorizzato non è più nel tuo negozio. Controlla che il tuo negozio abbia un magazzino predefinito in Seller Center, poi vai su <b>Channels</b>, premi <b>Add Sales Channel</b>, <b>Connect</b> sulla card TikTok e <b>Auth Store</b>, con lo stesso account TikTok. Rileggiamo i magazzini del tuo negozio e usiamo quello predefinito. Mantieni lo stesso canale e i suoi prodotti. Dopo aver approvato la nostra app in TikTok puoi chiudere la finestra: non serve premere <b>Next</b>.
+<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> o <b>WarehouseId of Inventory[0] is invalid</b> quando carichi prodotti: non abbiamo un magazzino TikTok per il tuo canale, oppure quello memorizzato non è più nel tuo negozio. Controlla che il tuo negozio abbia un magazzino predefinito in Seller Center, poi vai su <b>Canali</b>, premi <b>Aggiungi canale di vendita</b>, <b>Collega</b> sulla card TikTok e <b>Autorizza negozio</b>, con lo stesso account TikTok. Rileggiamo i magazzini del tuo negozio e usiamo quello predefinito. Mantieni lo stesso canale e i suoi prodotti. Dopo aver approvato la nostra app in TikTok puoi chiudere la finestra: non serve premere <b>Avanti</b>.
 
-<b>the warehouse does not belong to this shop</b> quando carichi prodotti: il magazzino che avevamo memorizzato è stato eliminato o appartiene a un altro negozio. Riconnettiti con <b>Auth Store</b>, come sopra.
+<b>the warehouse does not belong to this shop</b> quando carichi prodotti: il magazzino che avevamo memorizzato è stato eliminato o appartiene a un altro negozio. Riconnettiti con <b>Autorizza negozio</b>, come sopra.
 
 <b>requires a return warehouse</b> quando carichi prodotti: aggiungi un magazzino per i resi nel Seller Center, poi carica di nuovo.
 

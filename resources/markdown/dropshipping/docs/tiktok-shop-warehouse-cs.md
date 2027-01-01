@@ -46,11 +46,11 @@ Propojte s tímto skladem přepravní šablonu „Shipped by Seller“. Balík o
 
 ## Když se něco pokazí
 
-<b>Your TikTok shop has no warehouse yet.</b> Přidejte sklad v Seller Center, nastavte jej jako výchozí, poté otevřete svůj kanál, vyberte svůj obchod a stiskněte <b>Uložit</b>.
+<b>Váš obchod na TikToku zatím nemá sklad.</b> Přidejte sklad v Seller Center, nastavte jej jako výchozí, poté otevřete svůj kanál, vyberte svůj obchod a stiskněte <b>Uložit</b>.
 
-<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> nebo <b>WarehouseId of Inventory[0] is invalid</b> při nahrávání produktů: pro váš kanál nemáme žádný sklad na TikToku, nebo ten, který jsme si pamatovali, už ve vašem obchodě není. Zkontrolujte, že váš obchod má v Seller Center výchozí sklad, poté přejděte do <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b>, <b>Připojit</b> na kartě TikTok a <b>Autorizační obchod</b>, se stejným účtem TikTok. Sklady vašeho obchodu přečteme znovu a použijeme jeho výchozí. Ponecháte si stejný kanál a jeho produkty. Jakmile na TikToku schválíte naši aplikaci, můžete okno zavřít: nemusíte stisknout <b>Další</b>.
+<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> nebo <b>WarehouseId of Inventory[0] is invalid</b> při nahrávání produktů: pro váš kanál nemáme žádný sklad na TikToku, nebo ten, který jsme si pamatovali, už ve vašem obchodě není. Zkontrolujte, že váš obchod má v Seller Center výchozí sklad, poté přejděte do <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b>, <b>Připojit</b> na kartě TikTok a <b>Autorizovat obchod</b>, se stejným účtem TikTok. Sklady vašeho obchodu přečteme znovu a použijeme jeho výchozí. Ponecháte si stejný kanál a jeho produkty. Jakmile na TikToku schválíte naši aplikaci, můžete okno zavřít: nemusíte stisknout <b>Další</b>.
 
-<b>the warehouse does not belong to this shop</b> při nahrávání produktů: sklad, který jsme si pamatovali, byl smazán nebo patří jinému obchodu. Připojte se znovu přes <b>Autorizační obchod</b>, jak je uvedeno výše.
+<b>the warehouse does not belong to this shop</b> při nahrávání produktů: sklad, který jsme si pamatovali, byl smazán nebo patří jinému obchodu. Připojte se znovu přes <b>Autorizovat obchod</b>, jak je uvedeno výše.
 
 <b>requires a return warehouse</b> při nahrávání produktů: přidejte v Seller Center vratný sklad a nahrajte znovu.
 

@@ -51,7 +51,7 @@ Faktúru stiahnete stlačením <b>PDF</b> hore.
 
 ## Úprava vašich údajov na faktúrach
 
-Názov vašej spoločnosti, adresa alebo daňové číslo pochádzajú z vášho účtu. Hlavný používateľ ich môže zmeniť v <b>Manage Account</b> → <b>Account Settings</b>. Faktúry vystavené po zmene používajú nové údaje. Pri už vystavenej faktúre sa opýtajte v chate na našej webovej stránke.
+Názov vašej spoločnosti, adresa alebo daňové číslo pochádzajú z vášho účtu. Hlavný používateľ ich môže zmeniť v <b>Nastavenia</b> → <b>Nastavenia účtu</b>. Faktúry vystavené po zmene používajú nové údaje. Pri už vystavenej faktúre sa opýtajte v chate na našej webovej stránke.
 
 ## Keď sa niečo pokazí
 

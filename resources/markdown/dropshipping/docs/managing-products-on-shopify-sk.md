@@ -42,7 +42,7 @@ Každý produkt musí byť pripojený k produktu vo vašom obchode Shopify. V zo
 
 - Ak sme nejaký našli, uvidíte ho s obrázkom a názvom. Stlačte <b>Spárovať s týmto produktom</b>.
 - Ak to nie je ten správny, stlačte <b>Vyberte si iný produkt z vášho obchodu</b>.
-- Ak sme nenašli nič, stlačte <b>Priraďte ho k existujúcemu produktu vo vašom obchode</b>. Okno zobrazí zoznam produktov vášho obchodu. Vyhľadajte v ňom, vyberte produkt a stlačte <b>Link ... to selected item on your platform</b>.
+- Ak sme nenašli nič, stlačte <b>Priraďte ho k existujúcemu produktu vo vašom obchode</b>. Okno zobrazí zoznam produktov vášho obchodu. Vyhľadajte v ňom, vyberte produkt a stlačte <b>Prepojiť ... s vybranou položkou na vašej platforme</b>.
 
 Keď to vyšlo, podaj ruky zozelenie: <b>Produkt pripojený k Shopify</b>. Vedľa neho uvidíte názov a obrázok produktu zo Shopify.
 
@@ -52,17 +52,17 @@ Prepojenie môžete neskôr zmeniť stlačením <b>Prepojiť s iným produktom</
 
 ## Viac produktov naraz
 
-Keď niektoré produkty nie sú pripojené, nad zoznamom uvidíte <b>You have ... products not synced yet</b> s dvoma tlačidlami:
+Keď niektoré produkty nie sú pripojené, nad zoznamom uvidíte <b>Ešte nesynchronizované produkty: ...</b> s dvoma tlačidlami:
 
-- <b>Upload all as new product</b>: vytvorí všetky v Shopify. Okno zobrazuje priebeh.
+- <b>Nahrať všetko ako nové produkty</b>: vytvorí všetky v Shopify. Okno zobrazuje priebeh.
 - <b>Spárovať všetko s predvoleným produktom</b>: prepojí každý produkt, ktorého SKU už je vo vašom obchode Shopify. Produkty, ktorých SKU vo vašom obchode nie je, zostanú, ako sú.
 
 V zozname môžete aj začiarknuť produkty. Nad ním sa zobrazia tlačidlá:
 
-- <b>Create New (...)</b>: vytvorí začiarknuté produkty v Shopify. Zobrazuje sa, keď aspoň jeden začiarknutý produkt ešte nie je pripojený.
-- <b>Match (...)</b>: prepojí začiarknuté produkty s vašimi produktmi Shopify s rovnakým SKU.
-- <b>Edit Price (...)</b>: zmení cenu. Najprv si prečítajte upozornenie v [Čo sa stane s popismi vašich produktov](/docs/product-descriptions-after-connecting).
-- <b>Unlink (...)</b> a <b>Unlink & Delete (...)</b>: pozrite si nižšie.
+- <b>Vytvoriť nové (...)</b>: vytvorí začiarknuté produkty v Shopify. Zobrazuje sa, keď aspoň jeden začiarknutý produkt ešte nie je pripojený.
+- <b>Spárovať (...)</b>: prepojí začiarknuté produkty s vašimi produktmi Shopify s rovnakým SKU.
+- <b>Upraviť cenu (...)</b>: zmení cenu. Najprv si prečítajte upozornenie v [Čo sa stane s popismi vašich produktov](/docs/product-descriptions-after-connecting).
+- <b>Zrušiť prepojenie (...)</b> a <b>Odpojiť a odstrániť (...)</b>: pozrite si nižšie.
 
 <b>Tip:</b> začnite niekoľkými produktmi. Skontrolujte ich v Shopify a potom spravte zvyšok.
 
@@ -76,7 +76,7 @@ Produkt Shopify s jedným variantom sa takto neprepája: párovanie nahradí jeh
 
 ## Vyhľadanie produktov v zozname
 
-Stlačte <b>Filter</b> nad zoznamom, aby sa zobrazili iba produkty, ktoré sú <b>Len na predaj</b>, <b>Nie je na predaj</b>, <b>Vyradené</b>, <b>Connected to Shopify</b> alebo <b>Nepripojené</b>.
+Stlačte <b>Filter</b> nad zoznamom, aby sa zobrazili iba produkty, ktoré sú <b>Len na predaj</b>, <b>Nie je na predaj</b>, <b>Vyradené</b>, <b>Pripojené k Shopify</b> alebo <b>Nepripojené</b>.
 
 Každý riadok zobrazuje naše zásoby, hmotnosť, rozmer, cenu a OPC. Červená značka v riadku znamená, že produkt momentálne nie je na predaj alebo je vyradený. Produkty, ktoré nie sú na predaj, nemožno vytvoriť ani spárovať. Vyradené produkty odstráňte zo svojho kanála aj zo svojho obchodu Shopify.
 
@@ -89,7 +89,7 @@ Každý riadok zobrazuje naše zásoby, hmotnosť, rozmer, cenu a OPC. Červená
 
 - <b>Zrušiť prepojenie</b> (ikona pretrhnutého reťazca pri pripojenom produkte): produkt zostane vo vašom zozname, ale už nie je pripojený. Jeho podaj ruky sčervenie. Prestaneme aktualizovať jeho zásoby v Shopify, takže tam zostanú posledné zásoby, ktoré sme poslali.
 - <b>Odstrániť produkt</b> (ikona lebky pri produkte, ktorý nie je pripojený): odstráni ho z <b>Moje produkty</b>.
-- <b>Unlink & Delete (...)</b>: urobí obe veci pre začiarknuté produkty.
+- <b>Odpojiť a odstrániť (...)</b>: urobí obe veci pre začiarknuté produkty.
 
 Samotný produkt zostane vo vašom obchode Shopify. Ak ho už nechcete predávať, archivujte ho alebo odstráňte v Shopify sami.
 
@@ -126,7 +126,7 @@ Ak chcete vidieť, čo sa stalo pri každom nahrávaní, otvorte kartu <b>Zázna
 <aside class="wayfinder"><strong>Kde kliknúť</strong>
 <ul>
 <li><b>Pridať produkty:</b> váš kanál → <b>Moje produkty</b> → <b>Pridať produkty</b>.</li>
-<li><b>Vytvorenie v Shopify:</b> <b>Moje produkty</b> → <b>Vytvoriť nový produkt</b> alebo začiarknite produkty → <b>Create New (...)</b>.</li>
+<li><b>Vytvorenie v Shopify:</b> <b>Moje produkty</b> → <b>Vytvoriť nový produkt</b> alebo začiarknite produkty → <b>Vytvoriť nové (...)</b>.</li>
 <li><b>Prepojenie s produktom, ktorý už predávate:</b> <b>Moje produkty</b> → <b>Spárovať s týmto produktom</b> alebo <b>Spárovať všetko s predvoleným produktom</b>.</li>
 <li><b>Zobrazenie chýb nahrávania:</b> <b>Moje produkty</b> → <b>Záznamy</b>.</li>
 <li><b>Nastavenia zásob:</b> váš kanál → <b>Spravovať predajný kanál</b>.</li>

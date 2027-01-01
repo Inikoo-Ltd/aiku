@@ -31,7 +31,7 @@ Otworzy się koszyk nowego zamówienia. U góry widoczny jest klient, jego dane 
 ## Dodawanie produktów
 
 - <b>Dodaj produkty</b> otwiera okno <b>Dodaj produkty do zamówienia</b>. Można wyszukać po nazwie lub kodzie produktu, wpisać ilość i dodać produkty. Można wybrać dowolny sprzedawany przez nas produkt, nie tylko te z <b>Moje produkty</b>.
-- <b>Prześlij produkty</b> dodaje wiele produktów z arkusza kalkulacyjnego. W oknie należy pobrać szablon (.xlsx), wypełnić kolumny <b>kod</b> i <b>ilość</b> i go przesłać.
+- <b>Prześlij produkty</b> dodaje wiele produktów z arkusza kalkulacyjnego. W oknie należy pobrać szablon (.xlsx), wypełnić kolumny <b>code</b> i <b>quantity</b> i go przesłać.
 
 Produkty pojawią się na liście. Można tam zmieniać ilości lub usunąć pozycję. Szacowana waga paczki jest widoczna obok adresu.
 
@@ -39,7 +39,7 @@ Produkty pojawią się na liście. Można tam zmieniać ilości lub usunąć poz
 
 ## Wybór opcji dostawy
 
-- <b>Kolekcja</b>: należy ją włączyć, jeśli Państwo lub zamówiony przez Państwa kurier odbierze zamówienie z naszego magazynu, zamiast wysyłki przez nas. Wiąże się z dodatkową opłatą. Gdy jest wyłączona, wysyłamy zamówienie na wskazany adres. Aby zmienić adres dla tego zamówienia, należy kliknąć <b>Edytuj</b> pod adresem.
+- <b>Do odbioru</b>: należy ją włączyć, jeśli Państwo lub zamówiony przez Państwa kurier odbierze zamówienie z naszego magazynu, zamiast wysyłki przez nas. Wiąże się z dodatkową opłatą. Gdy jest wyłączona, wysyłamy zamówienie na wskazany adres. Aby zmienić adres dla tego zamówienia, należy kliknąć <b>Edytuj</b> pod adresem.
 - Szybsza wysyłka: w AW Dropship UK opcja nazywa się <b>Same Day Dispatch</b>, w AW Dropship Europe <b>Wysyłka premium</b>, a w AW Dropship España <b>Envío Premium</b>. Wiąże się z dodatkową opłatą. Warunki opisuje ikona informacji obok niej.
 - <b>Extra protective packing for fragile items</b> (tylko AW Dropship UK): dodatkowe pakowanie produktów delikatnych. Wiąże się z dodatkową opłatą.
 - <b>Instrukcje dostawy</b>: notatka dla kuriera. <b>Ta wiadomość zostanie wydrukowana na etykiecie wysyłkowej</b>, więc należy pisać ją dla kuriera, a nie dla nas.
@@ -83,18 +83,18 @@ Ikona statusu wskazuje, na jakim etapie jest zamówienie. Po najechaniu na nią 
 
 Ikony u góry zamówienia pokazują wybrane opcje: gwiazdka oznacza <b>Wysyłka premium</b>, pudełko <b>Dodatkowe pakowanie</b>.
 
-Jeśli nie możemy wysłać niektórych pozycji, zamówienie pokazuje, że <b>Some items are not being sent</b>. Środki za te pozycje są zwracane automatycznie.
+Jeśli nie możemy wysłać niektórych pozycji, zamówienie pokazuje, że <b>Niektóre przedmioty nie zostały wysłane</b>. Środki za te pozycje są zwracane automatycznie.
 
 Strona zamówienia zawiera listę jego faktur z przyciskiem pobierania. Wszystkie faktury znajdują się też w menu w pozycji <b>Faktury</b>.
 
 ## Gdy coś pójdzie nie tak
 
 - <b>Nie widzę Utwórz zamówienie na stronie klienta.</b> Przycisk jest tylko przy klientach kanału Manual/API. W kanałach połączonych zamówienia napływają ze sklepu.
-- <b>Koszyk pokazuje „We cannot deliver to …”.</b> Nie wysyłamy do tego kraju. Należy zmienić adres dostawy lub włączyć <b>Kolekcja</b>, jeśli transport organizują Państwo sami.
+- <b>Koszyk pokazuje „We cannot deliver to …”.</b> Nie wysyłamy do tego kraju. Należy zmienić adres dostawy lub włączyć <b>Do odbioru</b>, jeśli transport organizują Państwo sami.
 - <b>Koszyk pokazuje, że adres rozliczeniowy jest oznaczony jako zabroniony.</b> Należy zaktualizować adres rozliczeniowy na koncie lub napisać do nas na czacie na naszej stronie.
 - <b>Przejdź do kasy jest wyszarzone i prosi o przesłanie pliku.</b> Wybrano drukowaną wkładkę, która wymaga Państwa projektu. Przed przejściem do kasy należy przesłać do niej plik lub usunąć wkładkę.
 - <b>Płatność kartą nie powiodła się.</b> Kasa pokazuje <b>Coś poszło nie tak</b>. Należy sprawdzić dane karty i czy bank zatwierdził płatność, a następnie spróbować ponownie. Można też doładować saldo i zapłacić nim.
 - <b>Kasa pokazuje „Payment still processing”.</b> Nie należy płacić ponownie. Zamówienie zostanie złożone automatycznie po potwierdzeniu płatności.
 - <b>Kasa pokazuje „Order already submitted”.</b> Zamówienie jest już opłacone. Należy otworzyć je w <b>Zamówienia</b>.
-- <b>Moje zamówienie ma status Niezapłacony.</b> Płatność nie pokryła zamówienia. Należy zasilić saldo przyciskiem <b>Doładuj</b>, otworzyć zamówienie i kliknąć <b>Pay … with balance</b>. Przycisk pojawia się, gdy saldo pokrywa należną kwotę. Zamówienie trafi wtedy do magazynu.
+- <b>Moje zamówienie ma status Niezapłacony.</b> Płatność nie pokryła zamówienia. Należy zasilić saldo przyciskiem <b>Doładuj</b>, otworzyć zamówienie i kliknąć <b>Zapłać … saldem</b>. Przycisk pojawia się, gdy saldo pokrywa należną kwotę. Zamówienie trafi wtedy do magazynu.
 - <b>Muszę zmienić lub anulować już opłacone zamówienie.</b> Nie ma przycisku anulowania. Prosimy jak najszybciej napisać do nas na czacie na naszej stronie. Zamówienie możemy anulować lub zmienić tylko przed wysyłką. Gdy zostanie zapakowane, może być już za późno.

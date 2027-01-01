@@ -9,21 +9,21 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Cada una de nuestras webs tiene una lista de países a los que no envía. Cuando la dirección de entrega de un pedido está en uno de ellos, ves <b>We cannot deliver to ...</b>, no puedes pagar, y el pedido no llega al almacén. Un pedido de Shopify a uno de estos países se rechaza en Shopify y se queda en tu tienda. Cambia la dirección mientras el pedido todavía es una cesta, o contacta con atención al cliente. Un problema distinto es un checkout de Shopify que no envía nuestros productos a un país: eso es una configuración de envío de tu tienda Shopify.
+Cada una de nuestras webs tiene una lista de países a los que no envía. Cuando la dirección de entrega de un pedido está en uno de ellos, ves <b>No podemos realizar envíos a ...</b>, no puedes pagar, y el pedido no llega al almacén. Un pedido de Shopify a uno de estos países se rechaza en Shopify y se queda en tu tienda. Cambia la dirección mientras el pedido todavía es una cesta, o contacta con atención al cliente. Un problema distinto es un checkout de Shopify que no envía nuestros productos a un país: eso es una configuración de envío de tu tienda Shopify.
 </aside>
 
 ## "We cannot deliver to ..." en tu cesta o pedido
 
 Si la dirección de entrega está en un país al que la web no envía, ves esto en rojo:
 
-<b>We cannot deliver to (country). Please update the address or contact support.</b>
+<b>No podemos realizar envíos a (país). Actualice la dirección o contacte con el servicio de atención al cliente.</b>
 
 Qué pasa entonces:
 
 - En una cesta, los botones <b>Continuar con el pago</b> y <b>Realizar pedido</b> están ocultos.
-- **Shopify**: rechazamos la solicitud de cumplimiento en Shopify con el mensaje <b>No realizamos envíos a (país).</b> El pedido se queda en tu tienda Shopify, así que decides tú qué decirle a tu comprador. Aquí aparece como un pedido <b>Cancelled</b> con el mismo motivo.
-- **Otras tiendas** (WooCommerce, eBay, Wix, TikTok Shop y el resto): el pedido no se paga y se queda en <b>Submitted</b>, con <b>En espera: No realizamos envíos a (país).</b> en sus notas. No se envía al almacén, y te enviamos un correo avisando de que está en espera.
-- En la página del pedido, el recuadro amarillo que te pide recargar saldo y el botón <b>Pay ... with balance</b> están ocultos, porque el pedido no se puede enviar. El pedido sigue mostrándose como <b>No pagado</b>.
+- **Shopify**: rechazamos la solicitud de cumplimiento en Shopify con el mensaje <b>No realizamos envíos a (país).</b> El pedido se queda en tu tienda Shopify, así que decides tú qué decirle a tu comprador. Aquí aparece con el estado <b>Cancelado</b> y el mismo motivo.
+- **Otras tiendas** (WooCommerce, eBay, Wix, TikTok Shop y el resto): el pedido no se paga y se queda en <b>Realizado</b>, con <b>En espera: No realizamos envíos a (país).</b> en sus notas. No se envía al almacén, y te enviamos un correo avisando de que está en espera.
+- En la página del pedido, el recuadro amarillo que te pide recargar saldo y el botón <b>Pagar ... con saldo</b> están ocultos, porque el pedido no se puede enviar. El pedido sigue mostrándose como <b>No pagado</b>.
 
 Qué hacer:
 
@@ -60,6 +60,6 @@ Incluso cuando Shopify permite el checkout, solo podemos enviar el pedido si el 
 
 ## Cuando algo va mal
 
-**Mi pedido lleva días en Submitted y no hay botón de pago.** Abre el pedido. Si ves <b>We cannot deliver to ...</b>, el país está bloqueado. Contacta con atención al cliente con la referencia del pedido.
+**Mi pedido lleva días en Submitted y no hay botón de pago.** Abre el pedido. Si ves <b>No podemos realizar envíos a ...</b>, el país está bloqueado. Contacta con atención al cliente con la referencia del pedido.
 
 **El comprador dio un país equivocado por error.** En Shopify, corrige la dirección y solicita el cumplimiento de nuevo. En otras tiendas, contacta con atención al cliente con la referencia del pedido y la dirección correcta.

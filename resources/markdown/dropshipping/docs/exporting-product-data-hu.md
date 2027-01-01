@@ -51,7 +51,7 @@ A csomagok kimaradnak. Ha szeretné belefoglalni őket, előbb nyissa meg a <b>�
 Nyomja meg a <b>⋮</b> gombot (<b>Egyéb exportálási lehetőségek</b>). Megnyílik egy panel:
 
 - <b>Csomagok</b>: jelölje be a <b>Csomagok belefoglalása</b> lehetőséget a csomagjai hozzáadásához. Alapértelmezés szerint ki van kapcsolva, és mindkét CSV-letöltésre vonatkozik.
-- <b>Exportálandó oszlopok</b>: jelölje be a kívánt oszlopokat. Az <b>Összes kijelölése</b> és az <b>Összes kijelölés törlése</b> felül található. Az oszlopok: a termék, a kategória, az alkategória és a termékcsalád kódjai és nevei, vonalkód, anyagok, méretek, súlyok, származás és vámkódok, <b>Készlet</b> (szám), <b>Állapot</b> (<b>Raktáron</b> vagy <b>Nincs raktáron</b>), <b>For sale</b> és <b>Data updated</b>.
+- <b>Exportálandó oszlopok</b>: jelölje be a kívánt oszlopokat. Az <b>Összes kijelölése</b> és az <b>Összes kijelölés törlése</b> felül található. Az oszlopok: a termék, a kategória, az alkategória és a termékcsalád kódjai és nevei, vonalkód, anyagok, méretek, súlyok, származás és vámkódok, <b>Készlet</b> (szám), <b>Állapot</b> (<b>Raktáron</b> vagy <b>Nincs raktáron</b>), <b>Árult</b> és <b>Az adatok frissítve</b>.
 - <b>Termék állapota</b>: <b>Aktív</b>, <b>Megszűnik</b>, <b>Megszűnt</b>. Kezdetben csak az <b>Aktív</b> van bejelölve.
 - <b>Termék eladási állapota</b>: <b>Kizárja azokat a termékeket, amelyek nem eladók</b>, <b>Kizárja a készleten nem lévő termékeket</b>, <b>Csak a nem eladó termékek</b>.
 
@@ -62,7 +62,7 @@ Nyomja meg a <b>Bővített tulajdonságok exportálása</b> gombot. A fájl új 
 ## Az összes termékfotó (zip)
 
 1. Nyomja meg a <b>Képek</b> gombot. Egy ablak ezt mondja: <b>Your download images request is being processed.</b> Összegyűjtjük a lista minden termékének fotóit.
-2. Amikor elkészült, az ablak ezt mondja: <b>Your images are ready for download.</b> Nyomja meg a <b>Letöltés</b> gombot, és mentse el a zip-fájlt.
+2. Amikor elkészült, az ablak ezt mondja: <b>A képei letöltésre készek.</b> Nyomja meg a <b>Letöltés</b> gombot, és mentse el a zip-fájlt.
 3. A gomb most ezt mutatja: <b>Képek letöltése</b>. Vigye rá az egeret, hogy lássa, meddig működik még a hivatkozás. A hivatkozás a létrehozása után egy nappal lejár.
 
 Minden fotó neve a termékkódból és egy számból áll, például <b>abc-01__12345.jpg</b>, így látható, melyik termékhez tartozik.
@@ -76,7 +76,7 @@ Ebben a letöltésben nincsenek termékvideók.
 A <b>Katalógus</b>ban nyisson meg egy terméket, családot, alkategóriát, kategóriát vagy gyűjteményt. A jobb felső sarokban:
 
 - A <b>CSV-fájl</b> letölti a termékeit ugyanazokkal az oszlopokkal, mint a teljes CSV.
-- A termék-, család- és gyűjteményoldalakon nyomja meg a <b>⋮</b> gombot, és válassza az <b>images</b> lehetőséget a <b>Válasszon másik letölthető fájltípust</b> alatt, hogy a fotóikat zip-fájlként töltse le.
+- A termék-, család- és gyűjteményoldalakon nyomja meg a <b>⋮</b> gombot, és válassza a <b>Képek</b> lehetőséget a <b>Válasszon másik letölthető fájltípust</b> alatt, hogy a fotóikat zip-fájlként töltse le.
 
 Weboldalunk katalógusoldalain a listában minden családnál és terméknél két letöltés ikon van: <b>Termékek letöltése (csv)</b> és <b>Képek letöltése (zip)</b>.
 

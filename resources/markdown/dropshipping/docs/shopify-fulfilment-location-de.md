@@ -83,9 +83,9 @@ Shopify ändert seine Menüs von Zeit zu Zeit, daher können die Namen in Ihrem 
 
 **Unsere Produkte werden in Shopify als ausverkauft angezeigt.** Prüfen Sie das Versandprofil <b>AW Connect shipping</b> wie oben, und ob das Land des Kunden in einem Ihrer Märkte ist. Prüfen Sie auch, ob das Produkt verbunden ist: In <b>Meine Produkte</b> muss ein grüner Handschlag angezeigt werden. Siehe [Produkte auf Shopify verwalten](/docs/managing-products-on-shopify).
 
-**Upload-Fehler „No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Der <b>aiku-</b>-Standort fehlt. Öffnen Sie den Kanal. Sehen Sie <b>Click here to install</b>, drücken Sie darauf und installieren Sie die App in Shopify. Zeigt der Kanal <b>Reset channel</b>, nutzen Sie es, um den Standort erneut anzulegen.
+**Upload-Fehler „No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Der <b>aiku-</b>-Standort fehlt. Öffnen Sie den Kanal. Sehen Sie <b>Hier klicken, um zu installieren</b>, drücken Sie darauf und installieren Sie die App in Shopify. Zeigt der Kanal <b>Kanal zurücksetzen</b>, nutzen Sie es, um den Standort erneut anzulegen.
 
-**Log-Nachricht „The specified inventory item is not stocked at the location".** Das Produkt in Shopify ist nicht am <b>aiku-</b>-Standort gelagert, zum Beispiel weil es in Shopify zu einem anderen Standort verschoben wurde. Verknüpfen Sie das Produkt erneut mit <b>Connect with other product</b> in <b>Meine Produkte</b>.
+**Log-Nachricht „The specified inventory item is not stocked at the location".** Das Produkt in Shopify ist nicht am <b>aiku-</b>-Standort gelagert, zum Beispiel weil es in Shopify zu einem anderen Standort verschoben wurde. Verknüpfen Sie das Produkt erneut mit <b>Mit anderen Produkten verbinden</b> in <b>Meine Produkte</b>.
 
 **Bestellungen erreichen uns nicht.** Shopify sendet uns nur Bestellungen für Artikel, die am <b>aiku-</b>-Standort gelagert sind. War das Produkt in Ihrem eigenen Standort gelagert, erwartet Shopify, dass Sie es selbst versenden. Siehe [Ihre Shopify-Bestellungen und ihr Status](/docs/shopify-order-status).
 
@@ -93,6 +93,6 @@ Shopify ändert seine Menüs von Zeit zu Zeit, daher können die Namen in Ihrem 
 <ul>
 <li><b>Unser Versandprofil prüfen:</b> Shopify-Adminbereich → <b>Settings</b> → <b>Shipping and delivery</b> → <b>AW Connect shipping</b>.</li>
 <li><b>Versand nach Märkten:</b> Shopify-Adminbereich → <b>Markets</b> → Ihr Markt → <b>Shipping</b>.</li>
-<li><b>Den Kanal prüfen:</b> <b>Channels</b> → Ihr Shopify-Shop → die drei Symbole neben seinem Namen.</li>
+<li><b>Den Kanal prüfen:</b> <b>Kanäle</b> → Ihr Shopify-Shop → die drei Symbole neben seinem Namen.</li>
 </ul>
 </aside>

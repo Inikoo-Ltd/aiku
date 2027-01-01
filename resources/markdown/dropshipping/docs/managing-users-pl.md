@@ -9,19 +9,19 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Przejdź do <b>Manage Account</b> w lewym menu, następnie <b>Użytkownicy</b>, i kliknij <b>Użytkownik</b>, aby kogoś dodać. Każda osoba ma własną nazwę użytkownika i hasło, ale pracuje na tym samym koncie: te same kanały, zamówienia, saldo i faktury. Tylko główny użytkownik, czyli osoba, która zarejestrowała konto, może dodawać, zmieniać i usuwać użytkowników.
+Przejdź do <b>Ustawienia</b> w lewym menu, następnie <b>Użytkownicy</b>, i kliknij <b>Użytkownik</b>, aby kogoś dodać. Każda osoba ma własną nazwę użytkownika i hasło, ale pracuje na tym samym koncie: te same kanały, zamówienia, saldo i faktury. Tylko główny użytkownik, czyli osoba, która zarejestrowała konto, może dodawać, zmieniać i usuwać użytkowników.
 </aside>
 
 ## Kto co może
 
 - Osoba, która zarejestrowała konto, jest głównym użytkownikiem.
-- Tylko główny użytkownik może otworzyć <b>Account Settings</b> i <b>Użytkownicy</b>, więc tylko on może dodawać, zmieniać i usuwać użytkowników.
+- Tylko główny użytkownik może otworzyć <b>Ustawienia konta</b> i <b>Użytkownicy</b>, więc tylko on może dodawać, zmieniać i usuwać użytkowników.
 - Każdy użytkownik pracuje z tymi samymi kanałami, produktami, zamówieniami, płatnościami, saldem i fakturami. Nie ma dla nich osobnych uprawnień, dlatego dodawaj tylko osoby, którym ufasz w sprawach pieniędzy i zamówień.
 - Konto może mieć około 20 użytkowników.
 
 ## Dodawanie użytkownika
 
-1. W lewym menu kliknij <b>Manage Account</b>.
+1. W lewym menu kliknij <b>Ustawienia</b>.
 2. U góry kliknij <b>Użytkownicy</b>. Zobaczysz listę osób, które mogą logować się na Państwa konto.
 3. Kliknij przycisk <b>Użytkownik</b> (ze znakiem plus). Otworzy się strona <b>Utwórz użytkownika</b>.
 4. Wypełnij:
@@ -37,7 +37,7 @@ Nazwę użytkownika i hasło nowego użytkownika należy przekazać samodzielnie
 
 ## Zmiana użytkownika
 
-1. Przejdź do <b>Manage Account</b> → <b>Użytkownicy</b> i kliknij użytkownika.
+1. Przejdź do <b>Ustawienia</b> → <b>Użytkownicy</b> i kliknij użytkownika.
 2. Kliknij przycisk edycji (ołówek).
 3. Zmień <b>Nazwa kontaktu</b>, <b>E-mail</b>, <b>Nazwa użytkownika</b> lub <b>Hasło</b>. Każde pole zapisuje się osobno.
 
@@ -47,7 +47,7 @@ Aby na pewien czas uniemożliwić komuś logowanie bez usuwania go, wyłącz <b>
 
 ## Usuwanie użytkownika
 
-1. Przejdź do <b>Manage Account</b> → <b>Użytkownicy</b>, kliknij użytkownika i kliknij przycisk edycji (ołówek).
+1. Przejdź do <b>Ustawienia</b> → <b>Użytkownicy</b>, kliknij użytkownika i kliknij przycisk edycji (ołówek).
 2. Otwórz sekcję <b>Usuń</b> i kliknij przycisk usuwania.
 
 Osoba nie może już się logować. Jej dotychczasowa praca (zamówienia, płatności) pozostaje na koncie. Nie usuwaj głównego użytkownika: to login, którym zarejestrowano konto.
@@ -56,8 +56,8 @@ Osoba nie może już się logować. Jej dotychczasowa praca (zamówienia, płatn
 
 ## Gdy coś pójdzie nie tak
 
-- Po otwarciu <b>Użytkownicy</b> lub <b>Account Settings</b> pojawia się błąd uprawnień: nie jesteś zalogowany jako główny użytkownik. Poproś o to osobę, która zarejestrowała konto.
-- <b>Maximum number of web users reached</b>: konto ma już maksymalną liczbę użytkowników. Najpierw usuń użytkownika, którego już nie potrzebujesz.
+- Po otwarciu <b>Użytkownicy</b> lub <b>Ustawienia konta</b> pojawia się błąd uprawnień: nie jesteś zalogowany jako główny użytkownik. Poproś o to osobę, która zarejestrowała konto.
+- <b>Osiągnięto maksymalną liczbę użytkowników witryny</b>: konto ma już maksymalną liczbę użytkowników. Najpierw usuń użytkownika, którego już nie potrzebujesz.
 - Błąd przy <b>E-mail</b> lub <b>Nazwa użytkownika</b> informujący, że są już zajęte: używa ich inny login na tej stronie. Wybierz inne.
 - Błąd przy <b>Nazwa użytkownika</b> dotyczący formatu: usuń spacje i znaki specjalne oraz użyj co najmniej 4 znaków.
 - Nowy użytkownik nie może się zalogować: sprawdź nazwę użytkownika i hasło, które mu przekazano. Może też przejść na stronę logowania i kliknąć <b>Zapomniane hasło?</b>, aby ustawić nowe hasło przez e-mail.

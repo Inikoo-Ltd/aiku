@@ -51,7 +51,7 @@ Zestawy są pomijane. Aby je uwzględnić, najpierw otwórz <b>⋮</b> i zaznacz
 Kliknij <b>⋮</b> (<b>Inne Opcje Eksportu</b>). Otworzy się panel:
 
 - <b>Zestawy</b>: zaznacz <b>Dołącz zestawy</b>, aby dodać swoje zestawy. Domyślnie opcja jest wyłączona i dotyczy obu pobrań CSV.
-- <b>Kolumny do eksportu</b>: zaznacz kolumny, które chcesz mieć. <b>Zaznacz wszystko</b> i <b>Odznacz wszystko</b> znajdują się u góry. Kolumny to kody i nazwy produktu, kategorii, podkategorii i rodziny, kod kreskowy, materiały, wymiary, wagi, pochodzenie i kody celne, <b>Zapas</b> (liczba), <b>Status</b> (<b>W magazynie</b> lub <b>Brak w magazynie</b>), <b>Na sprzedaż</b> i <b>Data updated</b>.
+- <b>Kolumny do eksportu</b>: zaznacz kolumny, które chcesz mieć. <b>Zaznacz wszystko</b> i <b>Odznacz wszystko</b> znajdują się u góry. Kolumny to kody i nazwy produktu, kategorii, podkategorii i rodziny, kod kreskowy, materiały, wymiary, wagi, pochodzenie i kody celne, <b>Zapas</b> (liczba), <b>Status</b> (<b>W magazynie</b> lub <b>Brak w magazynie</b>), <b>Na sprzedaż</b> i <b>Dane zaktualizowane</b>.
 - <b>Status produktu</b>: <b>Aktywny</b>, <b>Wycofywany</b>, <b>Wycofane ze sprzedaży</b>. Na początku zaznaczony jest tylko <b>Aktywny</b>.
 - <b>Status Sprzedaży Produktu</b>: <b>Wyklucz produkty, które nie są na sprzedaż</b>, <b>Wyklucz produkty, których nie ma w magazynie</b>, <b>Tylko produkty, które nie są na sprzedaż</b>.
 
@@ -62,7 +62,7 @@ Kliknij <b>Eksportuj rozszerzone właściwości</b>. Plik otworzy się w nowej k
 ## Wszystkie zdjęcia produktów (zip)
 
 1. Kliknij <b>Obrazy</b>. Okno informuje: <b>Your download images request is being processed.</b> Zbieramy zdjęcia każdego produktu z listy.
-2. Gdy plik jest gotowy, okno informuje: <b>Your images are ready for download.</b> Kliknij <b>Pobierz</b> i zapisz plik zip.
+2. Gdy plik jest gotowy, okno informuje: <b>Twoje obrazy są gotowe do pobrania.</b> Kliknij <b>Pobierz</b> i zapisz plik zip.
 3. Przycisk nazywa się teraz <b>Pobierz obrazy</b>. Najedź na niego myszą, aby zobaczyć, jak długo link jeszcze działa. Link wygasa po jednym dniu od utworzenia.
 
 Każde zdjęcie ma nazwę złożoną z kodu produktu i numeru, na przykład <b>abc-01__12345.jpg</b>, dzięki czemu widać, do którego produktu należy.
@@ -76,7 +76,7 @@ Pobranie nie zawiera filmów produktowych.
 W <b>Katalog</b> otwórz produkt, rodzinę, podkategorię, kategorię lub kolekcję. W prawym górnym rogu:
 
 - <b>CSV</b> pobiera jej produkty z tymi samymi kolumnami co pełny CSV.
-- Na stronach produktu, rodziny i kolekcji kliknij <b>⋮</b> i wybierz <b>images</b> w <b>Wybierz inny typ pliku do pobrania</b>, aby pobrać ich zdjęcia jako plik zip.
+- Na stronach produktu, rodziny i kolekcji kliknij <b>⋮</b> i wybierz <b>Obrazy</b> w <b>Wybierz inny typ pliku do pobrania</b>, aby pobrać ich zdjęcia jako plik zip.
 
 Na stronach katalogu naszej strony internetowej każda rodzina i każdy produkt na liście mają dwie ikony pobierania: <b>Pobierz produkty (CSV)</b> i <b>Pobierz obrazy (zip)</b>.
 

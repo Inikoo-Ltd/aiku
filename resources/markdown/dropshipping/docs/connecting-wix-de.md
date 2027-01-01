@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Gehen Sie zu <b>Channels</b>, drücken Sie <b>Add Sales Channel</b>, dann <b>Connect</b> auf der Wix-Karte. Wix öffnet sich in einem neuen Tab: Wählen Sie Ihre Website und installieren Sie unsere App. Sobald die Installation abgeschlossen ist, schickt Wix Sie zurück zu Ihrem neuen Kanal in Ihrem Dropshipping-Konto. Ihre Wix-Website muss <b>Wix Stores</b> installiert haben, sonst bleibt der Kanal nicht bereit.
+Gehen Sie zu <b>Kanäle</b>, drücken Sie <b>Vertriebskanal hinzufügen</b>, dann <b>Verbinden</b> auf der Wix-Karte. Wix öffnet sich in einem neuen Tab: Wählen Sie Ihre Website und installieren Sie unsere App. Sobald die Installation abgeschlossen ist, schickt Wix Sie zurück zu Ihrem neuen Kanal in Ihrem Dropshipping-Konto. Ihre Wix-Website muss <b>Wix Stores</b> installiert haben, sonst bleibt der Kanal nicht bereit.
 </aside>
 
 ## Bevor Sie beginnen
@@ -24,9 +24,9 @@ Gehen Sie zu <b>Channels</b>, drücken Sie <b>Add Sales Channel</b>, dann <b>Con
 
 ## Ihre Wix-Website verbinden
 
-1. Öffnen Sie <b>Channels</b> im Menü. Auf der Seite <b>Sales Channels</b> werden Ihre bereits vorhandenen Kanäle aufgelistet.
-2. Drücken Sie <b>Add Sales Channel</b>. Die Seite <b>Create Channels</b> öffnet sich.
-3. Suchen Sie die <b>Wix</b>-Karte und drücken Sie <b>Connect</b>. Wix öffnet sich in einem neuen Tab.
+1. Öffnen Sie <b>Kanäle</b> im Menü. Auf der Seite <b>Vertriebskanäle</b> werden Ihre bereits vorhandenen Kanäle aufgelistet.
+2. Drücken Sie <b>Vertriebskanal hinzufügen</b>. Die Seite <b>Kanäle erstellen</b> öffnet sich.
+3. Suchen Sie die <b>Wix</b>-Karte und drücken Sie <b>Verbinden</b>. Wix öffnet sich in einem neuen Tab.
 4. Falls Wix danach fragt, melden Sie sich an. Wählen Sie die Website, die Sie verbinden möchten, und installieren Sie die App. Wix zeigt die von der App benötigten Berechtigungen an; akzeptieren Sie sie, um fortzufahren. Siehe <b>Was die App sehen und tun kann</b> weiter unten.
 5. Sobald die Installation abgeschlossen ist, schickt Wix Sie zurück zu Ihrem Dropshipping-Konto und öffnet das Dashboard Ihres neuen Kanals.
 
@@ -34,9 +34,9 @@ Gehen Sie zu <b>Channels</b>, drücken Sie <b>Add Sales Channel</b>, dann <b>Con
 
 <!-- screenshot: die Wix-Seite, auf der Sie die Website auswählen und die App installieren -->
 
-Schließen Sie die Installation innerhalb von zwei Stunden nach dem Drücken von <b>Connect</b> ab. Danach läuft der Link ab, und Sie müssen erneut <b>Connect</b> drücken.
+Schließen Sie die Installation innerhalb von zwei Stunden nach dem Drücken von <b>Verbinden</b> ab. Danach läuft der Link ab, und Sie müssen erneut <b>Verbinden</b> drücken.
 
-Der Kanal erhält den Namen Ihrer Wix-Website. Sie können ihn später unter <b>Manage Sales Channel</b>, <b>Store name</b> ändern.
+Der Kanal erhält den Namen Ihrer Wix-Website. Sie können ihn später unter <b>Vertriebskanal verwalten</b>, <b>Geschäftsname</b> ändern.
 
 ## Was die App sehen und tun kann
 
@@ -54,9 +54,9 @@ Ihre Wix-Zahlungen, das Design Ihrer Website und Ihre anderen Wix-Apps rühren w
 
 Auf dem Kanal-Dashboard sehen Sie neben dem Kanalnamen drei kleine Häkchen:
 
-- <b>App installed</b>: Wir können Ihre Wix-Website erreichen.
-- <b>Exist in platform</b>: Die Website existiert bei Wix.
-- <b>Platform status</b>: Die Website ist bereit, unsere Produkte zu verkaufen.
+- <b>App installiert</b>: Wir können Ihre Wix-Website erreichen.
+- <b>Existiert auf der Plattform</b>: Die Website existiert bei Wix.
+- <b>Plattformstatus</b>: Die Website ist bereit, unsere Produkte zu verkaufen.
 
 Halten Sie die Maus über ein Häkchen, um seinen Namen zu sehen. Drei grüne Häkchen bedeuten, dass Sie bereit sind, Produkte hinzuzufügen. Fahren Sie mit der Anleitung zum Hochladen von Produkten zu Wix fort.
 
@@ -64,11 +64,11 @@ Können wir Ihre Wix-Website überhaupt nicht erreichen, werden die Häkchen nic
 
 <!-- screenshot: das Kanal-Dashboard mit dem Wix-Logo, dem Kanalnamen und drei grünen Häkchen -->
 
-Das Dashboard zeigt außerdem Felder für <b>Orders</b> und <b>Products</b>. Drücken Sie <b>View all</b> auf einem Feld, um die jeweilige Liste zu öffnen.
+Das Dashboard zeigt außerdem Felder für <b>Bestellungen</b> und <b>Produkte</b>. Drücken Sie <b>Alle anzeigen</b> auf einem Feld, um die jeweilige Liste zu öffnen.
 
 ## Mehr als eine Wix-Website verbinden
 
-Jede Wix-Website ist ein eigener Kanal. Um eine weitere Website hinzuzufügen, gehen Sie zurück zu <b>Channels</b>, drücken Sie erneut <b>Add Sales Channel</b> und <b>Connect</b> auf der Wix-Karte, und wählen Sie dann die andere Website in Wix.
+Jede Wix-Website ist ein eigener Kanal. Um eine weitere Website hinzuzufügen, gehen Sie zurück zu <b>Kanäle</b>, drücken Sie erneut <b>Vertriebskanal hinzufügen</b> und <b>Verbinden</b> auf der Wix-Karte, und wählen Sie dann die andere Website in Wix.
 
 ## Wenn etwas schiefgeht
 
@@ -84,16 +84,16 @@ Diese Meldung kommt von Wix, noch bevor Sie unsere App erreichen: Wix lässt AW 
 Haben Sie alles oben geprüft und die Meldung erscheint weiterhin, kontaktieren Sie uns über den Chat auf unserer Website mit Ihrer Website-Adresse, und wir kümmern uns darum.
 
 <b>The page says: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
-Ihre Website hat keinen Online-Shop. Fügen Sie in Wix die App Wix Stores zur Website hinzu. Öffnen Sie dann den Kanal in Ihrem Dropshipping-Konto und drücken Sie <b>Try to reconnect</b>.
+Ihre Website hat keinen Online-Shop. Fügen Sie in Wix die App Wix Stores zur Website hinzu. Öffnen Sie dann den Kanal in Ihrem Dropshipping-Konto und drücken Sie <b>Erneut verbinden</b>.
 
 <b>The page says: Your channel is not connected yet to the platform.</b>
-Wir konnten Ihre Wix-Website nicht erreichen. Dies passiert, wenn die App von der Website entfernt wurde oder die Installation nicht abgeschlossen wurde. Drücken Sie <b>Try to reconnect</b>. Der Wix-Installer öffnet sich erneut: Installieren Sie die App auf derselben Website.
+Wir konnten Ihre Wix-Website nicht erreichen. Dies passiert, wenn die App von der Website entfernt wurde oder die Installation nicht abgeschlossen wurde. Drücken Sie <b>Erneut verbinden</b>. Der Wix-Installer öffnet sich erneut: Installieren Sie die App auf derselben Website.
 
 <b>The Wix tab shows a short message instead of sending you back</b>
-- <b>The Wix installation was not completed</b>: Die Installation wurde vor dem Ende abgebrochen. Drücken Sie erneut <b>Connect</b> und schließen Sie alle Schritte in Wix ab.
-- Eine Fehlerseite: Der Link ist mehr als zwei Stunden alt. Gehen Sie zurück zu <b>Create Channels</b> und drücken Sie erneut <b>Connect</b>.
+- <b>Die Wix-Installation wurde nicht abgeschlossen.</b>: Die Installation wurde vor dem Ende abgebrochen. Drücken Sie erneut <b>Verbinden</b> und schließen Sie alle Schritte in Wix ab.
+- Eine Fehlerseite: Der Link ist mehr als zwei Stunden alt. Gehen Sie zurück zu <b>Kanäle erstellen</b> und drücken Sie erneut <b>Verbinden</b>.
 
 <b>You want to start again</b>
-Drücken Sie unter der Warnung im Kanal-Dashboard auf <b>Delete</b> neben <b>Or delete the channel and try again</b>, geben Sie den Kanalnamen ein und drücken Sie <b>Close channel</b>. Verbinden Sie die Website dann erneut über <b>Create Channels</b>.
+Drücken Sie unter der Warnung im Kanal-Dashboard auf <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b>, geben Sie den Kanalnamen ein und drücken Sie <b>Kanal schließen</b>. Verbinden Sie die Website dann erneut über <b>Kanäle erstellen</b>.
 
-Haben Sie unsere App absichtlich von Ihrer Wix-Website entfernt, funktioniert der Kanal nicht mehr: Wir können weder Lagerbestand senden noch Bestellungen empfangen. Installieren Sie die App mit <b>Try to reconnect</b> erneut, um den Kanal wieder zu nutzen.
+Haben Sie unsere App absichtlich von Ihrer Wix-Website entfernt, funktioniert der Kanal nicht mehr: Wir können weder Lagerbestand senden noch Bestellungen empfangen. Installieren Sie die App mit <b>Erneut verbinden</b> erneut, um den Kanal wieder zu nutzen.

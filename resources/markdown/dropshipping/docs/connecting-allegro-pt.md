@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Vai a <b>Channels</b>, clica em <b>Add Sales Channel</b>, depois em <b>Connect</b> no cartão do Allegro. O Allegro abre num novo separador: faz login com a tua conta de vendedor e permite o acesso. O Allegro envia-te de volta para o teu novo canal. Antes de carregares produtos, confirma que a tua conta Allegro está verificada e tem condições de reclamação (<b>Warunki reklamacji</b>).
+Vai a <b>Canais</b>, clica em <b>Adicionar canal de vendas</b>, depois em <b>Conectar</b> no cartão do Allegro. O Allegro abre num novo separador: faz login com a tua conta de vendedor e permite o acesso. O Allegro envia-te de volta para o teu novo canal. Antes de carregares produtos, confirma que a tua conta Allegro está verificada e tem condições de reclamação (<b>Warunki reklamacji</b>).
 </aside>
 
 ## Antes de começares
@@ -22,9 +22,9 @@ Vai a <b>Channels</b>, clica em <b>Add Sales Channel</b>, depois em <b>Connect</
 
 ## Ligar a tua conta Allegro
 
-1. Abre <b>Channels</b> no menu. A página <b>Sales Channels</b> lista os canais que já tens.
-2. Clica em <b>Add Sales Channel</b>. Abre-se a página <b>Create Channels</b>.
-3. Encontra o cartão <b>Allegro</b> e clica em <b>Connect</b>. O Allegro abre num novo separador.
+1. Abre <b>Canais</b> no menu. A página <b>Canais de Vendas</b> lista os canais que já tens.
+2. Clica em <b>Adicionar canal de vendas</b>. Abre-se a página <b>Criar canais</b>.
+3. Encontra o cartão <b>Allegro</b> e clica em <b>Conectar</b>. O Allegro abre num novo separador.
 4. Faz login com a tua conta de vendedor Allegro.
 5. O Allegro pede-te para permitires que a nossa aplicação faça a gestão das tuas ofertas, encomendas e envios. Permite.
 6. O Allegro envia-te de volta para a tua conta de dropshipping e abre o painel do teu novo canal.
@@ -47,13 +47,13 @@ Não criamos as condições de reclamação (<b>Warunki reklamacji</b>). Configu
 
 ## Confirmar que o canal está pronto
 
-No painel do canal, junto ao nome do canal, vês três pequenos vistos: <b>App installed</b>, <b>Exist in platform</b> e <b>Platform status</b>. Passa o rato sobre um visto para veres o seu nome. Três vistos verdes significam que o canal está pronto. Continua com o guia sobre adicionar e sincronizar produtos com o Allegro.
+No painel do canal, junto ao nome do canal, vês três pequenos vistos: <b>Aplicação instalada</b>, <b>Existe na plataforma</b> e <b>Estado da plataforma</b>. Passa o rato sobre um visto para veres o seu nome. Três vistos verdes significam que o canal está pronto. Continua com o guia sobre adicionar e sincronizar produtos com o Allegro.
 
 <!-- screenshot: o painel do canal Allegro com o nome do canal e três vistos verdes -->
 
 ## Encomendas do Allegro
 
-Verificamos a tua conta Allegro à procura de novas encomendas a cada duas horas. Uma encomenda chega até nós quando o Allegro a marca como pronta a processar, o que significa que o comprador pagou, e quando tem pelo menos um dos nossos produtos. Também podes clicar em <b>Fetch orders</b> no painel do canal para verificar agora. Volta a funcionar ao fim de alguns minutos.
+Verificamos a tua conta Allegro à procura de novas encomendas a cada duas horas. Uma encomenda chega até nós quando o Allegro a marca como pronta a processar, o que significa que o comprador pagou, e quando tem pelo menos um dos nossos produtos. Também podes clicar em <b>Obter encomendas</b> no painel do canal para verificar agora. Volta a funcionar ao fim de alguns minutos.
 
 Pagamos a encomenda a partir do teu saldo ou do teu cartão guardado, e depois enviamo-la. Quando sai do nosso armazém, acrescentamos a transportadora e o número de rastreio à encomenda no Allegro. Verifica o estado da encomenda no Allegro e altera-o tu mesmo se o Allegro continuar a mostrá-la como não enviada.
 
@@ -62,10 +62,10 @@ Se o teu comprador quiser devolver algo, ele não deve enviar nada de volta até
 ## Quando algo corre mal
 
 <b>A página diz: Your channel is not connected yet to the platform.</b> ("O teu canal ainda não está ligado à plataforma.")
-Já não conseguimos aceder à tua conta Allegro. O acesso ao Allegro expira ao fim de algum tempo, ou foi removido no Allegro. Os três vistos não aparecem. Clica em <b>Reconnect</b> no canto superior direito do painel e faz login no Allegro de novo.
+Já não conseguimos aceder à tua conta Allegro. O acesso ao Allegro expira ao fim de algum tempo, ou foi removido no Allegro. Os três vistos não aparecem. Clica em <b>Reconectar</b> no canto superior direito do painel e faz login no Allegro de novo.
 
 <b>O separador do Allegro mostra uma mensagem em vez de te enviar de volta</b>
-O login foi interrompido, ou o Allegro recusou-o. Fecha o separador, volta a <b>Create Channels</b> e clica em <b>Connect</b> outra vez. Confirma que fazes login com uma conta de vendedor.
+O login foi interrompido, ou o Allegro recusou-o. Fecha o separador, volta a <b>Criar canais</b> e clica em <b>Conectar</b> outra vez. Confirma que fazes login com uma conta de vendedor.
 
 <b>Os carregamentos falham com: You do not have any Complaints Terms.</b> ("Não tens condições de reclamação.")
 A tua conta não tem condições de reclamação. Cria-as no Allegro nas tuas definições de venda (<b>Warunki reklamacji</b>), depois carrega de novo.
@@ -74,7 +74,7 @@ A tua conta não tem condições de reclamação. Cria-as no Allegro nas tuas de
 O Allegro ainda não terminou de verificar a tua conta. Termina a verificação no Allegro, depois carrega de novo.
 
 <b>Os carregamentos falham com: No shipping price list set.</b> ("Nenhuma tabela de preços de envio definida.")
-Falta a tabela de preços de envio <b>AW-EU-</b> na tua conta Allegro. Vai a <b>Create Channels</b>, clica em <b>Connect</b> no cartão do Allegro e faz login com a mesma conta Allegro. Procuramos a tabela de novo e criamo-la se estiver em falta. O teu canal e produtos mantêm-se como estão. Se a mensagem não desaparecer, pergunta-nos no chat do nosso site.
+Falta a tabela de preços de envio <b>AW-EU-</b> na tua conta Allegro. Vai a <b>Criar canais</b>, clica em <b>Conectar</b> no cartão do Allegro e faz login com a mesma conta Allegro. Procuramos a tabela de novo e criamo-la se estiver em falta. O teu canal e produtos mantêm-se como estão. Se a mensagem não desaparecer, pergunta-nos no chat do nosso site.
 
 <b>Queres começar de novo</b>
-Por baixo do aviso no painel do canal, clica em <b>Delete</b> junto a <b>Or delete the channel and try again</b>, escreve o nome do canal e clica em <b>Close channel</b>. Depois liga de novo a partir de <b>Create Channels</b>.
+Por baixo do aviso no painel do canal, clica em <b>Eliminar</b> junto a <b>Ou elimine o canal e tente novamente</b>, escreve o nome do canal e clica em <b>Fechar canal</b>. Depois liga de novo a partir de <b>Criar canais</b>.

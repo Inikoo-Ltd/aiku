@@ -37,7 +37,7 @@ Az a rendelés, amelyet nem tudtunk kifizetni, a száma mellett a <b>Nem fizetet
 
 1. Töltse fel az egyenlegét legalább a fizetendő összeggel, a menüben a <b>Feltöltés</b> menüpontból.
 2. Nyissa meg a csatornáját, a <b>Rendelések</b> oldalt, és nyissa meg a rendelést.
-3. Nyomja meg a <b>Pay ... with balance</b> gombot. A gomb csak akkor jelenik meg, ha az egyenlege fedezi a fizetendő összeget.
+3. Nyomja meg a <b>Fizessen ... egyenleggel</b> gombot. A gomb csak akkor jelenik meg, ha az egyenlege fedezi a fizetendő összeget.
 
 A rendelés ezután magától a raktárunkba kerül.
 
@@ -64,7 +64,7 @@ A rendelés oldaláról bővebben lásd: [A rendelések áttekintése](/docs/rev
 
 ## Egy rendelés nincs a Rendelések között
 
-Nyissa meg a csatornát, és nyomja meg a <b>Rendelések lekérése</b> gombot. Ez a <b>Checks Shopify for orders that have not reached us yet</b>: megnézi a legutóbbi, nem teljesített rendeléseket, és behozza azokat, amelyek a mi helyszínünkre szólnak. Ha nincs semmi új, ezt látja: <b>Nincs új rendelés</b>. Néhány perc múlva újra megnyomhatja. Ha a Shopify-ban van egy olyan rendelés a mi helyszínünkre, amelyet soha nem küldtek el nekünk, az üzenet megnevezi, és kéri, hogy kérje a teljesítését a Shopify-ban: nyissa meg a rendelést a Shopify-ban, és nyomja meg a <b>Request fulfillment</b> gombot. Egy pillanattal később megérkezik hozzánk. Hogy ez ne ismétlődjön, engedje, hogy a Shopify automatikusan kérje a teljesítést a mi <b>aiku-</b> helyszínünkre.
+Nyissa meg a csatornát, és nyomja meg a <b>Rendelések lekérése</b> gombot. <b>Megnézi a(z) Shopify platformon, vannak-e olyan rendelések, amelyek még nem érkeztek meg hozzánk</b>: megnézi a legutóbbi, nem teljesített rendeléseket, és behozza azokat, amelyek a mi helyszínünkre szólnak. Ha nincs semmi új, ezt látja: <b>Nincs új rendelés</b>. Néhány perc múlva újra megnyomhatja. Ha a Shopify-ban van egy olyan rendelés a mi helyszínünkre, amelyet soha nem küldtek el nekünk, az üzenet megnevezi, és kéri, hogy kérje a teljesítését a Shopify-ban: nyissa meg a rendelést a Shopify-ban, és nyomja meg a <b>Request fulfillment</b> gombot. Egy pillanattal később megérkezik hozzánk. Hogy ez ne ismétlődjön, engedje, hogy a Shopify automatikusan kérje a teljesítést a mi <b>aiku-</b> helyszínünkre.
 
 Ha a rendelés továbbra sem érkezik meg, ellenőrizze ezeket:
 
@@ -93,7 +93,7 @@ Ha a rendelés továbbra sem érkezik meg, ellenőrizze ezeket:
 <aside class="wayfinder"><strong>Hová kattintson</strong>
 <ul>
 <li><b>A Shopify-rendelései megtekintése:</b> <b>Csatornák</b> → a Shopify-áruháza → <b>Rendelések</b>.</li>
-<li><b>Várakozó rendelés kifizetése:</b> nyissa meg a rendelést → <b>Pay ... with balance</b>.</li>
+<li><b>Várakozó rendelés kifizetése:</b> nyissa meg a rendelést → <b>Fizessen ... egyenleggel</b>.</li>
 <li><b>Hiányzó rendelés behozása:</b> nyissa meg a csatornát → <b>Rendelések lekérése</b>.</li>
 <li><b>Kártya mentése:</b> <b>Mentett kártyák</b> a menüben.</li>
 </ul>

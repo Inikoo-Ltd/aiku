@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis sur <b>Connecter</b> sur la carte Shopify. Tapez le nom <b>myshopify.com</b> de votre boutique, pas votre propre domaine, et appuyez sur <b>Connecter</b>. Shopify s'ouvre dans un nouvel onglet : appuyez sur <b>Install</b> là-bas. La connexion n'est terminée que lorsque l'application est installée dans Shopify.
+Allez dans <b>Canaux</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis sur <b>Connecter</b> sur la carte Shopify. Tapez le nom <b>myshopify.com</b> de votre boutique, pas votre propre domaine, et appuyez sur <b>Connecter</b>. Shopify s'ouvre dans un nouvel onglet : appuyez sur <b>Install</b> là-bas. La connexion n'est terminée que lorsque l'application est installée dans Shopify.
 </aside>
 
 ## Avant de commencer
@@ -23,19 +23,19 @@ Allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis s
 
 ## Connecter votre boutique
 
-1. Ouvrez <b>Chaînes</b> dans le menu. La page <b>Sales Channels</b> liste les canaux que vous avez déjà.
+1. Ouvrez <b>Canaux</b> dans le menu. La page <b>Canaux de vente</b> liste les canaux que vous avez déjà.
 2. Appuyez sur <b>Ajouter un canal de vente</b>.
-3. Trouvez la carte <b>Shopify</b> et appuyez sur <b>Connecter</b>. Une fenêtre s'ouvre : <b>Please enter your Shopify unique domain name</b>.
+3. Trouvez la carte <b>Shopify</b> et appuyez sur <b>Connecter</b>. Une fenêtre s'ouvre : <b>Veuillez saisir votre nom de domaine unique Shopify</b>.
 4. Tapez le nom de votre boutique dans le champ. La fin, <b>.myshopify.com</b>, est déjà écrite pour vous. Vous pouvez aussi coller l'adresse complète <b>xxx.myshopify.com</b> ou l'adresse <b>admin.shopify.com/store/...</b> : nous ne gardons que le nom de la boutique.
 5. Appuyez sur <b>Connecter</b>.
-6. Shopify s'ouvre dans un nouvel onglet et vous demande d'installer notre application. Appuyez sur <b>Install</b>. Si aucun nouvel onglet ne s'ouvre, votre navigateur l'a bloqué : autorisez les fenêtres pop-up pour notre site, ou utilisez <b>Click here to install</b> sur la page du canal (voir ci-dessous).
+6. Shopify s'ouvre dans un nouvel onglet et vous demande d'installer notre application. Appuyez sur <b>Install</b>. Si aucun nouvel onglet ne s'ouvre, votre navigateur l'a bloqué : autorisez les fenêtres pop-up pour notre site, ou utilisez <b>Cliquez ici pour installer</b> sur la page du canal (voir ci-dessous).
 7. Quand l'application est installée, Shopify affiche la page de l'application. Vous pouvez fermer cet onglet et revenir à votre compte dropshipping.
 
 <!-- screenshot: la fenêtre de connexion Shopify avec un nom de boutique tapé et la fin .myshopify.com affichée à droite -->
 
-Le nouveau canal est maintenant dans votre liste <b>Sales Channels</b>. Ouvrez-le pour voir son tableau de bord.
+Le nouveau canal est maintenant dans votre liste <b>Canaux de vente</b>. Ouvrez-le pour voir son tableau de bord.
 
-Si vous n'êtes pas sûr du nom de votre boutique, appuyez sur le lien <b>Click here</b> à côté de <b>Not sure which is your Shopify store name?</b> dans la même fenêtre.
+Si vous n'êtes pas sûr du nom de votre boutique, appuyez sur le lien <b>Cliquez ici</b> à côté de <b>Vous ne savez pas quel est le nom de votre boutique Shopify ?</b> dans la même fenêtre.
 
 ## Ce que nous configurons dans votre boutique
 
@@ -49,25 +49,25 @@ Vous n'avez rien à faire de tout cela vous-même.
 
 ## Vérifier que le canal est connecté
 
-Ouvrez le canal depuis <b>Chaînes</b>. Quand notre application est installée, trois petites icônes apparaissent à côté du nom de la boutique. Passez la souris dessus pour lire leurs noms :
+Ouvrez le canal depuis <b>Canaux</b>. Quand notre application est installée, trois petites icônes apparaissent à côté du nom de la boutique. Passez la souris dessus pour lire leurs noms :
 
-- <b>App installed</b> : notre application est installée et nous pouvons lire votre boutique.
-- <b>Exist in platform</b> et <b>Platform status</b> : notre emplacement de traitement est configuré dans votre boutique.
+- <b>Application installée</b> : notre application est installée et nous pouvons lire votre boutique.
+- <b>Existe sur la plateforme</b> et <b>Statut de la plateforme</b> : notre emplacement de traitement est configuré dans votre boutique.
 
-Quand les trois sont des coches vertes, le tableau de bord affiche les encadrés <b>Orders</b> et <b>Products</b> et, dans le menu de gauche sous votre canal, <b>My Products</b> et <b>Orders</b>. Vous pouvez maintenant ajouter des produits : voir [Gérer les produits sur Shopify](/docs/managing-products-on-shopify).
+Quand les trois sont des coches vertes, le tableau de bord affiche les encadrés <b>Commandes</b> et <b>Produits</b> et, dans le menu de gauche sous votre canal, <b>Mes produits</b> et <b>Commandes</b>. Vous pouvez maintenant ajouter des produits : voir [Gérer les produits sur Shopify](/docs/managing-products-on-shopify).
 
 <!-- screenshot: tableau de bord du canal avec les trois coches vertes, le bouton Fetch orders et les encadrés Orders et Products -->
 
 ## Si le canal indique qu'il n'est pas encore connecté
 
-Si vous voyez <b>Your channel is not connected yet to the platform. Please connect it to be able to synchronize your products.</b>, l'application n'a pas été installée dans Shopify. C'est le problème le plus fréquent. Il se produit quand l'onglet Shopify a été fermé avant d'appuyer sur <b>Install</b>, ou quand votre navigateur a bloqué le nouvel onglet.
+Si vous voyez <b>Votre canal n'est pas encore connecté à la plateforme. Veuillez le connecter pour pouvoir synchroniser vos produits.</b>, l'application n'a pas été installée dans Shopify. C'est le problème le plus fréquent. Il se produit quand l'onglet Shopify a été fermé avant d'appuyer sur <b>Install</b>, ou quand votre navigateur a bloqué le nouvel onglet.
 
 1. Connectez-vous à votre administration Shopify dans le même navigateur.
-2. Sur la page du canal, cliquez sur <b>Click here to install</b>, à la fin de <b>Make sure you click the button "Install" in the Shopify dashboard to finalize the connection.</b>
+2. Sur la page du canal, cliquez sur <b>Cliquez ici pour installer</b>, à la fin de <b>Assurez-vous de cliquer sur le bouton « Installer » dans le tableau de bord Shopify pour finaliser la connexion.</b>
 3. Shopify s'ouvre dans le même onglet. Appuyez sur <b>Install</b>.
 4. Retournez sur la page du canal et actualisez-la.
 
-Si cela ne fonctionne toujours pas, vous pouvez appuyer sur <b>Delete</b> à côté de <b>Or delete the channel and try again</b>, saisir le nom du canal et appuyer sur <b>Close channel</b>, puis reconnecter la boutique depuis le début.
+Si cela ne fonctionne toujours pas, vous pouvez appuyer sur <b>Supprimer</b> à côté de <b>Ou supprimez le canal et réessayez</b>, saisir le nom du canal et appuyer sur <b>Fermer le canal</b>, puis reconnecter la boutique depuis le début.
 
 ## Si la page Shopify met trop de temps à charger (Espagne)
 
@@ -80,8 +80,8 @@ Si la page ne charge toujours pas en dehors des heures de match, indiquez-nous d
 
 ## Supprimer ou réinitialiser un canal
 
-- <b>Delete channel</b> : affiché sur un canal connecté. Il ouvre la fenêtre <b>Close this channel?</b> ; saisissez le nom du canal et appuyez sur <b>Close channel</b> pour confirmer. Si vous reconnectez la même boutique Shopify plus tard, nous pouvons rouvrir l'ancien canal avec ses produits au lieu d'en créer un nouveau.
-- <b>Reset channel</b> : affiché quand le canal a perdu sa connexion mais a encore des produits. Il reconfigure l'emplacement de traitement et les messages de commande. Vos produits doivent alors être liés à nouveau. Les commandes déjà passées ne sont pas modifiées.
+- <b>Supprimer le canal</b> : affiché sur un canal connecté. Il ouvre la fenêtre <b>Fermer ce canal ?</b> ; saisissez le nom du canal et appuyez sur <b>Fermer le canal</b> pour confirmer. Si vous reconnectez la même boutique Shopify plus tard, nous pouvons rouvrir l'ancien canal avec ses produits au lieu d'en créer un nouveau.
+- <b>Réinitialiser le canal</b> : affiché quand le canal a perdu sa connexion mais a encore des produits. Il reconfigure l'emplacement de traitement et les messages de commande. Vos produits doivent alors être liés à nouveau. Les commandes déjà passées ne sont pas modifiées.
 
 ## En cas de problème
 
@@ -89,15 +89,15 @@ Si la page ne charge toujours pas en dehors des heures de match, indiquez-nous d
 
 **« Shopify shop ... not found ».** Aucune boutique Shopify n'a ce nom. Vérifiez l'orthographe. Le nom est souvent un code de lettres et de chiffres, pas le nom de votre boutique.
 
-**« Cette boutique Shopify est déjà connectée à un autre compte. »** La boutique est liée à un autre compte dropshipping, c'est pourquoi elle n'apparaît pas ici dans votre liste <b>Sales Channels</b>. Si ce compte est le vôtre, connectez-vous-y et utilisez la boutique là-bas. Pour utiliser la boutique dans ce compte-ci, appuyez d'abord sur <b>Delete channel</b> dans l'autre compte, puis reconnectez la boutique ici. Si l'autre compte n'est pas le vôtre, contactez-nous.
+**« Cette boutique Shopify est déjà connectée à un autre compte. »** La boutique est liée à un autre compte dropshipping, c'est pourquoi elle n'apparaît pas ici dans votre liste <b>Canaux de vente</b>. Si ce compte est le vôtre, connectez-vous-y et utilisez la boutique là-bas. Pour utiliser la boutique dans ce compte-ci, appuyez d'abord sur <b>Supprimer le canal</b> dans l'autre compte, puis reconnectez la boutique ici. Si l'autre compte n'est pas le vôtre, contactez-nous.
 
 **« Shop name cannot contain spaces ».** Le nom myshopify.com ne contient jamais d'espaces. Copiez-le depuis Shopify plutôt que de taper le nom de votre boutique.
 
 **J'ai connecté Shopify mais cela indique encore non connecté.** L'application n'a pas été installée. Suivez les étapes de <b>Si le canal indique qu'il n'est pas encore connecté</b> ci-dessus.
 
-**« Click here to install » affiche « Something went wrong ».** Le canal a perdu son lien avec votre boutique. Appuyez sur <b>Delete</b> à côté de <b>Or delete the channel and try again</b>, saisissez le nom du canal et appuyez sur <b>Close channel</b>, puis reconnectez la boutique.
+**« Click here to install » affiche « Something went wrong ».** Le canal a perdu son lien avec votre boutique. Appuyez sur <b>Supprimer</b> à côté de <b>Ou supprimez le canal et réessayez</b>, saisissez le nom du canal et appuyez sur <b>Fermer le canal</b>, puis reconnectez la boutique.
 
-**Après avoir appuyé sur Connecter, aucun onglet Shopify ne s'ouvre.** Votre navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour notre site, ou ouvrez le canal et utilisez <b>Click here to install</b>.
+**Après avoir appuyé sur Connecter, aucun onglet Shopify ne s'ouvre.** Votre navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour notre site, ou ouvrez le canal et utilisez <b>Cliquez ici pour installer</b>.
 
 **Les produits ne se vendent pas dans Shopify, ou apparaissent comme épuisés.** Vérifiez que l'emplacement <b>aiku-</b> figure dans votre profil d'expédition. Voir [L'emplacement de traitement AW dans Shopify](/docs/shopify-fulfilment-location).
 
@@ -105,9 +105,9 @@ Si rien de tout cela n'aide, demandez-nous dans le chat de notre site et indique
 
 <aside class="wayfinder"><strong>Où cliquer</strong>
 <ul>
-<li><b>Connecter une nouvelle boutique :</b> <b>Chaînes</b> → <b>Ajouter un canal de vente</b> → <b>Shopify</b> → <b>Connecter</b>.</li>
-<li><b>Terminer une installation :</b> ouvrez le canal → <b>Click here to install</b> → <b>Install</b> dans Shopify.</li>
+<li><b>Connecter une nouvelle boutique :</b> <b>Canaux</b> → <b>Ajouter un canal de vente</b> → <b>Shopify</b> → <b>Connecter</b>.</li>
+<li><b>Terminer une installation :</b> ouvrez le canal → <b>Cliquez ici pour installer</b> → <b>Install</b> dans Shopify.</li>
 <li><b>Vérifier la connexion :</b> ouvrez le canal → les trois icônes à côté de son nom.</li>
-<li><b>Changer les paramètres de stock :</b> ouvrez le canal → <b>Manage Sales Channel</b>.</li>
+<li><b>Changer les paramètres de stock :</b> ouvrez le canal → <b>Gérer le canal de vente</b>.</li>
 </ul>
 </aside>

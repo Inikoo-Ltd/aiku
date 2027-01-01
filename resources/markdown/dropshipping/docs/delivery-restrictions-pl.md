@@ -9,21 +9,21 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Każda z naszych stron ma listę krajów, do których nie dostarcza. Gdy adres dostawy zamówienia znajduje się w jednym z nich, widoczny jest komunikat <b>We cannot deliver to ...</b>, nie można zapłacić, a zamówienie nie trafia do magazynu. Zamówienie Shopify do jednego z tych krajów zostaje odrzucone w Shopify i pozostaje w Państwa sklepie. Zmień adres, gdy zamówienie jest jeszcze koszykiem, albo napisz do nas na czacie na naszej stronie internetowej. Innym problemem jest kasa Shopify, która nie chce wysyłać naszych produktów do danego kraju: to ustawienie wysyłki w Państwa sklepie Shopify.
+Każda z naszych stron ma listę krajów, do których nie dostarcza. Gdy adres dostawy zamówienia znajduje się w jednym z nich, widoczny jest komunikat <b>Nie dostarczamy do ...</b>, nie można zapłacić, a zamówienie nie trafia do magazynu. Zamówienie Shopify do jednego z tych krajów zostaje odrzucone w Shopify i pozostaje w Państwa sklepie. Zmień adres, gdy zamówienie jest jeszcze koszykiem, albo napisz do nas na czacie na naszej stronie internetowej. Innym problemem jest kasa Shopify, która nie chce wysyłać naszych produktów do danego kraju: to ustawienie wysyłki w Państwa sklepie Shopify.
 </aside>
 
 ## "We cannot deliver to ..." w koszyku lub zamówieniu
 
 Jeśli adres dostawy znajduje się w kraju, do którego strona nie dostarcza, na czerwono widoczny jest komunikat:
 
-<b>We cannot deliver to (country). Please update the address or contact support.</b>
+<b>Nie dostarczamy do (kraj). Prosimy o aktualizację adresu lub kontakt z działem obsługi klienta.</b>
 
 Co się wtedy dzieje:
 
 - W koszyku przyciski <b>Przejdź do kasy</b> i <b>Złóż zamówienie</b> są ukryte.
-- **Shopify**: odrzucamy w Shopify żądanie realizacji z komunikatem <b>We do not deliver to (country).</b> Zamówienie pozostaje w Państwa sklepie Shopify, więc to Państwo decydują, co przekazać kupującemu. Tutaj widoczne jest jako zamówienie <b>Anulowany</b> z tym samym powodem.
-- **Pozostałe sklepy** (WooCommerce, eBay, Wix, TikTok Shop i inne): zamówienie nie jest opłacone i pozostaje w statusie <b>Złożony</b>, z <b>On hold: We do not deliver to (country).</b> w uwagach. Nie jest wysyłane do magazynu, a my wysyłamy wiadomość e-mail, że jest wstrzymane.
-- Na stronie zamówienia żółte pole z prośbą o doładowanie i przycisk <b>Pay ... with balance</b> są ukryte, ponieważ zamówienia nie można wysłać. Zamówienie nadal jest oznaczone jako <b>Niezapłacony</b>.
+- **Shopify**: odrzucamy w Shopify żądanie realizacji z komunikatem <b>Nie dostarczamy do kraju (kraj).</b> Zamówienie pozostaje w Państwa sklepie Shopify, więc to Państwo decydują, co przekazać kupującemu. Tutaj widoczne jest jako zamówienie <b>Anulowany</b> z tym samym powodem.
+- **Pozostałe sklepy** (WooCommerce, eBay, Wix, TikTok Shop i inne): zamówienie nie jest opłacone i pozostaje w statusie <b>Złożony</b>, z <b>Wstrzymane: Nie dostarczamy do kraju (kraj).</b> w uwagach. Nie jest wysyłane do magazynu, a my wysyłamy wiadomość e-mail, że jest wstrzymane.
+- Na stronie zamówienia żółte pole z prośbą o doładowanie i przycisk <b>Zapłać ... saldem</b> są ukryte, ponieważ zamówienia nie można wysłać. Zamówienie nadal jest oznaczone jako <b>Niezapłacony</b>.
 
 Co zrobić:
 
@@ -60,6 +60,6 @@ Nawet gdy Shopify zezwala na kasę, możemy wysłać zamówienie tylko wtedy, gd
 
 ## Gdy coś pójdzie nie tak
 
-**Moje zamówienie od kilku dni ma status Złożony i nie ma przycisku płatności.** Otwórz zamówienie. Jeśli widać <b>We cannot deliver to ...</b>, kraj jest zablokowany. Napisz do nas na czacie na naszej stronie internetowej, podając numer zamówienia.
+**Moje zamówienie od kilku dni ma status Złożony i nie ma przycisku płatności.** Otwórz zamówienie. Jeśli widać <b>Nie dostarczamy do ...</b>, kraj jest zablokowany. Napisz do nas na czacie na naszej stronie internetowej, podając numer zamówienia.
 
 **Kupujący omyłkowo podał zły kraj.** W Shopify popraw adres i ponownie poproś o realizację. W pozostałych sklepach napisz do nas na czacie na naszej stronie internetowej, podając numer zamówienia i właściwy adres.

@@ -35,7 +35,7 @@ Po zaplacení jde objednávka do našeho skladu.
 
 Pokud peníze strhnout nemůžeme, objednávka čeká a do skladu nejde. Pošleme vám e-mail, že je objednávka pozastavena a kolik zbývá doplatit, s odkazem na objednávku. Uvolníte ji takto:
 
-- Dobijte zůstatek pomocí <b>Dobití</b> v menu. Poté otevřete objednávku. Když zůstatek pokrývá částku, objednávka zobrazí <b>Order ... is not paid yet</b> s vaším zůstatkem a tlačítkem <b>Pay ... with balance</b>. Stiskněte ho.
+- Dobijte zůstatek pomocí <b>Dobití</b> v menu. Poté otevřete objednávku. Když zůstatek pokrývá částku, objednávka zobrazí <b>Objednávka ... ještě není zaplacena</b> s vaším zůstatkem a tlačítkem <b>Platba ... se zůstatkem</b>. Stiskněte ho.
 - Aby se to neopakovalo, uložte kartu v části <b>Uložené karty</b>. Objednávky z vašeho kanálu se pak platí a odesílají bez čekání.
 
 <!-- screenshot: nezaplacená objednávka Wix s rámečkem "not paid yet" a tlačítkem Pay with balance -->

@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Abre tu canal de Allegro, ve a <b>Mis productos</b> y pulsa <b>Añadir productos</b>. Elige los productos y pulsa <b>Agregar</b>. Luego pulsa <b>Upload all as new product</b> para crearlos como ofertas en Allegro, o <b>Match all with default product</b> para vincularlos a ofertas que ya tienes. Un producto con tres tics verdes está activo en Allegro. Si una subida falla, pasa el ratón por el mensaje rojo de su fila para ver por qué.
+Abre tu canal de Allegro, ve a <b>Mis productos</b> y pulsa <b>Añadir productos</b>. Elige los productos y pulsa <b>Añadir</b>. Luego pulsa <b>Subir todos como productos nuevos</b> para crearlos como ofertas en Allegro, o <b>Emparejar todo con el producto por defecto</b> para vincularlos a ofertas que ya tienes. Un producto con tres tics verdes está activo en Allegro. Si una subida falla, pasa el ratón por el mensaje rojo de su fila para ver por qué.
 </aside>
 
 ## Antes de empezar
@@ -21,18 +21,18 @@ Tu canal de Allegro debe mostrar tres tics verdes en su panel, y tu cuenta de Al
 ## Añade productos a My Products
 
 1. Abre tu canal de Allegro desde el menú y ve a <b>Mis productos</b>.
-2. Si la lista está vacía, pulsa <b>Agregar producto</b> en el centro de la página. Si no, pulsa <b>Añadir productos</b> arriba a la derecha. Se abre una ventana con nuestro catálogo.
+2. Si la lista está vacía, pulsa <b>Añadir producto</b> en el centro de la página. Si no, pulsa <b>Añadir productos</b> arriba a la derecha. Se abre una ventana con nuestro catálogo.
 3. Busca por nombre o código de producto, o navega por <b>Departamento</b>, <b>Subdepartamento</b> o <b>Familia</b>.
-4. Marca los productos que quieres. El botón de arriba a la derecha muestra cuántos elegiste, por ejemplo <b>Add 5</b>. Púlsalo.
+4. Marca los productos que quieres. El botón de arriba a la derecha muestra cuántos elegiste, por ejemplo <b>Añadir 5</b>. Púlsalo.
 
 <!-- captura de pantalla: la ventana Add products con algunos productos marcados y el botón Add -->
 
-Los productos ya están en <b>Mis productos</b> pero todavía no en Allegro. Un mensaje amarillo dice <b>You have ... products not synced yet</b>.
+Los productos ya están en <b>Mis productos</b> pero todavía no en Allegro. Un mensaje amarillo dice <b>Tiene ... productos que aún no están sincronizados</b>.
 
 ## Crea las ofertas en Allegro
 
-- Para crearlos todos, pulsa <b>Upload all as new product</b> en el mensaje amarillo. Una ventana muestra <b>Subiendo Portafolios...</b> y cuenta los productos. Cuando dice <b>¡Subida completa!</b> la página se recarga sola. Si no, actualiza la página.
-- Para crear solo algunos, márcalos en la lista y pulsa <b>Create New (N)</b>, donde N es cuántos marcaste.
+- Para crearlos todos, pulsa <b>Subir todos como productos nuevos</b> en el mensaje amarillo. Una ventana muestra <b>Subiendo portafolios...</b> y cuenta los productos. Cuando dice <b>¡Subida completa!</b> la página se recarga sola. Si no, actualiza la página.
+- Para crear solo algunos, márcalos en la lista y pulsa <b>Crear nuevo (N)</b>, donde N es cuántos marcaste.
 - Para crear uno, pulsa <b>Crear nuevo producto</b> en su fila.
 
 <!-- captura de pantalla: My Products con el mensaje amarillo "products not synced yet" y el botón Upload all as new product -->
@@ -57,23 +57,23 @@ Qué contiene la oferta:
 
 Si el producto ya está en Allegro como tu propia oferta, vincúlalo en vez de crear una segunda oferta. Vincular no cambia tu oferta de Allegro.
 
-- <b>Match all with default product</b> en el mensaje amarillo vincula cada producto cuyo ID externo (<b>sygnatura</b>) en Allegro sea igual a nuestro código de producto. Los productos sin coincidencia se dejan igual. Vincular se ejecuta en segundo plano, así que actualiza la página después de un momento.
-- Para vincular solo algunos, márcalos y pulsa <b>Match (N)</b>.
-- Para un producto, pulsa <b>Combínalo con un producto existente en tu tienda.</b> en su fila, elige la oferta y pulsa <b>Link ... to selected item on your platform</b>.
+- <b>Emparejar todo con el producto por defecto</b> en el mensaje amarillo vincula cada producto cuyo ID externo (<b>sygnatura</b>) en Allegro sea igual a nuestro código de producto. Los productos sin coincidencia se dejan igual. Vincular se ejecuta en segundo plano, así que actualiza la página después de un momento.
+- Para vincular solo algunos, márcalos y pulsa <b>Emparejar (N)</b>.
+- Para un producto, pulsa <b>Vincúlelo con un producto existente en su tienda</b> en su fila, elige la oferta y pulsa <b>Vincular ... al artículo seleccionado en su plataforma</b>.
 
 Para que coincida, pon primero nuestro código de producto en el campo de ID externo de tu oferta de Allegro.
 
 ## Comprueba que un producto está activo
 
-Cada fila tiene tres tics pequeños en <b>Estado</b>: <b>Tiene una identificación de producto válido en la plataforma</b>, <b>Existen en la plataforma</b> y <b>Estado de la plataforma</b>. Tres tics verdes significan que la oferta está en Allegro y vinculada. Un círculo verde junto a ellos significa que la última subida salió bien.
+Cada fila tiene tres tics pequeños en <b>Estado</b>: <b>Tiene un ID de producto válido en la plataforma</b>, <b>Existe en la plataforma</b> y <b>Estado de la plataforma</b>. Tres tics verdes significan que la oferta está en Allegro y vinculada. Un círculo verde junto a ellos significa que la última subida salió bien.
 
 Para ver tus ofertas en Allegro, inicia sesión en <b>Moje Allegro</b> y abre tu lista de ofertas.
 
 ## Cambiar o quitar productos
 
 - No puedes editar el título, la descripción o el precio de una oferta de Allegro desde <b>Mis productos</b>, y nunca cambiamos una oferta después de crearla. Cámbialos en Allegro.
-- <b>Unlink (N)</b> deja de vincular los productos marcados con sus ofertas. Las ofertas se quedan en Allegro.
-- <b>Unlink & Delete (N)</b>, o la papelera en una fila, quita el producto de <b>Mis productos</b>. No borramos nada en Allegro: la oferta se queda ahí. Termínala en Allegro si ya no quieres venderla.
+- <b>Desvincular (N)</b> deja de vincular los productos marcados con sus ofertas. Las ofertas se quedan en Allegro.
+- <b>Desvincular y eliminar (N)</b>, o la papelera en una fila, quita el producto de <b>Mis productos</b>. No borramos nada en Allegro: la oferta se queda ahí. Termínala en Allegro si ya no quieres venderla.
 
 ## Cuando algo falla
 
@@ -89,13 +89,13 @@ Allegro no ha terminado de comprobar tu cuenta. Termina la verificación en Alle
 Falta la lista de precios de envío <b>AW-EU-</b> en tu cuenta de Allegro. Vuelve a conectar la misma cuenta de Allegro desde <b>Crear canales</b>: la creamos de nuevo. Si el mensaje persiste, contacta con nosotros.
 
 <b>You cannot create a product without providing correct values for all the required parameters: [...]</b> o <b>Missing mandatory parameters: ...</b>
-La categoría que eligió Allegro necesita datos que no tenemos para este producto, por ejemplo una longitud o un código de barras (EAN). Elige otro producto, o crea tú mismo la oferta en Allegro y vincúlala con <b>Match</b>.
+La categoría que eligió Allegro necesita datos que no tenemos para este producto, por ejemplo una longitud o un código de barras (EAN). Elige otro producto, o crea tú mismo la oferta en Allegro y vincúlala con <b>Emparejar</b>.
 
 <b>Allegro has no matching category for "..."</b>
-Allegro no pudo encontrar una categoría para el producto. Crea tú mismo la oferta en Allegro y vincúlala con <b>Match</b>, o elige otro producto.
+Allegro no pudo encontrar una categoría para el producto. Crea tú mismo la oferta en Allegro y vincúlala con <b>Emparejar</b>, o elige otro producto.
 
 <b>Unable to get the ... exchange rate.</b>
 No pudimos cambiar el precio a tu moneda de Allegro en ese momento. Vuelve a intentar la subida más tarde.
 
-<b>Upload all as new product is missing</b>
+<b>"Subir todos como productos nuevos" no aparece</b>
 El botón, y <b>Añadir productos</b>, se ocultan un momento después de que tu cuenta de Allegro no respondiera. Actualiza la página después de un momento. Si sigue sin aparecer, comprueba que el panel del canal todavía tiene tres tics verdes. Si no, pulsa <b>Reconectar</b>.

@@ -57,7 +57,7 @@ Nasze produkty są sprzedawane tylko do krajów objętych Państwa rynkami. Klie
 Klienci mogą płacić za wysyłkę naszych produktów według Państwa własnych stawek zamiast <b>AW Standard</b>, na przykład aby oferować darmową wysyłkę powyżej określonej wartości zamówienia.
 
 1. W panelu administracyjnym Shopify należy otworzyć <b>Rynki</b>, następnie każdy rynek, na którym Państwo sprzedają, a potem <b>Dostawa</b>. Każdą ze swoich stawek należy edytować i upewnić się, że <b>Ships from</b> zawiera lokalizację <b>aiku-</b>. Bez niej klienci nie zobaczą wysyłki dla naszych produktów.
-2. W <b>Ustawienia</b> kanału, w sekcji <b>Dostawa</b>, należy włączyć <b>Use my own shipping rates</b>. W ciągu kilku minut wyłączamy każdą stawkę <b>AW Standard</b> w profilu <b>AW Connect shipping</b> i utrzymujemy je wyłączone, gdy zmieniają się nasze ceny.
+2. W <b>Ustawienia</b> kanału, w sekcji <b>Dostawa</b>, należy włączyć <b>Użyj moich własnych stawek wysyłki</b>. W ciągu kilku minut wyłączamy każdą stawkę <b>AW Standard</b> w profilu <b>AW Connect shipping</b> i utrzymujemy je wyłączone, gdy zmieniają się nasze ceny.
 3. Złożyć zamówienie testowe z jednym z naszych produktów, aby zobaczyć w kasie tylko Państwa stawki.
 
 To, co naliczamy Państwu za każde zamówienie, się nie zmienia: nadal obciążamy Państwa naszymi kosztami wysyłki. Aby ponownie pokazywać <b>AW Standard</b>, należy wyłączyć to ustawienie.

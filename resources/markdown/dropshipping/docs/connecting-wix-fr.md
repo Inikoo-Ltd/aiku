@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis sur <b>Connecter</b> sur la carte Wix. Wix s'ouvre dans un nouvel onglet : choisissez votre site et installez notre application. Une fois l'installation terminée, Wix vous renvoie vers votre nouveau canal dans votre compte dropshipping. Votre site Wix doit avoir <b>Wix Stores</b> installé, sinon le canal reste non prêt.
+Allez dans <b>Canaux</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis sur <b>Connecter</b> sur la carte Wix. Wix s'ouvre dans un nouvel onglet : choisissez votre site et installez notre application. Une fois l'installation terminée, Wix vous renvoie vers votre nouveau canal dans votre compte dropshipping. Votre site Wix doit avoir <b>Wix Stores</b> installé, sinon le canal reste non prêt.
 </aside>
 
 ## Avant de commencer
@@ -24,8 +24,8 @@ Allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis s
 
 ## Connecter votre site Wix
 
-1. Ouvrez <b>Chaînes</b> dans le menu. La page <b>Canaux de vente</b> liste les canaux que vous avez déjà.
-2. Appuyez sur <b>Ajouter un canal de vente</b>. La page <b>Créer des chaînes</b> s'ouvre.
+1. Ouvrez <b>Canaux</b> dans le menu. La page <b>Canaux de vente</b> liste les canaux que vous avez déjà.
+2. Appuyez sur <b>Ajouter un canal de vente</b>. La page <b>Créer des canaux</b> s'ouvre.
 3. Trouvez la carte <b>Wix</b> et appuyez sur <b>Connecter</b>. Wix s'ouvre dans un nouvel onglet.
 4. Si Wix vous le demande, connectez-vous. Choisissez le site que vous voulez connecter et installez l'application. Wix affiche les permissions dont l'application a besoin ; acceptez-les pour continuer. Voir <b>Ce que l'application peut voir et faire</b> plus bas.
 5. Une fois l'installation terminée, Wix vous renvoie vers votre compte dropshipping et ouvre le tableau de bord de votre nouveau canal.
@@ -36,7 +36,7 @@ Allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis s
 
 Terminez l'installation dans les deux heures suivant l'appui sur <b>Connecter</b>. Passé ce délai, le lien expire et vous devez appuyer à nouveau sur <b>Connecter</b>.
 
-Le canal reprend le nom de votre site Wix. Vous pouvez le changer plus tard dans <b>Gérer le canal de vente</b>, <b>Store name</b>.
+Le canal reprend le nom de votre site Wix. Vous pouvez le changer plus tard dans <b>Gérer le canal de vente</b>, <b>Nom de la boutique</b>.
 
 ## Ce que l'application peut voir et faire
 
@@ -54,9 +54,9 @@ Nous ne touchons pas à vos paiements Wix, au design de votre site ni à vos aut
 
 Sur le tableau de bord du canal, à côté du nom du canal, vous voyez trois petites coches :
 
-- <b>App installed</b> : nous pouvons joindre votre site Wix.
-- <b>Exist in platform</b> : le site existe sur Wix.
-- <b>Platform status</b> : le site est prêt à vendre nos produits.
+- <b>Application installée</b> : nous pouvons joindre votre site Wix.
+- <b>Existe sur la plateforme</b> : le site existe sur Wix.
+- <b>Statut de la plateforme</b> : le site est prêt à vendre nos produits.
 
 Passez la souris sur une coche pour voir son nom. Trois coches vertes signifient que vous êtes prêt à ajouter des produits. Poursuivez avec le guide sur l'import de produits vers Wix.
 
@@ -64,11 +64,11 @@ Si nous ne pouvons pas du tout joindre votre site Wix, les coches ne s'affichent
 
 <!-- screenshot: le tableau de bord du canal avec le logo Wix, le nom du canal et trois coches vertes -->
 
-Le tableau de bord affiche aussi des encadrés pour <b>Orders</b> et <b>Products</b>. Appuyez sur <b>Afficher tout</b> sur un encadré pour ouvrir cette liste.
+Le tableau de bord affiche aussi des encadrés pour <b>Commandes</b> et <b>Produits</b>. Appuyez sur <b>Afficher tout</b> sur un encadré pour ouvrir cette liste.
 
 ## Connecter plusieurs sites Wix
 
-Chaque site Wix est son propre canal. Pour ajouter un autre site, retournez sur <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b> et sur <b>Connecter</b> sur la carte Wix à nouveau, puis choisissez l'autre site dans Wix.
+Chaque site Wix est son propre canal. Pour ajouter un autre site, retournez sur <b>Canaux</b>, appuyez sur <b>Ajouter un canal de vente</b> et sur <b>Connecter</b> sur la carte Wix à nouveau, puis choisissez l'autre site dans Wix.
 
 ## En cas de problème
 
@@ -90,10 +90,10 @@ Votre site n'a pas de boutique en ligne. Dans Wix, ajoutez l'application Wix Sto
 Nous n'avons pas pu joindre votre site Wix. Cela arrive quand l'application a été retirée du site, ou que l'installation ne s'est pas terminée. Appuyez sur <b>Essayez de vous reconnecter</b>. L'installateur Wix s'ouvre à nouveau : installez l'application sur le même site.
 
 <b>L'onglet Wix affiche un court message au lieu de vous renvoyer</b>
-- <b>The Wix installation was not completed</b> : l'installation a été interrompue avant la fin. Appuyez à nouveau sur <b>Connecter</b> et terminez toutes les étapes dans Wix.
-- Une page d'erreur : le lien a plus de deux heures. Retournez sur <b>Créer des chaînes</b> et appuyez à nouveau sur <b>Connecter</b>.
+- <b>L'installation de Wix n'a pas été terminée</b> : l'installation a été interrompue avant la fin. Appuyez à nouveau sur <b>Connecter</b> et terminez toutes les étapes dans Wix.
+- Une page d'erreur : le lien a plus de deux heures. Retournez sur <b>Créer des canaux</b> et appuyez à nouveau sur <b>Connecter</b>.
 
 <b>Vous voulez recommencer</b>
-Sous l'avertissement du tableau de bord du canal, appuyez sur <b>Supprimer</b> à côté de <b>Or delete the channel and try again</b>, saisissez le nom du canal et appuyez sur <b>Fermer le canal</b>. Puis reconnectez le site depuis <b>Créer des chaînes</b>.
+Sous l'avertissement du tableau de bord du canal, appuyez sur <b>Supprimer</b> à côté de <b>Ou supprimez le canal et réessayez</b>, saisissez le nom du canal et appuyez sur <b>Fermer le canal</b>. Puis reconnectez le site depuis <b>Créer des canaux</b>.
 
 Si vous avez retiré notre application de votre site Wix volontairement, le canal cesse de fonctionner : nous ne pouvons plus envoyer de stock ni recevoir de commandes. Réinstallez l'application avec <b>Essayez de vous reconnecter</b> pour réutiliser le canal.

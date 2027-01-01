@@ -9,15 +9,15 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Unter <b>My Products</b> eines Kanals gibt es drei Download-Schaltflächen: <b>CSV</b> liefert die vollständigen Angaben jedes Produkts in der Liste, <b>⋮</b> lässt Sie die Spalten und Filter für eine kleinere CSV auswählen, und <b>Images</b> packt alle Fotos in eine Zip-Datei. Sie können auch ein einzelnes Produkt, eine Familie, Abteilung oder Kollektion von seiner Seite im <b>Catalogue</b> herunterladen.
+Unter <b>Meine Produkte</b> eines Kanals gibt es drei Download-Schaltflächen: <b>CSV</b> liefert die vollständigen Angaben jedes Produkts in der Liste, <b>⋮</b> lässt Sie die Spalten und Filter für eine kleinere CSV auswählen, und <b>Bilder</b> packt alle Fotos in eine Zip-Datei. Sie können auch ein einzelnes Produkt, eine Familie, Abteilung oder Kollektion von seiner Seite im <b>Katalog</b> herunterladen.
 </aside>
 
 ## Wo sich die Schaltflächen befinden
 
-1. Öffnen Sie <b>Channels</b> im Menü, klicken Sie auf Ihren Kanal und öffnen Sie <b>My Products</b>.
-2. Oben rechts sehen Sie eine Gruppe von Schaltflächen: <b>CSV</b>, <b>⋮</b> und <b>Images</b>.
+1. Öffnen Sie <b>Kanäle</b> im Menü, klicken Sie auf Ihren Kanal und öffnen Sie <b>Meine Produkte</b>.
+2. Oben rechts sehen Sie eine Gruppe von Schaltflächen: <b>CSV</b>, <b>⋮</b> und <b>Bilder</b>.
 
-Die Schaltflächen werden nur angezeigt, wenn der Kanal Produkte hat und nicht geschlossen ist, und nicht im Tab <b>My Bundles</b>. Die Dateien enthalten nur die Produkte dieses Kanals. Um einen anderen Kanal zu exportieren, öffnen Sie dessen <b>My Products</b>.
+Die Schaltflächen werden nur angezeigt, wenn der Kanal Produkte hat und nicht geschlossen ist, und nicht im Tab <b>Meine Bundles</b>. Die Dateien enthalten nur die Produkte dieses Kanals. Um einen anderen Kanal zu exportieren, öffnen Sie dessen <b>Meine Produkte</b>.
 
 <!-- screenshot: die Schaltflächengruppe CSV / ⋮ / Images oben auf My Products -->
 
@@ -44,48 +44,48 @@ Die Spalten sind:
 - <b>Available Quantity</b>: wie viel von diesem Produkt wir jetzt liefern können, gezählt in den Packungen, die Sie bestellen (nicht in den Einzeleinheiten innerhalb einer Packung). Produkte, die wir auf Anfrage herstellen oder bestellen, zeigen immer 250. Sie ist 0, wenn das Produkt nicht zum Verkauf steht.
 - <b>For sale</b>: <b>Yes</b> oder <b>No</b>.
 
-Sets werden nicht mit einbezogen. Um sie einzubeziehen, öffnen Sie <b>⋮</b> und haken zuerst <b>Include bundles</b> an.
+Sets werden nicht mit einbezogen. Um sie einzubeziehen, öffnen Sie <b>⋮</b> und haken zuerst <b>Bundles einbeziehen</b> an.
 
 ## Eigene Spalten und Filter
 
-Drücken Sie <b>⋮</b> (<b>Other Export Options</b>). Ein Panel öffnet sich:
+Drücken Sie <b>⋮</b> (<b>Weitere Exportoptionen</b>). Ein Panel öffnet sich:
 
-- <b>Bundles</b>: Haken Sie <b>Include bundles</b> an, um Ihre Sets hinzuzufügen. Standardmäßig ist dies ausgeschaltet und gilt für beide CSV-Downloads.
-- <b>Columns to Export</b>: Haken Sie die gewünschten Spalten an. <b>Select All</b> und <b>Deselect All</b> stehen oben. Die Spalten sind die Codes und Namen von Produkt, Abteilung, Unterabteilung und Familie, Barcode, Materialien, Abmessungen, Gewichte, Ursprungs- und Zollcodes, <b>Stock</b> (eine Zahl), <b>Status</b> (<b>In stock</b> oder <b>Out of stock</b>), <b>For sale</b> und <b>Data updated</b>.
-- <b>Product State</b>: <b>Active</b>, <b>Discontinuing</b>, <b>Discontinued</b>. Zu Beginn ist nur <b>Active</b> angehakt.
-- <b>Product Sale Status</b>: <b>Exclude products that are not for sale</b>, <b>Exclude products that are out of stock</b>, <b>Only products that are not for sale</b>.
+- <b>Bundles</b>: Haken Sie <b>Bundles einbeziehen</b> an, um Ihre Sets hinzuzufügen. Standardmäßig ist dies ausgeschaltet und gilt für beide CSV-Downloads.
+- <b>Zu exportierende Spalten</b>: Haken Sie die gewünschten Spalten an. <b>Alle auswählen</b> und <b>Alle abwählen</b> stehen oben. Die Spalten sind die Codes und Namen von Produkt, Abteilung, Unterabteilung und Familie, Barcode, Materialien, Abmessungen, Gewichte, Ursprungs- und Zollcodes, <b>Lagerbestand</b> (eine Zahl), <b>Status</b> (<b>Auf Lager</b> oder <b>Nicht vorrätig</b>), <b>Zu verkaufen</b> und <b>Daten aktualisiert</b>.
+- <b>Produktstatus</b>: <b>Aktiv</b>, <b>Auslaufend</b>, <b>Ausgelaufen</b>. Zu Beginn ist nur <b>Aktiv</b> angehakt.
+- <b>Produktverkaufsstatus</b>: <b>Produkte ausschließen, die nicht zum Verkauf stehen</b>, <b>Nicht vorrätige Produkte ausschließen</b>, <b>Nur Produkte, die nicht zum Verkauf stehen</b>.
 
-Drücken Sie <b>Export Extended Properties</b>. Die Datei öffnet sich in einem neuen Tab und wird heruntergeladen. Diese Datei enthält keine Preise, Beschreibungen oder Bildlinks: Nutzen Sie dafür die vollständige <b>CSV</b>.
+Drücken Sie <b>Erweiterte Eigenschaften exportieren</b>. Die Datei öffnet sich in einem neuen Tab und wird heruntergeladen. Diese Datei enthält keine Preise, Beschreibungen oder Bildlinks: Nutzen Sie dafür die vollständige <b>CSV</b>.
 
 <!-- screenshot: das Panel Export Options mit Columns to Export, Product State und Product Sale Status -->
 
 ## Alle Produktfotos (Zip)
 
-1. Drücken Sie <b>Images</b>. Ein Fenster zeigt <b>Your download images request is being processed.</b> Wir sammeln die Fotos jedes Produkts in der Liste.
-2. Sobald es fertig ist, zeigt das Fenster <b>Your images are ready for download.</b> Drücken Sie <b>Download</b> und speichern Sie die Zip-Datei.
-3. Die Schaltfläche zeigt nun <b>Download images</b>. Halten Sie die Maus darüber, um zu sehen, wie lange der Link noch funktioniert. Der Link läuft einen Tag nach seiner Erstellung ab.
+1. Drücken Sie <b>Bilder</b>. Ein Fenster zeigt <b>Your download images request is being processed.</b> Wir sammeln die Fotos jedes Produkts in der Liste.
+2. Sobald es fertig ist, zeigt das Fenster <b>Ihre Bilder stehen zum Herunterladen bereit.</b> Drücken Sie <b>Herunterladen</b> und speichern Sie die Zip-Datei.
+3. Die Schaltfläche zeigt nun <b>Bilder herunterladen</b>. Halten Sie die Maus darüber, um zu sehen, wie lange der Link noch funktioniert. Der Link läuft einen Tag nach seiner Erstellung ab.
 
 Jedes Foto ist mit dem Produktcode und einer Nummer benannt, zum Beispiel <b>abc-01__12345.jpg</b>, damit Sie erkennen, zu welchem Produkt es gehört.
 
-Immer wenn Produkte im Kanal hinzugefügt oder geändert werden, wird die alte Zip-Datei gelöscht. Drücken Sie erneut <b>Images</b>, um eine neue zu erstellen.
+Immer wenn Produkte im Kanal hinzugefügt oder geändert werden, wird die alte Zip-Datei gelöscht. Drücken Sie erneut <b>Bilder</b>, um eine neue zu erstellen.
 
 Es gibt in diesem Download keine Produktvideos.
 
 ## Ein einzelnes Produkt, eine Familie oder eine Kollektion
 
-Öffnen Sie im <b>Catalogue</b> ein Produkt, eine Familie, eine Unterabteilung, eine Abteilung oder eine Kollektion. Oben rechts:
+Öffnen Sie im <b>Katalog</b> ein Produkt, eine Familie, eine Unterabteilung, eine Abteilung oder eine Kollektion. Oben rechts:
 
 - <b>CSV</b> lädt dessen Produkte mit denselben Spalten wie die vollständige CSV herunter.
-- Auf den Seiten von Produkt, Familie und Kollektion drücken Sie <b>⋮</b> und wählen unter <b>Select another download file type</b> die Option <b>images</b>, um deren Fotos als Zip-Datei herunterzuladen.
+- Auf den Seiten von Produkt, Familie und Kollektion drücken Sie <b>⋮</b> und wählen unter <b>Wählen Sie einen anderen Download-Dateityp</b> die Option <b>Bilder</b>, um deren Fotos als Zip-Datei herunterzuladen.
 
-Auf den Katalogseiten unserer Website hat jede Familie und jedes Produkt in der Liste zwei Download-Symbole: <b>Download products (csv)</b> und <b>Download images (zip)</b>.
+Auf den Katalogseiten unserer Website hat jede Familie und jedes Produkt in der Liste zwei Download-Symbole: <b>Produkte herunterladen (CSV)</b> und <b>Bilder herunterladen (ZIP)</b>.
 
 ## Wenn etwas schiefgeht
 
-- **I do not see the CSV and Images buttons.** Der Kanal hat noch keine Produkte, der Kanal ist geschlossen, oder Sie befinden sich im Tab <b>My Bundles</b>. Fügen Sie zuerst Produkte hinzu, oder gehen Sie zurück zum Tab <b>My Products</b>.
-- **The CSV has fewer products than My Products.** Die vollständige <b>CSV</b> lässt Sets aus. Die Datei <b>Export Extended Properties</b> verwendet außerdem die Filter <b>Product State</b> und <b>Product Sale Status</b>: Haken Sie alle Zustände an, um alles zu erhalten.
-- **"Select at least one column".** Haken Sie mindestens eine Spalte unter <b>Columns to Export</b> an.
-- **The images link says Expired or does not open.** Drücken Sie erneut <b>Images</b>, um eine neue Zip-Datei zu erstellen.
+- **I do not see the CSV and Images buttons.** Der Kanal hat noch keine Produkte, der Kanal ist geschlossen, oder Sie befinden sich im Tab <b>Meine Bundles</b>. Fügen Sie zuerst Produkte hinzu, oder gehen Sie zurück zum Tab <b>Meine Produkte</b>.
+- **The CSV has fewer products than My Products.** Die vollständige <b>CSV</b> lässt Sets aus. Die Datei <b>Erweiterte Eigenschaften exportieren</b> verwendet außerdem die Filter <b>Produktstatus</b> und <b>Produktverkaufsstatus</b>: Haken Sie alle Zustände an, um alles zu erhalten.
+- **"Select at least one column".** Haken Sie mindestens eine Spalte unter <b>Zu exportierende Spalten</b> an.
+- **The images link says Expired or does not open.** Drücken Sie erneut <b>Bilder</b>, um eine neue Zip-Datei zu erstellen.
 - **The zip only has a file called error.txt.** Keines der Produkte in der Liste hat ein Foto. Prüfen Sie, ob der Kanal Produkte hat.
 - **Excel shows strange letters.** Öffnen Sie die Datei mit <b>Data → From Text/CSV</b> und wählen Sie UTF-8, oder öffnen Sie sie in Google Sheets.
 - **"The data feed for ... is not available yet, please try again later."** Die Datei für diese Familie oder Abteilung wird noch erstellt. Versuchen Sie es in ein paar Minuten erneut.

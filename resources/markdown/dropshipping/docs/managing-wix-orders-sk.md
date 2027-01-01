@@ -35,7 +35,7 @@ Keď je zaplatená, objednávka ide do nášho skladu.
 
 Ak peniaze nemôžeme stiahnuť, objednávka čaká a nejde do skladu. Pošleme vám email, ktorý hovorí, že objednávka je pozastavená a koľko zostáva uhradiť, s odkazom na objednávku. Ak ju chcete uvoľniť:
 
-- Dobite svoj zostatok cez <b>Dobitie</b> v menu. Potom otvorte objednávku. Keď váš zostatok pokrýva sumu, objednávka zobrazí <b>Order ... is not paid yet</b> s vaším zostatkom a tlačidlom <b>Pay ... with balance</b>. Stlačte ho.
+- Dobite svoj zostatok cez <b>Dobitie</b> v menu. Potom otvorte objednávku. Keď váš zostatok pokrýva sumu, objednávka zobrazí <b>Objednávka ... ešte nie je zaplatená</b> s vaším zostatkom a tlačidlom <b>Zaplatiť ... zo zostatku</b>. Stlačte ho.
 - Ak chcete tomu v budúcnosti zabrániť, uložte kartu v <b>Uložené karty</b>. Objednávky z vášho kanála sa potom platia a odosielajú bez čakania.
 
 <!-- screenshot: an unpaid Wix order with the "not paid yet" box and the Pay with balance button -->

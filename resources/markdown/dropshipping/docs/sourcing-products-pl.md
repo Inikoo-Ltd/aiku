@@ -40,7 +40,7 @@ Warto z tego skorzystać, gdy znają Państwo już kody lub nazwy produktów.
 1. W menu otworzyć <b>Kanały</b> i kliknąć swój kanał. Otworzyć <b>Moje produkty</b>.
 2. Kliknąć <b>Dodaj produkty</b>. Otworzy się okno <b>Wybierz produkty do dodania do sklepu</b>.
 3. Wpisać tekst w polu wyszukiwania. Domyślnie przeszukiwane są nazwy i kody <b>Produkt</b>. Aby szukać po nazwie grupy, należy kliknąć <b>Kategoria</b>, <b>Podkategoria</b> lub <b>Rodzina</b>.
-4. Zaznaczyć wybrane produkty. <b>Select ... products in this page</b> zaznacza całą stronę.
+4. Zaznaczyć wybrane produkty. <b>Wybierz ... produktów na tej stronie</b> zaznacza całą stronę.
 5. Kliknąć <b>Dodaj</b>. Przycisk pokazuje, ile produktów zaznaczono.
 
 To okno wyświetla tylko produkty dostępne w sprzedaży, których nie ma jeszcze w tym kanale.
@@ -49,12 +49,12 @@ To okno wyświetla tylko produkty dostępne w sprzedaży, których nie ma jeszcz
 
 ## Inne sposoby wypełnienia kanału
 
-- <b>From a spreadsheet</b>: w <b>Moje produkty</b> należy kliknąć przycisk przesyłania (<b>Importuj z pliku xlsx</b>). Pobrać szablon, wpisać po jednym kodzie produktu w wierszu w kolumnie <b>SKU</b> i przesłać plik. Kody, których nie możemy znaleźć, oraz produkty niedostępne w sprzedaży są pomijane i pokazywane jako nieudane.
+- <b>From a spreadsheet</b>: w <b>Moje produkty</b> należy kliknąć przycisk przesyłania (<b>Importuj z pliku xlsx</b>). Pobrać szablon, wpisać po jednym kodzie produktu w wierszu w kolumnie <b>sku</b> i przesłać plik. Kody, których nie możemy znaleźć, oraz produkty niedostępne w sprzedaży są pomijane i pokazywane jako nieudane.
 - <b>Copy from another channel</b>: w <b>Moje produkty</b> należy kliknąć <b>⋮</b> i wybrać kanał w sekcji <b>Klonuj portfolio z kanału:</b>. Wszystkie jego produkty zostaną skopiowane do tego kanału. Przycisk ten pojawia się tylko wtedy, gdy inny kanał ma już produkty.
 
 ## Sprawdzenie, czy produkty dotarły
 
-Należy otworzyć <b>Moje produkty</b> kanału. Liczba obok <b>Moje produkty</b> w menu to liczba produktów na liście. W kanale platformy nowe produkty pokazują się na czerwono (niepołączone) w kolumnie <b>Status</b>, dopóki nie zostaną utworzone lub dopasowane w Państwa sklepie, a żółty pasek informuje <b>You have ... products not synced yet</b>.
+Należy otworzyć <b>Moje produkty</b> kanału. Liczba obok <b>Moje produkty</b> w menu to liczba produktów na liście. W kanale platformy nowe produkty pokazują się na czerwono (niepołączone) w kolumnie <b>Status</b>, dopóki nie zostaną utworzone lub dopasowane w Państwa sklepie, a żółty pasek informuje <b>Liczba niezsynchronizowanych produktów: ...</b>.
 
 ## Następny krok: umieszczenie w sklepie
 
@@ -68,4 +68,4 @@ Kanał manualny nie ma sklepu, do którego można wysyłać. Produkty zamawia si
 - **Kliknąłem(-ęłam) „Dodaj do wszystkich kanałów”, ale jeden kanał nie ma produktu.** Otrzymują go tylko otwarte kanały. Kanał zamknięty, usunięty lub niepołączony ze swoją platformą jest pomijany. Należy dodać produkt do tego kanału z jego poziomu przyciskiem <b>Dodaj produkty</b>.
 - **Nie mogę znaleźć produktu w oknie „Dodaj produkty”.** Jest już w tym kanale, nie jest obecnie dostępny w sprzedaży albo został wycofany. Najpierw należy sprawdzić listę <b>Moje produkty</b>.
 - **Produkt jest w Moich produktach, ale nie w moim sklepie.** To normalne. Dodanie niczego nie publikuje. W <b>Moje produkty</b> należy użyć <b>Utwórz nowy produkt</b> lub jednego z przycisków dopasowania, na przykład <b>Dopasuj do tego produktu</b>.
-- **Przesłanie arkusza pokazuje „Nie znaleziono SKU w tym sklepie” lub „Produkt nie jest na sprzedaż”.** Kod w kolumnie <b>SKU</b> musi być naszym kodem produktu, dokładnie takim jak na stronie produktu. Należy poprawić wiersz i przesłać ponownie.
+- **Przesłanie arkusza pokazuje „Nie znaleziono SKU w tym sklepie” lub „Produkt nie jest na sprzedaż”.** Kod w kolumnie <b>sku</b> musi być naszym kodem produktu, dokładnie takim jak na stronie produktu. Należy poprawić wiersz i przesłać ponownie.

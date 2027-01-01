@@ -9,18 +9,18 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Ouvrez la page du produit sur notre site et ouvrez la section <b>Product Specifications & Documentations</b>. Les documents de sécurité que nous publions pour ce produit y sont listés, et vous pouvez les télécharger. Nous publions les FDS, IFRA, déclarations d'allergènes, CPSR, déclarations de conformité et rapports d'essai. Tout autre document n'est pas publié : demandez-le-nous via le chat de notre site.
+Ouvrez la page du produit sur notre site et ouvrez la section <b>Spécifications et documentation du produit</b>. Les documents de sécurité que nous publions pour ce produit y sont listés, et vous pouvez les télécharger. Nous publions les FDS, IFRA, déclarations d'allergènes, CPSR, déclarations de conformité et rapports d'essai. Tout autre document n'est pas publié : demandez-le-nous via le chat de notre site.
 </aside>
 
 ## Où trouver les documents
 
 1. Ouvrez la page du produit sur notre site.
-2. Cliquez sur <b>Product Specifications & Documentations</b> pour l'ouvrir.
+2. Cliquez sur <b>Spécifications et documentation du produit</b> pour l'ouvrir.
 3. En bas du tableau, chaque type de document a sa propre ligne, avec les fichiers à télécharger. Cliquez sur un fichier pour l'ouvrir. Les fichiers PDF ont une icône rouge.
 
 <!-- screenshot: la section Product Specifications & Documentations ouverte avec une ligne SDS et une ligne IFRA et leurs fichiers PDF -->
 
-Le même tableau affiche aussi, quand nous les avons : <b>Origin</b>, <b>Net Weight</b>, <b>Shipping Weight</b>, <b>Dimensions</b>, <b>Materials/Ingredients</b> (parfois avec une étiquette à télécharger en PDF), <b>Barcode</b>, <b>cpnp</b> et <b>Origin Country</b>.
+Le même tableau affiche aussi, quand nous les avons : <b>Origine</b>, <b>Poids net</b>, <b>Poids d'expédition</b>, <b>Dimensions</b>, <b>Matériaux/Ingrédients</b> (parfois avec une étiquette à télécharger en PDF), <b>Code-barres</b>, <b>cpnp</b> et <b>Pays d'origine</b>.
 
 ## Quels documents nous publions
 
@@ -28,10 +28,10 @@ Seuls ces types s'affichent sur la page produit :
 
 - <b>SDS</b> : la fiche de données de sécurité.
 - <b>IFRA</b> : le certificat IFRA pour les produits parfumés.
-- <b>Allergen Declarations</b>.
+- <b>Déclarations relatives aux allergènes</b>.
 - <b>CPSR</b> : le rapport de sécurité du produit cosmétique.
-- <b>Declaration of Conformity</b>.
-- <b>Test Reports</b>.
+- <b>Déclaration de conformité</b>.
+- <b>Rapports de test</b>.
 
 Tous les produits n'ont pas tous les documents. Une ligne ne s'affiche que lorsque nous avons ce document pour le produit. Si la section n'a aucune ligne de document, nous n'en avons publié aucun pour ce produit.
 
@@ -43,6 +43,6 @@ Les autres documents ne sont pas publiés sur le site, par exemple les étiquett
 
 **TikTok demande un numéro de lot.** Le numéro de lot n'est pas sur la page produit. Contactez-nous via le chat de notre site, avec le code produit.
 
-**TikTok ou eBay a besoin du poids.** Utilisez le <b>Net Weight</b> ou le <b>Shipping Weight</b> dans le même tableau.
+**TikTok ou eBay a besoin du poids.** Utilisez le <b>Poids net</b> ou le <b>Poids d'expédition</b> dans le même tableau.
 
 **Le document concerne un produit différent ou semble périmé.** Indiquez-nous le code produit et le nom du document via le chat de notre site, afin que nous puissions vérifier.

@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis sur <b>Connecter</b> sur la carte Woocommerce. Tapez un nom pour votre boutique et appuyez sur <b>Suivant</b>. Tapez l'adresse de votre boutique, appuyez sur <b>Auth Store</b>, approuvez notre application dans WooCommerce, revenez et appuyez sur <b>Suivant</b>. Si votre hébergeur bloque les clés automatiques, vous pouvez créer les clés dans WooCommerce et les coller vous-même.
+Allez dans <b>Canaux</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis sur <b>Connecter</b> sur la carte Woocommerce. Tapez un nom pour votre boutique et appuyez sur <b>Suivant</b>. Tapez l'adresse de votre boutique, appuyez sur <b>Autoriser la boutique</b>, approuvez notre application dans WooCommerce, revenez et appuyez sur <b>Suivant</b>. Si votre hébergeur bloque les clés automatiques, vous pouvez créer les clés dans WooCommerce et les coller vous-même.
 </aside>
 
 ## Avant de commencer
@@ -29,15 +29,15 @@ WooCommerce est disponible sur tous nos sites de dropshipping. Connectez-le depu
 
 ## Connecter votre boutique
 
-1. Ouvrez <b>Chaînes</b> dans le menu. La page <b>Canaux de vente</b> liste les canaux que vous avez déjà.
+1. Ouvrez <b>Canaux</b> dans le menu. La page <b>Canaux de vente</b> liste les canaux que vous avez déjà.
 2. Appuyez sur <b>Ajouter un canal de vente</b>.
 3. Trouvez la carte <b>Woocommerce</b> et appuyez sur <b>Connecter</b>. Une fenêtre s'ouvre.
 4. Dans <b>Nom du compte WooCommerce</b>, tapez un nom pour votre boutique, par exemple le nom de votre commerce. Le nom est obligatoire, et c'est celui que vous verrez dans votre liste de canaux. Appuyez sur <b>Suivant</b>.
-5. Sous <b>Paramètres d'authentification</b>, tapez l'adresse complète de votre boutique, par exemple <b>https://mystore.com</b>. Appuyez sur <b>Auth Store</b>.
+5. Sous <b>Paramètres d'authentification</b>, tapez l'adresse complète de votre boutique, par exemple <b>https://mystore.com</b>. Appuyez sur <b>Autoriser la boutique</b>.
 6. Nous vérifions d'abord que votre boutique répond. Si c'est le cas, un nouvel onglet s'ouvre sur votre site WordPress. Connectez-vous si WordPress vous le demande.
 7. WooCommerce indique qu'<b>AW Connect</b> demande un accès <b>Read/Write</b>. Vérifiez que vous êtes connecté à la bonne boutique, puis appuyez sur <b>Approuver</b>.
 8. L'onglet affiche un court message et se ferme tout seul. Retournez à la fenêtre de votre compte dropshipping et appuyez sur <b>Suivant</b>.
-9. Vous voyez <b>Connecté !</b> Appuyez sur <b>D'ACCORD</b>.
+9. Vous voyez <b>Connecté !</b> Appuyez sur <b>OK</b>.
 
 <!-- screenshot: la fenêtre de connexion Woocommerce, étape Paramètres d'authentification avec le champ d'adresse de la boutique et le bouton Auth Store -->
 
@@ -49,7 +49,7 @@ Si votre navigateur bloque le nouvel onglet, la page d'approbation s'ouvre dans 
 
 ## Si votre boutique n'a pas pu nous envoyer les clés
 
-Quand vous approuvez, WooCommerce envoie les nouvelles clés depuis votre hébergement vers nos serveurs. Certains hébergeurs bloquent cela. Vous voyez alors <b>Your store approved the connection but could not send us the keys</b>, et <b>Suivant</b> indique <b>You are not connected yet</b>.
+Quand vous approuvez, WooCommerce envoie les nouvelles clés depuis votre hébergement vers nos serveurs. Certains hébergeurs bloquent cela. Vous voyez alors <b>Votre boutique a approuvé la connexion mais n'a pas pu nous envoyer les clés</b>, et <b>Suivant</b> indique <b>Vous n'êtes pas encore connecté</b>.
 
 Vous pouvez tout de même vous connecter en collant les clés vous-même :
 
@@ -57,18 +57,18 @@ Vous pouvez tout de même vous connecter en collant les clés vous-même :
 2. Ajoutez une clé. Donnez-lui une description, choisissez votre utilisateur administrateur et réglez <b>Permissions</b> sur <b>Read/Write</b>. Générez la clé.
 3. Copiez la <b>Consumer key</b> (elle commence par ck_) et le <b>Consumer secret</b> (il commence par cs_). WooCommerce n'affiche le secret qu'une seule fois.
 4. Dans la fenêtre Woocommerce de votre compte dropshipping, vérifiez que l'adresse de votre boutique est toujours dans le champ d'adresse.
-5. Appuyez sur <b>My store could not send the keys, let me paste them</b>.
-6. Collez la clé et le secret, et appuyez sur <b>Use these keys</b>.
+5. Appuyez sur <b>Ma boutique n'a pas pu envoyer les clés, je vais les coller moi-même</b>.
+6. Collez la clé et le secret, et appuyez sur <b>Utiliser ces clés</b>.
 
 <!-- screenshot: l'étape Paramètres d'authentification avec la section des clés manuelles ouverte, montrant les champs ck_ et cs_ et le bouton Use these keys -->
 
 ## Après la connexion
 
-Votre boutique apparaît maintenant sur la page <b>Canaux de vente</b>. Cliquez sur son nom pour ouvrir le tableau de bord du canal. Vous y voyez <b>Orders</b>, <b>Clients</b> et <b>Products</b>. Appuyez sur <b>Afficher tout</b> sous <b>Products</b> pour ajouter des produits. Voir [Gérer les produits sur WooCommerce](managing-products-on-woocommerce).
+Votre boutique apparaît maintenant sur la page <b>Canaux de vente</b>. Cliquez sur son nom pour ouvrir le tableau de bord du canal. Vous y voyez <b>Commandes</b>, <b>Clients</b> et <b>Produits</b>. Appuyez sur <b>Afficher tout</b> sous <b>Produits</b> pour ajouter des produits. Voir [Gérer les produits sur WooCommerce](managing-products-on-woocommerce).
 
 Quand vous vous connectez, nous ajoutons aussi deux webhooks à votre boutique : un pour les nouvelles commandes et un pour les produits supprimés. Ne les supprimez pas dans WooCommerce, <b>Settings</b>, <b>Advanced</b>, <b>Webhooks</b>. Sans eux, les nouvelles commandes ne nous parviennent pas immédiatement.
 
-Nous importons les commandes qui sont payées, ont le statut <b>Processing</b> dans WooCommerce et ont un pays de livraison. Si une commande manque, appuyez sur <b>Fetch orders</b> sur le tableau de bord du canal. Cela vérifie les commandes des 14 derniers jours dans votre boutique qui ne nous sont pas encore parvenues.
+Nous importons les commandes qui sont payées, ont le statut <b>Processing</b> dans WooCommerce et ont un pays de livraison. Si une commande manque, appuyez sur <b>Récupérer les commandes</b> sur le tableau de bord du canal. Cela vérifie les commandes des 14 derniers jours dans votre boutique qui ne nous sont pas encore parvenues.
 
 Avec <b>Gérer le canal de vente</b>, vous pouvez changer le nom de la boutique, vos paramètres de stock et votre règle de prix pour les nouveaux produits.
 
@@ -78,7 +78,7 @@ Si vous supprimez votre canal WooCommerce et reconnectez plus tard la même adre
 
 ## Quand votre boutique cesse de répondre
 
-Nous vérifions régulièrement votre boutique connectée. Si votre boutique cesse de répondre, ou si les clés cessent de fonctionner, le canal affiche <b>Your channel is not connected yet to the platform</b>. Au-dessus, vous pouvez voir le message d'erreur envoyé par votre boutique. Tant que cela s'affiche, votre liste de produits est masquée et vous ne pouvez pas importer de produits vers votre boutique.
+Nous vérifions régulièrement votre boutique connectée. Si votre boutique cesse de répondre, ou si les clés cessent de fonctionner, le canal affiche <b>Votre canal n'est pas encore connecté à la plateforme</b>. Au-dessus, vous pouvez voir le message d'erreur envoyé par votre boutique. Tant que cela s'affiche, votre liste de produits est masquée et vous ne pouvez pas importer de produits vers votre boutique.
 
 Pour réparer cela :
 
@@ -95,18 +95,18 @@ Si votre boutique continue d'échouer pendant longtemps, nous arrêtons de la v�
 
 ## En cas de problème
 
-Voici les messages que vous pouvez voir en appuyant sur <b>Auth Store</b>, et quoi faire.
+Voici les messages que vous pouvez voir en appuyant sur <b>Autoriser la boutique</b>, et quoi faire.
 
-- <b>We could not resolve your store domain</b> : l'adresse est mal orthographiée ou le domaine n'est pas actif. Copiez l'adresse depuis votre navigateur quand votre boutique est ouverte.
-- <b>Your store SSL certificate could not be verified</b> : votre certificat est expiré, auto-signé ou incomplet. Demandez à votre hébergeur de le renouveler ou de le réparer.
-- <b>Your store refused our connection</b> ou <b>Your store did not answer within 2 minutes</b> : votre hébergement ou votre pare-feu bloque nos serveurs. Le message liste nos adresses IP. Envoyez-les à votre hébergeur et demandez-lui de les autoriser.
-- <b>Your store redirects to ...</b> : votre boutique se trouve à une autre adresse, par exemple avec ou sans www. Saisissez l'adresse indiquée dans le message.
-- <b>Your store url redirects in a loop</b> : saisissez l'adresse finale de votre boutique, celle que vous voyez dans le navigateur une fois la page chargée.
-- <b>We could not find the WooCommerce API on this store</b> : WooCommerce n'est pas actif, son API REST est désactivée, ou vos permaliens sont réglés sur <b>Plain</b>. Changez les permaliens dans WordPress, <b>Settings</b>, <b>Permalinks</b>.
-- <b>Your store answered with 401</b> ou <b>403</b> <b>and blocked our request</b> : un plugin de sécurité, un pare-feu ou Cloudflare nous bloque. Autorisez les requêtes vers <b>/wp-json/</b> dans cet outil.
-- <b>Your WooCommerce store returned an error 500</b> (ou un autre numéro commençant par 5) : votre site a une erreur. Vérifiez votre journal d'erreurs d'hébergement, ou demandez à votre hébergeur, puis réessayez.
-- <b>Your store answered with ... but did not return the WooCommerce REST API</b> : l'adresse ne pointe pas vers votre site WordPress. Vérifiez que vous avez saisi la boutique elle-même, pas une page d'atterrissage ou un autre site.
-- <b>You are not connected yet, click auth store to connect and follow the instructions</b> : vous avez appuyé sur <b>Suivant</b> avant d'approuver dans WooCommerce, l'approbation ne nous est pas parvenue, ou plus d'une heure s'est écoulée. Appuyez à nouveau sur <b>Auth Store</b>, ou collez les clés vous-même comme montré ci-dessus.
-- <b>We can't access your store, make sure you already put correct store url</b> : nous avons obtenu les clés, mais n'avons pas pu les utiliser à cette adresse. Vérifiez l'adresse, et que les clés ont la permission <b>Read/Write</b>.
+- <b>Nous n'avons pas pu résoudre le domaine de votre boutique</b> : l'adresse est mal orthographiée ou le domaine n'est pas actif. Copiez l'adresse depuis votre navigateur quand votre boutique est ouverte.
+- <b>Le certificat SSL de votre boutique n'a pas pu être vérifié</b> : votre certificat est expiré, auto-signé ou incomplet. Demandez à votre hébergeur de le renouveler ou de le réparer.
+- <b>Votre boutique a refusé notre connexion</b> ou <b>Votre boutique n'a pas répondu en 2 minutes</b> : votre hébergement ou votre pare-feu bloque nos serveurs. Le message liste nos adresses IP. Envoyez-les à votre hébergeur et demandez-lui de les autoriser.
+- <b>Votre boutique redirige vers ...</b> : votre boutique se trouve à une autre adresse, par exemple avec ou sans www. Saisissez l'adresse indiquée dans le message.
+- <b>L'URL de votre boutique redirige en boucle</b> : saisissez l'adresse finale de votre boutique, celle que vous voyez dans le navigateur une fois la page chargée.
+- <b>Nous n'avons pas trouvé l'API WooCommerce sur cette boutique</b> : WooCommerce n'est pas actif, son API REST est désactivée, ou vos permaliens sont réglés sur <b>Plain</b>. Changez les permaliens dans WordPress, <b>Settings</b>, <b>Permalinks</b>.
+- <b>Votre boutique a répondu 401</b> ou <b>403</b> <b>et a bloqué notre requête</b> : un plugin de sécurité, un pare-feu ou Cloudflare nous bloque. Autorisez les requêtes vers <b>/wp-json/</b> dans cet outil.
+- <b>Votre boutique WooCommerce a renvoyé l'erreur 500</b> (ou un autre numéro commençant par 5) : votre site a une erreur. Vérifiez votre journal d'erreurs d'hébergement, ou demandez à votre hébergeur, puis réessayez.
+- <b>Votre boutique a répondu ... mais n'a pas renvoyé l'API REST de WooCommerce</b> : l'adresse ne pointe pas vers votre site WordPress. Vérifiez que vous avez saisi la boutique elle-même, pas une page d'atterrissage ou un autre site.
+- <b>Vous n'êtes pas encore connecté. Cliquez sur « Autoriser la boutique » pour vous connecter et suivez les instructions</b> : vous avez appuyé sur <b>Suivant</b> avant d'approuver dans WooCommerce, l'approbation ne nous est pas parvenue, ou plus d'une heure s'est écoulée. Appuyez à nouveau sur <b>Autoriser la boutique</b>, ou collez les clés vous-même comme montré ci-dessus.
+- <b>Nous ne pouvons pas accéder à votre boutique. Veuillez vérifier que l’URL renseignée est correcte</b> : nous avons obtenu les clés, mais n'avons pas pu les utiliser à cette adresse. Vérifiez l'adresse, et que les clés ont la permission <b>Read/Write</b>.
 
 Les problèmes sur votre propre site, comme une boutique hors ligne, lente ou qui nous bloque, ne peuvent être réparés que par vous ou votre hébergeur. Nous ne pouvons pas changer les paramètres de votre site.

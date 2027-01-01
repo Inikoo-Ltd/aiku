@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/cc712303da7a0c212ba9a8d40389dc03.mp4
 ---
 
 <aside class="tldr">
-Przejdź do <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, a następnie <b>Połącz</b> na karcie Ebay. Wpisz nazwę, kliknij <b>Następny</b>, kliknij <b>Autoryzacja sklepu</b> i zatwierdź połączenie na eBay, po czym wróć i kliknij <b>Następny</b>. Wybierz polityki zwrotów, wysyłki i płatności i ponownie kliknij <b>Następny</b>. Konto eBay musi być w pełni zarejestrowanym kontem sprzedawcy, w przeciwnym razie eBay odrzuca wszystkie oferty.
+Przejdź do <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, a następnie <b>Połącz</b> na karcie Ebay. Wpisz nazwę, kliknij <b>Następny</b>, kliknij <b>Autoryzuj sklep</b> i zatwierdź połączenie na eBay, po czym wróć i kliknij <b>Następny</b>. Wybierz polityki zwrotów, wysyłki i płatności i ponownie kliknij <b>Następny</b>. Konto eBay musi być w pełni zarejestrowanym kontem sprzedawcy, w przeciwnym razie eBay odrzuca wszystkie oferty.
 </aside>
 
 ## Zanim zaczniesz
@@ -32,12 +32,12 @@ Przejdź do <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, a następnie
 
 ## Krok 2: Autoryzacja naszej aplikacji w eBay
 
-1. W sekcji <b>Ustawienia uwierzytelniania</b> kliknij <b>Autoryzacja sklepu</b>. eBay otworzy się w nowej karcie.
+1. W sekcji <b>Ustawienia uwierzytelniania</b> kliknij <b>Autoryzuj sklep</b>. eBay otworzy się w nowej karcie.
 2. Zaloguj się do eBay, jeśli pojawi się prośba, i zatwierdź połączenie.
 3. Pojawi się krótki komunikat, że sklep został uwierzytelniony. Karta zamknie się sama po chwili. Jeśli pozostanie otwarta, zamknij ją.
 4. Wróć do okna <b>eBay</b> i kliknij <b>Następny</b>.
 
-Jeśli klikniesz <b>Następny</b> przed zatwierdzeniem w eBay, zobaczysz komunikat "You are not authenticated yet, please click auth store button". Kliknij <b>Autoryzacja sklepu</b> i najpierw dokończ proces w eBay.
+Jeśli klikniesz <b>Następny</b> przed zatwierdzeniem w eBay, zobaczysz komunikat "You are not authenticated yet, please click auth store button". Kliknij <b>Autoryzuj sklep</b> i najpierw dokończ proces w eBay.
 
 Po zatwierdzeniu sprawdzamy, czy konto eBay ma politykę zwrotów, wysyłki i płatności, i w razie potrzeby tworzymy po jednej podstawowej, aby w następnym kroku zawsze było z czego wybierać.
 
@@ -65,16 +65,16 @@ Jeśli zamkniesz okno przed końcem, strona kanału pokaże komunikat "Państwa 
 ## Komunikaty na stronie kanału
 
 - <b>eBay nie zakończył konfiguracji Twojego konta sprzedawcy</b>: eBay odrzuca wszystkie oferty, dopóki rejestracja sprzedawcy nie zostanie ukończona. Zaloguj się do eBay, uzupełnij brakujące dane, a następnie prześlij produkty ponownie.
-- <b>Important Notice</b> dotyczące konta sprzedawcy: przypomnienie, że konto eBay musi być zarejestrowane jako konto sprzedawcy. Kliknij <b>Rozumiem, ukryj tę wiadomość</b>, aby je ukryć.
-- <b>Important Notice</b> dotyczące <b>eBay Overseas Warehouse Block Policy</b>: pojawia się, gdy kraj konta należy do tych, w których eBay może blokować oferty towarów przechowywanych w innym kraju. Jeśli eBay blokuje oferty, skontaktuj się z obsługą klienta eBay, aby poprosić o zgodę. Tę blokadę może zdjąć tylko eBay.
-- <b>Stock Update is enabled</b> lub <b>Stock Update is disabled</b> oraz informacja o cenach: informują, jak zapasy i ceny są wysyłane do eBay. Kliknij <b>Zarządzaj ustawieniami zapasów</b> lub <b>Zarządzaj ustawieniami cen</b>, aby je zmienić.
+- <b>Ważna informacja</b> dotyczące konta sprzedawcy: przypomnienie, że konto eBay musi być zarejestrowane jako konto sprzedawcy. Kliknij <b>Rozumiem, ukryj tę wiadomość</b>, aby je ukryć.
+- <b>Ważna informacja</b> dotyczące <b>eBay Overseas Warehouse Block Policy</b>: pojawia się, gdy kraj konta należy do tych, w których eBay może blokować oferty towarów przechowywanych w innym kraju. Jeśli eBay blokuje oferty, skontaktuj się z obsługą klienta eBay, aby poprosić o zgodę. Tę blokadę może zdjąć tylko eBay.
+- <b>Aktualizacja zapasów jest włączona</b> lub <b>Aktualizacja zapasów jest wyłączona</b> oraz informacja o cenach: informują, jak zapasy i ceny są wysyłane do eBay. Kliknij <b>Zarządzaj ustawieniami zapasów</b> lub <b>Zarządzaj ustawieniami cen</b>, aby je zmienić.
 
 ## Późniejsza zmiana ustawień
 
 Na stronie kanału kliknij <b>Zarządzaj kanałem sprzedaży</b>. Można tam zmienić:
 
 - <b>Nazwa sklepu</b>.
-- <b>Polityka cenowa</b>: <b>± % względem aktualnej SCD</b>, <b>± £ over live RRP</b> (€ w sklepach Europe i España) albo <b>Nie stosuj SCD</b>, jeśli ceny ustawiają Państwo samodzielnie w eBay. Przy opcji <b>Nie stosuj SCD</b> nigdy nie przesyłamy ani nie nadpisujemy cen w eBay.
+- <b>Polityka cenowa</b>: <b>± % względem aktualnej SCD</b>, <b>± £ względem aktualnej SCD</b> (€ w sklepach Europe i España) albo <b>Nie stosuj SCD</b>, jeśli ceny ustawiają Państwo samodzielnie w eBay. Przy opcji <b>Nie stosuj SCD</b> nigdy nie przesyłamy ani nie nadpisujemy cen w eBay.
 - <b>Prześlij jako wersję roboczą</b>: nowe produkty są tworzone w eBay jako nieopublikowane, aby można je było sprawdzić przed publikacją.
 - <b>Dostawa</b>, <b>Zwroty</b> oraz ustawienia zapasów: <b>Aktualizacja zapasów</b>, <b>Maksymalna ilość do reklamowania</b> i <b>Próg zapasów</b>.
 
@@ -93,8 +93,8 @@ W <b>Kanały</b> kliknij przycisk <b>Zamknij kanał</b> w wierszu kanału eBay, 
 ## Gdy coś pójdzie nie tak
 
 - <b>Karta Ebay pokazuje Maintenance zamiast Połącz</b>: połączenia z eBay nie są obecnie dostępne w Państwa sklepie. Napisz do nas na czacie na naszej stronie internetowej.
-- <b>"You are not authenticated yet, please click auth store button"</b>: kliknięto <b>Następny</b> przed zatwierdzeniem w eBay albo zatwierdzenie nie zostało dokończone. Kliknij ponownie <b>Autoryzacja sklepu</b> i zatwierdź.
-- <b>Nie można uwierzytelnić się w eBay lub połączono niewłaściwe konto eBay</b>: eBay autoryzuje konto zalogowane w danej przeglądarce. Wyloguj się z eBay, zaloguj na właściwe konto i ponownie kliknij <b>Autoryzacja sklepu</b>. Pomaga też okno prywatne lub inna przeglądarka.
+- <b>Sklep nie został jeszcze autoryzowany, prosimy kliknąć przycisk „Autoryzuj sklep”</b>: kliknięto <b>Następny</b> przed zatwierdzeniem w eBay albo zatwierdzenie nie zostało dokończone. Kliknij ponownie <b>Autoryzuj sklep</b> i zatwierdź.
+- <b>Nie można uwierzytelnić się w eBay lub połączono niewłaściwe konto eBay</b>: eBay autoryzuje konto zalogowane w danej przeglądarce. Wyloguj się z eBay, zaloguj na właściwe konto i ponownie kliknij <b>Autoryzuj sklep</b>. Pomaga też okno prywatne lub inna przeglądarka.
 - <b>Listy polityk są puste lub widać "Something went wrong"</b>: zamknij okno, otwórz stronę kanału i kliknij <b>Kontynuuj rejestrację</b>. Jeśli to nie pomaga, sprawdź w eBay, czy konto jest kontem sprzedawcy.
 - <b>"invalid data in the associated fulfilment policy"</b> podczas przesyłania: wybrana polityka wysyłki nie ma prawidłowej usługi wysyłkowej. Otwórz polityki biznesowe w eBay, dodaj do tej polityki co najmniej jedną usługę wysyłkową, a następnie prześlij produkty ponownie.
 - <b>Kanał jest oznaczony jako niepołączony</b>: kliknij <b>Połącz ponownie</b>.

@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Otevřete svůj kanál Allegro, přejděte do <b>Moje produkty</b> a stiskněte <b>Přidat produkty</b>. Vyberte produkty a stiskněte <b>Přidat</b>. Poté stiskněte <b>Upload all as new product</b>, abyste je vytvořili jako nabídky na Allegro, nebo <b>Přiřaďte vše k výchozímu produktu</b>, abyste je propojili s nabídkami, které již máte. Produkt se třemi zelenými zaškrtnutími je na Allegro aktivní. Pokud nahrávání selže, najeďte myší na červenou zprávu na jeho řádku a zjistíte proč.
+Otevřete svůj kanál Allegro, přejděte do <b>Moje produkty</b> a stiskněte <b>Přidat produkty</b>. Vyberte produkty a stiskněte <b>Přidat</b>. Poté stiskněte <b>Nahrát vše jako nové produkty</b>, abyste je vytvořili jako nabídky na Allegro, nebo <b>Přiřaďte vše k výchozímu produktu</b>, abyste je propojili s nabídkami, které již máte. Produkt se třemi zelenými zaškrtnutími je na Allegro aktivní. Pokud nahrávání selže, najeďte myší na červenou zprávu na jeho řádku a zjistíte proč.
 </aside>
 
 ## Než začnete
@@ -23,16 +23,16 @@ Váš kanál Allegro musí mít na svém dashboardu tři zelená zaškrtnutí a 
 1. V nabídce otevřete svůj kanál Allegro a přejděte do <b>Moje produkty</b>.
 2. Pokud je seznam prázdný, stiskněte uprostřed stránky <b>Přidat produkt</b>. Jinak stiskněte vpravo nahoře <b>Přidat produkty</b>. Otevře se okno s naším katalogem.
 3. Hledejte podle názvu nebo kódu produktu, nebo procházejte podle <b>Kategorie</b>, <b>Podkategorie</b> nebo <b>Řada</b>.
-4. Zaškrtněte produkty, které chcete. Tlačítko vpravo nahoře ukazuje, kolik jste jich vybrali, například <b>Add 5</b>. Stiskněte je.
+4. Zaškrtněte produkty, které chcete. Tlačítko vpravo nahoře ukazuje, kolik jste jich vybrali, například <b>Přidat 5</b>. Stiskněte je.
 
 <!-- screenshot: the Add products window with some products ticked and the Add button -->
 
-Produkty jsou nyní v <b>Moje produkty</b>, ale na Allegro ještě nejsou. Žlutá zpráva hlásí <b>You have ... products not synced yet</b>.
+Produkty jsou nyní v <b>Moje produkty</b>, ale na Allegro ještě nejsou. Žlutá zpráva hlásí <b>Máte ... produkty, které ještě nebyly synchronizovány</b>.
 
 ## Vytvoření nabídek na Allegro
 
-- Chcete-li vytvořit všechny, stiskněte ve žluté zprávě <b>Upload all as new product</b>. Okno zobrazí <b>Nahrávání portfolií...</b> a počítá produkty. Když uvádí <b>Nahrávání dokončeno!</b>, stránka se sama znovu načte. Pokud ne, stránku obnovte.
-- Chcete-li vytvořit jen některé, zaškrtněte je v seznamu a stiskněte <b>Create New (N)</b>, kde N je počet zaškrtnutých.
+- Chcete-li vytvořit všechny, stiskněte ve žluté zprávě <b>Nahrát vše jako nové produkty</b>. Okno zobrazí <b>Nahrávání portfolií...</b> a počítá produkty. Když uvádí <b>Nahrávání dokončeno!</b>, stránka se sama znovu načte. Pokud ne, stránku obnovte.
+- Chcete-li vytvořit jen některé, zaškrtněte je v seznamu a stiskněte <b>Vytvořit nový (N)</b>, kde N je počet zaškrtnutých.
 - Chcete-li vytvořit jeden, stiskněte na jeho řádku <b>Vytvořit nový produkt</b>.
 
 <!-- screenshot: My Products with the yellow "products not synced yet" message and the Upload all as new product button -->
@@ -58,8 +58,8 @@ Co nabídka obsahuje:
 Pokud je produkt na Allegro už jako vaše vlastní nabídka, propojte jej místo vytvoření druhé nabídky. Propojení vaši nabídku na Allegro nemění.
 
 - <b>Přiřaďte vše k výchozímu produktu</b> ve žluté zprávě propojí každý produkt, jehož externí ID (<b>sygnatura</b>) na Allegro je stejné jako náš kód produktu. Produkty bez shody zůstanou beze změny. Propojování běží na pozadí, takže po chvíli stránku obnovte.
-- Chcete-li propojit jen některé produkty, zaškrtněte je a stiskněte <b>Match (N)</b>.
-- U jednoho produktu stiskněte na jeho řádku <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>, vyberte nabídku a stiskněte <b>Link ... to selected item on your platform</b>.
+- Chcete-li propojit jen některé produkty, zaškrtněte je a stiskněte <b>Shoda (N)</b>.
+- U jednoho produktu stiskněte na jeho řádku <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>, vyberte nabídku a stiskněte <b>Propojit ... s vybranou položkou na vaší platformě</b>.
 
 Abyste mohli spárovat, vložte nejprve náš kód produktu do pole externího ID své nabídky na Allegro.
 
@@ -72,8 +72,8 @@ Své nabídky na Allegro uvidíte, když se přihlásíte do <b>Moje Allegro</b>
 ## Změna nebo odebrání produktů
 
 - Název, popis ani cenu nabídky na Allegro nemůžete upravit z <b>Moje produkty</b> a nabídku po vytvoření nikdy neměníme. Změňte je na Allegro.
-- <b>Unlink (N)</b> přestane zaškrtnuté produkty propojovat s jejich nabídkami. Nabídky na Allegro zůstanou.
-- <b>Unlink & Delete (N)</b>, nebo koš na řádku, odebere produkt z <b>Moje produkty</b>. Na Allegro nic nemažeme: nabídka tam zůstane. Pokud ji už nechcete prodávat, ukončete ji na Allegro.
+- <b>Odpojit (N)</b> přestane zaškrtnuté produkty propojovat s jejich nabídkami. Nabídky na Allegro zůstanou.
+- <b>Odpojit a smazat (N)</b>, nebo koš na řádku, odebere produkt z <b>Moje produkty</b>. Na Allegro nic nemažeme: nabídka tam zůstane. Pokud ji už nechcete prodávat, ukončete ji na Allegro.
 
 ## Když se něco pokazí
 
@@ -89,13 +89,13 @@ Allegro ještě nedokončilo kontrolu vašeho účtu. Dokončete ověření na A
 Ve vašem účtu Allegro chybí ceník dopravy <b>AW-EU-</b>. Připojte stejný účet Allegro znovu přes <b>Vytvořit kanály</b>: ceník vytvoříme znovu. Pokud zpráva zůstane, napište nám do chatu na našem webu.
 
 <b>You cannot create a product without providing correct values for all the required parameters: [...]</b> nebo <b>Missing mandatory parameters: ...</b>
-Kategorie, kterou Allegro zvolilo, potřebuje údaje, které u tohoto produktu nemáme, například délku nebo čárový kód (EAN). Vyberte jiný produkt, nebo vytvořte nabídku sami na Allegro a propojte ji tlačítkem <b>Match</b>.
+Kategorie, kterou Allegro zvolilo, potřebuje údaje, které u tohoto produktu nemáme, například délku nebo čárový kód (EAN). Vyberte jiný produkt, nebo vytvořte nabídku sami na Allegro a propojte ji tlačítkem <b>Shoda</b>.
 
 <b>Allegro has no matching category for "..."</b>
-Allegro nemohlo pro produkt najít kategorii. Vytvořte nabídku sami na Allegro a propojte ji tlačítkem <b>Match</b>, nebo vyberte jiný produkt.
+Allegro nemohlo pro produkt najít kategorii. Vytvořte nabídku sami na Allegro a propojte ji tlačítkem <b>Shoda</b>, nebo vyberte jiný produkt.
 
 <b>Unable to get the ... exchange rate.</b>
 V tu chvíli jsme nemohli přepočítat cenu na měnu vašeho Allegro. Zkuste nahrávání později znovu.
 
-<b>Upload all as new product is missing</b>
+<b>Chybí tlačítko „Nahrát vše jako nové produkty“</b>
 Tlačítko a <b>Přidat produkty</b> se na krátkou dobu skryjí poté, co váš účet Allegro neodpověděl. Po chvíli stránku obnovte. Pokud stále chybí, zkontrolujte, že dashboard kanálu má stále tři zelená zaškrtnutí. Pokud ne, stiskněte <b>Znovu se připojte</b>.

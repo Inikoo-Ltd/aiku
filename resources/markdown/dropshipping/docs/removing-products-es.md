@@ -20,9 +20,9 @@ En <b>Mis productos</b> puedes quitar un producto del canal, o solo <b>desvincul
 ## Quitar un producto
 
 1. Abre <b>Canales</b> en el menú, pulsa tu canal y abre <b>Mis productos</b>.
-2. Busca el producto. Usa el cuadro de búsqueda o el filtro <b>Interrumpido</b>.
-3. En WooCommerce, eBay, TikTok Shop, Wix y Allegro, pulsa el botón de calavera roja al final de la fila. Su tooltip dice <b>Unselect product. This will remove the product from ...</b>.
-4. Una ventana pregunta <b>Remove ... from ...?</b> y dice <b>The product will be unselected from this channel.</b> Confirma.
+2. Busca el producto. Usa el cuadro de búsqueda o el filtro <b>Descatalogado</b>.
+3. En WooCommerce, eBay, TikTok Shop, Wix y Allegro, pulsa el botón de calavera roja al final de la fila. Su tooltip dice <b>Deseleccionar producto. Esto eliminará el producto de ...</b>.
+4. Una ventana pregunta <b>¿Quitar ... de ...?</b> y dice <b>El producto se deseleccionará de este canal.</b> Confirma.
 
 Qué pasa con el anuncio de tu tienda:
 
@@ -55,26 +55,26 @@ Esto funciona en canales de plataforma, no en un canal manual.
 
 1. Marca los productos en la lista. Para marcar todos los productos de la página, marca la casilla de la parte superior de la columna de casillas. Para ir más rápido, muestra más filas por página con el selector que hay debajo de la lista, hasta 150.
 2. Pulsa uno de los botones que aparecen encima de la lista:
-   - <b>Unlink (...)</b>: rompe el vínculo con tu tienda. Los productos se quedan en <b>Mis productos</b> y los anuncios se quedan en tu tienda.
-   - <b>Unlink & Delete (...)</b>: quita los productos de <b>Mis productos</b> y cambia los anuncios de tu tienda: en WooCommerce, Wix, Magento y Amazon los productos se eliminan de tu tienda, en eBay los anuncios se finalizan, en Shopify los productos se quedan pero dejamos de darles stock, y en TikTok Shop y Allegro los anuncios se quedan. Los packs que quites así también se eliminan de <b>My Bundles</b>.
+   - <b>Desvincular (...)</b>: rompe el vínculo con tu tienda. Los productos se quedan en <b>Mis productos</b> y los anuncios se quedan en tu tienda.
+   - <b>Desvincular y eliminar (...)</b>: quita los productos de <b>Mis productos</b> y cambia los anuncios de tu tienda: en WooCommerce, Wix, Magento y Amazon los productos se eliminan de tu tienda, en eBay los anuncios se finalizan, en Shopify los productos se quedan pero dejamos de darles stock, y en TikTok Shop y Allegro los anuncios se quedan. Los packs que quites así también se eliminan de <b>Mis conjuntos</b>.
 
-Los dos botones abren una ventana que muestra cuántos productos has marcado y te pide confirmar. Léela antes de pulsar <b>Yes</b>: ninguna de las dos acciones se puede deshacer. Después de <b>Unlink & Delete</b>, los productos, con los nombres, precios y descripciones que les pusiste, desaparecen de <b>Mis productos</b>, y tendrás que volver a añadirlos tú mismo si cambias de opinión.
+Los dos botones abren una ventana que muestra cuántos productos has marcado y te pide confirmar. Léela antes de pulsar <b>Sí</b>: ninguna de las dos acciones se puede deshacer. Después de <b>Desvincular y eliminar</b>, los productos, con los nombres, precios y descripciones que les pusiste, desaparecen de <b>Mis productos</b>, y tendrás que volver a añadirlos tú mismo si cambias de opinión.
 
-Para vaciar cientos de productos, por ejemplo después de importar demasiados por error, repite estos pasos página por página: muestra 150 filas, marca la casilla de la parte superior, pulsa <b>Unlink & Delete (...)</b> y los siguientes productos suben a la página. Cuando quitas más de 20 productos a la vez, los quitamos en segundo plano, a razón de uno por segundo: actualiza la página pasados unos minutos para ver la lista sin ellos.
+Para vaciar cientos de productos, por ejemplo después de importar demasiados por error, repite estos pasos página por página: muestra 150 filas, marca la casilla de la parte superior, pulsa <b>Desvincular y eliminar (...)</b> y los siguientes productos suben a la página. Cuando quitas más de 20 productos a la vez, los quitamos en segundo plano, a razón de uno por segundo: actualiza la página pasados unos minutos para ver la lista sin ellos.
 
 ## Quitar un pack
 
-Los packs están en la pestaña <b>My Bundles</b>. Consulta [Crear packs](/docs/bundles).
+Los packs están en la pestaña <b>Mis conjuntos</b>. Consulta [Crear packs](/docs/bundles).
 
 ## Productos interrumpidos y que no están a la venta
 
-Cuando dejamos de vender un producto, su fila muestra una caja tachada: <b>This product line has been discontinued. Please remove this item</b>. Quítalo del canal y de tu tienda, para que tus clientes no puedan pedirlo.
+Cuando dejamos de vender un producto, su fila muestra una caja tachada: <b>Esta línea de productos ha sido descatalogada. Por favor, elimine este artículo</b>. Quítalo del canal y de tu tienda, para que tus clientes no puedan pedirlo.
 
-Un símbolo de dólar tachado significa <b>Esta línea de productos no está actualmente a la venta.</b>. Enviamos stock cero para él. Puede volver a estar a la venta, así que puedes mantenerlo en tu lista.
+Un símbolo de dólar tachado significa <b>Esta línea de productos no está actualmente a la venta</b>. Enviamos stock cero para él. Puede volver a estar a la venta, así que puedes mantenerlo en tu lista.
 
 ## Cuando algo falla
 
-- **Quité el producto pero sigue en mi tienda.** En Shopify, TikTok Shop y Allegro, y después de <b>Desconectar</b> en cualquier plataforma, el anuncio se queda en tu tienda. Elimínalo en tu tienda.
-- **Quité el producto por error.** Añádelo de nuevo con <b>Añadir productos</b>, y luego usa <b>Combina con este producto</b> (o <b>Combínalo con un producto existente en tu tienda.</b>) para vincularlo al anuncio que sigue en tu tienda. En WooCommerce y Wix el anuncio se eliminó, así que usa <b>Crear nuevo producto</b>. Consulta [Usar My Products](/docs/my-products).
+- **Quité el producto pero sigue en mi tienda.** En Shopify, TikTok Shop y Allegro, y después de <b>Desvincular</b> en cualquier plataforma, el anuncio se queda en tu tienda. Elimínalo en tu tienda.
+- **Quité el producto por error.** Añádelo de nuevo con <b>Añadir productos</b>, y luego usa <b>Asignar a este producto</b> (o <b>Vincúlelo con un producto existente en su tienda</b>) para vincularlo al anuncio que sigue en tu tienda. En WooCommerce y Wix el anuncio se eliminó, así que usa <b>Crear nuevo producto</b>. Consulta [Usar My Products](/docs/my-products).
 - **"Not allowed to revise an ended item" en eBay.** El anuncio se terminó, por ti, por eBay o al quitar el producto. Desvincula el producto y créalo de nuevo.
-- **Todos mis artículos de eBay terminaron de repente.** Quitar productos del canal termina sus anuncios de eBay. Revisa también tu cuenta de eBay: eBay termina anuncios cuando una cuenta está restringida o supera sus límites de venta. Mira la pestaña <b>Logs</b> para ver la respuesta de eBay.
+- **Todos mis artículos de eBay terminaron de repente.** Quitar productos del canal termina sus anuncios de eBay. Revisa también tu cuenta de eBay: eBay termina anuncios cuando una cuenta está restringida o supera sus límites de venta. Mira la pestaña <b>Registros</b> para ver la respuesta de eBay.

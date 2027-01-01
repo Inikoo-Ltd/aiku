@@ -81,11 +81,11 @@ A Shopify muda os seus menus de vez em quando, por isso os nomes podem ser um po
 
 ## Quando algo corre mal
 
-**Os nossos produtos aparecem esgotados no Shopify.** Verifica o perfil de envio <b>AW Connect shipping</b> como acima, e que o país do cliente está num dos teus mercados. Verifica também que o produto está ligado: em <b>Meus Produtos</b> tem de mostrar um aperto de mão verde. Vê [Gerir produtos no Shopify](/docs/managing-products-on-shopify).
+**Os nossos produtos aparecem esgotados no Shopify.** Verifica o perfil de envio <b>AW Connect shipping</b> como acima, e que o país do cliente está num dos teus mercados. Verifica também que o produto está ligado: em <b>Os meus produtos</b> tem de mostrar um aperto de mão verde. Vê [Gerir produtos no Shopify](/docs/managing-products-on-shopify).
 
-**Erro ao carregar "No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent"** ("Sem localização Shopify, o serviço de expedição AW não está instalado nesta loja, por isso o stock não pode ser enviado"). Falta a localização <b>aiku-</b>. Abre o canal. Se vires <b>Click here to install</b> ("Clique aqui para instalar"), prime-o e instala a aplicação no Shopify. Se o canal mostrar <b>Reiniciar canal</b>, usa-o para criar a localização outra vez.
+**Erro ao carregar "No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent"** ("Sem localização Shopify, o serviço de expedição AW não está instalado nesta loja, por isso o stock não pode ser enviado"). Falta a localização <b>aiku-</b>. Abre o canal. Se vires <b>Clique aqui para instalar</b>, prime-o e instala a aplicação no Shopify. Se o canal mostrar <b>Reiniciar canal</b>, usa-o para criar a localização outra vez.
 
-**Mensagem no registo "The specified inventory item is not stocked at the location"** ("O artigo de inventário indicado não tem stock nesta localização"). O produto no Shopify não tem stock na localização <b>aiku-</b>, por exemplo porque foi movido para outra localização no Shopify. Volta a ligar o produto com <b>Conecte-se com outros produtos</b> em <b>Meus Produtos</b>.
+**Mensagem no registo "The specified inventory item is not stocked at the location"** ("O artigo de inventário indicado não tem stock nesta localização"). O produto no Shopify não tem stock na localização <b>aiku-</b>, por exemplo porque foi movido para outra localização no Shopify. Volta a ligar o produto com <b>Associar a outro produto</b> em <b>Os meus produtos</b>.
 
 **As encomendas não nos chegam.** O Shopify só nos envia encomendas de artigos com stock na localização <b>aiku-</b>. Se o produto tinha stock na tua própria localização, o Shopify espera que o envies tu próprio. Vê [As tuas encomendas do Shopify e o seu estado](/docs/shopify-order-status).
 

@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/700042737fbd9873bef6608bee6b8079.mp4
 ---
 
 <aside class="tldr">
-Klient to osoba, której sprzedajesz: wysyłamy paczkę na adres klienta. W kanale Manual/API otwórz <b>Klienci</b> i kliknij <b>Utwórz klienta końcowego</b>, aby dodać jednego, albo <b>Upload File</b>, aby dodać wielu z arkusza kalkulacyjnego. Każde zamówienie w kanale Manual/API tworzy się ze strony klienta.
+Klient to osoba, której sprzedajesz: wysyłamy paczkę na adres klienta. W kanale Manual/API otwórz <b>Klienci</b> i kliknij <b>Utwórz klienta końcowego</b>, aby dodać jednego, albo <b>Prześlij plik</b>, aby dodać wielu z arkusza kalkulacyjnego. Każde zamówienie w kanale Manual/API tworzy się ze strony klienta.
 </aside>
 
 ## Gdzie znajdują się klienci
@@ -45,8 +45,8 @@ Adres musi być kompletny dla wybranego kraju. Formularz informuje, czego brakuj
 
 ## Dodawanie wielu klientów z arkusza kalkulacyjnego
 
-1. Na stronie <b>Klienci</b> kliknij <b>Upload File</b>.
-2. W oknie <b>Import your clients</b> pobierz szablon.
+1. Na stronie <b>Klienci</b> kliknij <b>Prześlij plik</b>.
+2. W oknie <b>Zaimportuj swoich klientów</b> pobierz szablon.
 3. Wpisz jednego klienta w wierszu, w następujących kolumnach: contact_name, company_name, email, phone, address_line_1, address_line_2, postal_code, locality, country_code. Każda kolumna oprócz address_line_2 musi być wypełniona, a email musi być prawidłowym adresem e-mail.
 4. W country_code użyj dwuliterowego kodu kraju, na przykład GB, ES, DE lub FR.
 5. Prześlij plik.

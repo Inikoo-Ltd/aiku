@@ -57,7 +57,7 @@ Naše produkty se prodávají jen do zemí, které vaše trhy zahrnují. Zákazn
 Vaši zákazníci mohou u našich produktů platit vaši vlastní dopravu místo <b>AW Standard</b>, například abyste nabízeli dopravu zdarma nad určitou hodnotu objednávky.
 
 1. V administraci Shopify otevřete <b>Markets</b>, poté každý trh, na který prodáváte, a <b>Shipping</b>. Upravte každou svou cenu a ujistěte se, že <b>Ships from</b> zahrnuje lokaci <b>aiku-</b>. Bez ní vaši zákazníci u našich produktů neuvidí žádnou dopravu.
-2. V <b>Nastavení</b> svého kanálu zapněte v části <b>Doprava</b> <b>Use my own shipping rates</b>. Během několika minut vypneme každou cenu <b>AW Standard</b> v profilu <b>AW Connect shipping</b> a při změně našich cen ji ponecháme vypnutou.
+2. V <b>Nastavení</b> svého kanálu zapněte v části <b>Doprava</b> <b>Používat vlastní sazby dopravy</b>. Během několika minut vypneme každou cenu <b>AW Standard</b> v profilu <b>AW Connect shipping</b> a při změně našich cen ji ponecháme vypnutou.
 3. Zadejte zkušební objednávku s jedním z našich produktů, abyste v pokladně viděli jen své ceny.
 
 To, co vám za každou objednávku účtujeme, se nemění: dopravu stále účtujeme podle našich cen. Chcete-li znovu zobrazit <b>AW Standard</b>, nastavení vypněte.

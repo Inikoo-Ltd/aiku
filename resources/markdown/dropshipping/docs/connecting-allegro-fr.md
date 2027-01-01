@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis sur <b>Connecter</b> sur la carte Allegro. Allegro s'ouvre dans un nouvel onglet : connectez-vous avec votre compte vendeur et autorisez l'accès. Allegro vous renvoie vers votre nouveau canal. Avant d'importer des produits, assurez-vous que votre compte Allegro est vérifié et dispose de conditions de réclamation (<b>Warunki reklamacji</b>).
+Allez dans <b>Canaux</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis sur <b>Connecter</b> sur la carte Allegro. Allegro s'ouvre dans un nouvel onglet : connectez-vous avec votre compte vendeur et autorisez l'accès. Allegro vous renvoie vers votre nouveau canal. Avant d'importer des produits, assurez-vous que votre compte Allegro est vérifié et dispose de conditions de réclamation (<b>Warunki reklamacji</b>).
 </aside>
 
 ## Avant de commencer
@@ -22,8 +22,8 @@ Allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, puis s
 
 ## Connecter votre compte Allegro
 
-1. Ouvrez <b>Chaînes</b> dans le menu. La page <b>Sales Channels</b> liste les canaux que vous avez déjà.
-2. Appuyez sur <b>Ajouter un canal de vente</b>. La page <b>Create Channels</b> s'ouvre.
+1. Ouvrez <b>Canaux</b> dans le menu. La page <b>Canaux de vente</b> liste les canaux que vous avez déjà.
+2. Appuyez sur <b>Ajouter un canal de vente</b>. La page <b>Créer des canaux</b> s'ouvre.
 3. Trouvez la carte <b>Allegro</b> et appuyez sur <b>Connecter</b>. Allegro s'ouvre dans un nouvel onglet.
 4. Connectez-vous avec votre compte vendeur Allegro.
 5. Allegro vous demande d'autoriser notre application à gérer vos offres, commandes et expéditions. Autorisez-la.
@@ -47,13 +47,13 @@ Nous ne créons pas les conditions de réclamation (<b>Warunki reklamacji</b>). 
 
 ## Vérifier que le canal est prêt
 
-Sur le tableau de bord du canal, à côté du nom du canal, vous voyez trois petites coches : <b>App installed</b>, <b>Exist in platform</b> et <b>Platform status</b>. Passez la souris sur une coche pour voir son nom. Trois coches vertes signifient que le canal est prêt. Continuez avec le guide sur l'ajout et la synchronisation des produits vers Allegro.
+Sur le tableau de bord du canal, à côté du nom du canal, vous voyez trois petites coches : <b>Application installée</b>, <b>Existe sur la plateforme</b> et <b>Statut de la plateforme</b>. Passez la souris sur une coche pour voir son nom. Trois coches vertes signifient que le canal est prêt. Continuez avec le guide sur l'ajout et la synchronisation des produits vers Allegro.
 
 <!-- screenshot: le tableau de bord du canal Allegro avec le nom du canal et trois coches vertes -->
 
 ## Commandes venant d'Allegro
 
-Nous vérifions votre compte Allegro toutes les deux heures pour les nouvelles commandes. Une commande remonte quand Allegro la marque prête pour traitement, ce qui signifie que l'acheteur a payé, et quand elle contient au moins un de nos produits. Vous pouvez aussi appuyer sur <b>Fetch orders</b> sur le tableau de bord du canal pour vérifier tout de suite. Cela refonctionne après quelques minutes.
+Nous vérifions votre compte Allegro toutes les deux heures pour les nouvelles commandes. Une commande remonte quand Allegro la marque prête pour traitement, ce qui signifie que l'acheteur a payé, et quand elle contient au moins un de nos produits. Vous pouvez aussi appuyer sur <b>Récupérer les commandes</b> sur le tableau de bord du canal pour vérifier tout de suite. Cela refonctionne après quelques minutes.
 
 Nous payons la commande depuis votre solde ou votre carte enregistrée, puis l'envoyons. Quand elle quitte notre entrepôt, nous ajoutons le transporteur et le numéro de suivi à la commande dans Allegro. Vérifiez le statut de la commande dans Allegro et changez-le vous-même si Allegro l'affiche encore comme non envoyée.
 
@@ -62,10 +62,10 @@ Si votre acheteur veut retourner quelque chose, il ne doit rien renvoyer avant q
 ## En cas de problème
 
 <b>La page indique : Your channel is not connected yet to the platform.</b>
-Nous ne pouvons plus atteindre votre compte Allegro. L'accès Allegro expire après un certain temps, ou il a été retiré dans Allegro. Les trois coches ne s'affichent pas. Appuyez sur <b>Reconnect</b> en haut à droite du tableau de bord et reconnectez-vous à Allegro.
+Nous ne pouvons plus atteindre votre compte Allegro. L'accès Allegro expire après un certain temps, ou il a été retiré dans Allegro. Les trois coches ne s'affichent pas. Appuyez sur <b>Reconnecter</b> en haut à droite du tableau de bord et reconnectez-vous à Allegro.
 
 <b>L'onglet Allegro affiche un message au lieu de vous renvoyer</b>
-La connexion a été interrompue, ou Allegro l'a refusée. Fermez l'onglet, retournez sur <b>Create Channels</b> et appuyez à nouveau sur <b>Connecter</b>. Assurez-vous de vous connecter avec un compte vendeur.
+La connexion a été interrompue, ou Allegro l'a refusée. Fermez l'onglet, retournez sur <b>Créer des canaux</b> et appuyez à nouveau sur <b>Connecter</b>. Assurez-vous de vous connecter avec un compte vendeur.
 
 <b>Les imports échouent avec : You do not have any Complaints Terms.</b>
 Votre compte n'a pas de conditions de réclamation. Créez-les dans Allegro sous vos paramètres de vente (<b>Warunki reklamacji</b>), puis importez à nouveau.
@@ -74,7 +74,7 @@ Votre compte n'a pas de conditions de réclamation. Créez-les dans Allegro sous
 Allegro n'a pas terminé de vérifier votre compte. Terminez la vérification dans Allegro, puis importez à nouveau.
 
 <b>Les imports échouent avec : No shipping price list set.</b>
-La grille tarifaire d'expédition <b>AW-EU-</b> manque dans votre compte Allegro. Allez sur <b>Create Channels</b>, appuyez sur <b>Connecter</b> sur la carte Allegro et connectez-vous avec le même compte Allegro. Nous recherchons la grille à nouveau et la créons si elle manque. Votre canal et vos produits restent tels quels. Si le message ne disparaît pas, demandez-nous dans le chat de notre site.
+La grille tarifaire d'expédition <b>AW-EU-</b> manque dans votre compte Allegro. Allez sur <b>Créer des canaux</b>, appuyez sur <b>Connecter</b> sur la carte Allegro et connectez-vous avec le même compte Allegro. Nous recherchons la grille à nouveau et la créons si elle manque. Votre canal et vos produits restent tels quels. Si le message ne disparaît pas, demandez-nous dans le chat de notre site.
 
 <b>Vous voulez recommencer</b>
-Sous l'avertissement sur le tableau de bord du canal, appuyez sur <b>Delete</b> à côté de <b>Or delete the channel and try again</b>, saisissez le nom du canal et appuyez sur <b>Close channel</b>. Puis reconnectez-vous depuis <b>Create Channels</b>.
+Sous l'avertissement sur le tableau de bord du canal, appuyez sur <b>Supprimer</b> à côté de <b>Ou supprimez le canal et réessayez</b>, saisissez le nom du canal et appuyez sur <b>Fermer le canal</b>. Puis reconnectez-vous depuis <b>Créer des canaux</b>.

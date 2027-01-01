@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/04e74bbae1750bef3e60a615e44bc096.mp4
 ---
 
 <aside class="tldr">
-Przejdź do <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, a następnie <b>Połącz</b> na karcie Woocommerce. Wpisz nazwę sklepu i kliknij <b>Następny</b>. Wpisz adres sklepu, kliknij <b>Autoryzacja sklepu</b>, zatwierdź naszą aplikację w WooCommerce, wróć i kliknij <b>Następny</b>. Jeśli hosting blokuje automatyczne klucze, można utworzyć klucze w WooCommerce i wkleić je samodzielnie.
+Przejdź do <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, a następnie <b>Połącz</b> na karcie Woocommerce. Wpisz nazwę sklepu i kliknij <b>Następny</b>. Wpisz adres sklepu, kliknij <b>Autoryzuj sklep</b>, zatwierdź naszą aplikację w WooCommerce, wróć i kliknij <b>Następny</b>. Jeśli hosting blokuje automatyczne klucze, można utworzyć klucze w WooCommerce i wkleić je samodzielnie.
 </aside>
 
 ## Zanim zaczniesz
@@ -34,7 +34,7 @@ WooCommerce jest dostępny na wszystkich naszych stronach dropshippingowych. Po�
 2. Kliknij <b>Dodaj kanał sprzedaży</b>.
 3. Znajdź kartę <b>Woocommerce</b> i kliknij <b>Połącz</b>. Otworzy się okno.
 4. W polu <b>Nazwa konta Woocommerce</b> wpisz nazwę sklepu, na przykład nazwę firmy. Nazwa jest wymagana i będzie widoczna na liście kanałów. Kliknij <b>Następny</b>.
-5. W sekcji <b>Ustawienia uwierzytelniania</b> wpisz pełny adres sklepu, na przykład <b>https://mystore.com</b>. Kliknij <b>Autoryzacja sklepu</b>.
+5. W sekcji <b>Ustawienia uwierzytelniania</b> wpisz pełny adres sklepu, na przykład <b>https://mystore.com</b>. Kliknij <b>Autoryzuj sklep</b>.
 6. Najpierw sprawdzamy, czy sklep odpowiada. Jeśli tak, w nowej karcie otworzy się witryna WordPress. Zaloguj się, jeśli WordPress o to poprosi.
 7. WooCommerce pokaże, że <b>AW Connect</b> prosi o dostęp <b>Read/Write</b>. Sprawdź, czy jesteś zalogowany do właściwego sklepu, a następnie kliknij <b>Zatwierdź</b>.
 8. Karta pokaże krótki komunikat i zamknie się sama. Wróć do okna na koncie dropshippingowym i kliknij <b>Następny</b>.
@@ -50,7 +50,7 @@ Jeśli przeglądarka zablokuje nową kartę, strona zatwierdzenia otworzy się w
 
 ## Jeśli sklep nie mógł wysłać nam kluczy
 
-Po zatwierdzeniu WooCommerce wysyła nowe klucze z hostingu na nasze serwery. Niektóre firmy hostingowe to blokują. Zobaczysz wtedy <b>Twój sklep zatwierdził połączenie, ale nie mógł wysłać nam kluczy</b>, a <b>Następny</b> informuje: <b>You are not connected yet</b>.
+Po zatwierdzeniu WooCommerce wysyła nowe klucze z hostingu na nasze serwery. Niektóre firmy hostingowe to blokują. Zobaczysz wtedy <b>Twój sklep zatwierdził połączenie, ale nie mógł wysłać nam kluczy</b>, a <b>Następny</b> informuje: <b>Nie masz jeszcze połączenia</b>.
 
 Nadal można się połączyć, wklejając klucze samodzielnie:
 
@@ -79,7 +79,7 @@ Jeśli usuniesz kanał WooCommerce, a później ponownie połączysz ten sam adr
 
 ## Gdy sklep przestaje odpowiadać
 
-Regularnie sprawdzamy połączony sklep. Jeśli sklep przestanie odpowiadać albo klucze przestaną działać, kanał pokaże <b>Your channel is not connected yet to the platform</b>. Nad nim może być widoczny komunikat o błędzie, który przysłał nam sklep. Gdy jest wyświetlany, lista produktów jest ukryta i nie można przesyłać produktów do sklepu.
+Regularnie sprawdzamy połączony sklep. Jeśli sklep przestanie odpowiadać albo klucze przestaną działać, kanał pokaże <b>Kanał nie jest jeszcze połączony z platformą</b>. Nad nim może być widoczny komunikat o błędzie, który przysłał nam sklep. Gdy jest wyświetlany, lista produktów jest ukryta i nie można przesyłać produktów do sklepu.
 
 Aby to naprawić:
 
@@ -96,18 +96,18 @@ Jeśli sklep zawodzi przez długi czas, przestajemy go sprawdzać. Zacznie dzia�
 
 ## Gdy coś pójdzie nie tak
 
-Oto komunikaty, które mogą pojawić się po kliknięciu <b>Autoryzacja sklepu</b>, i co zrobić.
+Oto komunikaty, które mogą pojawić się po kliknięciu <b>Autoryzuj sklep</b>, i co zrobić.
 
-- <b>We could not resolve your store domain</b>: adres zawiera literówkę albo domena nie działa. Skopiuj adres z przeglądarki, gdy sklep jest otwarty.
-- <b>Your store SSL certificate could not be verified</b>: certyfikat wygasł, jest samopodpisany lub niekompletny. Poproś firmę hostingową o jego odnowienie lub naprawę.
-- <b>Your store refused our connection</b> lub <b>Your store did not answer within 2 minutes</b>: hosting lub zapora blokuje nasze serwery. Komunikat zawiera listę naszych adresów IP. Prześlij je firmie hostingowej i poproś o ich odblokowanie.
-- <b>Your store redirects to ...</b>: sklep działa pod innym adresem, na przykład z www lub bez. Wpisz adres podany w komunikacie.
-- <b>Your store url redirects in a loop</b>: wpisz końcowy adres sklepu, czyli ten widoczny w przeglądarce po załadowaniu strony.
-- <b>We could not find the WooCommerce API on this store</b>: WooCommerce nie jest aktywny, jego REST API jest wyłączone albo trwałe odnośniki są ustawione na <b>Plain</b>. Zmień trwałe odnośniki w WordPress, <b>Ustawienia</b>, <b>Permalinks</b>.
-- <b>Your store answered with 401</b> lub <b>403</b> <b>and blocked our request</b>: blokuje nas wtyczka zabezpieczeń, zapora lub Cloudflare. Zezwól w tym narzędziu na żądania do <b>/wp-json/</b>.
-- <b>Your WooCommerce store returned an error 500</b> (lub inny numer zaczynający się od 5): witryna ma błąd. Sprawdź dziennik błędów hostingu albo zapytaj firmę hostingową, a następnie spróbuj ponownie.
-- <b>Your store answered with ... but did not return the WooCommerce REST API</b>: adres nie wskazuje witryny WordPress. Sprawdź, czy wpisano sam sklep, a nie stronę docelową lub inną witrynę.
-- <b>You are not connected yet, click auth store to connect and follow the instructions</b>: kliknięto <b>Następny</b> przed zatwierdzeniem w WooCommerce, zatwierdzenie do nas nie dotarło albo minęła więcej niż godzina. Kliknij ponownie <b>Autoryzacja sklepu</b> albo wklej klucze samodzielnie, jak opisano wyżej.
-- <b>We can't access your store, make sure you already put correct store url</b>: otrzymaliśmy klucze, ale nie mogliśmy ich użyć pod tym adresem. Sprawdź adres oraz to, czy klucze mają uprawnienie <b>Read/Write</b>.
+- <b>Nie udało się rozpoznać domeny Twojego sklepu</b>: adres zawiera literówkę albo domena nie działa. Skopiuj adres z przeglądarki, gdy sklep jest otwarty.
+- <b>Nie udało się zweryfikować certyfikatu SSL Twojego sklepu</b>: certyfikat wygasł, jest samopodpisany lub niekompletny. Poproś firmę hostingową o jego odnowienie lub naprawę.
+- <b>Twój sklep odrzucił nasze połączenie</b> lub <b>Twój sklep nie odpowiedział w ciągu 2 minut</b>: hosting lub zapora blokuje nasze serwery. Komunikat zawiera listę naszych adresów IP. Prześlij je firmie hostingowej i poproś o ich odblokowanie.
+- <b>Twój sklep przekierowuje do ...</b>: sklep działa pod innym adresem, na przykład z www lub bez. Wpisz adres podany w komunikacie.
+- <b>Adres URL Twojego sklepu przekierowuje w pętli</b>: wpisz końcowy adres sklepu, czyli ten widoczny w przeglądarce po załadowaniu strony.
+- <b>Nie znaleźliśmy API WooCommerce w tym sklepie</b>: WooCommerce nie jest aktywny, jego REST API jest wyłączone albo trwałe odnośniki są ustawione na <b>Plain</b>. Zmień trwałe odnośniki w WordPress, <b>Ustawienia</b>, <b>Permalinks</b>.
+- <b>Twój sklep odpowiedział kodem 401</b> lub <b>403</b> <b>i zablokował nasze żądanie</b>: blokuje nas wtyczka zabezpieczeń, zapora lub Cloudflare. Zezwól w tym narzędziu na żądania do <b>/wp-json/</b>.
+- <b>Twój sklep WooCommerce zwrócił błąd 500</b> (lub inny numer zaczynający się od 5): witryna ma błąd. Sprawdź dziennik błędów hostingu albo zapytaj firmę hostingową, a następnie spróbuj ponownie.
+- <b>Twój sklep odpowiedział kodem ..., ale nie zwrócił interfejsu REST API WooCommerce</b>: adres nie wskazuje witryny WordPress. Sprawdź, czy wpisano sam sklep, a nie stronę docelową lub inną witrynę.
+- <b>Nie masz jeszcze połączenia. Kliknij przycisk „Autoryzuj sklep”, aby nawiązać połączenie i postępuj zgodnie z instrukcjami</b>: kliknięto <b>Następny</b> przed zatwierdzeniem w WooCommerce, zatwierdzenie do nas nie dotarło albo minęła więcej niż godzina. Kliknij ponownie <b>Autoryzuj sklep</b> albo wklej klucze samodzielnie, jak opisano wyżej.
+- <b>Nie możemy uzyskać dostępu do sklepu. Prosimy upewnić się, że podano poprawny adres URL sklepu</b>: otrzymaliśmy klucze, ale nie mogliśmy ich użyć pod tym adresem. Sprawdź adres oraz to, czy klucze mają uprawnienie <b>Read/Write</b>.
 
 Problemy po stronie Państwa witryny, takie jak niedziałający lub wolny sklep albo blokowanie nas, może rozwiązać tylko Państwo lub firma hostingowa. Nie możemy zmieniać ustawień Państwa witryny.

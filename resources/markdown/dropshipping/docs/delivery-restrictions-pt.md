@@ -9,25 +9,25 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Cada um dos nossos sites tem uma lista de países para onde não entrega. Quando a morada de entrega de uma encomenda está num deles, vês <b>We cannot deliver to ...</b>, não consegues pagar, e a encomenda não segue para o armazém. Uma encomenda do Shopify para um destes países é recusada no Shopify e fica na tua loja. Muda a morada enquanto a encomenda ainda é um cesto, ou pergunta-nos no chat do nosso site. Um problema diferente é um checkout do Shopify que não envia os nossos produtos para um país: isso é uma definição de envio na tua loja Shopify.
+Cada um dos nossos sites tem uma lista de países para onde não entrega. Quando a morada de entrega de uma encomenda está num deles, vês <b>Não podemos entregar no país ...</b>, não consegues pagar, e a encomenda não segue para o armazém. Uma encomenda do Shopify para um destes países é recusada no Shopify e fica na tua loja. Muda a morada enquanto a encomenda ainda é um cesto, ou pergunta-nos no chat do nosso site. Um problema diferente é um checkout do Shopify que não envia os nossos produtos para um país: isso é uma definição de envio na tua loja Shopify.
 </aside>
 
 ## "We cannot deliver to ..." no teu cesto ou encomenda
 
 Se a morada de entrega estiver num país para onde o site não entrega, vês isto a vermelho:
 
-<b>We cannot deliver to (country). Please update the address or contact support.</b>
+<b>Não podemos entregar no país (país). Atualize a morada ou contacte o suporte.</b>
 
 O que acontece então:
 
-- Num cesto, os botões <b>Continue to Checkout</b> e <b>Place order</b> ficam escondidos.
-- **Shopify**: recusamos o pedido de fulfilment no Shopify com a mensagem <b>Não fazemos entregas para (país).</b> A encomenda fica na tua loja Shopify, por isso és tu que decides o que dizer ao teu comprador. Aqui aparece como encomenda <b>Cancelled</b> com o mesmo motivo.
-- **Outras lojas** (WooCommerce, eBay, Wix, TikTok Shop e as restantes): a encomenda não é paga e fica <b>Submitted</b>, com <b>Em espera: Não fazemos entregas para (país).</b> nas notas. Não é enviada ao armazém, e enviamos-te um e-mail a avisar que está em espera.
-- Na página da encomenda, a caixa amarela a pedir-te para carregares o saldo e o botão <b>Pay ... with balance</b> ficam escondidos, porque a encomenda não pode ser enviada. A encomenda continua a mostrar <b>Unpaid</b>.
+- Num cesto, os botões <b>Continuar para o pagamento</b> e <b>Fazer encomenda</b> ficam escondidos.
+- **Shopify**: recusamos o pedido de fulfilment no Shopify com a mensagem <b>Não fazemos entregas para (país).</b> A encomenda fica na tua loja Shopify, por isso és tu que decides o que dizer ao teu comprador. Aqui aparece com o estado <b>Cancelado</b> e o mesmo motivo.
+- **Outras lojas** (WooCommerce, eBay, Wix, TikTok Shop e as restantes): a encomenda não é paga e fica <b>Submetido</b>, com <b>Em espera: Não fazemos entregas para (país).</b> nas notas. Não é enviada ao armazém, e enviamos-te um e-mail a avisar que está em espera.
+- Na página da encomenda, a caixa amarela a pedir-te para carregares o saldo e o botão <b>Pagar ... com saldo</b> ficam escondidos, porque a encomenda não pode ser enviada. A encomenda continua a mostrar <b>Não pago</b>.
 
 O que fazer:
 
-- **Cesto (canal Manual/API)**: clica em <b>Edit</b> junto à morada de entrega e altera-a, se a morada estava errada.
+- **Cesto (canal Manual/API)**: clica em <b>Editar</b> junto à morada de entrega e altera-a, se a morada estava errada.
 - **Encomenda do Shopify**: se a morada estava errada, corrige-a no Shopify e pede o fulfilment de novo. O novo pedido substitui aqui a encomenda cancelada.
 - **Encomenda de outra loja**: não podes alterar a morada na encomenda. Avisa o teu comprador e cancela a encomenda na tua loja, ou pergunta-nos no chat do nosso site com a referência da encomenda.
 
@@ -60,6 +60,6 @@ Mesmo quando o Shopify permite o checkout, só conseguimos enviar a encomenda se
 
 ## Quando algo corre mal
 
-**A minha encomenda está Submitted há dias e não há botão de pagar.** Abre a encomenda. Se vires <b>We cannot deliver to ...</b>, o país está bloqueado. Pergunta-nos no chat do nosso site com a referência da encomenda.
+**A minha encomenda está Submitted há dias e não há botão de pagar.** Abre a encomenda. Se vires <b>Não podemos entregar no país ...</b>, o país está bloqueado. Pergunta-nos no chat do nosso site com a referência da encomenda.
 
 **O comprador deu um país errado por engano.** No Shopify, corrige a morada e pede o fulfilment de novo. Noutras lojas, pergunta-nos no chat do nosso site com a referência da encomenda e a morada correta.

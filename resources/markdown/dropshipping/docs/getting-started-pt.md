@@ -14,7 +14,7 @@ Liga a tua loja como canal de vendas, adiciona os nossos produtos a ela, guarda 
 
 ## 1. Liga a tua loja
 
-No menu esquerdo clica em <b>Channels</b>, depois em <b>Add Sales Channel</b>. Escolhe onde vendes:
+No menu esquerdo clica em <b>Canais</b>, depois em <b>Adicionar canal de vendas</b>. Escolhe onde vendes:
 
 - [Shopify](/docs/connecting-shopify)
 - [eBay](/docs/connecting-ebay)
@@ -24,23 +24,23 @@ No menu esquerdo clica em <b>Channels</b>, depois em <b>Add Sales Channel</b>. E
 - [Allegro](/docs/connecting-allegro), só no aw-dropship.eu e aw-dropship.es
 - [Manual/API](/docs/manual-and-api-channel), se quiseres fazer encomendas tu próprio ou a partir do teu próprio sistema.
 
-Podes ligar mais do que uma loja. Cada loja ligada aparece no menu esquerdo em <b>Channels</b> com o seu próprio <b>My Products</b> e <b>Orders</b>. Um canal Manual/API também tem <b>Baskets</b>, <b>Clients</b> e <b>API</b>.
+Podes ligar mais do que uma loja. Cada loja ligada aparece no menu esquerdo em <b>Canais</b> com o seu próprio <b>Os meus produtos</b> e <b>Encomendas</b>. Um canal Manual/API também tem <b>Carrinhos</b>, <b>Clientes</b> e <b>API</b>.
 
 ## 2. Adicionar produtos
 
-Encontra produtos em <b>Catalogue</b> e adiciona-os a <b>My Products</b> do teu canal. Numa loja ligada, carregas-los para a tua loja a partir daí. Só os produtos em <b>My Products</b> podem ser encomendados através desse canal: uma encomenda com um produto que não está lá não chega até nós.
+Encontra produtos em <b>Catálogo</b> e adiciona-os a <b>Os meus produtos</b> do teu canal. Numa loja ligada, carregas-los para a tua loja a partir daí. Só os produtos em <b>Os meus produtos</b> podem ser encomendados através desse canal: uma encomenda com um produto que não está lá não chega até nós.
 
 ## 3. Configurar o pagamento
 
-Guarda um cartão em <b>Saved Cards</b>, ou mantém dinheiro no teu saldo com <b>Top Up</b>. As encomendas da tua loja são pagas sozinhas, primeiro a partir do saldo, depois do cartão. Uma encomenda que não conseguimos pagar fica em espera e não é enviada. Consulta [Pagar as tuas encomendas](/docs/topping-up-and-paying-with-balance).
+Guarda um cartão em <b>Cartões Guardados</b>, ou mantém dinheiro no teu saldo com <b>Carregar saldo</b>. As encomendas da tua loja são pagas sozinhas, primeiro a partir do saldo, depois do cartão. Uma encomenda que não conseguimos pagar fica em espera e não é enviada. Consulta [Pagar as tuas encomendas](/docs/topping-up-and-paying-with-balance).
 
 ## 4. Acompanhar as tuas encomendas
 
-Abre o teu canal e clica em <b>Orders</b> para veres cada encomenda e o seu estado. Consulta [Rever as tuas encomendas](/docs/reviewing-orders).
+Abre o teu canal e clica em <b>Encomendas</b> para veres cada encomenda e o seu estado. Consulta [Rever as tuas encomendas](/docs/reviewing-orders).
 
 Quando uma encomenda é despachada, o número de rastreio fica na encomenda e é enviado de volta para a tua loja. Consulta [Encontrar o número de rastreio de uma encomenda](/docs/tracking-numbers).
 
-As tuas faturas estão em <b>Invoices</b>. Consulta [As tuas faturas](/docs/invoices).
+As tuas faturas estão em <b>Faturas</b>. Consulta [As tuas faturas](/docs/invoices).
 
 ## 5. Conhecer os limites
 

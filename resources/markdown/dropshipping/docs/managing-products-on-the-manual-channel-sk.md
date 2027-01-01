@@ -28,7 +28,7 @@ Každý riadok produktu zobrazuje obrázok, názov a kód, zásoby, ktoré máme
 2. Otvorí sa okno <b>Pridajte produkty k svojmu produktu</b>.
 3. Vyberte, podľa čoho chcete hľadať: <b>Produkt</b> hľadá v názvoch a kódoch produktov, <b>Oddelenie</b>, <b>Pododdelenie</b> a <b>Rodina</b> nájdu produkty v skupine s týmto názvom.
 4. Píšte do vyhľadávacieho poľa a začiarknite produkty, ktoré chcete.
-5. Stlačte <b>Add … products and close</b>. Číslo je počet začiarknutých produktov.
+5. Stlačte <b>Pridať … products and close</b>. Číslo je počet začiarknutých produktov.
 
 <!-- screenshot: the Add products window with the Product / Department / Sub-department / Family filter and the Add products and close button -->
 
@@ -40,7 +40,7 @@ Zobrazí sa <b>Portfóliá boli úspešne pridané</b> a produkty sa objavia v z
 
 1. Stlačte tlačidlo nahrávania vedľa <b>Pridať produkty</b> (popis <b>Importovať zo súboru xlsx</b>).
 2. V okne <b>Hromadný import portfólií</b> stlačte <b>Stiahnuť šablónu (.xlsx)</b>.
-3. Do stĺpca <b>sku</b> vyplňte naše kódy produktov, jeden na riadok. Stĺpec <b>názov</b> je voliteľný.
+3. Do stĺpca <b>sku</b> vyplňte naše kódy produktov, jeden na riadok. Stĺpec <b>title</b> je voliteľný.
 4. Nahrajte súbor.
 
 Riadky sa preskočia, keď kód v našom obchode neexistuje alebo produkt nie je na predaj. História nahrávania ukazuje, čo sa pridalo a čo zlyhalo.

@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b> en la tarjeta de Allegro. Allegro se abre en una pestaña nueva: inicia sesión con tu cuenta de vendedor y permite el acceso. Allegro te devuelve a tu nuevo canal. Antes de subir productos, asegúrate de que tu cuenta de Allegro está verificada y tiene condiciones de reclamación (<b>Warunki reklamacji</b>).
+Ve a <b>Canales</b>, pulsa <b>Añadir canal de ventas</b> y luego <b>Conectar</b> en la tarjeta de Allegro. Allegro se abre en una pestaña nueva: inicia sesión con tu cuenta de vendedor y permite el acceso. Allegro te devuelve a tu nuevo canal. Antes de subir productos, asegúrate de que tu cuenta de Allegro está verificada y tiene condiciones de reclamación (<b>Warunki reklamacji</b>).
 </aside>
 
 ## Antes de empezar
@@ -23,7 +23,7 @@ Ve a <b>Canales</b>, pulsa <b>Agregar canal de ventas</b> y luego <b>Conectar</b
 ## Conectar tu cuenta de Allegro
 
 1. Abre <b>Canales</b> en el menú. La página <b>Canales de venta</b> muestra los canales que ya tienes.
-2. Pulsa <b>Agregar canal de ventas</b>. Se abre la página <b>Crear canales</b>.
+2. Pulsa <b>Añadir canal de ventas</b>. Se abre la página <b>Crear canales</b>.
 3. Busca la tarjeta de <b>Allegro</b> y pulsa <b>Conectar</b>. Allegro se abre en una pestaña nueva.
 4. Inicia sesión con tu cuenta de vendedor de Allegro.
 5. Allegro te pide permitir que nuestra aplicación gestione tus ofertas, pedidos y envíos. Permítelo.
@@ -47,13 +47,13 @@ No creamos las condiciones de reclamación (<b>Warunki reklamacji</b>). Configú
 
 ## Comprobar que el canal está listo
 
-En el panel del canal, junto al nombre del canal, ves tres marcas pequeñas: <b>Aplicación instalada</b>, <b>Existen en la plataforma</b> y <b>Estado de la plataforma</b>. Pasa el ratón por encima de una marca para ver su nombre. Tres marcas verdes significan que el canal está listo. Continúa con la guía de añadir y sincronizar productos con Allegro.
+En el panel del canal, junto al nombre del canal, ves tres marcas pequeñas: <b>Aplicación instalada</b>, <b>Existe en la plataforma</b> y <b>Estado de la plataforma</b>. Pasa el ratón por encima de una marca para ver su nombre. Tres marcas verdes significan que el canal está listo. Continúa con la guía de añadir y sincronizar productos con Allegro.
 
 <!-- screenshot: el panel del canal de Allegro con el nombre del canal y tres marcas verdes -->
 
 ## Pedidos desde Allegro
 
-Revisamos tu cuenta de Allegro en busca de pedidos nuevos cada dos horas. Un pedido llega cuando Allegro lo marca listo para procesar, lo que significa que el comprador ha pagado, y cuando tiene al menos uno de nuestros productos. También puedes pulsar <b>Fetch orders</b> en el panel del canal para comprobarlo ahora. Vuelve a funcionar tras un par de minutos.
+Revisamos tu cuenta de Allegro en busca de pedidos nuevos cada dos horas. Un pedido llega cuando Allegro lo marca listo para procesar, lo que significa que el comprador ha pagado, y cuando tiene al menos uno de nuestros productos. También puedes pulsar <b>Obtener pedidos</b> en el panel del canal para comprobarlo ahora. Vuelve a funcionar tras un par de minutos.
 
 Pagamos el pedido con tu saldo o tu tarjeta guardada, y luego lo enviamos. Cuando sale de nuestro almacén añadimos el transportista y el número de seguimiento al pedido en Allegro. Comprueba el estado del pedido en Allegro y cámbialo tú mismo si Allegro todavía lo muestra como no enviado.
 
@@ -75,4 +75,4 @@ Allegro todavía no ha terminado de verificar tu cuenta. Termina la verificació
 Falta la lista de precios de envío <b>AW-EU-</b> en tu cuenta de Allegro. Ve a <b>Crear canales</b>, pulsa <b>Conectar</b> en la tarjeta de Allegro e inicia sesión con la misma cuenta de Allegro. Buscamos la lista de nuevo y la creamos si falta. Tu canal y tus productos se quedan como están. Si el mensaje no desaparece, contáctanos.
 
 <b>Quieres empezar de nuevo</b>
-Debajo del aviso en el panel del canal, pulsa <b>Borrar</b> junto a <b>O elimina el canal y vuelve a intentarlo.</b>, escribe el nombre del canal y pulsa <b>Cerrar canal</b>. Luego conéctate de nuevo desde <b>Crear canales</b>.
+Debajo del aviso en el panel del canal, pulsa <b>Eliminar</b> junto a <b>O elimine el canal y vuelva a intentarlo</b>, escribe el nombre del canal y pulsa <b>Cerrar canal</b>. Luego conéctate de nuevo desde <b>Crear canales</b>.

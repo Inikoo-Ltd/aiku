@@ -21,8 +21,8 @@ W <b>Moje produkty</b> można usunąć produkt z kanału albo tylko go <b>odłą
 
 1. W menu należy otworzyć <b>Kanały</b>, kliknąć swój kanał i otworzyć <b>Moje produkty</b>.
 2. Znaleźć produkt. Można użyć pola wyszukiwania lub filtra <b>Wycofane ze sprzedaży</b>.
-3. W WooCommerce, eBay, TikTok Shop, Wix i Allegro należy kliknąć czerwony przycisk z czaszką na końcu wiersza. Jego podpowiedź brzmi <b>Unselect product. This will remove the product from ...</b>.
-4. Okno pyta <b>Remove ... from ...?</b> i informuje, że <b>Produkt zostanie odznaczony z tego kanału.</b> Należy potwierdzić.
+3. W WooCommerce, eBay, TikTok Shop, Wix i Allegro należy kliknąć czerwony przycisk z czaszką na końcu wiersza. Jego podpowiedź brzmi <b>Odznacz produkt. Spowoduje to usunięcie produktu z ...</b>.
+4. Okno pyta <b>Usunąć ... z ...?</b> i informuje, że <b>Produkt zostanie odznaczony z tego kanału.</b> Należy potwierdzić.
 
 Co dzieje się z ofertą w sklepie:
 
@@ -55,12 +55,12 @@ Działa to w kanałach platform, a nie w kanale manualnym.
 
 1. Zaznaczyć produkty na liście. Aby zaznaczyć wszystkie produkty na stronie, należy zaznaczyć pole na górze kolumny zaznaczania. Aby pracować szybciej, można wyświetlić więcej wierszy na stronie za pomocą selektora pod listą, do 150.
 2. Kliknąć jeden z przycisków, które pojawią się nad listą:
-   - <b>Unlink (...)</b>: przerywa połączenie ze sklepem. Produkty pozostają w <b>Moje produkty</b>, a oferty w sklepie.
-   - <b>Unlink & Delete (...)</b>: usuwa produkty z <b>Moje produkty</b> i zmienia oferty w sklepie: w WooCommerce, Wix, Magento i Amazon produkty są usuwane ze sklepu, w eBay oferty są kończone, w Shopify produkty pozostają, ale przestajemy prowadzić ich stan, a w TikTok Shop i Allegro oferty pozostają. Zestawy usunięte w ten sposób są też kasowane z <b>Moje zestawy</b>.
+   - <b>Odłącz (...)</b>: przerywa połączenie ze sklepem. Produkty pozostają w <b>Moje produkty</b>, a oferty w sklepie.
+   - <b>Odłącz i usuń (...)</b>: usuwa produkty z <b>Moje produkty</b> i zmienia oferty w sklepie: w WooCommerce, Wix, Magento i Amazon produkty są usuwane ze sklepu, w eBay oferty są kończone, w Shopify produkty pozostają, ale przestajemy prowadzić ich stan, a w TikTok Shop i Allegro oferty pozostają. Zestawy usunięte w ten sposób są też kasowane z <b>Moje zestawy</b>.
 
-Oba przyciski otwierają okno, które pokazuje, ile produktów zaznaczono, i prosi o potwierdzenie. Należy je przeczytać przed kliknięciem <b>Tak</b>: żadnej z tych czynności nie można cofnąć. Po <b>Unlink & Delete</b> produkty, wraz z nazwami, cenami i opisami ustawionymi przez Państwa, znikają z <b>Moje produkty</b> i w razie zmiany decyzji trzeba dodać je ponownie samodzielnie.
+Oba przyciski otwierają okno, które pokazuje, ile produktów zaznaczono, i prosi o potwierdzenie. Należy je przeczytać przed kliknięciem <b>Tak</b>: żadnej z tych czynności nie można cofnąć. Po <b>Odłącz i usuń</b> produkty, wraz z nazwami, cenami i opisami ustawionymi przez Państwa, znikają z <b>Moje produkty</b> i w razie zmiany decyzji trzeba dodać je ponownie samodzielnie.
 
-Aby wyczyścić setki produktów, na przykład po omyłkowym zaimportowaniu zbyt wielu, należy powtarzać te kroki strona po stronie: wyświetlić 150 wierszy, zaznaczyć pole na górze, kliknąć <b>Unlink & Delete (...)</b>, a kolejne produkty przesuną się na stronę. Gdy usuwa się więcej niż 20 produktów naraz, usuwamy je w tle, około jednego na sekundę: po kilku minutach należy odświeżyć stronę, aby zobaczyć listę bez nich.
+Aby wyczyścić setki produktów, na przykład po omyłkowym zaimportowaniu zbyt wielu, należy powtarzać te kroki strona po stronie: wyświetlić 150 wierszy, zaznaczyć pole na górze, kliknąć <b>Odłącz i usuń (...)</b>, a kolejne produkty przesuną się na stronę. Gdy usuwa się więcej niż 20 produktów naraz, usuwamy je w tle, około jednego na sekundę: po kilku minutach należy odświeżyć stronę, aby zobaczyć listę bez nich.
 
 ## Usuwanie zestawu
 

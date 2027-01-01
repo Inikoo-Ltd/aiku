@@ -9,19 +9,19 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Abre tu canal, pulsa <b>Pedidos</b>, y luego pulsa la referencia del pedido. El número de seguimiento está en el cuadro <b>Notas de entrega</b>, en <b>Envíos</b>, junto al nombre del transportista. La referencia de la lista de pedidos es nuestro número de pedido, no un número de seguimiento. Cuando el pedido se expide, también enviamos el seguimiento a tu tienda conectada y por correo a ti.
+Abre tu canal, pulsa <b>Pedidos</b>, y luego pulsa la referencia del pedido. El número de seguimiento está en el cuadro <b>Albaranes</b>, en <b>Envíos</b>, junto al nombre del transportista. La referencia de la lista de pedidos es nuestro número de pedido, no un número de seguimiento. Cuando el pedido se expide, también enviamos el seguimiento a tu tienda conectada y por correo a ti.
 </aside>
 
 ## Encuentra el número de seguimiento
 
 1. En el menú de la izquierda, busca tu canal y pulsa <b>Pedidos</b>.
 2. Pulsa la <b>Referencia</b> del pedido. Este es nuestro número de pedido. No es el número de seguimiento.
-3. En la página del pedido, mira el cuadro <b>Notas de entrega</b>.
+3. En la página del pedido, mira el cuadro <b>Albaranes</b>.
 4. En <b>Envíos</b> ves el nombre del transportista y el número de seguimiento. Cuando el número de seguimiento es un enlace, púlsalo para abrir la página de seguimiento del transportista. Si no, puede aparecer junto a él un enlace <b>URL de seguimiento</b>.
 
 <!-- captura de pantalla: el cuadro Delivery Notes en una página de pedido, con Shipments, el nombre del transportista y un número de seguimiento pulsable -->
 
-El número de seguimiento aparece en cuanto el pedido está <b>Dispatched</b>. Antes de eso, el cuadro puede decir <b>No hay envíos</b>, o no mostrarse en absoluto.
+El número de seguimiento aparece en cuanto el pedido está <b>Expedido</b>. Antes de eso, el cuadro puede decir <b>No hay envíos</b>, o no mostrarse en absoluto.
 
 Un pedido enviado en más de un paquete puede mostrar más de un número de seguimiento.
 
@@ -29,12 +29,12 @@ Un pedido enviado en más de un paquete puede mostrar más de un número de segu
 
 Cuando el pedido se expide, enviamos el transportista y el número de seguimiento de vuelta a la tienda de la que vino el pedido, y el pedido se marca como enviado ahí. Esto funciona en Shopify, WooCommerce, eBay, TikTok Shop, Wix y Allegro, siempre que el canal siga conectado. No necesitas copiar el número tú mismo.
 
-- Si el canal se desconectó o se eliminó antes de expedirse el pedido, no podemos actualizar tu tienda. El pedido muestra entonces una nota que lo indica en <b>Delivery Instructions</b>, y tienes que añadir el seguimiento en tu tienda tú mismo.
+- Si el canal se desconectó o se eliminó antes de expedirse el pedido, no podemos actualizar tu tienda. El pedido muestra entonces una nota que lo indica en <b>Instrucciones de entrega</b>, y tienes que añadir el seguimiento en tu tienda tú mismo.
 - **TikTok Shop**: cuando el pedido se envía con el envío propio de TikTok, TikTok gestiona el seguimiento y nosotros no lo enviamos.
-- **eBay**: la excepción son los pedidos en los que el comprador pagó el envío a través de eBay (una etiqueta de eBay): eBay no acepta nuestro seguimiento en ellos, así que el pedido no se marca como enviado en eBay. El pedido muestra entonces una nota en <b>Delivery Instructions</b> con nuestro transportista y número de seguimiento, y revisas el pedido en tu cuenta de eBay. Para evitarlo, no ofrezcas envío comprado a través de eBay en los anuncios de nuestros productos.
+- **eBay**: la excepción son los pedidos en los que el comprador pagó el envío a través de eBay (una etiqueta de eBay): eBay no acepta nuestro seguimiento en ellos, así que el pedido no se marca como enviado en eBay. El pedido muestra entonces una nota en <b>Instrucciones de entrega</b> con nuestro transportista y número de seguimiento, y revisas el pedido en tu cuenta de eBay. Para evitarlo, no ofrezcas envío comprado a través de eBay en los anuncios de nuestros productos.
 - **Pedidos manuales**: no hay tienda que actualizar. Copia el número de seguimiento del pedido y envíaselo a tu comprador.
 
-También te enviamos un correo cuando se expide un pedido. El correo tiene un apartado <b>Tracking Information</b> con el número de seguimiento.
+También te enviamos un correo cuando se expide un pedido. El correo tiene un apartado <b>Información de seguimiento</b> con el número de seguimiento.
 
 ## Cuando algo falla
 

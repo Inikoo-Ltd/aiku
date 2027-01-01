@@ -18,7 +18,7 @@ Minden csomag egy csatornához tartozik. Nyissa meg a menüben a <b>Csatornák</
 
 ## Csomag létrehozása a Csomagjaim lapon
 
-1. A <b>Csomagjaim</b> lapon nyomja meg a <b>Csomag létrehozása</b> gombot. Megnyílik az <b>Állítsa össze saját csomagját.</b> ablak az <b>STEP 1/2</b> lépésnél.
+1. A <b>Csomagjaim</b> lapon nyomja meg a <b>Csomag létrehozása</b> gombot. Megnyílik az <b>Állítsa össze saját csomagját.</b> ablak a <b>LÉPÉS 1/2</b> lépésnél.
 2. Írja be a <b>Csomag címe</b> mezőbe a címet, vagy a termékek kiválasztása után nyomja meg a csillogó gombot (<b>AI generálása</b>), hogy megírják Önnek.
 3. Keressen termékeket. Ahogyan termékek hozzáadásakor, kereshet <b>Termék</b>, <b>Kategória</b>, <b>Alkategória</b> vagy <b>Termékcsalád</b> szerint. Válassza ki a termékeket, és állítsa be mindegyik mennyiségét.
 4. A jobb oldali mező menet közben összesíti az árakat:
@@ -26,7 +26,7 @@ Minden csomag egy csatornához tartozik. Nyissa meg a menüben a <b>Csatornák</
    - <b>Csomagár</b>: amennyit a csomagért fizet nekünk. Csak akkor alacsonyabb a beszerzési árnál, ha az Ön weboldala csomagkedvezményt ad; ellenkező esetben a kettő megegyezik.
    - <b>AKÁ</b>: a teljes ajánlott fogyasztói ár.
    - <b>Nyereség</b>: az AKÁ és a csomagár különbsége, százalékkal együtt.
-5. Nyomja meg a <b>Következő</b> gombot. Most a <b>STEP 2 / 2</b> lépésnél jár.
+5. Nyomja meg a <b>Következő</b> gombot. Most a <b>LÉPÉS 2 / 2</b> lépésnél jár.
 6. Írjon <b>Leírás</b>t, vagy nyomja meg a <b>Generálás AI segítségével</b> gombot. A generált szöveget szerkesztheti.
 7. Adjon hozzá képeket. Húzza a fájlokat a <b>Média feltöltése</b> mezőre (<b>Húzza ide a képeket, vagy kattintson.</b>), vagy nyomja meg a <b>Meglévő média kiválasztása</b> gombot, hogy a csomagban lévő termékek fotóit használja. A <b>FŐ KÉP</b>et a képen lévő kerek gombbal választhatja ki.
 8. Nem kötelező: nyomja meg az <b>AI képgenerálás</b> gombot új kép készítéséhez. Először jelöljön ki néhány képet, pipálja be a felhasználandó termékképeket, írja be az <b>Írja le a képét.</b> mezőbe a kívánt képet, és nyomja meg a <b>Generálás</b> gombot.
@@ -55,7 +55,7 @@ Az áruházába küldött SKU nem a csomag termékkódja. A benne lévő termék
 
 ## Csomag módosítása vagy eltávolítása
 
-- <b>Csomag szerkesztése</b> (ceruza gomb): módosíthatja a címet, a leírást, a képeket, a termékeket és az AKÁ-t. A <b>Mentés</b> a módosításokat csak nálunk menti. Ha a csomag az áruházához van kapcsolva, a <b>Mentés és szinkronizálás</b> az új címet és leírást az áruházába is elküldi (<b>Bundle saved and synchronised with ...</b>). Egyszerű <b>Mentés</b> után a sorban egy figyelmeztető ikon jelzi: <b>Saved changes have not been pushed to ... yet</b>.
+- <b>Csomag szerkesztése</b> (ceruza gomb): módosíthatja a címet, a leírást, a képeket, a termékeket és az AKÁ-t. A <b>Mentés</b> a módosításokat csak nálunk menti. Ha a csomag az áruházához van kapcsolva, a <b>Mentés és szinkronizálás</b> az új címet és leírást az áruházába is elküldi (<b>A csomag elmentve és szinkronizálva ezzel: ...</b>). Egyszerű <b>Mentés</b> után a sorban egy figyelmeztető ikon jelzi: <b>A mentett módosítások még nem kerültek át ide: ...</b>.
 - <b>eBay-piszkozatok</b>: ha a piszkozatként való feltöltés be van kapcsolva, a csomag létrejön az eBayen, de nem lesz közzétéve. A <b>Csomag szerkesztése</b> ablakban végzett mentés frissíti a piszkozatot az eBayen, de nem teszi közzé. Ha készen áll, nyomja meg a sorában a <b>Közzététel az eBay-en</b> gombot.
 - <b>Az áruházában már szereplő vagy már megrendelt csomag termékeinek módosítása</b>: a termékei zároltak, mert az áruházában lévő SKU és költség, valamint a korábbi rendelések ezekre vonatkoznak. A <b>Csomag szerkesztése</b> ablakban nyomja meg a <b>Csomag duplikálása</b> gombot. A másolat címe, leírása, képei, termékei és AKÁ-ja megegyezik, nincs az áruházához kapcsolva, és szabadon módosítható. Módosítsa, küldje el az áruházába az <b>Új termék létrehozása</b> gombbal, majd a régin használja a <b>Csomagkapcsolat megszüntetése</b> gombot, és törölje annak listázását az áruházában.
 - <b>Csomagkapcsolat megszüntetése</b> (piros leválasztás gomb): leállítja a csomagot. Megszűntnek jelöljük, így már nem rendelhető, és az áruházzal való kapcsolata megszűnik. Nem kérdez előtte, és nem vonható vissza: ugyanennek a készletnek az újbóli értékesítéséhez hozzon létre új csomagot. A listázás az áruházában megmarad, ezért ott törölje.

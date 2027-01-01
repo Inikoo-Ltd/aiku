@@ -53,7 +53,7 @@ Aby zapisać kartę:
 1. Kliknąć <b>Zapisane karty</b> w menu po lewej. Strona nazywa się <b>Panel kart kredytowych</b>.
 2. Kliknąć <b>Zapisz kartę kredytową</b> u góry (lub <b>Dodaj kartę kredytową</b> nad listą kart).
 3. Wpisać dane karty. Bank poprosi o potwierdzenie. Jest to potrzebne, abyśmy mogli później obciążyć kartę bez Państwa udziału.
-4. Karta pojawi się na liście, która pokazuje jej <b>Card type</b>, status <b>Wygasł</b>, <b>Last 4 digits</b> i <b>Data dodania</b>.
+4. Karta pojawi się na liście, która pokazuje jej <b>Typ karty</b>, status <b>Wygasł</b>, <b>Ostatnie 4 cyfry</b> i <b>Data dodania</b>.
 
 Tutaj można zapisać tylko karty. Apple Pay, Google Pay i PayPal nie mogą być zapisane do płatności automatycznych.
 
@@ -74,6 +74,6 @@ Należy pilnować dat ważności kart. Gdy karta wygaśnie, trzeba zapisać now�
 - <b>Zamówienie już złożone</b> / <b>To zamówienie zostało już złożone i nie można go ponownie opłacić.</b>: zamówienie jest już opłacone. Nastąpi przekierowanie na stronę zamówienia.
 - <b>Płatności online są chwilowo niedostępne</b>: usługa płatnicza nie odpowiada. Należy spróbować później lub doładować saldo i zapłacić nim.
 - <b>Brak pliku wkładki do paczki</b>: wkładka w zamówieniu nie ma pliku. Należy wrócić do koszyka i przesłać plik przed przejściem do kasy.
-- <b>We cannot deliver to …</b> lub <b>Your current billing address (…) is marked as forbidden</b>: nie możemy przyjąć płatności dla tego adresu. Należy zmienić adres lub napisać do nas na czacie na naszej stronie.
-- Zamówienie z Państwa sklepu pokazuje <b>Niezapłacony</b> i przyszedł e-mail, że jest wstrzymane: saldo nie wystarczyło i żadna zapisana karta nie zadziałała. Należy doładować saldo i kliknąć <b>Pay … with balance</b> przy zamówieniu. Zob. [Doładowanie i płatność saldem](/docs/topping-up-and-paying-with-balance).
+- <b>Nie dostarczamy do …</b> lub <b>Państwa obecny adres rozliczeniowy (…) jest oznaczony jako zabroniony</b>: nie możemy przyjąć płatności dla tego adresu. Należy zmienić adres lub napisać do nas na czacie na naszej stronie.
+- Zamówienie z Państwa sklepu pokazuje <b>Niezapłacony</b> i przyszedł e-mail, że jest wstrzymane: saldo nie wystarczyło i żadna zapisana karta nie zadziałała. Należy doładować saldo i kliknąć <b>Zapłać … saldem</b> przy zamówieniu. Zob. [Doładowanie i płatność saldem](/docs/topping-up-and-paying-with-balance).
 - Karta została odrzucona przy płatności automatycznej: bank odmówił obciążenia. Należy sprawdzić ją w <b>Zapisane karty</b> — może być odrzucona lub wygasła — następnie doładować saldo i zapłacić nim albo zapisać inną kartę i ustawić ją jako domyślną.

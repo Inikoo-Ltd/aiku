@@ -23,7 +23,7 @@ Zásoby do vášho obchodu posielame len pri produktoch, ktoré sú v <b>Moje pr
 
 ### 1. Je kanál pripojený?
 
-V menu otvorte <b>Kanály</b>, kliknite na svoj kanál a otvorte <b>Moje produkty</b>. Ak červené políčko hlási <b>Your channel is not connected yet to the platform</b>, nemôžeme nič poslať. Najprv kanál znova pripojte. V Shopify sa uistite, že ste na dokončenie pripojenia v Shopify stlačili <b>Install</b>.
+V menu otvorte <b>Kanály</b>, kliknite na svoj kanál a otvorte <b>Moje produkty</b>. Ak červené políčko hlási <b>Váš kanál ešte nie je pripojený k platforme</b>, nemôžeme nič poslať. Najprv kanál znova pripojte. V Shopify sa uistite, že ste na dokončenie pripojenia v Shopify stlačili <b>Install</b>.
 
 ### 2. Je produkt prepojený?
 
@@ -49,7 +49,7 @@ Na stránke kanála stlačte <b>Spravovať predajný kanál</b> (alebo <b>Upravi
 
 ### 5. Odoslanie zásob hneď
 
-V <b>Moje produkty</b> stlačte <b>Aktualizovať zásoby</b> (Shopify, WooCommerce, eBay, TikTok Shop a Wix). Zobrazí sa <b>Aktualizácia zásob sa začala</b>. Môže to trvať niekoľko minút. Potom otvorte záložku <b>Záznamy</b>: riadky typu <b>Aktualizovať zásoby</b> zobrazujú <b>Hotovo</b> alebo <b>Nepodarilo sa</b> s odpoveďou vašej platformy.
+V <b>Moje produkty</b> stlačte <b>Aktualizovať zásoby</b> (Shopify, WooCommerce, eBay, TikTok Shop a Wix). Zobrazí sa <b>Aktualizácia zásob sa začala</b>. Môže to trvať niekoľko minút. Potom otvorte záložku <b>Záznamy</b>: riadky typu <b>update-stock</b> zobrazujú <b>Hotovo</b> alebo <b>Nepodarilo sa</b> s odpoveďou vašej platformy.
 
 Ak sa zobrazí <b>Nie je čo aktualizovať</b>, žiadny z vašich produktov ešte nie je prepojený. Vráťte sa ku kroku 2.
 

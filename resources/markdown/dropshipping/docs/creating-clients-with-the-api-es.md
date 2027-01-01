@@ -176,7 +176,7 @@ Cuando rechazamos una petición por los datos, respondemos <b>422</b> con un <b>
 - <b>"The reference has already been taken"</b>. Otro cliente de este canal tiene esa <b>reference</b>. Usa otra, o cambia el cliente existente con <b>PATCH</b>.
 - <b>"The phone must be at least 6 characters"</b>. Envía el número de teléfono completo, o deja fuera <b>phone</b>.
 - <b>401</b> con un mensaje sobre la cabecera <b>Authorization</b>. El token falta, está incompleto o fue borrado. Copia el token entero, incluido el número y el <b>|</b> del principio. Staging necesita su propio token.
-- <b>403 "This API token is read only."</b>. Genera un token sin marcar <b>Read only</b>.
+- <b>403 "This API token is read only."</b>. Genera un token sin marcar <b>Solo lectura</b>.
 - <b>429</b>. Cada token puede hacer hasta 120 peticiones por minuto. Ralentiza tu sistema e inténtalo de nuevo pasado un minuto.
 
-Cada petición que hace tu sistema aparece en la pestaña <b>API calls</b> de la página <b>API</b> de tu canal, con la respuesta que dimos. Mira ahí primero cuando una petición no haga lo que esperas.
+Cada petición que hace tu sistema aparece en la pestaña <b>Llamadas a la API</b> de la página <b>API</b> de tu canal, con la respuesta que dimos. Mira ahí primero cuando una petición no haga lo que esperas.

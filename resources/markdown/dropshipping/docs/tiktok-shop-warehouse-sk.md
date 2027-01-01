@@ -46,7 +46,7 @@ Prepojte s týmto skladom šablónu dopravy "Shipped by Seller". Balík odošlem
 
 ## Keď sa niečo pokazí
 
-<b>Your TikTok shop has no warehouse yet.</b> Pridajte sklad v Seller Center, nastavte ho ako predvolený, potom otvorte svoj kanál, vyberte svoj obchod a stlačte <b>Uložiť</b>.
+<b>Váš obchod TikTok zatiaľ nemá sklad.</b> Pridajte sklad v Seller Center, nastavte ho ako predvolený, potom otvorte svoj kanál, vyberte svoj obchod a stlačte <b>Uložiť</b>.
 
 <b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> alebo <b>WarehouseId of Inventory[0] is invalid</b> pri nahrávaní produktov: nemáme pre váš kanál žiadny sklad TikTok, alebo ten, ktorý sme si zapamätali, už vo vašom obchode nie je. Skontrolujte, či má váš obchod v Seller Center predvolený sklad, potom prejdite do <b>Kanály</b>, stlačte <b>Pridať predajný kanál</b>, <b>Pripojiť</b> na karte TikTok a <b>Autorizovať obchod</b>, s rovnakým účtom TikTok. Sklady vášho obchodu prečítame znova a použijeme jeho predvolený. Ponecháte si rovnaký kanál a jeho produkty. Keď v TikToku schválite našu aplikáciu, môžete okno zavrieť: nemusíte stláčať <b>Ďalej</b>.
 

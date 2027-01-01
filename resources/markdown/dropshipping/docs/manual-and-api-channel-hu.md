@@ -85,7 +85,7 @@ Kezdje a végügyfelekkel: minden API-n keresztül leadott rendelés egy végüg
 
 1. Nyomja meg az <b>API-token generálása</b> gombot.
 2. Ha a token csak adatok olvasására szolgál, jelölje be a <b>Csak olvasható (rendelések nem hozhatók létre, nem módosíthatók és nem küldhetők be)</b> négyzetet.
-3. Nyomja meg a <b>Click to Generate</b> gombot.
+3. Nyomja meg a <b>Kattintson a generáláshoz</b> gombot.
 4. Másolja ki a tokent a másolás ikonnal, és tárolja biztonságos helyen. Az ablakban ez áll: <b>Tárolja ezt a tokent biztonságos helyen, később már nem fogja látni.</b> A tokenlistában látható rövid címke csak név, nem maga a token.
 
 A tokent minden kéréssel küldje el az <b>Authorization: Bearer</b> fejlécben, utána a tokenjével. Minden token egy csatornához tartozik: a rendszere által létrehozott termékek, végügyfelek és rendelések ebbe a csatornába kerülnek. Ha azt szeretné, hogy egy token ne működjön tovább, törölje az <b>API-tokenek</b> fülön.
@@ -113,7 +113,7 @@ Amit az API egy rendelésről visszaad:
 
 Amikor a rendszere beküld egy rendelést, először a fiókja egyenlegéből, majd a mentett kártyáiból fizetjük ki. Kezdés előtt adjon hozzá egy kártyát. Ha már van tokenje, a menüben megjelenik a <b>Mentett kártyák</b> menüpont. Amíg nincs mentett kártya, az API oldalon ez áll: <b>Még nincsenek mentett kártyái.</b>, mellette a <b>Kártya hozzáadása</b> gombbal.
 
-Ha sem az egyenlege, sem a kártyái nem fedezik a rendelést, a rendelés <b>Nem fizetett</b> jelölést kap, és nem kerül a raktárba. Töltse fel az egyenlegét a <b>Feltöltés</b> gombbal, nyissa meg a rendelést, és nyomja meg a <b>Pay … with balance</b> gombot. A gomb akkor jelenik meg, ha az egyenlege fedezi a fizetendő összeget.
+Ha sem az egyenlege, sem a kártyái nem fedezik a rendelést, a rendelés <b>Nem fizetett</b> jelölést kap, és nem kerül a raktárba. Töltse fel az egyenlegét a <b>Feltöltés</b> gombbal, nyissa meg a rendelést, és nyomja meg a <b>Fizessen … egyenleggel</b> gombot. A gomb akkor jelenik meg, ha az egyenlege fedezi a fizetendő összeget.
 
 ## Ha valami nem működik
 
@@ -122,10 +122,10 @@ Ha sem az egyenlege, sem a kártyái nem fedezik a rendelést, a rendelés <b>Ne
 - <b>A termékeim nincsenek fenn a weboldalamon.</b> A Manual/API csatornáról semmit sem töltünk fel. Töltse be őket Ön a weboldalára a <b>Termékeim</b> oldalon található CSV-letöltéssel vagy az API-n keresztül.
 - <b>Elvesztettem az API-tokenemet.</b> Nem jeleníthető meg újra. Generáljon új tokent, állítsa be a rendszerében, és törölje a régit.
 - <b>Az API nem hajlandó végügyfelet létrehozni.</b> A címet egy <b>address</b> objektumban küldje el, az országot pedig ISO-kódként a <b>country_code</b> mezőben, például <b>GB</b>. Lásd: [Végügyfelek létrehozása az API-val](/docs/creating-clients-with-the-api).
-- <b>Az API azt válaszolja, hogy nem hozhatok létre és nem módosíthatok rendeléseket.</b> A token csak olvasható. Generáljon olyan tokent, amelynél a <b>Read only</b> nincs bejelölve.
+- <b>Az API azt válaszolja, hogy nem hozhatok létre és nem módosíthatok rendeléseket.</b> A token csak olvasható. Generáljon olyan tokent, amelynél a <b>Csak olvasható</b> nincs bejelölve.
 - <b>Az API rövid időre elutasítja a kéréseimet.</b> Minden token percenként legfeljebb 120 kérést küldhet. Lassítsa a rendszerét, és egy perc múlva próbálja újra.
 - <b>Az API ezt mondja: „This order has no products yet”.</b> Adjon legalább egy terméket a rendeléshez, mielőtt beküldi.
 - <b>Az API ezt mondja: „Unable to find related portfolio item”.</b> Az API-n keresztül a rendeléshez a terméket a <b>Termékeim</b> listabeli tétele alapján adja hozzá, nem magával a termékkel. Először adja hozzá a terméket a <b>Termékeim</b> listához, és annak a tételnek az azonosítóját használja.
 - <b>Az API azt mondja, hogy ugyanezzel a termékkel már létezik másik tranzakció.</b> A termék már szerepel a rendelésen. Ahelyett, hogy újra hozzáadná, módosítsa annak a sornak a mennyiségét.
 - <b>Az API azt mondja, hogy a rendelés „is already in the 'submitted' state and cannot be updated”.</b> A beküldött rendeléseket az API-n keresztül nem lehet módosítani vagy törölni. Ha a rendelést meg kell változtatni, kérdezzen minket a weboldalunkon lévő chatben.
-- <b>Az API-n leadott rendelésem Nem fizetett állapotú.</b> Az egyenlege és a mentett kártyái nem fedezték. Töltse fel az egyenlegét, nyissa meg a rendelést, és nyomja meg a <b>Pay … with balance</b> gombot, valamint ellenőrizze, hogy a mentett kártyája még érvényes-e.
+- <b>Az API-n leadott rendelésem Nem fizetett állapotú.</b> Az egyenlege és a mentett kártyái nem fedezték. Töltse fel az egyenlegét, nyissa meg a rendelést, és nyomja meg a <b>Fizessen … egyenleggel</b> gombot, valamint ellenőrizze, hogy a mentett kártyája még érvényes-e.

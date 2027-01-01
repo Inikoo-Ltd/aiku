@@ -42,7 +42,7 @@ Minden terméket össze kell kapcsolni egy termékkel a Shopify-áruházában. A
 
 - Ha találtunk egyet, látja a képével és a nevével. Nyomja meg az <b>Egyezik ezzel a termékkel</b> gombot.
 - Ha nem a megfelelő, nyomja meg a <b>Válasszon egy másik terméket az üzletéből</b> gombot.
-- Ha nem találtunk semmit, nyomja meg a <b>Párosítsa egy meglévő termékkel az üzletében</b> gombot. Egy ablak felsorolja az áruháza termékeit. Keressen benne, válassza ki a terméket, és nyomja meg a <b>Link ... to selected item on your platform</b> gombot.
+- Ha nem találtunk semmit, nyomja meg a <b>Párosítsa egy meglévő termékkel az üzletében</b> gombot. Egy ablak felsorolja az áruháza termékeit. Keressen benne, válassza ki a terméket, és nyomja meg a <b>Kapcsolja össze a ... elemet a platformján kiválasztott elemmel</b> gombot.
 
 Ha sikerült, a kézfogás zöldre vált: <b>Termék csatlakoztatva a Shopify-hoz</b>. Mellette látja a Shopify-termék nevét és képét.
 
@@ -52,17 +52,17 @@ Az összekapcsolás későbbi módosításához nyomja meg a <b>Kapcsolódjon m�
 
 ## Sok termék egyszerre
 
-Ha egyes termékek nincsenek összekapcsolva, a lista fölött ezt látja: <b>You have ... products not synced yet</b>, két gombbal:
+Ha egyes termékek nincsenek összekapcsolva, a lista fölött ezt látja: <b>Vannak ... termékeid, amelyek még nincsenek szinkronizálva</b>, két gombbal:
 
-- <b>Upload all as new product</b>: mindet létrehozza a Shopifyban. Egy ablak mutatja az előrehaladást.
+- <b>Összes feltöltése új termékként</b>: mindet létrehozza a Shopifyban. Egy ablak mutatja az előrehaladást.
 - <b>Mind párosítása az alapértelmezett termékkel</b>: összekapcsol minden olyan terméket, amelynek SKU-ja már szerepel a Shopify-áruházában. Azok a termékek, amelyek SKU-ja nincs az áruházában, változatlanok maradnak.
 
 A listában termékeket is bejelölhet. A lista fölött gombok jelennek meg:
 
-- <b>Create New (...)</b>: létrehozza a bejelölt termékeket a Shopifyban. Akkor jelenik meg, ha legalább egy bejelölt termék még nincs összekapcsolva.
-- <b>Match (...)</b>: összekapcsolja a bejelölt termékeket a Shopify-termékeivel, amelyeknek ugyanaz az SKU-juk.
-- <b>Edit Price (...)</b>: módosítja az árat. Előbb olvassa el a figyelmeztetést itt: [Mi történik a termékleírásaival](/docs/product-descriptions-after-connecting).
-- <b>Unlink (...)</b> és <b>Unlink & Delete (...)</b>: lásd lent.
+- <b>Új létrehozása (...)</b>: létrehozza a bejelölt termékeket a Shopifyban. Akkor jelenik meg, ha legalább egy bejelölt termék még nincs összekapcsolva.
+- <b>Párosítás (...)</b>: összekapcsolja a bejelölt termékeket a Shopify-termékeivel, amelyeknek ugyanaz az SKU-juk.
+- <b>Ár szerkesztése (...)</b>: módosítja az árat. Előbb olvassa el a figyelmeztetést itt: [Mi történik a termékleírásaival](/docs/product-descriptions-after-connecting).
+- <b>Leválasztás (...)</b> és <b>Leválasztás és törlés (...)</b>: lásd lent.
 
 <b>Tipp:</b> kezdje néhány termékkel. Ellenőrizze őket a Shopifyban, majd csinálja meg a többit.
 
@@ -76,7 +76,7 @@ Az egyetlen változattal rendelkező Shopify-terméket nem így kapcsoljuk össz
 
 ## Termékek keresése a listában
 
-Nyomja meg a lista fölötti <b>Szűrő</b> gombot, hogy csak azokat a termékeket mutassa, amelyek <b>Csak eladó</b>, <b>Nem eladó</b>, <b>Megszűnt</b>, <b>Connected to Shopify</b> vagy <b>Nincs csatlakoztatva</b>.
+Nyomja meg a lista fölötti <b>Szűrő</b> gombot, hogy csak azokat a termékeket mutassa, amelyek <b>Csak eladó</b>, <b>Nem eladó</b>, <b>Megszűnt</b>, <b>Kapcsolódva ehhez: Shopify</b> vagy <b>Nincs csatlakoztatva</b>.
 
 Minden sor mutatja a készletünket, a súlyt, a méretet, az árat és az AKÁ-t. A sorban lévő piros jel azt jelenti, hogy a termék most nem eladó, vagy megszűnt. A nem eladó termékek nem hozhatók létre és nem párosíthatók. A megszűnt termékeket távolítsa el a csatornájáról és a Shopify-áruházából.
 
@@ -89,7 +89,7 @@ Minden sor mutatja a készletünket, a súlyt, a méretet, az árat és az AKÁ-
 
 - <b>Leválasztás</b> (a megszakadt lánc ikon egy összekapcsolt terméken): a termék a listájában marad, de már nincs összekapcsolva. A kézfogása pirosra vált. Leállítjuk a készletének frissítését a Shopifyban, így az utolsó elküldött készlet ott marad.
 - <b>Termék eltávolítása</b> (a koponya ikon egy nem összekapcsolt terméken): eltávolítja a <b>Termékeim</b> közül.
-- <b>Unlink & Delete (...)</b>: mindkettőt elvégzi a bejelölt termékeknél.
+- <b>Leválasztás és törlés (...)</b>: mindkettőt elvégzi a bejelölt termékeknél.
 
 Maga a termék a Shopify-áruházában marad. Ha már nem szeretné értékesíteni, archiválja vagy törölje a Shopifyban saját maga.
 
@@ -126,7 +126,7 @@ Hogy lássa, mi történt az egyes feltöltésekkel, nyissa meg a <b>Naplók</b>
 <aside class="wayfinder"><strong>Hol kattintson</strong>
 <ul>
 <li><b>Termékek hozzáadása:</b> a csatornája → <b>Termékeim</b> → <b>Termékek hozzáadása</b>.</li>
-<li><b>Létrehozás a Shopifyban:</b> <b>Termékeim</b> → <b>Új termék létrehozása</b>, vagy jelölje be a termékeket → <b>Create New (...)</b>.</li>
+<li><b>Létrehozás a Shopifyban:</b> <b>Termékeim</b> → <b>Új termék létrehozása</b>, vagy jelölje be a termékeket → <b>Új létrehozása (...)</b>.</li>
 <li><b>Összekapcsolás egy már értékesített termékkel:</b> <b>Termékeim</b> → <b>Egyezik ezzel a termékkel</b>, vagy <b>Mind párosítása az alapértelmezett termékkel</b>.</li>
 <li><b>Feltöltési hibák megtekintése:</b> <b>Termékeim</b> → <b>Naplók</b>.</li>
 <li><b>Készletbeállítások:</b> a csatornája → <b>Értékesítési csatorna kezelése</b>.</li>

@@ -50,7 +50,7 @@ Ak váš prehliadač novú kartu zablokuje, schvaľovacia stránka sa otvorí na
 
 ## Ak nám váš obchod nedokázal odoslať kľúče
 
-Keď schválite, WooCommerce odošle nové kľúče z vášho hostingu na naše servery. Niektoré hostingové spoločnosti to blokujú. Potom uvidíte <b>Váš obchod schválil pripojenie, ale nedokázal nám odoslať kľúče</b> a <b>Ďalej</b> vám oznámi <b>You are not connected yet</b>.
+Keď schválite, WooCommerce odošle nové kľúče z vášho hostingu na naše servery. Niektoré hostingové spoločnosti to blokujú. Potom uvidíte <b>Váš obchod schválil pripojenie, ale nedokázal nám odoslať kľúče</b> a <b>Ďalej</b> vám oznámi <b>Zatiaľ nie ste pripojení</b>.
 
 Stále sa môžete pripojiť tak, že kľúče vložíte sami:
 
@@ -79,7 +79,7 @@ Ak svoj kanál WooCommerce odstránite a neskôr znova pripojíte tú istú adre
 
 ## Keď váš obchod prestane odpovedať
 
-Váš pripojený obchod pravidelne kontrolujeme. Ak váš obchod prestane odpovedať alebo kľúče prestanú fungovať, kanál zobrazí <b>Your channel is not connected yet to the platform</b>. Nad tým môžete vidieť chybovú správu, ktorú nám váš obchod poslal. Kým sa to zobrazuje, váš zoznam produktov je skrytý a nemôžete nahrávať produkty do svojho obchodu.
+Váš pripojený obchod pravidelne kontrolujeme. Ak váš obchod prestane odpovedať alebo kľúče prestanú fungovať, kanál zobrazí <b>Váš kanál ešte nie je pripojený k platforme</b>. Nad tým môžete vidieť chybovú správu, ktorú nám váš obchod poslal. Kým sa to zobrazuje, váš zoznam produktov je skrytý a nemôžete nahrávať produkty do svojho obchodu.
 
 Oprava:
 
@@ -98,16 +98,16 @@ Ak váš obchod dlho zlyháva, prestaneme ho kontrolovať. Znova začne fungova�
 
 Toto sú správy, ktoré sa môžu zobraziť po stlačení <b>Autorizovať obchod</b>, a čo robiť.
 
-- <b>We could not resolve your store domain</b>: adresa je napísaná nesprávne alebo doména nie je aktívna. Skopírujte adresu z prehliadača, keď je váš obchod otvorený.
-- <b>Your store SSL certificate could not be verified</b>: váš certifikát vypršal, je svojpodpísaný alebo neúplný. Požiadajte svoju hostingovú spoločnosť, aby ho obnovila alebo opravila.
-- <b>Your store refused our connection</b> alebo <b>Your store did not answer within 2 minutes</b>: váš hosting alebo firewall blokuje naše servery. Správa uvádza naše adresy IP. Pošlite ich svojej hostingovej spoločnosti a požiadajte ju, aby ich povolila.
-- <b>Your store redirects to ...</b>: váš obchod sa nachádza na inej adrese, napríklad s www alebo bez www. Zadajte adresu uvedenú v správe.
-- <b>Your store url redirects in a loop</b>: zadajte konečnú adresu svojho obchodu, tú, ktorú vidíte v prehliadači po načítaní stránky.
-- <b>We could not find the WooCommerce API on this store</b>: WooCommerce nie je aktívny, jeho REST API je vypnuté alebo sú vaše trvalé odkazy nastavené na <b>Plain</b>. Zmeňte trvalé odkazy vo WordPress, <b>Nastavenia</b>, <b>Permalinks</b>.
-- <b>Your store answered with 401</b> alebo <b>403</b> <b>and blocked our request</b>: bezpečnostný doplnok, firewall alebo Cloudflare nás blokuje. V tomto nástroji povoľte požiadavky na <b>/wp-json/</b>.
-- <b>Your WooCommerce store returned an error 500</b> (alebo iné číslo začínajúce na 5): váš web má chybu. Skontrolujte chybový záznam svojho hostingu alebo sa obráťte na hostingovú spoločnosť a skúste to znova.
-- <b>Your store answered with ... but did not return the WooCommerce REST API</b>: adresa nesmeruje na váš web WordPress. Skontrolujte, či ste zadali samotný obchod, nie vstupnú stránku alebo iný web.
-- <b>You are not connected yet, click auth store to connect and follow the instructions</b>: stlačili ste <b>Ďalej</b> skôr, než ste schválili vo WooCommerce, schválenie k nám nedorazilo alebo uplynula viac než jedna hodina. Znova stlačte <b>Autorizovať obchod</b> alebo vložte kľúče sami, ako je uvedené vyššie.
-- <b>We can't access your store, make sure you already put correct store url</b>: kľúče sme dostali, ale nevedeli sme ich na tejto adrese použiť. Skontrolujte adresu a či majú kľúče oprávnenie <b>Read/Write</b>.
+- <b>Nepodarilo sa nám zistiť doménu vášho obchodu</b>: adresa je napísaná nesprávne alebo doména nie je aktívna. Skopírujte adresu z prehliadača, keď je váš obchod otvorený.
+- <b>Certifikát SSL vášho obchodu sa nepodarilo overiť</b>: váš certifikát vypršal, je svojpodpísaný alebo neúplný. Požiadajte svoju hostingovú spoločnosť, aby ho obnovila alebo opravila.
+- <b>Váš obchod odmietol naše pripojenie</b> alebo <b>Váš obchod neodpovedal do 2 minút</b>: váš hosting alebo firewall blokuje naše servery. Správa uvádza naše adresy IP. Pošlite ich svojej hostingovej spoločnosti a požiadajte ju, aby ich povolila.
+- <b>Váš obchod presmerúva na ...</b>: váš obchod sa nachádza na inej adrese, napríklad s www alebo bez www. Zadajte adresu uvedenú v správe.
+- <b>Adresa vášho obchodu sa presmerúva v slučke</b>: zadajte konečnú adresu svojho obchodu, tú, ktorú vidíte v prehliadači po načítaní stránky.
+- <b>Na tomto obchode sa nám nepodarilo nájsť WooCommerce API</b>: WooCommerce nie je aktívny, jeho REST API je vypnuté alebo sú vaše trvalé odkazy nastavené na <b>Plain</b>. Zmeňte trvalé odkazy vo WordPress, <b>Nastavenia</b>, <b>Permalinks</b>.
+- <b>Váš obchod odpovedal kódom 401</b> alebo <b>403</b> <b>a zablokoval našu požiadavku</b>: bezpečnostný doplnok, firewall alebo Cloudflare nás blokuje. V tomto nástroji povoľte požiadavky na <b>/wp-json/</b>.
+- <b>Váš obchod WooCommerce vrátil chybu 500</b> (alebo iné číslo začínajúce na 5): váš web má chybu. Skontrolujte chybový záznam svojho hostingu alebo sa obráťte na hostingovú spoločnosť a skúste to znova.
+- <b>Váš obchod odpovedal kódom ..., ale nevrátil WooCommerce REST API</b>: adresa nesmeruje na váš web WordPress. Skontrolujte, či ste zadali samotný obchod, nie vstupnú stránku alebo iný web.
+- <b>Zatiaľ nie ste pripojení, kliknite na „Autorizovať obchod“ pre pripojenie a postupujte podľa pokynov</b>: stlačili ste <b>Ďalej</b> skôr, než ste schválili vo WooCommerce, schválenie k nám nedorazilo alebo uplynula viac než jedna hodina. Znova stlačte <b>Autorizovať obchod</b> alebo vložte kľúče sami, ako je uvedené vyššie.
+- <b>Nemáme prístup k vášmu obchodu, skontrolujte, či ste zadali správnu adresu obchodu</b>: kľúče sme dostali, ale nevedeli sme ich na tejto adrese použiť. Skontrolujte adresu a či majú kľúče oprávnenie <b>Read/Write</b>.
 
 Problémy na vašom vlastnom webe, napríklad že váš obchod nefunguje, je pomalý alebo nás blokuje, môžete vyriešiť iba vy alebo vaša hostingová spoločnosť. Nastavenia na vašom webe zmeniť nemôžeme.

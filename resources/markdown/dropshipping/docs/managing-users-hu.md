@@ -9,19 +9,19 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Lépjen a bal oldali menüben a <b>Manage Account</b> pontra, majd a <b>Felhasználók</b> alá, és nyomja meg a <b>Felhasználó</b> gombot valaki hozzáadásához. Minden személy saját felhasználónevet és jelszót kap, de ugyanabban a fiókban dolgozik: ugyanazok a csatornák, rendelések, egyenleg és számlák. Csak a főfelhasználó, vagyis az, aki a fiókot regisztrálta, adhat hozzá, módosíthat vagy távolíthat el felhasználókat.
+Lépjen a bal oldali menüben a <b>Beállítások</b> pontra, majd a <b>Felhasználók</b> alá, és nyomja meg a <b>Felhasználó</b> gombot valaki hozzáadásához. Minden személy saját felhasználónevet és jelszót kap, de ugyanabban a fiókban dolgozik: ugyanazok a csatornák, rendelések, egyenleg és számlák. Csak a főfelhasználó, vagyis az, aki a fiókot regisztrálta, adhat hozzá, módosíthat vagy távolíthat el felhasználókat.
 </aside>
 
 ## Ki mit tehet
 
 - A fiókot regisztráló személy a főfelhasználó.
-- Csak a főfelhasználó nyithatja meg az <b>Account Settings</b> és a <b>Felhasználók</b> oldalt, ezért csak a főfelhasználó adhat hozzá, módosíthat vagy távolíthat el felhasználókat.
+- Csak a főfelhasználó nyithatja meg a <b>Fiókbeállítások</b> és a <b>Felhasználók</b> oldalt, ezért csak a főfelhasználó adhat hozzá, módosíthat vagy távolíthat el felhasználókat.
 - Minden felhasználó ugyanazokkal a csatornákkal, termékekkel, rendelésekkel, fizetésekkel, egyenleggel és számlákkal dolgozik. Ezekre nincsenek külön jogosultságok, ezért csak olyanokat adjon hozzá, akikben megbízik a pénze és a rendelései tekintetében.
 - Egy fióknak körülbelül 20 felhasználója lehet.
 
 ## Felhasználó hozzáadása
 
-1. A bal oldali menüben nyomja meg a <b>Manage Account</b> gombot.
+1. A bal oldali menüben nyomja meg a <b>Beállítások</b> gombot.
 2. Felül nyomja meg a <b>Felhasználók</b> gombot. Látja azoknak a listáját, akik be tudnak jelentkezni a fiókjába.
 3. Nyomja meg a <b>Felhasználó</b> gombot (a plusz jellel). Megnyílik a <b>Felhasználó létrehozása</b> oldal.
 4. Töltse ki:
@@ -37,7 +37,7 @@ Az új felhasználónak Ön adja meg a felhasználónevét és jelszavát, valam
 
 ## Felhasználó módosítása
 
-1. Lépjen a <b>Manage Account</b> → <b>Felhasználók</b> pontra, és kattintson a felhasználóra.
+1. Lépjen a <b>Beállítások</b> → <b>Felhasználók</b> pontra, és kattintson a felhasználóra.
 2. Nyomja meg a szerkesztés (ceruza) gombot.
 3. Módosítsa a <b>Kapcsolattartó neve</b>, <b>E-mail</b>, <b>Felhasználónév</b> vagy <b>Jelszó</b> mezőt. Minden mező külön mentődik.
 
@@ -47,7 +47,7 @@ Ha valakit egy időre meg szeretne akadályozni a bejelentkezésben törlés né
 
 ## Felhasználó eltávolítása
 
-1. Lépjen a <b>Manage Account</b> → <b>Felhasználók</b> pontra, kattintson a felhasználóra, és nyomja meg a szerkesztés (ceruza) gombot.
+1. Lépjen a <b>Beállítások</b> → <b>Felhasználók</b> pontra, kattintson a felhasználóra, és nyomja meg a szerkesztés (ceruza) gombot.
 2. Nyissa meg a <b>Törlés</b> részt, és nyomja meg a törlés gombot.
 
 A személy többé nem tud bejelentkezni. A korábbi munkája (rendelések, fizetések) a fiókban marad. Ne törölje a főfelhasználót: ez az a bejelentkezés, amellyel regisztrált.
@@ -56,8 +56,8 @@ A személy többé nem tud bejelentkezni. A korábbi munkája (rendelések, fize
 
 ## Ha valami nem működik
 
-- Jogosultsági hibát kap, amikor megnyitja a <b>Felhasználók</b> vagy az <b>Account Settings</b> oldalt: nem a főfelhasználóként van bejelentkezve. Kérje meg a fiókot regisztráló személyt, hogy végezze el.
-- <b>Maximum number of web users reached</b>: a fiók már a lehető legtöbb felhasználóval rendelkezik. Előbb törölje azt a felhasználót, akire már nincs szüksége.
+- Jogosultsági hibát kap, amikor megnyitja a <b>Felhasználók</b> vagy a <b>Fiókbeállítások</b> oldalt: nem a főfelhasználóként van bejelentkezve. Kérje meg a fiókot regisztráló személyt, hogy végezze el.
+- <b>Elérte a webes felhasználók maximális számát</b>: a fiók már a lehető legtöbb felhasználóval rendelkezik. Előbb törölje azt a felhasználót, akire már nincs szüksége.
 - Hiba az <b>E-mail</b> vagy a <b>Felhasználónév</b> alatt, amely szerint már foglalt: ezen a weboldalon másik bejelentkezés használja. Válasszon másikat.
 - Hiba a <b>Felhasználónév</b> alatt a formátumról: távolítsa el a szóközöket és a speciális karaktereket, és használjon legalább 4 karaktert.
 - Az új felhasználó nem tud bejelentkezni: ellenőrizze a megadott felhasználónevet és jelszót. A bejelentkezési oldalon az <b>Elfelejtett jelszó?</b> gombot is megnyomhatja, hogy e-mailben új jelszót állítson be.

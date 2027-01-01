@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Lépjen a <b>Csatornák</b> pontra, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, majd a TikTok kártyán a <b>Csatlakozás</b> gombot. Nyomja meg az <b>Áruház hitelesítése</b> gombot, hagyja jóvá alkalmazásunkat a TikTokban, térjen vissza, és nyomja meg a <b>Következő</b> gombot, válassza ki az üzletét, és nyomja meg újra a <b>Következő</b> gombot. Mielőtt elkezdi, a TikTok Shopjának aktív eladói fiókra, a saját címével rendelkező alapértelmezett raktárra és egy "Shipped by Seller" szállítási sablonra van szüksége (lásd a következő két útmutatót). A TikTok Shipping szolgáltatást használó rendeléseket lemondhatják.
+Lépjen a <b>Csatornák</b> pontra, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, majd a TikTok kártyán a <b>Csatlakozás</b> gombot. Nyomja meg az <b>Áruház engedélyezése</b> gombot, hagyja jóvá alkalmazásunkat a TikTokban, térjen vissza, és nyomja meg a <b>Következő</b> gombot, válassza ki az üzletét, és nyomja meg újra a <b>Következő</b> gombot. Mielőtt elkezdi, a TikTok Shopjának aktív eladói fiókra, a saját címével rendelkező alapértelmezett raktárra és egy "Shipped by Seller" szállítási sablonra van szüksége (lásd a következő két útmutatót). A TikTok Shipping szolgáltatást használó rendeléseket lemondhatják.
 </aside>
 
 ## Mielőtt elkezdi
@@ -30,7 +30,7 @@ A TikTok az összes dropshipping weboldalunkon elérhető. Azon a weboldalon csa
 2. Nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot. Megnyílik a <b>Csatornák létrehozása</b> oldal.
 3. A <b>Tiktok</b> kártyán nyomja meg a <b>Csatlakozás</b> gombot. Megnyílik a <b>Kapcsolódás a TikTok csatornához</b> nevű ablak.
 4. Olvassa el a <b>Figyelem!</b> mezőt. A TikTok-kapcsolat még béta állapotú. A rendeléseihez használja a "Shipped by Seller" lehetőséget: a TikTok Shipping szolgáltatást használó rendeléseket lemondhatják.
-5. Nyomja meg az <b>Áruház hitelesítése</b> gombot. A TikTok új böngészőlapon nyílik meg.
+5. Nyomja meg az <b>Áruház engedélyezése</b> gombot. A TikTok új böngészőlapon nyílik meg.
 
 <!-- screenshot: the Connect to Tiktok channel window with the Warning! box and the Auth Store button -->
 
@@ -41,7 +41,7 @@ Az új lapon jelentkezzen be a TikTok Shop Seller Centerbe, ha kéri.
 1. Válassza ki az eladói típusát és a TikTok Shopja országát, majd folytassa.
 2. Erősítse meg alkalmazásunk telepítését.
 3. Olvassa el az engedélyeket, jelölje be a négyzetet az elfogadásukhoz, és nyomja meg az "Authorise" gombot.
-4. A TikTok egy oldalra küldi, amely ezt írja: <b>Congrats!</b>. Bezárhatja ezt a lapot, és visszatérhet a dropshipping fiókját tartalmazó laphoz.
+4. A TikTok egy oldalra küldi, amely ezt írja: <b>Gratulálunk!</b>. Bezárhatja ezt a lapot, és visszatérhet a dropshipping fiókját tartalmazó laphoz.
 
 <!-- screenshot: the TikTok authorise page with the permissions box ticked -->
 
@@ -51,7 +51,7 @@ Az új lapon jelentkezzen be a TikTok Shop Seller Centerbe, ha kéri.
 2. A <b>Válassza ki az üzletét:</b> alatt válassza ki azt a TikTok-üzletet, amelyből értékesíteni szeretne, és nyomja meg a <b>Következő</b> gombot.
 3. Ezt látja: <b>Csatlakozva!</b>. Nyomja meg az <b>OK</b> gombot.
 
-A <b>Csatlakozva!</b> akkor is megjelenik, ha a TikTok-üzletének nincs alapértelmezett raktára. Ellenőrzésként nyissa meg a csatornát: ha az <b>Your TikTok shop has no warehouse yet</b> üzenetet mutatja, a csatlakozás nincs befejezve. Lásd: [A TikTok Shop raktárának beállítása](/docs/tiktok-shop-warehouse).
+A <b>Csatlakozva!</b> akkor is megjelenik, ha a TikTok-üzletének nincs alapértelmezett raktára. Ellenőrzésként nyissa meg a csatornát: ha az <b>A TikTok áruházának még nincs raktára</b> üzenetet mutatja, a csatlakozás nincs befejezve. Lásd: [A TikTok Shop raktárának beállítása](/docs/tiktok-shop-warehouse).
 
 A TikTok-üzlete most már megjelenik a <b>Csatornák</b> között és a menüben. Kattintson a nevére a csatorna megnyitásához. Innen adhat hozzá termékeket a <b>Termékeim</b> oldalhoz, és tölthet fel őket a TikTokra, a TikTok-rendelései pedig a <b>Rendelések</b> között érkeznek.
 
@@ -61,7 +61,7 @@ Ha az üzlet kiválasztása előtt bezárja az ablakot, nyissa meg a csatornát 
 
 ## Ha a TikTokból indult
 
-Alkalmazásunkat a TikTok Shopból is telepítheti. A jóváhagyás után a <b>Congrats!</b> oldal megkéri, hogy válassza ki az egyik weboldalunkat. Nyomja meg a <b>Regisztráció</b> gombot, ha új, vagy a <b>Bejelentkezés</b> gombot, ha már van fiókja azon a weboldalon. A TikTok-üzlet csatornaként hozzáadódik ahhoz a fiókhoz. Nyissa meg a <b>Csatornák</b> alól, és válassza ki az üzletét a fentiek szerint.
+Alkalmazásunkat a TikTok Shopból is telepítheti. A jóváhagyás után a <b>Gratulálunk!</b> oldal megkéri, hogy válassza ki az egyik weboldalunkat. Nyomja meg a <b>Register</b> gombot, ha új, vagy a <b>Login</b> gombot, ha már van fiókja azon a weboldalon. A TikTok-üzlet csatornaként hozzáadódik ahhoz a fiókhoz. Nyissa meg a <b>Csatornák</b> alól, és válassza ki az üzletét a fentiek szerint.
 
 Azt a weboldalt válassza, amelyiknek megfelelően szeretné, hogy a rendelései kiszállításra kerüljenek. A csatorna ahhoz a fiókhoz tartozik, amellyel bejelentkezik.
 
@@ -84,32 +84,32 @@ Ha a TikTok igazolást kér arról, hogy továbbértékesítheti termékeinket, 
 
 ## Több TikTok üzlet
 
-Egy TikTok eladói fiókhoz több országban is tartozhat üzlet (Sell Across Europe). Itt minden üzlet külön csatorna. A következő hozzáadásához nyissa meg a <b>Csatornák</b> oldalt, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, a TikTok kártyán nyomja meg az <b>Áruház hitelesítése</b> gombot, fejezze be a lépéseket a TikTokban, majd nyomja meg a <b>Következő</b> gombot. A lista csak a még nem csatlakoztatott üzleteket mutatja, a többi TikTok csatornája tovább működik. A nem csatlakoztatott üzlet rendeléseit nem importáljuk.
+Egy TikTok eladói fiókhoz több országban is tartozhat üzlet (Sell Across Europe). Itt minden üzlet külön csatorna. A következő hozzáadásához nyissa meg a <b>Csatornák</b> oldalt, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, a TikTok kártyán nyomja meg az <b>Áruház engedélyezése</b> gombot, fejezze be a lépéseket a TikTokban, majd nyomja meg a <b>Következő</b> gombot. A lista csak a még nem csatlakoztatott üzleteket mutatja, a többi TikTok csatornája tovább működik. A nem csatlakoztatott üzlet rendeléseit nem importáljuk.
 
 ## Bezárt csatorna újracsatlakoztatása
 
-Ha bezárta a TikTok-csatornáját, és ugyanazt a TikTok-fiókot újra csatlakoztatja az <b>Áruház hitelesítése</b> gombbal, a régi csatornát kapja vissza a termékeivel együtt. Nem jön létre második csatorna.
+Ha bezárta a TikTok-csatornáját, és ugyanazt a TikTok-fiókot újra csatlakoztatja az <b>Áruház engedélyezése</b> gombbal, a régi csatornát kapja vissza a termékeivel együtt. Nem jön létre második csatorna.
 
 ## Ha valami nem működik
 
-<b>Nem található hitelesített TikTok csatorna.</b> A <b>Következő</b> gombot azelőtt nyomta meg, hogy a TikTok befejezte volna. Nyomja meg újra az <b>Áruház hitelesítése</b> gombot, fejezze be az összes lépést a TikTokban, majd nyomja meg a <b>Következő</b> gombot. Megjegyzés: a <b>Congrats!</b> oldal akkor is megjelenhet, ha a TikTok nem fejezte be, ezért ha ezt az üzenetet látja, végezze el újra a TikTok-lépéseket.
+<b>Nem található hitelesített TikTok csatorna.</b> A <b>Következő</b> gombot azelőtt nyomta meg, hogy a TikTok befejezte volna. Nyomja meg újra az <b>Áruház engedélyezése</b> gombot, fejezze be az összes lépést a TikTokban, majd nyomja meg a <b>Következő</b> gombot. Megjegyzés: a <b>Gratulálunk!</b> oldal akkor is megjelenhet, ha a TikTok nem fejezte be, ezért ha ezt az üzenetet látja, végezze el újra a TikTok-lépéseket.
 
-<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> TikTok fiókja minden üzlete, amelyet csatlakoztatni tudunk, már csatorna. Ha most adott hozzá üzletet a TikTokban, nyomja meg újra az <b>Áruház hitelesítése</b> gombot, fejezze be az összes lépést a TikTokban, majd nyomja meg a <b>Következő</b> gombot.
+<b>Nincs új csatlakoztatható TikTok-áruház: a TikTok-fiókja áruházai itt már csatornák.</b> TikTok fiókja minden üzlete, amelyet csatlakoztatni tudunk, már csatorna. Ha most adott hozzá üzletet a TikTokban, nyomja meg újra az <b>Áruház engedélyezése</b> gombot, fejezze be az összes lépést a TikTokban, majd nyomja meg a <b>Következő</b> gombot.
 
 <b>A TikTok csatornád még nincs engedélyezve. Kérjük, vedd fel a kapcsolatot az ügyfélszolgálattal.</b> A TikTok nem adott nekünk üzletet a fiókjához. Ellenőrizze a Seller Centerben, hogy az üzlete be van-e állítva és aktív-e, majd próbálja újra. Ha továbbra is hibát kap, kérdezzen minket a weboldalunkon lévő chatben.
 
 <b>Kérjük, válasszon ki legalább egy üzletet.</b> Válasszon egy üzletet a listából, mielőtt megnyomja a <b>Következő</b> gombot.
 
-<b>Your TikTok shop has no warehouse yet.</b> Adjon hozzá egy raktárat a TikTok Seller Centerben, és állítsa be alapértelmezettként. Ezután nyissa meg a csatornát, válassza ki az üzletét, és nyomja meg újra a <b>Mentés</b> gombot.
+<b>A TikTok áruházának még nincs raktára.</b> Adjon hozzá egy raktárat a TikTok Seller Centerben, és állítsa be alapértelmezettként. Ezután nyissa meg a csatornát, válassza ki az üzletét, és nyomja meg újra a <b>Mentés</b> gombot.
 
-<b>Your channel is not connected yet to the platform.</b> A csatlakozás nem fejeződött be. Nyomja meg a <b>Törlés</b> gombot a <b>Vagy törölje a csatornát, és próbálja újra</b> alatt, írja be a csatorna nevét, és nyomja meg a <b>Csatorna bezárása</b> gombot, majd csatlakozzon újra az <b>Értékesítési csatorna hozzáadása</b> oldalról.
+<b>A csatornája még nincs csatlakoztatva a platformhoz.</b> A csatlakozás nem fejeződött be. Nyomja meg a <b>Törlés</b> gombot a <b>Vagy törölje a csatornát, és próbálja újra</b> alatt, írja be a csatorna nevét, és nyomja meg a <b>Csatorna bezárása</b> gombot, majd csatlakozzon újra az <b>Értékesítési csatorna hozzáadása</b> oldalról.
 
 Üzenetek, amelyeket termékek TikTokra történő feltöltésekor láthat. Ezek TikTok-szabályok, és csak a TikTok változtathatja meg őket:
 
 - <b>requires an active seller account</b>: a TikTok eladói fiókja inaktív. Aktiválja a Seller Centerben, majd töltsön fel újra.
 - <b>Shop probation period</b> vagy <b>Shop probation tier</b>: az új TikTok-üzletek csak korlátozott számú terméket listázhatnak, például 20-at, 100-at vagy 1000-et. Az üzenet megmondja a korlátját. Távolítsa el azokat a termékeket, amelyeket nem értékesít, vagy várja meg, amíg a TikTok feloldja a korlátot.
 - <b>category qualification for this restricted category</b>: a TikTok megköveteli, hogy jelentkezzen erre a kategóriára. Jelentkezzen a Seller Center Qualification Centerében, majd töltsön fel újra.
-- <b>TikTok needs certification documents for this type of product</b>: feltöltéskor nem tudunk dokumentumokat küldeni. Hozza létre a terméket a Seller Centerben a dokumentumaival, majd párosítsa a <b>Termékeim</b> oldalon, vagy válasszon más termékeket.
+- <b>A TikTok tanúsítványokat kér ehhez a terméktípushoz</b>: feltöltéskor nem tudunk dokumentumokat küldeni. Hozza létre a terméket a Seller Centerben a dokumentumaival, majd párosítsa a <b>Termékeim</b> oldalon, vagy válasszon más termékeket.
 - <b>Product manufacturer is required</b>: adjon hozzá gyártót a Seller Centerben. A fiókján szereplő első gyártót használjuk.
 - <b>requires a return warehouse</b>: adjon hozzá visszaküldési raktárat a Seller Centerben.
 - <b>at least 300 x 300 pixels</b>: az egyik termékkép túl kicsi a TikTok számára. Ez a termék így nem tölthető fel.

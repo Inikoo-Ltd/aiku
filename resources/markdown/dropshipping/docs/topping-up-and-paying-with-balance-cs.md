@@ -9,7 +9,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-V levé nabídce přejděte na <b>Dobití</b>, stiskněte <b>Dobití zůstatku</b>, zvolte částku, stiskněte <b>Odeslat</b> a zaplaťte. Váš zůstatek se vždy použije jako první, u objednávek, které zadáváte sami, i u objednávek, které přicházejí z vašich obchodů. Pokud objednávka z vašeho obchodu zobrazuje <b>Nezaplaceno</b>, dobijte dostatečnou částku a u objednávky stiskněte <b>Pay … with balance</b>: poté jde do našeho skladu.
+V levé nabídce přejděte na <b>Dobití</b>, stiskněte <b>Dobití zůstatku</b>, zvolte částku, stiskněte <b>Odeslat</b> a zaplaťte. Váš zůstatek se vždy použije jako první, u objednávek, které zadáváte sami, i u objednávek, které přicházejí z vašich obchodů. Pokud objednávka z vašeho obchodu zobrazuje <b>Nezaplaceno</b>, dobijte dostatečnou částku a u objednávky stiskněte <b>Platba … se zůstatkem</b>: poté jde do našeho skladu.
 </aside>
 
 ## Proč mít zůstatek
@@ -47,12 +47,12 @@ Objednávka z vašeho obchodu je <b>Nezaplaceno</b>, když byl váš zůstatek p
 
 1. Otevřete objednávku. Má červený štítek <b>Nezaplaceno</b> a zprávu, která vás žádá o doplnění prostředků na zůstatek.
 2. Dobijte alespoň částku, kterou objednávka ještě potřebuje (viz výše).
-3. Vraťte se k objednávce. Žlutý rámeček říká <b>Order … is not paid yet</b> a ukazuje <b>Váš zůstatek</b>.
-4. Stiskněte <b>Pay … with balance</b>.
+3. Vraťte se k objednávce. Žlutý rámeček říká <b>Objednávka … ještě není zaplacena</b> a ukazuje <b>Váš zůstatek</b>.
+4. Stiskněte <b>Platba … se zůstatkem</b>.
 
 Peníze se strhnou z vašeho zůstatku, štítek se změní na <b>Zaplacené</b> a objednávka jde do našeho skladu.
 
-Tlačítko <b>Pay … with balance</b> se zobrazí, jen když váš zůstatek pokrývá vše, co objednávka ještě potřebuje, a objednávka je stále <b>Podáno</b> nebo <b>Sbírání</b> (ještě není zabalena). Pokud je nevidíte, dobijte více.
+Tlačítko <b>Platba … se zůstatkem</b> se zobrazí, jen když váš zůstatek pokrývá vše, co objednávka ještě potřebuje, a objednávka je stále <b>Podáno</b> nebo <b>Sbírání</b> (ještě není zabalena). Pokud je nevidíte, dobijte více.
 
 <!-- screenshot: an unpaid order with the Unpaid label, the warning message and the yellow box with the Pay … with balance button -->
 
@@ -68,5 +68,5 @@ Některé peníze se mohou vrátit na váš zůstatek: když je objednávka zru�
 - <b>Customer has no balance</b>: váš zůstatek je prázdný nebo příliš nízký. Nejprve dobijte.
 - <b>Order has been paid</b>: objednávka je již zaplacena. Není co dělat.
 - <b>Nepodařilo se uhradit objednávku zůstatkem na účtu zákazníka</b>: platba ze zůstatku neproběhla. Obnovte stránku objednávky a zkuste to znovu.
-- Vaše objednávka je <b>Nezaplaceno</b>, přestože máte uloženou kartu: karta byla odmítnuta nebo jí vypršela platnost. Zkontrolujte ji v <b>Uložené karty</b>, poté dobijte a stiskněte <b>Pay … with balance</b>.
-- U nezaplacené objednávky chybí tlačítko <b>Pay … with balance</b>: váš zůstatek je nižší, než objednávka potřebuje, objednávka je již zabalena, nebo je doručovací či fakturační adresa v zemi, do které nemůžeme dodávat (viz [Země, do kterých nemůžeme doručovat](/docs/delivery-restrictions)). Dobijte více, změňte adresu, nebo se obraťte na nás v chatu na našem webu.
+- Vaše objednávka je <b>Nezaplaceno</b>, přestože máte uloženou kartu: karta byla odmítnuta nebo jí vypršela platnost. Zkontrolujte ji v <b>Uložené karty</b>, poté dobijte a stiskněte <b>Platba … se zůstatkem</b>.
+- U nezaplacené objednávky chybí tlačítko <b>Platba … se zůstatkem</b>: váš zůstatek je nižší, než objednávka potřebuje, objednávka je již zabalena, nebo je doručovací či fakturační adresa v zemi, do které nemůžeme dodávat (viz [Země, do kterých nemůžeme doručovat](/docs/delivery-restrictions)). Dobijte více, změňte adresu, nebo se obraťte na nás v chatu na našem webu.

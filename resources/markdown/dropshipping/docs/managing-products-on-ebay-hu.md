@@ -23,7 +23,7 @@ A lista tetején ezt látja: "You have … products not synced yet", amíg egyes
 
 ## Termékek listázása az eBay-en
 
-Egy termékhez nyomja meg a sorában az <b>Új termék létrehozása</b> gombot. Többhöz jelölje be őket, és nyomja meg a <b>Create New (…)</b> gombot. Egy ablak mutatja a feltöltés előrehaladását. Bezárhatja; a feltöltés folytatódik.
+Egy termékhez nyomja meg a sorában az <b>Új termék létrehozása</b> gombot. Többhöz jelölje be őket, és nyomja meg az <b>Új létrehozása (…)</b> gombot. Egy ablak mutatja a feltöltés előrehaladását. Bezárhatja; a feltöltés folytatódik.
 
 Amit az eBay-nek küldünk:
 
@@ -32,7 +32,7 @@ Amit az eBay-nek küldünk:
 - Az eBay által a termékhez javasolt kategóriát, és a kategóriához szükséges termékjellemzőket, a termékadatokból kitöltve.
 - Az árat az árazási szabályzatából, és a nálunk lévő készletet.
 
-Ha az <b>Upload as draft</b> be van kapcsolva az <b>Értékesítési csatorna kezelése</b> alatt, a termék létrejön az eBay-en, de nincs közzétéve. A sora ezt mutatja: "Draft: uploaded to eBay but not published yet", és egy <b>Közzététel az eBay-en</b> gombot. Az összes piszkozat egyszerre történő közzétételéhez nyomja meg a lista tetején a <b>Publish … drafts</b> gombot. A piszkozatok nem jelennek meg az eBay Seller Hubban, sem a Drafts, sem az Active listings alatt: a Seller Hub csak a közzétett tartalmat listázza. A piszkozatait a <b>Termékeim</b> oldalon ellenőrizze.
+Ha a <b>Feltöltés vázlatként</b> be van kapcsolva az <b>Értékesítési csatorna kezelése</b> alatt, a termék létrejön az eBay-en, de nincs közzétéve. A sora ezt mutatja: "Draft: uploaded to eBay but not published yet", és egy <b>Közzététel az eBay-en</b> gombot. Az összes piszkozat egyszerre történő közzétételéhez nyomja meg a lista tetején a <b>Közzététel: … vázlat</b> gombot. A piszkozatok nem jelennek meg az eBay Seller Hubban, sem a Drafts, sem az Active listings alatt: a Seller Hub csak a közzétett tartalmat listázza. A piszkozatait a <b>Termékeim</b> oldalon ellenőrizze.
 
 A zöld pipa az állapot oszlopban azt jelenti, hogy a termék él az eBay-en, és össze van kapcsolva.
 
@@ -43,20 +43,20 @@ A zöld pipa az állapot oszlopban azt jelenti, hogy a termék él az eBay-en, �
 Ha termékeinket már értékesíti az eBay-en, kapcsolja össze őket ahelyett, hogy második listázást hozna létre.
 
 - Ha egy eBay-listázásnak ugyanaz az SKU-ja, mint a terméknek, a sora megmutatja azt a listázást. Nyomja meg az <b>Egyezik ezzel a termékkel</b> gombot.
-- Másik listázás összekapcsolásához nyomja meg a <b>Válasszon egy másik terméket az üzletéből</b> vagy a <b>Párosítsa egy meglévő termékkel az üzletében</b> gombot, keresse meg az eBay-listázásait, és nyomja meg a <b>Link … to selected item on your platform</b> gombot.
-- Sok összekapcsolásához jelölje be őket, és nyomja meg a <b>Match (…)</b> gombot, vagy nyomja meg a <b>Mind párosítása az alapértelmezett termékkel</b> gombot a "not synced yet" üzenetben. Mindkettő SKU alapján párosít.
+- Másik listázás összekapcsolásához nyomja meg a <b>Válasszon egy másik terméket az üzletéből</b> vagy a <b>Párosítsa egy meglévő termékkel az üzletében</b> gombot, keresse meg az eBay-listázásait, és nyomja meg a <b>Kapcsolja össze a … elemet a platformján kiválasztott elemmel</b> gombot.
+- Sok összekapcsolásához jelölje be őket, és nyomja meg a <b>Párosítás (…)</b> gombot, vagy nyomja meg a <b>Mind párosítása az alapértelmezett termékkel</b> gombot a "not synced yet" üzenetben. Mindkettő SKU alapján párosít.
 - Egy összekapcsolt terméken a <b>Kapcsolt listázás módosítása</b> egy másik eBay-listázással kapcsolja össze.
 
 Ha a párosítás nem sikerül, a sor ezt mondja: "Your product is not in the listing yet": nem találtunk hozzá közzétett eBay-listázást. A párosítás csak azokat a listázásokat találja meg, amelyeket az eBay a készletnyilvántartó rendszerében SKU-val tart nyilván, például az általunk vagy másik listázóeszköz által létrehozottakat. A kézzel az eBay-en begépelt listázás nem biztos, hogy megtalálható. Ilyenkor használja az <b>Új termék létrehozása</b> gombot, és fejezze be a régi listázást az eBay-en.
 
 ## Árak
 
-A <b>Pricing Policy</b> az <b>Értékesítési csatorna kezelése</b> alatt minden termék eBay-árát az aktuális AKÁ-ból állapítja meg:
+Az <b>Árazási szabályzat</b> az <b>Értékesítési csatorna kezelése</b> alatt minden termék eBay-árát az aktuális AKÁ-ból állapítja meg:
 
-- <b>± % az aktuális ajánlott fogyasztói árhoz képest</b> vagy <b>± £ over live RRP</b> (az Europe és España áruházakban €): az egyes termékek árát az AKÁ alapján állítjuk be, amikor Ön hozzáadja a terméket. Az eBay-árait soha nem változtatjuk meg magunktól, így az AKÁ változása nem jut el önmagától a hirdetéseihez. A szabály mentésekor megkérdezi: <b>Reprice every product?</b>. Nyomja meg a <b>Save and reprice</b> gombot az eBay-en lévő összes ár frissítéséhez a mai AKÁ alapján. Tegye ezt a szabály módosítása után, és bármikor, amikor azt szeretné, hogy az árai felzárkózzanak az új AKÁ-khoz. Azokat a termékeket, amelyeknél saját árat állított be, nem érinti, kivéve ha bejelöli a visszaállításukra szolgáló négyzetet is.
-- <b>Do not follow RRP</b>: az árakat Ön állítja be az eBay-en. Árat csak akkor küldünk, amikor a terméket létrehozzuk az eBay-en, vagy amikor egy piszkozat árát megváltoztatja a <b>Termék szerkesztése</b> ablakban; amint közzé van téve, soha nem változtatjuk meg. A piszkozatok nem jelennek meg a Seller Hubban, ezért a piszkozat árát a közzététel előtt a <b>Termék szerkesztése</b> ablakban állítsa be.
+- <b>± % az aktuális ajánlott fogyasztói árhoz képest</b> vagy <b>± £ az aktuális ajánlott fogyasztói árhoz képest</b> (az Europe és España áruházakban €): az egyes termékek árát az AKÁ alapján állítjuk be, amikor Ön hozzáadja a terméket. Az eBay-árait soha nem változtatjuk meg magunktól, így az AKÁ változása nem jut el önmagától a hirdetéseihez. A szabály mentésekor megkérdezi: <b>Átárazza az összes terméket?</b>. Nyomja meg a <b>Mentés és átárazás</b> gombot az eBay-en lévő összes ár frissítéséhez a mai AKÁ alapján. Tegye ezt a szabály módosítása után, és bármikor, amikor azt szeretné, hogy az árai felzárkózzanak az új AKÁ-khoz. Azokat a termékeket, amelyeknél saját árat állított be, nem érinti, kivéve ha bejelöli a visszaállításukra szolgáló négyzetet is.
+- <b>AKÁ követésének mellőzése</b>: az árakat Ön állítja be az eBay-en. Árat csak akkor küldünk, amikor a terméket létrehozzuk az eBay-en, vagy amikor egy piszkozat árát megváltoztatja a <b>Termék szerkesztése</b> ablakban; amint közzé van téve, soha nem változtatjuk meg. A piszkozatok nem jelennek meg a Seller Hubban, ezért a piszkozat árát a közzététel előtt a <b>Termék szerkesztése</b> ablakban állítsa be.
 
-Ha egyes termékeknek saját árat szeretne adni, jelölje be őket, és nyomja meg az <b>Edit Price (…)</b> gombot. Egy termék címének, leírásának vagy árának módosításához nyomja meg a sorában a szerkesztés gombot. A <b>Termék szerkesztése</b> ablakban van <b>Cím</b>, <b>Árképzési szabály</b> és <b>Leírás</b>. Nyomja meg a <b>Mentés és közzététel</b> gombot a módosítások azonnali elküldéséhez az eBay-nek, vagy a <b>Mentés piszkozatként</b> gombot. Egy még nem az eBay-en lévő terméknél csak <b>Mentés</b> van: ez elmenti a módosításokat, de semmit sem küld az eBay-re. A meghirdetéshez nyomja meg a sorában az <b>Új termék létrehozása</b> gombot. Az árnak nulla fölött kell maradnia. Egy piszkozaton a <b>Mentés és közzététel</b> az elmentett címmel és árral az eBay-en közzé is teszi. A leírást csak akkor használjuk, amikor a termék létrejön az eBay-en. Egy már az eBay-en lévő termék leírását soha nem módosítjuk: közzététel után az eBay-en szerkessze.
+Ha egyes termékeknek saját árat szeretne adni, jelölje be őket, és nyomja meg az <b>Ár szerkesztése (…)</b> gombot. Egy termék címének, leírásának vagy árának módosításához nyomja meg a sorában a szerkesztés gombot. A <b>Termék szerkesztése</b> ablakban van <b>Cím</b>, <b>Árképzési szabály</b> és <b>Leírás</b>. Nyomja meg a <b>Mentés és közzététel</b> gombot a módosítások azonnali elküldéséhez az eBay-nek, vagy a <b>Mentés piszkozatként</b> gombot. Egy még nem az eBay-en lévő terméknél csak <b>Mentés</b> van: ez elmenti a módosításokat, de semmit sem küld az eBay-re. A meghirdetéshez nyomja meg a sorában az <b>Új termék létrehozása</b> gombot. Az árnak nulla fölött kell maradnia. Egy piszkozaton a <b>Mentés és közzététel</b> az elmentett címmel és árral az eBay-en közzé is teszi. A leírást csak akkor használjuk, amikor a termék létrejön az eBay-en. Egy már az eBay-en lévő termék leírását soha nem módosítjuk: közzététel után az eBay-en szerkessze.
 
 ## Készlet
 
@@ -72,8 +72,8 @@ Ha egy termék elfogyott, nem eladó vagy megszűnt, 0 mennyiséget küldünk. A
 ## Termékek eltávolítása
 
 - A sorban lévő kuka gomb eltávolítja a terméket a csatornájáról, és befejezi az eBay-listázását.
-- Az <b>Unlink (…)</b> megtartja a terméket a listájában és a listázását az eBay-en, de megszünteti az összekapcsolást. Többé nem frissítjük azt a listázást, és a rendelései többé nem érkeznek hozzánk.
-- Az <b>Unlink & Delete (…)</b> eltávolítja a kijelölt termékeket a listájából. Ha egy listázás ezután még él az eBay-en, fejezze be az eBay-en.
+- A <b>Leválasztás (…)</b> megtartja a terméket a listájában és a listázását az eBay-en, de megszünteti az összekapcsolást. Többé nem frissítjük azt a listázást, és a rendelései többé nem érkeznek hozzánk.
+- A <b>Leválasztás és törlés (…)</b> eltávolítja a kijelölt termékeket a listájából. Ha egy listázás ezután még él az eBay-en, fejezze be az eBay-en.
 
 ## Termékadatok és képek letöltése
 
@@ -108,7 +108,7 @@ A sikertelen feltöltés oka a termék sorában látható, a teljes előzmények
 
 - <b>"This listing would cause you to exceed the amount you can list … this month"</b> vagy <b>"… the number of items you can list"</b>: ezek az Ön eBay-eladási korlátai. Töltsön fel kevesebb vagy olcsóbb terméket, kérje az eBay-t a korlátok emelésére, vagy várja meg a következő hónapot. Ezeket csak az eBay változtathatja meg.
 - <b>"invalid data in the associated fulfilment policy … add at least one valid postage service"</b>: az eBay-en lévő postázási szabályzatának nincs érvényes postázási szolgáltatása. Adjon hozzá egyet ahhoz a szabályzathoz az eBay-en, majd töltsön fel újra.
-- <b>"eBay will not list anything until your seller account is finished"</b> vagy <b>Az eBay még nem fejezte be az eladói fiókja beállítását</b>: jelentkezzen be az eBay-re, fejezze be az eladói regisztrációját, majd töltsön fel újra.
+- <b>"Az eBay addig semmit nem hirdet meg, amíg az eladói fiókja nincs befejezve"</b> vagy <b>Az eBay még nem fejezte be az eladói fiókja beállítását</b>: jelentkezzen be az eBay-re, fejezze be az eladói regisztrációját, majd töltsön fel újra.
 - <b>"not allowed to revise an ended item"</b>: a listázás befejeződött az eBay-en. A termék ismét nem összekapcsoltként jelenik meg. Nyomja meg az <b>Új termék létrehozása</b> gombot az újralistázáshoz.
 - <b>"This Offer is not available"</b>: a listázás már nem létezik az eBay-en. Nyomja meg az <b>Új termék létrehozása</b> gombot az újralistázáshoz.
 - <b>My eBay items all ended suddenly</b>: a listázások akkor érnek véget az eBay-en, ha a mennyiség out-of-stock opció nélkül eléri a 0-t, ha Ön törli őket az eBay-en, vagy ha az eBay eltávolítja őket. Kapcsolja be az out-of-stock opciót, majd nyomja meg az <b>Új termék létrehozása</b> gombot azokon a termékeken, amelyeket vissza szeretne kapni.

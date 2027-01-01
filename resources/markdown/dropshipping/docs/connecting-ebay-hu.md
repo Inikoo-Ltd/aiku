@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/cc712303da7a0c212ba9a8d40389dc03.mp4
 ---
 
 <aside class="tldr">
-Lépjen a <b>Csatornák</b> pontra, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, majd az Ebay kártyán a <b>Csatlakozás</b> gombot. Írjon be egy nevet, nyomja meg a <b>Következő</b> gombot, nyomja meg az <b>Áruház hitelesítése</b> gombot, és hagyja jóvá a kapcsolatot az eBay-en, majd térjen vissza, és nyomja meg a <b>Következő</b> gombot. Válassza ki a visszaküldési, postázási és fizetési szabályzatait, és nyomja meg újra a <b>Következő</b> gombot. Az eBay-fiókjának teljesen beállított eladói fióknak kell lennie, különben az eBay minden listázást elutasít.
+Lépjen a <b>Csatornák</b> pontra, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, majd az Ebay kártyán a <b>Csatlakozás</b> gombot. Írjon be egy nevet, nyomja meg a <b>Következő</b> gombot, nyomja meg az <b>Áruház engedélyezése</b> gombot, és hagyja jóvá a kapcsolatot az eBay-en, majd térjen vissza, és nyomja meg a <b>Következő</b> gombot. Válassza ki a visszaküldési, postázási és fizetési szabályzatait, és nyomja meg újra a <b>Következő</b> gombot. Az eBay-fiókjának teljesen beállított eladói fióknak kell lennie, különben az eBay minden listázást elutasít.
 </aside>
 
 ## Mielőtt elkezdi
@@ -32,12 +32,12 @@ Lépjen a <b>Csatornák</b> pontra, nyomja meg az <b>Értékesítési csatorna h
 
 ## 2. lépés: Hozzáférés engedélyezése nekünk az eBay-en
 
-1. A <b>Hitelesítési beállítások</b> alatt nyomja meg az <b>Áruház hitelesítése</b> gombot. Az eBay új lapon nyílik meg.
+1. A <b>Hitelesítési beállítások</b> alatt nyomja meg az <b>Áruház engedélyezése</b> gombot. Az eBay új lapon nyílik meg.
 2. Ha kéri, jelentkezzen be az eBay-re, és hagyja jóvá a kapcsolatot.
 3. Rövid üzenetet lát arról, hogy az áruháza hitelesítve lett. A lap egy pillanat múlva magától bezárul. Ha nyitva marad, zárja be.
 4. Térjen vissza az <b>eBay</b> ablakhoz, és nyomja meg a <b>Következő</b> gombot.
 
-Ha a <b>Következő</b> gombot az eBay-en történő jóváhagyás előtt nyomja meg, ezt látja: "You are not authenticated yet, please click auth store button". Nyomja meg az <b>Áruház hitelesítése</b> gombot, és előbb fejezze be az eBay-en.
+Ha a <b>Következő</b> gombot az eBay-en történő jóváhagyás előtt nyomja meg, ezt látja: "You are not authenticated yet, please click auth store button". Nyomja meg az <b>Áruház engedélyezése</b> gombot, és előbb fejezze be az eBay-en.
 
 A jóváhagyáskor gondoskodunk arról, hogy az eBay-fiókjának legyen visszaküldési, postázási és fizetési szabályzata, és szükség esetén mindegyikből létrehozunk egy alapot, hogy a következő lépésben mindig legyen miből választani.
 
@@ -65,17 +65,17 @@ Ha a vége előtt bezárja az ablakot, a csatorna oldala ezt mutatja: "Az Ön re
 ## Üzenetek a csatorna oldalán
 
 - <b>Az eBay még nem fejezte be az eladói fiókja beállítását</b>: az eBay minden listázást elutasít, amíg az eladói regisztrációja nincs befejezve. Jelentkezzen be az eBay-re, fejezze be a hiányzó adatokat, majd töltsön fel újra.
-- <b>Important Notice</b> egy eladói fiókról: emlékeztető, hogy az eBay-fiókját eladóként kell regisztrálni. Nyomja meg az <b>Értem, üzenet elrejtése</b> gombot az elrejtéséhez.
-- <b>Important Notice</b> az <b>eBay Overseas Warehouse Block Policy</b>-ról: akkor látja, ha a fiókja országában az eBay blokkolhatja a más országban tárolt áruk listázását. Ha az eBay blokkolja a listázásait, vegye fel a kapcsolatot az eBay ügyfélszolgálatával jóváhagyás kéréséhez. Ezt a blokkot csak az eBay oldhatja fel.
-- <b>Stock Update is enabled</b> vagy <b>Stock Update is disabled</b>, valamint az árazási értesítés: ezek jelzik, hogyan kerül a készlet és az ár az eBay-re. A módosításhoz nyomja meg a <b>Készletbeállítások kezelése</b> vagy az <b>Árazási beállítások kezelése</b> gombot.
+- <b>Fontos közlemény</b> egy eladói fiókról: emlékeztető, hogy az eBay-fiókját eladóként kell regisztrálni. Nyomja meg az <b>Értem, üzenet elrejtése</b> gombot az elrejtéséhez.
+- <b>Fontos közlemény</b> az <b>eBay Overseas Warehouse Block Policy</b>-ról: akkor látja, ha a fiókja országában az eBay blokkolhatja a más országban tárolt áruk listázását. Ha az eBay blokkolja a listázásait, vegye fel a kapcsolatot az eBay ügyfélszolgálatával jóváhagyás kéréséhez. Ezt a blokkot csak az eBay oldhatja fel.
+- <b>A készletfrissítés be van kapcsolva</b> vagy <b>A készletfrissítés le van tiltva</b>, valamint az árazási értesítés: ezek jelzik, hogyan kerül a készlet és az ár az eBay-re. A módosításhoz nyomja meg a <b>Készletbeállítások kezelése</b> vagy az <b>Árazási beállítások kezelése</b> gombot.
 
 ## A beállítások későbbi módosítása
 
 A csatorna oldalán nyomja meg az <b>Értékesítési csatorna kezelése</b> gombot. Itt módosíthatja:
 
-- <b>Store name</b>.
-- <b>Pricing Policy</b>: <b>± % az aktuális ajánlott fogyasztói árhoz képest</b>, <b>± £ over live RRP</b> (az Europe és España áruházakban €), vagy <b>Do not follow RRP</b>, ha az árakat Ön maga állítja be az eBay-en. A <b>Do not follow RRP</b> beállításnál soha nem töltjük fel és nem írjuk felül az eBay-árait.
-- <b>Upload as draft</b>: az új termékek közzététel nélkül jönnek létre az eBay-en, így ellenőrizheti őket, mielőtt élesbe kerülnek.
+- <b>Áruház neve</b>.
+- <b>Árazási szabályzat</b>: <b>± % az aktuális ajánlott fogyasztói árhoz képest</b>, <b>± £ az aktuális ajánlott fogyasztói árhoz képest</b> (az Europe és España áruházakban €), vagy <b>AKÁ követésének mellőzése</b>, ha az árakat Ön maga állítja be az eBay-en. Az <b>AKÁ követésének mellőzése</b> beállításnál soha nem töltjük fel és nem írjuk felül az eBay-árait.
+- <b>Feltöltés vázlatként</b>: az új termékek közzététel nélkül jönnek létre az eBay-en, így ellenőrizheti őket, mielőtt élesbe kerülnek.
 - <b>Szállítás</b>, <b>Visszaküldések</b> és a készletbeállításai: <b>Készletfrissítés</b>, <b>Maximális hirdetési mennyiség</b> és <b>Készletküszöb</b>.
 
 Az árak és a készlet működéséről lásd: [Termékek és rendelések kezelése az eBay-en](/docs/managing-products-on-ebay).
@@ -93,8 +93,8 @@ A <b>Csatornák</b> oldalon nyomja meg az eBay-csatornája sorában a <b>Csatorn
 ## Ha valami nem működik
 
 - <b>Az Ebay kártyán a Csatlakozás helyett Maintenance látható</b>: az eBay-kapcsolatok jelenleg nem érhetők el az áruházában. Kérdezzen minket a weboldalunkon lévő chatben.
-- <b>"You are not authenticated yet, please click auth store button"</b>: a <b>Következő</b> gombot az eBay-en történő jóváhagyás előtt nyomta meg, vagy a jóváhagyás nem fejeződött be. Nyomja meg újra az <b>Áruház hitelesítése</b> gombot, és hagyja jóvá.
-- <b>Nem sikerült hitelesíteni az eBay-hez, vagy rossz eBay-fiókot csatlakoztattak</b>: az eBay azt a fiókot hitelesíti, amelyik abban a böngészőben be van jelentkezve. Jelentkezzen ki az eBay-ről, jelentkezzen be a megfelelő fiókkal, és nyomja meg újra az <b>Áruház hitelesítése</b> gombot. Privát ablak vagy másik böngésző is megfelel.
+- <b>Még nem hitelesítetted magad, kattints az „Áruház engedélyezése” gombra</b>: a <b>Következő</b> gombot az eBay-en történő jóváhagyás előtt nyomta meg, vagy a jóváhagyás nem fejeződött be. Nyomja meg újra az <b>Áruház engedélyezése</b> gombot, és hagyja jóvá.
+- <b>Nem sikerült hitelesíteni az eBay-hez, vagy rossz eBay-fiókot csatlakoztattak</b>: az eBay azt a fiókot hitelesíti, amelyik abban a böngészőben be van jelentkezve. Jelentkezzen ki az eBay-ről, jelentkezzen be a megfelelő fiókkal, és nyomja meg újra az <b>Áruház engedélyezése</b> gombot. Privát ablak vagy másik böngésző is megfelel.
 - <b>A szabályzatlisták üresek, vagy "Something went wrong" üzenetet lát</b>: zárja be az ablakot, nyissa meg a csatorna oldalát, és nyomja meg a <b>Regisztráció folytatása</b> gombot. Ha továbbra sem működik, ellenőrizze az eBay-en, hogy a fiókja eladói fiók-e.
 - <b>"invalid data in the associated fulfilment policy"</b> feltöltéskor: a kiválasztott postázási szabályzatnak nincs érvényes postázási szolgáltatása. Nyissa meg az eBay-en az üzleti szabályzatait, adjon hozzá legalább egy postázási szolgáltatást ahhoz a szabályzathoz, majd töltsön fel újra.
 - <b>A csatorna nem csatlakoztatottként jelenik meg</b>: nyomja meg az <b>Újracsatlakozás</b> gombot.

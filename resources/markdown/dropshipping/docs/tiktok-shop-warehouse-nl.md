@@ -18,10 +18,10 @@ Uw TikTok-shop heeft een standaardmagazijn nodig voordat u haar koppelt. Wij stu
 
 Wanneer u TikTok koppelt, lezen wij het standaardmagazijn van uw TikTok-shop af. Elk product dat u uploadt krijgt zijn voorraad in dat magazijn, en wij houden die voorraad bijgewerkt.
 
-- Heeft uw shop geen magazijn, dan toont de kanaalpagina <b>Your TikTok shop has no warehouse yet. Add a warehouse in TikTok Seller Center and set it as default, then choose your shop and press Save again.</b>
+- Heeft uw shop geen magazijn, dan toont de kanaalpagina <b>Je TikTok-shop heeft nog geen magazijn. Voeg een magazijn toe in TikTok Seller Center en stel het in als standaard, kies daarna je shop en druk opnieuw op Opslaan.</b>
 - Wij onthouden het magazijn dat standaard was toen u koppelde. Verwijder het niet en verwissel het later niet voor een ander. Moet u het toch wijzigen, vraag het ons dan eerst in de chat op onze website.
 
-Stel het magazijn in voordat u op <b>Connect</b> drukt. Heeft u al gekoppeld, stel het dan nu in, open daarna uw kanaal, kies uw shop en druk op <b>Save</b>.
+Stel het magazijn in voordat u op <b>Verbinden</b> drukt. Heeft u al gekoppeld, stel het dan nu in, open daarna uw kanaal, kies uw shop en druk op <b>Opslaan</b>.
 
 ## Gebruik uw eigen magazijn, niet het onze
 
@@ -46,11 +46,11 @@ Koppel een verzendsjabloon "Shipped by Seller" aan dit magazijn. Wij versturen h
 
 ## Als er iets misgaat
 
-<b>Your TikTok shop has no warehouse yet.</b> Voeg een magazijn toe in Seller Center, stel het als standaard in, open dan uw kanaal, kies uw shop en druk op <b>Save</b>.
+<b>Je TikTok-shop heeft nog geen magazijn.</b> Voeg een magazijn toe in Seller Center, stel het als standaard in, open dan uw kanaal, kies uw shop en druk op <b>Opslaan</b>.
 
-<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> of <b>WarehouseId of Inventory[0] is invalid</b> bij het uploaden van producten: wij hebben geen TikTok-magazijn voor uw kanaal, of het magazijn dat wij onthouden hadden staat niet meer in uw shop. Controleer dat uw shop een standaardmagazijn heeft in Seller Center, ga dan naar <b>Channels</b>, druk op <b>Add Sales Channel</b>, <b>Connect</b> bij de TikTok-kaart en <b>Auth Store</b>, met hetzelfde TikTok-account. Wij lezen de magazijnen van uw shop opnieuw en nemen het standaardmagazijn. U houdt hetzelfde kanaal en zijn producten. Zodra u onze app in TikTok hebt goedgekeurd, kunt u het venster sluiten: u hoeft niet op <b>Next</b> te drukken.
+<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> of <b>WarehouseId of Inventory[0] is invalid</b> bij het uploaden van producten: wij hebben geen TikTok-magazijn voor uw kanaal, of het magazijn dat wij onthouden hadden staat niet meer in uw shop. Controleer dat uw shop een standaardmagazijn heeft in Seller Center, ga dan naar <b>Kanalen</b>, druk op <b>Verkoopkanaal toevoegen</b>, <b>Verbinden</b> bij de TikTok-kaart en <b>Winkel autoriseren</b>, met hetzelfde TikTok-account. Wij lezen de magazijnen van uw shop opnieuw en nemen het standaardmagazijn. U houdt hetzelfde kanaal en zijn producten. Zodra u onze app in TikTok hebt goedgekeurd, kunt u het venster sluiten: u hoeft niet op <b>Volgende</b> te drukken.
 
-<b>the warehouse does not belong to this shop</b> bij het uploaden van producten: het magazijn dat wij onthouden hadden is verwijderd of behoort tot een andere shop. Maak opnieuw verbinding met <b>Auth Store</b>, zoals hierboven.
+<b>the warehouse does not belong to this shop</b> bij het uploaden van producten: het magazijn dat wij onthouden hadden is verwijderd of behoort tot een andere shop. Maak opnieuw verbinding met <b>Winkel autoriseren</b>, zoals hierboven.
 
 <b>requires a return warehouse</b> bij het uploaden van producten: voeg een retourmagazijn toe in Seller Center en upload dan opnieuw.
 

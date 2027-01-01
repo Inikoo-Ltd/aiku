@@ -31,7 +31,7 @@ Można mieć więcej niż jeden kanał Manual/API, na przykład po jednym dla ka
 1. W menu należy otworzyć <b>Kanały</b>. Pojawi się lista <b>Kanały sprzedaży</b>.
 2. Kliknąć <b>Dodaj kanał sprzedaży</b>. Na stronie widoczny jest napis <b>Wybierz kanał do utworzenia</b>.
 3. Na karcie <b>Manual/API</b> kliknąć <b>Utwórz</b>.
-4. Otworzy się okno <b>Utwórz podręcznik platformy</b>. Należy wpisać nazwę kanału, na przykład nazwę swojej strony. Nazwa może mieć do 28 znaków.
+4. Otworzy się okno <b>Utwórz platformę ręczną</b>. Należy wpisać nazwę kanału, na przykład nazwę swojej strony. Nazwa może mieć do 28 znaków.
 5. Kliknąć <b>Utwórz</b>.
 
 <!-- screenshot: the Add Sales Channel page with the Manual/API card and its Create button, and the Create platform manual window -->
@@ -85,7 +85,7 @@ Najlepiej zacząć od klientów: każde zamówienie przez API należy do jakiego
 
 1. Kliknąć <b>Wygeneruj token API</b>.
 2. Jeśli token ma służyć tylko do odczytu danych, zaznaczyć <b>Tylko do odczytu (nie można tworzyć, zmieniać ani składać zamówień)</b>.
-3. Kliknąć <b>Click to Generate</b>.
+3. Kliknąć <b>Kliknij, aby wygenerować</b>.
 4. Skopiować token ikoną kopiowania i dobrze go przechować. W oknie widnieje komunikat <b>Proszę przechować ten token w bezpiecznym miejscu. Nie będzie można go już wyświetlić.</b> Krótka etykieta na liście tokenów jest tylko nazwą, a nie samym tokenem.
 
 Token należy wysyłać z każdym żądaniem w nagłówku <b>Authorization: Bearer</b>, po którym następuje token. Każdy token należy do jednego kanału: produkty, klienci i zamówienia tworzone przez Państwa system trafiają do tego kanału. Aby token przestał działać, należy go usunąć w zakładce <b>Tokeny API</b>.
@@ -113,7 +113,7 @@ Co API zwraca dla zamówienia:
 
 Gdy Państwa system składa zamówienie, opłacamy je najpierw z salda konta, następnie z zapisanych kart. Przed rozpoczęciem należy dodać kartę. Gdy token jest już gotowy, w menu pojawia się <b>Zapisane karty</b>. Dopóki żadna karta nie jest zapisana, strona API pokazuje <b>Brak zapisanych kart.</b> oraz przycisk <b>Dodaj kartę</b>.
 
-Jeśli ani saldo, ani karty nie pokrywają zamówienia, zostaje ono oznaczone jako <b>Niezapłacony</b> i nie trafia do magazynu. Należy zasilić saldo przyciskiem <b>Doładuj</b>, otworzyć zamówienie i kliknąć <b>Pay … with balance</b>. Przycisk pojawia się, gdy saldo pokrywa należną kwotę.
+Jeśli ani saldo, ani karty nie pokrywają zamówienia, zostaje ono oznaczone jako <b>Niezapłacony</b> i nie trafia do magazynu. Należy zasilić saldo przyciskiem <b>Doładuj</b>, otworzyć zamówienie i kliknąć <b>Zapłać … saldem</b>. Przycisk pojawia się, gdy saldo pokrywa należną kwotę.
 
 ## Gdy coś pójdzie nie tak
 
@@ -128,4 +128,4 @@ Jeśli ani saldo, ani karty nie pokrywają zamówienia, zostaje ono oznaczone ja
 - <b>API odpowiada „Unable to find related portfolio item”.</b> Przez API produkt dodaje się do zamówienia za pomocą jego pozycji w <b>Moje produkty</b>, a nie samego produktu. Najpierw należy dodać produkt do <b>Moje produkty</b> i użyć identyfikatora tej pozycji.
 - <b>API odpowiada, że istnieje już inna transakcja z tym samym produktem.</b> Produkt jest już w zamówieniu. Należy zmienić ilość w tej pozycji zamiast dodawać go ponownie.
 - <b>API odpowiada, że zamówienie „is already in the 'submitted' state and cannot be updated”.</b> Złożonych zamówień nie można zmieniać ani usuwać przez API. Jeśli zamówienie musi zostać zmienione, prosimy napisać na czacie na naszej stronie.
-- <b>Moje zamówienie z API ma status Niezapłacony.</b> Saldo i zapisane karty go nie pokryły. Należy doładować saldo, otworzyć zamówienie i kliknąć <b>Pay … with balance</b> oraz sprawdzić, czy zapisana karta jest nadal ważna.
+- <b>Moje zamówienie z API ma status Niezapłacony.</b> Saldo i zapisane karty go nie pokryły. Należy doładować saldo, otworzyć zamówienie i kliknąć <b>Zapłać … saldem</b> oraz sprawdzić, czy zapisana karta jest nadal ważna.

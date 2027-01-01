@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Vai su <b>Channels</b>, premi <b>Add Sales Channel</b>, poi <b>Connect</b> sulla card Allegro. Allegro si apre in una nuova scheda: accedi con il tuo account venditore e concedi l'accesso. Allegro ti riporta al tuo nuovo canale. Prima di caricare prodotti, assicurati che il tuo account Allegro sia verificato e abbia le condizioni di reclamo (<b>Warunki reklamacji</b>).
+Vai su <b>Canali</b>, premi <b>Aggiungi canale di vendita</b>, poi <b>Collega</b> sulla card Allegro. Allegro si apre in una nuova scheda: accedi con il tuo account venditore e concedi l'accesso. Allegro ti riporta al tuo nuovo canale. Prima di caricare prodotti, assicurati che il tuo account Allegro sia verificato e abbia le condizioni di reclamo (<b>Warunki reklamacji</b>).
 </aside>
 
 ## Prima di iniziare
@@ -22,9 +22,9 @@ Vai su <b>Channels</b>, premi <b>Add Sales Channel</b>, poi <b>Connect</b> sulla
 
 ## Collegare il tuo account Allegro
 
-1. Apri <b>Channels</b> nel menu. La pagina <b>Sales Channels</b> elenca i canali che hai già.
-2. Premi <b>Add Sales Channel</b>. Si apre la pagina <b>Create Channels</b>.
-3. Trova la card <b>Allegro</b> e premi <b>Connect</b>. Allegro si apre in una nuova scheda.
+1. Apri <b>Canali</b> nel menu. La pagina <b>Canali di vendita</b> elenca i canali che hai già.
+2. Premi <b>Aggiungi canale di vendita</b>. Si apre la pagina <b>Crea canali</b>.
+3. Trova la card <b>Allegro</b> e premi <b>Collega</b>. Allegro si apre in una nuova scheda.
 4. Accedi con il tuo account venditore Allegro.
 5. Allegro ti chiede di consentire alla nostra app di gestire le tue offerte, ordini e spedizioni. Concedilo.
 6. Allegro ti riporta al tuo account dropshipping e apre la dashboard del tuo nuovo canale.
@@ -47,13 +47,13 @@ Non creiamo le condizioni di reclamo (<b>Warunki reklamacji</b>). Configurale tu
 
 ## Verificare che il canale sia pronto
 
-Sulla dashboard del canale, accanto al nome del canale, vedi tre piccoli segni di spunta: <b>App installed</b>, <b>Exist in platform</b> e <b>Platform status</b>. Tieni il mouse su un segno di spunta per vederne il nome. Tre segni di spunta verdi significano che il canale è pronto. Continua con la guida su come aggiungere e sincronizzare prodotti su Allegro.
+Sulla dashboard del canale, accanto al nome del canale, vedi tre piccoli segni di spunta: <b>App installata</b>, <b>Esiste nella piattaforma</b> e <b>Stato della piattaforma</b>. Tieni il mouse su un segno di spunta per vederne il nome. Tre segni di spunta verdi significano che il canale è pronto. Continua con la guida su come aggiungere e sincronizzare prodotti su Allegro.
 
 <!-- screenshot: la dashboard del canale Allegro con il nome del canale e tre segni di spunta verdi -->
 
 ## Ordini da Allegro
 
-Controlliamo il tuo account Allegro ogni due ore per nuovi ordini. Un ordine arriva quando Allegro lo segna pronto per l'elaborazione, il che significa che l'acquirente ha pagato, e quando contiene almeno uno dei nostri prodotti. Puoi anche premere <b>Fetch orders</b> sulla dashboard del canale per controllare subito. Funziona di nuovo dopo un paio di minuti.
+Controlliamo il tuo account Allegro ogni due ore per nuovi ordini. Un ordine arriva quando Allegro lo segna pronto per l'elaborazione, il che significa che l'acquirente ha pagato, e quando contiene almeno uno dei nostri prodotti. Puoi anche premere <b>Recupera ordini</b> sulla dashboard del canale per controllare subito. Funziona di nuovo dopo un paio di minuti.
 
 Paghiamo l'ordine dal tuo saldo o dalla tua carta salvata, poi lo spediamo. Quando lascia il nostro magazzino aggiungiamo il corriere e il numero di tracking all'ordine su Allegro. Controlla lo stato dell'ordine su Allegro e cambialo tu stesso se Allegro lo mostra ancora come non spedito.
 
@@ -62,10 +62,10 @@ Se il tuo acquirente vuole restituire qualcosa, non deve rispedire nulla finché
 ## Quando qualcosa non funziona
 
 <b>The page says: Your channel is not connected yet to the platform.</b>
-Non riusciamo più a raggiungere il tuo account Allegro. L'accesso ad Allegro scade dopo un certo tempo, oppure è stato rimosso su Allegro. I tre segni di spunta non compaiono. Premi <b>Reconnect</b> in alto a destra della dashboard e accedi di nuovo ad Allegro.
+Non riusciamo più a raggiungere il tuo account Allegro. L'accesso ad Allegro scade dopo un certo tempo, oppure è stato rimosso su Allegro. I tre segni di spunta non compaiono. Premi <b>Riconnetti</b> in alto a destra della dashboard e accedi di nuovo ad Allegro.
 
 <b>The Allegro tab shows a message instead of sending you back</b>
-L'accesso è stato interrotto, oppure Allegro lo ha rifiutato. Chiudi la scheda, torna a <b>Create Channels</b> e premi di nuovo <b>Connect</b>. Assicurati di accedere con un account venditore.
+L'accesso è stato interrotto, oppure Allegro lo ha rifiutato. Chiudi la scheda, torna a <b>Crea canali</b> e premi di nuovo <b>Collega</b>. Assicurati di accedere con un account venditore.
 
 <b>Uploads fail with: You do not have any Complaints Terms.</b>
 Il tuo account non ha condizioni di reclamo. Creale su Allegro nelle impostazioni di vendita (<b>Warunki reklamacji</b>), poi carica di nuovo.
@@ -74,7 +74,7 @@ Il tuo account non ha condizioni di reclamo. Creale su Allegro nelle impostazion
 Allegro non ha finito di verificare il tuo account. Completa la verifica su Allegro, poi carica di nuovo.
 
 <b>Uploads fail with: No shipping price list set.</b>
-Il listino spese di spedizione <b>AW-EU-</b> manca dal tuo account Allegro. Vai su <b>Create Channels</b>, premi <b>Connect</b> sulla card Allegro e accedi con lo stesso account Allegro. Cerchiamo di nuovo il listino e lo creiamo se manca. Il tuo canale e i tuoi prodotti restano come sono. Se il messaggio non scompare, chiedici nella chat del nostro sito.
+Il listino spese di spedizione <b>AW-EU-</b> manca dal tuo account Allegro. Vai su <b>Crea canali</b>, premi <b>Collega</b> sulla card Allegro e accedi con lo stesso account Allegro. Cerchiamo di nuovo il listino e lo creiamo se manca. Il tuo canale e i tuoi prodotti restano come sono. Se il messaggio non scompare, chiedici nella chat del nostro sito.
 
 <b>You want to start again</b>
-Sotto l'avviso sulla dashboard del canale, premi <b>Delete</b> accanto a <b>Or delete the channel and try again</b>, scrivi il nome del canale e premi <b>Close channel</b>. Poi collegati di nuovo da <b>Create Channels</b>.
+Sotto l'avviso sulla dashboard del canale, premi <b>Elimina</b> accanto a <b>Oppure elimini il canale e riprovi</b>, scrivi il nome del canale e premi <b>Chiudi canale</b>. Poi collegati di nuovo da <b>Crea canali</b>.

@@ -31,7 +31,7 @@ Megnyílik az új rendelés kosara. Felül megmutatja a végügyfelet, az elérh
 ## Termékek hozzáadása
 
 - A <b>Termékek hozzáadása</b> megnyit egy <b>Termékek hozzáadása a rendeléshez</b> ablakot. Keressen a termék neve vagy kódja alapján, írja be a mennyiséget, és adja hozzá a termékeket. Bármelyik termékünket kiválaszthatja, nem csak a <b>Termékeim</b> listában szereplőket.
-- A <b>Termékek feltöltése</b> sok terméket ad hozzá egy táblázatból. Töltse le a sablont (.xlsx) az ablakban, töltse ki a <b>kód</b> és a <b>mennyiség</b> oszlopot, és töltse fel.
+- A <b>Termékek feltöltése</b> sok terméket ad hozzá egy táblázatból. Töltse le a sablont (.xlsx) az ablakban, töltse ki a <b>code</b> és a <b>quantity</b> oszlopot, és töltse fel.
 
 A termékek megjelennek a listában. Ott módosíthatja a mennyiségeket, vagy eltávolíthat egy sort. A csomag becsült súlya a cím mellett látható.
 
@@ -39,7 +39,7 @@ A termékek megjelennek a listában. Ott módosíthatja a mennyiségeket, vagy e
 
 ## Szállítási lehetőségek kiválasztása
 
-- <b>Kollekció</b>: kapcsolja be, ha Ön vagy egy Ön által rendelt futár viszi el a rendelést a raktárunkból, ahelyett, hogy mi küldenénk. Külön díja van. Ha ki van kapcsolva, a rendelést a megjelenített címre küldjük. A cím erre a rendelésre vonatkozó módosításához nyomja meg a cím alatt a <b>Módosítás</b> gombot.
+- <b>Személyes átvétel</b>: kapcsolja be, ha Ön vagy egy Ön által rendelt futár viszi el a rendelést a raktárunkból, ahelyett, hogy mi küldenénk. Külön díja van. Ha ki van kapcsolva, a rendelést a megjelenített címre küldjük. A cím erre a rendelésre vonatkozó módosításához nyomja meg a cím alatt a <b>Módosítás</b> gombot.
 - Gyorsabb feladás: az AW Dropship UK-n a lehetőség neve <b>Same Day Dispatch</b>, az AW Dropship Europe-on <b>Premium Dispatch</b>, az AW Dropship España-n pedig <b>Envío Premium</b>. Külön díja van. A feltételekért olvassa el a mellette lévő információs ikont.
 - <b>Extra protective packing for fragile items</b> (csak AW Dropship UK): extra csomagolás törékeny termékekhez. Külön díja van.
 - <b>Kiszállítási utasítások</b>: megjegyzés a futárnak. <b>Ez az üzenet rákerül a szállítási címkére</b>, ezért a futárnak írja, ne nekünk.
@@ -83,18 +83,18 @@ Az állapot ikonja megmutatja, hol tart a rendelés. Vigye fölé az egeret a n�
 
 A rendelés tetején lévő ikonok a kiválasztott lehetőségeket mutatják: csillag a <b>Prémium kiszállítás</b>hoz, doboz az <b>Extra csomagolás</b>hoz.
 
-Ha néhány tételt nem tudunk elküldeni, a rendelésen ez látható: <b>Some items are not being sent</b>. Ezeknek a tételeknek az árát automatikusan visszatérítjük.
+Ha néhány tételt nem tudunk elküldeni, a rendelésen ez látható: <b>Néhány tételt nem küldünk el</b>. Ezeknek a tételeknek az árát automatikusan visszatérítjük.
 
 A rendelés oldala letöltés gombbal listázza a számláit. Az összes számláját a menüben a <b>Számlák</b> alatt is megtalálja.
 
 ## Ha valami nem működik
 
 - <b>Nem látom a Rendelés létrehozása gombot a végügyfél oldalán.</b> A gomb csak a Manual/API csatorna végügyfelein van. A csatlakoztatott csatornákon a rendelések az áruházából érkeznek.
-- <b>A kosár ezt írja: „We cannot deliver to …”.</b> Ebbe az országba nem szállítunk. Módosítsa a szállítási címet, vagy kapcsolja be a <b>Kollekció</b> lehetőséget, ha a szállítást Ön szervezi.
+- <b>A kosár ezt írja: „We cannot deliver to …”.</b> Ebbe az országba nem szállítunk. Módosítsa a szállítási címet, vagy kapcsolja be a <b>Személyes átvétel</b> lehetőséget, ha a szállítást Ön szervezi.
 - <b>A kosár azt írja, hogy a számlázási címe tiltottként van megjelölve.</b> Frissítse a számlázási címet a fiókjában, vagy kérdezzen minket a weboldalunkon lévő chatben.
 - <b>A Tovább a pénztárhoz szürke, és fájl feltöltését kéri.</b> Olyan nyomtatott betétlapot választott, amelyhez az Ön grafikája kell. Töltse fel hozzá a fájlt, vagy távolítsa el a betétlapot, mielőtt a pénztárhoz lép.
 - <b>A kártyás fizetés nem sikerült.</b> A pénztár ezt írja: <b>Valami hiba történt</b>. Ellenőrizze a kártyaadatokat, és hogy a bankja jóváhagyta-e a fizetést, majd próbálja újra. Az egyenlegét is feltöltheti, és abból fizethet.
 - <b>A pénztár ezt írja: „A fizetés feldolgozása még folyamatban van”.</b> Ne fizessen újra. A rendelés automatikusan leadásra kerül, amint a fizetés megerősítést nyer.
 - <b>A pénztár ezt írja: „A rendelés már leadva”.</b> A rendelés már ki van fizetve. Nyissa meg a <b>Rendelések</b> alatt.
-- <b>A rendelésem Nem fizetett állapotú.</b> A fizetés nem fedezte a rendelést. Töltse fel az egyenlegét a <b>Feltöltés</b> gombbal, nyissa meg a rendelést, és nyomja meg a <b>Pay … with balance</b> gombot. A gomb akkor jelenik meg, ha az egyenlege fedezi a fizetendő összeget. Ezután a rendelés a raktárba kerül.
+- <b>A rendelésem Nem fizetett állapotú.</b> A fizetés nem fedezte a rendelést. Töltse fel az egyenlegét a <b>Feltöltés</b> gombbal, nyissa meg a rendelést, és nyomja meg a <b>Fizessen … egyenleggel</b> gombot. A gomb akkor jelenik meg, ha az egyenlege fedezi a fizetendő összeget. Ezután a rendelés a raktárba kerül.
 - <b>Módosítanom vagy törölnöm kell egy már kifizetett rendelést.</b> Nincs törlés gomb. Kérdezzen minket a weboldalunkon lévő chatben, amilyen hamar csak lehet. Csak a feladás előtt tudjuk törölni vagy módosítani. A becsomagolás után lehet, hogy már késő.

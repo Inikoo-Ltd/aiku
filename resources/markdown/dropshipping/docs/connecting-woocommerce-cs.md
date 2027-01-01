@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/04e74bbae1750bef3e60a615e44bc096.mp4
 ---
 
 <aside class="tldr">
-Přejděte do části <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b> a poté <b>Připojit</b> na kartě Woocommerce. Zadejte název svého obchodu a stiskněte <b>Další</b>. Zadejte adresu svého obchodu, stiskněte <b>Autorizační obchod</b>, schvalte naši aplikaci ve WooCommerce, vraťte se a stiskněte <b>Další</b>. Pokud váš hosting automatické klíče blokuje, můžete klíče vytvořit ve WooCommerce a vložit je sami.
+Přejděte do části <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b> a poté <b>Připojit</b> na kartě Woocommerce. Zadejte název svého obchodu a stiskněte <b>Další</b>. Zadejte adresu svého obchodu, stiskněte <b>Autorizovat obchod</b>, schvalte naši aplikaci ve WooCommerce, vraťte se a stiskněte <b>Další</b>. Pokud váš hosting automatické klíče blokuje, můžete klíče vytvořit ve WooCommerce a vložit je sami.
 </aside>
 
 ## Než začnete
@@ -34,7 +34,7 @@ WooCommerce je dostupný na všech našich dropshippingových webech. Připojte 
 2. Stiskněte <b>Přidat prodejní kanál</b>.
 3. Najděte kartu <b>Woocommerce</b> a stiskněte <b>Připojit</b>. Otevře se okno.
 4. Do pole <b>Název účtu Woocommerce</b> zadejte název svého obchodu, například jeho jméno. Název je povinný a je to název, který uvidíte v seznamu kanálů. Stiskněte <b>Další</b>.
-5. V části <b>Nastavení ověřování</b> zadejte celou adresu svého obchodu, například <b>https://mystore.com</b>. Stiskněte <b>Autorizační obchod</b>.
+5. V části <b>Nastavení ověřování</b> zadejte celou adresu svého obchodu, například <b>https://mystore.com</b>. Stiskněte <b>Autorizovat obchod</b>.
 6. Nejprve zkontrolujeme, zda váš obchod odpovídá. Pokud ano, otevře se na novém panelu váš web WordPress. Pokud o to WordPress požádá, přihlaste se.
 7. WooCommerce zobrazí, že <b>AW Connect</b> žádá o přístup <b>Read/Write</b>. Zkontrolujte, že jste přihlášeni ke správnému obchodu, a stiskněte <b>Approve</b>.
 8. Karta zobrazí krátkou zprávu a sama se zavře. Vraťte se do okna ve svém dropshippingovém účtu a stiskněte <b>Další</b>.
@@ -50,7 +50,7 @@ Pokud váš prohlížeč novou kartu zablokuje, stránka pro schválení se otev
 
 ## Pokud nám váš obchod nemohl poslat klíče
 
-Při schválení WooCommerce odešle nové klíče z vašeho hostingu na naše servery. Někteří poskytovatelé hostingu to blokují. Pak se zobrazí <b>Váš obchod schválil připojení, ale nemohl nám poslat klíče.</b> a <b>Další</b> vám oznámí <b>You are not connected yet</b>.
+Při schválení WooCommerce odešle nové klíče z vašeho hostingu na naše servery. Někteří poskytovatelé hostingu to blokují. Pak se zobrazí <b>Váš obchod schválil připojení, ale nemohl nám poslat klíče.</b> a <b>Další</b> vám oznámí <b>Ještě nejste připojeni</b>.
 
 Přesto se můžete připojit vložením klíčů sami:
 
@@ -79,7 +79,7 @@ Pokud svůj kanál WooCommerce smažete a později znovu připojíte stejnou adr
 
 ## Když váš obchod přestane odpovídat
 
-Připojený obchod pravidelně kontrolujeme. Pokud váš obchod přestane odpovídat nebo klíče přestanou fungovat, kanál zobrazí <b>Your channel is not connected yet to the platform</b>. Nad tím se může zobrazit chybová zpráva, kterou nám váš obchod poslal. Dokud se toto zobrazuje, je seznam vašich produktů skrytý a nemůžete do obchodu nahrávat produkty.
+Připojený obchod pravidelně kontrolujeme. Pokud váš obchod přestane odpovídat nebo klíče přestanou fungovat, kanál zobrazí <b>Váš kanál ještě není připojen k platformě</b>. Nad tím se může zobrazit chybová zpráva, kterou nám váš obchod poslal. Dokud se toto zobrazuje, je seznam vašich produktů skrytý a nemůžete do obchodu nahrávat produkty.
 
 Oprava:
 
@@ -96,18 +96,18 @@ Pokud váš obchod dlouhodobě selhává, přestaneme ho kontrolovat. Znovu zač
 
 ## Když se něco pokazí
 
-Toto jsou zprávy, které se mohou zobrazit po stisknutí <b>Autorizační obchod</b>, a co dělat.
+Toto jsou zprávy, které se mohou zobrazit po stisknutí <b>Autorizovat obchod</b>, a co dělat.
 
-- <b>We could not resolve your store domain</b>: adresa je chybně napsaná nebo doména není aktivní. Zkopírujte adresu z prohlížeče, když je váš obchod otevřený.
-- <b>Your store SSL certificate could not be verified</b>: váš certifikát vypršel, je self-signed nebo neúplný. Požádejte svého poskytovatele hostingu o jeho obnovení nebo opravu.
-- <b>Your store refused our connection</b> nebo <b>Your store did not answer within 2 minutes</b>: váš hosting nebo firewall blokuje naše servery. Zpráva uvádí naše IP adresy. Pošlete je svému poskytovateli hostingu a požádejte ho, aby je povolil.
-- <b>Your store redirects to ...</b>: váš obchod sídlí na jiné adrese, například s www nebo bez něj. Zadejte adresu uvedenou ve zprávě.
-- <b>Your store url redirects in a loop</b>: zadejte konečnou adresu svého obchodu, tu, kterou vidíte v prohlížeči po načtení stránky.
-- <b>We could not find the WooCommerce API on this store</b>: WooCommerce není aktivní, jeho REST API je vypnuté nebo máte trvalé odkazy nastavené na <b>Plain</b>. Změňte trvalé odkazy ve WordPressu v <b>Settings</b>, <b>Permalinks</b>.
-- <b>Your store answered with 401</b> nebo <b>403</b> <b>and blocked our request</b>: bezpečnostní plugin, firewall nebo Cloudflare nás blokuje. V tomto nástroji povolte požadavky na <b>/wp-json/</b>.
-- <b>Your WooCommerce store returned an error 500</b> (nebo jiné číslo začínající 5): váš web má chybu. Zkontrolujte chybový protokol hostingu nebo se zeptejte svého poskytovatele hostingu a zkuste to znovu.
-- <b>Your store answered with ... but did not return the WooCommerce REST API</b>: adresa neodkazuje na váš web WordPress. Zkontrolujte, že jste zadali samotný obchod, ne vstupní stránku nebo jiný web.
-- <b>You are not connected yet, click auth store to connect and follow the instructions</b>: stiskli jste <b>Další</b> dříve, než jste schválili ve WooCommerce, schválení k nám nedorazilo, nebo uplynula více než hodina. Znovu stiskněte <b>Autorizační obchod</b> nebo vložte klíče sami, jak je uvedeno výše.
-- <b>We can't access your store, make sure you already put correct store url</b>: klíče jsme dostali, ale na dané adrese je nelze použít. Zkontrolujte adresu a zda mají klíče oprávnění <b>Read/Write</b>.
+- <b>Nepodařilo se nám rozpoznat doménu vašeho obchodu</b>: adresa je chybně napsaná nebo doména není aktivní. Zkopírujte adresu z prohlížeče, když je váš obchod otevřený.
+- <b>SSL certifikát vašeho obchodu se nepodařilo ověřit</b>: váš certifikát vypršel, je self-signed nebo neúplný. Požádejte svého poskytovatele hostingu o jeho obnovení nebo opravu.
+- <b>Váš obchod odmítl naše připojení</b> nebo <b>Váš obchod neodpověděl do 2 minut</b>: váš hosting nebo firewall blokuje naše servery. Zpráva uvádí naše IP adresy. Pošlete je svému poskytovateli hostingu a požádejte ho, aby je povolil.
+- <b>Váš obchod přesměrovává na ...</b>: váš obchod sídlí na jiné adrese, například s www nebo bez něj. Zadejte adresu uvedenou ve zprávě.
+- <b>URL adresa vašeho obchodu přesměrovává ve smyčce</b>: zadejte konečnou adresu svého obchodu, tu, kterou vidíte v prohlížeči po načtení stránky.
+- <b>V tomto obchodě se nám nepodařilo najít WooCommerce API</b>: WooCommerce není aktivní, jeho REST API je vypnuté nebo máte trvalé odkazy nastavené na <b>Plain</b>. Změňte trvalé odkazy ve WordPressu v <b>Settings</b>, <b>Permalinks</b>.
+- <b>Váš obchod odpověděl chybou 401</b> nebo <b>403</b> <b>a zablokoval náš požadavek</b>: bezpečnostní plugin, firewall nebo Cloudflare nás blokuje. V tomto nástroji povolte požadavky na <b>/wp-json/</b>.
+- <b>Váš obchod WooCommerce vrátil chybu 500</b> (nebo jiné číslo začínající 5): váš web má chybu. Zkontrolujte chybový protokol hostingu nebo se zeptejte svého poskytovatele hostingu a zkuste to znovu.
+- <b>Váš obchod odpověděl s chybou ..., ale nevrátil WooCommerce REST API</b>: adresa neodkazuje na váš web WordPress. Zkontrolujte, že jste zadali samotný obchod, ne vstupní stránku nebo jiný web.
+- <b>Ještě nejste připojeni, klikněte na tlačítko „Autorizovat obchod“ pro připojení a postupujte podle pokynů</b>: stiskli jste <b>Další</b> dříve, než jste schválili ve WooCommerce, schválení k nám nedorazilo, nebo uplynula více než hodina. Znovu stiskněte <b>Autorizovat obchod</b> nebo vložte klíče sami, jak je uvedeno výše.
+- <b>Nemáme přístup k vašemu obchodu, ujistěte se, že jste již zadali správnou URL adresu obchodu</b>: klíče jsme dostali, ale na dané adrese je nelze použít. Zkontrolujte adresu a zda mají klíče oprávnění <b>Read/Write</b>.
 
 Problémy na vašem vlastním webu, například že je váš obchod nedostupný, pomalý nebo nás blokuje, může vyřešit jen vy nebo váš poskytovatel hostingu. Nastavení na vašem webu změnit nemůžeme.

@@ -18,7 +18,7 @@ Każdy zestaw należy do jednego kanału. Otwórz <b>Kanały</b> w menu, kliknij
 
 ## Tworzenie zestawu w zakładce Moje zestawy
 
-1. W zakładce <b>Moje zestawy</b> kliknij <b>Utwórz zestaw</b>. Otworzy się okno <b>Utwórz swój zestaw</b> na etapie <b>STEP 1/2</b>.
+1. W zakładce <b>Moje zestawy</b> kliknij <b>Utwórz zestaw</b>. Otworzy się okno <b>Utwórz swój zestaw</b> na etapie <b>KROK 1/2</b>.
 2. Wpisz <b>Tytuł zestawu</b> albo kliknij przycisk z iskrami (<b>Wygeneruj AI</b>), aby po wybraniu produktów tytuł został napisany za Państwa.
 3. Wyszukaj produkty. Tak jak przy dodawaniu produktów, można szukać według pól <b>Produkt</b>, <b>Kategoria</b>, <b>Podkategoria</b> lub <b>Rodzina</b>. Wybierz produkty i ustaw ilość każdego z nich.
 4. Pole po prawej stronie na bieżąco sumuje ceny:
@@ -26,7 +26,7 @@ Każdy zestaw należy do jednego kanału. Otwórz <b>Kanały</b> w menu, kliknij
    - <b>Cena zestawu</b>: ile płacą Państwo nam za zestaw. Jest niższa od ceny zakupu tylko wtedy, gdy Państwa strona oferuje rabat na zestawy; w przeciwnym razie obie ceny są takie same.
    - <b>SCD</b>: łączna sugerowana cena detaliczna.
    - <b>Zysk</b>: SCD minus cena zestawu, wraz z wartością procentową.
-5. Kliknij <b>Następny</b>. Następuje etap <b>STEP 2 / 2</b>.
+5. Kliknij <b>Następny</b>. Następuje etap <b>KROK 2 / 2</b>.
 6. Napisz <b>Opis</b> albo kliknij <b>Wygeneruj z AI</b>. Wygenerowany tekst można edytować.
 7. Dodaj zdjęcia. Upuść pliki na <b>Prześlij multimedia</b> (<b>Przeciągnij i upuść obrazy lub kliknij</b>) albo kliknij <b>Wybierz istniejące media</b>, aby użyć zdjęć produktów z zestawu. <b>GŁÓWNY OBRAZ</b> wybiera się okrągłym przyciskiem na zdjęciu.
 8. Opcjonalnie: kliknij <b>Generuj Obraz AI</b>, aby stworzyć nowy obraz. Najpierw zaznacz kilka zdjęć, zaznacz zdjęcia produktów, które mają zostać uwzględnione, wpisz <b>Opisz swój obraz</b> i kliknij <b>Wygeneruj</b>.
@@ -55,7 +55,7 @@ SKU wysyłane do sklepu nie jest kodem produktu zestawu. Powstaje z kodów magaz
 
 ## Zmiana lub usunięcie zestawu
 
-- <b>Edytuj zestaw</b> (przycisk z ołówkiem): pozwala zmienić tytuł, opis, zdjęcia, produkty i SCD. <b>Zapisz</b> zachowuje zmiany tylko u nas. Gdy zestaw jest powiązany z Państwa sklepem, <b>Zapisz i synchronizuj</b> wysyła do sklepu także nowy tytuł i opis (<b>Bundle saved and synchronised with ...</b>). Po zwykłym <b>Zapisz</b> ikona ostrzeżenia w wierszu informuje: <b>Saved changes have not been pushed to ... yet</b>.
+- <b>Edytuj zestaw</b> (przycisk z ołówkiem): pozwala zmienić tytuł, opis, zdjęcia, produkty i SCD. <b>Zapisz</b> zachowuje zmiany tylko u nas. Gdy zestaw jest powiązany z Państwa sklepem, <b>Zapisz i synchronizuj</b> wysyła do sklepu także nowy tytuł i opis (<b>Zestaw zapisany i zsynchronizowany z ...</b>). Po zwykłym <b>Zapisz</b> ikona ostrzeżenia w wierszu informuje: <b>Zapisane zmiany nie zostały jeszcze przesłane do ...</b>.
 - <b>Wersje robocze eBay</b>: jeśli przesyłanie jako wersja robocza jest włączone, zestaw jest tworzony w eBay, ale nie jest publikowany. Zapisanie go w <b>Edytuj zestaw</b> aktualizuje wersję roboczą w eBay bez jej publikowania. Aby opublikować zestaw, należy kliknąć <b>Opublikuj na eBay</b> w jego wierszu.
 - <b>Zmiana produktów zestawu, który jest już w sklepie lub został już zamówiony</b>: jego produkty są zablokowane, ponieważ opisują je SKU i koszt w Państwa sklepie oraz wcześniejsze zamówienia. W <b>Edytuj zestaw</b> kliknij <b>Duplikuj zestaw</b>. Kopia ma ten sam tytuł, opis, zdjęcia, produkty i SCD, nie jest powiązana ze sklepem i można ją dowolnie zmieniać. Zmień ją, wyślij do sklepu przyciskiem <b>Utwórz nowy produkt</b>, a następnie użyj <b>Odłącz zestaw</b> przy starym zestawie i usuń jego ofertę w sklepie.
 - <b>Odłącz zestaw</b> (czerwony przycisk odłączania): wstrzymuje zestaw. Oznaczamy go jako wycofany, więc nie można go już zamówić, a jego powiązanie ze sklepem zostaje usunięte. Przed wykonaniem nie pyta o potwierdzenie i nie można tego cofnąć: aby sprzedawać ten sam komplet ponownie, należy utworzyć nowy zestaw. Oferta pozostaje w sklepie, więc trzeba ją tam usunąć.

@@ -35,7 +35,7 @@ Gdy zamówienie jest opłacone, trafia do naszego magazynu.
 
 Jeśli nie możemy pobrać środków, zamówienie czeka i nie trafia do magazynu. Wysyłamy wiadomość e-mail, że zamówienie jest wstrzymane i jaka kwota pozostaje do zapłaty, wraz z linkiem do zamówienia. Aby je zwolnić:
 
-- Doładuj saldo przez <b>Doładuj</b> w menu. Następnie otwórz zamówienie. Gdy saldo pokrywa kwotę, zamówienie pokazuje <b>Order ... is not paid yet</b> z Państwa saldem i przyciskiem <b>Pay ... with balance</b>. Kliknij go.
+- Doładuj saldo przez <b>Doładuj</b> w menu. Następnie otwórz zamówienie. Gdy saldo pokrywa kwotę, zamówienie pokazuje <b>Zamówienie ... nie zostało jeszcze opłacone</b> z Państwa saldem i przyciskiem <b>Zapłać ... saldem</b>. Kliknij go.
 - Aby to się nie powtarzało, zapisz kartę w <b>Zapisane karty</b>. Zamówienia z kanału będą wtedy opłacane i wysyłane bez czekania.
 
 <!-- screenshot: an unpaid Wix order with the "not paid yet" box and the Pay with balance button -->

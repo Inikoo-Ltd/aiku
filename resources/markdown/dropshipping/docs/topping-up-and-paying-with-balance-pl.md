@@ -9,7 +9,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Należy przejść do <b>Doładuj</b> w menu po lewej, kliknąć <b>Doładuj saldo</b>, wybrać kwotę, kliknąć <b>Prześlij</b>, a następnie zapłacić. Saldo jest zawsze wykorzystywane w pierwszej kolejności, zarówno przy zamówieniach składanych samodzielnie, jak i przy zamówieniach napływających z Państwa sklepów. Jeśli zamówienie z Państwa sklepu pokazuje <b>Niezapłacony</b>, należy doładować wystarczającą kwotę i kliknąć <b>Pay … with balance</b> przy zamówieniu: trafi ono wtedy do naszego magazynu.
+Należy przejść do <b>Doładuj</b> w menu po lewej, kliknąć <b>Doładuj saldo</b>, wybrać kwotę, kliknąć <b>Prześlij</b>, a następnie zapłacić. Saldo jest zawsze wykorzystywane w pierwszej kolejności, zarówno przy zamówieniach składanych samodzielnie, jak i przy zamówieniach napływających z Państwa sklepów. Jeśli zamówienie z Państwa sklepu pokazuje <b>Niezapłacony</b>, należy doładować wystarczającą kwotę i kliknąć <b>Zapłać … saldem</b> przy zamówieniu: trafi ono wtedy do naszego magazynu.
 </aside>
 
 ## Po co utrzymywać saldo
@@ -47,12 +47,12 @@ Zamówienie z Państwa sklepu ma status <b>Niezapłacony</b>, gdy saldo było zb
 
 1. Otworzyć zamówienie. Ma czerwoną etykietę <b>Niezapłacony</b> i komunikat z prośbą o zasilenie salda.
 2. Doładować co najmniej kwotę, której zamówienie jeszcze potrzebuje (zob. wyżej).
-3. Wrócić do zamówienia. Żółte pole informuje <b>Order … is not paid yet</b> i pokazuje <b>Saldo</b>.
-4. Kliknąć <b>Pay … with balance</b>.
+3. Wrócić do zamówienia. Żółte pole informuje <b>Zamówienie … nie zostało jeszcze opłacone</b> i pokazuje <b>Saldo</b>.
+4. Kliknąć <b>Zapłać … saldem</b>.
 
 Środki zostają pobrane z salda, etykieta zmienia się na <b>Zapłacono</b>, a zamówienie trafia do naszego magazynu.
 
-Przycisk <b>Pay … with balance</b> pojawia się tylko wtedy, gdy saldo pokrywa wszystko, czego zamówienie jeszcze potrzebuje, a zamówienie ma nadal status <b>Złożony</b> lub <b>W kompletacji</b> (nie jest jeszcze zapakowane). Jeśli go nie widać, należy doładować więcej.
+Przycisk <b>Zapłać … saldem</b> pojawia się tylko wtedy, gdy saldo pokrywa wszystko, czego zamówienie jeszcze potrzebuje, a zamówienie ma nadal status <b>Złożony</b> lub <b>W kompletacji</b> (nie jest jeszcze zapakowane). Jeśli go nie widać, należy doładować więcej.
 
 <!-- screenshot: an unpaid order with the Unpaid label, the warning message and the yellow box with the Pay … with balance button -->
 
@@ -68,5 +68,5 @@ Część środków może wrócić na Państwa saldo: gdy zamówienie zostaje anu
 - <b>Customer has no balance</b>: saldo jest puste lub zbyt niskie. Najpierw należy doładować.
 - <b>Order has been paid</b>: zamówienie jest już opłacone. Nie trzeba nic więcej robić.
 - <b>Nie udało się opłacić zamówienia saldem klienta</b>: płatność z salda nie przeszła. Należy odświeżyć stronę zamówienia i spróbować ponownie.
-- Zamówienie ma status <b>Niezapłacony</b>, mimo że mają Państwo zapisaną kartę: karta została odrzucona lub wygasła. Należy sprawdzić ją w <b>Zapisane karty</b>, następnie doładować saldo i kliknąć <b>Pay … with balance</b>.
-- Nieopłacone zamówienie nie ma przycisku <b>Pay … with balance</b>: saldo jest niższe niż potrzebuje zamówienie, zamówienie jest już zapakowane albo adres dostawy lub rozliczeniowy znajduje się w kraju, którego nie obsługujemy (zob. [Kraje, do których nie dostarczamy](/docs/delivery-restrictions)). Należy doładować więcej, zmienić adres lub napisać do nas na czacie na naszej stronie.
+- Zamówienie ma status <b>Niezapłacony</b>, mimo że mają Państwo zapisaną kartę: karta została odrzucona lub wygasła. Należy sprawdzić ją w <b>Zapisane karty</b>, następnie doładować saldo i kliknąć <b>Zapłać … saldem</b>.
+- Nieopłacone zamówienie nie ma przycisku <b>Zapłać … saldem</b>: saldo jest niższe niż potrzebuje zamówienie, zamówienie jest już zapakowane albo adres dostawy lub rozliczeniowy znajduje się w kraju, którego nie obsługujemy (zob. [Kraje, do których nie dostarczamy](/docs/delivery-restrictions)). Należy doładować więcej, zmienić adres lub napisać do nas na czacie na naszej stronie.

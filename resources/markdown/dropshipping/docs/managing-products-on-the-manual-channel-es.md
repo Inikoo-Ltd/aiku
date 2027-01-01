@@ -16,19 +16,19 @@ shops: awd, dssk, dse
 
 ## Abrir My Products
 
-Ve a tu canal Manual/API en el menú y abre <b>Mis productos</b>. También puedes pulsar <b>View all</b> en el recuadro <b>Productos</b> de la página del canal.
+Ve a tu canal Manual/API en el menú y abre <b>Mis productos</b>. También puedes pulsar <b>Ver todo</b> en el recuadro <b>Productos</b> de la página del canal.
 
-Si la lista está vacía, la página dice <b>No tienes ningún artículo en tu portafolio</b> y muestra un botón <b>Agregar producto</b>.
+Si la lista está vacía, la página dice <b>No tiene ningún artículo en su portafolio</b> y muestra un botón <b>Añadir producto</b>.
 
-Cada fila de producto muestra la foto, el nombre y el código, el stock que tenemos (<b>Cepo:</b>), el peso, tu precio (<b>Precio:</b>) y el precio de venta recomendado (<b>PVP:</b>).
+Cada fila de producto muestra la foto, el nombre y el código, el stock que tenemos (<b>Stock:</b>), el peso, tu precio (<b>Precio:</b>) y el precio de venta recomendado (<b>PVP:</b>).
 
 ## Añadir productos
 
 1. Pulsa <b>Añadir productos</b>.
-2. Se abre una ventana <b>Añade productos a tu producto</b>.
+2. Se abre una ventana <b>Añadir productos a su producto</b>.
 3. Elige por qué buscar: <b>Producto</b> busca nombres y códigos de producto, <b>Departamento</b>, <b>Subdepartamento</b> y <b>Familia</b> encuentran los productos de un grupo con ese nombre.
 4. Escribe en el cuadro de búsqueda y marca los productos que quieras.
-5. Pulsa <b>Add … products and close</b>. El número es cuántos has marcado.
+5. Pulsa <b>Añadir … products and close</b>. El número es cuántos has marcado.
 
 <!-- screenshot: la ventana Add products con el filtro Product / Department / Sub-department / Family y el botón Add products and close -->
 
@@ -39,8 +39,8 @@ Ves <b>Portafolios añadidos con éxito</b> y los productos aparecen en la lista
 ### Desde una hoja de cálculo
 
 1. Pulsa el botón de subida junto a <b>Añadir productos</b> (con el texto <b>Importar desde un archivo xlsx</b>).
-2. En la ventana <b>Carteras de importación masiva</b>, pulsa <b>Download template (.xlsx)</b>.
-3. Rellena la columna <b>sku</b> con nuestros códigos de producto, uno por fila. La columna <b>título</b> es opcional.
+2. En la ventana <b>Importación masiva de portafolios</b>, pulsa <b>Descargar plantilla (.xlsx)</b>.
+3. Rellena la columna <b>sku</b> con nuestros códigos de producto, uno por fila. La columna <b>title</b> es opcional.
 4. Sube el archivo.
 
 Las filas se omiten cuando el código no existe en nuestra tienda o el producto no está en venta. El historial de subida muestra qué se añadió y qué falló.
@@ -53,19 +53,19 @@ Si ya tienes productos en otro canal, puedes copiarlos. Pulsa el botón de los t
 
 Usa el cuadro de búsqueda, o los botones de filtro encima de la lista:
 
-- <b>Solo en venta</b>: productos que puedes pedir ahora.
+- <b>Solo a la venta</b>: productos que puedes pedir ahora.
 - <b>No está a la venta</b>: productos que no vendemos en este momento.
-- <b>Interrumpido</b>: productos que no volveremos a vender.
+- <b>Descatalogado</b>: productos que no volveremos a vender.
 - <b>Agotado</b>: productos sin stock en este momento.
 
-Un icono de caja tachada significa que el producto está interrumpido. Su texto emergente dice <b>This product line has been discontinued. Please remove this item</b>. Un icono de dinero tachado significa <b>Esta línea de productos no está actualmente a la venta.</b>. Retira estos productos de tu propia web para que tus compradores no puedan pedirlos.
+Un icono de caja tachada significa que el producto está interrumpido. Su texto emergente dice <b>Esta línea de productos ha sido descatalogada. Por favor, elimine este artículo</b>. Un icono de dinero tachado significa <b>Esta línea de productos no está actualmente a la venta</b>. Retira estos productos de tu propia web para que tus compradores no puedan pedirlos.
 
 ## Obtener datos e imágenes de producto para tu web
 
 En un canal Manual/API no subimos productos a tu web. Toma los datos desde aquí:
 
 - <b>CSV</b>: descarga tu lista de productos con precios, stock y descripciones.
-- El botón de tres puntos junto a <b>CSV</b> abre <b>Opciones de exportación</b>. Elige las columnas, el <b>Estado del producto</b> y el <b>Estado de venta del producto</b> que quieras, y pulsa <b>Exportar propiedades extendidas</b>. Marca <b>Include bundles</b> para añadir tus paquetes.
+- El botón de tres puntos junto a <b>CSV</b> abre <b>Opciones de exportación</b>. Elige las columnas, el <b>Estado del producto</b> y el <b>Estado de venta del producto</b> que quieras, y pulsa <b>Exportar propiedades extendidas</b>. Marca <b>Incluir conjuntos</b> para añadir tus paquetes.
 - <b>Imágenes</b>: prepara una descarga de las fotos de tus productos. Cuando está lista, pulsa <b>Descargar imágenes</b>. El enlace solo funciona durante un tiempo limitado, indicado en el texto emergente del botón.
 - A través de la API, tu sistema puede leer la misma lista, y descargarla como un feed CSV o JSON. Consulta [El canal Manual/API](/docs/manual-and-api-channel).
 
@@ -83,4 +83,4 @@ Pulsa el botón <b>X</b> en la fila del producto (texto emergente <b>Eliminar pr
 - <b>Un producto aparece como interrumpido o no en venta.</b> No puedes pedirlo. Elimínalo de tu propia web y de <b>Mis productos</b>.
 - <b>Un producto está agotado.</b> Se queda en tu lista. Usa <b>Agotado</b> para encontrar estos productos y ocultarlos en tu web hasta que vuelvan.
 - <b>El enlace de descarga de imágenes ya no funciona.</b> El enlace caduca. Pulsa <b>Imágenes</b> de nuevo para crear uno nuevo.
-- <b>Mis productos no están en mi web.</b> Nunca subimos nada desde un canal Manual/API. Cárgalos tú mismo con la descarga CSV o la API. Si vendes en una plataforma de las que aparecen en la página <b>Agregar canal de ventas</b>, como Shopify, WooCommerce, eBay o TikTok Shop, conecta esa plataforma como su propio canal y los productos se suben por ti.
+- <b>Mis productos no están en mi web.</b> Nunca subimos nada desde un canal Manual/API. Cárgalos tú mismo con la descarga CSV o la API. Si vendes en una plataforma de las que aparecen en la página <b>Añadir canal de ventas</b>, como Shopify, WooCommerce, eBay o TikTok Shop, conecta esa plataforma como su propio canal y los productos se suben por ti.

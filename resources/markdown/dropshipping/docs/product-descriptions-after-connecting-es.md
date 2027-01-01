@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-<b>Crear nuevo producto</b> crea un producto nuevo en Shopify con nuestro título, descripción e imágenes. <b>Match</b> vincula un producto que ya tienes y mantiene tu título, descripción, imágenes y SEO. Después de eso solo mantenemos el stock actualizado, así que los cambios posteriores en nuestras descripciones no llegan a Shopify. <b>Edit Price</b> con <b>Guardar y publicar</b> envía solo el precio, nunca el título ni la descripción.
+<b>Crear nuevo producto</b> crea un producto nuevo en Shopify con nuestro título, descripción e imágenes. <b>Emparejar</b> vincula un producto que ya tienes y mantiene tu título, descripción, imágenes y SEO. Después de eso solo mantenemos el stock actualizado, así que los cambios posteriores en nuestras descripciones no llegan a Shopify. <b>Editar precio</b> con <b>Guardar y publicar</b> envía solo el precio, nunca el título ni la descripción.
 </aside>
 
 ## Cuando pulsas Create new product
@@ -24,7 +24,7 @@ Creamos un producto nuevo en tu tienda de Shopify con:
 - una variante con nuestro SKU, código de barras, peso, coste y tu precio de venta;
 - el stock, guardado en la ubicación <b>aiku-</b>.
 
-El precio de venta es nuestro PVPR, modificado por la <b>Pricing Policy</b> de tu canal si la configuraste antes de añadir el producto. Después puedes cambiar los textos e imágenes en Shopify. No los sobrescribimos más adelante.
+El precio de venta es nuestro PVPR, modificado por la <b>Política de precios</b> de tu canal si la configuraste antes de añadir el producto. Después puedes cambiar los textos e imágenes en Shopify. No los sobrescribimos más adelante.
 
 ## Cuando vinculas un producto que ya tienes
 
@@ -49,13 +49,13 @@ Una vez conectado un producto, mantenemos su stock actualizado en Shopify mientr
 
 No enviamos cambios posteriores del título, la descripción o las imágenes. Si mejoramos una descripción en nuestro catálogo, tu producto de Shopify conserva el texto anterior. Esto protege los cambios que hagas en Shopify.
 
-El peso y las medidas se vuelven a enviar solo cuando pulsas <b>Update all dimensions</b> en <b>Mis productos</b>.
+El peso y las medidas se vuelven a enviar solo cuando pulsas <b>Actualizar todas las dimensiones</b> en <b>Mis productos</b>.
 
 ## Edit Price envía solo el precio
 
-Cuando marcas productos en <b>Mis productos</b>, pulsas <b>Edit Price (...)</b> y luego <b>Guardar y publicar</b>, enviamos el nuevo precio a Shopify. Tu título, descripción e imágenes en Shopify se quedan como están.
+Cuando marcas productos en <b>Mis productos</b>, pulsas <b>Editar precio (...)</b> y luego <b>Guardar y publicar</b>, enviamos el nuevo precio a Shopify. Tu título, descripción e imágenes en Shopify se quedan como están.
 
-<b>Guardar como borrador</b> solo guarda el precio con nosotros y no envía nada a Shopify. Un producto vinculado recibe el nuevo precio solo cuando muestra <b>Price managed by us</b>; con <b>Price managed in your Shopify</b> no se envía nada.
+<b>Guardar como borrador</b> solo guarda el precio con nosotros y no envía nada a Shopify. Un producto vinculado recibe el nuevo precio solo cuando muestra <b>Precio gestionado por nosotros</b>; con <b>Precio gestionado en su Shopify</b> no se envía nada.
 
 ## Una forma segura de empezar
 
@@ -68,12 +68,12 @@ Cuando marcas productos en <b>Mis productos</b>, pulsas <b>Edit Price (...)</b> 
 
 **Mis descripciones de Shopify no se actualizan cuando cambian las mías.** Esto es normal: no enviamos cambios de descripción después de conectar un producto. Copia el texto nuevo en Shopify tú mismo.
 
-**Tengo una copia duplicada de un producto que ya vendo.** Se creó con <b>Crear nuevo producto</b> en vez de vincularse. Elimina la copia nueva en Shopify, y luego usa <b>Conectar con otros productos</b> en <b>Mis productos</b> para vincular nuestro producto con el tuyo original. Antes de vincular, comprueba que tu producto tiene el mismo SKU que nuestro código de producto.
+**Tengo una copia duplicada de un producto que ya vendo.** Se creó con <b>Crear nuevo producto</b> en vez de vincularse. Elimina la copia nueva en Shopify, y luego usa <b>Conectar con otro producto</b> en <b>Mis productos</b> para vincular nuestro producto con el tuyo original. Antes de vincular, comprueba que tu producto tiene el mismo SKU que nuestro código de producto.
 
 <aside class="wayfinder"><strong>Dónde pulsar</strong>
 <ul>
-<li><b>Conserva tus propios textos:</b> <b>Mis productos</b> → <b>Combina con este producto</b> o <b>Match all with default product</b>.</li>
+<li><b>Conserva tus propios textos:</b> <b>Mis productos</b> → <b>Asignar a este producto</b> o <b>Emparejar todo con el producto por defecto</b>.</li>
 <li><b>Usa nuestros textos e imágenes:</b> <b>Mis productos</b> → <b>Crear nuevo producto</b>.</li>
-<li><b>Envía de nuevo pesos y medidas:</b> <b>Mis productos</b> → <b>Update all dimensions</b>.</li>
+<li><b>Envía de nuevo pesos y medidas:</b> <b>Mis productos</b> → <b>Actualizar todas las dimensiones</b>.</li>
 </ul>
 </aside>

@@ -65,16 +65,16 @@ Ak okno zatvoríte pred koncom, stránka kanála zobrazí "Vaša registrácia e�
 ## Správy na stránke vášho kanála
 
 - <b>eBay nedokončil nastavenie vášho predajného účtu</b>: eBay odmieta každú ponuku, kým nie je dokončená vaša predajná registrácia. Prihláste sa na eBay, doplňte chýbajúce údaje a potom nahrajte znova.
-- <b>Important Notice</b> o predajnom účte: pripomienka, že váš účet eBay musí byť zaregistrovaný ako predajný. Stlačením <b>Rozumiem, skryť túto správu</b> ju skryjete.
-- <b>Important Notice</b> o <b>eBay Overseas Warehouse Block Policy</b>: zobrazí sa, keď je krajina vášho účtu takou, v ktorej môže eBay blokovať ponuky tovaru uskladneného v inej krajine. Ak eBay vaše ponuky blokuje, obráťte sa na zákaznícku podporu eBay a požiadajte o schválenie. Toto blokovanie môže zrušiť iba eBay.
-- <b>Stock Update is enabled</b> alebo <b>Stock Update is disabled</b> a upozornenie k cenám: hovoria vám, ako sa na eBay odosielajú zásoby a ceny. Stlačením <b>Spravovať nastavenia zásob</b> alebo <b>Spravovať nastavenia cien</b> ich zmeníte.
+- <b>Dôležité upozornenie</b> o predajnom účte: pripomienka, že váš účet eBay musí byť zaregistrovaný ako predajný. Stlačením <b>Rozumiem, skryť túto správu</b> ju skryjete.
+- <b>Dôležité upozornenie</b> o <b>eBay Overseas Warehouse Block Policy</b>: zobrazí sa, keď je krajina vášho účtu takou, v ktorej môže eBay blokovať ponuky tovaru uskladneného v inej krajine. Ak eBay vaše ponuky blokuje, obráťte sa na zákaznícku podporu eBay a požiadajte o schválenie. Toto blokovanie môže zrušiť iba eBay.
+- <b>Aktualizácia zásob je povolená</b> alebo <b>Aktualizácia zásob je zakázaná</b> a upozornenie k cenám: hovoria vám, ako sa na eBay odosielajú zásoby a ceny. Stlačením <b>Spravovať nastavenia zásob</b> alebo <b>Spravovať nastavenia cien</b> ich zmeníte.
 
 ## Neskoršia zmena nastavení
 
 Na stránke kanála stlačte <b>Spravovať predajný kanál</b>. Tu môžete zmeniť:
 
 - <b>Názov obchodu</b>.
-- <b>Cenová politika</b>: <b>± % k aktuálnej OPC</b>, <b>± £ over live RRP</b> (€ v obchodoch Europe a España) alebo <b>Nesledovať OPC</b>, ak si ceny nastavujete sami na eBay. Pri <b>Nesledovať OPC</b> vaše ceny na eBay nikdy nenahrávame ani neprepisujeme.
+- <b>Cenová politika</b>: <b>± % k aktuálnej OPC</b>, <b>± £ k aktuálnej OPC</b> (€ v obchodoch Europe a España) alebo <b>Nesledovať OPC</b>, ak si ceny nastavujete sami na eBay. Pri <b>Nesledovať OPC</b> vaše ceny na eBay nikdy nenahrávame ani neprepisujeme.
 - <b>Nahrať ako koncept</b>: nové produkty sa na eBay vytvoria nezverejnené, takže ich môžete skontrolovať, kým sa zverejnia.
 - <b>Doprava</b>, <b>Vrátenia</b> a vaše nastavenia zásob: <b>Aktualizácia zásob</b>, <b>Maximálne množstvo na inzerciu</b> a <b>Prahová hodnota zásob</b>.
 
@@ -93,7 +93,7 @@ V <b>Kanály</b> stlačte tlačidlo <b>Zatvoriť kanál</b> na riadku vášho ka
 ## Keď sa niečo pokazí
 
 - <b>Karta Ebay zobrazuje Maintenance namiesto Connect</b>: pripojenia eBay nie sú vo vašom obchode momentálne dostupné. Napíšte nám do chatu na našej webovej stránke.
-- <b>"You are not authenticated yet, please click auth store button"</b>: stlačili ste <b>Ďalej</b> skôr, než ste schválili na eBay, alebo sa schválenie nedokončilo. Znova stlačte <b>Autorizovať obchod</b> a schváľte.
+- <b>Zatiaľ nie ste overení, kliknite na tlačidlo „Autorizovať obchod“</b>: stlačili ste <b>Ďalej</b> skôr, než ste schválili na eBay, alebo sa schválenie nedokončilo. Znova stlačte <b>Autorizovať obchod</b> a schváľte.
 - <b>Unable to authenticate to eBay, alebo bol pripojený nesprávny účet eBay</b>: eBay autorizuje účet prihlásený v tomto prehliadači. Odhláste sa z eBay, prihláste sa správnym účtom a znova stlačte <b>Autorizovať obchod</b>. Pomôže aj súkromné okno alebo iný prehliadač.
 - <b>Zoznamy politík sú prázdne alebo vidíte "Something went wrong"</b>: zatvorte okno, otvorte stránku kanála a stlačte <b>Pokračovať v registrácii</b>. Ak to stále zlyháva, skontrolujte na eBay, či je váš účet predajný.
 - <b>"invalid data in the associated fulfilment policy"</b> pri nahrávaní: poštová politika, ktorú ste vybrali, nemá platnú poštovú službu. Otvorte svoje obchodné politiky na eBay, pridajte k tejto politike aspoň jednu poštovú službu a potom nahrajte znova.

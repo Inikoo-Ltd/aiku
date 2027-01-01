@@ -176,7 +176,7 @@ Amikor az adatok miatt elutasítunk egy kérést, <b>422</b> kóddal válaszolun
 - <b>"The reference has already been taken"</b>. Ebben a csatornában egy másik végügyfélnek már ez a <b>reference</b> értéke. Használjon másikat, vagy módosítsa a meglévő végügyfelet <b>PATCH</b> kéréssel.
 - <b>"The phone must be at least 6 characters"</b>. Küldje el a teljes telefonszámot, vagy hagyja ki a <b>phone</b> mezőt.
 - <b>401</b>, az <b>Authorization</b> fejlécről szóló üzenettel. A token hiányzik, hiányos vagy törölve van. Másolja ki a teljes tokent, az elején lévő számmal és a <b>|</b> jellel együtt. A staging környezethez saját token kell.
-- <b>403 "This API token is read only."</b>. Generáljon olyan tokent, amelyen nincs bejelölve a <b>Read only</b>.
+- <b>403 "This API token is read only."</b>. Generáljon olyan tokent, amelyen nincs bejelölve a <b>Csak olvasható</b>.
 - <b>429</b>. Minden token percenként legfeljebb 120 kérést tehet. Lassítson, és egy perc múlva próbálja újra.
 
 A rendszere minden kérése szerepel a csatornája <b>API</b> oldalának <b>API-hívások</b> lapján, az általunk adott válasszal együtt. Ha egy kérés nem azt teszi, amit vár, először ott nézzen körül.

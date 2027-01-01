@@ -16,7 +16,7 @@ Envia <b>POST</b> para <b>https://api.aiku.io/dropshipping/clients</b> com o teu
 
 ## O que é um cliente
 
-Um cliente é a pessoa ou empresa a quem envias uma encomenda: o teu comprador. Cada encomenda que crias através da API pertence a um cliente, por isso o teu sistema cria primeiro o cliente e depois cria encomendas para ele. Os clientes criados através da API aparecem em <b>Clients</b> no teu canal, tal como os que adicionas à mão.
+Um cliente é a pessoa ou empresa a quem envias uma encomenda: o teu comprador. Cada encomenda que crias através da API pertence a um cliente, por isso o teu sistema cria primeiro o cliente e depois cria encomendas para ele. Os clientes criados através da API aparecem em <b>Clientes</b> no teu canal, tal como os que adicionas à mão.
 
 Precisas primeiro de um token da API. Vê [O canal Manual/API](/docs/manual-and-api-channel) para saberes como obter um. O token decide o canal: os clientes são criados no canal a que o token pertence. O token não pode ser só de leitura.
 
@@ -176,7 +176,7 @@ Quando recusamos um pedido por causa dos dados, respondemos <b>422</b> com uma <
 - <b>"The reference has already been taken"</b>. Outro cliente deste canal tem esse <b>reference</b>. Usa um diferente, ou muda o cliente existente com <b>PATCH</b>.
 - <b>"The phone must be at least 6 characters"</b>. Envia o número de telefone completo, ou deixa <b>phone</b> de fora.
 - <b>401</b> com uma mensagem sobre o cabeçalho <b>Authorization</b>. O token falta, está incompleto ou foi apagado. Copia o token inteiro, incluindo o número e o <b>|</b> do início. O staging precisa do seu próprio token.
-- <b>403 "This API token is read only."</b>. Gera um token sem <b>Read only</b> marcado.
+- <b>403 "This API token is read only."</b>. Gera um token sem <b>Só de leitura</b> marcado.
 - <b>429</b>. Cada token pode fazer até 120 pedidos por minuto. Abranda e tenta de novo passado um minuto.
 
-Cada pedido que o teu sistema faz aparece na aba <b>API calls</b> da página <b>API</b> do teu canal, com a resposta que demos. Olha primeiro aí quando um pedido não faz o que esperas.
+Cada pedido que o teu sistema faz aparece na aba <b>Chamadas à API</b> da página <b>API</b> do teu canal, com a resposta que demos. Olha primeiro aí quando um pedido não faz o que esperas.

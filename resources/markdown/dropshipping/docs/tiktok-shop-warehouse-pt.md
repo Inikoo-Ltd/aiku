@@ -18,10 +18,10 @@ A tua loja TikTok precisa de um armazém predefinido antes de a ligares. Enviamo
 
 Quando ligas o TikTok, lemos o armazém predefinido da tua loja TikTok. Cada produto que carregas recebe o seu stock nesse armazém, e mantemos esse stock atualizado.
 
-- Se a tua loja não tiver armazém, a página do canal mostra <b>Your TikTok shop has no warehouse yet. Add a warehouse in TikTok Seller Center and set it as default, then choose your shop and press Save again.</b> ("A tua loja TikTok ainda não tem armazém. Adiciona um armazém no TikTok Seller Center e define-o como predefinido, depois escolhe a tua loja e prime Save outra vez.")
+- Se a tua loja não tiver armazém, a página do canal mostra <b>A sua loja TikTok ainda não tem armazém. Adicione um armazém no TikTok Seller Center e defina-o como predefinido; depois escolha a sua loja e prima novamente Guardar.</b>
 - Guardamos o armazém que era predefinido quando ligaste. Não o apagues nem o troques por outro mais tarde. Se precisares de o mudar, pergunta-nos primeiro no chat do nosso site.
 
-Configura o armazém antes de clicares em <b>Connect</b>. Se já ligaste, configura-o agora, depois abre o teu canal, escolhe a tua loja e clica em <b>Save</b>.
+Configura o armazém antes de clicares em <b>Conectar</b>. Se já ligaste, configura-o agora, depois abre o teu canal, escolhe a tua loja e clica em <b>Guardar</b>.
 
 ## Usa o teu próprio armazém, não o nosso
 
@@ -46,11 +46,11 @@ Liga um modelo de envio "Shipped by Seller" a este armazém. Enviamos a encomend
 
 ## Quando algo corre mal
 
-<b>Your TikTok shop has no warehouse yet.</b> ("A tua loja TikTok ainda não tem armazém.") Adiciona um armazém no Seller Center, define-o como predefinido, depois abre o teu canal, escolhe a tua loja e clica em <b>Save</b>.
+<b>A sua loja TikTok ainda não tem armazém.</b> Adiciona um armazém no Seller Center, define-o como predefinido, depois abre o teu canal, escolhe a tua loja e clica em <b>Guardar</b>.
 
-<b>No warehouse matches 0</b> ("Nenhum armazém corresponde a 0"), <b>Nonexistent warehouse ID(s): 0</b> ("ID(s) de armazém inexistente(s): 0") ou <b>WarehouseId of Inventory[0] is invalid</b> ("O WarehouseId do Inventory[0] é inválido") ao carregares produtos: não temos nenhum armazém TikTok para o teu canal, ou o que guardámos já não está na tua loja. Confirma que a tua loja tem um armazém predefinido no Seller Center, depois vai a <b>Channels</b>, clica em <b>Add Sales Channel</b>, <b>Connect</b> no cartão do TikTok e <b>Auth Store</b>, com a mesma conta TikTok. Voltamos a ler os armazéns da tua loja e usamos o predefinido. Manténs o mesmo canal e os seus produtos. Depois de aprovares a nossa aplicação no TikTok podes fechar a janela: não precisas de clicar em <b>Next</b>.
+<b>No warehouse matches 0</b> ("Nenhum armazém corresponde a 0"), <b>Nonexistent warehouse ID(s): 0</b> ("ID(s) de armazém inexistente(s): 0") ou <b>WarehouseId of Inventory[0] is invalid</b> ("O WarehouseId do Inventory[0] é inválido") ao carregares produtos: não temos nenhum armazém TikTok para o teu canal, ou o que guardámos já não está na tua loja. Confirma que a tua loja tem um armazém predefinido no Seller Center, depois vai a <b>Canais</b>, clica em <b>Adicionar canal de vendas</b>, <b>Conectar</b> no cartão do TikTok e <b>Autorizar loja</b>, com a mesma conta TikTok. Voltamos a ler os armazéns da tua loja e usamos o predefinido. Manténs o mesmo canal e os seus produtos. Depois de aprovares a nossa aplicação no TikTok podes fechar a janela: não precisas de clicar em <b>Seguinte</b>.
 
-<b>the warehouse does not belong to this shop</b> ("o armazém não pertence a esta loja") ao carregares produtos: o armazém que guardámos foi apagado ou pertence a outra loja. Volta a ligar com <b>Auth Store</b>, como acima.
+<b>the warehouse does not belong to this shop</b> ("o armazém não pertence a esta loja") ao carregares produtos: o armazém que guardámos foi apagado ou pertence a outra loja. Volta a ligar com <b>Autorizar loja</b>, como acima.
 
 <b>requires a return warehouse</b> ("precisa de um armazém de devoluções") ao carregares produtos: adiciona um armazém de devoluções no Seller Center, depois carrega de novo.
 

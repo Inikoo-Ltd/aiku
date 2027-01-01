@@ -51,7 +51,7 @@ A számla letöltéséhez nyomja meg felül a <b>PDF</b> gombot.
 
 ## Az adatai szerkesztése a számlákon
 
-A cége neve, címe vagy adószáma a fiókjából származik. A főfelhasználó módosíthatja őket a <b>Manage Account</b> → <b>Account Settings</b> alatt. A módosítás után készült számlák az új adatokat használják. Egy már elkészült számlához kérdezzen minket a weboldalunkon lévő chatben.
+A cége neve, címe vagy adószáma a fiókjából származik. A főfelhasználó módosíthatja őket a <b>Beállítások</b> → <b>Fiókbeállítások</b> alatt. A módosítás után készült számlák az új adatokat használják. Egy már elkészült számlához kérdezzen minket a weboldalunkon lévő chatben.
 
 ## Ha valami nem működik
 

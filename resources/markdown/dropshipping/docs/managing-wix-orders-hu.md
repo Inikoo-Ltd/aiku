@@ -35,7 +35,7 @@ Ha ki van fizetve, a rendelés a raktárunkba kerül.
 
 Ha nem tudjuk levonni a pénzt, a rendelés várakozik, és nem kerül a raktárba. E-mailt küldünk Önnek, amely közli, hogy a rendelés várakoztatva van, és mennyi a hátralék, a rendelésre mutató hivatkozással. A feloldásához:
 
-- Töltse fel az egyenlegét a menüben a <b>Feltöltés</b> gombbal. Ezután nyissa meg a rendelést. Amikor az egyenlege fedezi az összeget, a rendelés ezt mutatja: <b>Order ... is not paid yet</b> az egyenlegével és egy <b>Pay ... with balance</b> gombbal. Nyomja meg.
+- Töltse fel az egyenlegét a menüben a <b>Feltöltés</b> gombbal. Ezután nyissa meg a rendelést. Amikor az egyenlege fedezi az összeget, a rendelés ezt mutatja: <b>A(z) ... rendelés még nincs kifizetve</b> az egyenlegével és egy <b>Fizessen ... egyenleggel</b> gombbal. Nyomja meg.
 - Hogy ez többé ne forduljon elő, mentsen el egy kártyát a <b>Mentett kártyák</b> alatt. A csatornájáról érkező rendelések ekkor várakozás nélkül kifizetésre és elküldésre kerülnek.
 
 <!-- screenshot: an unpaid Wix order with the "not paid yet" box and the Pay with balance button -->
@@ -73,7 +73,7 @@ Ellenőrizze ezeket sorrendben:
 - A rendelés legalább egy termékének össze kell lennie kapcsolva a miénkkel. A <b>Termékeim</b> oldalon három zöld pipát kell mutatnia. Az Ön által a Wixen létrehozott és soha nem párosított termék nem a miénk.
 - A csatornájának még mindig csatlakoztatva kell lennie. Nyissa meg a csatorna irányítópultját, és ellenőrizze a három zöld pipát.
 
-A <b>Rendelések lekérése</b> gomb a csatorna irányítópultján a Wix esetén még nem működik. Ezt mutatja: <b>Not available</b>. A Wix magától küld nekünk rendeléseket, ezért egy kimaradt rendeléshez a segítségünkre van szükség: kérdezzen minket a weboldalunkon lévő chatben a Wix-rendelés számával.
+A <b>Rendelések lekérése</b> gomb a csatorna irányítópultján a Wix esetén még nem működik. Ezt mutatja: <b>Nem elérhető</b>. A Wix magától küld nekünk rendeléseket, ezért egy kimaradt rendeléshez a segítségünkre van szükség: kérdezzen minket a weboldalunkon lévő chatben a Wix-rendelés számával.
 
 <b>A rendelés megérkezett, de nem halad</b>
 Nyissa meg. Ha még nincs kifizetve, fizesse ki a fent bemutatott módon. Nézze meg az e-mailjét is: írunk Önnek, ha egy rendelés várakoztatva van.

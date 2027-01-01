@@ -14,7 +14,7 @@ Conecta tu tienda como canal de ventas, añade nuestros productos a ella, guarda
 
 ## 1. Conecta tu tienda
 
-En el menú izquierdo haz clic en <b>Canales</b>, luego en <b>Agregar canal de ventas</b>. Elige dónde vendes:
+En el menú izquierdo haz clic en <b>Canales</b>, luego en <b>Añadir canal de ventas</b>. Elige dónde vendes:
 
 - [Shopify](/docs/connecting-shopify)
 - [eBay](/docs/connecting-ebay)
@@ -32,7 +32,7 @@ Busca productos en <b>Catálogo</b> y añádelos a <b>Mis productos</b> de tu ca
 
 ## 3. Configura el pago
 
-Guarda una tarjeta en <b>Tarjetas guardadas</b>, o mantén dinero en tu saldo con <b>Recargar Saldo</b>. Los pedidos de tu tienda se pagan solos, primero del saldo, luego de la tarjeta. Un pedido que no podamos pagar espera y no se envía. Consulta [Pagar tus pedidos](/docs/topping-up-and-paying-with-balance).
+Guarda una tarjeta en <b>Tarjetas guardadas</b>, o mantén dinero en tu saldo con <b>Recargar saldo</b>. Los pedidos de tu tienda se pagan solos, primero del saldo, luego de la tarjeta. Un pedido que no podamos pagar espera y no se envía. Consulta [Pagar tus pedidos](/docs/topping-up-and-paying-with-balance).
 
 ## 4. Sigue tus pedidos
 

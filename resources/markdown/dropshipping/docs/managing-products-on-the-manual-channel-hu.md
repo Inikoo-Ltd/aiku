@@ -28,7 +28,7 @@ Minden termék sora mutatja a képet, a nevet és a kódot, a nálunk lévő ké
 2. Megnyílik a <b>Termékek hozzáadása a termékhez</b> ablak.
 3. Válassza ki, mi alapján keres: a <b>Termék</b> a termékneveket és kódokat keresi, a <b>Kategória</b>, az <b>Alkategória</b> és a <b>Termékcsalád</b> az ilyen nevű csoportban lévő termékeket találja meg.
 4. Írjon a keresőmezőbe, és jelölje be a kívánt termékeket.
-5. Nyomja meg az <b>Add … products and close</b> gombot. A szám azt jelzi, hány terméket jelölt be.
+5. Nyomja meg a <b>Hozzáadás … products and close</b> gombot. A szám azt jelzi, hány terméket jelölt be.
 
 <!-- screenshot: the Add products window with the Product / Department / Sub-department / Family filter and the Add products and close button -->
 
@@ -40,7 +40,7 @@ Ezt látja: <b>Portfóliók sikeresen hozzáadva</b>, és a termékek megjelenne
 
 1. Nyomja meg a <b>Termékek hozzáadása</b> melletti feltöltés gombot (az elemleírás: <b>Importálás xlsx fájlból</b>).
 2. A <b>Tömeges portfóliók importálása</b> ablakban nyomja meg a <b>Sablon letöltése (.xlsx)</b> gombot.
-3. Töltse ki a <b>sku</b> oszlopot a termékkódjainkkal, soronként eggyel. A <b>cím</b> oszlop nem kötelező.
+3. Töltse ki a <b>sku</b> oszlopot a termékkódjainkkal, soronként eggyel. A <b>title</b> oszlop nem kötelező.
 4. Töltse fel a fájlt.
 
 A sorokat kihagyjuk, ha a kód nem létezik az áruházunkban, vagy a termék nem eladó. A feltöltési előzmények megmutatják, mi lett hozzáadva és mi nem sikerült.

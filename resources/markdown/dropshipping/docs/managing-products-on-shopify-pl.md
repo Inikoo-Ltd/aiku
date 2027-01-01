@@ -42,7 +42,7 @@ Każdy produkt musi być połączony z produktem w Państwa sklepie Shopify. Na 
 
 - Jeśli znaleźliśmy produkt, zobaczysz go ze zdjęciem i nazwą. Kliknij <b>Dopasuj do tego produktu</b>.
 - Jeśli to nie ten produkt, kliknij <b>Wybierz inny produkt ze swojego sklepu</b>.
-- Jeśli nic nie znaleźliśmy, kliknij <b>Dopasuj do istniejącego produktu w swoim sklepie</b>. Okno wyświetli produkty ze sklepu. Wyszukaj w nim, wybierz produkt i kliknij <b>Link ... to selected item on your platform</b>.
+- Jeśli nic nie znaleźliśmy, kliknij <b>Dopasuj do istniejącego produktu w swoim sklepie</b>. Okno wyświetli produkty ze sklepu. Wyszukaj w nim, wybierz produkt i kliknij <b>Połącz ... z wybranym produktem na Państwa platformie</b>.
 
 Gdy się udało, uścisk dłoni zmienia kolor na zielony: <b>Produkt połączony z Shopify</b>. Obok widać nazwę i zdjęcie produktu z Shopify.
 
@@ -52,17 +52,17 @@ Aby później zmienić powiązanie, kliknij <b>Połącz z innym produktem</b>.
 
 ## Wiele produktów naraz
 
-Gdy niektóre produkty nie są połączone, nad listą widoczny jest komunikat <b>You have ... products not synced yet</b> z dwoma przyciskami:
+Gdy niektóre produkty nie są połączone, nad listą widoczny jest komunikat <b>Liczba niezsynchronizowanych produktów: ...</b> z dwoma przyciskami:
 
-- <b>Upload all as new product</b>: tworzy wszystkie w Shopify. Okno pokazuje postęp.
+- <b>Prześlij wszystko jako nowe produkty</b>: tworzy wszystkie w Shopify. Okno pokazuje postęp.
 - <b>Dopasuj wszystko do domyślnego produktu</b>: łączy każdy produkt, którego SKU jest już w Państwa sklepie Shopify. Produkty, których SKU nie ma w sklepie, pozostają bez zmian.
 
 Można też zaznaczyć produkty na liście. Nad nią pojawią się przyciski:
 
-- <b>Create New (...)</b>: tworzy zaznaczone produkty w Shopify. Widoczny, gdy co najmniej jeden zaznaczony produkt nie jest jeszcze połączony.
-- <b>Match (...)</b>: łączy zaznaczone produkty z produktami w Shopify o takim samym SKU.
-- <b>Edit Price (...)</b>: zmienia cenę. Najpierw przeczytaj ostrzeżenie w [Co dzieje się z opisami produktów](/docs/product-descriptions-after-connecting).
-- <b>Unlink (...)</b> i <b>Unlink & Delete (...)</b>: patrz niżej.
+- <b>Utwórz nowy (...)</b>: tworzy zaznaczone produkty w Shopify. Widoczny, gdy co najmniej jeden zaznaczony produkt nie jest jeszcze połączony.
+- <b>Dopasuj (...)</b>: łączy zaznaczone produkty z produktami w Shopify o takim samym SKU.
+- <b>Edytuj cenę (...)</b>: zmienia cenę. Najpierw przeczytaj ostrzeżenie w [Co dzieje się z opisami produktów](/docs/product-descriptions-after-connecting).
+- <b>Odłącz (...)</b> i <b>Odłącz i usuń (...)</b>: patrz niżej.
 
 <b>Wskazówka:</b> zacznij od kilku produktów. Sprawdź je w Shopify, a potem zrób resztę.
 
@@ -76,7 +76,7 @@ Produkt Shopify z jednym wariantem nie jest łączony w ten sposób: dopasowanie
 
 ## Wyszukiwanie produktów na liście
 
-Kliknij <b>Filtr</b> nad listą, aby pokazać tylko produkty <b>Tylko na sprzedaż</b>, <b>Nie na sprzedaż</b>, <b>Wycofane ze sprzedaży</b>, <b>Connected to Shopify</b> lub <b>Niepołączony</b>.
+Kliknij <b>Filtr</b> nad listą, aby pokazać tylko produkty <b>Tylko na sprzedaż</b>, <b>Nie na sprzedaż</b>, <b>Wycofane ze sprzedaży</b>, <b>Połączono z Shopify</b> lub <b>Niepołączony</b>.
 
 Każdy wiersz pokazuje nasz zapas, wagę, rozmiar, cenę i SCD. Czerwony znak w wierszu oznacza, że produkt nie jest teraz na sprzedaż lub jest wycofany. Produktów, które nie są na sprzedaż, nie można utworzyć ani dopasować. Usuń wycofane produkty ze swojego kanału i ze sklepu Shopify.
 
@@ -89,7 +89,7 @@ Każdy wiersz pokazuje nasz zapas, wagę, rozmiar, cenę i SCD. Czerwony znak w 
 
 - <b>Odłącz</b> (ikona przerwanego łańcucha przy połączonym produkcie): produkt pozostaje na liście, ale nie jest już połączony. Jego uścisk dłoni staje się czerwony. Przestajemy aktualizować jego zapas w Shopify, więc pozostaje tam ostatni wysłany przez nas zapas.
 - <b>Usuń produkt</b> (ikona czaszki przy produkcie, który nie jest połączony): usuwa go z <b>Moje produkty</b>.
-- <b>Unlink & Delete (...)</b>: robi jedno i drugie dla zaznaczonych produktów.
+- <b>Odłącz i usuń (...)</b>: robi jedno i drugie dla zaznaczonych produktów.
 
 Sam produkt pozostaje w Państwa sklepie Shopify. Jeśli nie chcesz go już sprzedawać, zarchiwizuj go lub usuń w Shopify samodzielnie.
 
@@ -126,7 +126,7 @@ Aby zobaczyć, co się stało przy każdym przesyłaniu, otwórz zakładkę <b>L
 <aside class="wayfinder"><strong>Gdzie kliknąć</strong>
 <ul>
 <li><b>Dodaj produkty:</b> kanał → <b>Moje produkty</b> → <b>Dodaj produkty</b>.</li>
-<li><b>Utwórz w Shopify:</b> <b>Moje produkty</b> → <b>Utwórz nowy produkt</b> albo zaznacz produkty → <b>Create New (...)</b>.</li>
+<li><b>Utwórz w Shopify:</b> <b>Moje produkty</b> → <b>Utwórz nowy produkt</b> albo zaznacz produkty → <b>Utwórz nowy (...)</b>.</li>
 <li><b>Powiąż z produktem, który już sprzedajesz:</b> <b>Moje produkty</b> → <b>Dopasuj do tego produktu</b> albo <b>Dopasuj wszystko do domyślnego produktu</b>.</li>
 <li><b>Zobacz błędy przesyłania:</b> <b>Moje produkty</b> → <b>Logi</b>.</li>
 <li><b>Ustawienia zapasów:</b> kanał → <b>Zarządzaj kanałem sprzedaży</b>.</li>

@@ -9,21 +9,21 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Každá z našich webových stránok má zoznam krajín, do ktorých nedoručuje. Ak je dodacia adresa objednávky v niektorej z nich, zobrazí sa <b>We cannot deliver to ...</b>, nemôžete zaplatiť a objednávka nejde do skladu. Objednávka zo Shopify do takejto krajiny sa v Shopify zamietne a zostane vo vašom obchode. Adresu zmeňte, kým je objednávka ešte košík, alebo sa nás opýtajte v chate na našej webovej stránke. Iný problém je pokladňa Shopify, ktorá odmieta odoslať naše produkty do nejakej krajiny: ide o nastavenie dopravy vo vašom obchode Shopify.
+Každá z našich webových stránok má zoznam krajín, do ktorých nedoručuje. Ak je dodacia adresa objednávky v niektorej z nich, zobrazí sa <b>Nedoručujeme do krajiny ...</b>, nemôžete zaplatiť a objednávka nejde do skladu. Objednávka zo Shopify do takejto krajiny sa v Shopify zamietne a zostane vo vašom obchode. Adresu zmeňte, kým je objednávka ešte košík, alebo sa nás opýtajte v chate na našej webovej stránke. Iný problém je pokladňa Shopify, ktorá odmieta odoslať naše produkty do nejakej krajiny: ide o nastavenie dopravy vo vašom obchode Shopify.
 </aside>
 
 ## "We cannot deliver to ..." v košíku alebo pri objednávke
 
 Ak je dodacia adresa v krajine, do ktorej webová stránka nedoručuje, uvidíte červenú správu:
 
-<b>We cannot deliver to (country). Please update the address or contact support.</b>
+<b>Nedoručujeme do krajiny (krajina). Aktualizujte adresu alebo kontaktujte podporu.</b>
 
 Čo sa potom stane:
 
 - V košíku sú tlačidlá <b>Pokračovať k pokladni</b> a <b>Objednať</b> skryté.
-- **Shopify**: žiadosť o vybavenie v Shopify zamietneme so správou <b>We do not deliver to (country).</b> Objednávka zostane vo vašom obchode Shopify, takže vy rozhodnete, čo kupujúcemu poviete. Tu sa zobrazí ako <b>Zrušené</b> objednávka s rovnakým dôvodom.
-- **Iné obchody** (WooCommerce, eBay, Wix, TikTok Shop a ostatné): objednávka sa nezaplatí a zostane <b>Predložené</b> s poznámkou <b>On hold: We do not deliver to (country).</b> v jej poznámkach. Neodošle sa do skladu a pošleme vám email, že je pozastavená.
-- Na stránke objednávky sú žlté pole s výzvou na dobitie a tlačidlo <b>Pay ... with balance</b> skryté, pretože objednávku nemožno odoslať. Objednávka sa stále zobrazuje ako <b>Nezaplatené</b>.
+- **Shopify**: žiadosť o vybavenie v Shopify zamietneme so správou <b>Do krajiny (krajina) nedoručujeme.</b> Objednávka zostane vo vašom obchode Shopify, takže vy rozhodnete, čo kupujúcemu poviete. Tu sa zobrazí ako <b>Zrušené</b> objednávka s rovnakým dôvodom.
+- **Iné obchody** (WooCommerce, eBay, Wix, TikTok Shop a ostatné): objednávka sa nezaplatí a zostane <b>Predložené</b> s poznámkou <b>Pozastavená: Do krajiny (krajina) nedoručujeme.</b> v jej poznámkach. Neodošle sa do skladu a pošleme vám email, že je pozastavená.
+- Na stránke objednávky sú žlté pole s výzvou na dobitie a tlačidlo <b>Zaplatiť ... zo zostatku</b> skryté, pretože objednávku nemožno odoslať. Objednávka sa stále zobrazuje ako <b>Nezaplatené</b>.
 
 Čo robiť:
 
@@ -60,6 +60,6 @@ Aj keď Shopify pokladňu povolí, objednávku môžeme odoslať, iba ak krajina
 
 ## Keď sa niečo pokazí
 
-**Moja objednávka je už niekoľko dní Predložená a nie je tlačidlo na platbu.** Otvorte objednávku. Ak vidíte <b>We cannot deliver to ...</b>, krajina je blokovaná. Opýtajte sa nás v chate na našej webovej stránke s referenciou objednávky.
+**Moja objednávka je už niekoľko dní Predložená a nie je tlačidlo na platbu.** Otvorte objednávku. Ak vidíte <b>Nedoručujeme do krajiny ...</b>, krajina je blokovaná. Opýtajte sa nás v chate na našej webovej stránke s referenciou objednávky.
 
 **Kupujúci omylom zadal nesprávnu krajinu.** V Shopify opravte adresu a znova požiadajte o vybavenie. V iných obchodoch sa nás opýtajte v chate na našej webovej stránke s referenciou objednávky a správnou adresou.

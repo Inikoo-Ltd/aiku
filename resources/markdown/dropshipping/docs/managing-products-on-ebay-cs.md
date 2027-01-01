@@ -23,7 +23,7 @@ Nahoře v seznamu uvidíte "You have … products not synced yet", dokud někter
 
 ## Zveřejnění produktů na eBay
 
-U jednoho produktu stiskněte <b>Vytvořit nový produkt</b> na jeho řádku. U více produktů je zaškrtněte a stiskněte <b>Create New (…)</b>. Okno zobrazuje průběh nahrávání. Můžete ho zavřít; nahrávání pokračuje.
+U jednoho produktu stiskněte <b>Vytvořit nový produkt</b> na jeho řádku. U více produktů je zaškrtněte a stiskněte <b>Vytvořit nový (…)</b>. Okno zobrazuje průběh nahrávání. Můžete ho zavřít; nahrávání pokračuje.
 
 Co na eBay posíláme:
 
@@ -32,7 +32,7 @@ Co na eBay posíláme:
 - Kategorii, kterou eBay pro produkt navrhne, a specifika položky, která tato kategorie vyžaduje, vyplněná z údajů o produktu.
 - Cenu podle vaší cenové politiky a zásoby, které máme.
 
-Pokud je v <b>Správa prodejního kanálu</b> zapnuto <b>Nahrát jako koncept</b>, produkt se na eBay vytvoří, ale nezveřejní. Jeho řádek zobrazuje "Draft: uploaded to eBay but not published yet" a tlačítko <b>Publish on eBay</b>. Chcete-li zveřejnit všechny koncepty najednou, stiskněte <b>Publish … drafts</b> nahoře v seznamu. Koncepty se v eBay Seller Hub nezobrazují, ani v části Drafts, ani v Active listings: Seller Hub vypisuje jen to, co bylo zveřejněno. Své koncepty zkontrolujte v části <b>Moje produkty</b>.
+Pokud je v <b>Správa prodejního kanálu</b> zapnuto <b>Nahrát jako koncept</b>, produkt se na eBay vytvoří, ale nezveřejní. Jeho řádek zobrazuje "Draft: uploaded to eBay but not published yet" a tlačítko <b>Publikovat na eBay</b>. Chcete-li zveřejnit všechny koncepty najednou, stiskněte <b>Publikovat … konceptů</b> nahoře v seznamu. Koncepty se v eBay Seller Hub nezobrazují, ani v části Drafts, ani v Active listings: Seller Hub vypisuje jen to, co bylo zveřejněno. Své koncepty zkontrolujte v části <b>Moje produkty</b>.
 
 Zelené zatržítko ve sloupci stavu znamená, že je produkt na eBay aktivní a propojený.
 
@@ -43,8 +43,8 @@ Zelené zatržítko ve sloupci stavu znamená, že je produkt na eBay aktivní a
 Pokud už naše produkty na eBay prodáváte, propojte je místo vytvoření druhé nabídky.
 
 - Když má nabídka na eBay stejné SKU jako produkt, jeho řádek tuto nabídku zobrazí. Stiskněte <b>Shoda s tímto produktem</b>.
-- Chcete-li propojit jinou nabídku, stiskněte <b>Vyberte si jiný produkt z vašeho obchodu</b> nebo <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>, vyhledejte své nabídky na eBay a stiskněte <b>Link … to selected item on your platform</b>.
-- Chcete-li propojit mnoho najednou, zaškrtněte je a stiskněte <b>Match (…)</b>, nebo ve zprávě "not synced yet" stiskněte <b>Přiřaďte vše k výchozímu produktu</b>. Obojí přiřazuje podle SKU.
+- Chcete-li propojit jinou nabídku, stiskněte <b>Vyberte si jiný produkt z vašeho obchodu</b> nebo <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>, vyhledejte své nabídky na eBay a stiskněte <b>Propojit … s vybranou položkou na vaší platformě</b>.
+- Chcete-li propojit mnoho najednou, zaškrtněte je a stiskněte <b>Shoda (…)</b>, nebo ve zprávě "not synced yet" stiskněte <b>Přiřaďte vše k výchozímu produktu</b>. Obojí přiřazuje podle SKU.
 - U propojeného produktu <b>Změnit propojený záznam</b> propojí produkt s jinou nabídkou na eBay.
 
 Pokud přiřazení selže, řádek zobrazí "Your product is not in the listing yet": nenašli jsme pro něj zveřejněnou nabídku na eBay. Přiřazení najde jen nabídky, které eBay vede ve svém skladovém systému se SKU, například nabídky vytvořené námi nebo jiným nástrojem pro tvorbu nabídek. Nabídka zadaná ručně na eBay se nemusí najít. V tom případě použijte <b>Vytvořit nový produkt</b> a starou nabídku na eBay ukončete.
@@ -53,10 +53,10 @@ Pokud přiřazení selže, řádek zobrazí "Your product is not in the listing 
 
 Vaše <b>Cenová politika</b> v části <b>Správa prodejního kanálu</b> určuje cenu každého produktu na eBay podle jeho aktuální doporučené maloobchodní ceny:
 
-- <b>± % nad aktuální doporučenou maloobchodní cenou</b> nebo <b>± £ over live RRP</b> (€ v obchodech Europe a España): cenu každého produktu nastavíme podle jeho doporučené ceny, když ho přidáte. Vaše ceny na eBay sami nikdy neměníme, takže změna doporučené ceny se do vašich nabídek sama nepromítne. Když pravidlo uložíte, zobrazí se otázka <b>Přecenit každý produkt?</b>: stisknutím <b>Uložit a přecenit</b> aktualizujete všechny ceny na eBay podle dnešní doporučené ceny. Udělejte to po každé změně pravidla a kdykoli chcete, aby ceny dohnaly nové doporučené ceny. Produkty, kterým jste nastavili vlastní cenu, se nemění, pokud nezaškrtnete i políčko pro jejich obnovení.
+- <b>± % nad aktuální doporučenou maloobchodní cenou</b> nebo <b>± £ oproti aktuální doporučené maloobchodní ceně</b> (€ v obchodech Europe a España): cenu každého produktu nastavíme podle jeho doporučené ceny, když ho přidáte. Vaše ceny na eBay sami nikdy neměníme, takže změna doporučené ceny se do vašich nabídek sama nepromítne. Když pravidlo uložíte, zobrazí se otázka <b>Přecenit každý produkt?</b>: stisknutím <b>Uložit a přecenit</b> aktualizujete všechny ceny na eBay podle dnešní doporučené ceny. Udělejte to po každé změně pravidla a kdykoli chcete, aby ceny dohnaly nové doporučené ceny. Produkty, kterým jste nastavili vlastní cenu, se nemění, pokud nezaškrtnete i políčko pro jejich obnovení.
 - <b>Nedodržujte doporučenou maloobchodní cenu</b>: ceny si nastavujete sami na eBay. Cenu posíláme jen při vytvoření produktu na eBay nebo když změníte cenu konceptu v okně <b>Upravit produkt</b>; po zveřejnění ji už nikdy neměníme. Koncepty se v Seller Hub nezobrazují, proto cenu konceptu nastavte v okně <b>Upravit produkt</b> dříve, než ho zveřejníte.
 
-Chcete-li některým produktům dát vlastní cenu, zaškrtněte je a stiskněte <b>Edit Price (…)</b>. Chcete-li změnit titulek, popis nebo cenu jednoho produktu, stiskněte tlačítko úprav na jeho řádku. Okno <b>Upravit produkt</b> obsahuje <b>Nadpis</b>, <b>Mapování cen</b> a <b>Popis</b>. Stisknutím <b>Uložit a publikovat</b> odešlete změny na eBay hned, nebo <b>Uložit jako koncept</b>. Produkt, který ještě není na eBay, má jen <b>Uložit</b>: uloží vaše změny, aniž by cokoli odeslal na eBay. Chcete-li ho na eBay nabídnout, stiskněte <b>Vytvořit nový produkt</b> na jeho řádku. Cena musí zůstat nad nulou. U konceptu <b>Uložit a publikovat</b> také zveřejní koncept na eBay s uloženým titulkem a cenou. Popis se použije pouze při vytvoření produktu na eBay. Popis produktu, který už je na eBay, nikdy neměníme: po zveřejnění ho upravte na eBay.
+Chcete-li některým produktům dát vlastní cenu, zaškrtněte je a stiskněte <b>Upravit cenu (…)</b>. Chcete-li změnit titulek, popis nebo cenu jednoho produktu, stiskněte tlačítko úprav na jeho řádku. Okno <b>Upravit produkt</b> obsahuje <b>Nadpis</b>, <b>Mapování cen</b> a <b>Popis</b>. Stisknutím <b>Uložit a publikovat</b> odešlete změny na eBay hned, nebo <b>Uložit jako koncept</b>. Produkt, který ještě není na eBay, má jen <b>Uložit</b>: uloží vaše změny, aniž by cokoli odeslal na eBay. Chcete-li ho na eBay nabídnout, stiskněte <b>Vytvořit nový produkt</b> na jeho řádku. Cena musí zůstat nad nulou. U konceptu <b>Uložit a publikovat</b> také zveřejní koncept na eBay s uloženým titulkem a cenou. Popis se použije pouze při vytvoření produktu na eBay. Popis produktu, který už je na eBay, nikdy neměníme: po zveřejnění ho upravte na eBay.
 
 ## Zásoby
 
@@ -72,8 +72,8 @@ Když je produkt vyprodaný, není na prodej nebo je ukončený, posíláme mno�
 ## Odebrání produktů
 
 - Tlačítko koše na řádku odebere produkt z vašeho kanálu a ukončí jeho nabídku na eBay.
-- <b>Unlink (…)</b> ponechá produkt ve vašem seznamu i vaši nabídku na eBay, ale přestane je propojovat. Tuto nabídku už neaktualizujeme a její objednávky už k nám nepřicházejí.
-- <b>Unlink & Delete (…)</b> odebere vybrané produkty z vašeho seznamu. Pokud nabídka na eBay poté stále běží, ukončete ji na eBay.
+- <b>Odpojit (…)</b> ponechá produkt ve vašem seznamu i vaši nabídku na eBay, ale přestane je propojovat. Tuto nabídku už neaktualizujeme a její objednávky už k nám nepřicházejí.
+- <b>Odpojit a smazat (…)</b> odebere vybrané produkty z vašeho seznamu. Pokud nabídka na eBay poté stále běží, ukončete ji na eBay.
 
 ## Stažení dat a obrázků produktů
 
@@ -108,7 +108,7 @@ Důvod neúspěšného nahrání se zobrazuje na řádku produktu a celá histor
 
 - <b>"This listing would cause you to exceed the amount you can list … this month"</b> nebo <b>"… the number of items you can list"</b>: jde o vaše prodejní limity na eBay. Nahrajte méně produktů nebo levnější, požádejte eBay o navýšení limitů, nebo počkejte do příštího měsíce. Změnit je může jen eBay.
 - <b>"invalid data in the associated fulfilment policy … add at least one valid postage service"</b>: vaše poštovní politika na eBay nemá žádnou platnou poštovní službu. Přidejte ji k této politice na eBay a poté nahrávejte znovu.
-- <b>"eBay will not list anything until your seller account is finished"</b> nebo <b>eBay nedokončil nastavení vašeho prodejního účtu</b>: přihlaste se na eBay, dokončete prodejní registraci a poté nahrávejte znovu.
+- <b>"eBay nic nezveřejní, dokud nebude váš prodejní účet dokončen"</b> nebo <b>eBay nedokončil nastavení vašeho prodejního účtu</b>: přihlaste se na eBay, dokončete prodejní registraci a poté nahrávejte znovu.
 - <b>"not allowed to revise an ended item"</b>: nabídka na eBay skončila. Produkt se opět zobrazuje jako nepropojený. Stisknutím <b>Vytvořit nový produkt</b> ho zveřejníte znovu.
 - <b>"This Offer is not available"</b>: nabídka na eBay už neexistuje. Stisknutím <b>Vytvořit nový produkt</b> ji zveřejníte znovu.
 - <b>Všechny moje položky na eBay najednou skončily</b>: nabídky na eBay končí, když množství dosáhne 0 bez zapnuté možnosti vyprodání, když je na eBay smažete, nebo když je eBay odstraní. Zapněte možnost vyprodání a poté stiskněte <b>Vytvořit nový produkt</b> u produktů, které chcete zpět.

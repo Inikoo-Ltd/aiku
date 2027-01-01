@@ -16,11 +16,11 @@ shops: awd, dssk, dse
 
 ## Ouvrir Mes produits
 
-Allez sur votre canal Manuel/API dans le menu et ouvrez <b>Mes produits</b>. Vous pouvez aussi appuyer sur <b>Afficher tout</b> sur l'encadré <b>Products</b> de la page du canal.
+Allez sur votre canal Manuel/API dans le menu et ouvrez <b>Mes produits</b>. Vous pouvez aussi appuyer sur <b>Afficher tout</b> sur l'encadré <b>Produits</b> de la page du canal.
 
 Si la liste est vide, la page indique <b>Vous n'avez aucun article dans votre portefeuille</b> et affiche un bouton <b>Ajouter un produit</b>.
 
-Chaque ligne de produit affiche la photo, le nom et le code, le stock dont nous disposons (<b>Stocks:</b>), le poids, votre prix (<b>Price:</b>) et le prix de vente conseillé (<b>RRP:</b>).
+Chaque ligne de produit affiche la photo, le nom et le code, le stock dont nous disposons (<b>Stocks :</b>), le poids, votre prix (<b>Prix:</b>) et le prix de vente conseillé (<b>PVC :</b>).
 
 ## Ajouter des produits
 
@@ -28,7 +28,7 @@ Chaque ligne de produit affiche la photo, le nom et le code, le stock dont nous 
 2. Une fenêtre <b>Ajoutez des produits à votre produit</b> s'ouvre.
 3. Choisissez le critère de recherche : <b>Produit</b> recherche les noms et codes produits, <b>Département</b>, <b>Sous-département</b> et <b>Famille</b> trouvent les produits d'un groupe portant ce nom.
 4. Tapez dans le champ de recherche et cochez les produits voulus.
-5. Appuyez sur <b>Add … products and close</b>. Le nombre correspond à ceux que vous avez cochés.
+5. Appuyez sur <b>Ajouter … products and close</b>. Le nombre correspond à ceux que vous avez cochés.
 
 <!-- screenshot: la fenêtre Ajouter des produits avec le filtre Produit / Département / Sous-département / Famille et le bouton Ajouter les produits et fermer -->
 
@@ -39,7 +39,7 @@ Vous voyez <b>Portefeuilles ajoutés avec succès</b> et les produits apparaisse
 ### Depuis un tableur
 
 1. Appuyez sur le bouton d'import à côté de <b>Ajouter des produits</b> (infobulle <b>Importer à partir d'un fichier xlsx</b>).
-2. Dans la fenêtre <b>Portefeuilles d'importation en gros</b>, appuyez sur <b>Download template (.xlsx)</b>.
+2. Dans la fenêtre <b>Importer des portefeuilles en masse</b>, appuyez sur <b>Télécharger le modèle (.xlsx)</b>.
 3. Remplissez la colonne <b>sku</b> avec nos codes produits, un par ligne. La colonne <b>title</b> est facultative.
 4. Importez le fichier.
 
@@ -47,7 +47,7 @@ Les lignes sont ignorées quand le code n'existe pas sur notre site ou que le pr
 
 ### Depuis un autre canal
 
-Si vous avez déjà des produits sur un autre canal, vous pouvez les copier. Appuyez sur le bouton à trois points à côté de <b>Ajouter des produits</b>. Sous <b>Cloner le portefeuille à partir de la chaîne :</b>, choisissez le canal source. Le nombre entre parenthèses indique combien de produits il a. La copie s'exécute en arrière-plan et la page se recharge une fois terminée.
+Si vous avez déjà des produits sur un autre canal, vous pouvez les copier. Appuyez sur le bouton à trois points à côté de <b>Ajouter des produits</b>. Sous <b>Cloner le portefeuille à partir du canal :</b>, choisissez le canal source. Le nombre entre parenthèses indique combien de produits il a. La copie s'exécute en arrière-plan et la page se recharge une fois terminée.
 
 ## Trouver des produits dans votre liste
 
@@ -55,17 +55,17 @@ Utilisez le champ de recherche, ou les boutons de filtre au-dessus de la liste :
 
 - <b>En vente uniquement</b> : produits que vous pouvez commander maintenant.
 - <b>Pas à vendre</b> : produits que nous ne vendons pas actuellement.
-- <b>Arrêté</b> : produits que nous ne revendrons plus.
+- <b>Fin de série</b> : produits que nous ne revendrons plus.
 - <b>En rupture de stock</b> : produits sans stock en ce moment.
 
-Une icône de boîte barrée signifie que le produit est arrêté. Son infobulle indique <b>Cette gamme de produits n'est plus commercialisée. Veuillez retirer cet article.</b> Une icône d'argent barré signifie <b>Cette gamme de produits n'est actuellement pas disponible à la vente.</b> Retirez ces produits de votre propre site pour que vos acheteurs ne puissent pas les commander.
+Une icône de boîte barrée signifie que le produit est arrêté. Son infobulle indique <b>Cette gamme de produits n'est plus commercialisée. Veuillez retirer cet article</b>. Une icône d'argent barré signifie <b>Cette gamme de produits n'est actuellement pas disponible à la vente</b>. Retirez ces produits de votre propre site pour que vos acheteurs ne puissent pas les commander.
 
 ## Obtenir les données et images produits pour votre site
 
 Sur un canal Manuel/API, nous n'importons pas les produits vers votre site. Récupérez les données ici :
 
 - <b>CSV</b> : télécharge votre liste de produits avec prix, stock et descriptions.
-- Le bouton à trois points à côté de <b>CSV</b> ouvre <b>Options d'exportation</b>. Choisissez les colonnes, l'<b>État du produit</b> et l'<b>État des ventes du produit</b> voulus, puis appuyez sur <b>Propriétés étendues d'exportation</b>. Cochez <b>Include bundles</b> pour ajouter vos lots.
+- Le bouton à trois points à côté de <b>CSV</b> ouvre <b>Options d'exportation</b>. Choisissez les colonnes, l'<b>État du produit</b> et l'<b>Statut de vente du produit</b> voulus, puis appuyez sur <b>Propriétés étendues d'exportation</b>. Cochez <b>Inclure les offres groupées</b> pour ajouter vos lots.
 - <b>Images</b> : prépare un téléchargement des photos de vos produits. Une fois prêt, appuyez sur <b>Télécharger les images</b>. Le lien ne fonctionne que pendant un temps limité, indiqué dans l'infobulle du bouton.
 - Via l'API, votre système peut lire la même liste, et la télécharger en flux CSV ou JSON. Voir [Le canal Manuel/API](/docs/manual-and-api-channel).
 

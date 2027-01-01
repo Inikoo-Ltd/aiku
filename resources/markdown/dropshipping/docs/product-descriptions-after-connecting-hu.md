@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Az <b>Új termék létrehozása</b> új Shopify-terméket hoz létre a mi címünkkel, leírásunkkal és képeinkkel. A <b>Match</b> egy már meglévő terméket köt össze, és megtartja az Ön címét, leírását, képeit és SEO-adatait. Ezután már csak a készletet tartjuk naprakészen, ezért a leírásaink későbbi módosításai nem jutnak el a Shopify-ba. Az <b>Edit Price</b> a <b>Mentés és közzététel</b> gombbal csak az árat küldi el, a címet vagy a leírást soha.
+Az <b>Új termék létrehozása</b> új Shopify-terméket hoz létre a mi címünkkel, leírásunkkal és képeinkkel. A <b>Párosítás</b> egy már meglévő terméket köt össze, és megtartja az Ön címét, leírását, képeit és SEO-adatait. Ezután már csak a készletet tartjuk naprakészen, ezért a leírásaink későbbi módosításai nem jutnak el a Shopify-ba. Az <b>Ár szerkesztése</b> a <b>Mentés és közzététel</b> gombbal csak az árat küldi el, a címet vagy a leírást soha.
 </aside>
 
 ## Amikor az Új termék létrehozása gombot nyomja meg
@@ -24,7 +24,7 @@ Az <b>Új termék létrehozása</b> új Shopify-terméket hoz létre a mi címü
 - egy változat a mi SKU-nkkal, vonalkódunkkal, súlyunkkal, költségünkkel és az Ön eladási árával;
 - a készlet, amelyet az <b>aiku-</b> helyszínen tartunk.
 
-Az eladási ár a mi AKÁ-nk, amelyet a csatornája <b>Pricing Policy</b> szabálya módosít, ha azt a termék hozzáadása előtt beállította. A szövegeket és a képeket utólag módosíthatja a Shopify-ban. Később nem írjuk felül őket.
+Az eladási ár a mi AKÁ-nk, amelyet a csatornája <b>Árazási szabályzat</b> szabálya módosít, ha azt a termék hozzáadása előtt beállította. A szövegeket és a képeket utólag módosíthatja a Shopify-ban. Később nem írjuk felül őket.
 
 ## Amikor egy már meglévő terméket párosít
 
@@ -53,7 +53,7 @@ A súlyt és a méretet csak akkor küldjük el újra, ha a <b>Termékeim</b> ol
 
 ## Az Edit Price csak az árat küldi el
 
-Ha a <b>Termékeim</b> oldalon bejelöl termékeket, megnyomja az <b>Edit Price (...)</b> gombot, majd a <b>Mentés és közzététel</b> gombot, az új árat elküldjük a Shopify-nak. A Shopify-beli címe, leírása és képei változatlanok maradnak.
+Ha a <b>Termékeim</b> oldalon bejelöl termékeket, megnyomja az <b>Ár szerkesztése (...)</b> gombot, majd a <b>Mentés és közzététel</b> gombot, az új árat elküldjük a Shopify-nak. A Shopify-beli címe, leírása és képei változatlanok maradnak.
 
 A <b>Mentés piszkozatként</b> csak nálunk menti az árat, és semmit sem küld a Shopify-nak. A párosított termék csak akkor kapja meg az új árat, ha az <b>Az árat mi kezeljük</b> látható; az <b>Az árat Ön kezeli a Shopify-ban</b> esetén semmit sem küldünk.
 

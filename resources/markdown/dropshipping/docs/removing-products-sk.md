@@ -21,8 +21,8 @@ V <b>Moje produkty</b> môžete produkt z kanála odstrániť alebo iba <b>zruš
 
 1. V menu otvorte <b>Kanály</b>, kliknite na svoj kanál a otvorte <b>Moje produkty</b>.
 2. Nájdite produkt. Použite vyhľadávacie pole alebo filter <b>Vyradené</b>.
-3. Vo WooCommerce, eBay, TikTok Shop, Wix a Allegro stlačte červené tlačidlo s lebkou na konci riadka. Jeho popis hlási <b>Unselect product. This will remove the product from ...</b>.
-4. Okno sa pýta <b>Remove ... from ...?</b> a uvádza <b>Produkt bude z tohto kanála odstránený.</b> Potvrďte.
+3. Vo WooCommerce, eBay, TikTok Shop, Wix a Allegro stlačte červené tlačidlo s lebkou na konci riadka. Jeho popis hlási <b>Zrušiť výber produktu. Týmto sa produkt odstráni z platformy ...</b>.
+4. Okno sa pýta <b>Odstrániť produkt ... z platformy ...?</b> a uvádza <b>Produkt bude z tohto kanála odstránený.</b> Potvrďte.
 
 Čo sa stane s ponukou vo vašom obchode:
 
@@ -55,12 +55,12 @@ Toto funguje v kanáloch platforiem, nie v manuálnom kanáli.
 
 1. Zaškrtnite produkty v zozname. Ak chcete zaškrtnúť všetky produkty na stránke, zaškrtnite políčko na vrchu stĺpca zaškrtávania. Ak chcete pracovať rýchlejšie, zobrazte viac riadkov na stránke pomocou výberu pod zoznamom, až do 150.
 2. Stlačte jedno z tlačidiel, ktoré sa zobrazia nad zoznamom:
-   - <b>Unlink (...)</b>: preruší prepojenie s vaším obchodom. Produkty zostanú v <b>Moje produkty</b> a ponuky zostanú vo vašom obchode.
-   - <b>Unlink & Delete (...)</b>: odstráni produkty z <b>Moje produkty</b> a zmení ponuky vo vašom obchode: vo WooCommerce, Wix, Magento a Amazon sa produkty z vášho obchodu vymažú, v eBay sa ponuky ukončia, v Shopify produkty zostanú, ale prestaneme ich zásobovať, a v TikTok Shop a Allegro ponuky zostanú. Balíčky, ktoré takto odstránite, sa vymažú aj z <b>Moje balíčky</b>.
+   - <b>Zrušiť prepojenie (...)</b>: preruší prepojenie s vaším obchodom. Produkty zostanú v <b>Moje produkty</b> a ponuky zostanú vo vašom obchode.
+   - <b>Odpojiť a odstrániť (...)</b>: odstráni produkty z <b>Moje produkty</b> a zmení ponuky vo vašom obchode: vo WooCommerce, Wix, Magento a Amazon sa produkty z vášho obchodu vymažú, v eBay sa ponuky ukončia, v Shopify produkty zostanú, ale prestaneme ich zásobovať, a v TikTok Shop a Allegro ponuky zostanú. Balíčky, ktoré takto odstránite, sa vymažú aj z <b>Moje balíčky</b>.
 
-Obe tlačidlá otvoria okno, ktoré ukazuje, koľko produktov ste zaškrtli, a žiada o potvrdenie. Prečítajte si ho skôr, než stlačíte <b>Áno</b>: ani jedno sa nedá vrátiť späť. Po <b>Unlink & Delete</b> sú produkty s názvami, cenami a popismi, ktoré ste pre ne nastavili, z <b>Moje produkty</b> preč a ak si to rozmyslíte, musíte ich pridať znova sami.
+Obe tlačidlá otvoria okno, ktoré ukazuje, koľko produktov ste zaškrtli, a žiada o potvrdenie. Prečítajte si ho skôr, než stlačíte <b>Áno</b>: ani jedno sa nedá vrátiť späť. Po <b>Odpojiť a odstrániť</b> sú produkty s názvami, cenami a popismi, ktoré ste pre ne nastavili, z <b>Moje produkty</b> preč a ak si to rozmyslíte, musíte ich pridať znova sami.
 
-Ak chcete vyčistiť stovky produktov, napríklad po omylom importe príliš veľkého množstva, opakujte tieto kroky stránku po stránke: zobrazte 150 riadkov, zaškrtnite políčko hore, stlačte <b>Unlink & Delete (...)</b> a ďalšie produkty sa posunú na stránku. Keď naraz odstraňujete viac ako 20 produktov, odstraňujeme ich na pozadí, približne jeden za sekundu: po niekoľkých minútach stránku obnovte, aby ste videli zoznam bez nich.
+Ak chcete vyčistiť stovky produktov, napríklad po omylom importe príliš veľkého množstva, opakujte tieto kroky stránku po stránke: zobrazte 150 riadkov, zaškrtnite políčko hore, stlačte <b>Odpojiť a odstrániť (...)</b> a ďalšie produkty sa posunú na stránku. Keď naraz odstraňujete viac ako 20 produktov, odstraňujeme ich na pozadí, približne jeden za sekundu: po niekoľkých minútach stránku obnovte, aby ste videli zoznam bez nich.
 
 ## Odstránenie balíčka
 

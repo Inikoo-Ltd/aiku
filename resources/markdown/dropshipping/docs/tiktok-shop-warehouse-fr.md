@@ -18,10 +18,10 @@ Votre boutique TikTok a besoin d'un entrepôt par défaut avant que vous la conn
 
 Quand vous connectez TikTok, nous lisons l'entrepôt par défaut de votre boutique TikTok. Chaque produit que vous importez reçoit son stock dans cet entrepôt, et nous le tenons à jour.
 
-- Si votre boutique n'a pas d'entrepôt, la page du canal affiche <b>Your TikTok shop has no warehouse yet. Add a warehouse in TikTok Seller Center and set it as default, then choose your shop and press Save again.</b>
+- Si votre boutique n'a pas d'entrepôt, la page du canal affiche <b>Votre boutique TikTok n'a pas encore d'entrepôt. Ajoutez un entrepôt dans TikTok Seller Center et définissez-le par défaut, puis choisissez votre boutique et cliquez de nouveau sur Enregistrer.</b>
 - Nous mémorisons l'entrepôt qui était par défaut au moment de la connexion. Ne le supprimez pas et ne le remplacez pas par un autre plus tard. Si vous devez le changer, demandez-nous d'abord dans le chat de notre site.
 
-Configurez l'entrepôt avant d'appuyer sur <b>Connecter</b>. Si vous êtes déjà connecté, configurez-le maintenant, puis ouvrez votre canal, choisissez votre boutique et appuyez sur <b>Save</b>.
+Configurez l'entrepôt avant d'appuyer sur <b>Connecter</b>. Si vous êtes déjà connecté, configurez-le maintenant, puis ouvrez votre canal, choisissez votre boutique et appuyez sur <b>Enregistrer</b>.
 
 ## Utilisez votre propre entrepôt, pas le nôtre
 
@@ -46,11 +46,11 @@ Liez un modèle d'expédition « Shipped by Seller » à cet entrepôt. Nous env
 
 ## En cas de problème
 
-<b>Your TikTok shop has no warehouse yet.</b> Ajoutez un entrepôt dans Seller Center, définissez-le par défaut, puis ouvrez votre canal, choisissez votre boutique et appuyez sur <b>Save</b>.
+<b>Votre boutique TikTok n'a pas encore d'entrepôt.</b> Ajoutez un entrepôt dans Seller Center, définissez-le par défaut, puis ouvrez votre canal, choisissez votre boutique et appuyez sur <b>Enregistrer</b>.
 
-<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> ou <b>WarehouseId of Inventory[0] is invalid</b> lors de l'import de produits : nous n'avons pas d'entrepôt TikTok pour votre canal, ou celui que nous avions mémorisé n'est plus dans votre boutique. Vérifiez que votre boutique a un entrepôt par défaut dans Seller Center, puis allez dans <b>Chaînes</b>, appuyez sur <b>Ajouter un canal de vente</b>, <b>Connecter</b> sur la carte TikTok et <b>Auth Store</b>, avec le même compte TikTok. Nous relisons les entrepôts de votre boutique et prenons celui par défaut. Vous gardez le même canal et ses produits. Une fois notre application approuvée dans TikTok, vous pouvez fermer la fenêtre : inutile d'appuyer sur <b>Suivant</b>.
+<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> ou <b>WarehouseId of Inventory[0] is invalid</b> lors de l'import de produits : nous n'avons pas d'entrepôt TikTok pour votre canal, ou celui que nous avions mémorisé n'est plus dans votre boutique. Vérifiez que votre boutique a un entrepôt par défaut dans Seller Center, puis allez dans <b>Canaux</b>, appuyez sur <b>Ajouter un canal de vente</b>, <b>Connecter</b> sur la carte TikTok et <b>Autoriser la boutique</b>, avec le même compte TikTok. Nous relisons les entrepôts de votre boutique et prenons celui par défaut. Vous gardez le même canal et ses produits. Une fois notre application approuvée dans TikTok, vous pouvez fermer la fenêtre : inutile d'appuyer sur <b>Suivant</b>.
 
-<b>the warehouse does not belong to this shop</b> lors de l'import de produits : l'entrepôt que nous avions mémorisé a été supprimé ou appartient à une autre boutique. Reconnectez-vous avec <b>Auth Store</b>, comme ci-dessus.
+<b>the warehouse does not belong to this shop</b> lors de l'import de produits : l'entrepôt que nous avions mémorisé a été supprimé ou appartient à une autre boutique. Reconnectez-vous avec <b>Autoriser la boutique</b>, comme ci-dessus.
 
 <b>requires a return warehouse</b> lors de l'import de produits : ajoutez un entrepôt de retour dans Seller Center, puis importez à nouveau.
 

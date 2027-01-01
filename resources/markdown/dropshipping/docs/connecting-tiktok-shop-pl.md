@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Przejdź do <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, a następnie <b>Połącz</b> na karcie TikTok. Kliknij <b>Autoryzacja sklepu</b>, zatwierdź naszą aplikację w TikTok, wróć i kliknij <b>Następny</b>, wybierz sklep i ponownie kliknij <b>Następny</b>. Zanim zaczniesz, TikTok Shop musi mieć aktywne konto sprzedawcy, domyślny magazyn z Państwa własnym adresem oraz szablon wysyłki "Shipped by Seller" (zobacz dwa kolejne przewodniki). Zamówienia korzystające z TikTok Shipping mogą zostać anulowane.
+Przejdź do <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, a następnie <b>Połącz</b> na karcie TikTok. Kliknij <b>Autoryzuj sklep</b>, zatwierdź naszą aplikację w TikTok, wróć i kliknij <b>Następny</b>, wybierz sklep i ponownie kliknij <b>Następny</b>. Zanim zaczniesz, TikTok Shop musi mieć aktywne konto sprzedawcy, domyślny magazyn z Państwa własnym adresem oraz szablon wysyłki "Shipped by Seller" (zobacz dwa kolejne przewodniki). Zamówienia korzystające z TikTok Shipping mogą zostać anulowane.
 </aside>
 
 ## Zanim zaczniesz
@@ -30,7 +30,7 @@ TikTok jest dostępny na wszystkich naszych stronach dropshippingowych. Połącz
 2. Kliknij <b>Dodaj kanał sprzedaży</b>. Otworzy się strona <b>Utwórz kanały</b>.
 3. Na karcie <b>Tiktok</b> kliknij <b>Połącz</b>. Otworzy się okno o nazwie <b>Połącz z kanałem TikTok</b>.
 4. Przeczytaj ramkę <b>Ostrzeżenie!</b>. Połączenie z TikTok jest nadal w wersji beta. Dla zamówień używaj "Shipped by Seller": zamówienia korzystające z TikTok Shipping mogą zostać anulowane.
-5. Kliknij <b>Autoryzacja sklepu</b>. TikTok otworzy się w nowej karcie przeglądarki.
+5. Kliknij <b>Autoryzuj sklep</b>. TikTok otworzy się w nowej karcie przeglądarki.
 
 <!-- screenshot: the Connect to Tiktok channel window with the Warning! box and the Auth Store button -->
 
@@ -51,7 +51,7 @@ W nowej karcie zaloguj się do TikTok Shop Seller Center, jeśli pojawi się tak
 2. W sekcji <b>Wybierz swój sklep:</b> wybierz sklep TikTok, z którego chcesz sprzedawać, i kliknij <b>Następny</b>.
 3. Zobaczysz <b>Połączony!</b>. Kliknij <b>OK</b>.
 
-Komunikat <b>Połączony!</b> pojawia się nawet wtedy, gdy sklep TikTok nie ma domyślnego magazynu. Otwórz kanał, aby to sprawdzić: jeśli widać <b>Your TikTok shop has no warehouse yet</b>, połączenie nie jest zakończone. Zobacz [Konfiguracja magazynu w TikTok Shop](/docs/tiktok-shop-warehouse).
+Komunikat <b>Połączony!</b> pojawia się nawet wtedy, gdy sklep TikTok nie ma domyślnego magazynu. Otwórz kanał, aby to sprawdzić: jeśli widać <b>Twój sklep TikTok nie ma jeszcze magazynu</b>, połączenie nie jest zakończone. Zobacz [Konfiguracja magazynu w TikTok Shop](/docs/tiktok-shop-warehouse).
 
 Sklep TikTok widoczny jest teraz w <b>Kanały</b> i w menu. Kliknij jego nazwę, aby otworzyć kanał. Stamtąd dodajesz produkty do <b>Moje produkty</b> i przesyłasz je do TikTok, a zamówienia z TikTok trafiają do <b>Zamówienia</b>.
 
@@ -61,7 +61,7 @@ Jeśli zamkniesz okno przed wyborem sklepu, otwórz kanał z poziomu <b>Kanały<
 
 ## Jeśli zaczęto od TikTok
 
-Naszą aplikację można też zainstalować z poziomu TikTok Shop. Po jej zatwierdzeniu strona <b>Gratulacje!</b> prosi o wybór jednej z naszych stron. Kliknij <b>Zarejestruj się</b>, jeśli jesteś nowym użytkownikiem, albo <b>Login</b>, jeśli masz już konto na tej stronie. Sklep TikTok zostanie dodany do tego konta jako kanał. Otwórz go z poziomu <b>Kanały</b> i wybierz sklep, jak opisano wyżej.
+Naszą aplikację można też zainstalować z poziomu TikTok Shop. Po jej zatwierdzeniu strona <b>Gratulacje!</b> prosi o wybór jednej z naszych stron. Kliknij <b>Register</b>, jeśli jesteś nowym użytkownikiem, albo <b>Login</b>, jeśli masz już konto na tej stronie. Sklep TikTok zostanie dodany do tego konta jako kanał. Otwórz go z poziomu <b>Kanały</b> i wybierz sklep, jak opisano wyżej.
 
 Wybierz stronę odpowiadającą temu, skąd mają być wysyłane zamówienia. Kanał należy do konta, na które się logujesz.
 
@@ -84,23 +84,23 @@ Jeśli TikTok poprosi o dowód, że mogą Państwo odsprzedawać nasze produkty,
 
 ## Więcej niż jeden sklep TikTok
 
-Jedno konto sprzedawcy TikTok może mieć sklep w kilku krajach (Sell Across Europe). Każdy sklep jest tu osobnym kanałem. Aby dodać kolejny, otwórz <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, na karcie TikTok kliknij <b>Autoryzacja sklepu</b>, wykonaj kroki w TikTok, a następnie kliknij <b>Następny</b>. Lista pokazuje tylko sklepy, które nie są jeszcze połączone, a pozostałe kanały TikTok działają dalej. Zamówienia ze sklepu, który nie jest połączony, nie są importowane.
+Jedno konto sprzedawcy TikTok może mieć sklep w kilku krajach (Sell Across Europe). Każdy sklep jest tu osobnym kanałem. Aby dodać kolejny, otwórz <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, na karcie TikTok kliknij <b>Autoryzuj sklep</b>, wykonaj kroki w TikTok, a następnie kliknij <b>Następny</b>. Lista pokazuje tylko sklepy, które nie są jeszcze połączone, a pozostałe kanały TikTok działają dalej. Zamówienia ze sklepu, który nie jest połączony, nie są importowane.
 
 ## Ponowne połączenie zamkniętego kanału
 
-Jeśli zamknięto kanał TikTok i ponownie połączono to samo konto TikTok przyciskiem <b>Autoryzacja sklepu</b>, odzyskasz stary kanał wraz z jego produktami. Nie powstaje drugi kanał.
+Jeśli zamknięto kanał TikTok i ponownie połączono to samo konto TikTok przyciskiem <b>Autoryzuj sklep</b>, odzyskasz stary kanał wraz z jego produktami. Nie powstaje drugi kanał.
 
 ## Gdy coś pójdzie nie tak
 
-<b>Nie znaleziono uwierzytelnionego kanału TikTok.</b> Kliknięto <b>Następny</b>, zanim TikTok zakończył proces. Kliknij ponownie <b>Autoryzacja sklepu</b>, wykonaj wszystkie kroki w TikTok, a następnie kliknij <b>Następny</b>. Uwaga: strona <b>Gratulacje!</b> może się pojawić nawet wtedy, gdy TikTok nie zakończył procesu, więc jeśli widzisz ten komunikat, wykonaj kroki w TikTok jeszcze raz.
+<b>Nie znaleziono uwierzytelnionego kanału TikTok.</b> Kliknięto <b>Następny</b>, zanim TikTok zakończył proces. Kliknij ponownie <b>Autoryzuj sklep</b>, wykonaj wszystkie kroki w TikTok, a następnie kliknij <b>Następny</b>. Uwaga: strona <b>Gratulacje!</b> może się pojawić nawet wtedy, gdy TikTok nie zakończył procesu, więc jeśli widzisz ten komunikat, wykonaj kroki w TikTok jeszcze raz.
 
-<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> Wszystkie sklepy Twojego konta TikTok, które możemy połączyć, są już kanałami. Jeśli właśnie dodano sklep w TikTok, kliknij ponownie <b>Autoryzacja sklepu</b>, wykonaj wszystkie kroki w TikTok, a następnie kliknij <b>Następny</b>.
+<b>Brak nowego sklepu TikTok do połączenia: sklepy Twojego konta TikTok są tu już kanałami.</b> Wszystkie sklepy Twojego konta TikTok, które możemy połączyć, są już kanałami. Jeśli właśnie dodano sklep w TikTok, kliknij ponownie <b>Autoryzuj sklep</b>, wykonaj wszystkie kroki w TikTok, a następnie kliknij <b>Następny</b>.
 
 <b>Twój kanał TikTok nie jest jeszcze autoryzowany. Skontaktuj się z pomocą techniczną.</b> TikTok nie przekazał nam żadnego sklepu dla Państwa konta. Sprawdź w Seller Center, czy sklep jest skonfigurowany i aktywny, a następnie spróbuj ponownie. Jeśli to nadal nie działa, napisz do nas na czacie na naszej stronie internetowej.
 
 <b>Proszę wybrać co najmniej jeden sklep.</b> Wybierz sklep z listy, zanim klikniesz <b>Następny</b>.
 
-<b>Your TikTok shop has no warehouse yet.</b> Dodaj magazyn w TikTok Seller Center i ustaw go jako domyślny. Następnie otwórz kanał, wybierz sklep i ponownie kliknij <b>Zapisz</b>.
+<b>Twój sklep TikTok nie ma jeszcze magazynu.</b> Dodaj magazyn w TikTok Seller Center i ustaw go jako domyślny. Następnie otwórz kanał, wybierz sklep i ponownie kliknij <b>Zapisz</b>.
 
 <b>Kanał nie jest jeszcze połączony z platformą.</b> Połączenie nie zostało zakończone. Kliknij <b>Usuń</b> pod <b>Albo usuń kanał i spróbuj ponownie</b>, wpisz nazwę kanału i kliknij <b>Zamknij kanał</b>, a następnie połącz ponownie z poziomu <b>Dodaj kanał sprzedaży</b>.
 
@@ -109,7 +109,7 @@ Komunikaty, które mogą pojawić się podczas przesyłania produktów do TikTok
 - <b>requires an active seller account</b>: konto sprzedawcy TikTok jest nieaktywne. Aktywuj je w Seller Center, a następnie prześlij produkty ponownie.
 - <b>Shop probation period</b> lub <b>Shop probation tier</b>: nowe sklepy TikTok mogą wystawiać ograniczoną liczbę produktów, na przykład 20, 100 lub 1000. Komunikat podaje Państwa limit. Usuń produkty, których nie sprzedajesz, albo poczekaj, aż TikTok zniesie limit.
 - <b>category qualification for this restricted category</b>: TikTok wymaga złożenia wniosku o tę kategorię. Złóż wniosek w Qualification Center w Seller Center, a następnie prześlij produkty ponownie.
-- <b>TikTok needs certification documents for this type of product</b>: nie możemy wysyłać dokumentów razem z przesyłaniem. Utwórz produkt w Seller Center wraz z dokumentami, a następnie dopasuj go w <b>Moje produkty</b> albo wybierz inne produkty.
+- <b>TikTok wymaga dokumentów certyfikacyjnych dla tego rodzaju produktu</b>: nie możemy wysyłać dokumentów razem z przesyłaniem. Utwórz produkt w Seller Center wraz z dokumentami, a następnie dopasuj go w <b>Moje produkty</b> albo wybierz inne produkty.
 - <b>Product manufacturer is required</b>: dodaj producenta w Seller Center. Używamy pierwszego producenta z Państwa konta.
 - <b>requires a return warehouse</b>: dodaj magazyn zwrotów w Seller Center.
 - <b>at least 300 x 300 pixels</b>: jedno ze zdjęć produktu jest zbyt małe dla TikTok. Tego produktu nie można przesłać w obecnej postaci.

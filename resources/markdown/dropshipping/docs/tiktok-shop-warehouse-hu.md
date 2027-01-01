@@ -46,11 +46,11 @@ Kapcsoljon egy „Shipped by Seller” szállítási sablont ehhez a raktárhoz.
 
 ## Ha valami nem működik
 
-<b>Your TikTok shop has no warehouse yet.</b> Adjon hozzá egy raktárt a Seller Centerben, állítsa be alapértelmezettként, majd nyissa meg a csatornáját, válassza ki az áruházát, és nyomja meg a <b>Mentés</b> gombot.
+<b>A TikTok áruházának még nincs raktára.</b> Adjon hozzá egy raktárt a Seller Centerben, állítsa be alapértelmezettként, majd nyissa meg a csatornáját, válassza ki az áruházát, és nyomja meg a <b>Mentés</b> gombot.
 
-<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> vagy <b>WarehouseId of Inventory[0] is invalid</b> termékek feltöltésekor: nincs TikTok-raktárunk a csatornájához, vagy az, amelyet megjegyeztünk, már nincs az áruházában. Ellenőrizze, hogy az áruházának van-e alapértelmezett raktára a Seller Centerben, majd lépjen a <b>Csatornák</b> oldalra, nyomja meg az <b>Értékesítési csatorna hozzáadása</b>, a TikTok kártyán a <b>Csatlakozás</b>, majd az <b>Áruház hitelesítése</b> gombot, ugyanazzal a TikTok-fiókkal. Újra beolvassuk az áruháza raktárait, és az alapértelmezettet használjuk. Ugyanaz a csatorna és a termékei megmaradnak. Miután jóváhagyta az alkalmazásunkat a TikTokban, bezárhatja az ablakot: nem kell megnyomnia a <b>Következő</b> gombot.
+<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> vagy <b>WarehouseId of Inventory[0] is invalid</b> termékek feltöltésekor: nincs TikTok-raktárunk a csatornájához, vagy az, amelyet megjegyeztünk, már nincs az áruházában. Ellenőrizze, hogy az áruházának van-e alapértelmezett raktára a Seller Centerben, majd lépjen a <b>Csatornák</b> oldalra, nyomja meg az <b>Értékesítési csatorna hozzáadása</b>, a TikTok kártyán a <b>Csatlakozás</b>, majd az <b>Áruház engedélyezése</b> gombot, ugyanazzal a TikTok-fiókkal. Újra beolvassuk az áruháza raktárait, és az alapértelmezettet használjuk. Ugyanaz a csatorna és a termékei megmaradnak. Miután jóváhagyta az alkalmazásunkat a TikTokban, bezárhatja az ablakot: nem kell megnyomnia a <b>Következő</b> gombot.
 
-<b>the warehouse does not belong to this shop</b> termékek feltöltésekor: a megjegyzett raktárat törölték, vagy másik áruházhoz tartozik. Csatlakozzon újra az <b>Áruház hitelesítése</b> gombbal, a fentiek szerint.
+<b>the warehouse does not belong to this shop</b> termékek feltöltésekor: a megjegyzett raktárat törölték, vagy másik áruházhoz tartozik. Csatlakozzon újra az <b>Áruház engedélyezése</b> gombbal, a fentiek szerint.
 
 <b>requires a return warehouse</b> termékek feltöltésekor: adjon hozzá visszaküldési raktárat a Seller Centerben, majd töltse fel újra.
 

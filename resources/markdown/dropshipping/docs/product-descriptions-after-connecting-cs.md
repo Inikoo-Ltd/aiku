@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-<b>Vytvořit nový produkt</b> vytvoří nový produkt na Shopify s naším názvem, popisem a obrázky. <b>Spárovat</b> propojí produkt, který již máte, a ponechá váš název, popis, obrázky a SEO. Poté udržujeme aktuální už jen zásoby, takže pozdější změny našich popisů se do Shopify nedostanou. <b>Upravit cenu</b> s <b>Uložit a publikovat</b> odešle pouze cenu, nikdy název ani popis.
+<b>Vytvořit nový produkt</b> vytvoří nový produkt na Shopify s naším názvem, popisem a obrázky. <b>Shoda</b> propojí produkt, který již máte, a ponechá váš název, popis, obrázky a SEO. Poté udržujeme aktuální už jen zásoby, takže pozdější změny našich popisů se do Shopify nedostanou. <b>Upravit cenu</b> s <b>Uložit a publikovat</b> odešle pouze cenu, nikdy název ani popis.
 </aside>
 
 ## Když stisknete Vytvořit nový produkt
@@ -53,7 +53,7 @@ Hmotnost a rozměry se odešlou znovu, jen když v <b>Moje produkty</b> stisknet
 
 ## Upravit cenu odesílá pouze cenu
 
-Když v <b>Moje produkty</b> zaškrtnete produkty, stisknete <b>Edit Price (...)</b> a poté <b>Uložit a publikovat</b>, odešleme novou cenu na Shopify. Váš název, popis a obrázky na Shopify zůstanou beze změny.
+Když v <b>Moje produkty</b> zaškrtnete produkty, stisknete <b>Upravit cenu (...)</b> a poté <b>Uložit a publikovat</b>, odešleme novou cenu na Shopify. Váš název, popis a obrázky na Shopify zůstanou beze změny.
 
 <b>Uložit jako koncept</b> uloží cenu jen u nás a na Shopify nic neodešle. Spárovaný produkt dostane novou cenu, jen když zobrazuje <b>Cena spravovaná námi</b>; u <b>Cena spravovaná ve vašem Shopify</b> se nic neodesílá.
 

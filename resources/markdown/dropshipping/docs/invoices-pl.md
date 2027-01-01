@@ -51,7 +51,7 @@ Kliknij <b>PDF</b> u góry, aby pobrać fakturę.
 
 ## Edycja danych na fakturach
 
-Nazwa firmy, adres i numer podatkowy pochodzą z Państwa konta. Główny użytkownik może je zmienić w <b>Manage Account</b> → <b>Account Settings</b>. Faktury wystawione po zmianie używają nowych danych. W przypadku już wystawionej faktury napisz do nas na czacie na naszej stronie internetowej.
+Nazwa firmy, adres i numer podatkowy pochodzą z Państwa konta. Główny użytkownik może je zmienić w <b>Ustawienia</b> → <b>Ustawienia konta</b>. Faktury wystawione po zmianie używają nowych danych. W przypadku już wystawionej faktury napisz do nas na czacie na naszej stronie internetowej.
 
 ## Gdy coś pójdzie nie tak
 

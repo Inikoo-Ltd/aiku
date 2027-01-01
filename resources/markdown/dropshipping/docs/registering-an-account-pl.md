@@ -53,17 +53,17 @@ Zaznaczyć <b>Zgadzam się z warunkami zakupów</b> i kliknąć <b>Zarejestruj s
 - Wysyłamy wiadomość powitalną.
 - Następnym razem należy zalogować się adresem e-mail (lub nazwą użytkownika) i hasłem albo przez <b>Zaloguj się za pomocą Google</b>, jeśli rejestracja odbyła się przez Google.
 
-Aby później zmienić dane, należy zalogować się na zarejestrowane konto, przejść do <b>Manage Account</b> w menu po lewej, a następnie do <b>Ustawienia konta</b>. Można tam zmienić imię i nazwisko osoby kontaktowej, firmę, e-mail, telefon, adres rozliczeniowy i dostawy oraz numer podatkowy.
+Aby później zmienić dane, należy zalogować się na zarejestrowane konto, przejść do <b>Ustawienia</b> w menu po lewej, a następnie do <b>Ustawienia konta</b>. Można tam zmienić imię i nazwisko osoby kontaktowej, firmę, e-mail, telefon, adres rozliczeniowy i dostawy oraz numer podatkowy.
 
 Aby umożliwić korzystanie z tego samego konta innym osobom, zob. [Zarządzanie użytkownikami](/docs/managing-users).
 
 ## Gdy coś pójdzie nie tak
 
 - <b>Ten adres e-mail jest już zarejestrowany.</b> Na tej stronie istnieje już konto z tym adresem e-mail. Należy się zalogować lub kliknąć <b>Zapomniane hasło?</b> na stronie logowania.
-- <b>Phone number is required</b>: należy wpisać numer telefonu z numerem kierunkowym kraju.
+- <b>Numer telefonu jest wymagany</b>: należy wpisać numer telefonu z numerem kierunkowym kraju.
 - Pole oznaczone jako brakujące pod adresem: niektóre kraje wymagają kodu pocztowego lub innych pól adresu. Należy je uzupełnić i ponownie kliknąć <b>Zarejestruj się</b>.
 - <b>Password does not match</b>: należy wpisać to samo hasło w polach <b>Hasło</b> i <b>Wpisz ponownie hasło</b>.
-- <b>HTML tags are not allowed.</b> lub <b>Script tags are not allowed.</b>: należy usunąć z pól znaki takie jak &lt; i &gt;.
+- <b>Znaczniki HTML są niedozwolone.</b> lub <b>Znaczniki skryptów są niedozwolone.</b>: należy usunąć z pól znaki takie jak &lt; i &gt;.
 - Formularz „drży” przy wierszu z warunkami: należy zaznaczyć <b>Zgadzam się z warunkami zakupów</b>.
 - <b>Nie udało się zalogować przez Google. Skontaktuj się z administratorem.</b>: należy spróbować ponownie lub zarejestrować się za pomocą adresu e-mail i hasła.
-- Strona pokazuje <b>We still prepare your account</b>: należy chwilę poczekać i otworzyć stronę ponownie.
+- Strona pokazuje <b>Nadal przygotowujemy Twoje konto</b>: należy chwilę poczekać i otworzyć stronę ponownie.

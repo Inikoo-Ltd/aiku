@@ -53,7 +53,7 @@ Kártya mentése:
 1. Nyomja meg a bal oldali menüben a <b>Mentett kártyák</b> menüpontot. Az oldal neve <b>Hitelkártya-irányítópult</b>.
 2. Nyomja meg felül a <b>Hitelkártya mentése</b> gombot (vagy a kártyalista felett a <b>Hitelkártya hozzáadása</b> gombot).
 3. Adja meg a kártyaadatait. A bankja megerősítést fog kérni. Erre azért van szükség, hogy később az Ön közreműködése nélkül is terhelhessük a kártyát.
-4. A kártya megjelenik a listában, amely mutatja a <b>Card type</b>, a <b>Lejárt</b> állapotot, a <b>Last 4 digits</b> és a <b>Hozzáadott dátum</b> adatokat.
+4. A kártya megjelenik a listában, amely mutatja a <b>Kártya típusa</b>, a <b>Lejárt</b> állapotot, az <b>Utolsó 4 számjegy</b> és a <b>Hozzáadott dátum</b> adatokat.
 
 Itt csak kártyák menthetők. Az Apple Pay, a Google Pay és a PayPal nem menthető automatikus fizetéshez.
 
@@ -74,6 +74,6 @@ Ellenőrizze a kártyái lejárati dátumát. Amikor egy kártya lejár, mentse 
 - <b>A rendelés már leadva</b> / <b>Ez a rendelés már leadásra került, ezért nem fizethető újra.</b>: a rendelés már ki van fizetve. A rendelés oldalára kerül.
 - <b>Az online fizetés átmenetileg nem érhető el</b>: a fizetési szolgáltatás nem válaszol. Próbálja később újra, vagy töltse fel az egyenlegét, és abból fizessen.
 - <b>Hiányzó betétlapfájl</b>: a rendelésében lévő betétlaphoz nincs fájl. Térjen vissza a kosárhoz, és a pénztár előtt töltse fel a fájlt.
-- <b>We cannot deliver to …</b> vagy <b>Your current billing address (…) is marked as forbidden</b>: erre a címre nem tudunk fizetést elfogadni. Módosítsa a címet, vagy kérdezzen minket a weboldalunkon lévő chatben.
-- Az áruházából érkező rendelés <b>Nem fizetett</b> állapotú, és e-mailt kapott arról, hogy függőben van: az egyenlege nem volt elegendő, és egyik mentett kártya sem működött. Töltse fel az egyenlegét, és nyomja meg a rendelésnél a <b>Pay … with balance</b> gombot. Lásd: [Egyenleg feltöltése és fizetés egyenleggel](/docs/topping-up-and-paying-with-balance).
+- <b>Nem tudunk szállítani ide: …</b> vagy <b>Jelenlegi számlázási címe (…) nem engedélyezett</b>: erre a címre nem tudunk fizetést elfogadni. Módosítsa a címet, vagy kérdezzen minket a weboldalunkon lévő chatben.
+- Az áruházából érkező rendelés <b>Nem fizetett</b> állapotú, és e-mailt kapott arról, hogy függőben van: az egyenlege nem volt elegendő, és egyik mentett kártya sem működött. Töltse fel az egyenlegét, és nyomja meg a rendelésnél a <b>Fizessen … egyenleggel</b> gombot. Lásd: [Egyenleg feltöltése és fizetés egyenleggel](/docs/topping-up-and-paying-with-balance).
 - Az automatikus fizetésnél a kártyáját elutasították: a bankja visszautasította a terhelést. Ellenőrizze a <b>Mentett kártyák</b> alatt — lehet, hogy elutasították vagy lejárt —, majd töltse fel az egyenlegét, és abból fizessen, vagy mentsen el másik kártyát, és állítsa be alapértelmezettnek.

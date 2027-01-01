@@ -53,7 +53,7 @@ Uloženie karty:
 1. V ľavom menu stlačte <b>Uložené karty</b>. Stránka sa volá <b>Dashboard kreditných kariet</b>.
 2. Hore stlačte <b>Uložiť kreditnú kartu</b> (alebo <b>Pridať kreditnú kartu</b> nad zoznamom kariet).
 3. Zadajte údaje karty. Vaša banka vás požiada o potvrdenie. Je to potrebné, aby sme mohli kartu neskôr strhnúť bez vášho zásahu.
-4. Karta sa zobrazí v zozname, ktorý ukazuje jej <b>Card type</b>, stav <b>Platnosť vypršala</b>, <b>Last 4 digits</b> a <b>Dátum pridania</b>.
+4. Karta sa zobrazí v zozname, ktorý ukazuje jej <b>Typ karty</b>, stav <b>Platnosť vypršala</b>, <b>Posledné 4 číslice</b> a <b>Dátum pridania</b>.
 
 Uložiť sa tu dajú len karty. Apple Pay, Google Pay a PayPal sa na automatické platby uložiť nedajú.
 
@@ -74,6 +74,6 @@ Kontrolujte dátum platnosti svojich kariet. Keď karta expiruje, uložte novú 
 - <b>Objednávka je už predložená</b> / <b>Táto objednávka už bola predložená a nedá sa znova zaplatiť.</b>: objednávka je už zaplatená. Presmerujeme vás na stránku objednávky.
 - <b>Online platby sú dočasne nedostupné</b>: platobná služba neodpovedá. Skúste to neskôr alebo si dobite zostatok a zaplaťte ním.
 - <b>Chýba súbor vložky</b>: vložka vo vašej objednávke nemá súbor. Vráťte sa do košíka a pred pokladňou súbor nahrajte.
-- <b>We cannot deliver to …</b> alebo <b>Your current billing address (…) is marked as forbidden</b>: pre túto adresu nemôžeme prijať platbu. Zmeňte adresu alebo nám napíšte do chatu na našom webe.
-- Objednávka z vášho obchodu zobrazuje <b>Nezaplatené</b> a dostali ste e-mail, že je pozastavená: váš zostatok nestačil a žiadna uložená karta nefungovala. Dobite si zostatok a stlačte pri objednávke <b>Pay … with balance</b>. Pozrite [Dobitie zostatku a platba zostatkom](/docs/topping-up-and-paying-with-balance).
+- <b>Nedoručujeme do krajiny …</b> alebo <b>Vaša aktuálna fakturačná adresa (…) nie je povolená</b>: pre túto adresu nemôžeme prijať platbu. Zmeňte adresu alebo nám napíšte do chatu na našom webe.
+- Objednávka z vášho obchodu zobrazuje <b>Nezaplatené</b> a dostali ste e-mail, že je pozastavená: váš zostatok nestačil a žiadna uložená karta nefungovala. Dobite si zostatok a stlačte pri objednávke <b>Zaplatiť … zo zostatku</b>. Pozrite [Dobitie zostatku a platba zostatkom](/docs/topping-up-and-paying-with-balance).
 - Vaša karta bola pri automatickej platbe zamietnutá: vaša banka strhnutie odmietla. Skontrolujte ju v <b>Uložené karty</b> — môže byť odmietnutá alebo expirovaná — potom si dobite zostatok a zaplaťte ním, alebo uložte inú kartu a nastavte ju ako predvolenú.

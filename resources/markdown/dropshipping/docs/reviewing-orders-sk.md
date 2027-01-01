@@ -56,8 +56,8 @@ Ak nefunguje ani jedno, objednávka čaká a pošleme vám e-mail, že je pozast
 Zaplatenie čakajúcej objednávky:
 
 1. Dobite si zostatok aspoň o splatnú sumu. Pozrite [Platba za vaše objednávky](/docs/topping-up-and-paying-with-balance).
-2. Otvorte objednávku znova. Žltý box hlási <b>Order ... is not paid yet</b> a zobrazuje <b>Váš zostatok</b>.
-3. Kliknite na tlačidlo <b>Pay ... with balance</b>. Zobrazuje splatnú sumu.
+2. Otvorte objednávku znova. Žltý box hlási <b>Objednávka ... ešte nie je zaplatená</b> a zobrazuje <b>Váš zostatok</b>.
+3. Kliknite na tlačidlo <b>Zaplatiť ... zo zostatku</b>. Zobrazuje splatnú sumu.
 
 Objednávka potom ide do skladu. Tlačidlo sa zobrazí len vtedy, keď váš zostatok pokrýva celú splatnú sumu, kým je objednávka <b>Predložené</b> alebo <b>Vychystávanie</b>.
 
@@ -85,7 +85,7 @@ Toto sú dodatočné poplatky na tomto webe:
 
 ## Keď sa neodoslalo všetko
 
-Niekedy nemôžeme odoslať všetky produkty, napríklad keď jeden počas vychystávania dôjde. Stránka objednávky potom zobrazí <b>Dispatched | Modified</b> a v zozname sa vedľa stavu zobrazí žltá výstražná ikona. Záložka <b>Transakcie</b> ukazuje, ktoré produkty sa neodoslali. Peniaze za produkty, ktoré sme neodoslali, sa po zafakturovaní objednávky vrátia na váš zostatok automaticky.
+Niekedy nemôžeme odoslať všetky produkty, napríklad keď jeden počas vychystávania dôjde. Stránka objednávky potom zobrazí <b>Odoslané | Modified</b> a v zozname sa vedľa stavu zobrazí žltá výstražná ikona. Záložka <b>Transakcie</b> ukazuje, ktoré produkty sa neodoslali. Peniaze za produkty, ktoré sme neodoslali, sa po zafakturovaní objednávky vrátia na váš zostatok automaticky.
 
 ## Zrušené objednávky
 

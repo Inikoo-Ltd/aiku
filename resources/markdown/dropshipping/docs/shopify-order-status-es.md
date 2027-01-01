@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Cuando un cliente compra un producto conectado en tu tienda de Shopify, Shopify nos envía una solicitud de fulfilment y el pedido aparece en <b>Pedidos</b> de tu canal. Lo pagamos con tu saldo, y luego con tu tarjeta guardada. Un pedido pagado va a nuestro almacén por sí solo. Un pedido que no pudimos pagar se queda <b>Submitted</b> y <b>No pagado</b> hasta que lo pagas. Cuando lo enviamos, lo marcamos como completado en Shopify con el número de seguimiento.
+Cuando un cliente compra un producto conectado en tu tienda de Shopify, Shopify nos envía una solicitud de fulfilment y el pedido aparece en <b>Pedidos</b> de tu canal. Lo pagamos con tu saldo, y luego con tu tarjeta guardada. Un pedido pagado va a nuestro almacén por sí solo. Un pedido que no pudimos pagar se queda <b>Realizado</b> y <b>No pagado</b> hasta que lo pagas. Cuando lo enviamos, lo marcamos como completado en Shopify con el número de seguimiento.
 </aside>
 
 ## Cómo nos llega un pedido
@@ -33,11 +33,11 @@ Si el pago funciona, el pedido va a nuestro almacén por sí solo. Si no, el ped
 
 ## Paga un pedido que está en espera
 
-Un pedido que no pudimos pagar muestra <b>No pagado</b> junto a su número y se queda <b>Submitted</b>.
+Un pedido que no pudimos pagar muestra <b>No pagado</b> junto a su número y se queda <b>Realizado</b>.
 
-1. Recarga tu saldo con al menos el importe pendiente, desde <b>Recargar Saldo</b> en el menú.
+1. Recarga tu saldo con al menos el importe pendiente, desde <b>Recargar saldo</b> en el menú.
 2. Abre tu canal, <b>Pedidos</b>, y abre el pedido.
-3. Pulsa <b>Pay ... with balance</b>. El botón solo aparece cuando tu saldo cubre el importe pendiente.
+3. Pulsa <b>Pagar ... con saldo</b>. El botón solo aparece cuando tu saldo cubre el importe pendiente.
 
 El pedido pasa entonces a nuestro almacén por sí solo.
 
@@ -45,14 +45,14 @@ El pedido pasa entonces a nuestro almacén por sí solo.
 
 ## Qué significa cada estado
 
-- <b>Submitted</b>: tenemos el pedido. Si también muestra <b>No pagado</b>, espera tu pago.
-- <b>In Warehouse</b>: pagado y a la espera de preparación.
-- <b>Manipulación</b>: se está preparando.
-- <b>Espera</b>: el almacén tuvo que detener el pedido un momento antes de poder continuar.
-- <b>Preparado</b>, <b>Embalaje</b>, <b>Empacado</b>: el paquete se está preparando.
-- <b>Finalized</b>: facturado y listo para salir.
-- <b>Dispatched</b>: enviado. Si no se pudieron enviar algunos artículos, verás <b>Modified</b> y el dinero de esos artículos se reembolsa automáticamente.
-- <b>Cancelled</b>: el pedido no se enviará. El motivo se muestra arriba del pedido.
+- <b>Realizado</b>: tenemos el pedido. Si también muestra <b>No pagado</b>, espera tu pago.
+- <b>En almacén</b>: pagado y a la espera de preparación.
+- <b>En preparación</b>: se está preparando.
+- <b>En espera</b>: el almacén tuvo que detener el pedido un momento antes de poder continuar.
+- <b>Preparado</b>, <b>Embalando</b>, <b>Embalado</b>: el paquete se está preparando.
+- <b>Finalizado</b>: facturado y listo para salir.
+- <b>Expedido</b>: enviado. Si no se pudieron enviar algunos artículos, verás <b>Modified</b> y el dinero de esos artículos se reembolsa automáticamente.
+- <b>Cancelado</b>: el pedido no se enviará. El motivo se muestra arriba del pedido.
 
 Para más sobre la página del pedido, consulta [Revisar tus pedidos](/docs/reviewing-orders).
 
@@ -60,11 +60,11 @@ Para más sobre la página del pedido, consulta [Revisar tus pedidos](/docs/revi
 
 - Cuando el pedido se expide, lo marcamos como completado en Shopify con el número de seguimiento y el enlace. Shopify avisa a tu cliente.
 - Cuando un paquete que enviamos con GLS o CTT desde España se entrega, también lo marcamos como <b>Entregado</b> en Shopify, normalmente en la hora siguiente a la entrega del transportista. No puedes cambiarlo tú en Shopify; lo hacemos nosotros.
-- Cuando se cancela un pedido, avisamos a Shopify de que no lo enviaremos: cerramos la solicitud, o la rechazamos si aún no la habíamos aceptado. El pedido sigue abierto y pagado en tu Shopify, porque nunca cancelamos ni reembolsamos pedidos en tu tienda. Para reembolsar a tu cliente, abre el pedido en Shopify y elige <b>Más acciones → Cancelar pedido</b>. En un pedido cancelado puedes pulsar el botón de sincronización (<b>Sync order state</b>) para enviar la cancelación a Shopify de nuevo si hace falta.
+- Cuando se cancela un pedido, avisamos a Shopify de que no lo enviaremos: cerramos la solicitud, o la rechazamos si aún no la habíamos aceptado. El pedido sigue abierto y pagado en tu Shopify, porque nunca cancelamos ni reembolsamos pedidos en tu tienda. Para reembolsar a tu cliente, abre el pedido en Shopify y elige <b>Más acciones → Cancelar pedido</b>. En un pedido cancelado puedes pulsar el botón de sincronización (<b>Sincronizar estado del pedido</b>) para enviar la cancelación a Shopify de nuevo si hace falta.
 
 ## Un pedido no está en mis Orders
 
-Abre el canal y pulsa <b>Fetch orders</b>. <b>Checks Shopify for orders that have not reached us yet</b>: revisa los pedidos recientes sin completar y trae los de nuestra ubicación. Si no hay nada nuevo, verás <b>No new orders</b>. Puedes volver a pulsarlo pasados un par de minutos. Si Shopify tiene un pedido para nuestra ubicación que nunca nos envió, el mensaje lo nombra y te pide solicitar el fulfilment en Shopify: abre el pedido en Shopify y pulsa <b>Request fulfillment</b>. Nos llega un momento después. Para que no vuelva a pasar, deja que Shopify solicite el fulfilment automáticamente para nuestra ubicación <b>aiku-</b>.
+Abre el canal y pulsa <b>Obtener pedidos</b>. <b>Busca en Shopify los pedidos que aún no nos han llegado</b>: revisa los pedidos recientes sin completar y trae los de nuestra ubicación. Si no hay nada nuevo, verás <b>No hay pedidos nuevos</b>. Puedes volver a pulsarlo pasados un par de minutos. Si Shopify tiene un pedido para nuestra ubicación que nunca nos envió, el mensaje lo nombra y te pide solicitar el fulfilment en Shopify: abre el pedido en Shopify y pulsa <b>Request fulfillment</b>. Nos llega un momento después. Para que no vuelva a pasar, deja que Shopify solicite el fulfilment automáticamente para nuestra ubicación <b>aiku-</b>.
 
 Si el pedido sigue sin llegar, comprueba esto:
 
@@ -78,7 +78,7 @@ Si el pedido sigue sin llegar, comprueba esto:
 
 **Un pedido cancelado dice "Fulfilment request declined: Order don't have shipping information".** El pedido en Shopify no tiene dirección de entrega. Añade la dirección en Shopify y solicita el fulfilment de nuevo.
 
-**La solicitud de fulfilment se aceptó en Shopify, pero no veo el pedido para pagarlo.** Abre <b>Pedidos</b> en el canal: ahí es donde aparecen los pedidos de Shopify. Busca el pedido con <b>No pagado</b>, o pulsa <b>Fetch orders</b>.
+**La solicitud de fulfilment se aceptó en Shopify, pero no veo el pedido para pagarlo.** Abre <b>Pedidos</b> en el canal: ahí es donde aparecen los pedidos de Shopify. Busca el pedido con <b>No pagado</b>, o pulsa <b>Obtener pedidos</b>.
 
 **Mi pedido de prueba en Shopify no llegó.** Un pedido de prueba solo nos llega si contiene productos conectados con stock en la ubicación <b>aiku-</b>. Ten cuidado: un pedido que sí nos llega es un pedido real. Lo pagamos y lo enviamos. Si hiciste uno por error, contacta con atención al cliente cuanto antes para cancelarlo.
 
@@ -93,8 +93,8 @@ Si el pedido sigue sin llegar, comprueba esto:
 <aside class="wayfinder"><strong>Dónde pulsar</strong>
 <ul>
 <li><b>Ver tus pedidos de Shopify:</b> <b>Canales</b> → tu tienda de Shopify → <b>Pedidos</b>.</li>
-<li><b>Pagar un pedido en espera:</b> abre el pedido → <b>Pay ... with balance</b>.</li>
-<li><b>Traer un pedido que falta:</b> abre el canal → <b>Fetch orders</b>.</li>
+<li><b>Pagar un pedido en espera:</b> abre el pedido → <b>Pagar ... con saldo</b>.</li>
+<li><b>Traer un pedido que falta:</b> abre el canal → <b>Obtener pedidos</b>.</li>
 <li><b>Guardar una tarjeta:</b> <b>Tarjetas guardadas</b> en el menú.</li>
 </ul>
 </aside>

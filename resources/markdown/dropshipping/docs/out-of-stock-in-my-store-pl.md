@@ -23,7 +23,7 @@ Stany magazynowe wysyłamy do Państwa sklepu tylko dla produktów, które są <
 
 ### 1. Czy kanał jest podłączony?
 
-W menu należy otworzyć <b>Kanały</b>, kliknąć swój kanał i otworzyć <b>Moje produkty</b>. Jeśli czerwone pole informuje, że <b>Your channel is not connected yet to the platform</b>, nie możemy nic wysłać. Najpierw trzeba ponownie połączyć kanał. W Shopify należy upewnić się, że w Shopify kliknięto <b>Install</b>, aby dokończyć połączenie.
+W menu należy otworzyć <b>Kanały</b>, kliknąć swój kanał i otworzyć <b>Moje produkty</b>. Jeśli czerwone pole informuje, że <b>Kanał nie jest jeszcze połączony z platformą</b>, nie możemy nic wysłać. Najpierw trzeba ponownie połączyć kanał. W Shopify należy upewnić się, że w Shopify kliknięto <b>Install</b>, aby dokończyć połączenie.
 
 ### 2. Czy produkt jest połączony?
 
@@ -49,7 +49,7 @@ Na stronie kanału należy kliknąć <b>Zarządzaj kanałem sprzedaży</b> (lub 
 
 ### 5. Wysłanie stanów od razu
 
-W <b>Moje produkty</b> należy kliknąć <b>Aktualizuj stan magazynowy</b> (Shopify, WooCommerce, eBay, TikTok Shop i Wix). Pojawi się <b>Rozpoczęto aktualizację zapasów</b>. Może to potrwać kilka minut. Następnie należy otworzyć zakładkę <b>Logi</b>: wiersze typu <b>Aktualizuj stan magazynowy</b> pokazują <b>Zrobione</b> lub <b>Nie udało się</b> wraz z odpowiedzią platformy.
+W <b>Moje produkty</b> należy kliknąć <b>Aktualizuj stan magazynowy</b> (Shopify, WooCommerce, eBay, TikTok Shop i Wix). Pojawi się <b>Rozpoczęto aktualizację zapasów</b>. Może to potrwać kilka minut. Następnie należy otworzyć zakładkę <b>Logi</b>: wiersze typu <b>update-stock</b> pokazują <b>Zrobione</b> lub <b>Nie udało się</b> wraz z odpowiedzią platformy.
 
 Jeśli pojawi się <b>Nie ma nic do aktualizacji</b>, żaden z produktów nie jest jeszcze połączony. Należy wrócić do kroku 2.
 

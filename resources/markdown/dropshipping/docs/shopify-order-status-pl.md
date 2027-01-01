@@ -37,7 +37,7 @@ Zamówienie, którego nie udało się opłacić, pokazuje obok numeru <b>Niezap�
 
 1. Doładować saldo kwotą co najmniej równą należnej, przez <b>Doładuj</b> w menu.
 2. Otworzyć swój kanał, <b>Zamówienia</b>, a następnie zamówienie.
-3. Kliknąć <b>Pay ... with balance</b>. Przycisk pojawia się tylko wtedy, gdy saldo pokrywa należną kwotę.
+3. Kliknąć <b>Zapłać ... saldem</b>. Przycisk pojawia się tylko wtedy, gdy saldo pokrywa należną kwotę.
 
 Zamówienie trafia wtedy do naszego magazynu samoczynnie.
 
@@ -64,7 +64,7 @@ Więcej o stronie zamówienia: zob. [Przeglądanie zamówień](/docs/reviewing-o
 
 ## Zamówienia nie ma w Zamówienia
 
-Należy otworzyć kanał i kliknąć <b>Pobierz zamówienia</b>. Przycisk <b>Checks Shopify for orders that have not reached us yet</b>: sprawdza ostatnie niezrealizowane zamówienia i wprowadza te, które dotyczą naszej lokalizacji. Jeśli nie ma nic nowego, pojawi się <b>Brak nowych zamówień</b>. Po kilku minutach można kliknąć ponownie. Jeśli Shopify ma zamówienie dla naszej lokalizacji, które nigdy do nas nie dotarło, komunikat wskazuje je i prosi o wysłanie dla niego żądania realizacji w Shopify: należy otworzyć zamówienie w Shopify i kliknąć <b>Request fulfillment</b>. Dotrze do nas za chwilę. Aby temu zapobiec, należy pozwolić Shopify automatycznie żądać realizacji dla naszej lokalizacji <b>aiku-</b>.
+Należy otworzyć kanał i kliknąć <b>Pobierz zamówienia</b>. <b>Sprawdza w Shopify zamówienia, które jeszcze do nas nie dotarły</b>: sprawdza ostatnie niezrealizowane zamówienia i wprowadza te, które dotyczą naszej lokalizacji. Jeśli nie ma nic nowego, pojawi się <b>Brak nowych zamówień</b>. Po kilku minutach można kliknąć ponownie. Jeśli Shopify ma zamówienie dla naszej lokalizacji, które nigdy do nas nie dotarło, komunikat wskazuje je i prosi o wysłanie dla niego żądania realizacji w Shopify: należy otworzyć zamówienie w Shopify i kliknąć <b>Request fulfillment</b>. Dotrze do nas za chwilę. Aby temu zapobiec, należy pozwolić Shopify automatycznie żądać realizacji dla naszej lokalizacji <b>aiku-</b>.
 
 Jeśli zamówienie nadal nie dociera, należy sprawdzić:
 
@@ -93,7 +93,7 @@ Jeśli zamówienie nadal nie dociera, należy sprawdzić:
 <aside class="wayfinder"><strong>Gdzie kliknąć</strong>
 <ul>
 <li><b>Zobacz swoje zamówienia Shopify:</b> <b>Kanały</b> → Państwa sklep Shopify → <b>Zamówienia</b>.</li>
-<li><b>Opłać oczekujące zamówienie:</b> otworzyć zamówienie → <b>Pay ... with balance</b>.</li>
+<li><b>Opłać oczekujące zamówienie:</b> otworzyć zamówienie → <b>Zapłać ... saldem</b>.</li>
 <li><b>Sprowadź brakujące zamówienie:</b> otworzyć kanał → <b>Pobierz zamówienia</b>.</li>
 <li><b>Zapisz kartę:</b> <b>Zapisane karty</b> w menu.</li>
 </ul>

@@ -85,7 +85,7 @@ Začnite klientmi: každá objednávka cez API patrí klientovi, preto váš sys
 
 1. Stlačte <b>Generovať token API</b>.
 2. Ak má byť token len na čítanie údajov, zaškrtnite <b>Iba na čítanie (nemožno vytvárať, meniť ani odosielať objednávky)</b>.
-3. Stlačte <b>Click to Generate</b>.
+3. Stlačte <b>Kliknutím vygenerujete</b>.
 4. Skopírujte token ikonou kopírovania a bezpečne si ho uschovajte. Okno uvádza: <b>Tento token si uschovajte na bezpečnom mieste, už ho nebudete môcť vidieť.</b> Krátky popis v zozname tokenov je len názov, nie samotný token.
 
 Token posielajte s každou požiadavkou v hlavičke <b>Authorization: Bearer</b>, za ktorou nasleduje váš token. Každý token patrí jednému kanálu: produkty, klienti a objednávky, ktoré váš systém vytvorí, sa uložia do tohto kanála. Ak chcete token vyradiť z používania, odstráňte ho v záložke <b>Tokeny API</b>.
@@ -113,7 +113,7 @@ Na otestovanie ďalších záverov pošlite v tele rovnakého volania <code>{"ou
 
 Keď váš systém odošle objednávku, zaplatíme ju najprv zo zostatku vášho účtu, potom z vašich uložených kariet. Pred začiatkom si pridajte kartu. Keď máte token, menu zobrazuje <b>Uložené karty</b>. Kým nie je uložená žiadna karta, stránka API zobrazuje <b>Zatiaľ nemáte uložené žiadne karty.</b> s tlačidlom <b>Pridať kartu</b>.
 
-Ak objednávku nepokryje ani zostatok, ani karty, objednávka sa označí ako <b>Nezaplatené</b> a do skladu nepôjde. Pridajte peniaze na zostatok cez <b>Dobitie</b>, otvorte objednávku a stlačte <b>Pay … with balance</b>. Tlačidlo sa zobrazí, keď váš zostatok pokrýva splatnú sumu.
+Ak objednávku nepokryje ani zostatok, ani karty, objednávka sa označí ako <b>Nezaplatené</b> a do skladu nepôjde. Pridajte peniaze na zostatok cez <b>Dobitie</b>, otvorte objednávku a stlačte <b>Zaplatiť … zo zostatku</b>. Tlačidlo sa zobrazí, keď váš zostatok pokrýva splatnú sumu.
 
 ## Keď sa niečo pokazí
 
@@ -128,4 +128,4 @@ Ak objednávku nepokryje ani zostatok, ani karty, objednávka sa označí ako <b
 - <b>API hlási "Unable to find related portfolio item".</b> Cez API pridávate produkt do objednávky pomocou jeho položky v <b>Moje produkty</b>, nie pomocou samotného produktu. Najprv pridajte produkt do <b>Moje produkty</b> a použite ID tejto položky.
 - <b>API hlási, že transakcia s rovnakým produktom už existuje.</b> Produkt už v objednávke je. Zmeňte množstvo na tomto riadku namiesto jeho opätovného pridania.
 - <b>API hlási, že objednávka "is already in the 'submitted' state and cannot be updated".</b> Odoslané objednávky sa cez API nedajú meniť ani odstrániť. Ak sa objednávka musí zmeniť, napíšte nám do chatu na našom webe.
-- <b>Moja objednávka cez API je Nezaplatené.</b> Váš zostatok a uložené karty ju nepokryli. Dobite si zostatok, otvorte objednávku a stlačte <b>Pay … with balance</b> a skontrolujte, či je vaša uložená karta stále platná.
+- <b>Moja objednávka cez API je Nezaplatené.</b> Váš zostatok a uložené karty ju nepokryli. Dobite si zostatok, otvorte objednávku a stlačte <b>Zaplatiť … zo zostatku</b> a skontrolujte, či je vaša uložená karta stále platná.

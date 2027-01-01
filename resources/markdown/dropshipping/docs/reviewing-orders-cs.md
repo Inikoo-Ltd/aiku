@@ -56,8 +56,8 @@ Pokud nefunguje ani jedno, objednávka čeká a pošleme vám e-mail, že je poz
 Zaplacení čekající objednávky:
 
 1. Dobijte zůstatek alespoň o dlužnou částku. Viz [Platba za vaše objednávky](/docs/topping-up-and-paying-with-balance).
-2. Znovu otevřete objednávku. Žlutý rámeček říká <b>Order ... is not paid yet</b> a ukazuje <b>Váš zůstatek</b>.
-3. Klikněte na tlačítko <b>Pay ... with balance</b>. Zobrazuje dlužnou částku.
+2. Znovu otevřete objednávku. Žlutý rámeček říká <b>Objednávka ... ještě není zaplacena</b> a ukazuje <b>Váš zůstatek</b>.
+3. Klikněte na tlačítko <b>Platba ... se zůstatkem</b>. Zobrazuje dlužnou částku.
 
 Objednávka poté jde do skladu. Tlačítko se zobrazí, jen když váš zůstatek pokrývá celou dlužnou částku, dokud je objednávka ve stavu <b>Podáno</b> nebo <b>Sbírání</b>.
 
@@ -85,7 +85,7 @@ Toto jsou příplatky na tomto webu:
 
 ## Když nebylo odesláno vše
 
-Někdy nemůžeme odeslat každý produkt, například když jeden při vychystávání dojde. Stránka objednávky pak zobrazí <b>Dispatched | Modified</b> a v seznamu se vedle stavu zobrazí žlutá výstražná ikona. Záložka <b>Transakce</b> ukazuje, které produkty nebyly odeslány. Peníze za produkty, které jsme neodeslali, se vrátí na váš zůstatek samy, jakmile je objednávka vyfakturována.
+Někdy nemůžeme odeslat každý produkt, například když jeden při vychystávání dojde. Stránka objednávky pak zobrazí <b>Odesláno | Modified</b> a v seznamu se vedle stavu zobrazí žlutá výstražná ikona. Záložka <b>Transakce</b> ukazuje, které produkty nebyly odeslány. Peníze za produkty, které jsme neodeslali, se vrátí na váš zůstatek samy, jakmile je objednávka vyfakturována.
 
 ## Zrušené objednávky
 

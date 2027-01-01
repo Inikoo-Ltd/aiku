@@ -51,7 +51,7 @@ Na novej karte sa prihláste do TikTok Shop Seller Center, ak sa to vyžaduje.
 2. V časti <b>Vyberte si svoj obchod:</b> vyberte obchod TikTok, z ktorého chcete predávať, a stlačte <b>Ďalej</b>.
 3. Zobrazí sa <b>Pripojené!</b>. Stlačte <b>V poriadku</b>.
 
-<b>Pripojené!</b> sa zobrazí aj vtedy, keď váš obchod TikTok nemá predvolený sklad. Otvorte kanál a skontrolujte to: ak zobrazuje <b>Your TikTok shop has no warehouse yet</b>, pripojenie nie je dokončené. Pozrite si [Nastavenie skladu vášho TikTok Shop](/docs/tiktok-shop-warehouse).
+<b>Pripojené!</b> sa zobrazí aj vtedy, keď váš obchod TikTok nemá predvolený sklad. Otvorte kanál a skontrolujte to: ak zobrazuje <b>Váš obchod TikTok zatiaľ nemá sklad</b>, pripojenie nie je dokončené. Pozrite si [Nastavenie skladu vášho TikTok Shop](/docs/tiktok-shop-warehouse).
 
 Váš obchod TikTok sa teraz zobrazuje v <b>Kanály</b> a v menu. Kliknutím na jeho názov otvoríte kanál. Odtiaľ pridávate produkty do <b>Moje produkty</b> a nahrávate ich do TikToku a vaše objednávky z TikToku prichádzajú do <b>Objednávky</b>.
 
@@ -61,7 +61,7 @@ Ak okno zatvoríte skôr, než vyberiete obchod, otvorte kanál z <b>Kanály</b>
 
 ## Ak ste začali z TikToku
 
-Našu aplikáciu môžete nainštalovať aj z TikTok Shop. Po jej schválení vás stránka <b>Gratulujeme!</b> vyzve, aby ste vybrali jednu z našich webových stránok. Stlačte <b>Registrovať sa</b>, ak ste noví, alebo <b>Prihlásenie</b>, ak už na tejto webovej stránke máte účet. Obchod TikTok sa k tomuto účtu pridá ako kanál. Otvorte ho z <b>Kanály</b> a vyberte svoj obchod, ako je uvedené vyššie.
+Našu aplikáciu môžete nainštalovať aj z TikTok Shop. Po jej schválení vás stránka <b>Gratulujeme!</b> vyzve, aby ste vybrali jednu z našich webových stránok. Stlačte <b>Register</b>, ak ste noví, alebo <b>Login</b>, ak už na tejto webovej stránke máte účet. Obchod TikTok sa k tomuto účtu pridá ako kanál. Otvorte ho z <b>Kanály</b> a vyberte svoj obchod, ako je uvedené vyššie.
 
 Vyberte webovú stránku, ktorá zodpovedá tomu, odkiaľ chcete mať svoje objednávky odosielané. Kanál patrí k účtu, ktorým sa prihlásite.
 
@@ -94,22 +94,22 @@ Ak ste svoj kanál TikTok zatvorili a ten istý účet TikTok pripojíte znova c
 
 <b>Nenašiel sa žiadny overený kanál TikTok.</b> Stlačili ste <b>Ďalej</b> skôr, než TikTok skončil. Znova stlačte <b>Autorizovať obchod</b>, dokončite všetky kroky v TikToku a potom stlačte <b>Ďalej</b>. Poznámka: stránka <b>Gratulujeme!</b> sa môže zobraziť, aj keď TikTok neskončil, takže ak vidíte túto správu, urobte kroky v TikToku znova.
 
-<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> Všetky obchody vášho účtu TikTok, ktoré vieme pripojiť, sú už kanály. Ak ste práve pridali obchod v TikToku, znova stlačte <b>Autorizovať obchod</b>, dokončite všetky kroky v TikToku a potom stlačte <b>Ďalej</b>.
+<b>Žiadny nový obchod TikTok na pripojenie: obchody vášho účtu TikTok sú tu už kanálmi.</b> Všetky obchody vášho účtu TikTok, ktoré vieme pripojiť, sú už kanály. Ak ste práve pridali obchod v TikToku, znova stlačte <b>Autorizovať obchod</b>, dokončite všetky kroky v TikToku a potom stlačte <b>Ďalej</b>.
 
 <b>Váš kanál na TikToku ešte nie je autorizovaný. Kontaktujte podporu.</b> TikTok nám pre váš účet neposkytol žiadny obchod. Skontrolujte v Seller Center, či je váš obchod nastavený a aktívny, a skúste to znova. Ak to stále zlyháva, napíšte nám do chatu na našej webovej stránke.
 
 <b>Prosím, vyberte aspoň jeden obchod.</b> Pred stlačením <b>Ďalej</b> vyberte obchod v zozname.
 
-<b>Your TikTok shop has no warehouse yet.</b> Pridajte sklad v TikTok Seller Center a nastavte ho ako predvolený. Potom otvorte kanál, vyberte svoj obchod a znova stlačte <b>Uložiť</b>.
+<b>Váš obchod TikTok zatiaľ nemá sklad.</b> Pridajte sklad v TikTok Seller Center a nastavte ho ako predvolený. Potom otvorte kanál, vyberte svoj obchod a znova stlačte <b>Uložiť</b>.
 
-<b>Your channel is not connected yet to the platform.</b> Pripojenie sa nedokončilo. Stlačte <b>Odstrániť</b> pod <b>Alebo vymažte kanál a skúste to znova</b>, napíšte názov kanála a stlačte <b>Zatvoriť kanál</b>, potom sa znova pripojte cez <b>Pridať predajný kanál</b>.
+<b>Váš kanál ešte nie je pripojený k platforme.</b> Pripojenie sa nedokončilo. Stlačte <b>Odstrániť</b> pod <b>Alebo vymažte kanál a skúste to znova</b>, napíšte názov kanála a stlačte <b>Zatvoriť kanál</b>, potom sa znova pripojte cez <b>Pridať predajný kanál</b>.
 
 Správy, ktoré sa môžu zobraziť pri nahrávaní produktov do TikToku. Ide o pravidlá TikToku a môže ich zmeniť iba TikTok:
 
 - <b>requires an active seller account</b>: váš predajný účet TikTok je neaktívny. Aktivujte ho v Seller Center a potom nahrajte znova.
 - <b>Shop probation period</b> alebo <b>Shop probation tier</b>: nové obchody TikTok môžu zverejniť iba obmedzený počet produktov, napríklad 20, 100 alebo 1000. Správa vám povie váš limit. Odstráňte produkty, ktoré nepredávate, alebo počkajte, kým TikTok váš limit zvýši.
 - <b>category qualification for this restricted category</b>: TikTok vyžaduje, aby ste o túto kategóriu požiadali. Požiadajte v Qualification Center v Seller Center a potom nahrajte znova.
-- <b>TikTok needs certification documents for this type of product</b>: s nahrávaním nevieme poslať dokumenty. Vytvorte produkt v Seller Center s jeho dokumentmi, potom ho spárujte v <b>Moje produkty</b> alebo vyberte iné produkty.
+- <b>TikTok pre tento typ produktu vyžaduje certifikačné dokumenty</b>: s nahrávaním nevieme poslať dokumenty. Vytvorte produkt v Seller Center s jeho dokumentmi, potom ho spárujte v <b>Moje produkty</b> alebo vyberte iné produkty.
 - <b>Product manufacturer is required</b>: pridajte výrobcu v Seller Center. Používame prvého výrobcu vo vašom účte.
 - <b>requires a return warehouse</b>: pridajte vratný sklad v Seller Center.
 - <b>at least 300 x 300 pixels</b>: jeden z obrázkov produktu je pre TikTok príliš malý. Tento produkt sa nedá nahrať v takomto stave.

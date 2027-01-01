@@ -40,7 +40,7 @@ Akkor használja, ha már ismeri a termékkódokat vagy -neveket.
 1. Nyissa meg a menüben a <b>Csatornák</b> menüpontot, és kattintson a csatornájára. Nyissa meg a <b>Termékeim</b> oldalt.
 2. Nyomja meg a <b>Termékek hozzáadása</b> gombot. Megnyílik a <b>Válassza ki a termékeket, amelyeket hozzá szeretne adni az üzlethez</b> ablak.
 3. Írjon a keresőmezőbe. Alapértelmezés szerint a <b>Termék</b> neveiben és kódjaiban keres. Kattintson a <b>Kategória</b>, az <b>Alkategória</b> vagy a <b>Termékcsalád</b> gombra, hogy inkább az adott csoport neve alapján keressen.
-4. Jelölje be a kívánt termékeket. A <b>Select ... products in this page</b> az egész oldalt bejelöli.
+4. Jelölje be a kívánt termékeket. A <b>Válasszon ki ... terméket ezen az oldalon</b> az egész oldalt bejelöli.
 5. Nyomja meg a <b>Hozzáadás</b> gombot. A gomb megmutatja, hány terméket jelölt be.
 
 Ez az ablak csak olyan termékeket listáz, amelyek eladók, és még nincsenek ebben a csatornában.
@@ -54,7 +54,7 @@ Ez az ablak csak olyan termékeket listáz, amelyek eladók, és még nincsenek 
 
 ## Ellenőrizze, hogy megérkeztek-e a termékek
 
-Nyissa meg a csatorna <b>Termékeim</b> oldalát. A menüben a <b>Termékeim</b> mellett lévő szám a lista termékeinek számát mutatja. Platformcsatornán az új termékek pirosak (nincs csatlakoztatva) az <b>Állapot</b> oszlopban, amíg létre nem hozza vagy nem párosítja őket az áruházában, és egy sárga sáv ezt írja: <b>You have ... products not synced yet</b>.
+Nyissa meg a csatorna <b>Termékeim</b> oldalát. A menüben a <b>Termékeim</b> mellett lévő szám a lista termékeinek számát mutatja. Platformcsatornán az új termékek pirosak (nincs csatlakoztatva) az <b>Állapot</b> oszlopban, amíg létre nem hozza vagy nem párosítja őket az áruházában, és egy sárga sáv ezt írja: <b>Vannak ... termékeid, amelyek még nincsenek szinkronizálva</b>.
 
 ## Következő lépés: tegye fel őket az áruházába
 

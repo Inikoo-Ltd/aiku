@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Gehen Sie zu <b>Channels</b>, drücken Sie <b>Add Sales Channel</b>, dann <b>Connect</b> auf der Shopify-Karte. Geben Sie den <b>myshopify.com</b>-Namen Ihres Shops ein, nicht Ihre eigene Domain, und drücken Sie <b>Connect</b>. Shopify öffnet sich in einem neuen Tab: Drücken Sie dort <b>Install</b>. Die Verbindung ist erst abgeschlossen, wenn die App in Shopify installiert ist.
+Gehen Sie zu <b>Kanäle</b>, drücken Sie <b>Vertriebskanal hinzufügen</b>, dann <b>Verbinden</b> auf der Shopify-Karte. Geben Sie den <b>myshopify.com</b>-Namen Ihres Shops ein, nicht Ihre eigene Domain, und drücken Sie <b>Verbinden</b>. Shopify öffnet sich in einem neuen Tab: Drücken Sie dort <b>Install</b>. Die Verbindung ist erst abgeschlossen, wenn die App in Shopify installiert ist.
 </aside>
 
 ## Bevor Sie beginnen
@@ -23,19 +23,19 @@ Gehen Sie zu <b>Channels</b>, drücken Sie <b>Add Sales Channel</b>, dann <b>Con
 
 ## Ihren Shop verbinden
 
-1. Öffnen Sie <b>Channels</b> im Menü. Auf der Seite <b>Sales Channels</b> werden Ihre bereits vorhandenen Kanäle aufgelistet.
-2. Drücken Sie <b>Add Sales Channel</b>.
-3. Suchen Sie die <b>Shopify</b>-Karte und drücken Sie <b>Connect</b>. Ein Fenster öffnet sich: <b>Please enter your Shopify unique domain name</b>.
+1. Öffnen Sie <b>Kanäle</b> im Menü. Auf der Seite <b>Vertriebskanäle</b> werden Ihre bereits vorhandenen Kanäle aufgelistet.
+2. Drücken Sie <b>Vertriebskanal hinzufügen</b>.
+3. Suchen Sie die <b>Shopify</b>-Karte und drücken Sie <b>Verbinden</b>. Ein Fenster öffnet sich: <b>Bitte geben Sie Ihren eindeutigen Shopify-Domänennamen ein</b>.
 4. Geben Sie den Namen Ihres Shops in das Feld ein. Die Endung <b>.myshopify.com</b> ist bereits für Sie eingetragen. Sie können auch die vollständige <b>xxx.myshopify.com</b>-Adresse oder die <b>admin.shopify.com/store/...</b>-Adresse einfügen: Wir behalten nur den Shop-Namen.
-5. Drücken Sie <b>Connect</b>.
-6. Shopify öffnet sich in einem neuen Tab und bittet Sie, unsere App zu installieren. Drücken Sie <b>Install</b>. Öffnet sich kein neuer Tab, hat Ihr Browser ihn blockiert: Erlauben Sie Pop-ups für unsere Website, oder nutzen Sie <b>Click here to install</b> auf der Kanalseite (siehe unten).
+5. Drücken Sie <b>Verbinden</b>.
+6. Shopify öffnet sich in einem neuen Tab und bittet Sie, unsere App zu installieren. Drücken Sie <b>Install</b>. Öffnet sich kein neuer Tab, hat Ihr Browser ihn blockiert: Erlauben Sie Pop-ups für unsere Website, oder nutzen Sie <b>Hier klicken, um zu installieren</b> auf der Kanalseite (siehe unten).
 7. Sobald die App installiert ist, zeigt Shopify die App-Seite an. Sie können diesen Tab schließen und zu Ihrem Dropshipping-Konto zurückkehren.
 
 <!-- screenshot: das Shopify-Connect-Fenster mit eingegebenem Shop-Namen und der rechts angezeigten Endung .myshopify.com -->
 
-Der neue Kanal befindet sich jetzt in Ihrer Liste <b>Sales Channels</b>. Öffnen Sie ihn, um sein Dashboard zu sehen.
+Der neue Kanal befindet sich jetzt in Ihrer Liste <b>Vertriebskanäle</b>. Öffnen Sie ihn, um sein Dashboard zu sehen.
 
-Sind Sie sich nicht sicher, wie Ihr Shop-Name lautet, drücken Sie im selben Fenster den Link <b>Click here</b> neben <b>Not sure which is your Shopify store name?</b>.
+Sind Sie sich nicht sicher, wie Ihr Shop-Name lautet, drücken Sie im selben Fenster den Link <b>klicken Sie hier</b> neben <b>Sie sind sich nicht sicher, wie Ihr Shopify-Shop heißt?</b>.
 
 ## Was wir in Ihrem Shop einrichten
 
@@ -49,39 +49,39 @@ Sie müssen nichts davon selbst erledigen.
 
 ## Prüfen, ob der Kanal verbunden ist
 
-Öffnen Sie den Kanal über <b>Channels</b>. Sobald unsere App installiert ist, erscheinen drei kleine Symbole neben dem Shop-Namen. Bewegen Sie die Maus darüber, um ihre Namen zu lesen:
+Öffnen Sie den Kanal über <b>Kanäle</b>. Sobald unsere App installiert ist, erscheinen drei kleine Symbole neben dem Shop-Namen. Bewegen Sie die Maus darüber, um ihre Namen zu lesen:
 
-- <b>App installed</b>: Unsere App ist installiert, und wir können Ihren Shop lesen.
-- <b>Exist in platform</b> und <b>Platform status</b>: Unser Erfüllungsstandort ist in Ihrem Shop eingerichtet.
+- <b>App installiert</b>: Unsere App ist installiert, und wir können Ihren Shop lesen.
+- <b>Existiert auf der Plattform</b> und <b>Plattformstatus</b>: Unser Erfüllungsstandort ist in Ihrem Shop eingerichtet.
 
-Zeigen alle drei grüne Häkchen, zeigt das Dashboard die Felder <b>Orders</b> und <b>Products</b> sowie im linken Menü unter Ihrem Kanal <b>My Products</b> und <b>Orders</b>. Jetzt können Sie Produkte hinzufügen: siehe [Managing products on Shopify](/docs/managing-products-on-shopify).
+Zeigen alle drei grüne Häkchen, zeigt das Dashboard die Felder <b>Bestellungen</b> und <b>Produkte</b> sowie im linken Menü unter Ihrem Kanal <b>Meine Produkte</b> und <b>Bestellungen</b>. Jetzt können Sie Produkte hinzufügen: siehe [Managing products on Shopify](/docs/managing-products-on-shopify).
 
 <!-- screenshot: Kanal-Dashboard mit den drei grünen Häkchen, der Schaltfläche Fetch orders und den Feldern Orders und Products -->
 
 ## Wenn angezeigt wird, dass der Kanal noch nicht verbunden ist
 
-Sehen Sie <b>Your channel is not connected yet to the platform. Please connect it to be able to synchronize your products.</b>, wurde die App nicht in Shopify installiert. Dies ist das häufigste Problem. Es passiert, wenn der Shopify-Tab geschlossen wurde, bevor <b>Install</b> gedrückt wurde, oder wenn Ihr Browser den neuen Tab blockiert hat.
+Sehen Sie <b>Ihr Kanal ist noch nicht mit der Plattform verbunden. Bitte verbinden Sie ihn, um Ihre Produkte synchronisieren zu können.</b>, wurde die App nicht in Shopify installiert. Dies ist das häufigste Problem. Es passiert, wenn der Shopify-Tab geschlossen wurde, bevor <b>Install</b> gedrückt wurde, oder wenn Ihr Browser den neuen Tab blockiert hat.
 
 1. Melden Sie sich im selben Browser bei Ihrem Shopify-Admin an.
-2. Klicken Sie auf der Kanalseite auf <b>Click here to install</b>, am Ende von <b>Make sure you click the button "Install" in the Shopify dashboard to finalize the connection.</b>
+2. Klicken Sie auf der Kanalseite auf <b>Hier klicken, um zu installieren</b>, am Ende von <b>Klicken Sie unbedingt auf die Schaltfläche „Installieren“ im Shopify-Dashboard, um die Verbindung abzuschließen.</b>
 3. Shopify öffnet sich im selben Tab. Drücken Sie <b>Install</b>.
 4. Gehen Sie zurück zur Kanalseite und laden Sie sie neu.
 
-Funktioniert es weiterhin nicht, können Sie <b>Delete</b> neben <b>Or delete the channel and try again</b> drücken, den Kanalnamen eingeben, <b>Close channel</b> drücken und den Shop von vorne verbinden.
+Funktioniert es weiterhin nicht, können Sie <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b> drücken, den Kanalnamen eingeben, <b>Kanal schließen</b> drücken und den Shop von vorne verbinden.
 
 ## Wenn die Shopify-Seite zu lange lädt (Spanien)
 
-Wenn Sie <b>Connect</b> drücken, öffnet der neue Tab eine Adresse, die mit <b>pupil.aiku.io</b> beginnt. In Spanien sperren einige Internetanbieter während Fußballspielen für einige Stunden die Netzwerkadressen vieler Websites, manchmal auch diese. Der Tab meldet dann in jedem Browser, dass die Seite zu lange zum Antworten gebraucht hat, während unsere Website normal funktioniert. Mit Ihrem Konto und Ihrem Shop ist alles in Ordnung.
+Wenn Sie <b>Verbinden</b> drücken, öffnet der neue Tab eine Adresse, die mit <b>pupil.aiku.io</b> beginnt. In Spanien sperren einige Internetanbieter während Fußballspielen für einige Stunden die Netzwerkadressen vieler Websites, manchmal auch diese. Der Tab meldet dann in jedem Browser, dass die Seite zu lange zum Antworten gebraucht hat, während unsere Website normal funktioniert. Mit Ihrem Konto und Ihrem Shop ist alles in Ordnung.
 
-1. Warten Sie, bis die Spiele vorbei sind, und drücken Sie dann erneut <b>Connect</b>. Die Sperre ist meist noch in derselben Nacht oder am nächsten Morgen aufgehoben.
+1. Warten Sie, bis die Spiele vorbei sind, und drücken Sie dann erneut <b>Verbinden</b>. Die Sperre ist meist noch in derselben Nacht oder am nächsten Morgen aufgehoben.
 2. Wenn Sie nicht warten können, versuchen Sie es über die Verbindung eines anderen Anbieters oder mit einem VPN. Eine andere Verbindung desselben Anbieters hilft meist nicht.
 
 Lädt die Seite auch außerhalb der Spielzeiten nicht, teilen Sie uns im Chat die Uhrzeit Ihres Versuchs, Ihren Internetanbieter und Ihren myshopify.com-Namen mit.
 
 ## Einen Kanal löschen oder zurücksetzen
 
-- <b>Delete channel</b>: wird bei einem verbundenen Kanal angezeigt. Es öffnet sich das Fenster <b>Close this channel?</b>; geben Sie den Kanalnamen ein und drücken Sie zur Bestätigung <b>Close channel</b>. Verbinden Sie denselben Shopify-Shop später erneut, können wir den alten Kanal mit seinen Produkten wiedereröffnen, statt einen neuen zu erstellen.
-- <b>Reset channel</b>: wird angezeigt, wenn der Kanal seine Verbindung verloren hat, aber noch Produkte besitzt. Es richtet den Erfüllungsstandort und die Bestellnachrichten erneut ein. Ihre Produkte müssen dann erneut verknüpft werden. Bereits aufgegebene Bestellungen bleiben unverändert.
+- <b>Kanal löschen</b>: wird bei einem verbundenen Kanal angezeigt. Es öffnet sich das Fenster <b>Diesen Kanal schließen?</b>; geben Sie den Kanalnamen ein und drücken Sie zur Bestätigung <b>Kanal schließen</b>. Verbinden Sie denselben Shopify-Shop später erneut, können wir den alten Kanal mit seinen Produkten wiedereröffnen, statt einen neuen zu erstellen.
+- <b>Kanal zurücksetzen</b>: wird angezeigt, wenn der Kanal seine Verbindung verloren hat, aber noch Produkte besitzt. Es richtet den Erfüllungsstandort und die Bestellnachrichten erneut ein. Ihre Produkte müssen dann erneut verknüpft werden. Bereits aufgegebene Bestellungen bleiben unverändert.
 
 ## Wenn etwas schiefgeht
 
@@ -89,15 +89,15 @@ Lädt die Seite auch außerhalb der Spielzeiten nicht, teilen Sie uns im Chat di
 
 **"Shopify shop ... not found".** Es gibt keinen Shopify-Shop mit diesem Namen. Prüfen Sie die Schreibweise. Der Name ist oft ein Code aus Buchstaben und Zahlen, nicht Ihr Shop-Name.
 
-**"Dieser Shopify-Shop ist bereits mit einem anderen Konto verbunden."** Der Shop ist mit einem anderen Dropshipping-Konto verbunden und steht deshalb hier nicht in Ihrer Liste <b>Sales Channels</b>. Gehört dieses Konto Ihnen, melden Sie sich dort an und nutzen Sie den Shop dort. Möchten Sie den Shop stattdessen in diesem Konto nutzen, drücken Sie zuerst im anderen Konto <b>Delete channel</b> und verbinden Sie den Shop dann hier erneut. Gehört das andere Konto nicht Ihnen, kontaktieren Sie uns.
+**"Dieser Shopify-Shop ist bereits mit einem anderen Konto verbunden."** Der Shop ist mit einem anderen Dropshipping-Konto verbunden und steht deshalb hier nicht in Ihrer Liste <b>Vertriebskanäle</b>. Gehört dieses Konto Ihnen, melden Sie sich dort an und nutzen Sie den Shop dort. Möchten Sie den Shop stattdessen in diesem Konto nutzen, drücken Sie zuerst im anderen Konto <b>Kanal löschen</b> und verbinden Sie den Shop dann hier erneut. Gehört das andere Konto nicht Ihnen, kontaktieren Sie uns.
 
 **"Shop name cannot contain spaces".** Der myshopify.com-Name enthält nie Leerzeichen. Kopieren Sie ihn aus Shopify, statt Ihren Shop-Namen einzutippen.
 
 **I connected Shopify but it still says not connected.** Die App wurde nicht installiert. Folgen Sie den Schritten unter <b>If it says the channel is not connected yet</b> oben.
 
-**"Click here to install" shows "Something went wrong".** Der Kanal hat seine Verknüpfung zu Ihrem Shop verloren. Drücken Sie <b>Delete</b> neben <b>Or delete the channel and try again</b>, geben Sie den Kanalnamen ein, drücken Sie <b>Close channel</b> und verbinden Sie den Shop erneut.
+**"Click here to install" shows "Something went wrong".** Der Kanal hat seine Verknüpfung zu Ihrem Shop verloren. Drücken Sie <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b>, geben Sie den Kanalnamen ein, drücken Sie <b>Kanal schließen</b> und verbinden Sie den Shop erneut.
 
-**After pressing Connect, no Shopify tab opens.** Ihr Browser hat den neuen Tab blockiert. Erlauben Sie Pop-ups für unsere Website, oder öffnen Sie den Kanal und nutzen Sie <b>Click here to install</b>.
+**After pressing Connect, no Shopify tab opens.** Ihr Browser hat den neuen Tab blockiert. Erlauben Sie Pop-ups für unsere Website, oder öffnen Sie den Kanal und nutzen Sie <b>Hier klicken, um zu installieren</b>.
 
 **Products do not sell in Shopify, or show as sold out.** Prüfen Sie, ob sich der Standort <b>aiku-</b> in Ihrem Versandprofil befindet. Siehe [The AW fulfilment location in Shopify](/docs/shopify-fulfilment-location).
 
@@ -105,9 +105,9 @@ Hilft nichts davon, kontaktieren Sie uns im Chat auf unserer Website und nennen 
 
 <aside class="wayfinder"><strong>Wo Sie klicken</strong>
 <ul>
-<li><b>Neuen Shop verbinden:</b> <b>Channels</b> → <b>Add Sales Channel</b> → <b>Shopify</b> → <b>Connect</b>.</li>
-<li><b>Eine Installation abschließen:</b> Kanal öffnen → <b>Click here to install</b> → <b>Install</b> in Shopify.</li>
+<li><b>Neuen Shop verbinden:</b> <b>Kanäle</b> → <b>Vertriebskanal hinzufügen</b> → <b>Shopify</b> → <b>Verbinden</b>.</li>
+<li><b>Eine Installation abschließen:</b> Kanal öffnen → <b>Hier klicken, um zu installieren</b> → <b>Install</b> in Shopify.</li>
 <li><b>Die Verbindung prüfen:</b> Kanal öffnen → die drei Symbole neben seinem Namen.</li>
-<li><b>Lagerbestandseinstellungen ändern:</b> Kanal öffnen → <b>Manage Sales Channel</b>.</li>
+<li><b>Lagerbestandseinstellungen ändern:</b> Kanal öffnen → <b>Vertriebskanal verwalten</b>.</li>
 </ul>
 </aside>

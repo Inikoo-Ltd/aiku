@@ -85,7 +85,7 @@ Shopify cambia sus menús de vez en cuando, así que los nombres pueden ser algo
 
 **Error al subir "No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Falta la ubicación <b>aiku-</b>. Abre el canal. Si ves <b>Haga clic aquí para instalar</b>, púlsalo e instala la app en Shopify. Si el canal muestra <b>Restablecer canal</b>, úsalo para crear la ubicación de nuevo.
 
-**Mensaje de registro "The specified inventory item is not stocked at the location".** El producto en Shopify no tiene stock en la ubicación <b>aiku-</b>, por ejemplo porque se movió a otra ubicación en Shopify. Vuelve a vincular el producto con <b>Conectar con otros productos</b> en <b>Mis productos</b>.
+**Mensaje de registro "The specified inventory item is not stocked at the location".** El producto en Shopify no tiene stock en la ubicación <b>aiku-</b>, por ejemplo porque se movió a otra ubicación en Shopify. Vuelve a vincular el producto con <b>Conectar con otro producto</b> en <b>Mis productos</b>.
 
 **Los pedidos no nos llegan.** Shopify solo nos envía pedidos de artículos con stock en la ubicación <b>aiku-</b>. Si el producto tenía stock en tu propia ubicación, Shopify espera que lo envíes tú. Consulta [Tus pedidos de Shopify y su estado](/docs/shopify-order-status).
 

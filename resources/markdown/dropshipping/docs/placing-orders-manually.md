@@ -39,7 +39,7 @@ The products appear in the list. You can change quantities there, or remove a li
 
 ## Choose delivery options
 
-- <b>Collection</b>: switch it on if you, or a courier you book, will collect the order from our warehouse instead of us sending it. It has an extra charge. When it is off, we send the order to the address shown. Press <b>Edit</b> under the address to change it for this order.
+- <b>For collection</b>: switch it on if you, or a courier you book, will collect the order from our warehouse instead of us sending it. It has an extra charge. When it is off, we send the order to the address shown. Press <b>Edit</b> under the address to change it for this order.
 - Faster dispatch: on AW Dropship UK the option is called <b>Same Day Dispatch</b>, on AW Dropship Europe <b>Premium Dispatch</b> and on AW Dropship España <b>Envío Premium</b>. It has an extra charge. Read the information icon next to it for the conditions.
 - <b>Extra protective packing for fragile items</b> (AW Dropship UK only): extra packing for breakable products. It has an extra charge.
 - <b>Delivery Instructions</b>: a note for the courier. <b>This message will be printed in shipping label</b>, so write it for the courier, not for us.
@@ -90,7 +90,7 @@ The order page lists its invoices with a download button. All your invoices are 
 ## When something goes wrong
 
 - <b>I cannot see Create Order on the client page.</b> The button is only on clients of a Manual/API channel. On connected channels, orders come in from your store.
-- <b>The basket says "We cannot deliver to …".</b> We do not ship to that country. Change the delivery address, or switch on <b>Collection</b> if you arrange the transport yourself.
+- <b>The basket says "We cannot deliver to …".</b> We do not ship to that country. Change the delivery address, or switch on <b>For collection</b> if you arrange the transport yourself.
 - <b>The basket says your billing address is marked as forbidden.</b> Update the billing address in your account, or ask us in the chat on our website.
 - <b>Continue to Checkout is greyed out and asks me to upload a file.</b> You chose a printed insert that needs your artwork. Upload the file for it, or remove the insert, before you check out.
 - <b>The card payment failed.</b> The checkout says <b>Something went wrong</b>. Check the card details and that your bank approved the payment, then try again. You can also top up your balance and pay with it.

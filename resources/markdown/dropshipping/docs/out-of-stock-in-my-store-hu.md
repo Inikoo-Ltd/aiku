@@ -23,7 +23,7 @@ Csak azoknak a termékeknek küldünk készletet az áruházába, amelyek a <b>T
 
 ### 1. Csatlakoztatva van a csatorna?
 
-Nyissa meg a <b>Csatornák</b> menüpontot, kattintson a csatornájára, és nyissa meg a <b>Termékeim</b> oldalt. Ha egy piros mező ezt írja: <b>Your channel is not connected yet to the platform</b>, semmit sem tudunk küldeni. Először csatlakoztassa újra a csatornát. Shopify esetén győződjön meg arról, hogy a Shopify-ban megnyomta az <b>Install</b> gombot a csatlakozás befejezéséhez.
+Nyissa meg a <b>Csatornák</b> menüpontot, kattintson a csatornájára, és nyissa meg a <b>Termékeim</b> oldalt. Ha egy piros mező ezt írja: <b>A csatornája még nincs csatlakoztatva a platformhoz</b>, semmit sem tudunk küldeni. Először csatlakoztassa újra a csatornát. Shopify esetén győződjön meg arról, hogy a Shopify-ban megnyomta az <b>Install</b> gombot a csatlakozás befejezéséhez.
 
 ### 2. Össze van kapcsolva a termék?
 
@@ -49,7 +49,7 @@ A csatorna oldalán nyomja meg az <b>Értékesítési csatorna kezelése</b> gom
 
 ### 5. Küldje el most a készletet
 
-A <b>Termékeim</b> oldalon nyomja meg a <b>Készlet frissítése</b> gombot (Shopify, WooCommerce, eBay, TikTok Shop és Wix). Megjelenik: <b>A készletfrissítés elindult</b>. Eltarthat néhány percig. Utána nyissa meg a <b>Naplók</b> fület: a <b>Készlet frissítése</b> típusú sorok <b>Kész</b> vagy <b>Sikertelen</b> állapotot mutatnak a platform válaszával.
+A <b>Termékeim</b> oldalon nyomja meg a <b>Készlet frissítése</b> gombot (Shopify, WooCommerce, eBay, TikTok Shop és Wix). Megjelenik: <b>A készletfrissítés elindult</b>. Eltarthat néhány percig. Utána nyissa meg a <b>Naplók</b> fület: az <b>update-stock</b> típusú sorok <b>Kész</b> vagy <b>Sikertelen</b> állapotot mutatnak a platform válaszával.
 
 Ha ezt írja: <b>Nincs mit frissíteni</b>, egyik terméke sincs még összekapcsolva. Térjen vissza a 2. lépéshez.
 

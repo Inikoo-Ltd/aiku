@@ -19,7 +19,7 @@ Otevřete svůj kanál WooCommerce a přejděte do <b>Moje produkty</b>. Stiskn�
 1. V menu otevřete <b>Kanály</b> a klikněte na název svého obchodu WooCommerce.
 2. V přehledu kanálu stiskněte <b>Zobrazit vše</b> pod položkou <b>Produkty</b>. Otevře se stránka <b>Moje produkty</b>.
 
-Pokud stránka zobrazuje <b>Your channel is not connected yet to the platform</b>, nejprve opravte připojení. Viz [Připojení obchodu WooCommerce](connecting-woocommerce).
+Pokud stránka zobrazuje <b>Váš kanál ještě není připojen k platformě</b>, nejprve opravte připojení. Viz [Připojení obchodu WooCommerce](connecting-woocommerce).
 
 ## Přidání produktů do seznamu
 
@@ -39,7 +39,7 @@ Každý produkt má sloupec <b>Woo Commerce product</b>. Co tam uvidíte, závis
 
 - <b>Vytvořit nový produkt</b>: vytvoří ve vašem obchodě WooCommerce nový produkt s názvem, popisem a cenou z vašeho seznamu produktů a s našimi obrázky, SKU, čárovým kódem, hmotností, rozměry a zásobami.
 - <b>Shoda s tímto produktem</b>: našli jsme ve vašem obchodě produkt se stejným SKU nebo podobným názvem. Zkontrolujte, že je to ten správný, a stisknutím obě položky propojte. Použijte to, když produkt už prodáváte a nechcete druhou kopii.
-- <b>Vyberte si jiný produkt z vašeho obchodu</b> (když jsme našli možnou shodu) nebo <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b> (když jsme nenašli nic): otevře seznam produktů ve vašem obchodě. Vyhledejte produkt, vyberte ho a stiskněte <b>Link ... to selected item on your platform</b>.
+- <b>Vyberte si jiný produkt z vašeho obchodu</b> (když jsme našli možnou shodu) nebo <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b> (když jsme nenašli nic): otevře seznam produktů ve vašem obchodě. Vyhledejte produkt, vyberte ho a stiskněte <b>Propojit ... s vybranou položkou na vaší platformě</b>.
 
 Když to vyjde, produkt zobrazí zelené zatržítko a název vašeho produktu ve WooCommerce. Od té chvíle udržujeme jeho zásoby aktuální. Chcete-li ho později propojit s jiným produktem ve WooCommerce, stiskněte <b>Změnit propojený záznam</b>.
 
@@ -49,8 +49,8 @@ Když produkt přiřadíte, pouze ho propojíme a aktualizujeme jeho zásoby. N�
 
 ### Mnoho produktů najednou
 
-- V seznamu zaškrtněte několik produktů. Nad seznamem se objeví tlačítka: <b>Vytvořit nový</b> je odešle všechny jako nové produkty, <b>Spárovat</b> je propojí s produkty ve vašem obchodě se stejným SKU.
-- Pokud některé produkty ve vašem obchodě ještě nejsou, uvidíte <b>You have ... products not synced yet</b>. Stisknutím <b>Upload all as new product</b> je vytvoříte všechny, nebo stisknutím <b>Přiřaďte vše k výchozímu produktu</b> propojíte každý produkt, který má ve vašem obchodě stejné SKU.
+- V seznamu zaškrtněte několik produktů. Nad seznamem se objeví tlačítka: <b>Vytvořit nový</b> je odešle všechny jako nové produkty, <b>Shoda</b> je propojí s produkty ve vašem obchodě se stejným SKU.
+- Pokud některé produkty ve vašem obchodě ještě nejsou, uvidíte <b>Máte ... produkty, které ještě nebyly synchronizovány</b>. Stisknutím <b>Nahrát vše jako nové produkty</b> je vytvoříte všechny, nebo stisknutím <b>Přiřaďte vše k výchozímu produktu</b> propojíte každý produkt, který má ve vašem obchodě stejné SKU.
 
 Velká nahrávání běží na pozadí a zobrazují okno s průběhem. Během nich můžete dál pracovat.
 
@@ -83,7 +83,7 @@ Vaše <b>Cenová politika</b> v části <b>Správa prodejního kanálu</b> urču
 Produkt lze odebrat třemi způsoby. Vybírejte pečlivě, protože tlačítko s lebkou produkt také smaže z vašeho obchodu WooCommerce.
 
 - Tlačítko s lebkou na řádku produktu požádá o potvrzení, poté produkt odebere z vašeho seznamu a pokud je propojen, trvale ho smaže z vašeho obchodu WooCommerce. Nejde do koše WooCommerce.
-- <b>Unlink & Delete</b> (po zaškrtnutí produktů) odebere zaškrtnuté produkty z vašeho seznamu a propojené také smaže z vašeho obchodu WooCommerce. Chcete-li produkt ve svém obchodě WooCommerce ponechat, nepoužívejte ho: produkty, které nejsou propojeny, ve vašem obchodě zůstanou.
+- <b>Odpojit a smazat</b> (po zaškrtnutí produktů) odebere zaškrtnuté produkty z vašeho seznamu a propojené také smaže z vašeho obchodu WooCommerce. Chcete-li produkt ve svém obchodě WooCommerce ponechat, nepoužívejte ho: produkty, které nejsou propojeny, ve vašem obchodě zůstanou.
 - <b>Odpojit</b> (po zaškrtnutí produktů) ponechá produkty ve vašem seznamu i ve WooCommerce, ale přeruší propojení. Přestaneme aktualizovat jejich zásoby. Později je můžete znovu přiřadit.
 
 Pokud propojený produkt smažete ve WooCommerce sami, odebereme ho i z vašeho seznamu.
@@ -100,13 +100,13 @@ Sloupec <b>Stav</b> zobrazuje u každého produktu tři zatržítka: <b>Má plat
 
 Pokud nahrávání selže, řádek produktu zobrazí zprávu z vašeho obchodu a krátkou radu. Nejčastější:
 
-- <b>The store answered with a web page instead of data</b>, chyba 503, vypršení časového limitu nebo prázdná odpověď: váš web je nedostupný, příliš pomalý, v režimu údržby nebo nás blokuje. Je to nejčastější problém při nahrávání. Zkontrolujte, že se váš web otevírá v prohlížeči, požádejte svého poskytovatele hostingu, aby povolil naše servery, a poté nahrávejte znovu.
-- <b>A product with this SKU already exists in your store</b>, <b>Invalid or duplicated SKU</b> nebo <b>product with SKU ... already present in the lookup table</b>: váš obchod už produkt s tímto SKU má. Když stisknete <b>Vytvořit nový produkt</b>, pokusíme se tento produkt propojit sami. Pokud se zpráva stále zobrazuje, přiřaďte produkt ručně pomocí <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>. Pokud produkt ve svém obchodě nemůžete najít, podívejte se do koše WooCommerce: smazaný produkt drží SKU, dokud ho trvale nesmažete.
+- <b>Obchod odpověděl webovou stránkou místo dat</b>, chyba 503, vypršení časového limitu nebo prázdná odpověď: váš web je nedostupný, příliš pomalý, v režimu údržby nebo nás blokuje. Je to nejčastější problém při nahrávání. Zkontrolujte, že se váš web otevírá v prohlížeči, požádejte svého poskytovatele hostingu, aby povolil naše servery, a poté nahrávejte znovu.
+- <b>Produkt s tímto SKU už ve vašem obchodě existuje</b>, <b>Invalid or duplicated SKU</b> nebo <b>product with SKU ... already present in the lookup table</b>: váš obchod už produkt s tímto SKU má. Když stisknete <b>Vytvořit nový produkt</b>, pokusíme se tento produkt propojit sami. Pokud se zpráva stále zobrazuje, přiřaďte produkt ručně pomocí <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>. Pokud produkt ve svém obchodě nemůžete najít, podívejte se do koše WooCommerce: smazaný produkt drží SKU, dokud ho trvale nesmažete.
 - <b>Invalid or duplicated GTIN</b>: jiný produkt ve vašem obchodě už má stejný čárový kód (GTIN, UPC, EAN nebo ISBN). Přiřaďte se k tomuto produktu, nebo odeberte čárový kód z druhého produktu ve WooCommerce a poté nahrávejte znovu.
-- <b>Your store could not save the product images</b>: do složky pro nahrávání WordPressu nelze zapisovat. Požádejte svého poskytovatele hostingu o opravu oprávnění složky a poté nahrávejte znovu.
-- <b>The account connected to your store is not allowed to create products</b> (nebo je upravovat či číst): klíče nemají oprávnění <b>Read/Write</b>. Znovu připojte kanál účtem administrátora.
-- <b>Your store rejected the credentials</b>: klíče byly ve WooCommerce smazány nebo změněny. Stiskněte <b>Zkuste se znovu připojit</b> na stránce kanálu.
-- <b>This product no longer exists in your store</b>: produkt byl ve WooCommerce smazán. Vytvořte ho znovu nebo ho přiřaďte k jinému produktu.
+- <b>Váš obchod nemohl uložit obrázky produktu</b>: do složky pro nahrávání WordPressu nelze zapisovat. Požádejte svého poskytovatele hostingu o opravu oprávnění složky a poté nahrávejte znovu.
+- <b>Účet připojený k vašemu obchodu nemá oprávnění vytvářet produkty</b> (nebo je upravovat či číst): klíče nemají oprávnění <b>Read/Write</b>. Znovu připojte kanál účtem administrátora.
+- <b>Váš obchod odmítl přihlašovací údaje</b>: klíče byly ve WooCommerce smazány nebo změněny. Stiskněte <b>Zkuste se znovu připojit</b> na stránce kanálu.
+- <b>Tento produkt už ve vašem obchodě neexistuje</b>: produkt byl ve WooCommerce smazán. Vytvořte ho znovu nebo ho přiřaďte k jinému produktu.
 - Tlačítko <b>Přidat produkty</b> chybí: váš obchod při našem posledním pokusu neodpověděl, takže jsme kanál pozastavili. Zkontrolujte, že je váš web online. Tlačítko se vrátí, jakmile se k vašemu obchodu opět dostaneme.
 
 Problémy na vašem vlastním webu, například že je nedostupný, pomalý nebo nás blokuje, a pravidla produktů, která nastavíte ve WooCommerce, může vyřešit jen vy nebo váš poskytovatel hostingu.

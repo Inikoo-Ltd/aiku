@@ -18,7 +18,7 @@ Państwa sklep TikTok potrzebuje domyślnego magazynu przed połączeniem. Wysy�
 
 Gdy łączą Państwo TikTok, odczytujemy domyślny magazyn Państwa sklepu TikTok. Każdy przesłany produkt ma swój stan w tym magazynie, a my na bieżąco go aktualizujemy.
 
-- Jeśli sklep nie ma magazynu, strona kanału pokazuje <b>Twój sklep TikTok nie ma jeszcze magazynu. Dodaj magazyn w TikTok Seller Center i ustaw go jako domyślny, następnie wybierz swój sklep i kliknij Zapisz ponownie.</b>
+- Jeśli sklep nie ma magazynu, strona kanału pokazuje <b>Twój sklep TikTok nie ma jeszcze magazynu. Dodaj magazyn w TikTok Seller Center i ustaw go jako domyślny, następnie wybierz swój sklep i ponownie kliknij Zapisz.</b>
 - Zapamiętujemy magazyn, który był domyślny w chwili połączenia. Nie należy go później usuwać ani zamieniać na inny. Jeśli trzeba go zmienić, prosimy najpierw napisać do nas na czacie na naszej stronie.
 
 Magazyn należy skonfigurować przed kliknięciem <b>Połącz</b>. Jeśli już Państwo połączyli, należy skonfigurować go teraz, a następnie otworzyć kanał, wybrać sklep i kliknąć <b>Zapisz</b>.
@@ -46,11 +46,11 @@ Należy połączyć z tym magazynem szablon wysyłki „Shipped by Seller”. Pa
 
 ## Gdy coś pójdzie nie tak
 
-<b>Your TikTok shop has no warehouse yet.</b> Należy dodać magazyn w Seller Center, ustawić go jako domyślny, następnie otworzyć kanał, wybrać sklep i kliknąć <b>Zapisz</b>.
+<b>Twój sklep TikTok nie ma jeszcze magazynu.</b> Należy dodać magazyn w Seller Center, ustawić go jako domyślny, następnie otworzyć kanał, wybrać sklep i kliknąć <b>Zapisz</b>.
 
-<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> lub <b>WarehouseId of Inventory[0] is invalid</b> przy przesyłaniu produktów: nie mamy magazynu TikTok dla Państwa kanału lub zapamiętany magazyn nie istnieje już w Państwa sklepie. Należy sprawdzić, czy sklep ma w Seller Center magazyn domyślny, a następnie przejść do <b>Kanały</b>, kliknąć <b>Dodaj kanał sprzedaży</b>, <b>Połącz</b> na karcie TikTok i <b>Autoryzacja sklepu</b>, tym samym kontem TikTok. Ponownie odczytujemy magazyny sklepu i używamy jego domyślnego. Zachowują Państwo ten sam kanał i jego produkty. Po zatwierdzeniu naszej aplikacji w TikTok można zamknąć okno: nie trzeba klikać <b>Następny</b>.
+<b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> lub <b>WarehouseId of Inventory[0] is invalid</b> przy przesyłaniu produktów: nie mamy magazynu TikTok dla Państwa kanału lub zapamiętany magazyn nie istnieje już w Państwa sklepie. Należy sprawdzić, czy sklep ma w Seller Center magazyn domyślny, a następnie przejść do <b>Kanały</b>, kliknąć <b>Dodaj kanał sprzedaży</b>, <b>Połącz</b> na karcie TikTok i <b>Autoryzuj sklep</b>, tym samym kontem TikTok. Ponownie odczytujemy magazyny sklepu i używamy jego domyślnego. Zachowują Państwo ten sam kanał i jego produkty. Po zatwierdzeniu naszej aplikacji w TikTok można zamknąć okno: nie trzeba klikać <b>Następny</b>.
 
-<b>the warehouse does not belong to this shop</b> przy przesyłaniu produktów: zapamiętany przez nas magazyn został usunięty lub należy do innego sklepu. Należy połączyć ponownie przez <b>Autoryzacja sklepu</b>, jak wyżej.
+<b>the warehouse does not belong to this shop</b> przy przesyłaniu produktów: zapamiętany przez nas magazyn został usunięty lub należy do innego sklepu. Należy połączyć ponownie przez <b>Autoryzuj sklep</b>, jak wyżej.
 
 <b>requires a return warehouse</b> przy przesyłaniu produktów: należy dodać magazyn zwrotów w Seller Center, a następnie przesłać ponownie.
 

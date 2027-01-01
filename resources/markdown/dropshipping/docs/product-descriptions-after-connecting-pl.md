@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-<b>Utwórz nowy produkt</b> tworzy nowy produkt w Shopify z naszym tytułem, opisem i zdjęciami. <b>Dopasowanie</b> łączy produkt, który już Państwo mają, i zachowuje Państwa tytuł, opis, zdjęcia oraz SEO. Potem aktualizujemy tylko stan magazynowy, więc późniejsze zmiany w naszych opisach nie trafiają do Shopify. <b>Edytuj Cenę</b> z <b>Zapisz i Opublikuj</b> wysyła tylko cenę, nigdy tytuł ani opis.
+<b>Utwórz nowy produkt</b> tworzy nowy produkt w Shopify z naszym tytułem, opisem i zdjęciami. <b>Dopasuj</b> łączy produkt, który już Państwo mają, i zachowuje Państwa tytuł, opis, zdjęcia oraz SEO. Potem aktualizujemy tylko stan magazynowy, więc późniejsze zmiany w naszych opisach nie trafiają do Shopify. <b>Edytuj cenę</b> z <b>Zapisz i Opublikuj</b> wysyła tylko cenę, nigdy tytuł ani opis.
 </aside>
 
 ## Po kliknięciu Utwórz nowy produkt
@@ -53,7 +53,7 @@ Waga i rozmiar są wysyłane ponownie tylko po kliknięciu <b>Zaktualizuj wszyst
 
 ## Edytuj Cenę wysyła tylko cenę
 
-Gdy zaznaczą Państwo produkty w <b>Moje produkty</b>, klikną <b>Edit Price (...)</b>, a następnie <b>Zapisz i Opublikuj</b>, wysyłamy nową cenę do Shopify. Tytuł, opis i zdjęcia w Shopify pozostają bez zmian.
+Gdy zaznaczą Państwo produkty w <b>Moje produkty</b>, klikną <b>Edytuj cenę (...)</b>, a następnie <b>Zapisz i Opublikuj</b>, wysyłamy nową cenę do Shopify. Tytuł, opis i zdjęcia w Shopify pozostają bez zmian.
 
 <b>Zapisz jako wersję roboczą</b> zapisuje cenę tylko u nas i nic nie wysyła do Shopify. Dopasowany produkt otrzymuje nową cenę tylko wtedy, gdy pokazuje <b>Cena zarządzana przez nas</b>; przy <b>Cena zarządzana w Twoim Shopify</b> nic nie jest wysyłane.
 

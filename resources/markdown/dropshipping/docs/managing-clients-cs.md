@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/700042737fbd9873bef6608bee6b8079.mp4
 ---
 
 <aside class="tldr">
-Koncový zákazník je osoba, které prodáváte: zásilku posíláme na jeho adresu. V kanálu Manual/API otevřete <b>Koncoví zákazníci</b> a stisknutím <b>Vytvořit koncového zákazníka</b> jednoho přidáte, nebo pomocí <b>Upload File</b> přidáte mnoho najednou z tabulky. Každá objednávka v kanálu Manual/API se vytváří ze stránky koncového zákazníka.
+Koncový zákazník je osoba, které prodáváte: zásilku posíláme na jeho adresu. V kanálu Manual/API otevřete <b>Koncoví zákazníci</b> a stisknutím <b>Vytvořit koncového zákazníka</b> jednoho přidáte, nebo pomocí <b>Nahrajte soubor</b> přidáte mnoho najednou z tabulky. Každá objednávka v kanálu Manual/API se vytváří ze stránky koncového zákazníka.
 </aside>
 
 ## Kde se koncoví zákazníci nacházejí
@@ -45,8 +45,8 @@ Adresa musí být úplná pro zvolenou zemi. Formulář vám sdělí, co chybí,
 
 ## Přidání mnoha koncových zákazníků z tabulky
 
-1. Na stránce <b>Koncoví zákazníci</b> stiskněte <b>Upload File</b>.
-2. V okně <b>Import your clients</b> stáhněte šablonu.
+1. Na stránce <b>Koncoví zákazníci</b> stiskněte <b>Nahrajte soubor</b>.
+2. V okně <b>Importujte své koncové zákazníky</b> stáhněte šablonu.
 3. Vyplňte jednoho koncového zákazníka na řádek v těchto sloupcích: contact_name, company_name, email, phone, address_line_1, address_line_2, postal_code, locality, country_code. Každý sloupec kromě address_line_2 musí být vyplněn a email musí být platná e-mailová adresa.
 4. Do country_code zadejte dvoupísmenný kód země, například GB, ES, DE nebo FR.
 5. Nahrajte soubor.

@@ -35,7 +35,7 @@ Cuando está pagado, el pedido pasa a nuestro almacén.
 
 Si no podemos tomar el dinero, el pedido espera y no pasa al almacén. Te enviamos un correo que dice que el pedido está en espera y cuánto queda pendiente, con un enlace al pedido. Para liberarlo:
 
-- Recarga tu saldo con <b>Recargar Saldo</b> en el menú. Luego abre el pedido. Cuando tu saldo cubra la cantidad, el pedido muestra <b>Order ... is not paid yet</b> con tu saldo y un botón <b>Pay ... with balance</b>. Púlsalo.
+- Recarga tu saldo con <b>Recargar saldo</b> en el menú. Luego abre el pedido. Cuando tu saldo cubra la cantidad, el pedido muestra <b>El pedido ... aún no está pagado</b> con tu saldo y un botón <b>Pagar ... con saldo</b>. Púlsalo.
 - Para que esto no vuelva a pasar, guarda una tarjeta en <b>Tarjetas guardadas</b>. Los pedidos de tu canal se pagan y envían entonces sin esperar.
 
 <!-- screenshot: un pedido de Wix sin pagar con el recuadro "not paid yet" y el botón Pay with balance -->
@@ -43,7 +43,7 @@ Si no podemos tomar el dinero, el pedido espera y no pasa al almacén. Te enviam
 ## Seguir tus pedidos
 
 1. Abre tu canal de Wix desde el menú y ve a <b>Pedidos</b>.
-2. La lista muestra nuestra <b>Referencia</b>, el <b>cliente</b>, la <b>Fecha</b>, el número de <b>elementos</b> y el <b>total</b>. El icono en <b>Estado</b> indica en qué punto está el pedido, por ejemplo <b>Submitted</b>, <b>In Warehouse</b>, <b>Empacado</b> o <b>Dispatched</b>. Pasa el ratón por encima del icono para leerlo.
+2. La lista muestra nuestra <b>Referencia</b>, el <b>cliente</b>, la <b>Fecha</b>, el número de <b>artículos</b> y el <b>total</b>. El icono en <b>Estado</b> indica en qué punto está el pedido, por ejemplo <b>Realizado</b>, <b>En almacén</b>, <b>Embalado</b> o <b>Expedido</b>. Pasa el ratón por encima del icono para leerlo.
 3. Pulsa un pedido para ver sus productos, los datos del comprador, y sus envíos con el número de seguimiento una vez enviado.
 
 El cuadro de búsqueda busca por nuestra referencia de pedido. Para encontrar un pedido de Wix, busca el nombre del comprador en <b>cliente</b> u ordena por <b>Fecha</b>.
@@ -71,7 +71,7 @@ Comprueba esto en orden:
 - Al menos un producto del pedido debe estar enlazado a los nuestros. Debe mostrar tres marcas verdes en <b>Mis productos</b>. Un producto que creaste tú mismo en Wix y nunca emparejaste no es nuestro.
 - Tu canal debe seguir conectado. Abre el panel del canal y comprueba las tres marcas verdes.
 
-El botón <b>Fetch orders</b> del panel del canal todavía no funciona para Wix. Muestra <b>Not available</b>. Wix nos envía los pedidos por sí solo, así que un pedido que se perdió necesita nuestra ayuda: contáctanos con el número de pedido de Wix.
+El botón <b>Obtener pedidos</b> del panel del canal todavía no funciona para Wix. Muestra <b>No disponible</b>. Wix nos envía los pedidos por sí solo, así que un pedido que se perdió necesita nuestra ayuda: contáctanos con el número de pedido de Wix.
 
 <b>El pedido llegó pero no avanza</b>
 Ábrelo. Si todavía no está pagado, págalo como se explica arriba. Revisa también tu correo: te escribimos cuando un pedido está en espera.

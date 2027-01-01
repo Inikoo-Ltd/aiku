@@ -9,21 +9,21 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Mindegyik weboldalunknak van egy listája azokról az országokról, ahová nem szállít. Ha egy rendelés szállítási címe ezek egyikében van, ezt látja: <b>We cannot deliver to ...</b>, nem tud fizetni, és a rendelés nem kerül a raktárba. Az ilyen országba szóló Shopify-rendelést a Shopify elutasítja, és az áruházában marad. A címet akkor módosítsa, amíg a rendelés még kosár, vagy kérdezzen minket a weboldalunkon lévő chatben. Más probléma az, ha egy Shopify-pénztár nem szállítja termékeinket egy országba: ez a Shopify-áruházának szállítási beállítása.
+Mindegyik weboldalunknak van egy listája azokról az országokról, ahová nem szállít. Ha egy rendelés szállítási címe ezek egyikében van, ezt látja: <b>Nem tudunk szállítani ide: ...</b>, nem tud fizetni, és a rendelés nem kerül a raktárba. Az ilyen országba szóló Shopify-rendelést a Shopify elutasítja, és az áruházában marad. A címet akkor módosítsa, amíg a rendelés még kosár, vagy kérdezzen minket a weboldalunkon lévő chatben. Más probléma az, ha egy Shopify-pénztár nem szállítja termékeinket egy országba: ez a Shopify-áruházának szállítási beállítása.
 </aside>
 
 ## "We cannot deliver to ..." a kosarán vagy rendelésén
 
 Ha a szállítási cím olyan országban van, ahová a weboldal nem szállít, ezt látja pirossal:
 
-<b>We cannot deliver to (country). Please update the address or contact support.</b>
+<b>Nem tudunk szállítani ide: (ország). Kérjük, frissítse a címet, vagy vegye fel a kapcsolatot az ügyfélszolgálattal.</b>
 
 Ekkor ez történik:
 
 - Egy kosárban a <b>Tovább a pénztárhoz</b> és a <b>Rendelés leadása</b> gomb el van rejtve.
-- **Shopify**: a teljesítési kérést elutasítjuk a Shopifyban ezzel az üzenettel: <b>We do not deliver to (country).</b> A rendelés a Shopify-áruházában marad, így Ön dönti el, mit mond a vevőjének. Itt <b>Törölve</b> rendelésként jelenik meg ugyanazzal az indokkal.
-- **Más áruházak** (WooCommerce, eBay, Wix, TikTok Shop és a többi): a rendelés nincs kifizetve, és <b>Beküldve</b> állapotban marad, a megjegyzései között ezzel: <b>On hold: We do not deliver to (country).</b> Nem kerül a raktárba, és e-mailben értesítjük, hogy várakoztatva van.
-- A rendelés oldalán a feltöltésre felszólító sárga doboz és a <b>Pay ... with balance</b> gomb el van rejtve, mert a rendelés nem küldhető el. A rendelés továbbra is <b>Nem fizetett</b> állapotú.
+- **Shopify**: a teljesítési kérést elutasítjuk a Shopifyban ezzel az üzenettel: <b>Ide nem szállítunk: (ország).</b> A rendelés a Shopify-áruházában marad, így Ön dönti el, mit mond a vevőjének. Itt <b>Törölve</b> rendelésként jelenik meg ugyanazzal az indokkal.
+- **Más áruházak** (WooCommerce, eBay, Wix, TikTok Shop és a többi): a rendelés nincs kifizetve, és <b>Beküldve</b> állapotban marad, a megjegyzései között ezzel: <b>Visszatartva: Ide nem szállítunk: (ország).</b> Nem kerül a raktárba, és e-mailben értesítjük, hogy várakoztatva van.
+- A rendelés oldalán a feltöltésre felszólító sárga doboz és a <b>Fizessen ... egyenleggel</b> gomb el van rejtve, mert a rendelés nem küldhető el. A rendelés továbbra is <b>Nem fizetett</b> állapotú.
 
 Mit tegyen:
 
@@ -60,6 +60,6 @@ Még ha a Shopify engedi is a fizetést, a rendelést csak akkor tudjuk elkülde
 
 ## Ha valami nem működik
 
-**A rendelésem napok óta Beküldve állapotú, és nincs fizetés gomb.** Nyissa meg a rendelést. Ha ezt látja: <b>We cannot deliver to ...</b>, az ország blokkolva van. Kérdezzen minket a weboldalunkon lévő chatben a rendelés hivatkozási számával.
+**A rendelésem napok óta Beküldve állapotú, és nincs fizetés gomb.** Nyissa meg a rendelést. Ha ezt látja: <b>Nem tudunk szállítani ide: ...</b>, az ország blokkolva van. Kérdezzen minket a weboldalunkon lévő chatben a rendelés hivatkozási számával.
 
 **A vevő tévedésből rossz országot adott meg.** A Shopifyon javítsa a címet, és kérje újra a teljesítést. Más áruházakban kérdezzen minket a weboldalunkon lévő chatben a rendelés hivatkozási számával és a helyes címmel.

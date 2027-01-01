@@ -42,7 +42,7 @@ Každý produkt musí být propojen s produktem ve vašem obchodě Shopify. V se
 
 - Pokud jsme nějaký našli, uvidíte ho s obrázkem a názvem. Stiskněte <b>Shoda s tímto produktem</b>.
 - Pokud to není ten správný, stiskněte <b>Vyberte si jiný produkt z vašeho obchodu</b>.
-- Pokud jsme nic nenašli, stiskněte <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>. Okno vypíše produkty vašeho obchodu. Vyhledejte v něm, vyberte produkt a stiskněte <b>Link ... to selected item on your platform</b>.
+- Pokud jsme nic nenašli, stiskněte <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>. Okno vypíše produkty vašeho obchodu. Vyhledejte v něm, vyberte produkt a stiskněte <b>Propojit ... s vybranou položkou na vaší platformě</b>.
 
 Když se to povedlo, podání ruky zezelená: <b>Produkt propojený se službou Shopify</b>. Vedle něj uvidíte název a obrázek produktu ze Shopify.
 
@@ -52,17 +52,17 @@ Chcete-li propojení později změnit, stiskněte <b>Propojení s jiným produkt
 
 ## Mnoho produktů najednou
 
-Když některé produkty nejsou propojeny, nad seznamem uvidíte <b>You have ... products not synced yet</b> se dvěma tlačítky:
+Když některé produkty nejsou propojeny, nad seznamem uvidíte <b>Máte ... produkty, které ještě nebyly synchronizovány</b> se dvěma tlačítky:
 
-- <b>Upload all as new product</b>: vytvoří je všechny v Shopify. Okno zobrazuje průběh.
+- <b>Nahrát vše jako nové produkty</b>: vytvoří je všechny v Shopify. Okno zobrazuje průběh.
 - <b>Přiřaďte vše k výchozímu produktu</b>: propojí každý produkt, jehož SKU už ve vašem obchodě Shopify je. Produkty, jejichž SKU ve vašem obchodě není, zůstanou beze změny.
 
 V seznamu můžete také zaškrtávat produkty. Nad ním se objeví tlačítka:
 
-- <b>Create New (...)</b>: vytvoří zaškrtnuté produkty v Shopify. Zobrazuje se, když alespoň jeden zaškrtnutý produkt ještě není propojen.
-- <b>Match (...)</b>: propojí zaškrtnuté produkty s vašimi produkty ve Shopify se stejným SKU.
-- <b>Edit Price (...)</b>: změní cenu. Nejprve si přečtěte varování v části [Co se stane s popisy vašich produktů](/docs/product-descriptions-after-connecting).
-- <b>Unlink (...)</b> a <b>Unlink & Delete (...)</b>: viz níže.
+- <b>Vytvořit nový (...)</b>: vytvoří zaškrtnuté produkty v Shopify. Zobrazuje se, když alespoň jeden zaškrtnutý produkt ještě není propojen.
+- <b>Shoda (...)</b>: propojí zaškrtnuté produkty s vašimi produkty ve Shopify se stejným SKU.
+- <b>Upravit cenu (...)</b>: změní cenu. Nejprve si přečtěte varování v části [Co se stane s popisy vašich produktů](/docs/product-descriptions-after-connecting).
+- <b>Odpojit (...)</b> a <b>Odpojit a smazat (...)</b>: viz níže.
 
 <b>Tip:</b> začněte s několika produkty. Zkontrolujte je v Shopify a poté udělejte zbytek.
 
@@ -76,7 +76,7 @@ Produkt Shopify s jedinou variantou se takto nepropojuje: přiřazení jeho vari
 
 ## Vyhledání produktů v seznamu
 
-Stiskněte <b>Filter</b> nad seznamem a zobrazí se jen produkty, které jsou <b>Pouze na prodej</b>, <b>Není na prodej</b>, <b>Ukončeno</b>, <b>Connected to Shopify</b> nebo <b>Nepřipojeno</b>.
+Stiskněte <b>Filter</b> nad seznamem a zobrazí se jen produkty, které jsou <b>Pouze na prodej</b>, <b>Není na prodej</b>, <b>Ukončeno</b>, <b>Připojeno k Shopify</b> nebo <b>Nepřipojeno</b>.
 
 Každý řádek zobrazuje naše zásoby, hmotnost, rozměry, cenu a DMOC. Červená značka na řádku znamená, že produkt momentálně není na prodej nebo je ukončen. Produkty, které nejsou na prodej, nelze vytvořit ani přiřadit. Ukončené produkty odeberte ze svého kanálu i z obchodu Shopify.
 
@@ -89,7 +89,7 @@ Každý řádek zobrazuje naše zásoby, hmotnost, rozměry, cenu a DMOC. Červe
 
 - <b>Odpojit</b> (ikona přerušeného řetězu u propojeného produktu): produkt zůstane ve vašem seznamu, ale už není propojen. Jeho podání ruky zčervená. Přestaneme aktualizovat jeho zásoby ve Shopify, takže tam zůstanou naposledy odeslané zásoby.
 - <b>Odebrat produkt</b> (ikona lebky u nepropojeného produktu): odebere ho z <b>Moje produkty</b>.
-- <b>Unlink & Delete (...)</b>: provede obojí u zaškrtnutých produktů.
+- <b>Odpojit a smazat (...)</b>: provede obojí u zaškrtnutých produktů.
 
 Samotný produkt zůstane ve vašem obchodě Shopify. Pokud ho už nechcete prodávat, archivujte nebo smažte ho ve Shopify sami.
 
@@ -126,7 +126,7 @@ Co se u každého nahrávání stalo, zjistíte na kartě <b>Protokoly</b> v č�
 <aside class="wayfinder"><strong>Kam kliknout</strong>
 <ul>
 <li><b>Přidání produktů:</b> váš kanál → <b>Moje produkty</b> → <b>Přidat produkty</b>.</li>
-<li><b>Vytvoření v Shopify:</b> <b>Moje produkty</b> → <b>Vytvořit nový produkt</b>, nebo zaškrtněte produkty → <b>Create New (...)</b>.</li>
+<li><b>Vytvoření v Shopify:</b> <b>Moje produkty</b> → <b>Vytvořit nový produkt</b>, nebo zaškrtněte produkty → <b>Vytvořit nový (...)</b>.</li>
 <li><b>Propojení s produktem, který už prodáváte:</b> <b>Moje produkty</b> → <b>Shoda s tímto produktem</b>, nebo <b>Přiřaďte vše k výchozímu produktu</b>.</li>
 <li><b>Zobrazení chyb při nahrávání:</b> <b>Moje produkty</b> → <b>Protokoly</b>.</li>
 <li><b>Nastavení zásob:</b> váš kanál → <b>Správa prodejního kanálu</b>.</li>

@@ -9,7 +9,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Pulsa <b>Registro</b> en la web, rellena el formulario y marca <b>Acepto los términos y condiciones.</b>. Tu cuenta está lista al instante: no hay ningún paso de aprobación, y quedas con la sesión iniciada en cuanto pulsas <b>Registro</b>. También puedes registrarte con tu cuenta de Google.
+Pulsa <b>Registro</b> en la web, rellena el formulario y marca <b>Acepto los términos y condiciones</b>. Tu cuenta está lista al instante: no hay ningún paso de aprobación, y quedas con la sesión iniciada en cuanto pulsas <b>Registro</b>. También puedes registrarte con tu cuenta de Google.
 </aside>
 
 ## Empieza el registro
@@ -17,7 +17,7 @@ Pulsa <b>Registro</b> en la web, rellena el formulario y marca <b>Acepto los té
 Abre la web y pulsa <b>Registro</b>. Verás dos opciones:
 
 - <b>Registro</b>: crea una cuenta con tu correo y una contraseña.
-- <b>Regístrate en Google</b>: usa tu cuenta de Google. Tu correo viene de Google y no necesitas contraseña para nuestra web.
+- <b>Registrarse con Google</b>: usa tu cuenta de Google. Tu correo viene de Google y no necesitas contraseña para nuestra web.
 
 Si ya tienes una cuenta, pulsa <b>Inicie sesión aquí</b> en su lugar.
 
@@ -25,7 +25,7 @@ Si ya tienes una cuenta, pulsa <b>Inicie sesión aquí</b> en su lugar.
 
 ## Rellena el formulario
 
-La página se llama <b>Registro</b> y dice <b>Llene el formulario para completar su registro</b>. Los campos con un asterisco rojo son obligatorios.
+La página se llama <b>Registro</b> y dice <b>Rellene el formulario para completar su registro</b>. Los campos con un asterisco rojo son obligatorios.
 
 - <b>Correo electrónico</b> (obligatorio): también es tu nombre de usuario.
 - <b>Contraseña</b> y <b>Vuelva a escribir la contraseña</b> (obligatorios): al menos 8 caracteres, y ambos deben coincidir.
@@ -42,7 +42,7 @@ Luego elige tus boletines:
 - La casilla del boletín viene marcada por defecto. Desmárcala si no quieres recibir nuestras ofertas por correo.
 - La casilla de WhatsApp no viene marcada. Márcala si quieres nuestras ofertas por WhatsApp.
 
-Marca <b>Acepto los términos y condiciones.</b> y pulsa <b>Registro</b>.
+Marca <b>Acepto los términos y condiciones</b> y pulsa <b>Registro</b>.
 
 <!-- captura de pantalla: el formulario de registro relleno, con la casilla de términos y condiciones marcada -->
 
@@ -52,17 +52,17 @@ Marca <b>Acepto los términos y condiciones.</b> y pulsa <b>Registro</b>.
 - Te enviamos un correo de bienvenida.
 - La próxima vez, inicia sesión con tu correo (o usuario) y contraseña, o con <b>Iniciar sesión con Google</b> si te registraste con Google.
 
-Para cambiar tus datos más adelante, inicia sesión con la cuenta con la que te registraste, ve a <b>Manage Account</b> en el menú de la izquierda, y luego a <b>Account Settings</b>. Ahí puedes cambiar tu nombre de contacto, empresa, correo, teléfono, dirección de facturación y entrega, y número fiscal.
+Para cambiar tus datos más adelante, inicia sesión con la cuenta con la que te registraste, ve a <b>Ajustes</b> en el menú de la izquierda, y luego a <b>Ajustes de la cuenta</b>. Ahí puedes cambiar tu nombre de contacto, empresa, correo, teléfono, dirección de facturación y entrega, y número fiscal.
 
 Para que otras personas usen la misma cuenta, consulta [Gestionar usuarios](/docs/managing-users).
 
 ## Cuando algo falla
 
-- <b>This email is already registered.</b> Ya hay una cuenta con este correo en esta web. Inicia sesión en su lugar, o pulsa <b>¿Has olvidado tu contraseña?</b> en la página de inicio de sesión.
-- <b>Phone number is required</b>: rellena el número de teléfono con el prefijo de tu país.
+- <b>Este correo electrónico ya está registrado.</b> Ya hay una cuenta con este correo en esta web. Inicia sesión en su lugar, o pulsa <b>¿Ha olvidado su contraseña?</b> en la página de inicio de sesión.
+- <b>El número de teléfono es obligatorio</b>: rellena el número de teléfono con el prefijo de tu país.
 - Un campo aparece marcado como faltante bajo la dirección: algunos países necesitan el código postal u otros campos de dirección. Rellénalos y pulsa <b>Registro</b> de nuevo.
 - <b>Password does not match</b>: escribe la misma contraseña en <b>Contraseña</b> y <b>Vuelva a escribir la contraseña</b>.
-- <b>HTML tags are not allowed.</b> o <b>Script tags are not allowed.</b>: elimina caracteres como &lt; y &gt; de los campos.
-- El formulario tiembla en la línea de términos y condiciones: marca <b>Acepto los términos y condiciones.</b>.
-- <b>No se pudo iniciar sesión con Google. Contacta con el administrador.</b>: inténtalo de nuevo, o regístrate con correo y contraseña en su lugar.
-- La página dice <b>We still prepare your account</b>: espera un momento y vuelve a abrir la página.
+- <b>No se permiten etiquetas HTML.</b> o <b>No se permiten etiquetas de script.</b>: elimina caracteres como &lt; y &gt; de los campos.
+- El formulario tiembla en la línea de términos y condiciones: marca <b>Acepto los términos y condiciones</b>.
+- <b>No se pudo iniciar sesión con Google. Contacte con el administrador.</b>: inténtalo de nuevo, o regístrate con correo y contraseña en su lugar.
+- La página dice <b>Todavía estamos preparando su cuenta</b>: espera un momento y vuelve a abrir la página.

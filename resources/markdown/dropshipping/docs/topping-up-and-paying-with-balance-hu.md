@@ -9,7 +9,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Lépjen a bal oldali menüben a <b>Feltöltés</b> menüpontra, nyomja meg az <b>Egyenleg feltöltése</b> gombot, válasszon összeget, nyomja meg a <b>Küldés</b> gombot, majd fizessen. Az egyenlegét mindig először használjuk, mind az Ön által leadott rendeléseknél, mind az áruházaiból érkező rendeléseknél. Ha egy áruházából érkező rendelés <b>Nem fizetett</b> jelzésű, töltsön fel elég összeget, és nyomja meg a rendelésen a <b>Pay … with balance</b> gombot: a rendelés ezután a raktárunkba kerül.
+Lépjen a bal oldali menüben a <b>Feltöltés</b> menüpontra, nyomja meg az <b>Egyenleg feltöltése</b> gombot, válasszon összeget, nyomja meg a <b>Küldés</b> gombot, majd fizessen. Az egyenlegét mindig először használjuk, mind az Ön által leadott rendeléseknél, mind az áruházaiból érkező rendeléseknél. Ha egy áruházából érkező rendelés <b>Nem fizetett</b> jelzésű, töltsön fel elég összeget, és nyomja meg a rendelésen a <b>Fizessen … egyenleggel</b> gombot: a rendelés ezután a raktárunkba kerül.
 </aside>
 
 ## Miért érdemes egyenleget tartani
@@ -47,12 +47,12 @@ Az áruházából érkezett rendelés <b>Nem fizetett</b> állapotú, ha az egye
 
 1. Nyissa meg a rendelést. Piros <b>Nem fizetett</b> címkét és egy üzenetet lát, amely arra kéri, hogy töltse fel az egyenlegét.
 2. Töltsön fel legalább annyit, amennyire a rendelésnek még szüksége van (lásd fent).
-3. Térjen vissza a rendeléshez. Egy sárga mező ezt írja: <b>Order … is not paid yet</b>, és megmutatja: <b>Az Ön egyenlege</b>.
-4. Nyomja meg a <b>Pay … with balance</b> gombot.
+3. Térjen vissza a rendeléshez. Egy sárga mező ezt írja: <b>A(z) … rendelés még nincs kifizetve</b>, és megmutatja: <b>Az Ön egyenlege</b>.
+4. Nyomja meg a <b>Fizessen … egyenleggel</b> gombot.
 
 A pénz levonásra kerül az egyenlegéből, a címke <b>Fizetett</b> lesz, és a rendelés a raktárunkba kerül.
 
-A <b>Pay … with balance</b> gomb csak akkor jelenik meg, ha az egyenlege fedezi mindazt, amire a rendelésnek még szüksége van, és a rendelés még <b>Beküldve</b> vagy <b>Válogatás</b> állapotú (még nincs becsomagolva). Ha nem látja, töltsön fel többet.
+A <b>Fizessen … egyenleggel</b> gomb csak akkor jelenik meg, ha az egyenlege fedezi mindazt, amire a rendelésnek még szüksége van, és a rendelés még <b>Beküldve</b> vagy <b>Válogatás</b> állapotú (még nincs becsomagolva). Ha nem látja, töltsön fel többet.
 
 <!-- screenshot: an unpaid order with the Unpaid label, the warning message and the yellow box with the Pay … with balance button -->
 
@@ -68,5 +68,5 @@ Némi pénz visszakerülhet az egyenlegére: ha egy rendelést töröltek, az, a
 - <b>Customer has no balance</b>: az egyenlege üres vagy túl alacsony. Először töltse fel.
 - <b>Order has been paid</b>: a rendelés már ki van fizetve. Nincs több teendő.
 - <b>Nem sikerült kifizetni a megrendelést az ügyfél egyenlegével</b>: az egyenlegből történő fizetés nem ment át. Frissítse a rendelés oldalát, és próbálja újra.
-- A rendelése <b>Nem fizetett</b> állapotú, pedig van mentett kártyája: a kártyát elutasították, vagy lejárt. Ellenőrizze a <b>Mentett kártyák</b> alatt, majd töltsön fel, és nyomja meg a <b>Pay … with balance</b> gombot.
-- Egy kifizetetlen rendelésen nincs <b>Pay … with balance</b> gomb: az egyenlege alacsonyabb, mint amennyire a rendelésnek szüksége van, a rendelés már be van csomagolva, vagy a szállítási vagy számlázási cím olyan országban van, ahová nem tudunk szolgáltatni (lásd: [Országok, ahová nem tudunk szállítani](/docs/delivery-restrictions)). Töltsön fel többet, módosítsa a címet, vagy kérdezzen minket a weboldalunkon lévő chatben.
+- A rendelése <b>Nem fizetett</b> állapotú, pedig van mentett kártyája: a kártyát elutasították, vagy lejárt. Ellenőrizze a <b>Mentett kártyák</b> alatt, majd töltsön fel, és nyomja meg a <b>Fizessen … egyenleggel</b> gombot.
+- Egy kifizetetlen rendelésen nincs <b>Fizessen … egyenleggel</b> gomb: az egyenlege alacsonyabb, mint amennyire a rendelésnek szüksége van, a rendelés már be van csomagolva, vagy a szállítási vagy számlázási cím olyan országban van, ahová nem tudunk szolgáltatni (lásd: [Országok, ahová nem tudunk szállítani](/docs/delivery-restrictions)). Töltsön fel többet, módosítsa a címet, vagy kérdezzen minket a weboldalunkon lévő chatben.

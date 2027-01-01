@@ -56,8 +56,8 @@ Ha egyik sem működik, a rendelés vár, és e-mailt küldünk, hogy függőben
 Egy várakozó rendelés kifizetéséhez:
 
 1. Töltse fel az egyenlegét legalább a fizetendő összeggel. Lásd: [A rendelések kifizetése](/docs/topping-up-and-paying-with-balance).
-2. Nyissa meg újra a rendelést. Egy sárga mező ezt írja: <b>Order ... is not paid yet</b>, és megmutatja: <b>Az Ön egyenlege</b>.
-3. Kattintson a <b>Pay ... with balance</b> gombra. Ez mutatja a fizetendő összeget.
+2. Nyissa meg újra a rendelést. Egy sárga mező ezt írja: <b>A(z) ... rendelés még nincs kifizetve</b>, és megmutatja: <b>Az Ön egyenlege</b>.
+3. Kattintson a <b>Fizessen ... egyenleggel</b> gombra. Ez mutatja a fizetendő összeget.
 
 A rendelés ezután a raktárba kerül. A gomb csak akkor jelenik meg, ha az egyenlege fedezi a teljes fizetendő összeget, miközben a rendelés <b>Beküldve</b> vagy <b>Válogatás</b> állapotú.
 
@@ -85,7 +85,7 @@ Ezek az extra díjak ezen a weboldalon:
 
 ## Ha nem minden lett elküldve
 
-Néha nem tudunk minden terméket elküldeni, például ha az egyik elfogy válogatás közben. A rendelés oldalán ilyenkor ez látható: <b>Dispatched | Modified</b>, a listában pedig egy sárga figyelmeztető ikon jelenik meg az állapot mellett. A <b>Tranzakciók</b> fül megmutatja, mely termékeket nem küldtük el. Az el nem küldött termékek ára a rendelés kiszámlázásakor magától visszakerül az egyenlegére.
+Néha nem tudunk minden terméket elküldeni, például ha az egyik elfogy válogatás közben. A rendelés oldalán ilyenkor ez látható: <b>Feladva | Modified</b>, a listában pedig egy sárga figyelmeztető ikon jelenik meg az állapot mellett. A <b>Tranzakciók</b> fül megmutatja, mely termékeket nem küldtük el. Az el nem küldött termékek ára a rendelés kiszámlázásakor magától visszakerül az egyenlegére.
 
 ## Törölt rendelések
 

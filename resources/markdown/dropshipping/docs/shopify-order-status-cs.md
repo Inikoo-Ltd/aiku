@@ -37,7 +37,7 @@ Objednávka, kterou jsme nemohli zaplatit, zobrazuje vedle svého čísla <b>Nez
 
 1. Dobijte zůstatek alespoň o dlužnou částku, přes <b>Dobití</b> v nabídce.
 2. Otevřete svůj kanál, <b>Objednávky</b>, a otevřete objednávku.
-3. Stiskněte <b>Pay ... with balance</b>. Tlačítko se zobrazí, jen když váš zůstatek pokrývá dlužnou částku.
+3. Stiskněte <b>Platba ... se zůstatkem</b>. Tlačítko se zobrazí, jen když váš zůstatek pokrývá dlužnou částku.
 
 Objednávka poté jde do našeho skladu sama.
 
@@ -64,7 +64,7 @@ Více o stránce objednávky viz [Přehled vašich objednávek](/docs/reviewing-
 
 ## Objednávka není v mých Objednávkách
 
-Otevřete kanál a stiskněte <b>Vyzvednutí objednávek</b>. <b>Checks Shopify for orders that have not reached us yet</b>: podívá se na nedávné nevychystané objednávky a přenese ty, které patří na naši lokaci. Pokud není nic nového, uvidíte <b>Žádné nové objednávky</b>. Po několika minutách jej můžete stisknout znovu. Pokud má Shopify objednávku pro naši lokaci, která nám nikdy nebyla odeslána, zpráva ji uvede a požádá vás, abyste na Shopify požádali o její vychystání: otevřete objednávku na Shopify a stiskněte <b>Request fulfillment</b>. Za okamžik k nám dorazí. Aby se to neopakovalo, nechte Shopify požadovat vychystání pro naši lokaci <b>aiku-</b> automaticky.
+Otevřete kanál a stiskněte <b>Vyzvednutí objednávek</b>. <b>Zkontroluje platformu Shopify, zda nejsou objednávky, které k nám ještě nedorazily</b>: podívá se na nedávné nevychystané objednávky a přenese ty, které patří na naši lokaci. Pokud není nic nového, uvidíte <b>Žádné nové objednávky</b>. Po několika minutách jej můžete stisknout znovu. Pokud má Shopify objednávku pro naši lokaci, která nám nikdy nebyla odeslána, zpráva ji uvede a požádá vás, abyste na Shopify požádali o její vychystání: otevřete objednávku na Shopify a stiskněte <b>Request fulfillment</b>. Za okamžik k nám dorazí. Aby se to neopakovalo, nechte Shopify požadovat vychystání pro naši lokaci <b>aiku-</b> automaticky.
 
 Pokud objednávka stále nepřichází, zkontrolujte:
 
@@ -93,7 +93,7 @@ Pokud objednávka stále nepřichází, zkontrolujte:
 <aside class="wayfinder"><strong>Kam kliknout</strong>
 <ul>
 <li><b>Zobrazení objednávek ze Shopify:</b> <b>Kanály</b> → váš obchod na Shopify → <b>Objednávky</b>.</li>
-<li><b>Zaplacení čekající objednávky:</b> otevřete objednávku → <b>Pay ... with balance</b>.</li>
+<li><b>Zaplacení čekající objednávky:</b> otevřete objednávku → <b>Platba ... se zůstatkem</b>.</li>
 <li><b>Přenesení chybějící objednávky:</b> otevřete kanál → <b>Vyzvednutí objednávek</b>.</li>
 <li><b>Uložení karty:</b> <b>Uložené karty</b> v nabídce.</li>
 </ul>

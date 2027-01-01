@@ -23,7 +23,7 @@ U góry listy widoczny jest komunikat "You have … products not synced yet", do
 
 ## Wystawianie produktów w eBay
 
-Dla jednego produktu kliknij <b>Utwórz nowy produkt</b> w jego wierszu. Dla kilku zaznacz je i kliknij <b>Create New (…)</b>. Okno pokazuje postęp przesyłania. Można je zamknąć; przesyłanie trwa dalej.
+Dla jednego produktu kliknij <b>Utwórz nowy produkt</b> w jego wierszu. Dla kilku zaznacz je i kliknij <b>Utwórz nowy (…)</b>. Okno pokazuje postęp przesyłania. Można je zamknąć; przesyłanie trwa dalej.
 
 Co wysyłamy do eBay:
 
@@ -32,7 +32,7 @@ Co wysyłamy do eBay:
 - Kategorię sugerowaną przez eBay dla produktu oraz wymagane przez nią parametry produktu, wypełnione z danych produktu.
 - Cenę wynikającą z Państwa polityki cenowej i posiadany przez nas zapas.
 
-Jeśli w <b>Zarządzaj kanałem sprzedaży</b> włączone jest <b>Prześlij jako wersję roboczą</b>, produkt jest tworzony w eBay, ale nie jest publikowany. Jego wiersz pokazuje "Draft: uploaded to eBay but not published yet" oraz przycisk <b>Opublikuj na eBay</b>. Aby opublikować wszystkie wersje robocze naraz, kliknij <b>Publish … drafts</b> u góry listy. Wersje robocze nie są widoczne w eBay Seller Hub, ani w Drafts, ani w Active listings: Seller Hub pokazuje tylko to, co zostało opublikowane. Wersje robocze sprawdzaj w <b>Moje produkty</b>.
+Jeśli w <b>Zarządzaj kanałem sprzedaży</b> włączone jest <b>Prześlij jako wersję roboczą</b>, produkt jest tworzony w eBay, ale nie jest publikowany. Jego wiersz pokazuje "Draft: uploaded to eBay but not published yet" oraz przycisk <b>Opublikuj na eBay</b>. Aby opublikować wszystkie wersje robocze naraz, kliknij <b>Opublikuj … wersji roboczych</b> u góry listy. Wersje robocze nie są widoczne w eBay Seller Hub, ani w Drafts, ani w Active listings: Seller Hub pokazuje tylko to, co zostało opublikowane. Wersje robocze sprawdzaj w <b>Moje produkty</b>.
 
 Zielony znacznik w kolumnie statusu oznacza, że produkt jest aktywny w eBay i powiązany.
 
@@ -43,8 +43,8 @@ Zielony znacznik w kolumnie statusu oznacza, że produkt jest aktywny w eBay i p
 Jeśli nasze produkty już sprzedajesz w eBay, połącz je zamiast tworzyć drugą ofertę.
 
 - Gdy oferta eBay ma takie samo SKU jak produkt, jego wiersz pokazuje tę ofertę. Kliknij <b>Dopasuj do tego produktu</b>.
-- Aby powiązać inną ofertę, kliknij <b>Wybierz inny produkt ze swojego sklepu</b> lub <b>Dopasuj do istniejącego produktu w swoim sklepie</b>, wyszukaj swoje oferty eBay i kliknij <b>Link … to selected item on your platform</b>.
-- Aby powiązać wiele naraz, zaznacz je i kliknij <b>Match (…)</b> albo kliknij <b>Dopasuj wszystko do domyślnego produktu</b> w komunikacie "not synced yet". Obie metody dopasowują po SKU.
+- Aby powiązać inną ofertę, kliknij <b>Wybierz inny produkt ze swojego sklepu</b> lub <b>Dopasuj do istniejącego produktu w swoim sklepie</b>, wyszukaj swoje oferty eBay i kliknij <b>Połącz … z wybranym produktem na Państwa platformie</b>.
+- Aby powiązać wiele naraz, zaznacz je i kliknij <b>Dopasuj (…)</b> albo kliknij <b>Dopasuj wszystko do domyślnego produktu</b> w komunikacie "not synced yet". Obie metody dopasowują po SKU.
 - Przy powiązanym produkcie <b>Zmień powiązaną ofertę</b> łączy go z inną ofertą eBay.
 
 Jeśli dopasowanie się nie powiedzie, wiersz informuje "Your product is not in the listing yet": nie znaleźliśmy dla niego opublikowanej oferty eBay. Dopasowanie znajduje tylko oferty, które eBay przechowuje w systemie inwentarza z numerem SKU, na przykład oferty utworzone przez nas lub przez inne narzędzie do wystawiania. Oferta wpisana ręcznie w eBay może nie zostać znaleziona. Wtedy użyj <b>Utwórz nowy produkt</b> i zakończ starą ofertę w eBay.
@@ -53,10 +53,10 @@ Jeśli dopasowanie się nie powiedzie, wiersz informuje "Your product is not in 
 
 Państwa <b>Polityka cenowa</b> w <b>Zarządzaj kanałem sprzedaży</b> ustala cenę każdego produktu w eBay na podstawie aktualnej SCD:
 
-- <b>± % względem aktualnej SCD</b> lub <b>± £ over live RRP</b> (€ w sklepach Europe i España): cenę każdego produktu ustawiamy na podstawie jego SCD w chwili dodania produktu. Nigdy sami nie zmieniamy Twoich cen w eBay, więc zmiana SCD nie trafia do ofert automatycznie. Po zapisaniu reguły pojawia się pytanie <b>Zmienić ceny wszystkich produktów?</b>. Kliknij <b>Zapisz i zmień ceny</b>, aby zaktualizować wszystkie ceny w eBay według dzisiejszej SCD. Zrób to po zmianie reguły i zawsze, gdy chcesz, by ceny nadążyły za nowymi SCD. Produkty, którym ustawiono własną cenę, nie są zmieniane, chyba że zaznaczysz także pole resetowania ich.
+- <b>± % względem aktualnej SCD</b> lub <b>± £ względem aktualnej SCD</b> (€ w sklepach Europe i España): cenę każdego produktu ustawiamy na podstawie jego SCD w chwili dodania produktu. Nigdy sami nie zmieniamy Twoich cen w eBay, więc zmiana SCD nie trafia do ofert automatycznie. Po zapisaniu reguły pojawia się pytanie <b>Zmienić ceny wszystkich produktów?</b>. Kliknij <b>Zapisz i zmień ceny</b>, aby zaktualizować wszystkie ceny w eBay według dzisiejszej SCD. Zrób to po zmianie reguły i zawsze, gdy chcesz, by ceny nadążyły za nowymi SCD. Produkty, którym ustawiono własną cenę, nie są zmieniane, chyba że zaznaczysz także pole resetowania ich.
 - <b>Nie stosuj SCD</b>: ceny ustawiasz samodzielnie w eBay. Cenę wysyłamy tylko wtedy, gdy produkt jest tworzony w eBay albo gdy zmieniasz cenę wersji roboczej w <b>Edytuj produkt</b>; po opublikowaniu nigdy jej nie zmieniamy. Wersje robocze nie są widoczne w Seller Hub, więc cenę wersji roboczej ustaw w oknie <b>Edytuj produkt</b> przed opublikowaniem.
 
-Aby nadać niektórym produktom własną cenę, zaznacz je i kliknij <b>Edit Price (…)</b>. Aby zmienić tytuł, opis lub cenę jednego produktu, kliknij przycisk edycji w jego wierszu. Okno <b>Edytuj produkt</b> zawiera <b>Tytuł</b>, <b>Mapowanie cen</b> i <b>Opis</b>. Kliknij <b>Zapisz i Opublikuj</b>, aby od razu wysłać zmiany do eBay, albo <b>Zapisz jako wersję roboczą</b>. Produkt, którego jeszcze nie ma w eBay, ma tylko <b>Zapisz</b>: zapisuje zmiany, niczego nie wysyłając do eBay. Aby go wystawić, kliknij <b>Utwórz nowy produkt</b> w jego wierszu. Cena musi być większa od zera. W przypadku wersji roboczej <b>Zapisz i Opublikuj</b> publikuje ją też w eBay z zapisanym tytułem i ceną. Opis jest używany tylko przy tworzeniu produktu w eBay. Nigdy nie zmieniamy opisu produktu, który już jest w eBay: po publikacji edytuj go w eBay.
+Aby nadać niektórym produktom własną cenę, zaznacz je i kliknij <b>Edytuj cenę (…)</b>. Aby zmienić tytuł, opis lub cenę jednego produktu, kliknij przycisk edycji w jego wierszu. Okno <b>Edytuj produkt</b> zawiera <b>Tytuł</b>, <b>Mapowanie cen</b> i <b>Opis</b>. Kliknij <b>Zapisz i Opublikuj</b>, aby od razu wysłać zmiany do eBay, albo <b>Zapisz jako wersję roboczą</b>. Produkt, którego jeszcze nie ma w eBay, ma tylko <b>Zapisz</b>: zapisuje zmiany, niczego nie wysyłając do eBay. Aby go wystawić, kliknij <b>Utwórz nowy produkt</b> w jego wierszu. Cena musi być większa od zera. W przypadku wersji roboczej <b>Zapisz i Opublikuj</b> publikuje ją też w eBay z zapisanym tytułem i ceną. Opis jest używany tylko przy tworzeniu produktu w eBay. Nigdy nie zmieniamy opisu produktu, który już jest w eBay: po publikacji edytuj go w eBay.
 
 ## Zapasy
 
@@ -72,8 +72,8 @@ Gdy produktu nie ma w magazynie, nie jest na sprzedaż lub jest wycofany, wysył
 ## Usuwanie produktów
 
 - Przycisk kosza w wierszu usuwa produkt z kanału i kończy jego ofertę w eBay.
-- <b>Unlink (…)</b> zachowuje produkt na liście i ofertę w eBay, ale przestaje je łączyć. Nie aktualizujemy już tej oferty, a jej zamówienia nie trafiają do nas.
-- <b>Unlink & Delete (…)</b> usuwa wybrane produkty z listy. Jeśli oferta nadal jest aktywna w eBay, zakończ ją w eBay.
+- <b>Odłącz (…)</b> zachowuje produkt na liście i ofertę w eBay, ale przestaje je łączyć. Nie aktualizujemy już tej oferty, a jej zamówienia nie trafiają do nas.
+- <b>Odłącz i usuń (…)</b> usuwa wybrane produkty z listy. Jeśli oferta nadal jest aktywna w eBay, zakończ ją w eBay.
 
 ## Pobieranie danych i zdjęć produktów
 
@@ -108,7 +108,7 @@ Powód nieudanego przesyłania jest widoczny w wierszu produktu, a pełna histor
 
 - <b>"This listing would cause you to exceed the amount you can list … this month"</b> lub <b>"… the number of items you can list"</b>: to limity sprzedaży w eBay. Prześlij mniej produktów lub tańsze, poproś eBay o podniesienie limitów albo poczekaj do następnego miesiąca. Zmienić je może tylko eBay.
 - <b>"invalid data in the associated fulfilment policy … add at least one valid postage service"</b>: polityka wysyłki w eBay nie ma prawidłowej usługi wysyłkowej. Dodaj ją do tej polityki w eBay, a następnie prześlij ponownie.
-- <b>"eBay will not list anything until your seller account is finished"</b> lub <b>eBay nie zakończył konfiguracji Twojego konta sprzedawcy</b>: zaloguj się do eBay, dokończ rejestrację sprzedawcy, a następnie prześlij ponownie.
+- <b>"eBay niczego nie wystawi, dopóki Twoje konto sprzedawcy nie będzie ukończone"</b> lub <b>eBay nie zakończył konfiguracji Twojego konta sprzedawcy</b>: zaloguj się do eBay, dokończ rejestrację sprzedawcy, a następnie prześlij ponownie.
 - <b>"not allowed to revise an ended item"</b>: oferta zakończyła się w eBay. Produkt ponownie pokazuje się jako niepowiązany. Kliknij <b>Utwórz nowy produkt</b>, aby wystawić go ponownie.
 - <b>"This Offer is not available"</b>: oferta już nie istnieje w eBay. Kliknij <b>Utwórz nowy produkt</b>, aby wystawić ją ponownie.
 - <b>Wszystkie moje oferty eBay nagle się zakończyły</b>: oferty kończą się w eBay, gdy ilość spadnie do 0 bez opcji out-of-stock, gdy usuniesz je w eBay albo gdy eBay je usunie. Włącz opcję out-of-stock, a następnie kliknij <b>Utwórz nowy produkt</b> przy produktach, które chcesz przywrócić.

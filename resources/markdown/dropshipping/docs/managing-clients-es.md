@@ -11,12 +11,12 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Un cliente es la persona a la que vendes: enviamos el paquete a la dirección del cliente. En un canal Manual/API, abre <b>Clientes</b> y pulsa <b>Crear Cliente</b> para añadir uno, o <b>Upload File</b> para añadir varios desde una hoja de cálculo. Todos los pedidos de un canal Manual/API se crean desde una página de cliente.
+Un cliente es la persona a la que vendes: enviamos el paquete a la dirección del cliente. En un canal Manual/API, abre <b>Clientes</b> y pulsa <b>Crear cliente final</b> para añadir uno, o <b>Subir archivo</b> para añadir varios desde una hoja de cálculo. Todos los pedidos de un canal Manual/API se crean desde una página de cliente.
 </aside>
 
 ## Dónde viven los clientes
 
-Los clientes pertenecen a un canal. Abre tu canal Manual/API en el menú y luego <b>Clientes</b>, o pulsa <b>View all</b> en el recuadro <b>Clientes</b> de la página del canal.
+Los clientes pertenecen a un canal. Abre tu canal Manual/API en el menú y luego <b>Clientes</b>, o pulsa <b>Ver todo</b> en el recuadro <b>Clientes</b> de la página del canal.
 
 La lista muestra <b>Nombre</b>, <b>Correo electrónico</b>, <b>teléfono</b>, <b>ubicación</b> y <b>desde</b> (cuándo los añadiste). Tiene dos pestañas:
 
@@ -27,7 +27,7 @@ Solo los canales Manual/API tienen una página <b>Clientes</b>. En los canales c
 
 ## Añadir un cliente
 
-1. En la página <b>Clientes</b> pulsa <b>Crear Cliente</b>.
+1. En la página <b>Clientes</b> pulsa <b>Crear cliente final</b>.
 2. Se abre el formulario <b>Nuevo cliente</b>. Rellena:
    - <b>Compañía</b>: si tu comprador es una empresa.
    - <b>Nombre de contacto</b>: el nombre para la etiqueta de envío.
@@ -38,14 +38,14 @@ Solo los canales Manual/API tienen una página <b>Clientes</b>. En los canales c
 
 <!-- screenshot: el formulario New client con Company, Contact name, Email, phone y Address -->
 
-Se abre la página del cliente. Desde aquí puedes pulsar <b>Crear orden</b>. Consulta [Poner pedidos manualmente](/docs/placing-orders-manually).
+Se abre la página del cliente. Desde aquí puedes pulsar <b>Crear pedido</b>. Consulta [Poner pedidos manualmente](/docs/placing-orders-manually).
 
-La dirección debe estar completa para el país que elijas. El formulario te dice qué falta, por ejemplo <b>The address is required</b>, <b>The town is required</b>, <b>The postal code is required</b> o <b>The province is required</b>. Algunos países no tienen código postal o localidad, y entonces el formulario no los pide.
+La dirección debe estar completa para el país que elijas. El formulario te dice qué falta, por ejemplo <b>La dirección es obligatoria</b>, <b>La localidad es obligatoria</b>, <b>El código postal es obligatorio</b> o <b>La provincia es obligatoria</b>. Algunos países no tienen código postal o localidad, y entonces el formulario no los pide.
 
 ## Añadir varios clientes desde una hoja de cálculo
 
-1. En la página <b>Clientes</b> pulsa <b>Upload File</b>.
-2. En la ventana <b>Import your clients</b>, descarga la plantilla.
+1. En la página <b>Clientes</b> pulsa <b>Subir archivo</b>.
+2. En la ventana <b>Importe sus clientes</b>, descarga la plantilla.
 3. Rellena un cliente por fila, con estas columnas: contact_name, company_name, email, phone, address_line_1, address_line_2, postal_code, locality, country_code. Todas las columnas menos address_line_2 deben estar rellenas, y email debe ser una dirección de correo válida.
 4. Para country_code usa el código de país de dos letras, por ejemplo GB, ES, DE o FR.
 5. Sube el archivo.

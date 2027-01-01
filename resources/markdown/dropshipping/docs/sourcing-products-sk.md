@@ -40,7 +40,7 @@ Použite to, keď už poznáte kódy alebo názvy produktov.
 1. V menu otvorte <b>Kanály</b> a kliknite na svoj kanál. Otvorte <b>Moje produkty</b>.
 2. Stlačte <b>Pridať produkty</b>. Otvorí sa okno <b>Vyberte produkty, ktoré chcete pridať do obchodu</b>.
 3. Píšte do vyhľadávacieho poľa. Predvolene vyhľadáva v názvoch a kódoch <b>Produkt</b>. Kliknite na <b>Oddelenie</b>, <b>Pododdelenie</b> alebo <b>Rodina</b>, ak chcete hľadať podľa názvu tejto skupiny.
-4. Zaškrtnite produkty, ktoré chcete. <b>Select ... products in this page</b> zaškrtne celú stránku.
+4. Zaškrtnite produkty, ktoré chcete. <b>Vybrať produkty na tejto stránke (...)</b> zaškrtne celú stránku.
 5. Stlačte <b>Pridať</b>. Tlačidlo ukazuje, koľko produktov ste zaškrtli.
 
 Toto okno uvádza len produkty, ktoré sú na predaj a ešte nie sú v tomto kanáli.
@@ -54,7 +54,7 @@ Toto okno uvádza len produkty, ktoré sú na predaj a ešte nie sú v tomto kan
 
 ## Skontrolujte, či produkty dorazili
 
-Otvorte <b>Moje produkty</b> kanála. Číslo vedľa <b>Moje produkty</b> v menu počíta produkty v zozname. V kanáli platformy sa nové produkty zobrazujú červené (nepripojené) v stĺpci <b>Stav</b>, kým ich vo svojom obchode nevytvoríte alebo nespárujete, a žltý pruh hlási <b>You have ... products not synced yet</b>.
+Otvorte <b>Moje produkty</b> kanála. Číslo vedľa <b>Moje produkty</b> v menu počíta produkty v zozname. V kanáli platformy sa nové produkty zobrazujú červené (nepripojené) v stĺpci <b>Stav</b>, kým ich vo svojom obchode nevytvoríte alebo nespárujete, a žltý pruh hlási <b>Ešte nesynchronizované produkty: ...</b>.
 
 ## Ďalší krok: dajte ich do svojho obchodu
 

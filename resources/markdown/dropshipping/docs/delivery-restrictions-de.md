@@ -9,25 +9,25 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Jede unserer Websites hat eine Liste von Ländern, in die sie nicht liefert. Liegt die Lieferadresse einer Bestellung in einem dieser Länder, sehen Sie <b>We cannot deliver to ...</b>, Sie können nicht bezahlen, und die Bestellung geht nicht an das Lager. Eine Shopify-Bestellung in eines dieser Länder wird in Shopify abgelehnt und bleibt in Ihrem Shop. Ändern Sie die Adresse, solange die Bestellung noch ein Warenkorb ist, oder kontaktieren Sie uns im Chat auf unserer Website. Ein anderes Problem ist ein Shopify-Checkout, der sich weigert, unsere Produkte in ein Land zu versenden: Das ist eine Versandeinstellung in Ihrem Shopify-Shop.
+Jede unserer Websites hat eine Liste von Ländern, in die sie nicht liefert. Liegt die Lieferadresse einer Bestellung in einem dieser Länder, sehen Sie <b>Wir können leider nicht nach ... liefern</b>, Sie können nicht bezahlen, und die Bestellung geht nicht an das Lager. Eine Shopify-Bestellung in eines dieser Länder wird in Shopify abgelehnt und bleibt in Ihrem Shop. Ändern Sie die Adresse, solange die Bestellung noch ein Warenkorb ist, oder kontaktieren Sie uns im Chat auf unserer Website. Ein anderes Problem ist ein Shopify-Checkout, der sich weigert, unsere Produkte in ein Land zu versenden: Das ist eine Versandeinstellung in Ihrem Shopify-Shop.
 </aside>
 
 ## "We cannot deliver to ..." bei Ihrem Warenkorb oder Ihrer Bestellung
 
 Liegt die Lieferadresse in einem Land, in das die Website nicht liefert, sehen Sie dies in Rot:
 
-<b>We cannot deliver to (country). Please update the address or contact support.</b>
+<b>Wir können leider nicht nach (Land) liefern. Bitte aktualisieren Sie Ihre Adresse oder kontaktieren Sie unseren Kundenservice.</b>
 
 Was dann passiert:
 
-- In einem Warenkorb werden die Schaltflächen <b>Continue to Checkout</b> und <b>Place order</b> ausgeblendet.
-- **Shopify**: Wir lehnen die Erfüllungsanfrage in Shopify mit der Meldung <b>Wir liefern nicht nach (Land).</b> ab. Die Bestellung bleibt in Ihrem Shopify-Shop, Sie entscheiden also, was Sie Ihrem Käufer mitteilen. Hier erscheint sie als <b>Cancelled</b>-Bestellung mit demselben Grund.
-- **Andere Shops** (WooCommerce, eBay, Wix, TikTok Shop und die übrigen): Die Bestellung wird nicht bezahlt und bleibt <b>Submitted</b>, mit <b>Angehalten: Wir liefern nicht nach (Land).</b> in ihren Notizen. Sie wird nicht an das Lager gesendet, und wir senden Ihnen eine E-Mail, dass sie angehalten ist.
-- Auf der Bestellseite werden das gelbe Feld, das Sie zum Aufladen auffordert, und die Schaltfläche <b>Pay ... with balance</b> ausgeblendet, da die Bestellung nicht versendet werden kann. Die Bestellung zeigt weiterhin <b>Unpaid</b> an.
+- In einem Warenkorb werden die Schaltflächen <b>Weiter zur Kasse</b> und <b>Bestellung aufgeben</b> ausgeblendet.
+- **Shopify**: Wir lehnen die Erfüllungsanfrage in Shopify mit der Meldung <b>Wir liefern nicht nach (Land).</b> ab. Die Bestellung bleibt in Ihrem Shopify-Shop, Sie entscheiden also, was Sie Ihrem Käufer mitteilen. Hier erscheint sie mit dem Status <b>Storniert</b> und demselben Grund.
+- **Andere Shops** (WooCommerce, eBay, Wix, TikTok Shop und die übrigen): Die Bestellung wird nicht bezahlt und bleibt <b>Übermittelt</b>, mit <b>Angehalten: Wir liefern nicht nach (Land).</b> in ihren Notizen. Sie wird nicht an das Lager gesendet, und wir senden Ihnen eine E-Mail, dass sie angehalten ist.
+- Auf der Bestellseite werden das gelbe Feld, das Sie zum Aufladen auffordert, und die Schaltfläche <b>... mit Guthaben bezahlen</b> ausgeblendet, da die Bestellung nicht versendet werden kann. Die Bestellung zeigt weiterhin <b>Unbezahlt</b> an.
 
 Was zu tun ist:
 
-- **Warenkorb (Manual/API-Kanal)**: Klicken Sie neben der Lieferadresse auf <b>Edit</b> und ändern Sie sie, falls die Adresse falsch war.
+- **Warenkorb (Manual/API-Kanal)**: Klicken Sie neben der Lieferadresse auf <b>Bearbeiten</b> und ändern Sie sie, falls die Adresse falsch war.
 - **Shopify-Bestellung**: Wenn die Adresse falsch war, korrigieren Sie sie in Shopify und fordern Sie die Erfüllung erneut an. Die neue Anfrage ersetzt hier die stornierte Bestellung.
 - **Bestellung aus einem anderen Shop**: Sie können die Adresse an der Bestellung nicht ändern. Informieren Sie Ihren Käufer und stornieren Sie die Bestellung in Ihrem Shop, oder kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
 
@@ -60,6 +60,6 @@ Auch wenn Shopify den Checkout zulässt, können wir die Bestellung nur senden, 
 
 ## Wenn etwas schiefgeht
 
-**My order has been Submitted for days and there is no pay button.** Öffnen Sie die Bestellung. Sehen Sie <b>We cannot deliver to ...</b>, ist das Land gesperrt. Kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
+**My order has been Submitted for days and there is no pay button.** Öffnen Sie die Bestellung. Sehen Sie <b>Wir können leider nicht nach ... liefern</b>, ist das Land gesperrt. Kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
 
 **The buyer gave a wrong country by mistake.** Korrigieren Sie bei Shopify die Adresse und fordern Sie die Erfüllung erneut an. Bei anderen Shops kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz und der richtigen Adresse.

@@ -53,17 +53,17 @@ Zaškrtnite <b>Súhlasím s podmienkami</b> a stlačte <b>Registrovať sa</b>.
 - Pošleme vám uvítací e-mail.
 - Nabudúce sa prihláste e-mailom (alebo používateľským menom) a heslom, alebo cez <b>Prihlásenie cez Google</b>, ak ste sa zaregistrovali cez Google.
 
-Ak chcete svoje údaje neskôr zmeniť, prihláste sa do zaregistrovaného účtu, v ľavom menu prejdite na <b>Manage Account</b> a potom na <b>Account Settings</b>. Tam môžete zmeniť kontaktné meno, firmu, e-mail, telefón, fakturačnú a doručovaciu adresu a daňové číslo.
+Ak chcete svoje údaje neskôr zmeniť, prihláste sa do zaregistrovaného účtu, v ľavom menu prejdite na <b>Nastavenia</b> a potom na <b>Nastavenia účtu</b>. Tam môžete zmeniť kontaktné meno, firmu, e-mail, telefón, fakturačnú a doručovaciu adresu a daňové číslo.
 
 Ak chcete, aby ten istý účet používali aj iní ľudia, pozrite [Správa používateľov](/docs/managing-users).
 
 ## Keď sa niečo pokazí
 
 - <b>Tento e-mail je už zaregistrovaný.</b> Účet s týmto e-mailom už na tomto webe existuje. Prihláste sa, alebo na prihlasovacej stránke stlačte <b>Zabudli ste heslo?</b>.
-- <b>Phone number is required</b>: vyplňte telefónne číslo s predvoľbou krajiny.
+- <b>Telefónne číslo je povinné</b>: vyplňte telefónne číslo s predvoľbou krajiny.
 - Pod adresou je pole označené ako chýbajúce: niektoré krajiny vyžadujú PSČ alebo ďalšie polia adresy. Vyplňte ich a znova stlačte <b>Registrovať sa</b>.
 - <b>Password does not match</b>: zadajte rovnaké heslo do <b>Heslo</b> aj <b>Znova zadajte heslo</b>.
-- <b>HTML tags are not allowed.</b> alebo <b>Script tags are not allowed.</b>: odstráňte z polí znaky ako &lt; a &gt;.
+- <b>Značky HTML nie sú povolené.</b> alebo <b>Značky skriptov nie sú povolené.</b>: odstráňte z polí znaky ako &lt; a &gt;.
 - Formulár sa zatrasie pri riadku s podmienkami: zaškrtnite <b>Súhlasím s podmienkami</b>.
 - <b>Prihlásenie pomocou účtu Google zlyhalo. Kontaktujte administrátora.</b>: skúste to znova alebo sa zaregistrujte e-mailom a heslom.
-- Stránka hlási <b>We still prepare your account</b>: chvíľu počkajte a otvorte stránku znova.
+- Stránka hlási <b>Váš účet ešte pripravujeme</b>: chvíľu počkajte a otvorte stránku znova.
