@@ -61,20 +61,20 @@ Möchte Ihr Käufer etwas zurücksenden, darf er nichts zurückschicken, bevor e
 
 ## Wenn etwas schiefgeht
 
-<b>The page says: Your channel is not connected yet to the platform.</b>
+<b>Die Seite meldet: Ihr Kanal ist noch nicht mit der Plattform verbunden.</b>
 Wir erreichen Ihr Allegro-Konto nicht mehr. Der Allegro-Zugriff läuft nach einiger Zeit ab, oder er wurde in Allegro entfernt. Die drei Häkchen werden nicht angezeigt. Drücken Sie oben rechts im Dashboard <b>Erneut verbinden</b> und melden Sie sich erneut bei Allegro an.
 
-<b>The Allegro tab shows a message instead of sending you back</b>
+<b>Der Allegro-Tab zeigt eine Meldung, statt Sie zurückzuleiten</b>
 Die Anmeldung wurde abgebrochen, oder Allegro hat sie abgelehnt. Schließen Sie den Tab, gehen Sie zurück zu <b>Kanäle erstellen</b> und drücken Sie erneut <b>Verbinden</b>. Achten Sie darauf, sich mit einem Verkäuferkonto anzumelden.
 
-<b>Uploads fail with: You do not have any Complaints Terms.</b>
+<b>Uploads schlagen fehl mit: You do not have any Complaints Terms.</b>
 Ihr Konto hat keine Reklamationsbedingungen. Erstellen Sie sie in Allegro unter Ihren Verkaufseinstellungen (<b>Warunki reklamacji</b>), und laden Sie dann erneut hoch.
 
-<b>Uploads fail with: The user with an inactive or unverified account cannot create new product proposals.</b>
+<b>Uploads schlagen fehl mit: The user with an inactive or unverified account cannot create new product proposals.</b>
 Allegro hat die Prüfung Ihres Kontos noch nicht abgeschlossen. Schließen Sie die Verifizierung in Allegro ab, und laden Sie dann erneut hoch.
 
-<b>Uploads fail with: No shipping price list set.</b>
+<b>Uploads schlagen fehl mit: No shipping price list set.</b>
 Die Versandpreisliste <b>AW-EU-</b> fehlt in Ihrem Allegro-Konto. Gehen Sie zu <b>Kanäle erstellen</b>, drücken Sie <b>Verbinden</b> auf der Allegro-Karte, und melden Sie sich mit demselben Allegro-Konto an. Wir suchen die Liste erneut und erstellen sie, falls sie fehlt. Ihr Kanal und Ihre Produkte bleiben unverändert. Verschwindet die Meldung nicht, kontaktieren Sie uns im Chat auf unserer Website.
 
-<b>You want to start again</b>
+<b>Sie möchten neu beginnen</b>
 Drücken Sie unter der Warnung im Kanal-Dashboard auf <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b>, geben Sie den Kanalnamen ein und drücken Sie <b>Kanal schließen</b>. Verbinden Sie sich dann erneut über <b>Kanäle erstellen</b>.

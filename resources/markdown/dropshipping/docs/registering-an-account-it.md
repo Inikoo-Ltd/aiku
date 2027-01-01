@@ -61,7 +61,7 @@ Per permettere ad altre persone di usare lo stesso account, vedi [Gestire gli ut
 - <b>Questa email è già registrata.</b> Esiste già un account con questa email su questo sito. Accedi invece, oppure premi <b>Ha dimenticato la password?</b> nella pagina di accesso.
 - <b>Il numero di telefono è obbligatorio</b>: compila il numero di telefono con il tuo prefisso.
 - Un campo è indicato come mancante sotto l'indirizzo: alcuni paesi richiedono il codice postale o altri campi dell'indirizzo. Compilali e premi di nuovo <b>Registrati</b>.
-- <b>Password does not match</b>: digita la stessa password in <b>Password</b> e <b>Ripeti password</b>.
+- <b>Le password non corrispondono</b>: digita la stessa password in <b>Password</b> e <b>Ripeti password</b>.
 - <b>I tag HTML non sono consentiti.</b> o <b>I tag script non sono consentiti.</b>: rimuovi caratteri come &lt; e &gt; dai campi.
 - Il modulo trema alla riga dei termini e condizioni: spunta <b>Dichiaro di essere un'Azienda/Professionista in possesso di partita IVA e accetto i termini e condizioni di vendita</b>.
 - <b>Impossibile accedere con Google. Contattare l'amministratore.</b>: riprova, oppure registrati con email e password.

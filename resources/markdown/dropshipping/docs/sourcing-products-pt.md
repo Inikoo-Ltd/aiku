@@ -18,7 +18,7 @@ Precisas de uma conta e de pelo menos um canal. Um canal é uma loja ou conta de
 
 Só podem ser adicionados produtos que estejam à venda. Produtos descontinuados mostram <b>Produto descontinuado</b> e não podem ser adicionados.
 
-## Forma 1: a partir do nosso site ou do Catalogue
+## Forma 1: a partir do nosso site ou do Catálogo
 
 Usa isto quando quiseres olhar à volta, ver fotos e ler descrições.
 
@@ -58,14 +58,14 @@ Abre <b>Os meus produtos</b> do canal. O número junto a <b>Os meus produtos</b>
 
 ## Próximo passo: colocá-los na tua loja
 
-Adicionar um produto só o coloca na tua lista. Para o venderes tens de o enviar para a tua loja. Consulta [Usar My Products](/docs/my-products) e o guia da tua plataforma, por exemplo [Gerir produtos no WooCommerce](/docs/managing-products-on-woocommerce) ou [Gerir produtos no eBay](/docs/managing-products-on-ebay).
+Adicionar um produto só o coloca na tua lista. Para o venderes tens de o enviar para a tua loja. Consulta [Usar Os meus produtos](/docs/my-products) e o guia da tua plataforma, por exemplo [Gerir produtos no WooCommerce](/docs/managing-products-on-woocommerce) ou [Gerir produtos no eBay](/docs/managing-products-on-ebay).
 
 Um canal manual não tem loja para onde enviar. Encomendas os produtos a partir de um cesto. Consulta [Gerir produtos no canal manual](/docs/managing-products-on-the-manual-channel).
 
 ## Quando algo corre mal
 
-- **O botão diz "Something went wrong" / "Failed to add to portfolio".** Atualiza a página e tenta de novo. Se continuar a falhar, pergunta-nos no chat do nosso site.
-- **Primi "Add to all channels" mas um canal não tem o produto.** Só os canais abertos o recebem. Um canal que está fechado, que eliminaste, ou que não está ligado à sua plataforma é ignorado. Adiciona o produto a esse canal a partir de dentro dele com <b>Adicionar produtos</b>.
-- **Não encontro um produto na janela "Add products".** Já está neste canal, ou não está à venda de momento, ou está descontinuado. Verifica primeiro a lista <b>Os meus produtos</b>.
-- **O produto está em My Products mas não na minha loja.** Isso é normal. Adicionar não publica. Usa <b>Criar novo produto</b>, ou um dos botões de associar, como <b>Associar a este produto</b>, em <b>Os meus produtos</b>.
+- **O botão diz "Ocorreu um erro" / "Não foi possível adicionar ao portefólio".** Atualiza a página e tenta de novo. Se continuar a falhar, pergunta-nos no chat do nosso site.
+- **Primi "Adicionar a todos os canais" mas um canal não tem o produto.** Só os canais abertos o recebem. Um canal que está fechado, que eliminaste, ou que não está ligado à sua plataforma é ignorado. Adiciona o produto a esse canal a partir de dentro dele com <b>Adicionar produtos</b>.
+- **Não encontro um produto na janela "Adicionar produtos".** Já está neste canal, ou não está à venda de momento, ou está descontinuado. Verifica primeiro a lista <b>Os meus produtos</b>.
+- **O produto está em Os meus produtos mas não na minha loja.** Isso é normal. Adicionar não publica. Usa <b>Criar novo produto</b>, ou um dos botões de associar, como <b>Associar a este produto</b>, em <b>Os meus produtos</b>.
 - **O carregamento da folha de cálculo diz "SKU não encontrado nesta loja" ou "O produto não está à venda".** O código na coluna <b>sku</b> tem de ser o nosso código de produto, exatamente como aparece na página do produto. Corrige a linha e carrega de novo.

@@ -83,10 +83,10 @@ Este mensaje viene de Wix, antes incluso de llegar a nuestra aplicación: Wix no
 
 Si ya has comprobado todo lo anterior y el mensaje sigue apareciendo, contáctanos por el chat de nuestra web con la dirección de tu sitio y lo investigaremos.
 
-<b>La página dice: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
+<b>La página dice: Wix Stores no está instalado en este sitio. Añada la aplicación Wix Stores al sitio y vuelva a conectar el canal.</b>
 Tu sitio no tiene tienda online. En Wix, añade la aplicación Wix Stores al sitio. Luego abre el canal en tu cuenta de dropshipping y pulsa <b>Intente volver a conectarse</b>.
 
-<b>La página dice: Your channel is not connected yet to the platform.</b>
+<b>La página dice: Su canal aún no está conectado a la plataforma.</b>
 No pudimos acceder a tu sitio Wix. Esto pasa cuando la aplicación se quitó del sitio, o la instalación no terminó. Pulsa <b>Intente volver a conectarse</b>. El instalador de Wix se abre de nuevo: instala la aplicación en el mismo sitio.
 
 <b>La pestaña de Wix muestra un mensaje breve en lugar de devolverte</b>

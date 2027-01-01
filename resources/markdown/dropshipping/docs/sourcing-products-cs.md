@@ -49,8 +49,8 @@ Toto okno uvádí jen produkty, které jsou v prodeji a ještě nejsou v tomto k
 
 ## Další způsoby, jak kanál naplnit
 
-- <b>From a spreadsheet</b>: v <b>Moje produkty</b> stiskněte tlačítko nahrávání (<b>Import ze souboru xlsx</b>). Stáhněte si šablonu, do sloupce <b>sku</b> napište jeden kód produktu na řádek a nahrajte ji. Kódy, které nenajdeme, nebo produkty, které nejsou v prodeji, se přeskočí a zobrazí se jako neúspěšné.
-- <b>Copy from another channel</b>: v <b>Moje produkty</b> stiskněte <b>⋮</b> a zvolte kanál v části <b>Klonovat portfolio z kanálu:</b>. Všechny jeho produkty se zkopírují do tohoto kanálu. Toto tlačítko se zobrazí, jen když již jiný kanál má produkty.
+- <b>Z tabulky</b>: v <b>Moje produkty</b> stiskněte tlačítko nahrávání (<b>Import ze souboru xlsx</b>). Stáhněte si šablonu, do sloupce <b>sku</b> napište jeden kód produktu na řádek a nahrajte ji. Kódy, které nenajdeme, nebo produkty, které nejsou v prodeji, se přeskočí a zobrazí se jako neúspěšné.
+- <b>Kopírování z jiného kanálu</b>: v <b>Moje produkty</b> stiskněte <b>⋮</b> a zvolte kanál v části <b>Klonovat portfolio z kanálu:</b>. Všechny jeho produkty se zkopírují do tohoto kanálu. Toto tlačítko se zobrazí, jen když již jiný kanál má produkty.
 
 ## Zkontrolujte, že produkty dorazily
 
@@ -64,7 +64,7 @@ Manuální kanál nemá žádný obchod, kam by se odesílalo. Produkty objedná
 
 ## Když se něco pokazí
 
-- **Tlačítko hlásí „Something went wrong“ / „Failed to add to portfolio“.** Obnovte stránku a zkuste to znovu. Pokud to stále selhává, napište nám do chatu na našem webu.
+- **Tlačítko hlásí „Něco se pokazilo“ / „Přidání do portfolia se nezdařilo“.** Obnovte stránku a zkuste to znovu. Pokud to stále selhává, napište nám do chatu na našem webu.
 - **Stiskl(a) jsem „Přidat do všech kanálů“, ale jeden kanál produkt nemá.** Dostanou jej jen otevřené kanály. Kanál, který je uzavřený, který jste smazali nebo který není připojen ke své platformě, se přeskočí. Přidejte produkt do tohoto kanálu zevnitř pomocí <b>Přidat produkty</b>.
 - **Nemohu najít produkt v okně „Přidat produkty“.** Už je v tomto kanálu, nebo momentálně není v prodeji, nebo je ukončen. Nejprve zkontrolujte seznam <b>Moje produkty</b>.
 - **Produkt je v Moje produkty, ale ne v mém obchodě.** To je normální. Přidání nic nezveřejní. V <b>Moje produkty</b> použijte <b>Vytvořit nový produkt</b>, nebo jedno z tlačítek pro spárování, například <b>Shoda s tímto produktem</b>.

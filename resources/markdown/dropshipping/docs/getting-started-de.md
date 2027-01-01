@@ -36,16 +36,16 @@ Speichern Sie eine Karte unter <b>Gespeicherte Karten</b>, oder halten Sie mit <
 
 ## 4. Ihre Bestellungen verfolgen
 
-Öffnen Sie Ihren Kanal und klicken Sie auf <b>Bestellungen</b>, um jede Bestellung und ihren Status zu sehen. Siehe [Reviewing your orders](/docs/reviewing-orders).
+Öffnen Sie Ihren Kanal und klicken Sie auf <b>Bestellungen</b>, um jede Bestellung und ihren Status zu sehen. Siehe [Ihre Bestellungen überprüfen](/docs/reviewing-orders).
 
-Sobald eine Bestellung versendet ist, steht die Tracking-Nummer an der Bestellung und wird an Ihren Shop zurückgesendet. Siehe [Finding the tracking number of an order](/docs/tracking-numbers).
+Sobald eine Bestellung versendet ist, steht die Tracking-Nummer an der Bestellung und wird an Ihren Shop zurückgesendet. Siehe [Die Tracking-Nummer einer Bestellung finden](/docs/tracking-numbers).
 
-Ihre Rechnungen finden Sie unter <b>Rechnungen</b>. Siehe [Your invoices](/docs/invoices).
+Ihre Rechnungen finden Sie unter <b>Rechnungen</b>. Siehe [Ihre Rechnungen](/docs/invoices).
 
 ## 5. Die Grenzen kennen
 
-- In manche Länder kann von jeder Website aus nicht geliefert werden. Siehe [Countries we cannot deliver to](/docs/delivery-restrictions).
-- Marktplätze verlangen möglicherweise Sicherheitsdokumente von Ihnen. Siehe [Product safety documents](/docs/product-safety-documents).
+- In manche Länder kann von jeder Website aus nicht geliefert werden. Siehe [Länder, in die wir nicht liefern können](/docs/delivery-restrictions).
+- Marktplätze verlangen möglicherweise Sicherheitsdokumente von Ihnen. Siehe [Produktsicherheitsdokumente](/docs/product-safety-documents).
 
 ## Brauchen Sie Hilfe?
 

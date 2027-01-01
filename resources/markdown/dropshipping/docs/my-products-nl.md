@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 <b>Mijn producten</b> is de lijst met onze producten die u in één kanaal verkoopt. Elk kanaal heeft zijn eigen lijst. Van hieruit stuurt u elk product naar uw winkel met <b>Nieuw product maken</b>, of koppelt u het aan een vermelding die u al heeft met <b>Koppelen</b>. Zodra het product gekoppeld is, houden wij de voorraad bij, en het tabblad <b>Logboeken</b> toont elke upload, match en voorraadupdate met het antwoord van uw platform.
 </aside>
 
-## My Products openen
+## Mijn producten openen
 
 1. Open <b>Kanalen</b> in het menu. Elk kanaal staat eronder met zijn logo.
 2. Klik op het kanaal, dan op <b>Mijn producten</b>. Het getal ernaast is hoeveel producten in de lijst staan.
@@ -27,7 +27,7 @@ Staat er een rood vak met <b>Je kanaal is nog niet verbonden met het platform</b
 
 - **Product**: onze productcode (klik erop om het product te openen), de naam, <b>Voorraden</b>, <b>Gewicht</b> (productgewicht / gewicht met verpakking), <b>Dimensie</b>, onze <b>Prijs</b> (wat u ons betaalt) en de <b>Adviesprijs</b>. Toont uw kanaal prijzen met btw, dan ziet u <b>Prijs (inclusief btw)</b> en <b>Adviesprijs (inclusief btw)</b> (niet op Shopify).
 - **Status**: op Shopify betekent een groene handdruk <b>Product verbonden met Shopify</b> en een rode <b>Niet verbonden</b>. Op andere platforms zijn er drie vinkjes: <b>Heeft een geldig platformproduct-ID</b>, <b>Bestaan op platform</b> en <b>Platformstatus</b>. Drie groene vinkjes betekenen dat het product live en gekoppeld is.
-- **Message**: een groen vinkje wanneer alles in orde is. Een rood bericht wanneer uw platform het product weigerde (kijk op Shopify in plaats daarvan in het tabblad <b>Logboeken</b>). Klik erop om <b>Antwoord van ...</b> te zien met de volledige tekst van uw platform en, vaak, wat te doen. Een doorgestreept doosje betekent <b>Deze productlijn is niet meer verkrijgbaar. Verwijder dit artikel.</b> Een doorgestreepte dollar betekent <b>Deze productlijn is momenteel niet te koop.</b>
+- **Bericht**: een groen vinkje wanneer alles in orde is. Een rood bericht wanneer uw platform het product weigerde (kijk op Shopify in plaats daarvan in het tabblad <b>Logboeken</b>). Klik erop om <b>Antwoord van ...</b> te zien met de volledige tekst van uw platform en, vaak, wat te doen. Een doorgestreept doosje betekent <b>Deze productlijn is niet meer verkrijgbaar. Verwijder dit artikel.</b> Een doorgestreepte dollar betekent <b>Deze productlijn is momenteel niet te koop.</b>
 - **De productkolom van uw platform** (bijvoorbeeld <b>Shopify product</b> of <b>eBay product</b>): aan welke vermelding in uw winkel dit product gekoppeld is, of de knoppen om het te koppelen.
 
 ## Een product naar uw winkel sturen
@@ -78,7 +78,7 @@ U kunt de voorraad begrenzen of verbergen in de kanaalinstellingen. Zie [Waarom 
 - <b>Publiceer ... concepten</b> (alleen eBay): publiceert de vermeldingen die als concept naar eBay zijn geüpload.
 - <b>Alle afmetingen bijwerken</b> (alleen Shopify): stuurt onze actuele afmetingen naar al uw Shopify-producten.
 
-## Het tabblad Logs
+## Het tabblad Logboeken
 
 Het tabblad <b>Logboeken</b> toont elke upload, match en voorraadupdate voor dit kanaal: <b>Productcode</b>, <b>Type</b> (<b>upload</b>, <b>match</b> of <b>update-stock</b>), <b>Platform</b>, <b>Status</b> (<b>Klaar</b>, <b>Bezig</b> of <b>Mislukt</b>), het <b>Antwoord</b> van uw platform en de <b>Datum</b>. Kijk hier eerst wanneer een product of zijn voorraad niet is aangekomen.
 
@@ -101,4 +101,4 @@ Het rode bericht op de rij, en het <b>Antwoord</b> in <b>Logboeken</b>, is het a
 - **Item specific Type / Brand missing, or custom values for Size no longer supported** (eBay). eBay wil extra gegevens voor deze categorie. Zie [Producten en bestellingen op eBay beheren](/docs/managing-products-on-ebay).
 - **Not allowed to revise an ended item** (eBay). De vermelding is beëindigd op eBay. Ontkoppel het product en maak het opnieuw aan.
 - **Overseas Warehouse Block Policy** (eBay). Is uw account geregistreerd in sommige landen, dan toont een rode <b>Belangrijke mededeling</b> bovenaan. eBay kan vermeldingen die overzee zijn opgeslagen blokkeren. Neem contact op met eBay Support om goedkeuring te vragen.
-- **This product line has been discontinued.** Wij verkopen het niet meer. Verwijder het uit uw lijst en uit uw winkel.
+- **Deze productlijn is niet meer verkrijgbaar.** Wij verkopen het niet meer. Verwijder het uit uw lijst en uit uw winkel.

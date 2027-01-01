@@ -66,7 +66,7 @@ Il tuo sistema può elencare, creare, modificare e disattivare i clienti tramite
 
 ## Quando qualcosa non funziona
 
-- <b>Non trovo Create Customer Client.</b> Il pulsante è presente solo nei canali Manual/API, e solo mentre il canale è aperto. Gli altri canali non hanno una pagina <b>Clienti finali</b>.
+- <b>Non trovo Crea cliente finale.</b> Il pulsante è presente solo nei canali Manual/API, e solo mentre il canale è aperto. Gli altri canali non hanno una pagina <b>Clienti finali</b>.
 - <b>Il modulo dice che città, codice postale o provincia sono obbligatori.</b> L'indirizzo non è completo per quel paese. Compila il campo indicato. Controlla che il paese sia corretto.
 - <b>Il modulo dice che l'email non è valida.</b> Controlla che non ci siano spazi e che non manchi una @ o un punto. Puoi anche lasciare l'email vuota.
 - <b>Il mio cliente non è nell'elenco.</b> Guarda nella scheda <b>Inattivo</b>. Controlla anche di essere nel canale giusto: i clienti di un canale non compaiono in un altro.

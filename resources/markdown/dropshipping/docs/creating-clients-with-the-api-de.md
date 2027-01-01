@@ -18,7 +18,7 @@ Senden Sie <b>POST</b> an <b>https://api.aiku.io/dropshipping/clients</b> mit Ih
 
 Ein Kunde ist die Person oder das Unternehmen, an die Sie eine Bestellung senden: Ihr Käufer. Jede Bestellung, die Sie über die API erstellen, gehört zu einem Kunden, daher legt Ihr System zuerst den Kunden an und erstellt dann Bestellungen für ihn. Über die API angelegte Kunden erscheinen unter <b>Endkunden</b> in Ihrem Kanal, genau wie die, die Sie von Hand hinzufügen.
 
-Sie brauchen zuerst ein API-Token. Siehe [The Manual/API channel](/docs/manual-and-api-channel), wie Sie eines erhalten. Das Token bestimmt den Kanal: Kunden werden in dem Kanal angelegt, zu dem das Token gehört. Das Token darf nicht nur lesend sein.
+Sie brauchen zuerst ein API-Token. Siehe [Der Manual/API-Kanal](/docs/manual-and-api-channel), wie Sie eines erhalten. Das Token bestimmt den Kanal: Kunden werden in dem Kanal angelegt, zu dem das Token gehört. Das Token darf nicht nur lesend sein.
 
 ## Die Anfrage
 

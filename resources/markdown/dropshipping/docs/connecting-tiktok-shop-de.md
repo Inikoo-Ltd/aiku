@@ -19,8 +19,8 @@ Gehen Sie zu <b>Kanäle</b>, drücken Sie <b>Vertriebskanal hinzufügen</b>, dan
 Prüfen Sie dies zuerst im TikTok Shop Seller Center. Ohne diese Voraussetzungen bricht die Verbindung auf halbem Weg ab, oder Produkte und Bestellungen schlagen später fehl.
 
 - Ihr TikTok-Verkäuferkonto ist aktiv. TikTok weist jeden Upload von einem inaktiven Konto ab.
-- Ihr Shop hat ein Lager, und es ist als Standardlager festgelegt. Wir senden Ihren Lagerbestand an dieses Lager. Siehe [Setting up your TikTok Shop warehouse](/docs/tiktok-shop-warehouse).
-- Ihre Versandvorlage ist auf „Shipped by Seller" eingestellt. Wir versenden das Paket mit unserem Kurier, und das Tracking geht zurück an TikTok. Bestellungen, die TikTok Shipping nutzen, können storniert werden. Siehe [Setting up a TikTok Shop shipping template](/docs/tiktok-shop-shipping-template).
+- Ihr Shop hat ein Lager, und es ist als Standardlager festgelegt. Wir senden Ihren Lagerbestand an dieses Lager. Siehe [Ihr TikTok-Shop-Lager einrichten](/docs/tiktok-shop-warehouse).
+- Ihre Versandvorlage ist auf „Shipped by Seller" eingestellt. Wir versenden das Paket mit unserem Kurier, und das Tracking geht zurück an TikTok. Bestellungen, die TikTok Shipping nutzen, können storniert werden. Siehe [Eine TikTok-Shop-Versandvorlage einrichten](/docs/tiktok-shop-shipping-template).
 
 TikTok ist auf allen unseren Dropshipping-Websites verfügbar. Verbinden Sie es von der Website aus, auf der Sie Ihr Dropshipping-Konto haben.
 
@@ -51,7 +51,7 @@ Melden Sie sich im neuen Tab beim TikTok Shop Seller Center an, falls Sie danach
 2. Wählen Sie unter <b>Wählen Sie Ihren Shop aus:</b> den TikTok-Shop, von dem aus Sie verkaufen möchten, und drücken Sie <b>Nächste</b>.
 3. Sie sehen <b>Verbunden!</b>. Drücken Sie <b>OK</b>.
 
-<b>Verbunden!</b> wird auch angezeigt, wenn Ihr TikTok Shop kein Standardlager hat. Öffnen Sie den Kanal zur Kontrolle: Zeigt er <b>Ihr TikTok-Shop hat noch kein Lager</b>, ist die Verbindung nicht abgeschlossen. Siehe [Setting up your TikTok Shop warehouse](/docs/tiktok-shop-warehouse).
+<b>Verbunden!</b> wird auch angezeigt, wenn Ihr TikTok Shop kein Standardlager hat. Öffnen Sie den Kanal zur Kontrolle: Zeigt er <b>Ihr TikTok-Shop hat noch kein Lager</b>, ist die Verbindung nicht abgeschlossen. Siehe [Ihr TikTok-Shop-Lager einrichten](/docs/tiktok-shop-warehouse).
 
 Ihr TikTok Shop erscheint jetzt unter <b>Kanäle</b> und im Menü. Klicken Sie auf seinen Namen, um den Kanal zu öffnen. Von dort aus fügen Sie Produkte zu <b>Meine Produkte</b> hinzu und laden sie zu TikTok hoch, und Ihre TikTok-Bestellungen kommen unter <b>Bestellungen</b> an.
 
@@ -115,6 +115,6 @@ Meldungen, die beim Hochladen von Produkten zu TikTok erscheinen können. Dies s
 - <b>at least 300 x 300 pixels</b>: Eines der Produktbilder ist für TikTok zu klein. Dieses Produkt kann so nicht hochgeladen werden.
 - <b>product_weight</b> erhielt <b>0</b>: Wir haben für dieses Produkt noch kein Gewicht, TikTok benötigt aber eines. Kontaktieren Sie uns im Chat auf unserer Website, mit dem Produktcode.
 - <b>Incorrect price</b>: Ihr Verkaufspreis liegt außerhalb dessen, was TikTok zulässt. Ändern Sie Ihren Verkaufspreis für das Produkt unter <b>Meine Produkte</b> und laden Sie erneut hoch.
-- <b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> oder <b>the warehouse does not belong to this shop</b>: Wir haben kein verwendbares TikTok-Lager für Ihren Kanal. Siehe [Setting up your TikTok Shop warehouse](/docs/tiktok-shop-warehouse).
+- <b>No warehouse matches 0</b>, <b>Nonexistent warehouse ID(s): 0</b> oder <b>the warehouse does not belong to this shop</b>: Wir haben kein verwendbares TikTok-Lager für Ihren Kanal. Siehe [Ihr TikTok-Shop-Lager einrichten](/docs/tiktok-shop-warehouse).
 
-Wurde eine Bestellung wegen TikTok Shipping nicht versendet, lesen Sie [Setting up a TikTok Shop shipping template](/docs/tiktok-shop-shipping-template).
+Wurde eine Bestellung wegen TikTok Shipping nicht versendet, lesen Sie [Eine TikTok-Shop-Versandvorlage einrichten](/docs/tiktok-shop-shipping-template).

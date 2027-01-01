@@ -38,7 +38,7 @@ Também te enviamos um email quando uma encomenda é despachada. O email tem uma
 
 ## Quando algo corre mal
 
-**A encomenda está Dispatched mas não há número de rastreio.** Pergunta-nos no chat do nosso site com a referência da encomenda.
+**A encomenda está Expedido mas não há número de rastreio.** Pergunta-nos no chat do nosso site com a referência da encomenda.
 
 **O rastreio não aparece na minha loja.** Verifica se o canal continua ligado. Se estiver, pergunta-nos no chat do nosso site com a referência da encomenda e o número de encomenda na tua loja.
 

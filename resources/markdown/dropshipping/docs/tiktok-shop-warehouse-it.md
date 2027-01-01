@@ -54,4 +54,4 @@ Collega un template di spedizione "Shipped by Seller" a questo magazzino. Inviam
 
 <b>requires a return warehouse</b> quando carichi prodotti: aggiungi un magazzino per i resi nel Seller Center, poi carica di nuovo.
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Questo ordine usa TikTok Shipping, e può essere annullato. Collega un template di spedizione "Shipped by Seller" al tuo magazzino, così i tuoi prossimi ordini potranno essere spediti.
+<b>Un ordine dice che non possiamo spedirlo perché il template di spedizione non è "Shipped by Seller" e il metodo di consegna al corriere è DROP_OFF.</b> Questo ordine usa TikTok Shipping, e può essere annullato. Collega un template di spedizione "Shipped by Seller" al tuo magazzino, così i tuoi prossimi ordini potranno essere spediti.

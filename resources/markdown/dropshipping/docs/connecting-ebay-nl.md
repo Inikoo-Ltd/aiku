@@ -36,7 +36,7 @@ Ga naar <b>Kanalen</b>, druk op <b>Verkoopkanaal toevoegen</b>, dan op <b>Verbin
 3. U ziet een kort bericht dat uw shop is geverifieerd. Het tabblad sluit na een moment vanzelf. Blijft het open, sluit het dan zelf.
 4. Ga terug naar het venster <b>eBay</b> en druk op <b>Volgende</b>.
 
-Drukt u op <b>Volgende</b> voordat u heeft goedgekeurd op eBay, dan ziet u "You are not authenticated yet, please click auth store button". Druk op <b>Winkel autoriseren</b> en rond het eerst af op eBay.
+Drukt u op <b>Volgende</b> voordat u heeft goedgekeurd op eBay, dan ziet u "Je bent nog niet geauthenticeerd. Klik op de knop 'Winkel autoriseren'". Druk op <b>Winkel autoriseren</b> en rond het eerst af op eBay.
 
 Wanneer u goedkeurt, zorgen wij ervoor dat uw eBay-account een retour-, verzend- en betaalbeleid heeft, en maken we zo nodig een eenvoudige van elk aan, zodat de volgende stap altijd iets te kiezen heeft.
 
@@ -59,7 +59,7 @@ De drie beleidsregels en <b>Retourzending geaccepteerd</b> zijn verplicht. Druk 
 
 ## Als de koppeling niet is afgerond
 
-Sluit u het venster voordat het klaar is, dan toont de kanaalpagina "Your registration is not complete yet, you can continue here". Druk op <b>Doorgaan met registreren</b> om terug te gaan naar de stap waar u gestopt bent. Of druk op <b>Verwijderen</b> naast "Or delete the channel and try again", typ de kanaalnaam, druk op <b>Sluit kanaal</b> en begin opnieuw.
+Sluit u het venster voordat het klaar is, dan toont de kanaalpagina "Je registratie is nog niet voltooid, je kunt hier verdergaan". Druk op <b>Doorgaan met registreren</b> om terug te gaan naar de stap waar u gestopt bent. Of druk op <b>Verwijderen</b> naast "Of verwijder het kanaal en probeer het opnieuw", typ de kanaalnaam, druk op <b>Sluit kanaal</b> en begin opnieuw.
 
 ## Berichten op uw kanaalpagina
 
@@ -91,9 +91,9 @@ Druk in <b>Kanalen</b> op de knop <b>Sluit kanaal</b> op de rij van uw eBay-kana
 
 ## Als er iets misgaat
 
-- <b>De Ebay-kaart toont Maintenance in plaats van Connect</b>: eBay-koppelingen zijn op dit moment niet beschikbaar in uw shop. Vraag het ons in de chat op onze website.
+- <b>De Ebay-kaart toont Onderhoud in plaats van Verbinden</b>: eBay-koppelingen zijn op dit moment niet beschikbaar in uw shop. Vraag het ons in de chat op onze website.
 - <b>Je bent nog niet geauthenticeerd. Klik op de knop 'Winkel autoriseren'</b>: u drukte op <b>Volgende</b> voordat u had goedgekeurd op eBay, of de goedkeuring is niet afgerond. Druk opnieuw op <b>Winkel autoriseren</b> en keur goed.
-- <b>Unable to authenticate to eBay, of het verkeerde eBay-account is gekoppeld</b>: eBay geeft toegang aan het account waarmee die browser is ingelogd. Log uit bij eBay, log in met het juiste account en druk opnieuw op <b>Winkel autoriseren</b>. Een privévenster of een andere browser werkt ook.
-- <b>De beleidslijsten zijn leeg of u ziet "Something went wrong"</b>: sluit het venster, open de kanaalpagina en druk op <b>Doorgaan met registreren</b>. Blijft het mislukken, controleer dan in eBay of uw account een verkopersaccount is.
+- <b>Aanmelden bij eBay lukt niet, of het verkeerde eBay-account is gekoppeld</b>: eBay geeft toegang aan het account waarmee die browser is ingelogd. Log uit bij eBay, log in met het juiste account en druk opnieuw op <b>Winkel autoriseren</b>. Een privévenster of een andere browser werkt ook.
+- <b>De beleidslijsten zijn leeg of u ziet "Er is iets misgegaan"</b>: sluit het venster, open de kanaalpagina en druk op <b>Doorgaan met registreren</b>. Blijft het mislukken, controleer dan in eBay of uw account een verkopersaccount is.
 - <b>"invalid data in the associated fulfilment policy"</b> bij het uploaden: het verzendbeleid dat u koos heeft geen geldige verzenddienst. Open uw bedrijfsbeleid in eBay, voeg minstens één verzenddienst toe aan dat beleid en upload daarna opnieuw.
 - <b>Het kanaal toont zich als niet verbonden</b>: druk op <b>Opnieuw verbinden</b>.

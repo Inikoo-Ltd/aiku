@@ -11,7 +11,7 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Open your Wix channel, go to <b>My Products</b> and press <b>Add products</b>. Pick the products and press <b>Add</b>. Then either create them in Wix with <b>Upload all as new product</b> or <b>Create new product</b>, or link them to products you already have in Wix with <b>Match all with default product</b>. A product with three green ticks is live and we keep its stock updated.
+Open your Wix channel, go to <b>My Products</b> and press <b>Add products</b>. Pick the products and press <b>Add</b>. Then either create them in Wix with <b>Upload all as new products</b> or <b>Create new product</b>, or link them to products you already have in Wix with <b>Match all with default product</b>. A product with three green ticks is live and we keep its stock updated.
 </aside>
 
 ## Before you start
@@ -33,11 +33,11 @@ The products now appear in <b>My Products</b>, but they are not in Wix yet. A ye
 
 Use this when the products are not in your Wix store yet.
 
-- To create all of them, press <b>Upload all as new product</b> in the yellow message. A window shows <b>Uploading Portfolios...</b> and counts the products. When it says <b>Uploading Complete!</b> the page reloads by itself. If it does not, refresh the page.
+- To create all of them, press <b>Upload all as new products</b> in the yellow message. A window shows <b>Uploading Portfolios...</b> and counts the products. When it says <b>Uploading Complete!</b> the page reloads by itself. If it does not, refresh the page.
 - To create only some, tick them in the list and press <b>Create New (N)</b>, where N is how many you ticked.
 - To create one, press <b>Create new product</b> on its row.
 
-<!-- screenshot: My Products with the yellow "products not synced yet" message and the Upload all as new product button -->
+<!-- screenshot: My Products with the yellow "products not synced yet" message and the Upload all as new products button -->
 
 What we send to Wix:
 
@@ -103,7 +103,7 @@ Hold the mouse over the red message on a row to read what Wix answered.
 <b>The product is in Wix but has no pictures</b>
 Wix accepted the product but not the pictures. The row shows Wix's message. Add the pictures in Wix, or remove the product and create it again.
 
-<b>Upload all as new product is missing</b>
+<b>Upload all as new products is missing</b>
 The button, and <b>Add products</b>, hide for a short time after your Wix site did not answer a stock update. Refresh the page after a moment. If it stays missing, check that the channel dashboard still has three green ticks. If not, press <b>Try to reconnect</b>.
 
 <b>The yellow message and the buttons are missing</b>

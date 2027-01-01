@@ -38,7 +38,7 @@ Ti inviamo anche un'email quando un ordine viene spedito. L'email ha una sezione
 
 ## Quando qualcosa non funziona
 
-**L'ordine è Dispatched ma non c'è il numero di tracking.** Chiedici nella chat del nostro sito con il riferimento dell'ordine.
+**L'ordine è Spedito ma non c'è il numero di tracking.** Chiedici nella chat del nostro sito con il riferimento dell'ordine.
 
 **Il tracking non compare nel mio negozio.** Controlla che il canale sia ancora connesso. Se lo è, chiedici nella chat del nostro sito con il riferimento dell'ordine e il numero d'ordine nel tuo negozio.
 

@@ -29,7 +29,7 @@ Wir versuchen, jede neue Bestellung sofort zu bezahlen:
 1. Zuerst mit Ihrem Guthaben.
 2. Reicht das Guthaben nicht, mit den unter <b>Gespeicherte Karten</b> gespeicherten Karten, in Ihrer Prioritätsreihenfolge.
 
-Klappt die Zahlung, geht die Bestellung von selbst an unser Lager. Wenn nicht, wartet die Bestellung, und wir senden Ihnen eine E-Mail, dass sie zurückgestellt ist. Meist passiert das, weil keine Karte gespeichert ist. Damit das nicht wieder passiert, speichern Sie eine Karte: siehe [Payment cards and options](/docs/payment-cards-and-options).
+Klappt die Zahlung, geht die Bestellung von selbst an unser Lager. Wenn nicht, wartet die Bestellung, und wir senden Ihnen eine E-Mail, dass sie zurückgestellt ist. Meist passiert das, weil keine Karte gespeichert ist. Damit das nicht wieder passiert, speichern Sie eine Karte: siehe [Zahlungskarten und -optionen](/docs/payment-cards-and-options).
 
 ## Eine wartende Bestellung bezahlen
 
@@ -54,7 +54,7 @@ Die Bestellung geht dann von selbst an unser Lager.
 - <b>Versendet</b>: versendet. Konnten manche Artikel nicht gesendet werden, sehen Sie <b>Modified</b>, und das Geld dafür wird automatisch erstattet.
 - <b>Storniert</b>: Die Bestellung wird nicht gesendet. Der Grund steht oben bei der Bestellung.
 
-Mehr zur Bestellseite finden Sie unter [Reviewing your orders](/docs/reviewing-orders).
+Mehr zur Bestellseite finden Sie unter [Ihre Bestellungen überprüfen](/docs/reviewing-orders).
 
 ## Was wir an Shopify zurücksenden
 
@@ -62,33 +62,33 @@ Mehr zur Bestellseite finden Sie unter [Reviewing your orders](/docs/reviewing-o
 - Wird ein Paket, das wir mit GLS oder CTT aus Spanien verschickt haben, zugestellt, markieren wir es in Shopify auch als <b>Zugestellt</b>, meist innerhalb einer Stunde nach der Zustellung durch den Paketdienst. Sie können das in Shopify nicht selbst einstellen; es kommt von uns.
 - Wird eine Bestellung storniert, teilen wir Shopify mit, dass wir sie nicht versenden: Wir schließen die Anfrage oder lehnen sie ab, falls wir sie noch nicht angenommen hatten. Die Bestellung bleibt in Ihrem Shopify offen und bezahlt, da wir in Ihrem Shop nie Bestellungen stornieren oder erstatten. Um Ihren Kunden zu erstatten, öffnen Sie die Bestellung in Shopify und wählen Sie <b>Weitere Aktionen → Bestellung stornieren</b>. Bei einer stornierten Bestellung können Sie die Sync-Schaltfläche (<b>Bestellstatus synchronisieren</b>) drücken, um die Stornierung bei Bedarf erneut an Shopify zu senden.
 
-## Eine Bestellung fehlt in meinen Orders
+## Eine Bestellung fehlt unter Bestellungen
 
 Öffnen Sie den Kanal und drücken Sie <b>Bestellungen abrufen</b>. <b>Prüft bei Shopify auf Bestellungen, die noch nicht bei uns angekommen sind</b>: Es schaut sich kürzliche, nicht erfüllte Bestellungen an und holt die für unseren Standort. Gibt es nichts Neues, sehen Sie <b>Keine neuen Bestellungen</b>. Sie können es nach ein paar Minuten erneut drücken. Hat Shopify eine Bestellung für unseren Standort, die nie an uns gesendet wurde, nennt die Meldung sie und bittet Sie, in Shopify die Erfüllung anzufordern: Öffnen Sie die Bestellung in Shopify und drücken Sie <b>Request fulfillment</b>. Kurz danach kommt sie bei uns an. Damit das nicht wieder passiert, lassen Sie Shopify die Erfüllung für unseren <b>aiku-</b> Standort automatisch anfordern.
 
 Kommt die Bestellung immer noch nicht, prüfen Sie Folgendes:
 
 - Die Produkte sind (grüner Handschlag) in <b>Meine Produkte</b> verbunden.
-- Die Artikel sind am <b>aiku-</b>-Standort in Shopify gelagert, und der Standort ist in Ihrem Versandprofil. Siehe [The AW fulfilment location in Shopify](/docs/shopify-fulfilment-location).
+- Die Artikel sind am <b>aiku-</b>-Standort in Shopify gelagert, und der Standort ist in Ihrem Versandprofil. Siehe [Der AW-Fulfilment-Standort in Shopify](/docs/shopify-fulfilment-location).
 - Die Bestellung wurde in Shopify nicht bereits erfüllt oder an einen anderen Standort gesendet.
 
 ## Wenn etwas schiefgeht
 
-**A cancelled order says "Fulfilment request declined: The items can't be fulfilled because you don't have the items in your portfolio."** Keines der Produkte in der Bestellung ist in <b>Meine Produkte</b> verbunden. Fügen Sie sie hinzu und verbinden Sie sie, fordern Sie dann in Shopify die Fulfilment erneut an.
+**Eine stornierte Bestellung meldet "Fulfillment-Anfrage abgelehnt: Die Artikel können nicht geliefert werden, da Sie die Artikel nicht in Ihrem Portfolio haben."** Keines der Produkte in der Bestellung ist in <b>Meine Produkte</b> verbunden. Fügen Sie sie hinzu und verbinden Sie sie, fordern Sie dann in Shopify die Fulfilment erneut an.
 
-**A cancelled order says "Fulfilment request declined: Order don't have shipping information".** Die Bestellung in Shopify hat keine Lieferadresse. Fügen Sie die Adresse in Shopify hinzu und fordern Sie die Fulfilment erneut an.
+**Eine stornierte Bestellung meldet "Fulfillment-Anfrage abgelehnt: Für die Bestellung liegen keine Versandinformationen vor".** Die Bestellung in Shopify hat keine Lieferadresse. Fügen Sie die Adresse in Shopify hinzu und fordern Sie die Fulfilment erneut an.
 
-**The fulfilment request was accepted in Shopify, but I cannot see the order to pay.** Öffnen Sie <b>Bestellungen</b> im Kanal: Dort werden Bestellungen aus Shopify aufgelistet. Suchen Sie die Bestellung mit <b>Unbezahlt</b>, oder drücken Sie <b>Bestellungen abrufen</b>.
+**Die Fulfillment-Anfrage wurde in Shopify angenommen, aber ich sehe die zu bezahlende Bestellung nicht.** Öffnen Sie <b>Bestellungen</b> im Kanal: Dort werden Bestellungen aus Shopify aufgelistet. Suchen Sie die Bestellung mit <b>Unbezahlt</b>, oder drücken Sie <b>Bestellungen abrufen</b>.
 
-**My test order on Shopify did not come over.** Eine Testbestellung erreicht uns nur, wenn sie verbundene Produkte enthält, die am <b>aiku-</b>-Standort gelagert sind. Achtung: Eine Bestellung, die uns erreicht, ist eine echte Bestellung. Wir bezahlen und versenden sie. Haben Sie versehentlich eine gemacht, kontaktieren Sie uns schnell im Chat auf unserer Website, um sie zu stornieren. Wir können nur stornieren, bevor sie versendet ist.
+**Meine Testbestellung bei Shopify ist nicht angekommen.** Eine Testbestellung erreicht uns nur, wenn sie verbundene Produkte enthält, die am <b>aiku-</b>-Standort gelagert sind. Achtung: Eine Bestellung, die uns erreicht, ist eine echte Bestellung. Wir bezahlen und versenden sie. Haben Sie versehentlich eine gemacht, kontaktieren Sie uns schnell im Chat auf unserer Website, um sie zu stornieren. Wir können nur stornieren, bevor sie versendet ist.
 
 **Ich habe die Bestellung manuell bei Ihnen aufgegeben, und Shopify zeigt weiter Request fulfillment.** Drücken Sie nicht <b>Request fulfillment</b>: Die Anfrage kommt für jedes verbundene Produkt darin als neue Bestellung bei uns an, wir bezahlen sie und senden ein zweites Paket. Solange Sie sie nicht anfordern, kommt nichts bei uns an. Um die Artikel in Shopify selbst abzuschließen, öffnen Sie die Bestellung, klicken Sie bei den nicht erfüllten Artikeln auf <b>…</b>, wählen Sie <b>Change location</b> und einen Ihrer eigenen Standorte statt <b>aiku-</b>. Drücken Sie dann <b>Mark as fulfilled</b> und tragen Sie die Sendungsnummer Ihrer manuellen Bestellung ein, sobald wir sie versendet haben. Verbinden Sie das Produkt beim nächsten Mal in <b>Meine Produkte</b> und drücken Sie <b>Request fulfillment</b>, statt manuell zu bestellen.
 
-**The order stays Submitted and Unpaid.** Es gab nicht genug Guthaben, und keine Karte hat funktioniert. Bezahlen Sie sie wie unter „Eine wartende Bestellung bezahlen" beschrieben, und speichern Sie eine Karte für die nächsten Bestellungen.
+**Die Bestellung bleibt Übermittelt und Unbezahlt.** Es gab nicht genug Guthaben, und keine Karte hat funktioniert. Bezahlen Sie sie wie unter „Eine wartende Bestellung bezahlen" beschrieben, und speichern Sie eine Karte für die nächsten Bestellungen.
 
-**The order says "We cannot deliver to ...".** Wir liefern von dieser Website nicht in dieses Land. Die Bestellung ist nicht bezahlt und wird nicht gesendet. Aktualisieren Sie die Lieferadresse, oder kontaktieren Sie uns im Chat auf unserer Website.
+**Die Bestellung meldet "Wir können leider nicht nach ... liefern".** Wir liefern von dieser Website nicht in dieses Land. Die Bestellung ist nicht bezahlt und wird nicht gesendet. Aktualisieren Sie die Lieferadresse, oder kontaktieren Sie uns im Chat auf unserer Website.
 
-**The order is paid but has not moved for a long time.** Kontaktieren Sie uns im Chat auf unserer Website, mit der Bestellnummer. Die Bestellnummer ist die <b>Referenz</b> in <b>Bestellungen</b>.
+**Die Bestellung ist bezahlt, geht aber seit langer Zeit nicht weiter.** Kontaktieren Sie uns im Chat auf unserer Website, mit der Bestellnummer. Die Bestellnummer ist die <b>Referenz</b> in <b>Bestellungen</b>.
 
 <aside class="wayfinder"><strong>Wo Sie klicken</strong>
 <ul>

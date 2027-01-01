@@ -14,7 +14,7 @@ shops: awd, dssk, dse
 <b>Nieuw product maken</b> maakt een nieuw Shopify-product met onze titel, omschrijving en foto's. <b>Koppelen</b> koppelt een product dat u al heeft en behoudt uw titel, omschrijving, foto's en SEO. Daarna houden we alleen de voorraad bij, dus latere wijzigingen aan onze omschrijvingen bereiken Shopify niet. <b>Bewerk prijs</b> met <b>Opslaan en publiceren</b> stuurt alleen de prijs, nooit de titel of omschrijving.
 </aside>
 
-## Wanneer u op Create new product drukt
+## Wanneer u op Nieuw product maken drukt
 
 Wij maken een nieuw product aan in uw Shopify-winkel met:
 
@@ -51,7 +51,7 @@ Wij sturen latere wijzigingen aan titel, omschrijving of foto's niet door. Verbe
 
 Gewicht en afmetingen worden alleen opnieuw verstuurd wanneer u op <b>Alle afmetingen bijwerken</b> drukt in <b>Mijn producten</b>.
 
-## Edit Price stuurt alleen de prijs
+## Bewerk prijs stuurt alleen de prijs
 
 Wanneer u producten aanvinkt in <b>Mijn producten</b>, op <b>Bewerk prijs (...)</b> drukt en vervolgens op <b>Opslaan en publiceren</b>, sturen wij de nieuwe prijs naar Shopify. Uw titel, omschrijving en foto's in Shopify blijven zoals ze zijn.
 

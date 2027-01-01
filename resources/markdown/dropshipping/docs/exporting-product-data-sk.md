@@ -84,8 +84,8 @@ Na stránkach katalógu našej webovej stránky má každá rodina a produkt v z
 
 - **Nevidím tlačidlá CSV a Obrázky.** Kanál ešte nemá produkty, kanál je zatvorený alebo ste na karte <b>Moje balíčky</b>. Najprv pridajte produkty alebo sa vráťte na kartu <b>Moje produkty</b>.
 - **CSV má menej produktov ako Moje produkty.** Úplné <b>CSV</b> vynecháva balíčky. Súbor <b>Exportovať rozšírené vlastnosti</b> navyše používa filtre <b>Stav produktu</b> a <b>Stav predaja produktu</b>: začiarknite všetky stavy, aby ste dostali všetko.
-- **"Select at least one column".** Začiarknite aspoň jeden stĺpec v <b>Stĺpce na export</b>.
+- **"Vyberte aspoň jeden stĺpec".** Začiarknite aspoň jeden stĺpec v <b>Stĺpce na export</b>.
 - **Odkaz na obrázky hovorí Expired alebo sa neotvorí.** Znova stlačte <b>Obrázky</b> a vytvorte nový zip.
 - **Zip obsahuje iba súbor s názvom error.txt.** Žiadny z produktov v zozname nemá fotografiu. Skontrolujte, či má kanál produkty.
 - **Excel zobrazuje zvláštne znaky.** Otvorte súbor cez <b>Data → From Text/CSV</b> a vyberte UTF-8 alebo ho otvorte v Tabuľkách Google.
-- **"The data feed for ... is not available yet, please try again later."** Súbor pre túto rodinu alebo oddelenie sa ešte vytvára. Skúste to znova o niekoľko minút.
+- **"Dátový kanál pre ... zatiaľ nie je dostupný, skúste to neskôr."** Súbor pre túto rodinu alebo oddelenie sa ešte vytvára. Skúste to znova o niekoľko minút.

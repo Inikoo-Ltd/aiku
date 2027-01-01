@@ -61,7 +61,7 @@ Para que otras personas usen la misma cuenta, consulta [Gestionar usuarios](/doc
 - <b>Este correo electrónico ya está registrado.</b> Ya hay una cuenta con este correo en esta web. Inicia sesión en su lugar, o pulsa <b>¿Ha olvidado su contraseña?</b> en la página de inicio de sesión.
 - <b>El número de teléfono es obligatorio</b>: rellena el número de teléfono con el prefijo de tu país.
 - Un campo aparece marcado como faltante bajo la dirección: algunos países necesitan el código postal u otros campos de dirección. Rellénalos y pulsa <b>Registro</b> de nuevo.
-- <b>Password does not match</b>: escribe la misma contraseña en <b>Contraseña</b> y <b>Vuelva a escribir la contraseña</b>.
+- <b>Las contraseñas no coinciden</b>: escribe la misma contraseña en <b>Contraseña</b> y <b>Vuelva a escribir la contraseña</b>.
 - <b>No se permiten etiquetas HTML.</b> o <b>No se permiten etiquetas de script.</b>: elimina caracteres como &lt; y &gt; de los campos.
 - El formulario tiembla en la línea de términos y condiciones: marca <b>Acepto los términos y condiciones</b>.
 - <b>No se pudo iniciar sesión con Google. Contacte con el administrador.</b>: inténtalo de nuevo, o regístrate con correo y contraseña en su lugar.

@@ -77,7 +77,7 @@ Zkontrolujte záložku <b>Protokoly</b>. U WooCommerce znamená aktualizace zás
 
 ## Když se něco pokazí
 
-- **„Stock update failed. This channel is not connected to the platform, so stock cannot be updated.“** Znovu připojte kanál a zkuste to znovu.
-- **„Nothing to update“.** Žádný z vašich produktů není propojen. Nejprve je propojte (krok 2).
+- **„Aktualizace zásob selhala. Tento kanál není připojen k platformě, takže nelze aktualizovat skladové zásoby.“** Znovu připojte kanál a zkuste to znovu.
+- **„Nic k aktualizaci“.** Žádný z vašich produktů není propojen. Nejprve je propojte (krok 2).
 - **Zásoby jsou v Moje produkty správně, ale v mém obchodě špatně, a Protokoly ukazují Hotovo.** Váš obchod může přičítat zásoby ze svých vlastních lokací nebo aplikací. Zkontrolujte, že zásoby tohoto produktu nemění žádná jiná aplikace ani lokace.
 - **Produkt je zase skladem, ale můj obchod stále ukazuje 0.** Stiskněte <b>Aktualizovat skladové zásoby</b> a zkontrolujte záložku <b>Protokoly</b>. Pokud aktualizace ukazuje <b>Nepodařilo se</b>, zpráva tam uvádí důvod.

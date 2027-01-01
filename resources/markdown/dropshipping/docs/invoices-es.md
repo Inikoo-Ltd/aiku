@@ -61,4 +61,4 @@ Tu nombre de empresa, dirección o número de identificación fiscal vienen de t
 
 **"No invoices found for the given date range" al exportar.** No hay facturas entre las fechas que elegiste. Elige un rango más amplio.
 
-**El botón Export Pdf no funciona.** Elige primero una fecha de inicio y una fecha de fin.
+**El botón Exportar PDF no funciona.** Elige primero una fecha de inicio y una fecha de fin.

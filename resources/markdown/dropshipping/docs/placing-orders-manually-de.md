@@ -16,8 +16,8 @@ shops: awd, dssk, dse
 
 ## Bevor Sie beginnen
 
-- Sie brauchen einen Manual/API-Kanal. Siehe [The Manual/API channel](/docs/manual-and-api-channel).
-- Die Person, an die Sie versenden, muss ein Kunde dieses Kanals sein. Siehe [Managing clients](/docs/managing-clients).
+- Sie brauchen einen Manual/API-Kanal. Siehe [Der Manual/API-Kanal](/docs/manual-and-api-channel).
+- Die Person, an die Sie versenden, muss ein Kunde dieses Kanals sein. Siehe [Kunden verwalten](/docs/managing-clients).
 
 ## Die Bestellung anlegen
 
@@ -63,7 +63,7 @@ Andernfalls:
 
 Drücken Sie an der Kasse <b>Zurück zum Warenkorb</b>, um die Bestellung vor der Zahlung zu ändern.
 
-## Unfertige Bestellungen: Baskets
+## Unfertige Bestellungen: Warenkörbe
 
 Eine Bestellung, die Sie angelegt, aber nicht bezahlt haben, bleibt unter Ihrem Kanal in <b>Warenkörbe</b>. Die Zahl neben <b>Warenkörbe</b> im Menü zeigt, wie viele Sie haben. Öffnen Sie eine, um sie fertigzustellen, oder drücken Sie <b>Löschen</b> bei ihrer Zeile (Tooltip <b>Warenkorb löschen</b>), um sie zu entfernen. Ein Warenkorb wird erst ans Lager gesendet, wenn er bezahlt ist.
 
@@ -88,12 +88,12 @@ Die Bestellseite listet ihre Rechnungen mit einer Download-Schaltfläche. Alle I
 
 ## Wenn etwas schiefgeht
 
-- <b>I cannot see Create Order on the client page.</b> Die Schaltfläche gibt es nur bei Kunden eines Manual/API-Kanals. Bei verbundenen Kanälen kommen Bestellungen aus Ihrem Shop.
-- <b>The basket says "We cannot deliver to …".</b> Wir liefern nicht in dieses Land. Ändern Sie die Lieferadresse, oder aktivieren Sie <b>Zur Abholung</b>, wenn Sie den Transport selbst organisieren.
-- <b>The basket says your billing address is marked as forbidden.</b> Aktualisieren Sie die Rechnungsadresse in Ihrem Konto, oder kontaktieren Sie uns im Chat auf unserer Website.
-- <b>Continue to Checkout is greyed out and asks me to upload a file.</b> Sie haben ein Druckeinlegeblatt gewählt, das Ihre Grafikdatei braucht. Laden Sie die Datei dafür hoch, oder entfernen Sie das Einlegeblatt, bevor Sie zur Kasse gehen.
-- <b>The card payment failed.</b> Die Kasse zeigt <b>Da ist etwas schiefgelaufen</b>. Prüfen Sie die Kartendaten und ob Ihre Bank die Zahlung genehmigt hat, und versuchen Sie es erneut. Sie können auch Ihr Guthaben aufladen und damit bezahlen.
-- <b>The checkout says "Payment still processing".</b> Zahlen Sie nicht erneut. Die Bestellung wird automatisch übermittelt, sobald die Zahlung bestätigt ist.
-- <b>The checkout says "Order already submitted".</b> Die Bestellung ist bereits bezahlt. Öffnen Sie sie unter <b>Bestellungen</b>.
-- <b>My order shows Unpaid.</b> Die Zahlung hat die Bestellung nicht gedeckt. Fügen Sie mit <b>Aufladen</b> Geld zu Ihrem Guthaben hinzu, öffnen Sie die Bestellung und drücken Sie <b>… mit Guthaben bezahlen</b>. Die Schaltfläche erscheint, wenn Ihr Guthaben den fälligen Betrag deckt. Die Bestellung geht dann ins Lager.
-- <b>I need to change or cancel an order I already paid.</b> Es gibt keine Stornieren-Schaltfläche. Kontaktieren Sie uns so schnell wie möglich im Chat auf unserer Website. Wir können nur stornieren oder ändern, bevor sie versendet ist. Ist sie erst einmal verpackt, kann es zu spät sein.
+- <b>Ich sehe Bestellung erstellen auf der Kundenseite nicht.</b> Die Schaltfläche gibt es nur bei Kunden eines Manual/API-Kanals. Bei verbundenen Kanälen kommen Bestellungen aus Ihrem Shop.
+- <b>Der Warenkorb meldet "Wir können leider nicht nach … liefern".</b> Wir liefern nicht in dieses Land. Ändern Sie die Lieferadresse, oder aktivieren Sie <b>Zur Abholung</b>, wenn Sie den Transport selbst organisieren.
+- <b>Der Warenkorb meldet, dass Ihre Rechnungsadresse nicht zulässig ist.</b> Aktualisieren Sie die Rechnungsadresse in Ihrem Konto, oder kontaktieren Sie uns im Chat auf unserer Website.
+- <b>Weiter zur Kasse ist ausgegraut, und ich soll eine Datei hochladen.</b> Sie haben ein Druckeinlegeblatt gewählt, das Ihre Grafikdatei braucht. Laden Sie die Datei dafür hoch, oder entfernen Sie das Einlegeblatt, bevor Sie zur Kasse gehen.
+- <b>Die Kartenzahlung ist fehlgeschlagen.</b> Die Kasse zeigt <b>Da ist etwas schiefgelaufen</b>. Prüfen Sie die Kartendaten und ob Ihre Bank die Zahlung genehmigt hat, und versuchen Sie es erneut. Sie können auch Ihr Guthaben aufladen und damit bezahlen.
+- <b>Die Kasse meldet "Zahlung wird noch bearbeitet".</b> Zahlen Sie nicht erneut. Die Bestellung wird automatisch übermittelt, sobald die Zahlung bestätigt ist.
+- <b>Die Kasse meldet "Bestellung bereits aufgegeben".</b> Die Bestellung ist bereits bezahlt. Öffnen Sie sie unter <b>Bestellungen</b>.
+- <b>Meine Bestellung zeigt Unbezahlt.</b> Die Zahlung hat die Bestellung nicht gedeckt. Fügen Sie mit <b>Aufladen</b> Geld zu Ihrem Guthaben hinzu, öffnen Sie die Bestellung und drücken Sie <b>… mit Guthaben bezahlen</b>. Die Schaltfläche erscheint, wenn Ihr Guthaben den fälligen Betrag deckt. Die Bestellung geht dann ins Lager.
+- <b>Ich muss eine bereits bezahlte Bestellung ändern oder stornieren.</b> Es gibt keine Stornieren-Schaltfläche. Kontaktieren Sie uns so schnell wie möglich im Chat auf unserer Website. Wir können nur stornieren oder ändern, bevor sie versendet ist. Ist sie erst einmal verpackt, kann es zu spät sein.

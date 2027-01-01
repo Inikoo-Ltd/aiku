@@ -94,17 +94,17 @@ Koš na řádku je jiný: odebere daný produkt z <b>Moje produkty</b> a také j
 
 Najeďte myší na červenou zprávu na řádku a přečtěte si, co Wix odpověděl.
 
-<b>Wix shows all or most products as out of stock</b>
+<b>Wix zobrazuje všechny nebo většinu produktů jako vyprodané</b>
 - Zkontrolujte, že je v <b>Správa prodejního kanálu</b> zapnuta <b>Aktualizace zásob</b>.
 - Zkontrolujte produkt v <b>Moje produkty</b>. Pokud je ukončen, není v prodeji nebo u nás není skladem, posíláme 0.
 - Stiskněte <b>Aktualizovat skladové zásoby</b> a pošlete zásoby znovu.
 - Pokud byl produkt propojen pomocí <b>Shoda</b>, zkontrolujte, že produkt na Wix sleduje inventář a má jen jednu variantu. Aktualizujeme jedno číslo zásob na produkt.
 
-<b>The product is in Wix but has no pictures</b>
+<b>Produkt je ve Wixu, ale nemá obrázky</b>
 Wix přijal produkt, ale ne obrázky. Řádek zobrazuje zprávu od Wix. Přidejte obrázky ve Wix, nebo produkt odeberte a vytvořte znovu.
 
 <b>Chybí tlačítko „Nahrát vše jako nové produkty“</b>
 Tlačítko a <b>Přidat produkty</b> se na krátkou dobu skryjí poté, co váš web na Wix neodpověděl na aktualizaci zásob. Po chvíli stránku obnovte. Pokud stále chybí, zkontrolujte, že dashboard kanálu má stále tři zelená zaškrtnutí. Pokud ne, stiskněte <b>Zkuste se znovu připojit</b>.
 
-<b>The yellow message and the buttons are missing</b>
+<b>Chybí žlutá zpráva a tlačítka</b>
 Kanál není připojen. Otevřete dashboard kanálu a řiďte se tamní zprávou.

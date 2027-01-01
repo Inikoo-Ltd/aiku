@@ -29,7 +29,7 @@ Abre <b>Canales</b> en el menú, pulsa tu canal y abre <b>Mis productos</b>. Si 
 
 Busca el producto en <b>Mis productos</b>. En Shopify el estado debe ser el apretón de manos verde (<b>Producto conectado a Shopify</b>). En las demás plataformas los tres tics deben estar en verde.
 
-Si está en rojo, el anuncio de tu tienda no es nuestro según lo que sabemos, así que nunca actualizamos su stock. Suele pasar cuando creaste el producto tú mismo, o lo importaste de otra app. Vincúlalo con <b>Asignar a este producto</b>, o vincula todos a la vez con <b>Emparejar todo con el producto por defecto</b>. Consulta [Usar My Products](/docs/my-products).
+Si está en rojo, el anuncio de tu tienda no es nuestro según lo que sabemos, así que nunca actualizamos su stock. Suele pasar cuando creaste el producto tú mismo, o lo importaste de otra app. Vincúlalo con <b>Asignar a este producto</b>, o vincula todos a la vez con <b>Emparejar todo con el producto por defecto</b>. Consulta [Usar Mis productos](/docs/my-products).
 
 ### 3. ¿Está en stock con nosotros?
 
@@ -77,7 +77,7 @@ Revisa la pestaña <b>Registros</b>. En WooCommerce, una actualización de stock
 
 ## Cuando algo falla
 
-- **"Stock update failed. This channel is not connected to the platform, so stock cannot be updated."** Reconecta el canal e inténtalo de nuevo.
-- **"Nothing to update".** Ninguno de tus productos está vinculado. Vincúlalos primero (paso 2).
-- **El stock es correcto en My Products pero incorrecto en mi tienda, y Logs muestra Done.** Tu tienda puede sumar stock de sus propias ubicaciones o apps. Comprueba que ninguna otra app o ubicación cambia el stock de ese producto.
+- **"Error al actualizar el stock. Este canal no está conectado a la plataforma, por lo que no se puede actualizar el stock."** Reconecta el canal e inténtalo de nuevo.
+- **"Nada que actualizar".** Ninguno de tus productos está vinculado. Vincúlalos primero (paso 2).
+- **El stock es correcto en Mis productos pero incorrecto en mi tienda, y Registros muestra Hecho.** Tu tienda puede sumar stock de sus propias ubicaciones o apps. Comprueba que ninguna otra app o ubicación cambia el stock de ese producto.
 - **El producto volvió a tener stock pero mi tienda sigue mostrando 0.** Pulsa <b>Actualizar stock</b> y revisa la pestaña <b>Registros</b>. Si la actualización muestra <b>Fallido</b>, el mensaje explica por qué.

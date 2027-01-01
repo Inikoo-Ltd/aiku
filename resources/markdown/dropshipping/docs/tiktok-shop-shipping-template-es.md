@@ -54,4 +54,4 @@ Después de guardar, todos los productos de tu tienda de TikTok usan esta planti
 
 <b>TikTok sigue mostrando el pedido como no enviado.</b> Mandamos el número de seguimiento cuando el pedido se expide. Si TikTok no acepta nuestro transportista para ese pedido, el seguimiento puede no aparecer. Comprueba el pedido en <b>Pedidos</b> de tu canal, y si ya se expidió, pídenoslo en el chat de nuestra web con el número de pedido.
 
-<b>Un pedido de TikTok no llegó a Orders.</b> Solo llegan los pedidos con productos de <b>Mis productos</b> de tu canal, y solo cuando TikTok los marca como pendientes de envío. Los productos que publicaste tú mismo en TikTok, sin subirlos ni vincularlos desde aquí, se ignoran.
+<b>Un pedido de TikTok no llegó a Pedidos.</b> Solo llegan los pedidos con productos de <b>Mis productos</b> de tu canal, y solo cuando TikTok los marca como pendientes de envío. Los productos que publicaste tú mismo en TikTok, sin subirlos ni vincularlos desde aquí, se ignoran.

@@ -62,7 +62,7 @@ Chcete-li umožnit práci ve stejném účtu dalším lidem, viz [Správa uživa
 - <b>Tento e-mail je již zaregistrován.</b> Na tomto webu už účet s tímto e-mailem existuje. Přihlaste se, nebo na přihlašovací stránce stiskněte <b>Zapomněli jste heslo?</b>.
 - <b>Telefonní číslo je povinné</b>: vyplňte telefonní číslo s předvolbou své země.
 - Pole pod adresou je označeno jako chybějící: některé země vyžadují PSČ nebo další pole adresy. Vyplňte je a znovu stiskněte <b>Registrovat se</b>.
-- <b>Password does not match</b>: zadejte stejné heslo do <b>Heslo</b> i <b>Znovu zadejte heslo</b>.
+- <b>Hesla se neshodují</b>: zadejte stejné heslo do <b>Heslo</b> i <b>Znovu zadejte heslo</b>.
 - <b>Značky HTML nejsou povoleny.</b> nebo <b>Značky skriptů nejsou povoleny.</b>: odstraňte z polí znaky jako &lt; a &gt;.
 - Formulář se zatřese u řádku s podmínkami: zaškrtněte <b>Souhlasím s podmínkami</b>.
 - <b>Přihlášení přes Google se nezdařilo. Kontaktujte prosím administrátora.</b>: zkuste to znovu, nebo se místo toho zaregistrujte e-mailem a heslem.

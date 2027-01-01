@@ -77,7 +77,7 @@ Skontrolujte záložku <b>Záznamy</b>. Vo WooCommerce znamená aktualizácia z�
 
 ## Keď sa niečo pokazí
 
-- **"Stock update failed. This channel is not connected to the platform, so stock cannot be updated."** Znova pripojte kanál a skúste to znova.
-- **"Nothing to update".** Žiadny z vašich produktov nie je prepojený. Najprv ich prepojte (krok 2).
+- **"Aktualizácia zásob zlyhala. Tento kanál nie je pripojený k platforme, preto sa zásoby nedajú aktualizovať."** Znova pripojte kanál a skúste to znova.
+- **"Nie je čo aktualizovať".** Žiadny z vašich produktov nie je prepojený. Najprv ich prepojte (krok 2).
 - **Zásoby sú v Moje produkty správne, ale v mojom obchode nesprávne a v Záznamoch je Hotovo.** Váš obchod môže pripočítavať zásoby zo svojich vlastných lokalít alebo aplikácií. Skontrolujte, či zásoby tohto produktu nemení iná aplikácia alebo lokalita.
 - **Produkt sa vrátil na sklad, ale môj obchod stále zobrazuje 0.** Stlačte <b>Aktualizovať zásoby</b> a skontrolujte záložku <b>Záznamy</b>. Ak aktualizácia zobrazuje <b>Nepodarilo sa</b>, správa tam uvádza dôvod.

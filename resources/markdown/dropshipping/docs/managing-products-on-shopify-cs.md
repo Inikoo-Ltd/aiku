@@ -97,7 +97,7 @@ Samotný produkt zůstane ve vašem obchodě Shopify. Pokud ho už nechcete prod
 
 Co se u každého nahrávání stalo, zjistíte na kartě <b>Protokoly</b> v části <b>Moje produkty</b>: ikona hodin vpravo vedle karty <b>Moje produkty</b>.
 
-**Podání ruky zůstává červené po "Create new product".** Otevřete kartu <b>Protokoly</b> a přečtěte si zprávu. Nejčastější jsou uvedeny níže.
+**Podání ruky zůstává červené po "Vytvořit nový produkt".** Otevřete kartu <b>Protokoly</b> a přečtěte si zprávu. Nejčastější jsou uvedeny níže.
 
 **Produkt je v mé administraci Shopify, ale není v mém internetovém obchodě.** Produkt ve vašem obchodě vytvoříme, ale Shopify ho nezapne pro vaše prodejní kanály. Ve Shopify otevřete produkt, zkontrolujte, že <b>Status</b> je <b>Active</b>, potom v části <b>Publishing</b> vyberte <b>Online Store</b> a další prodejní kanály, které chcete, a uložte. U více produktů je zaškrtněte v seznamu produktů ve Shopify a zvolte <b>Make products available</b>.
 

@@ -14,8 +14,8 @@ En <b>Mis productos</b> puedes quitar un producto del canal, o solo <b>desvincul
 
 ## Quitar o desvincular: ¿cuál?
 
-- **Remove** (Quitar): el producto sale de <b>Mis productos</b> de este canal. Dejamos de enviar su stock.
-- **Unlink** (Desvincular): el producto se queda en <b>Mis productos</b>, pero deja de estar vinculado al anuncio de tu tienda. Dejamos de enviar su stock a ese anuncio. Úsalo cuando lo vinculaste al anuncio equivocado, o quieres crearlo de nuevo.
+- **Quitar**: el producto sale de <b>Mis productos</b> de este canal. Dejamos de enviar su stock.
+- **Desvincular**: el producto se queda en <b>Mis productos</b>, pero deja de estar vinculado al anuncio de tu tienda. Dejamos de enviar su stock a ese anuncio. Úsalo cuando lo vinculaste al anuncio equivocado, o quieres crearlo de nuevo.
 
 ## Quitar un producto
 
@@ -75,6 +75,6 @@ Un símbolo de dólar tachado significa <b>Esta línea de productos no está act
 ## Cuando algo falla
 
 - **Quité el producto pero sigue en mi tienda.** En Shopify, TikTok Shop y Allegro, y después de <b>Desvincular</b> en cualquier plataforma, el anuncio se queda en tu tienda. Elimínalo en tu tienda.
-- **Quité el producto por error.** Añádelo de nuevo con <b>Añadir productos</b>, y luego usa <b>Asignar a este producto</b> (o <b>Vincúlelo con un producto existente en su tienda</b>) para vincularlo al anuncio que sigue en tu tienda. En WooCommerce y Wix el anuncio se eliminó, así que usa <b>Crear nuevo producto</b>. Consulta [Usar My Products](/docs/my-products).
+- **Quité el producto por error.** Añádelo de nuevo con <b>Añadir productos</b>, y luego usa <b>Asignar a este producto</b> (o <b>Vincúlelo con un producto existente en su tienda</b>) para vincularlo al anuncio que sigue en tu tienda. En WooCommerce y Wix el anuncio se eliminó, así que usa <b>Crear nuevo producto</b>. Consulta [Usar Mis productos](/docs/my-products).
 - **"Not allowed to revise an ended item" en eBay.** El anuncio se terminó, por ti, por eBay o al quitar el producto. Desvincula el producto y créalo de nuevo.
 - **Todos mis artículos de eBay terminaron de repente.** Quitar productos del canal termina sus anuncios de eBay. Revisa también tu cuenta de eBay: eBay termina anuncios cuando una cuenta está restringida o supera sus límites de venta. Mira la pestaña <b>Registros</b> para ver la respuesta de eBay.

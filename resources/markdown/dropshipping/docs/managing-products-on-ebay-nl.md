@@ -18,7 +18,7 @@ Voeg producten toe aan uw eBay-kanaal, open dan <b>Mijn producten</b> en druk op
 
 Open uw eBay-kanaal en ga naar <b>Mijn producten</b>. Druk op <b>Producten toevoegen</b> en kies de producten die u wilt verkopen. Ze verschijnen in de lijst, maar staan nog niet op eBay.
 
-Bovenaan de lijst ziet u "You have … products not synced yet" zolang sommige producten niet aan een eBay-vermelding gekoppeld zijn.
+Bovenaan de lijst ziet u "Je hebt … producten die nog niet gesynchroniseerd zijn" zolang sommige producten niet aan een eBay-vermelding gekoppeld zijn.
 
 ## Producten vermelden op eBay
 
@@ -31,7 +31,7 @@ Wat wij naar eBay sturen:
 - Een categorie die eBay voor het product voorstelt, en de item specifics die die categorie nodig heeft, ingevuld vanuit de productgegevens.
 - De prijs uit uw prijsbeleid en de voorraad die wij hebben.
 
-Staat <b>Uploaden als concept</b> aan in <b>Beheer het verkoopkanaal</b>, dan wordt het product op eBay aangemaakt maar niet gepubliceerd. De rij toont "Draft: uploaded to eBay but not published yet" en een knop <b>Publiceren op eBay</b>. Om alle concepten in één keer te publiceren, drukt u bovenaan de lijst op <b>Publiceer … concepten</b>. Concepten verschijnen niet in de eBay Seller Hub, niet onder Concepten en niet onder actieve advertenties: de Seller Hub toont alleen wat gepubliceerd is. Bekijk uw concepten in <b>Mijn producten</b>.
+Staat <b>Uploaden als concept</b> aan in <b>Beheer het verkoopkanaal</b>, dan wordt het product op eBay aangemaakt maar niet gepubliceerd. De rij toont "Concept: geüpload naar eBay maar nog niet gepubliceerd" en een knop <b>Publiceren op eBay</b>. Om alle concepten in één keer te publiceren, drukt u bovenaan de lijst op <b>Publiceer … concepten</b>. Concepten verschijnen niet in de eBay Seller Hub, niet onder Concepten en niet onder actieve advertenties: de Seller Hub toont alleen wat gepubliceerd is. Bekijk uw concepten in <b>Mijn producten</b>.
 
 Een groen vinkje in de statuskolom betekent dat het product live is op eBay en gekoppeld.
 
@@ -43,10 +43,10 @@ Verkoopt u onze producten al op eBay, koppel ze dan in plaats van een tweede ver
 
 - Heeft een eBay-vermelding dezelfde SKU als het product, dan toont de rij die vermelding. Druk op <b>Match met dit product</b>.
 - Om een andere vermelding te koppelen, drukt u op <b>Kies een ander product uit uw winkel</b> of <b>Combineer het met een bestaand product in uw winkel</b>, zoekt u tussen uw eBay-vermeldingen en drukt u op <b>Link … naar het geselecteerde artikel op uw platform</b>.
-- Om er meerdere tegelijk te koppelen, vinkt u ze aan en drukt u op <b>Koppelen (…)</b>, of drukt u op <b>Alles koppelen met het standaardproduct</b> in het bericht "not synced yet". Beide matchen op SKU.
+- Om er meerdere tegelijk te koppelen, vinkt u ze aan en drukt u op <b>Koppelen (…)</b>, of drukt u op <b>Alles koppelen met het standaardproduct</b> in het bericht "Je hebt … producten die nog niet gesynchroniseerd zijn". Beide matchen op SKU.
 - Bij een gekoppeld product koppelt <b>Gekoppelde advertentie wijzigen</b> het aan een andere eBay-vermelding.
 
-Mislukt het koppelen, dan zegt de rij "Your product is not in the listing yet": wij konden geen gepubliceerde eBay-vermelding ervoor vinden. Matchen vindt alleen vermeldingen die eBay met een SKU in zijn inventarissysteem bijhoudt, bijvoorbeeld vermeldingen die door ons of door een ander vermeldingsprogramma zijn aangemaakt. Een vermelding die met de hand op eBay is ingevoerd, wordt mogelijk niet gevonden. Gebruik dan <b>Nieuw product maken</b>, en beëindig de oude vermelding op eBay.
+Mislukt het koppelen, dan zegt de rij "Je product staat nog niet in de lijst": wij konden geen gepubliceerde eBay-vermelding ervoor vinden. Matchen vindt alleen vermeldingen die eBay met een SKU in zijn inventarissysteem bijhoudt, bijvoorbeeld vermeldingen die door ons of door een ander vermeldingsprogramma zijn aangemaakt. Een vermelding die met de hand op eBay is ingevoerd, wordt mogelijk niet gevonden. Gebruik dan <b>Nieuw product maken</b>, en beëindig de oude vermelding op eBay.
 
 ## Prijzen
 

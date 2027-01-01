@@ -61,7 +61,7 @@ Ha a vevője vissza szeretne küldeni valamit, semmit ne küldjön vissza, amíg
 
 ## Ha valami nem működik
 
-<b>Az oldal ezt írja: Your channel is not connected yet to the platform.</b>
+<b>Az oldal ezt írja: A csatornája még nincs csatlakoztatva a platformhoz.</b>
 Már nem érjük el az Allegro-fiókját. Az Allegro-hozzáférés egy idő után lejár, vagy az Allegróban eltávolították. A három pipa nem jelenik meg. Nyomja meg az irányítópult jobb felső sarkában az <b>Újracsatlakozás</b> gombot, és jelentkezzen be újra az Allegróba.
 
 <b>Az Allegro lap visszairányítás helyett üzenetet mutat</b>

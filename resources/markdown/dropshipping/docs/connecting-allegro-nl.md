@@ -61,7 +61,7 @@ Wil uw koper iets terugsturen, dan mag deze niets versturen voordat het is afges
 
 ## Als er iets misgaat
 
-<b>De pagina zegt: Your channel is not connected yet to the platform.</b>
+<b>De pagina zegt: Je kanaal is nog niet verbonden met het platform.</b>
 Wij kunnen uw Allegro-account niet meer bereiken. De toegang tot Allegro verloopt na een tijd, of is in Allegro ingetrokken. De drie vinkjes worden niet getoond. Druk rechtsboven in het dashboard op <b>Opnieuw verbinden</b> en log opnieuw in bij Allegro.
 
 <b>Het Allegro-tabblad toont een bericht in plaats van u terug te sturen</b>

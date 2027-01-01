@@ -21,7 +21,7 @@ Jeder von Ihnen verbundene Kanal (Shopify, eBay, TikTok, WooCommerce und weitere
 
 Die Liste hat diese Spalten: <b>Status</b>, <b>Referenz</b>, <b>Endkunde</b>, <b>Datum</b>, <b>Artikel</b> und <b>Gesamt</b>. Die neuesten Bestellungen stehen oben. Nutzen Sie das Suchfeld, um eine Bestellung anhand ihrer Referenz zu finden.
 
-Die <b>Referenz</b> ist unsere Bestellnummer. Es ist nicht die Bestellnummer in Ihrem Shop und keine Tracking-Nummer. Um die Tracking-Nummer zu finden, siehe [Finding the tracking number of an order](/docs/tracking-numbers).
+Die <b>Referenz</b> ist unsere Bestellnummer. Es ist nicht die Bestellnummer in Ihrem Shop und keine Tracking-Nummer. Um die Tracking-Nummer zu finden, siehe [Die Tracking-Nummer einer Bestellung finden](/docs/tracking-numbers).
 
 Bei einem Manual/API-Kanal stehen Bestellungen, die Sie noch vorbereiten, nicht in dieser Liste. Sie stehen unter demselben Kanal in <b>Warenkörbe</b>, bis Sie sie aufgeben.
 
@@ -61,7 +61,7 @@ Um eine wartende Bestellung zu bezahlen:
 
 Die Bestellung geht dann ins Lager. Die Schaltfläche erscheint nur, wenn Ihr Guthaben den gesamten fälligen Betrag deckt, während die Bestellung <b>Übermittelt</b> oder <b>Kommissionierung</b> ist.
 
-<b>Note:</b> Wir versuchen Ihre Karte nicht von selbst erneut. Eine wartende Bestellung bleibt wartend, bis Sie sie bezahlen.
+<b>Hinweis:</b> Wir versuchen Ihre Karte nicht von selbst erneut. Eine wartende Bestellung bleibt wartend, bis Sie sie bezahlen.
 
 ## In einer Bestellung
 
@@ -71,7 +71,7 @@ Klicken Sie auf die Bestellreferenz, um sie zu öffnen. Sie sehen:
 - Ihren Kunden: Name, E-Mail, Telefon und Lieferadresse.
 - <b>Gewicht</b>: das geschätzte Gewicht aller Produkte.
 - <b>Lieferscheine</b>: die Pakete, ihren Status, und unter <b>Sendungen</b> den Kurier und die Tracking-Nummer. Das PDF-Symbol (<b>Kommissionierliste herunterladen</b>) lädt die Produktliste des Pakets herunter.
-- <b>Rechnungen</b>: unsere Rechnung für die Bestellung, zum Öffnen oder als PDF zum Herunterladen. Siehe [Your invoices](/docs/invoices).
+- <b>Rechnungen</b>: unsere Rechnung für die Bestellung, zum Öffnen oder als PDF zum Herunterladen. Siehe [Ihre Rechnungen](/docs/invoices).
 - Die Preiszusammenfassung: <b>Artikel</b>, Gebühren, <b>Netto</b>, Steuer und <b>Gesamt</b>.
 
 Dies sind die Zusatzgebühren auf dieser Website:
@@ -101,17 +101,17 @@ Auf manchen unserer Websites erscheint eine Weile nach Versand einer Bestellung 
 
 ## Wenn etwas schiefgeht
 
-**An order from my store is not in the list.** Prüfen Sie dies in dieser Reihenfolge:
+**Eine Bestellung aus meinem Shop steht nicht in der Liste.** Prüfen Sie dies in dieser Reihenfolge:
 
 - Nur Produkte, die in <b>Meine Produkte</b> dieses Kanals sind, kommen zu uns. Ist keines der Produkte in der Bestellung in <b>Meine Produkte</b>, erscheint die Bestellung nicht unter <b>Bestellungen</b>, weil es nichts gibt, das wir senden könnten.
 - Prüfen Sie, ob Sie den richtigen Kanal ansehen. Jeder Kanal hat seine eigene Liste.
 - Der Kanal muss noch verbunden sein. Zeigt die Kanalseite, dass er nicht verbunden ist, verbinden Sie ihn zuerst neu.
 - **Shopify**: Nur Bestellungen, die Shopify an unseren Fulfilment-Standort sendet, kommen zu uns, und sie kommen als Fulfilment-Anfrage an. Ist ein Produkt der Bestellung nicht in <b>Meine Produkte</b>, wird dieser Teil der Anfrage in Shopify abgelehnt, und der Rest kommt an. Wird die gesamte Anfrage abgelehnt (keines der Produkte ist in <b>Meine Produkte</b>, oder die Bestellung hat keine Lieferadresse), erscheint die Bestellung unter <b>Bestellungen</b> als <b>Storniert</b>, mit dem Grund unter <b>Anmerkungen des Personals</b>. Beheben Sie die Bestellung in Shopify und fordern Sie die Fulfilment erneut an. Eine Bestellung, die von Ihrem eigenen Shop erfüllt wird, bereits erfüllt ist, oder deren Anfrage in Shopify storniert wurde, kommt nicht zu uns. Das ist meist der Grund, warum eine Testbestellung nicht ankommt: Prüfen Sie in Shopify, ob ihre Produkte an unserem Standort gelagert sind.
 
-**My Shopify fulfilment request was accepted but I cannot see the order to pay.** Suchen Sie unter <b>Bestellungen</b> des Shopify-Kanals nach ihrem Status und einem roten <b>Unbezahlt</b>-Label. Ist sie nicht da, kontaktieren Sie uns im Chat auf unserer Website mit der Shopify-Bestellnummer.
+**Meine Shopify-Fulfillment-Anfrage wurde angenommen, aber ich sehe die zu bezahlende Bestellung nicht.** Suchen Sie unter <b>Bestellungen</b> des Shopify-Kanals nach ihrem Status und einem roten <b>Unbezahlt</b>-Label. Ist sie nicht da, kontaktieren Sie uns im Chat auf unserer Website mit der Shopify-Bestellnummer.
 
-**The order has been Submitted for a long time.** Fast immer ist sie unbezahlt. Folgen Sie den Schritten oben unter „Unbezahlte Bestellungen".
+**Die Bestellung ist seit langer Zeit Übermittelt.** Fast immer ist sie unbezahlt. Folgen Sie den Schritten oben unter „Unbezahlte Bestellungen".
 
-**The order says "We cannot deliver to ...".** Wir liefern von dieser Website nicht in dieses Land. Siehe [Countries we cannot deliver to](/docs/delivery-restrictions).
+**Die Bestellung meldet "Wir können leider nicht nach ... liefern".** Wir liefern von dieser Website nicht in dieses Land. Siehe [Länder, in die wir nicht liefern können](/docs/delivery-restrictions).
 
-**A product arrived broken, or my buyer wants to return something.** Kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz und Fotos. Ihr Käufer darf nichts zurückschicken, bevor es mit uns im Chat vereinbart wurde. Rückerstattungen gehen auf Ihr Guthaben.
+**Ein Produkt kam beschädigt an, oder mein Käufer möchte etwas zurückgeben.** Kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz und Fotos. Ihr Käufer darf nichts zurückschicken, bevor es mit uns im Chat vereinbart wurde. Rückerstattungen gehen auf Ihr Guthaben.

@@ -112,6 +112,6 @@ Na některých našich webech se nějakou dobu po odeslání objednávky nahoře
 
 **Objednávka je dlouho ve stavu Podáno.** Téměř vždy je nezaplacená. Postupujte podle kroků v části „Nezaplacené objednávky“ výše.
 
-**Objednávka hlásí „We cannot deliver to ...“.** Z tohoto webu do této země nezasíláme. Viz [Země, do kterých nemůžeme doručovat](/docs/delivery-restrictions).
+**Objednávka hlásí „Nemůžeme doručit do země ...“.** Z tohoto webu do této země nezasíláme. Viz [Země, do kterých nemůžeme doručovat](/docs/delivery-restrictions).
 
 **Produkt dorazil rozbitý, nebo můj kupující chce něco vrátit.** Napište nám do chatu na našem webu a uveďte referenci objednávky a fotografie. Váš kupující nesmí nic posílat zpět, dokud se na tom s námi v chatu nedohodneme. Vrácené peníze jdou na váš zůstatek.

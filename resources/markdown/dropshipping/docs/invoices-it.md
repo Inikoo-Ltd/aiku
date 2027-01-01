@@ -63,4 +63,4 @@ Il nome della tua azienda, l'indirizzo o la partita IVA provengono dal tuo accou
 
 **"No invoices found for the given date range" durante l'esportazione.** Non ci sono fatture tra le date scelte. Scegli un intervallo più ampio.
 
-**Il pulsante Export Pdf non funziona.** Scegli prima sia una data di inizio sia una data di fine.
+**Il pulsante Esporta PDF non funziona.** Scegli prima sia una data di inizio sia una data di fine.

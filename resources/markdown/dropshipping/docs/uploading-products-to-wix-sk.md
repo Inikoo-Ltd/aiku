@@ -94,17 +94,17 @@ Kôš v riadku je iný: odstráni daný produkt z <b>Moje produkty</b> a vymaže
 
 Podržte myš nad červenou správou v riadku a prečítajte si, čo Wix odpovedal.
 
-<b>Wix shows all or most products as out of stock</b>
+<b>Wix zobrazuje všetky alebo väčšinu produktov ako vypredané</b>
 - Skontrolujte, či je <b>Aktualizácia zásob</b> zapnutá v <b>Spravovať predajný kanál</b>.
 - Skontrolujte produkt v <b>Moje produkty</b>. Ak je vyradený, nie je na predaj alebo je u nás vypredaný, posielame 0.
 - Stlačte <b>Aktualizovať zásoby</b> a pošlite zásoby znova.
 - Ak bol produkt prepojený cez <b>Spárovať</b>, skontrolujte, či produkt vo Wix sleduje inventár a má iba jeden variant. Aktualizujeme jedno číslo zásob na produkt.
 
-<b>The product is in Wix but has no pictures</b>
+<b>Produkt je vo Wixe, ale nemá obrázky</b>
 Wix produkt prijal, ale obrázky nie. Riadok zobrazuje správu od Wix. Pridajte obrázky vo Wix alebo produkt odstráňte a vytvorte ho znova.
 
 <b>Chýba tlačidlo „Nahrať všetko ako nové produkty“</b>
 Tlačidlo aj <b>Pridať produkty</b> sa na krátky čas skryjú, keď váš web Wix neodpovedal na aktualizáciu zásob. Po chvíli obnovte stránku. Ak chýbajú naďalej, skontrolujte, či dashboard kanála stále zobrazuje tri zelené zaškrtnutia. Ak nie, stlačte <b>Skúste sa znova pripojiť</b>.
 
-<b>The yellow message and the buttons are missing</b>
+<b>Chýba žltá správa a tlačidlá</b>
 Kanál nie je pripojený. Otvorte dashboard kanála a postupujte podľa správy tam.

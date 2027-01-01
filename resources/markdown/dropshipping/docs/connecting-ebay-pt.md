@@ -36,7 +36,7 @@ Vai a <b>Canais</b>, clica em <b>Adicionar canal de vendas</b>, depois em <b>Con
 3. Vês uma mensagem breve a dizer que a tua loja foi autenticada. O separador fecha-se sozinho ao fim de um momento. Se ficar aberto, fecha-o.
 4. Volta à janela <b>eBay</b> e clica em <b>Seguinte</b>.
 
-Se clicares em <b>Seguinte</b> antes de aprovares no eBay vês "You are not authenticated yet, please click auth store button" ("Ainda não estás autenticado, por favor clica no botão auth store"). Clica em <b>Autorizar loja</b> e termina primeiro no eBay.
+Se clicares em <b>Seguinte</b> antes de aprovares no eBay vês "Ainda não está autenticado, clique no botão 'Autorizar loja'". Clica em <b>Autorizar loja</b> e termina primeiro no eBay.
 
 Quando aprovas, confirmamos que a tua conta eBay tem uma política de devolução, de envio e de pagamento, e criamos uma básica de cada se for preciso, para que o passo seguinte tenha sempre algo para escolher.
 
@@ -59,7 +59,7 @@ As três políticas e <b>Devolução aceite</b> são obrigatórias. Clica em <b>
 
 ## Se a ligação não estiver concluída
 
-Se fechares a janela antes do fim, a página do canal mostra "Your registration is not complete yet, you can continue here" ("O teu registo ainda não está concluído, podes continuar aqui"). Clica em <b>Continuar o registo</b> para voltar ao passo onde paraste. Ou clica em <b>Eliminar</b> junto a "Or delete the channel and try again", escreve o nome do canal, clica em <b>Fechar canal</b> e começa de novo.
+Se fechares a janela antes do fim, a página do canal mostra "O seu registo ainda não está completo. Pode continuar aqui". Clica em <b>Continuar o registo</b> para voltar ao passo onde paraste. Ou clica em <b>Eliminar</b> junto a "Ou elimine o canal e tente novamente", escreve o nome do canal, clica em <b>Fechar canal</b> e começa de novo.
 
 ## Mensagens na página do teu canal
 
@@ -91,9 +91,9 @@ Em <b>Canais</b>, clica no botão <b>Fechar canal</b> na linha do teu canal eBay
 
 ## Quando algo corre mal
 
-- <b>O cartão Ebay mostra Maintenance em vez de Connect</b>: as ligações eBay não estão disponíveis na tua loja neste momento. Pergunta-nos no chat do nosso site.
+- <b>O cartão Ebay mostra Manutenção em vez de Conectar</b>: as ligações eBay não estão disponíveis na tua loja neste momento. Pergunta-nos no chat do nosso site.
 - <b>Ainda não está autenticado, clique no botão "Autorizar loja"</b>: clicaste em <b>Seguinte</b> antes de aprovares no eBay, ou a aprovação não terminou. Clica em <b>Autorizar loja</b> outra vez e aprova.
-- <b>Unable to authenticate to eBay, or the wrong eBay account was connected</b> ("Não é possível autenticar no eBay, ou foi ligada a conta eBay errada"): o eBay autoriza a conta autenticada nesse navegador. Sai do eBay, entra com a conta certa, e clica em <b>Autorizar loja</b> outra vez. Uma janela privada ou outro navegador também funciona.
-- <b>As listas de políticas estão vazias ou vês "Something went wrong"</b> ("Algo correu mal"): fecha a janela, abre a página do canal e clica em <b>Continuar o registo</b>. Se continuar a falhar, verifica no eBay que a tua conta é uma conta de vendedor.
+- <b>Não é possível autenticar no eBay, ou foi ligada a conta eBay errada</b>: o eBay autoriza a conta autenticada nesse navegador. Sai do eBay, entra com a conta certa, e clica em <b>Autorizar loja</b> outra vez. Uma janela privada ou outro navegador também funciona.
+- <b>As listas de políticas estão vazias ou vês "Ocorreu um erro"</b>: fecha a janela, abre a página do canal e clica em <b>Continuar o registo</b>. Se continuar a falhar, verifica no eBay que a tua conta é uma conta de vendedor.
 - <b>"invalid data in the associated fulfilment policy"</b> ("dados inválidos na política de expedição associada") ao carregares: a política de envio que escolheste não tem nenhum serviço de envio válido. Abre as tuas políticas comerciais no eBay, adiciona pelo menos um serviço de envio a essa política, depois carrega de novo.
 - <b>O canal aparece como não ligado</b>: clica em <b>Reconectar</b>.

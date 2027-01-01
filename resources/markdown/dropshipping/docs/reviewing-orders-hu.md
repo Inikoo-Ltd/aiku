@@ -112,6 +112,6 @@ Egyes weboldalainkon, a rendelés feladása után egy idővel, a rendelés tetej
 
 **A rendelés régóta Beküldve állapotú.** Szinte mindig azért, mert nincs kifizetve. Kövesse a fenti „Kifizetetlen rendelések” lépéseit.
 
-**A rendelés ezt írja: „We cannot deliver to ...”.** Erről a weboldalról nem szállítunk abba az országba. Lásd: [Országok, ahová nem tudunk szállítani](/docs/delivery-restrictions).
+**A rendelés ezt írja: „Nem tudunk szállítani ide: ...”.** Erről a weboldalról nem szállítunk abba az országba. Lásd: [Országok, ahová nem tudunk szállítani](/docs/delivery-restrictions).
 
 **Egy termék sérülten érkezett meg, vagy a vevőm vissza szeretne küldeni valamit.** Kérdezzen minket a weboldalunkon lévő chatben, a rendelés hivatkozási számával és fényképekkel. A vevője ne küldjön vissza semmit, amíg nem egyeztünk meg a chatben. A visszatérítések az egyenlegére kerülnek.

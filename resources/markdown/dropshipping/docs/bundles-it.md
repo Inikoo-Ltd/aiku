@@ -16,7 +16,7 @@ Un bundle è un insieme dei nostri prodotti venduto come un unico articolo, ad e
 
 Ogni bundle appartiene a un canale. Apri <b>Canali</b> nel menu, clicca sul canale, apri <b>I miei prodotti</b> e clicca sulla scheda <b>I miei Bundles</b>. Tutti i tuoi bundle, di ogni canale, sono elencati anche in <b>Catalogo</b> → <b>Pacchetti</b>.
 
-## Creare un bundle da My Bundles
+## Creare un bundle da I miei Bundles
 
 1. Nella scheda <b>I miei Bundles</b>, premi <b>Crea un Bundle</b>. Si apre la finestra <b>Crea il pacchetto</b> alla <b>FASE 1/2</b>.
 2. Digita un <b>Nome del Bundle</b>, oppure premi il pulsante con la scintilla (<b>Genera IA</b>) per farne scrivere uno per te una volta scelti i prodotti.
@@ -49,7 +49,7 @@ Il pulsante del bundle compare solo sui prodotti disponibili. Mentre un bundle �
 
 ## Inviare il bundle al tuo negozio
 
-Il bundle è ora in <b>I miei Bundles</b>. Funziona come una riga di <b>I miei prodotti</b>: premi <b>Crea un nuovo prodotto</b> per crearlo nel tuo negozio, oppure abbinalo a un'inserzione che hai già. Vedi [Usare My Products](/docs/my-products).
+Il bundle è ora in <b>I miei Bundles</b>. Funziona come una riga di <b>I miei prodotti</b>: premi <b>Crea un nuovo prodotto</b> per crearlo nel tuo negozio, oppure abbinalo a un'inserzione che hai già. Vedi [Usare I miei prodotti](/docs/my-products).
 
 Lo SKU inviato al tuo negozio non è il codice prodotto del bundle. Viene costruito con i codici di stock dei prodotti contenuti, in minuscolo e uniti da trattini: un bundle di GJC-04, GJC-05 e GJC-06 viene inviato come <b>gjc-04-gjc-05-gjc-06</b>. Se il bundle contiene più di un pezzo di uno stesso stock, la quantità viene aggiunta dopo, per esempio <b>gjc-04-x2</b>.
 
@@ -66,8 +66,8 @@ Le esportazioni <b>CSV</b> in <b>I miei prodotti</b> escludono i bundle a meno c
 
 ## Quando qualcosa non funziona
 
-- **"The OpenAI service is currently unreachable, please try again later."** Il generatore AI non ha risposto. Riprova più tardi, oppure scrivi tu il testo.
-- **"You have reached the limit of 3 attempts."** Ogni pulsante AI (titolo, descrizione e immagine) può essere usato 3 volte in 5 minuti. Aspetta 5 minuti e riprova.
-- **Il pulsante Create Bundle resta grigio.** Aggiungi una descrizione e almeno un'immagine.
-- **"Failed to create bundle" / "Failed to submit the data, please try again".** Controlla che il titolo sia compilato e che ogni prodotto abbia una quantità di almeno 1, poi riprova. Se continua a fallire, chiedici nella chat del nostro sito.
-- **Il bundle non si carica sul mio negozio.** Leggi il messaggio rosso sulla sua riga. È la risposta della tua piattaforma, come per i prodotti. Vedi l'elenco in [Usare My Products](/docs/my-products).
+- **"Il servizio OpenAI non è attualmente raggiungibile, riprovi più tardi."** Il generatore AI non ha risposto. Riprova più tardi, oppure scrivi tu il testo.
+- **"Ha raggiunto il limite di 3 tentativi."** Ogni pulsante AI (titolo, descrizione e immagine) può essere usato 3 volte in 5 minuti. Aspetta 5 minuti e riprova.
+- **Il pulsante Crea un Bundle resta grigio.** Aggiungi una descrizione e almeno un'immagine.
+- **"Impossibile creare un bundle" / "Impossibile inviare i dati, riprovi".** Controlla che il titolo sia compilato e che ogni prodotto abbia una quantità di almeno 1, poi riprova. Se continua a fallire, chiedici nella chat del nostro sito.
+- **Il bundle non si carica sul mio negozio.** Leggi il messaggio rosso sulla sua riga. È la risposta della tua piattaforma, come per i prodotti. Vedi l'elenco in [Usare I miei prodotti](/docs/my-products).

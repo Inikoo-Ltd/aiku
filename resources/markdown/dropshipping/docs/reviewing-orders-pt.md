@@ -110,8 +110,8 @@ Em alguns dos nossos sites, algum tempo depois de uma encomenda ser despachada, 
 
 **O meu pedido de fulfilment do Shopify foi aceite mas não consigo ver a encomenda para pagar.** Procura em <b>Encomendas</b> do canal Shopify pelo seu estado e por uma etiqueta vermelha <b>Não pago</b>. Se não estiver lá, pergunta-nos no chat do nosso site com o número de encomenda do Shopify.
 
-**A encomenda está Submitted há muito tempo.** Está quase de certeza por pagar. Segue os passos em "Encomendas por pagar" acima.
+**A encomenda está como Submetido há muito tempo.** Está quase de certeza por pagar. Segue os passos em "Encomendas por pagar" acima.
 
-**A encomenda diz "We cannot deliver to ...".** Não enviamos para esse país a partir deste site. Consulta [Países para onde não entregamos](/docs/delivery-restrictions).
+**A encomenda diz "Não podemos entregar no país ...".** Não enviamos para esse país a partir deste site. Consulta [Países para onde não entregamos](/docs/delivery-restrictions).
 
 **Um produto chegou partido, ou o meu comprador quer devolver algo.** Pergunta-nos no chat do nosso site com a referência da encomenda e fotos. O teu comprador não deve devolver nada antes de isso ser combinado connosco no chat. Os reembolsos vão para o teu saldo.

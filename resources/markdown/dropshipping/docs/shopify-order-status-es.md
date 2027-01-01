@@ -62,7 +62,7 @@ Para más sobre la página del pedido, consulta [Revisar tus pedidos](/docs/revi
 - Cuando un paquete que enviamos con GLS o CTT desde España se entrega, también lo marcamos como <b>Entregado</b> en Shopify, normalmente en la hora siguiente a la entrega del transportista. No puedes cambiarlo tú en Shopify; lo hacemos nosotros.
 - Cuando se cancela un pedido, avisamos a Shopify de que no lo enviaremos: cerramos la solicitud, o la rechazamos si aún no la habíamos aceptado. El pedido sigue abierto y pagado en tu Shopify, porque nunca cancelamos ni reembolsamos pedidos en tu tienda. Para reembolsar a tu cliente, abre el pedido en Shopify y elige <b>Más acciones → Cancelar pedido</b>. En un pedido cancelado puedes pulsar el botón de sincronización (<b>Sincronizar estado del pedido</b>) para enviar la cancelación a Shopify de nuevo si hace falta.
 
-## Un pedido no está en mis Orders
+## Un pedido no está en Pedidos
 
 Abre el canal y pulsa <b>Obtener pedidos</b>. <b>Busca en Shopify los pedidos que aún no nos han llegado</b>: revisa los pedidos recientes sin completar y trae los de nuestra ubicación. Si no hay nada nuevo, verás <b>No hay pedidos nuevos</b>. Puedes volver a pulsarlo pasados un par de minutos. Si Shopify tiene un pedido para nuestra ubicación que nunca nos envió, el mensaje lo nombra y te pide solicitar el fulfilment en Shopify: abre el pedido en Shopify y pulsa <b>Request fulfillment</b>. Nos llega un momento después. Para que no vuelva a pasar, deja que Shopify solicite el fulfilment automáticamente para nuestra ubicación <b>aiku-</b>.
 
@@ -74,9 +74,9 @@ Si el pedido sigue sin llegar, comprueba esto:
 
 ## Cuando algo falla
 
-**Un pedido cancelado dice "Fulfilment request declined: The items can't be fulfilled because you don't have the items in your portfolio."** Ninguno de los productos del pedido está conectado en <b>Mis productos</b>. Añádelos y conéctalos, y luego solicita el fulfilment de nuevo en Shopify.
+**Un pedido cancelado dice "Solicitud de logística rechazada: Los artículos no se pueden tramitar porque no los tiene en su portafolio."** Ninguno de los productos del pedido está conectado en <b>Mis productos</b>. Añádelos y conéctalos, y luego solicita el fulfilment de nuevo en Shopify.
 
-**Un pedido cancelado dice "Fulfilment request declined: Order don't have shipping information".** El pedido en Shopify no tiene dirección de entrega. Añade la dirección en Shopify y solicita el fulfilment de nuevo.
+**Un pedido cancelado dice "Solicitud de logística rechazada: El pedido no tiene información de envío".** El pedido en Shopify no tiene dirección de entrega. Añade la dirección en Shopify y solicita el fulfilment de nuevo.
 
 **La solicitud de fulfilment se aceptó en Shopify, pero no veo el pedido para pagarlo.** Abre <b>Pedidos</b> en el canal: ahí es donde aparecen los pedidos de Shopify. Busca el pedido con <b>No pagado</b>, o pulsa <b>Obtener pedidos</b>.
 
@@ -84,9 +84,9 @@ Si el pedido sigue sin llegar, comprueba esto:
 
 **Hice el pedido manualmente y Shopify sigue mostrando Request fulfillment.** No pulses <b>Request fulfillment</b>: la solicitud nos llega como un pedido nuevo por cada producto conectado que tenga, y lo pagamos y enviamos un segundo paquete. Mientras no la solicites, no nos llega nada. Para cerrar tú mismo los artículos en Shopify, abre el pedido, haz clic en <b>…</b> en los artículos sin completar, elige <b>Change location</b> y escoge una de tus propias ubicaciones en lugar de <b>aiku-</b>. Después pulsa <b>Mark as fulfilled</b> y añade el número de seguimiento de tu pedido manual cuando lo hayamos enviado. La próxima vez, conecta el producto en <b>Mis productos</b> y pulsa <b>Request fulfillment</b> en lugar de hacer el pedido manualmente.
 
-**El pedido se queda en Submitted y Unpaid.** No había saldo suficiente y ninguna tarjeta funcionó. Págalo como se muestra en <b>Paga un pedido que está en espera</b>, y guarda una tarjeta para los siguientes.
+**El pedido se queda en Realizado y No pagado.** No había saldo suficiente y ninguna tarjeta funcionó. Págalo como se muestra en <b>Paga un pedido que está en espera</b>, y guarda una tarjeta para los siguientes.
 
-**El pedido dice "We cannot deliver to ...".** No enviamos a ese país desde esta web. El pedido no se paga ni se envía. Actualiza la dirección de entrega, o contacta con atención al cliente.
+**El pedido dice "No podemos realizar envíos a ...".** No enviamos a ese país desde esta web. El pedido no se paga ni se envía. Actualiza la dirección de entrega, o contacta con atención al cliente.
 
 **El pedido está pagado pero lleva mucho tiempo sin moverse.** Contacta con atención al cliente con el número de pedido. El número de pedido es la <b>Referencia</b> en <b>Pedidos</b>.
 

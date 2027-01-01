@@ -51,7 +51,7 @@ A cím, a leírás vagy a képek későbbi módosításait nem küldjük el. Ha 
 
 A súlyt és a méretet csak akkor küldjük el újra, ha a <b>Termékeim</b> oldalon megnyomja az <b>Összes méret frissítése</b> gombot.
 
-## Az Edit Price csak az árat küldi el
+## Az Ár szerkesztése csak az árat küldi el
 
 Ha a <b>Termékeim</b> oldalon bejelöl termékeket, megnyomja az <b>Ár szerkesztése (...)</b> gombot, majd a <b>Mentés és közzététel</b> gombot, az új árat elküldjük a Shopify-nak. A Shopify-beli címe, leírása és képei változatlanok maradnak.
 

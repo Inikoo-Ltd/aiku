@@ -49,7 +49,7 @@ On the channel page press <b>Manage Sales Channel</b> (or <b>Edit</b>). Under <b
 
 ### 5. Push the stock now
 
-On <b>My Products</b>, press <b>Update Stock</b> (Shopify, WooCommerce, eBay, TikTok Shop and Wix). You see <b>Stock update started</b>. It can take a few minutes. Then open the <b>Logs</b> tab: rows of type <b>Update Stock</b> show <b>Done</b> or <b>Failed</b> with the answer of your platform.
+On <b>My Products</b>, press <b>Update Stock</b> (Shopify, WooCommerce, eBay, TikTok Shop and Wix). You see <b>Stock update started</b>. It can take a few minutes. Then open the <b>Logs</b> tab: rows of type <b>update-stock</b> show <b>Done</b> or <b>Failed</b> with the answer of your platform.
 
 If it says <b>Nothing to update</b>, none of your products is linked yet. Go back to step 2.
 

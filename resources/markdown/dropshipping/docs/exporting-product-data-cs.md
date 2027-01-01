@@ -84,8 +84,8 @@ Na stránkách katalogu našeho webu má každá řada a produkt v seznamu dvě 
 
 - **Nevidím tlačítka CSV a Obrázky.** Kanál zatím nemá žádné produkty, kanál je uzavřen, nebo jste na kartě <b>Moje balíčky</b>. Nejprve přidejte produkty, nebo se vraťte na kartu <b>Moje produkty</b>.
 - **CSV obsahuje méně produktů než Moje produkty.** Úplný soubor <b>CSV</b> balíčky vynechává. Soubor <b>Exportovat rozšířené vlastnosti</b> také používá filtry <b>Stav produktu</b> a <b>Stav prodeje produktu</b>: zaškrtněte všechny stavy, abyste dostali vše.
-- **"Select at least one column".** Zaškrtněte alespoň jeden sloupec v části <b>Sloupce k exportu</b>.
+- **"Vyberte alespoň jeden sloupec".** Zaškrtněte alespoň jeden sloupec v části <b>Sloupce k exportu</b>.
 - **Odkaz na obrázky hlásí Expired nebo se neotevře.** Znovu stiskněte <b>Obrázky</b> a vytvořte nový zip.
 - **Zip obsahuje jen soubor error.txt.** Žádný z produktů v seznamu nemá fotografii. Zkontrolujte, zda kanál má produkty.
 - **Excel zobrazuje divné znaky.** Otevřete soubor přes <b>Data → From Text/CSV</b> a vyberte UTF-8, nebo ho otevřete v Google Sheets.
-- **"The data feed for ... is not available yet, please try again later."** Soubor pro danou řadu nebo kategorii se stále vytváří. Zkuste to znovu za několik minut.
+- **"Datový kanál pro ... zatím není k dispozici, zkuste to prosím znovu později."** Soubor pro danou řadu nebo kategorii se stále vytváří. Zkuste to znovu za několik minut.

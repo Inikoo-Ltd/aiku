@@ -74,9 +74,9 @@ Pokud objednávka stále nepřichází, zkontrolujte:
 
 ## Když se něco pokazí
 
-**Zrušená objednávka hlásí „Fulfilment request declined: The items can't be fulfilled because you don't have the items in your portfolio.“** Žádný z produktů v objednávce není propojen v <b>Moje produkty</b>. Přidejte a propojte je a poté znovu požádejte o vychystání na Shopify.
+**Zrušená objednávka hlásí „Žádost o vyřízení byla zamítnuta: Položky nelze splnit, protože je nemáte ve svém portfoliu.“** Žádný z produktů v objednávce není propojen v <b>Moje produkty</b>. Přidejte a propojte je a poté znovu požádejte o vychystání na Shopify.
 
-**Zrušená objednávka hlásí „Fulfilment request declined: Order don't have shipping information“.** Objednávka na Shopify nemá doručovací adresu. Doplňte adresu na Shopify a znovu požádejte o vychystání.
+**Zrušená objednávka hlásí „Žádost o vyřízení byla zamítnuta: Objednávka neobsahuje informace o dopravě“.** Objednávka na Shopify nemá doručovací adresu. Doplňte adresu na Shopify a znovu požádejte o vychystání.
 
 **Požadavek na vychystání byl na Shopify přijat, ale nevidím objednávku k zaplacení.** Otevřete <b>Objednávky</b> v kanálu: tam jsou uvedeny objednávky ze Shopify. Hledejte objednávku s <b>Nezaplaceno</b>, nebo stiskněte <b>Vyzvednutí objednávek</b>.
 
@@ -86,7 +86,7 @@ Pokud objednávka stále nepřichází, zkontrolujte:
 
 **Objednávka zůstává Podáno a Nezaplaceno.** Nebyl dostatečný zůstatek a žádná karta nefungovala. Zaplaťte ji podle části <b>Zaplacení čekající objednávky</b> a uložte kartu pro další objednávky.
 
-**Objednávka hlásí „We cannot deliver to ...“.** Z tohoto webu do této země nezasíláme. Objednávka není zaplacena a není odeslána. Upravte doručovací adresu, nebo se obraťte na nás v chatu na našem webu.
+**Objednávka hlásí „Nemůžeme doručit do země ...“.** Z tohoto webu do této země nezasíláme. Objednávka není zaplacena a není odeslána. Upravte doručovací adresu, nebo se obraťte na nás v chatu na našem webu.
 
 **Objednávka je zaplacena, ale dlouho se nehýbe.** Napište nám do chatu na našem webu a uveďte číslo objednávky. Číslo objednávky je <b>Reference</b> v <b>Objednávky</b>.
 

@@ -14,7 +14,7 @@ shops: awd, dssk, dse
 <b>Crea un nuovo prodotto</b> crea un nuovo prodotto Shopify con il nostro titolo, descrizione e immagini. <b>Corrispondenza</b> collega un prodotto che hai già e mantiene il tuo titolo, descrizione, immagini e SEO. Da quel momento teniamo aggiornato solo lo stock, quindi le modifiche successive alle nostre descrizioni non arrivano a Shopify. <b>Modifica prezzo</b> con <b>Salva e pubblica</b> invia solo il prezzo, mai il titolo o la descrizione.
 </aside>
 
-## Quando premi Create new product
+## Quando premi Crea un nuovo prodotto
 
 Creiamo un nuovo prodotto nel tuo negozio Shopify con:
 
@@ -51,7 +51,7 @@ Non inviamo le modifiche successive a titolo, descrizione o immagini. Se miglior
 
 Peso e dimensioni vengono inviati di nuovo solo quando premi <b>Aggiorna tutte le dimensioni</b> in <b>I miei prodotti</b>.
 
-## Edit Price invia solo il prezzo
+## Modifica prezzo invia solo il prezzo
 
 Quando spunti dei prodotti in <b>I miei prodotti</b>, premi <b>Modifica prezzo (...)</b> e poi <b>Salva e pubblica</b>, inviamo il nuovo prezzo a Shopify. Il tuo titolo, la tua descrizione e le tue immagini in Shopify restano come sono.
 

@@ -94,17 +94,17 @@ A sor végén lévő kuka más: eltávolítja a terméket a <b>Termékeim</b> li
 
 Vigye az egeret egy sorban lévő piros üzenet fölé, hogy elolvassa, mit válaszolt a Wix.
 
-<b>Wix shows all or most products as out of stock</b>
+<b>A Wix az összes vagy a legtöbb terméket elfogyottként mutatja</b>
 - Ellenőrizze, hogy a <b>Készletfrissítés</b> be van-e kapcsolva az <b>Értékesítési csatorna kezelése</b> alatt.
 - Ellenőrizze a terméket a <b>Termékeim</b> oldalon. Ha megszűnt, nem eladó, vagy nálunk nincs készleten, 0-t küldünk.
 - Nyomja meg a <b>Készlet frissítése</b> gombot, hogy újra elküldje a készletet.
 - Ha egy termék a <b>Párosítás</b> gombbal lett összekapcsolva, ellenőrizze, hogy a Wix-termék követi-e a készletet, és csak egy változata van. Termékenként egy készletszámot frissítünk.
 
-<b>The product is in Wix but has no pictures</b>
+<b>A termék megvan a Wixben, de nincsenek képei</b>
 A Wix elfogadta a terméket, de a képeket nem. A sor a Wix üzenetét mutatja. Adja hozzá a képeket a Wixben, vagy távolítsa el a terméket, és hozza létre újra.
 
 <b>Hiányzik a(z) „Összes feltöltése új termékként” gomb</b>
 A gomb és a <b>Termékek hozzáadása</b> rövid időre eltűnik, miután a Wix-oldala nem válaszolt egy készletfrissítésre. Egy pillanat múlva frissítse az oldalt. Ha továbbra is hiányzik, ellenőrizze, hogy a csatorna irányítópultján még mindig három zöld pipa van-e. Ha nincs, nyomja meg a <b>Próbáljon meg újracsatlakozni</b> gombot.
 
-<b>The yellow message and the buttons are missing</b>
+<b>Hiányzik a sárga üzenet és a gombok</b>
 A csatorna nincs csatlakoztatva. Nyissa meg a csatorna irányítópultját, és kövesse az ott látható üzenetet.

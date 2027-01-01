@@ -16,7 +16,7 @@ Un paquete es un conjunto de nuestros productos vendido como un solo artículo, 
 
 Cada paquete pertenece a un canal. Abre <b>Canales</b> en el menú, haz clic en el canal, abre <b>Mis productos</b> y pulsa la pestaña <b>Mis conjuntos</b>. Todos tus paquetes, de todos los canales, también aparecen en <b>Catálogo</b> → <b>Conjuntos</b>.
 
-## Crear un paquete desde My Bundles
+## Crear un paquete desde Mis conjuntos
 
 1. En la pestaña <b>Mis conjuntos</b>, pulsa <b>Crear conjunto</b>. Se abre la ventana <b>Cree su conjunto</b> en <b>PASO 1/2</b>.
 2. Escribe un <b>Título del conjunto</b>, o pulsa el botón de la estrella (<b>Generar con IA</b>) para que te lo escriban una vez hayas elegido productos.
@@ -49,7 +49,7 @@ El botón de paquete solo aparece en productos que tienen stock. Mientras un paq
 
 ## Enviar el paquete a tu tienda
 
-El paquete ya está en <b>Mis conjuntos</b>. Funciona como una fila de <b>Mis productos</b>: pulsa <b>Crear nuevo producto</b> para crearlo en tu tienda, o emparéjalo con un artículo que ya tengas. Consulta [Usar My Products](/docs/my-products).
+El paquete ya está en <b>Mis conjuntos</b>. Funciona como una fila de <b>Mis productos</b>: pulsa <b>Crear nuevo producto</b> para crearlo en tu tienda, o emparéjalo con un artículo que ya tengas. Consulta [Usar Mis productos](/docs/my-products).
 
 El SKU que se envía a tu tienda no es el código de producto del paquete. Se forma con los códigos de stock de los productos que contiene, en minúsculas y unidos con guiones: un paquete de GJC-04, GJC-05 y GJC-06 se envía como <b>gjc-04-gjc-05-gjc-06</b>. Si el paquete lleva más de una unidad de un mismo stock, la cantidad se añade después, por ejemplo <b>gjc-04-x2</b>.
 
@@ -66,8 +66,8 @@ Las exportaciones <b>CSV</b> de <b>Mis productos</b> no incluyen los paquetes a 
 
 ## Cuando algo va mal
 
-- **"The OpenAI service is currently unreachable, please try again later."** El generador de IA no respondió. Inténtalo más tarde, o escribe el texto tú mismo.
-- **"You have reached the limit of 3 attempts."** Cada botón de IA (título, descripción e imagen) se puede usar 3 veces cada 5 minutos. Espera 5 minutos e inténtalo de nuevo.
-- **El botón Create Bundle sigue en gris.** Añade una descripción y al menos una imagen.
-- **"Failed to create bundle" / "Failed to submit the data, please try again".** Comprueba que el título está relleno y que cada producto tiene una cantidad de al menos 1, luego inténtalo de nuevo. Si sigue fallando, contacta con atención al cliente.
-- **El paquete no se sube a mi tienda.** Lee el mensaje en rojo de su fila. Es la respuesta de tu plataforma, igual que para los productos. Consulta la lista en [Usar My Products](/docs/my-products).
+- **"El servicio de OpenAI no está disponible en este momento, inténtelo de nuevo más tarde."** El generador de IA no respondió. Inténtalo más tarde, o escribe el texto tú mismo.
+- **"Ha alcanzado el límite de 3 intentos."** Cada botón de IA (título, descripción e imagen) se puede usar 3 veces cada 5 minutos. Espera 5 minutos e inténtalo de nuevo.
+- **El botón Crear conjunto sigue en gris.** Añade una descripción y al menos una imagen.
+- **"No se pudo crear el conjunto" / "No se pudieron enviar los datos, por favor inténtelo nuevamente".** Comprueba que el título está relleno y que cada producto tiene una cantidad de al menos 1, luego inténtalo de nuevo. Si sigue fallando, contacta con atención al cliente.
+- **El paquete no se sube a mi tienda.** Lee el mensaje en rojo de su fila. Es la respuesta de tu plataforma, igual que para los productos. Consulta la lista en [Usar Mis productos](/docs/my-products).

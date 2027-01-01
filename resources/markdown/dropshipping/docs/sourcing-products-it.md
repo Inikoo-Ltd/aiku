@@ -18,7 +18,7 @@ Ti serve un account e almeno un canale. Un canale è un account di un negozio o 
 
 Possono essere aggiunti solo i prodotti in vendita. I prodotti fuori produzione mostrano <b>Prodotto fuori produzione</b> e non possono essere aggiunti.
 
-## Modo 1: dal nostro sito o dal Catalogue
+## Modo 1: dal nostro sito o dal Catalogo
 
 Usalo quando vuoi guardarti intorno, vedere foto e leggere le descrizioni.
 
@@ -58,14 +58,14 @@ Apri <b>I miei prodotti</b> del canale. Il numero accanto a <b>I miei prodotti</
 
 ## Passo successivo: metterli nel tuo negozio
 
-Aggiungere un prodotto lo mette solo nel tuo elenco. Per venderlo devi inviarlo al tuo negozio. Vedi [Usare My Products](/docs/my-products) e la guida per la tua piattaforma, per esempio [Gestire i prodotti su WooCommerce](/docs/managing-products-on-woocommerce) o [Gestire prodotti e ordini su eBay](/docs/managing-products-on-ebay).
+Aggiungere un prodotto lo mette solo nel tuo elenco. Per venderlo devi inviarlo al tuo negozio. Vedi [Usare I miei prodotti](/docs/my-products) e la guida per la tua piattaforma, per esempio [Gestire i prodotti su WooCommerce](/docs/managing-products-on-woocommerce) o [Gestire prodotti e ordini su eBay](/docs/managing-products-on-ebay).
 
 Un canale manuale non ha un negozio a cui inviare. Ordini i prodotti da un carrello. Vedi [Gestire i prodotti sul canale manuale](/docs/managing-products-on-the-manual-channel).
 
 ## Quando qualcosa non funziona
 
-- **Il pulsante dice "Something went wrong" / "Failed to add to portfolio".** Aggiorna la pagina e riprova. Se continua a fallire, chiedici nella chat del nostro sito.
-- **Ho premuto "Add to all channels" ma un canale non ha il prodotto.** Solo i canali aperti lo ricevono. Un canale chiuso, che hai eliminato, o non connesso alla sua piattaforma viene saltato. Aggiungi il prodotto a quel canale dal suo interno con <b>Aggiungi prodotti</b>.
-- **Non trovo un prodotto nella finestra "Add products".** È già in questo canale, oppure non è in vendita al momento, oppure è fuori produzione. Controlla prima l'elenco <b>I miei prodotti</b>.
-- **Il prodotto è in My Products ma non nel mio negozio.** È normale. Aggiungere non pubblica. Usa <b>Crea un nuovo prodotto</b>, oppure uno dei pulsanti di abbinamento come <b>Abbina a questo prodotto</b>, su <b>I miei prodotti</b>.
+- **Il pulsante dice "Qualcosa è andato storto" / "Impossibile aggiungere al portfolio".** Aggiorna la pagina e riprova. Se continua a fallire, chiedici nella chat del nostro sito.
+- **Ho premuto "Aggiungi a tutti i canali" ma un canale non ha il prodotto.** Solo i canali aperti lo ricevono. Un canale chiuso, che hai eliminato, o non connesso alla sua piattaforma viene saltato. Aggiungi il prodotto a quel canale dal suo interno con <b>Aggiungi prodotti</b>.
+- **Non trovo un prodotto nella finestra "Aggiungi prodotti".** È già in questo canale, oppure non è in vendita al momento, oppure è fuori produzione. Controlla prima l'elenco <b>I miei prodotti</b>.
+- **Il prodotto è in I miei prodotti ma non nel mio negozio.** È normale. Aggiungere non pubblica. Usa <b>Crea un nuovo prodotto</b>, oppure uno dei pulsanti di abbinamento come <b>Abbina a questo prodotto</b>, su <b>I miei prodotti</b>.
 - **Il caricamento del foglio di calcolo dice "SKU non trovato in questo negozio" oppure "Il prodotto non è in vendita".** Il codice nella colonna <b>sku</b> deve essere il nostro codice prodotto, esattamente come mostrato sulla pagina del prodotto. Correggi la riga e carica di nuovo.

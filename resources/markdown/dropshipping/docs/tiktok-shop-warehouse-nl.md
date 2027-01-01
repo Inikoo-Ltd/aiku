@@ -54,4 +54,4 @@ Koppel een verzendsjabloon "Shipped by Seller" aan dit magazijn. Wij versturen h
 
 <b>requires a return warehouse</b> bij het uploaden van producten: voeg een retourmagazijn toe in Seller Center en upload dan opnieuw.
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Deze bestelling gebruikt TikTok Shipping, en kan geannuleerd worden. Koppel een verzendsjabloon "Shipped by Seller" aan uw magazijn, zodat uw volgende bestellingen verstuurd kunnen worden.
+<b>Bij een bestelling staat dat wij deze niet kunnen versturen omdat het verzendsjabloon niet "Shipped by Seller" is en de overdrachtsmethode DROP_OFF is.</b> Deze bestelling gebruikt TikTok Shipping, en kan geannuleerd worden. Koppel een verzendsjabloon "Shipped by Seller" aan uw magazijn, zodat uw volgende bestellingen verstuurd kunnen worden.

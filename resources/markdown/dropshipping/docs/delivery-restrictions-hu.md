@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 Mindegyik weboldalunknak van egy listája azokról az országokról, ahová nem szállít. Ha egy rendelés szállítási címe ezek egyikében van, ezt látja: <b>Nem tudunk szállítani ide: ...</b>, nem tud fizetni, és a rendelés nem kerül a raktárba. Az ilyen országba szóló Shopify-rendelést a Shopify elutasítja, és az áruházában marad. A címet akkor módosítsa, amíg a rendelés még kosár, vagy kérdezzen minket a weboldalunkon lévő chatben. Más probléma az, ha egy Shopify-pénztár nem szállítja termékeinket egy országba: ez a Shopify-áruházának szállítási beállítása.
 </aside>
 
-## "We cannot deliver to ..." a kosarán vagy rendelésén
+## "Nem tudunk szállítani ide: ..." a kosarán vagy rendelésén
 
 Ha a szállítási cím olyan országban van, ahová a weboldal nem szállít, ezt látja pirossal:
 
@@ -37,7 +37,7 @@ A lista weboldalanként más. Ez a weboldal a következő országokba nem száll
 
 {blocked_delivery_countries}
 
-## "Your current billing address is marked as forbidden"
+## "Jelenlegi számlázási címe nem engedélyezett"
 
 Ez az üzenet az Ön saját számlázási címéről szól, nem a vevőjéről. Frissítse a címet a fiókjában, vagy kérdezzen minket a weboldalunkon lévő chatben.
 

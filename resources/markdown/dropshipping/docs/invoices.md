@@ -51,7 +51,7 @@ Press <b>PDF</b> at the top to download the invoice.
 
 ## Editing your details on invoices
 
-Your company name, address or tax number come from your account. The main user can change them in <b>Manage Account</b> → <b>Account Settings</b>. Invoices made after the change use the new details. For an invoice that is already made, ask us in the chat on our website.
+Your company name, address or tax number come from your account. The main user can change them in <b>Settings</b> → <b>Account settings</b>. Invoices made after the change use the new details. For an invoice that is already made, ask us in the chat on our website.
 
 ## When something goes wrong
 

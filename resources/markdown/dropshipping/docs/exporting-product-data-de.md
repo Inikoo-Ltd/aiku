@@ -82,10 +82,10 @@ Auf den Katalogseiten unserer Website hat jede Familie und jedes Produkt in der 
 
 ## Wenn etwas schiefgeht
 
-- **I do not see the CSV and Images buttons.** Der Kanal hat noch keine Produkte, der Kanal ist geschlossen, oder Sie befinden sich im Tab <b>Meine Bundles</b>. Fügen Sie zuerst Produkte hinzu, oder gehen Sie zurück zum Tab <b>Meine Produkte</b>.
-- **The CSV has fewer products than My Products.** Die vollständige <b>CSV</b> lässt Sets aus. Die Datei <b>Erweiterte Eigenschaften exportieren</b> verwendet außerdem die Filter <b>Produktstatus</b> und <b>Produktverkaufsstatus</b>: Haken Sie alle Zustände an, um alles zu erhalten.
-- **"Select at least one column".** Haken Sie mindestens eine Spalte unter <b>Zu exportierende Spalten</b> an.
-- **The images link says Expired or does not open.** Drücken Sie erneut <b>Bilder</b>, um eine neue Zip-Datei zu erstellen.
-- **The zip only has a file called error.txt.** Keines der Produkte in der Liste hat ein Foto. Prüfen Sie, ob der Kanal Produkte hat.
-- **Excel shows strange letters.** Öffnen Sie die Datei mit <b>Data → From Text/CSV</b> und wählen Sie UTF-8, oder öffnen Sie sie in Google Sheets.
-- **"The data feed for ... is not available yet, please try again later."** Die Datei für diese Familie oder Abteilung wird noch erstellt. Versuchen Sie es in ein paar Minuten erneut.
+- **Ich sehe die Schaltflächen CSV und Bilder nicht.** Der Kanal hat noch keine Produkte, der Kanal ist geschlossen, oder Sie befinden sich im Tab <b>Meine Bundles</b>. Fügen Sie zuerst Produkte hinzu, oder gehen Sie zurück zum Tab <b>Meine Produkte</b>.
+- **Die CSV enthält weniger Produkte als Meine Produkte.** Die vollständige <b>CSV</b> lässt Sets aus. Die Datei <b>Erweiterte Eigenschaften exportieren</b> verwendet außerdem die Filter <b>Produktstatus</b> und <b>Produktverkaufsstatus</b>: Haken Sie alle Zustände an, um alles zu erhalten.
+- **"Wählen Sie mindestens eine Spalte aus".** Haken Sie mindestens eine Spalte unter <b>Zu exportierende Spalten</b> an.
+- **Der Link zu den Bildern zeigt Abgelaufen oder lässt sich nicht öffnen.** Drücken Sie erneut <b>Bilder</b>, um eine neue Zip-Datei zu erstellen.
+- **Die Zip-Datei enthält nur eine Datei namens error.txt.** Keines der Produkte in der Liste hat ein Foto. Prüfen Sie, ob der Kanal Produkte hat.
+- **Excel zeigt seltsame Buchstaben an.** Öffnen Sie die Datei mit <b>Data → From Text/CSV</b> und wählen Sie UTF-8, oder öffnen Sie sie in Google Sheets.
+- **"Der Datenfeed für ... ist noch nicht verfügbar. Bitte versuchen Sie es später erneut."** Die Datei für diese Familie oder Abteilung wird noch erstellt. Versuchen Sie es in ein paar Minuten erneut.

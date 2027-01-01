@@ -14,7 +14,7 @@ shops: awd, dssk, dse
 <b>I miei prodotti</b> è l'elenco dei prodotti che vendi in un canale. Aprilo sotto il tuo canale Manual/API e premi <b>Aggiungi prodotti</b> per scegliere prodotti dal nostro catalogo. Su un canale Manual/API non viene caricato nulla da nessuna parte: l'elenco è per il tuo uso personale e per l'API. Non ti serve per inserire ordini a mano. Per smettere di vendere un prodotto, premi il pulsante <b>X</b> sulla sua riga.
 </aside>
 
-## Aprire My Products
+## Aprire I miei prodotti
 
 Vai al tuo canale Manual/API nel menu e apri <b>I miei prodotti</b>. Puoi anche premere <b>Visualizza tutto</b> sul riquadro <b>Prodotti</b> della pagina del canale.
 
@@ -77,7 +77,7 @@ Premi il pulsante <b>X</b> sulla riga del prodotto (tooltip <b>Rimuovi il prodot
 
 ## Quando qualcosa non funziona
 
-- <b>Non trovo un prodotto nella finestra Add products.</b> Controlla di cercare nella scheda giusta: <b>Prodotto</b> cerca nomi e codici prodotto, <b>Famiglia</b> e <b>Reparto</b> cercano nomi di gruppo. La finestra non mostra i prodotti già presenti nel tuo elenco, i prodotti non in vendita e i prodotti fuori produzione.
+- <b>Non trovo un prodotto nella finestra Aggiungi prodotti.</b> Controlla di cercare nella scheda giusta: <b>Prodotto</b> cerca nomi e codici prodotto, <b>Famiglia</b> e <b>Reparto</b> cercano nomi di gruppo. La finestra non mostra i prodotti già presenti nel tuo elenco, i prodotti non in vendita e i prodotti fuori produzione.
 - <b>Il caricamento del mio foglio di calcolo ha saltato righe con "SKU non trovato in questo negozio".</b> Il codice nella colonna <b>sku</b> non è uno dei nostri codici prodotto su questo sito. Copia il codice esattamente come mostrato sul prodotto.
 - <b>Il caricamento del mio foglio di calcolo ha saltato righe con "Il prodotto non è in vendita".</b> Non vendiamo quel prodotto al momento. Lascialo fuori.
 - <b>Un prodotto risulta fuori produzione o non in vendita.</b> Non puoi ordinarlo. Rimuovilo dal tuo sito web e da <b>I miei prodotti</b>.

@@ -84,8 +84,8 @@ Weboldalunk katalógusoldalain a listában minden családnál és terméknél k�
 
 - **Nem látom a CSV és Képek gombokat.** A csatornának még nincsenek termékei, a csatorna le van zárva, vagy a <b>Csomagjaim</b> lapon van. Előbb adjon hozzá termékeket, vagy lépjen vissza a <b>Termékeim</b> lapra.
 - **A CSV-ben kevesebb termék van, mint a Termékeim oldalon.** A teljes <b>CSV-fájl</b> kihagyja a csomagokat. A <b>Bővített tulajdonságok exportálása</b> fájl a <b>Termék állapota</b> és a <b>Termék eladási állapota</b> szűrőket is használja: jelölje be az összes állapotot, hogy mindent megkapjon.
-- **"Select at least one column".** Jelöljön be legalább egy oszlopot az <b>Exportálandó oszlopok</b> alatt.
+- **"Válasszon ki legalább egy oszlopot".** Jelöljön be legalább egy oszlopot az <b>Exportálandó oszlopok</b> alatt.
 - **A képek hivatkozása Expired üzenetet mutat, vagy nem nyílik meg.** Nyomja meg újra a <b>Képek</b> gombot egy új zip készítéséhez.
 - **A zip csak egy error.txt nevű fájlt tartalmaz.** A lista egyik termékének sincs fotója. Ellenőrizze, hogy a csatornának vannak-e termékei.
 - **Az Excel furcsa betűket mutat.** Nyissa meg a fájlt a <b>Data → From Text/CSV</b> menüponttal, és válassza az UTF-8-at, vagy nyissa meg Google Táblázatokban.
-- **"The data feed for ... is not available yet, please try again later."** Az adott család vagy kategória fájlja még készül. Próbálja újra néhány perc múlva.
+- **"A(z) ... adatfolyam még nem érhető el, kérjük, később próbálja újra."** Az adott család vagy kategória fájlja még készül. Próbálja újra néhány perc múlva.

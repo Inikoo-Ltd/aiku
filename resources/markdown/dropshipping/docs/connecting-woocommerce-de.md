@@ -64,7 +64,7 @@ Sie können sich dennoch verbinden, indem Sie die Schlüssel selbst einfügen:
 
 ## Nach dem Verbinden
 
-Ihr Shop erscheint nun auf der Seite <b>Vertriebskanäle</b>. Klicken Sie auf seinen Namen, um das Kanal-Dashboard zu öffnen. Dort sehen Sie <b>Bestellungen</b>, <b>Endkunden</b> und <b>Produkte</b>. Drücken Sie <b>Alle anzeigen</b> unter <b>Produkte</b>, um Produkte hinzuzufügen. Siehe [Managing products on WooCommerce](managing-products-on-woocommerce).
+Ihr Shop erscheint nun auf der Seite <b>Vertriebskanäle</b>. Klicken Sie auf seinen Namen, um das Kanal-Dashboard zu öffnen. Dort sehen Sie <b>Bestellungen</b>, <b>Endkunden</b> und <b>Produkte</b>. Drücken Sie <b>Alle anzeigen</b> unter <b>Produkte</b>, um Produkte hinzuzufügen. Siehe [Produkte auf WooCommerce verwalten](managing-products-on-woocommerce).
 
 Beim Verbinden fügen wir Ihrem Shop außerdem zwei Webhooks hinzu: einen für neue Bestellungen und einen für gelöschte Produkte. Löschen Sie sie nicht in WooCommerce unter <b>Settings</b>, <b>Advanced</b>, <b>Webhooks</b>. Ohne sie erreichen uns neue Bestellungen nicht sofort.
 

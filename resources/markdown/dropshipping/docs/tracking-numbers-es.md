@@ -38,7 +38,7 @@ También te enviamos un correo cuando se expide un pedido. El correo tiene un ap
 
 ## Cuando algo falla
 
-**El pedido está Dispatched pero no hay número de seguimiento.** Contacta con atención al cliente con la referencia del pedido.
+**El pedido está Expedido pero no hay número de seguimiento.** Contacta con atención al cliente con la referencia del pedido.
 
 **El seguimiento no aparece en mi tienda.** Comprueba que el canal sigue conectado. Si lo está, contacta con atención al cliente con la referencia del pedido y el número de pedido en tu tienda.
 

@@ -90,7 +90,7 @@ A rendelés oldala letöltés gombbal listázza a számláit. Az összes száml�
 ## Ha valami nem működik
 
 - <b>Nem látom a Rendelés létrehozása gombot a végügyfél oldalán.</b> A gomb csak a Manual/API csatorna végügyfelein van. A csatlakoztatott csatornákon a rendelések az áruházából érkeznek.
-- <b>A kosár ezt írja: „We cannot deliver to …”.</b> Ebbe az országba nem szállítunk. Módosítsa a szállítási címet, vagy kapcsolja be a <b>Személyes átvétel</b> lehetőséget, ha a szállítást Ön szervezi.
+- <b>A kosár ezt írja: „Nem tudunk szállítani ide: …”.</b> Ebbe az országba nem szállítunk. Módosítsa a szállítási címet, vagy kapcsolja be a <b>Személyes átvétel</b> lehetőséget, ha a szállítást Ön szervezi.
 - <b>A kosár azt írja, hogy a számlázási címe tiltottként van megjelölve.</b> Frissítse a számlázási címet a fiókjában, vagy kérdezzen minket a weboldalunkon lévő chatben.
 - <b>A Tovább a pénztárhoz szürke, és fájl feltöltését kéri.</b> Olyan nyomtatott betétlapot választott, amelyhez az Ön grafikája kell. Töltse fel hozzá a fájlt, vagy távolítsa el a betétlapot, mielőtt a pénztárhoz lép.
 - <b>A kártyás fizetés nem sikerült.</b> A pénztár ezt írja: <b>Valami hiba történt</b>. Ellenőrizze a kártyaadatokat, és hogy a bankja jóváhagyta-e a fizetést, majd próbálja újra. Az egyenlegét is feltöltheti, és abból fizethet.

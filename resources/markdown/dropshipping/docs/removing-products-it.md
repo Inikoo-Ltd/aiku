@@ -9,13 +9,13 @@ shops: awd, dssk, dse
 ---
 
 <aside class="tldr">
-Su <b>I miei prodotti</b> puoi rimuovere un prodotto dal canale, oppure solo <b>scollegarlo (unlink)</b> dall'inserzione nel tuo negozio. Rimuovere un prodotto con il suo pulsante dedicato rimuove o termina anche l'inserzione nel tuo negozio su WooCommerce, Wix ed eBay. Su Shopify, TikTok Shop e Allegro l'inserzione resta nel tuo negozio e la elimini tu lì. Rimuovere non elimina mai il prodotto dal nostro catalogo: puoi aggiungerlo di nuovo in seguito.
+Su <b>I miei prodotti</b> puoi rimuovere un prodotto dal canale, oppure solo <b>scollegarlo</b> dall'inserzione nel tuo negozio. Rimuovere un prodotto con il suo pulsante dedicato rimuove o termina anche l'inserzione nel tuo negozio su WooCommerce, Wix ed eBay. Su Shopify, TikTok Shop e Allegro l'inserzione resta nel tuo negozio e la elimini tu lì. Rimuovere non elimina mai il prodotto dal nostro catalogo: puoi aggiungerlo di nuovo in seguito.
 </aside>
 
 ## Rimuovere o scollegare: quale scegliere?
 
-- **Remove**: il prodotto esce da <b>I miei prodotti</b> di questo canale. Smettiamo di inviarne le scorte.
-- **Unlink**: il prodotto resta in <b>I miei prodotti</b>, ma non è più collegato a un'inserzione nel tuo negozio. Smettiamo di inviare le sue scorte a quell'inserzione. Usalo quando l'hai collegato all'inserzione sbagliata, o vuoi crearlo di nuovo.
+- **Rimuovi**: il prodotto esce da <b>I miei prodotti</b> di questo canale. Smettiamo di inviarne le scorte.
+- **Scollega**: il prodotto resta in <b>I miei prodotti</b>, ma non è più collegato a un'inserzione nel tuo negozio. Smettiamo di inviare le sue scorte a quell'inserzione. Usalo quando l'hai collegato all'inserzione sbagliata, o vuoi crearlo di nuovo.
 
 ## Rimuovere un prodotto
 
@@ -75,6 +75,6 @@ Un simbolo del dollaro barrato significa <b>Questa linea di prodotti non è attu
 ## Quando qualcosa non va
 
 - **Ho rimosso il prodotto ma è ancora nel mio negozio.** Su Shopify, TikTok Shop e Allegro, e dopo <b>Scollega</b> su qualsiasi piattaforma, l'inserzione resta nel tuo negozio. Eliminala nel tuo negozio.
-- **Ho rimosso il prodotto per errore.** Aggiungilo di nuovo con <b>Aggiungi prodotti</b>, poi usa <b>Abbina a questo prodotto</b> (o <b>Lo abbini a un prodotto esistente nel suo negozio</b>) per collegarlo all'inserzione ancora presente nel tuo negozio. Su WooCommerce e Wix l'inserzione è stata eliminata, quindi usa <b>Crea un nuovo prodotto</b>. Vedi [Usare My Products](/docs/my-products).
+- **Ho rimosso il prodotto per errore.** Aggiungilo di nuovo con <b>Aggiungi prodotti</b>, poi usa <b>Abbina a questo prodotto</b> (o <b>Lo abbini a un prodotto esistente nel suo negozio</b>) per collegarlo all'inserzione ancora presente nel tuo negozio. Su WooCommerce e Wix l'inserzione è stata eliminata, quindi usa <b>Crea un nuovo prodotto</b>. Vedi [Usare I miei prodotti](/docs/my-products).
 - **"Not allowed to revise an ended item" su eBay.** L'inserzione è stata terminata, da te, da eBay o rimuovendo il prodotto. Scollega il prodotto e ricrealo.
 - **Tutti i miei articoli eBay sono terminati all'improvviso.** Rimuovere i prodotti dal canale termina le loro inserzioni eBay. Controlla anche il tuo account eBay: eBay termina le inserzioni quando un account è limitato o ha superato i limiti di vendita. Guarda la scheda <b>Registri</b> per la risposta data da eBay.

@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 <b>I miei prodotti</b> è l'elenco dei nostri prodotti che vendi in un canale. Ogni canale ha il proprio elenco. Da qui invii ogni prodotto al tuo negozio con <b>Crea un nuovo prodotto</b>, oppure lo colleghi a un'inserzione che hai già con <b>Corrispondenza</b>. Quando il prodotto è collegato teniamo aggiornato il suo stock, e la scheda <b>Registri</b> mostra ogni caricamento, abbinamento e aggiornamento di stock con la risposta della tua piattaforma.
 </aside>
 
-## Aprire My Products
+## Aprire I miei prodotti
 
 1. Apri <b>Canali</b> nel menu. Ogni canale compare sotto con il suo logo.
 2. Clicca sul canale, poi su <b>I miei prodotti</b>. Il numero accanto ad esso indica quanti prodotti ci sono nell'elenco.
@@ -27,7 +27,7 @@ Se un riquadro rosso dice <b>Il suo canale non è ancora connesso alla piattafor
 
 - **Product**: il nostro codice prodotto (cliccalo per aprire il prodotto), il nome, <b>Stock</b>, <b>Peso</b> (peso del prodotto / peso con imballaggio), <b>Dimensione</b>, il nostro <b>Prezzo</b> (quanto ci paghi) e il <b>Prezzo consigliato</b>. Se il tuo canale mostra i prezzi con IVA, vedi <b>Prezzo (IVA inclusa)</b> e <b>Prezzo consigliato (IVA inclusa)</b> (non su Shopify).
 - **Status**: su Shopify, una stretta di mano verde significa <b>Prodotto connesso a Shopify</b> e una rossa significa <b>Non connesso</b>. Sulle altre piattaforme ci sono tre segni di spunta: <b>Ha un ID prodotto piattaforma valido</b>, <b>Esiste nella piattaforma</b> e <b>Stato della piattaforma</b>. Tre segni di spunta verdi significano che il prodotto è attivo e collegato.
-- **Message**: un segno di spunta verde quando va tutto bene. Un messaggio rosso quando la tua piattaforma ha rifiutato il prodotto (su Shopify, guarda invece la scheda <b>Registri</b>). Cliccalo per vedere <b>Risposta di ...</b> con il testo completo dalla tua piattaforma e, spesso, cosa fare. Un riquadro barrato significa <b>Questa linea di prodotti è fuori produzione. La preghiamo di rimuovere questo articolo</b>. Un simbolo del dollaro barrato significa <b>Questa linea di prodotti non è attualmente in vendita</b>.
+- **Messaggio**: un segno di spunta verde quando va tutto bene. Un messaggio rosso quando la tua piattaforma ha rifiutato il prodotto (su Shopify, guarda invece la scheda <b>Registri</b>). Cliccalo per vedere <b>Risposta di ...</b> con il testo completo dalla tua piattaforma e, spesso, cosa fare. Un riquadro barrato significa <b>Questa linea di prodotti è fuori produzione. La preghiamo di rimuovere questo articolo</b>. Un simbolo del dollaro barrato significa <b>Questa linea di prodotti non è attualmente in vendita</b>.
 - **La colonna prodotto della tua piattaforma** (per esempio <b>Shopify product</b> o <b>eBay product</b>): a quale inserzione nel tuo negozio è collegato questo prodotto, o i pulsanti per collegarlo.
 
 ## Inviare un prodotto al tuo negozio
@@ -78,7 +78,7 @@ Puoi limitare o nascondere lo stock nelle impostazioni del canale. Vedi [Perché
 - <b>Pubblica ... bozze</b> (solo eBay): pubblica le inserzioni caricate su eBay come bozze.
 - <b>Aggiorna tutte le dimensioni</b> (solo Shopify): invia le nostre dimensioni attuali a tutti i tuoi prodotti Shopify.
 
-## La scheda Logs
+## La scheda Registri
 
 La scheda <b>Registri</b> elenca ogni caricamento, abbinamento e aggiornamento di stock per questo canale: <b>Codice prodotto</b>, <b>Tipo</b> (<b>upload</b>, <b>match</b> o <b>update-stock</b>), <b>Piattaforma</b>, <b>Stato</b> (<b>Fatto</b>, <b>In corso</b> o <b>Fallito</b>), la <b>Risposta</b> dalla tua piattaforma e la <b>Data</b>. Guarda qui per primo quando un prodotto o il suo stock non sono arrivati.
 
@@ -101,4 +101,4 @@ Il messaggio rosso sulla riga, e la <b>Risposta</b> in <b>Registri</b>, è la ri
 - **Item specific Type / Brand missing, or custom values for Size no longer supported** (eBay). eBay richiede dettagli extra per quella categoria. Vedi [Gestire prodotti e ordini su eBay](/docs/managing-products-on-ebay).
 - **Not allowed to revise an ended item** (eBay). L'inserzione è terminata su eBay. Scollega il prodotto e crealo di nuovo.
 - **Overseas Warehouse Block Policy** (eBay). Se il tuo account è registrato in alcuni paesi, in cima compare un <b>Avviso importante</b> rosso. eBay può bloccare le inserzioni conservate all'estero. Contatta l'assistenza eBay per chiedere l'approvazione.
-- **This product line has been discontinued.** Non lo vendiamo più. Rimuovilo dal tuo elenco e dal tuo negozio.
+- **Questa linea di prodotti è fuori produzione.** Non lo vendiamo più. Rimuovilo dal tuo elenco e dal tuo negozio.

@@ -74,9 +74,9 @@ Ha a rendelés továbbra sem érkezik meg, ellenőrizze ezeket:
 
 ## Ha valami nem működik
 
-**A törölt rendelés ezt írja: „Fulfilment request declined: The items can't be fulfilled because you don't have the items in your portfolio.”** A rendelés egyik terméke sincs csatlakoztatva a <b>Termékeim</b> oldalon. Adja hozzá és csatlakoztassa őket, majd kérje újra a teljesítést a Shopify-ban.
+**A törölt rendelés ezt írja: „Fulfilment kérés elutasítva: A tételek nem teljesíthetők, mert nincsenek meg a portfóliódban.”** A rendelés egyik terméke sincs csatlakoztatva a <b>Termékeim</b> oldalon. Adja hozzá és csatlakoztassa őket, majd kérje újra a teljesítést a Shopify-ban.
 
-**A törölt rendelés ezt írja: „Fulfilment request declined: Order don't have shipping information”.** A Shopify-beli rendelésnek nincs szállítási címe. Adja hozzá a címet a Shopify-ban, és kérje újra a teljesítést.
+**A törölt rendelés ezt írja: „Fulfilment kérés elutasítva: A rendelés nem tartalmaz szállítási információkat”.** A Shopify-beli rendelésnek nincs szállítási címe. Adja hozzá a címet a Shopify-ban, és kérje újra a teljesítést.
 
 **A teljesítési kérést elfogadták a Shopify-ban, de nem látom a rendelést, hogy kifizessem.** Nyissa meg a csatorna <b>Rendelések</b> oldalát: itt vannak felsorolva a Shopify-ból érkező rendelések. Keresse meg a <b>Nem fizetett</b> jelzésű rendelést, vagy nyomja meg a <b>Rendelések lekérése</b> gombot.
 
@@ -86,7 +86,7 @@ Ha a rendelés továbbra sem érkezik meg, ellenőrizze ezeket:
 
 **A rendelés Beküldve és Nem fizetett állapotban marad.** Nem volt elég egyenleg, és egyik kártya sem működött. Fizesse ki a <b>A várakozó rendelés kifizetése</b> részben leírtak szerint, és a következő rendelésekhez mentsen el egy kártyát.
 
-**A rendelés ezt írja: „We cannot deliver to ...”.** Erről a weboldalról nem szállítunk abba az országba. A rendelés nincs kifizetve, és nem kerül elküldésre. Frissítse a szállítási címet, vagy kérdezzen minket a weboldalunkon lévő chatben.
+**A rendelés ezt írja: „Nem tudunk szállítani ide: ...”.** Erről a weboldalról nem szállítunk abba az országba. A rendelés nincs kifizetve, és nem kerül elküldésre. Frissítse a szállítási címet, vagy kérdezzen minket a weboldalunkon lévő chatben.
 
 **A rendelés ki van fizetve, de régóta nem mozdult.** Kérdezzen minket a weboldalunkon lévő chatben, a rendelésszámmal. A rendelésszám a <b>Referenció</b> a <b>Rendelések</b> oldalon.
 

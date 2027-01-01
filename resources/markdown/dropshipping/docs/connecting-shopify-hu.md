@@ -86,17 +86,17 @@ Ha az oldal a mérkőzések idején kívül sem tölt be, írja meg nekünk a ch
 
 ## Ha valami nem működik
 
-**"This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain."** A saját domainjét írta be, például a <b>mystore.com</b> címet. Írja be helyette a <b>myshopify.com</b> nevet. A Shopifyban a <b>Settings</b>, <b>Domains</b> alatt találja.
+**"Ez nem tűnik Shopify áruháznévnek. A .myshopify.com végű nevet használja, ne a saját domainjét."** A saját domainjét írta be, például a <b>mystore.com</b> címet. Írja be helyette a <b>myshopify.com</b> nevet. A Shopifyban a <b>Settings</b>, <b>Domains</b> alatt találja.
 
-**"Shopify shop ... not found".** Nincs ilyen nevű Shopify-áruház. Ellenőrizze a helyesírást. A név gyakran betűkből és számokból álló kód, nem az áruháza neve.
+**"Shopify áruház ... nem található".** Nincs ilyen nevű Shopify-áruház. Ellenőrizze a helyesírást. A név gyakran betűkből és számokból álló kód, nem az áruháza neve.
 
 **"Ez a Shopify áruház már egy másik fiókhoz van kapcsolva."** Az áruház egy másik dropshipping fiókhoz van csatlakoztatva, ezért itt nem szerepel az <b>Értékesítési csatornák</b> listájában. Ha az a fiók az Öné, jelentkezzen be oda, és ott használja az áruházat. Ha inkább ebben a fiókban használná, először a másik fiókban nyomja meg a <b>Csatorna törlése</b> gombot, majd csatlakoztassa újra az áruházat itt. Ha a másik fiók nem az Öné, lépjen kapcsolatba velünk.
 
-**"Shop name cannot contain spaces".** A myshopify.com név soha nem tartalmaz szóközt. Másolja ki a Shopifyból ahelyett, hogy az áruháza nevét írná be.
+**"Az üzlet neve nem tartalmazhat szóközöket".** A myshopify.com név soha nem tartalmaz szóközt. Másolja ki a Shopifyból ahelyett, hogy az áruháza nevét írná be.
 
 **Csatlakoztattam a Shopifyt, de még mindig azt írja, hogy nincs csatlakoztatva.** Az alkalmazás nem lett telepítve. Kövesse a fenti <b>Ha azt írja, hogy a csatorna még nincs csatlakoztatva</b> lépéseit.
 
-**A "Click here to install" "Something went wrong" üzenetet mutat.** A csatorna elvesztette a kapcsolatát az áruházával. Nyomja meg a <b>Törlés</b> gombot a <b>Vagy törölje a csatornát, és próbálja újra</b> mellett, írja be a csatorna nevét, és nyomja meg a <b>Csatorna bezárása</b> gombot, majd csatlakoztassa újra az áruházat.
+**A „Kattintson ide a telepítéshez” gomb „Valami hiba történt” üzenetet mutat.** A csatorna elvesztette a kapcsolatát az áruházával. Nyomja meg a <b>Törlés</b> gombot a <b>Vagy törölje a csatornát, és próbálja újra</b> mellett, írja be a csatorna nevét, és nyomja meg a <b>Csatorna bezárása</b> gombot, majd csatlakoztassa újra az áruházat.
 
 **A Csatlakozás megnyomása után nem nyílik meg Shopify-lap.** A böngészője letiltotta az új lapot. Engedélyezze a felugró ablakokat weboldalunkon, vagy nyissa meg a csatornát, és használja a <b>Kattintson ide a telepítéshez</b> hivatkozást.
 

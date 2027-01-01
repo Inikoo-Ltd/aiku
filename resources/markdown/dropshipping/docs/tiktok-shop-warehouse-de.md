@@ -42,7 +42,7 @@ TikTok fragt möglicherweise auch nach einem Retourenlager, bevor es Produkte ak
 
 ## „Shipped by Seller" wählen
 
-Verknüpfen Sie eine „Shipped by Seller"-Versandvorlage mit diesem Lager. Wir versenden das Paket mit unserem Kurier, und das Tracking geht zurück an TikTok. Bestellungen, die TikTok Shipping nutzen, bei dem TikTok das Paket abholt oder Sie es zu einem Drop-off-Punkt bringen, können storniert werden. Siehe [Setting up a TikTok Shop shipping template](/docs/tiktok-shop-shipping-template).
+Verknüpfen Sie eine „Shipped by Seller"-Versandvorlage mit diesem Lager. Wir versenden das Paket mit unserem Kurier, und das Tracking geht zurück an TikTok. Bestellungen, die TikTok Shipping nutzen, bei dem TikTok das Paket abholt oder Sie es zu einem Drop-off-Punkt bringen, können storniert werden. Siehe [Eine TikTok-Shop-Versandvorlage einrichten](/docs/tiktok-shop-shipping-template).
 
 ## Wenn etwas schiefgeht
 
@@ -54,4 +54,4 @@ Verknüpfen Sie eine „Shipped by Seller"-Versandvorlage mit diesem Lager. Wir 
 
 <b>requires a return warehouse</b> beim Hochladen von Produkten: Fügen Sie im Seller Center ein Retourenlager hinzu und laden Sie erneut hoch.
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Diese Bestellung nutzt TikTok Shipping, sie kann storniert werden. Verknüpfen Sie eine „Shipped by Seller"-Versandvorlage mit Ihrem Lager, damit Ihre nächsten Bestellungen gesendet werden können.
+<b>Bei einer Bestellung steht, dass wir sie nicht versenden können, weil die Versandvorlage nicht "Shipped by Seller" ist und die Übergabemethode DROP_OFF ist.</b> Diese Bestellung nutzt TikTok Shipping, sie kann storniert werden. Verknüpfen Sie eine „Shipped by Seller"-Versandvorlage mit Ihrem Lager, damit Ihre nächsten Bestellungen gesendet werden können.

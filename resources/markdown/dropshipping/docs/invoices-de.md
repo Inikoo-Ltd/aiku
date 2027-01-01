@@ -14,7 +14,7 @@ Sie bezahlen die Bestellung, nicht die Rechnung: Die Rechnung wird erstellt, sob
 
 ## Wann Sie eine Rechnung erhalten
 
-- Sie bezahlen, wenn Sie die Bestellung aufgeben, oder wenn wir die Zahlung für eine Bestellung aus Ihrem Shop einziehen. Siehe [Payment cards and options](/docs/payment-cards-and-options).
+- Sie bezahlen, wenn Sie die Bestellung aufgeben, oder wenn wir die Zahlung für eine Bestellung aus Ihrem Shop einziehen. Siehe [Zahlungskarten und -optionen](/docs/payment-cards-and-options).
 - Die Rechnung wird erstellt, wenn die Bestellung versendet wird (Status <b>Abgeschlossen</b>). Eine bezahlte Bestellung, die sich noch im Lager befindet, hat noch keine Rechnung.
 - Die Rechnung gilt für das, was wir tatsächlich versenden. Konnten manche Produkte nicht versendet werden, stehen sie nicht auf der Rechnung, und das dafür bezahlte Geld geht zurück auf Ihr Guthaben.
 - Wird eine Bestellung erstattet, erscheint die Rückerstattung in der Liste <b>Rechnungen</b> als eigene Zeile, betitelt mit <b>Gutschrift</b>.
@@ -55,12 +55,12 @@ Ihr Firmenname, Ihre Adresse oder Ihre Steuernummer stammen aus Ihrem Konto. Der
 
 ## Wenn etwas schiefgeht
 
-**eBay, TikTok or Amazon asks me for an invoice or proof of supply.** Unsere Rechnungen sind an Sie ausgestellt, nicht an Ihren Käufer. Sie erscheinen unter <b>Rechnungen</b>, sobald die Bestellung versendet ist. Laden Sie das PDF herunter und legen Sie es dem Marktplatz als Nachweis der Lieferung vor. Sie stellen Ihrem Käufer selbst eine Rechnung aus: Wir stellen Ihrem Käufer nie eine Rechnung aus.
+**eBay, TikTok oder Amazon verlangt von mir eine Rechnung oder einen Liefernachweis.** Unsere Rechnungen sind an Sie ausgestellt, nicht an Ihren Käufer. Sie erscheinen unter <b>Rechnungen</b>, sobald die Bestellung versendet ist. Laden Sie das PDF herunter und legen Sie es dem Marktplatz als Nachweis der Lieferung vor. Sie stellen Ihrem Käufer selbst eine Rechnung aus: Wir stellen Ihrem Käufer nie eine Rechnung aus.
 
-**The marketplace asks for proof that I may resell your products.** Fragen Sie uns im Chat auf unserer Website nach einer Vollmacht.
+**Der Marktplatz verlangt einen Nachweis, dass ich Ihre Produkte weiterverkaufen darf.** Fragen Sie uns im Chat auf unserer Website nach einer Vollmacht.
 
-**I cannot find the invoice for an order.** Prüfen Sie den Bestellstatus. Ist er noch nicht <b>Abgeschlossen</b> oder <b>Versendet</b>, gibt es noch keine Rechnung. Ist er es, kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
+**Ich finde die Rechnung zu einer Bestellung nicht.** Prüfen Sie den Bestellstatus. Ist er noch nicht <b>Abgeschlossen</b> oder <b>Versendet</b>, gibt es noch keine Rechnung. Ist er es, kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
 
-**"No invoices found for the given date range" when exporting.** Zwischen den gewählten Daten gibt es keine Rechnungen. Wählen Sie einen größeren Zeitraum.
+**"No invoices found for the given date range" beim Exportieren.** Zwischen den gewählten Daten gibt es keine Rechnungen. Wählen Sie einen größeren Zeitraum.
 
-**The Export Pdf button does not work.** Wählen Sie zuerst ein Start- und ein Enddatum.
+**Die Schaltfläche PDF exportieren funktioniert nicht.** Wählen Sie zuerst ein Start- und ein Enddatum.

@@ -12,12 +12,12 @@ shops: awd, dssk, dse
 <b>Meine Produkte</b> ist die Liste unserer Produkte, die Sie in einem Kanal verkaufen. Jeder Kanal hat seine eigene Liste. Von hier aus senden Sie jedes Produkt mit <b>Neues Produkt erstellen</b> an Ihren Shop, oder verknüpfen es mit <b>Übereinstimmung</b> mit einem bereits vorhandenen Listing. Ist das Produkt verknüpft, halten wir seinen Lagerbestand aktuell, und der Tab <b>Protokolle</b> zeigt jeden Upload, Abgleich und jede Lagerbestandsaktualisierung mit der Antwort Ihrer Plattform.
 </aside>
 
-## My Products öffnen
+## Meine Produkte öffnen
 
 1. Öffnen Sie <b>Kanäle</b> im Menü. Jeder Kanal wird darunter mit seinem Logo angezeigt.
 2. Klicken Sie auf den Kanal, dann auf <b>Meine Produkte</b>. Die Zahl daneben zeigt, wie viele Produkte in der Liste sind.
 
-Die Seite hat drei Tabs: <b>Meine Produkte</b>, <b>Meine Bundles</b> (siehe [Creating bundles](/docs/bundles)) und <b>Protokolle</b> (das Uhr-Symbol rechts).
+Die Seite hat drei Tabs: <b>Meine Produkte</b>, <b>Meine Bundles</b> (siehe [Sets erstellen](/docs/bundles)) und <b>Protokolle</b> (das Uhr-Symbol rechts).
 
 Zeigt ein rotes Feld <b>Ihr Kanal ist noch nicht mit der Plattform verbunden</b>, ist die Verbindung zu Ihrem Shop unterbrochen. Es kann nichts hochgeladen und kein Lagerbestand gesendet werden, bis Sie sich erneut verbinden. Folgen Sie der Verbindungsanleitung für Ihre Plattform.
 
@@ -27,7 +27,7 @@ Zeigt ein rotes Feld <b>Ihr Kanal ist noch nicht mit der Plattform verbunden</b>
 
 - **Product**: unser Produktcode (klicken Sie darauf, um das Produkt zu öffnen), der Name, <b>Lagerbestand</b>, <b>Gewicht</b> (Produktgewicht / Gewicht mit Verpackung), <b>Dimension</b>, unser <b>Preis</b> (was Sie uns bezahlen) und die <b>UVP</b>. Zeigt Ihr Kanal Preise mit Mehrwertsteuer, sehen Sie <b>Preis (inkl. MwSt.)</b> und <b>Unverbindliche Preisempfehlung (inkl. MwSt.)</b> (nicht bei Shopify).
 - **Status**: Bei Shopify bedeutet ein grüner Handschlag <b>Produkt mit Shopify verbunden</b> und ein roter <b>Nicht verbunden</b>. Bei anderen Plattformen gibt es drei Häkchen: <b>Hat eine gültige Plattform-Produkt-ID</b>, <b>Existiert auf der Plattform</b> und <b>Plattformstatus</b>. Drei grüne Häkchen bedeuten, dass das Produkt live und verknüpft ist.
-- **Message**: ein grünes Häkchen, wenn alles in Ordnung ist. Eine rote Meldung, wenn Ihre Plattform das Produkt abgewiesen hat (bei Shopify sehen Sie stattdessen im Tab <b>Protokolle</b> nach). Klicken Sie darauf, um <b>Antwort von ...</b> mit dem vollständigen Text Ihrer Plattform zu sehen und, oft, was zu tun ist. Ein durchgestrichenes Kästchen bedeutet <b>Diese Produktlinie wurde eingestellt. Bitte entfernen Sie diesen Artikel.</b> Ein durchgestrichenes Dollar-Symbol bedeutet <b>Diese Produktlinie ist derzeit nicht im Angebot.</b>
+- **Nachricht**: ein grünes Häkchen, wenn alles in Ordnung ist. Eine rote Meldung, wenn Ihre Plattform das Produkt abgewiesen hat (bei Shopify sehen Sie stattdessen im Tab <b>Protokolle</b> nach). Klicken Sie darauf, um <b>Antwort von ...</b> mit dem vollständigen Text Ihrer Plattform zu sehen und, oft, was zu tun ist. Ein durchgestrichenes Kästchen bedeutet <b>Diese Produktlinie wurde eingestellt. Bitte entfernen Sie diesen Artikel.</b> Ein durchgestrichenes Dollar-Symbol bedeutet <b>Diese Produktlinie ist derzeit nicht im Angebot.</b>
 - **Produktspalte Ihrer Plattform** (zum Beispiel <b>Shopify product</b> oder <b>eBay product</b>): mit welchem Listing in Ihrem Shop dieses Produkt verknüpft ist, oder die Schaltflächen, um es zu verknüpfen.
 
 ## Ein Produkt an Ihren Shop senden
@@ -52,7 +52,7 @@ Um nur an manchen Produkten zu arbeiten, haken Sie sie in der Liste an. Diese Sc
 
 - <b>Neu erstellen (...)</b>: legt die angehakten Produkte in Ihrem Shop an.
 - <b>Übereinstimmung (...)</b>: verknüpft die angehakten Produkte per SKU.
-- <b>Verknüpfung aufheben (...)</b> und <b>Verknüpfung aufheben & Löschen (...)</b>: siehe [Removing products](/docs/removing-products).
+- <b>Verknüpfung aufheben (...)</b> und <b>Verknüpfung aufheben & Löschen (...)</b>: siehe [Produkte aus einem Kanal entfernen](/docs/removing-products).
 - <b>Preis bearbeiten (...)</b>: legt Ihren Verkaufspreis für die angehakten Produkte bei eBay, Shopify, WooCommerce und Wix fest, als Prozentsatz oder Betrag über oder unter der UVP. Wird nicht angezeigt, wenn Ihr Kanal auf eigene Preise eingestellt ist.
 
 Große Vorgänge laufen im Hintergrund. Ein Fortschrittsfenster zeigt, wie viele fertig sind, und die Seite lädt von selbst neu.
@@ -69,16 +69,16 @@ Wir senden Lagerbestand nur für verknüpfte Produkte (grüner Status). Sie müs
 
 Um den Lagerbestand sofort zu senden, drücken Sie oben auf der Seite <b>Lagerbestand aktualisieren</b>. Dies sendet den aktuellen Lagerbestand der Produkte dieses Kanals. Ist noch kein Produkt verknüpft, zeigt es <b>Es gibt nichts zu aktualisieren</b>. Die Schaltfläche gibt es bei Shopify-, WooCommerce-, eBay-, TikTok-Shop- und Wix-Kanälen, nicht bei Allegro- oder manuellen Kanälen.
 
-Sie können den Lagerbestand in den Kanaleinstellungen begrenzen oder verbergen. Siehe [Why a product shows out of stock in my store](/docs/out-of-stock-in-my-store).
+Sie können den Lagerbestand in den Kanaleinstellungen begrenzen oder verbergen. Siehe [Warum ein Produkt in meinem Shop als nicht vorrätig angezeigt wird](/docs/out-of-stock-in-my-store).
 
 ## Weitere Schaltflächen
 
-- <b>Produkte hinzufügen</b>, die Upload-Schaltfläche und <b>Portfolio aus Kanal klonen</b>: Produkte hinzufügen. Siehe [Finding and adding products](/docs/sourcing-products).
-- <b>CSV</b>, <b>⋮</b> (<b>Weitere Exportoptionen</b>) und <b>Bilder</b>: Ihre Produktdaten und Fotos herunterladen. Siehe [Exporting product data and images](/docs/exporting-product-data).
+- <b>Produkte hinzufügen</b>, die Upload-Schaltfläche und <b>Portfolio aus Kanal klonen</b>: Produkte hinzufügen. Siehe [Produkte finden und zu Ihren Kanälen hinzufügen](/docs/sourcing-products).
+- <b>CSV</b>, <b>⋮</b> (<b>Weitere Exportoptionen</b>) und <b>Bilder</b>: Ihre Produktdaten und Fotos herunterladen. Siehe [Produktdaten und Bilder exportieren](/docs/exporting-product-data).
 - <b>Veröffentlichen: ... Entwürfe</b> (nur eBay): veröffentlicht die als Entwürfe zu eBay hochgeladenen Listings.
 - <b>Alle Dimensionen aktualisieren</b> (nur Shopify): sendet unsere aktuellen Abmessungen an alle Ihre Shopify-Produkte.
 
-## Der Tab Logs
+## Der Tab Protokolle
 
 Der Tab <b>Protokolle</b> listet jeden Upload, Abgleich und jede Lagerbestandsaktualisierung dieses Kanals auf: <b>Produktcode</b>, <b>Typ</b> (<b>upload</b>, <b>match</b> oder <b>update-stock</b>), <b>Plattform</b>, <b>Status</b> (<b>Erledigt</b>, <b>Im Gange</b> oder <b>Fehlgeschlagen</b>), die <b>Antwort</b> Ihrer Plattform und das <b>Datum</b>. Sehen Sie hier zuerst nach, wenn ein Produkt oder sein Lagerbestand nicht angekommen ist.
 
@@ -98,7 +98,7 @@ Die rote Meldung in der Zeile und die <b>Antwort</b> in <b>Protokolle</b> ist di
 - **Requires an active seller account** (TikTok) oder **create a seller account** (eBay). Schließen Sie zuerst Ihr Verkäuferkonto auf der Plattform ab.
 - **The listing would cause you to exceed the amount you can list this month** (eBay). Sie haben Ihr eBay-Verkaufslimit erreicht. Bitten Sie eBay, es anzuheben, oder warten Sie den nächsten Monat ab.
 - **Invalid data in the associated fulfilment policy** (eBay). Ihre Versandrichtlinie (Fulfilment Policy) bei eBay hat ein Problem. Beheben Sie es bei eBay und prüfen Sie dann die in Ihren Kanaleinstellungen gewählten Richtlinien.
-- **Item specific Type / Brand missing, or custom values for Size no longer supported** (eBay). eBay verlangt zusätzliche Angaben für diese Kategorie. Siehe [Managing products on eBay](/docs/managing-products-on-ebay).
+- **Item specific Type / Brand missing, or custom values for Size no longer supported** (eBay). eBay verlangt zusätzliche Angaben für diese Kategorie. Siehe [Produkte und Bestellungen auf eBay verwalten](/docs/managing-products-on-ebay).
 - **Not allowed to revise an ended item** (eBay). Das Listing wurde bei eBay beendet. Trennen Sie die Verknüpfung des Produkts und legen Sie es erneut an.
 - **Overseas Warehouse Block Policy** (eBay). Ist Ihr Konto in bestimmten Ländern registriert, erscheint oben ein rotes <b>Wichtiger Hinweis</b>. eBay kann im Ausland gelagerte Listings blockieren. Wenden Sie sich an den eBay-Support, um eine Genehmigung zu erbitten.
-- **This product line has been discontinued.** Wir verkaufen es nicht mehr. Entfernen Sie es aus Ihrer Liste und aus Ihrem Shop.
+- **Diese Produktlinie wurde eingestellt.** Wir verkaufen es nicht mehr. Entfernen Sie es aus Ihrer Liste und aus Ihrem Shop.

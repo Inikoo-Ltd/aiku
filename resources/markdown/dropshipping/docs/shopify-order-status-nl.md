@@ -62,7 +62,7 @@ Voor meer over de bestelpagina, zie [Uw bestellingen bekijken](/docs/reviewing-o
 - Wordt een pakket dat wij met GLS of CTT vanuit Spanje hebben verstuurd bezorgd, dan markeren wij het in Shopify ook als <b>Bezorgd</b>, meestal binnen een uur nadat de vervoerder het heeft bezorgd. U kunt dit in Shopify niet zelf instellen; het komt van ons.
 - Wordt een bestelling geannuleerd, dan laten wij Shopify weten dat we hem niet versturen: we sluiten het verzoek, of weigeren het als we het nog niet hadden geaccepteerd. De bestelling blijft open en betaald in uw Shopify, omdat wij nooit bestellingen in uw winkel annuleren of terugbetalen. Om uw klant terug te betalen, opent u de bestelling in Shopify en kiest u <b>Meer acties → Bestelling annuleren</b>. Bij een geannuleerde bestelling kunt u op de synchronisatieknop (<b>Bestelstatus synchroniseren</b>) drukken om de annulering zo nodig opnieuw naar Shopify te sturen.
 
-## Een bestelling staat niet in mijn Orders
+## Een bestelling staat niet in Bestellingen
 
 Open het kanaal en druk op <b>Bestellingen ophalen</b>. <b>Controleert Shopify op bestellingen die ons nog niet hebben bereikt</b>: het kijkt naar recente niet-afgehandelde bestellingen en haalt de bestellingen voor onze locatie binnen. Is er niets nieuws, dan ziet u <b>Geen nieuwe bestellingen</b>. U kunt na een paar minuten opnieuw drukken. Heeft Shopify een bestelling voor onze locatie die nooit naar ons is gestuurd, dan noemt de melding haar en vraagt u in Shopify om fulfilment te verzoeken: open de bestelling in Shopify en druk op <b>Request fulfillment</b>. Kort daarna komt ze bij ons binnen. Om dit te voorkomen, laat u Shopify automatisch fulfilment aanvragen voor onze <b>aiku-</b> locatie.
 
@@ -74,9 +74,9 @@ Komt de bestelling nog steeds niet, controleer dan het volgende:
 
 ## Als er iets misgaat
 
-**Een geannuleerde bestelling zegt "Fulfilment request declined: The items can't be fulfilled because you don't have the items in your portfolio."** Geen van de producten in de bestelling is gekoppeld in <b>Mijn producten</b>. Voeg ze toe en koppel ze, en vraag dan opnieuw om fulfilment in Shopify.
+**Een geannuleerde bestelling zegt "Fulfilmentverzoek afgewezen: De bestelling kan niet worden verwerkt omdat de artikelen niet in uw portfolio staan."** Geen van de producten in de bestelling is gekoppeld in <b>Mijn producten</b>. Voeg ze toe en koppel ze, en vraag dan opnieuw om fulfilment in Shopify.
 
-**Een geannuleerde bestelling zegt "Fulfilment request declined: Order don't have shipping information".** De bestelling in Shopify heeft geen afleveradres. Voeg het adres toe in Shopify en vraag opnieuw om fulfilment.
+**Een geannuleerde bestelling zegt "Fulfilmentverzoek afgewezen: Bestelling heeft geen verzendinformatie".** De bestelling in Shopify heeft geen afleveradres. Voeg het adres toe in Shopify en vraag opnieuw om fulfilment.
 
 **Het fulfilmentverzoek is geaccepteerd in Shopify, maar ik zie de bestelling niet om te betalen.** Open <b>Bestellingen</b> in het kanaal: daar staan bestellingen uit Shopify vermeld. Zoek de bestelling met <b>Onbetaald</b>, of druk op <b>Bestellingen ophalen</b>.
 
@@ -84,9 +84,9 @@ Komt de bestelling nog steeds niet, controleer dan het volgende:
 
 **Ik heb de bestelling handmatig bij u geplaatst, en Shopify toont nog steeds Request fulfillment.** Druk niet op <b>Request fulfillment</b>: het verzoek komt bij ons binnen als een nieuwe bestelling voor elk gekoppeld product erin, en wij betalen haar en versturen een tweede pakket. Zolang u het niet aanvraagt, komt er niets bij ons binnen. Om de artikelen zelf af te sluiten in Shopify, opent u de bestelling, klikt u op <b>…</b> bij de niet-afgehandelde artikelen, kiest u <b>Change location</b> en selecteert u een van uw eigen locaties in plaats van <b>aiku-</b>. Druk daarna op <b>Mark as fulfilled</b> en voeg het trackingnummer van uw handmatige bestelling toe zodra wij die verstuurd hebben. Koppel het product de volgende keer in <b>Mijn producten</b> en druk op <b>Request fulfillment</b> in plaats van handmatig te bestellen.
 
-**De bestelling blijft Submitted en Unpaid.** Er was niet genoeg saldo en geen kaart werkte. Betaal haar zoals getoond in <b>Betaal een bestelling die wacht</b>, en sla een kaart op voor de volgende.
+**De bestelling blijft Ingediend en Onbetaald.** Er was niet genoeg saldo en geen kaart werkte. Betaal haar zoals getoond in <b>Betaal een bestelling die wacht</b>, en sla een kaart op voor de volgende.
 
-**De bestelling zegt "We cannot deliver to ...".** Wij versturen vanaf deze website niet naar dat land. De bestelling is niet betaald en wordt niet verstuurd. Werk het afleveradres bij, of vraag het ons in de chat op onze website.
+**De bestelling zegt "We kunnen niet leveren aan ...".** Wij versturen vanaf deze website niet naar dat land. De bestelling is niet betaald en wordt niet verstuurd. Werk het afleveradres bij, of vraag het ons in de chat op onze website.
 
 **De bestelling is betaald maar heeft al lang niet bewogen.** Vraag het ons in de chat op onze website, met het bestelnummer. Het bestelnummer is de <b>Referentie</b> in <b>Bestellingen</b>.
 

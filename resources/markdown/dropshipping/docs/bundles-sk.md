@@ -66,8 +66,8 @@ Exporty <b>CSV</b> v <b>Moje produkty</b> vynechávajú balíčky, pokiaľ pod <
 
 ## Keď sa niečo pokazí
 
-- **"The OpenAI service is currently unreachable, please try again later."** Nástroj AI neodpovedal. Skúste to neskôr alebo napíšte text sami.
-- **"You have reached the limit of 3 attempts."** Každé tlačidlo AI (názov, popis a obrázok) možno použiť 3-krát za 5 minút. Počkajte 5 minút a skúste to znova.
+- **"Služba OpenAI je momentálne nedostupná, skúste to neskôr."** Nástroj AI neodpovedal. Skúste to neskôr alebo napíšte text sami.
+- **"Dosiahli ste limit 3 pokusov."** Každé tlačidlo AI (názov, popis a obrázok) možno použiť 3-krát za 5 minút. Počkajte 5 minút a skúste to znova.
 - **Tlačidlo Vytvoriť balíček zostáva sivé.** Pridajte popis a aspoň jeden obrázok.
-- **"Failed to create bundle" / "Failed to submit the data, please try again".** Skontrolujte, či je vyplnený názov a či má každý produkt množstvo aspoň 1, a skúste to znova. Ak to stále zlyháva, napíšte nám do chatu na našej webovej stránke.
+- **"Nepodarilo sa vytvoriť balíček" / "Odoslanie údajov zlyhalo, skúste to znova".** Skontrolujte, či je vyplnený názov a či má každý produkt množstvo aspoň 1, a skúste to znova. Ak to stále zlyháva, napíšte nám do chatu na našej webovej stránke.
 - **Balíček sa nenahrá do môjho obchodu.** Prečítajte si červenú správu na jeho riadku. Je to odpoveď vašej platformy, rovnako ako pri produktoch. Pozrite si zoznam v [Používanie Mojich produktov](/docs/my-products).

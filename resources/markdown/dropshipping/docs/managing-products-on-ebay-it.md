@@ -18,7 +18,7 @@ Aggiungi prodotti al tuo canale eBay, poi apri <b>I miei prodotti</b> e premi <b
 
 Apri il tuo canale eBay e vai su <b>I miei prodotti</b>. Premi <b>Aggiungi prodotti</b> e scegli i prodotti che vuoi vendere. Compaiono nell'elenco, ma non sono ancora su eBay.
 
-In cima all'elenco vedi "You have … products not synced yet" finché alcuni prodotti non sono collegati a un'inserzione eBay.
+In cima all'elenco vedi "Ha … prodotti non ancora sincronizzati" finché alcuni prodotti non sono collegati a un'inserzione eBay.
 
 ## Elencare prodotti su eBay
 
@@ -31,7 +31,7 @@ Cosa inviamo a eBay:
 - Una categoria che eBay suggerisce per il prodotto, e gli item specifics richiesti da quella categoria, compilati dai dati del prodotto.
 - Il prezzo secondo la tua pricing policy e lo stock che abbiamo.
 
-Se <b>Carica come bozza</b> è attivo in <b>Gestisci il canale di vendita</b>, il prodotto viene creato su eBay ma non pubblicato. La sua riga mostra "Draft: uploaded to eBay but not published yet" e un pulsante <b>Pubblica su eBay</b>. Per pubblicare tutte le bozze insieme, premi <b>Pubblica … bozze</b> in cima all'elenco. Le bozze non compaiono nel Seller Hub di eBay, né tra le bozze né tra le inserzioni attive: il Seller Hub mostra solo ciò che è pubblicato. Controlla le bozze in <b>I miei prodotti</b>.
+Se <b>Carica come bozza</b> è attivo in <b>Gestisci il canale di vendita</b>, il prodotto viene creato su eBay ma non pubblicato. La sua riga mostra "Bozza: caricata su eBay ma non ancora pubblicata" e un pulsante <b>Pubblica su eBay</b>. Per pubblicare tutte le bozze insieme, premi <b>Pubblica … bozze</b> in cima all'elenco. Le bozze non compaiono nel Seller Hub di eBay, né tra le bozze né tra le inserzioni attive: il Seller Hub mostra solo ciò che è pubblicato. Controlla le bozze in <b>I miei prodotti</b>.
 
 Un segno di spunta verde nella colonna di stato significa che il prodotto è attivo su eBay e collegato.
 
@@ -43,10 +43,10 @@ Se vendi già i nostri prodotti su eBay, collegali invece di creare una seconda 
 
 - Quando un'inserzione eBay ha lo stesso SKU del prodotto, la sua riga mostra quell'inserzione. Premi <b>Abbina a questo prodotto</b>.
 - Per collegare un'inserzione diversa, premi <b>Scegli un altro prodotto dal negozio</b> oppure <b>Lo abbini a un prodotto esistente nel suo negozio</b>, cerca tra le tue inserzioni eBay e premi <b>Collega … all'articolo selezionato sulla piattaforma</b>.
-- Per collegarne molte insieme, spuntale e premi <b>Corrispondenza (…)</b>, oppure premi <b>Abbina tutti al prodotto predefinito</b> nel messaggio "not synced yet". Entrambi abbinano per SKU.
+- Per collegarne molte insieme, spuntale e premi <b>Corrispondenza (…)</b>, oppure premi <b>Abbina tutti al prodotto predefinito</b> nel messaggio "Ha … prodotti non ancora sincronizzati". Entrambi abbinano per SKU.
 - Su un prodotto collegato, <b>Modifica l'inserzione collegata</b> lo collega a un'altra inserzione eBay.
 
-Se l'abbinamento fallisce, la riga dice "Your product is not in the listing yet": non abbiamo trovato un'inserzione eBay pubblicata per esso. L'abbinamento trova solo le inserzioni che eBay tiene nel suo sistema di inventario con uno SKU, per esempio quelle create da noi o da un altro strumento di gestione inserzioni. Un'inserzione digitata a mano su eBay potrebbe non essere trovata. In quel caso usa <b>Crea un nuovo prodotto</b>, e termina la vecchia inserzione su eBay.
+Se l'abbinamento fallisce, la riga dice "Il suo prodotto non è ancora presente nell'inserzione": non abbiamo trovato un'inserzione eBay pubblicata per esso. L'abbinamento trova solo le inserzioni che eBay tiene nel suo sistema di inventario con uno SKU, per esempio quelle create da noi o da un altro strumento di gestione inserzioni. Un'inserzione digitata a mano su eBay potrebbe non essere trovata. In quel caso usa <b>Crea un nuovo prodotto</b>, e termina la vecchia inserzione su eBay.
 
 ## Prezzi
 
@@ -110,10 +110,10 @@ Il motivo di un caricamento fallito è mostrato sulla riga del prodotto, e la cr
 - <b>"eBay non pubblicherà nulla finché il tuo account venditore non sarà completato"</b> o <b>eBay non ha ancora completato la configurazione del suo account venditore</b>: accedi a eBay, completa la tua registrazione da venditore, poi carica di nuovo.
 - <b>"not allowed to revise an ended item"</b>: l'inserzione è terminata su eBay. Il prodotto risulta di nuovo non collegato. Premi <b>Crea un nuovo prodotto</b> per elencarlo di nuovo.
 - <b>"This Offer is not available"</b>: l'inserzione non esiste più su eBay. Premi <b>Crea un nuovo prodotto</b> per elencarlo di nuovo.
-- <b>My eBay items all ended suddenly</b>: le inserzioni terminano su eBay quando la quantità arriva a 0 senza l'opzione per il fuori stock, quando le elimini su eBay, o quando eBay le rimuove. Attiva l'opzione per il fuori stock, poi premi <b>Crea un nuovo prodotto</b> sui prodotti che vuoi far tornare.
+- <b>Tutti i miei articoli eBay sono terminati all'improvviso</b>: le inserzioni terminano su eBay quando la quantità arriva a 0 senza l'opzione per il fuori stock, quando le elimini su eBay, o quando eBay le rimuove. Attiva l'opzione per il fuori stock, poi premi <b>Crea un nuovo prodotto</b> sui prodotti che vuoi far tornare.
 - <b>"The title or description may contain improper words, or the listing or seller may be in violation of eBay policy"</b>: eBay ha rifiutato l'inserzione secondo le proprie regole. Leggi i messaggi di eBay nel tuo account eBay. Solo eBay può rivedere questo.
 - <b>"The item specific Brand is missing"</b> (oppure Type, Item Length, Item Width), <b>"EAN is missing"</b> o <b>"EAN has an invalid value"</b>, o <b>"custom values for Size are no longer supported"</b>: la categoria eBay richiede un valore che non abbiamo potuto compilare dal prodotto. Chiedici nella chat del nostro sito, indicando il codice prodotto.
-- <b>Listings blocked under the Overseas Warehouse Block Policy</b>: eBay blocca le inserzioni di merce conservata in un altro paese per i venditori registrati in alcuni paesi. Contatta l'assistenza clienti eBay per chiedere l'approvazione.
+- <b>Inserzioni bloccate dalla Overseas Warehouse Block Policy</b>: eBay blocca le inserzioni di merce conservata in un altro paese per i venditori registrati in alcuni paesi. Contatta l'assistenza clienti eBay per chiedere l'approvazione.
 - <b>"A system error has occurred"</b>, <b>"Unable to process your request"</b>, <b>"Too many requests"</b>, o un time-out: eBay ha avuto un problema dal suo lato. Non c'è nulla che non va nel tuo prodotto. Riprova più tardi.
-- <b>Products are not syncing to eBay</b>: controlla che il canale sia connesso (nessun pulsante <b>Riconnetti</b>), che <b>Aggiornamento delle scorte</b> sia attivo, e che il prodotto mostri il segno di spunta verde. Un prodotto senza il segno di spunta non è collegato.
-- <b>An eBay order did not come to us</b>: controlla che i suoi prodotti siano collegati in <b>I miei prodotti</b>, poi premi <b>Recupera ordini</b>.
+- <b>I prodotti non si sincronizzano con eBay</b>: controlla che il canale sia connesso (nessun pulsante <b>Riconnetti</b>), che <b>Aggiornamento delle scorte</b> sia attivo, e che il prodotto mostri il segno di spunta verde. Un prodotto senza il segno di spunta non è collegato.
+- <b>Un ordine eBay non ci è arrivato</b>: controlla che i suoi prodotti siano collegati in <b>I miei prodotti</b>, poi premi <b>Recupera ordini</b>.

@@ -14,7 +14,7 @@ shops: awd, dssk, dse
 <b>Os meus produtos</b> é a lista dos produtos que vendes num canal. Abre-a no teu canal Manual/API e clica em <b>Adicionar produtos</b> para escolheres produtos do nosso catálogo. Num canal Manual/API nada é carregado para lado nenhum: a lista é para o teu próprio uso e para a API. Não precisas dela para colocar encomendas à mão. Para deixares de vender um produto, clica no botão <b>X</b> na sua linha.
 </aside>
 
-## Abrir My Products
+## Abrir Os meus produtos
 
 Vai ao teu canal Manual/API no menu e abre <b>Os meus produtos</b>. Também podes clicar em <b>Ver tudo</b> na caixa <b>Produtos</b> da página do canal.
 
@@ -77,7 +77,7 @@ Clica no botão <b>X</b> na linha do produto (dica <b>Remover produto da lista</
 
 ## Quando algo corre mal
 
-- <b>Não encontro um produto na janela Add products.</b> Verifica se estás a procurar na aba certa: <b>Produto</b> procura nomes e códigos de produto, <b>Família</b> e <b>Departamento</b> procuram nomes de grupo. A janela não mostra produtos que já estão na tua lista, produtos que não estão à venda nem produtos descontinuados.
+- <b>Não encontro um produto na janela Adicionar produtos.</b> Verifica se estás a procurar na aba certa: <b>Produto</b> procura nomes e códigos de produto, <b>Família</b> e <b>Departamento</b> procuram nomes de grupo. A janela não mostra produtos que já estão na tua lista, produtos que não estão à venda nem produtos descontinuados.
 - <b>O carregamento da minha folha de cálculo ignorou linhas com "SKU não encontrado nesta loja".</b> O código na coluna <b>sku</b> não é um dos nossos códigos de produto neste site. Copia o código exatamente como aparece no produto.
 - <b>O carregamento da minha folha de cálculo ignorou linhas com "O produto não está à venda".</b> Não vendemos esse produto neste momento. Deixa-o de fora.
 - <b>Um produto aparece como descontinuado ou não à venda.</b> Não o podes encomendar. Remove-o do teu próprio site e de <b>Os meus produtos</b>.

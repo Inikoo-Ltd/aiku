@@ -36,7 +36,7 @@ Gehen Sie zu <b>Kanäle</b>, drücken Sie <b>Vertriebskanal hinzufügen</b>, dan
 3. Sie sehen eine kurze Meldung, dass Ihr Shop authentifiziert wurde. Der Tab schließt sich nach einem Moment von selbst. Bleibt er offen, schließen Sie ihn.
 4. Gehen Sie zurück zum <b>eBay</b>-Fenster und drücken Sie <b>Nächste</b>.
 
-Drücken Sie <b>Nächste</b>, bevor Sie bei eBay genehmigt haben, sehen Sie „You are not authenticated yet, please click auth store button". Drücken Sie <b>Shop autorisieren</b> und schließen Sie den Vorgang zuerst bei eBay ab.
+Drücken Sie <b>Nächste</b>, bevor Sie bei eBay genehmigt haben, sehen Sie „Sie sind noch nicht authentifiziert. Bitte klicken Sie auf die Schaltfläche 'Shop autorisieren'". Drücken Sie <b>Shop autorisieren</b> und schließen Sie den Vorgang zuerst bei eBay ab.
 
 Wenn Sie genehmigen, stellen wir sicher, dass Ihr eBay-Konto eine Rückgabe-, Versand- und Zahlungsrichtlinie hat, und legen bei Bedarf eine einfache von jeder an, damit im nächsten Schritt immer etwas zur Auswahl steht.
 
@@ -53,13 +53,13 @@ eBay verwendet Geschäftsrichtlinien für Rückgaben, Versand und Zahlung. Wir l
 
 Die drei Richtlinien und <b>Rückgabe akzeptiert</b> sind erforderlich. Drücken Sie <b>Nächste</b>. Sie gelangen zu Ihrem neuen Kanal.
 
-<b>Tip:</b> Die von Ihnen gewählte Versandrichtlinie muss mindestens eine gültige Versandart für die eBay-Seite enthalten, auf der Sie verkaufen. Sonst schlägt jeder Upload fehl. Prüfen Sie dies in eBay unter Ihren Geschäftsrichtlinien, bevor Sie sie auswählen.
+<b>Tipp:</b> Die von Ihnen gewählte Versandrichtlinie muss mindestens eine gültige Versandart für die eBay-Seite enthalten, auf der Sie verkaufen. Sonst schlägt jeder Upload fehl. Prüfen Sie dies in eBay unter Ihren Geschäftsrichtlinien, bevor Sie sie auswählen.
 
 <!-- screenshot: der Richtlinien-Schritt mit den ausgefüllten Feldern Returns, Shipping und Payments -->
 
 ## Wenn die Verbindung nicht abgeschlossen ist
 
-Schließen Sie das Fenster vor dem Ende, zeigt die Kanalseite „Your registration is not complete yet, you can continue here". Drücken Sie <b>Registrierung fortsetzen</b>, um zu dem Schritt zurückzukehren, an dem Sie aufgehört haben. Oder drücken Sie <b>Löschen</b> neben „Or delete the channel and try again", geben Sie den Kanalnamen ein, drücken Sie <b>Kanal schließen</b> und beginnen Sie erneut.
+Schließen Sie das Fenster vor dem Ende, zeigt die Kanalseite „Ihre Registrierung ist noch nicht abgeschlossen. Sie können hier fortfahren". Drücken Sie <b>Registrierung fortsetzen</b>, um zu dem Schritt zurückzukehren, an dem Sie aufgehört haben. Oder drücken Sie <b>Löschen</b> neben „Oder löschen Sie den Kanal und versuchen Sie es erneut", geben Sie den Kanalnamen ein, drücken Sie <b>Kanal schließen</b> und beginnen Sie erneut.
 
 ## Meldungen auf Ihrer Kanalseite
 
@@ -77,7 +77,7 @@ Drücken Sie auf der Kanalseite <b>Vertriebskanal verwalten</b>. Dort können Si
 - <b>Als Entwurf hochladen</b>: Neue Produkte werden bei eBay unveröffentlicht angelegt, sodass Sie sie prüfen können, bevor sie live gehen.
 - <b>Versand</b>, <b>Rückgaben</b> und Ihre Lagerbestandseinstellungen: <b>Lagerbestands-Update</b>, <b>Maximal angezeigte Menge</b> und <b>Lagerbestandsschwelle</b>.
 
-Wie Preise und Lagerbestand funktionieren, siehe [Managing products and orders on eBay](/docs/managing-products-on-ebay).
+Wie Preise und Lagerbestand funktionieren, siehe [Produkte und Bestellungen auf eBay verwalten](/docs/managing-products-on-ebay).
 
 ## Erneut verbinden
 
@@ -91,9 +91,9 @@ Drücken Sie unter <b>Kanäle</b> die Schaltfläche <b>Kanal schließen</b> in d
 
 ## Wenn etwas schiefgeht
 
-- <b>The Ebay card shows Maintenance instead of Connect</b>: eBay-Verbindungen sind in Ihrem Shop derzeit nicht verfügbar. Kontaktieren Sie uns im Chat auf unserer Website.
+- <b>Die Ebay-Karte zeigt Wartung statt Verbinden</b>: eBay-Verbindungen sind in Ihrem Shop derzeit nicht verfügbar. Kontaktieren Sie uns im Chat auf unserer Website.
 - <b>Sie sind noch nicht authentifiziert. Bitte klicken Sie auf die Schaltfläche „Shop autorisieren“</b>: Sie haben <b>Nächste</b> gedrückt, bevor Sie bei eBay genehmigt haben, oder die Genehmigung wurde nicht abgeschlossen. Drücken Sie erneut <b>Shop autorisieren</b> und genehmigen Sie.
-- <b>Unable to authenticate to eBay, or the wrong eBay account was connected</b>: eBay autorisiert das Konto, bei dem dieser Browser angemeldet ist. Melden Sie sich bei eBay ab, melden Sie sich mit dem richtigen Konto an, und drücken Sie erneut <b>Shop autorisieren</b>. Ein privates Fenster oder ein anderer Browser funktioniert auch.
-- <b>The policy lists are empty or you see "Something went wrong"</b>: Schließen Sie das Fenster, öffnen Sie die Kanalseite und drücken Sie <b>Registrierung fortsetzen</b>. Schlägt es weiterhin fehl, prüfen Sie bei eBay, dass Ihr Konto ein Verkäuferkonto ist.
+- <b>Die Autorisierung bei eBay schlägt fehl, oder das falsche eBay-Konto wurde verbunden</b>: eBay autorisiert das Konto, bei dem dieser Browser angemeldet ist. Melden Sie sich bei eBay ab, melden Sie sich mit dem richtigen Konto an, und drücken Sie erneut <b>Shop autorisieren</b>. Ein privates Fenster oder ein anderer Browser funktioniert auch.
+- <b>Die Richtlinienlisten sind leer oder Sie sehen "Da ist etwas schiefgelaufen"</b>: Schließen Sie das Fenster, öffnen Sie die Kanalseite und drücken Sie <b>Registrierung fortsetzen</b>. Schlägt es weiterhin fehl, prüfen Sie bei eBay, dass Ihr Konto ein Verkäuferkonto ist.
 - <b>"invalid data in the associated fulfilment policy"</b> beim Hochladen: Die gewählte Versandrichtlinie hat keine gültige Versandart. Öffnen Sie Ihre Geschäftsrichtlinien bei eBay, fügen Sie dieser Richtlinie mindestens eine Versandart hinzu, und laden Sie dann erneut hoch.
-- <b>The channel shows as not connected</b>: Drücken Sie <b>Erneut verbinden</b>.
+- <b>Der Kanal wird als nicht verbunden angezeigt</b>: Drücken Sie <b>Erneut verbinden</b>.

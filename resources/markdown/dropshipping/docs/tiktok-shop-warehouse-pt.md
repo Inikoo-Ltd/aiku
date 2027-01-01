@@ -54,4 +54,4 @@ Liga um modelo de envio "Shipped by Seller" a este armazém. Enviamos a encomend
 
 <b>requires a return warehouse</b> ("precisa de um armazém de devoluções") ao carregares produtos: adiciona um armazém de devoluções no Seller Center, depois carrega de novo.
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> ("Uma encomenda diz que não a conseguimos enviar porque o modelo de envio não é "Shipped by Seller" e o método de entrega é DROP_OFF.") Esta encomenda usa TikTok Shipping, e pode ser cancelada. Liga um modelo de envio "Shipped by Seller" ao teu armazém, para as tuas próximas encomendas poderem ser enviadas.
+<b>Uma encomenda diz que não a conseguimos enviar porque o modelo de envio não é "Shipped by Seller" e o método de entrega é DROP_OFF.</b> Esta encomenda usa TikTok Shipping, e pode ser cancelada. Liga um modelo de envio "Shipped by Seller" ao teu armazém, para as tuas próximas encomendas poderem ser enviadas.

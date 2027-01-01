@@ -54,7 +54,7 @@ To change the link later, press <b>Connect with other product</b>.
 
 When some products are not connected, you see <b>You have ... products not synced yet</b> above the list, with two buttons:
 
-- <b>Upload all as new product</b>: creates all of them in Shopify. A window shows the progress.
+- <b>Upload all as new products</b>: creates all of them in Shopify. A window shows the progress.
 - <b>Match all with default product</b>: links every product whose SKU is already in your Shopify store. Products whose SKU is not in your store are left as they are.
 
 You can also tick products in the list. Buttons appear above it:

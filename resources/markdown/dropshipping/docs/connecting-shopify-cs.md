@@ -86,17 +86,17 @@ Pokud se stránka nenačte ani mimo dobu zápasů, napište nám do chatu čas p
 
 ## Když se něco pokazí
 
-**"This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain."** Zadali jste vlastní doménu, například <b>mystore.com</b>. Zadejte místo ní název <b>myshopify.com</b>. Najdete ho v Shopify v části <b>Settings</b>, <b>Domains</b>.
+**"Toto nevypadá jako název obchodu Shopify. Použijte název .myshopify.com, ne svou vlastní doménu."** Zadali jste vlastní doménu, například <b>mystore.com</b>. Zadejte místo ní název <b>myshopify.com</b>. Najdete ho v Shopify v části <b>Settings</b>, <b>Domains</b>.
 
-**"Shopify shop ... not found".** Žádný obchod Shopify s tímto názvem neexistuje. Zkontrolujte pravopis. Název bývá kód z písmen a číslic, nikoli název vašeho obchodu.
+**"Obchod Shopify ... nenalezen".** Žádný obchod Shopify s tímto názvem neexistuje. Zkontrolujte pravopis. Název bývá kód z písmen a číslic, nikoli název vašeho obchodu.
 
 **"Tento obchod Shopify už je připojen k jinému účtu."** Obchod je připojen k jinému dropshippingovému účtu, proto ho zde v seznamu <b>Prodejní kanály</b> nevidíte. Pokud je ten účet váš, přihlaste se k němu a používejte obchod tam. Chcete-li obchod používat v tomto účtu, nejprve v druhém účtu stiskněte <b>Smazat kanál</b> a pak obchod připojte znovu zde. Pokud druhý účet není váš, kontaktujte nás.
 
-**"Shop name cannot contain spaces".** Název myshopify.com nikdy neobsahuje mezery. Zkopírujte ho ze Shopify, místo abyste psali název svého obchodu.
+**"Název obchodu nesmí obsahovat mezery".** Název myshopify.com nikdy neobsahuje mezery. Zkopírujte ho ze Shopify, místo abyste psali název svého obchodu.
 
 **Připojil(a) jsem Shopify, ale stále se zobrazuje nepřipojeno.** Aplikace nebyla nainstalována. Postupujte podle kroků v části <b>Pokud se zobrazuje, že kanál ještě není připojen</b> výše.
 
-**"Click here to install" zobrazuje "Something went wrong".** Kanál ztratil propojení s vaším obchodem. Stiskněte <b>Vymazat</b> vedle <b>Nebo smažte kanál a zkuste to znovu</b>, napište název kanálu, stiskněte <b>Zavřít kanál</b> a poté obchod připojte znovu.
+**"Klikněte zde pro instalaci" zobrazuje "Něco se pokazilo".** Kanál ztratil propojení s vaším obchodem. Stiskněte <b>Vymazat</b> vedle <b>Nebo smažte kanál a zkuste to znovu</b>, napište název kanálu, stiskněte <b>Zavřít kanál</b> a poté obchod připojte znovu.
 
 **Po stisknutí Připojit se neotevře žádná karta Shopify.** Váš prohlížeč novou kartu zablokoval. Povolte vyskakovací okna pro náš web nebo otevřete kanál a použijte <b>Klikněte zde pro instalaci</b>.
 

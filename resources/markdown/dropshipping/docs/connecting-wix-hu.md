@@ -83,10 +83,10 @@ Ez az üzenet a Wixtől származik, még azelőtt, hogy elérné az alkalmazásu
 
 Ha a fentiek mindegyikét ellenőrizte, és az üzenet még mindig megjelenik, írjon nekünk a weboldalunkon lévő chaten az oldala címével, és utánajárunk.
 
-<b>Az oldal ezt írja: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
+<b>Az oldal ezt írja: A Wix Stores nincs telepítve ezen a webhelyen. Adja hozzá a Wix Stores alkalmazást a webhelyhez, majd kapcsolja össze újra a csatornát.</b>
 Az oldalának nincs online áruháza. A Wixen adja hozzá az oldalhoz a Wix Stores alkalmazást. Ezután nyissa meg a csatornát a dropshipping fiókjában, és nyomja meg a <b>Próbáljon meg újracsatlakozni</b> gombot.
 
-<b>Az oldal ezt írja: Your channel is not connected yet to the platform.</b>
+<b>Az oldal ezt írja: A csatornája még nincs csatlakoztatva a platformhoz.</b>
 Nem értük el a Wix-oldalát. Ez akkor fordul elő, ha az alkalmazást eltávolították az oldalról, vagy a telepítés nem fejeződött be. Nyomja meg a <b>Próbáljon meg újracsatlakozni</b> gombot. A Wix telepítője újra megnyílik: telepítse az alkalmazást ugyanarra az oldalra.
 
 <b>A Wix lap visszairányítás helyett rövid üzenetet mutat</b>

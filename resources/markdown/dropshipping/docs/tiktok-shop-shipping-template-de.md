@@ -50,8 +50,8 @@ Nach dem Speichern nutzen alle Produkte in Ihrem TikTok Shop diese Vorlage und d
 
 ## Wenn etwas schiefgeht
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Diese Bestellung nutzt TikTok Shipping, sie kann storniert werden. Verknüpfen Sie eine „Shipped by Seller"-Vorlage mit Ihrem Lager, damit Ihre nächsten Bestellungen gesendet werden können.
+<b>Bei einer Bestellung steht, dass wir sie nicht versenden können, weil die Versandvorlage nicht "Shipped by Seller" ist und die Übergabemethode DROP_OFF ist.</b> Diese Bestellung nutzt TikTok Shipping, sie kann storniert werden. Verknüpfen Sie eine „Shipped by Seller"-Vorlage mit Ihrem Lager, damit Ihre nächsten Bestellungen gesendet werden können.
 
-<b>TikTok still shows the order as not shipped.</b> Wir senden die Tracking-Nummer, wenn die Bestellung versendet wird. Akzeptiert TikTok unseren Kurier für diese Bestellung nicht, erscheint die Tracking-Nummer möglicherweise nicht. Prüfen Sie die Bestellung unter <b>Bestellungen</b> Ihres Kanals, und kontaktieren Sie uns im Chat auf unserer Website mit der Bestellnummer, falls sie versendet wurde.
+<b>TikTok zeigt die Bestellung weiterhin als nicht versendet an.</b> Wir senden die Tracking-Nummer, wenn die Bestellung versendet wird. Akzeptiert TikTok unseren Kurier für diese Bestellung nicht, erscheint die Tracking-Nummer möglicherweise nicht. Prüfen Sie die Bestellung unter <b>Bestellungen</b> Ihres Kanals, und kontaktieren Sie uns im Chat auf unserer Website mit der Bestellnummer, falls sie versendet wurde.
 
-<b>A TikTok order did not arrive in Orders.</b> Nur Bestellungen mit Produkten aus <b>Meine Produkte</b> Ihres Kanals kommen zu uns, und nur wenn TikTok sie als versandbereit markiert. Produkte, die Sie selbst auf TikTok gelistet haben, ohne sie von hier hochzuladen oder zuzuordnen, werden ignoriert.
+<b>Eine TikTok-Bestellung ist nicht unter Bestellungen angekommen.</b> Nur Bestellungen mit Produkten aus <b>Meine Produkte</b> Ihres Kanals kommen zu uns, und nur wenn TikTok sie als versandbereit markiert. Produkte, die Sie selbst auf TikTok gelistet haben, ohne sie von hier hochzuladen oder zuzuordnen, werden ignoriert.

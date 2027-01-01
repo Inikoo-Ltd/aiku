@@ -18,7 +18,7 @@ Apri il tuo canale Wix, vai su <b>I miei prodotti</b> e premi <b>Aggiungi prodot
 
 Il tuo canale Wix deve mostrare tre segni di spunta verdi sulla sua dashboard. Se non li mostra, segui prima la guida per connettere il tuo negozio Wix.
 
-## Aggiungi prodotti a My Products
+## Aggiungi prodotti a I miei prodotti
 
 1. Apri il tuo canale Wix dal menu e vai su <b>I miei prodotti</b>.
 2. Premi <b>Aggiungi prodotti</b>. Si apre una finestra con il nostro catalogo.

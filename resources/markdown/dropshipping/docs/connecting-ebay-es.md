@@ -36,7 +36,7 @@ Ve a <b>Canales</b>, pulsa <b>Añadir canal de ventas</b> y luego <b>Conectar</b
 3. Ves un mensaje breve de que tu tienda se ha autenticado. La pestaña se cierra sola al cabo de un momento. Si se queda abierta, ciérrala.
 4. Vuelve a la ventana <b>eBay</b> y pulsa <b>Siguiente</b>.
 
-Si pulsas <b>Siguiente</b> antes de aprobar en eBay verás "You are not authenticated yet, please click auth store button". Pulsa <b>Autorizar tienda</b> y termina primero en eBay.
+Si pulsas <b>Siguiente</b> antes de aprobar en eBay verás "Aún no está autenticado; haga clic en el botón 'Autorizar tienda'". Pulsa <b>Autorizar tienda</b> y termina primero en eBay.
 
 Cuando apruebas, nos aseguramos de que tu cuenta de eBay tiene una política de devoluciones, envío y pago, y creamos una básica de cada una si hace falta, para que el siguiente paso tenga siempre algo que elegir.
 
@@ -59,7 +59,7 @@ Las tres políticas y <b>Se acepta la devolución</b> son obligatorias. Pulsa <b
 
 ## Si la conexión no ha terminado
 
-Si cierras la ventana antes del final, la página del canal muestra "Your registration is not complete yet, you can continue here". Pulsa <b>Continuar con el registro</b> para volver al paso donde te quedaste. O pulsa <b>Eliminar</b> junto a "Or delete the channel and try again", escribe el nombre del canal, pulsa <b>Cerrar canal</b> y empieza de nuevo.
+Si cierras la ventana antes del final, la página del canal muestra "Su registro aún no está completo, puede continuar aquí". Pulsa <b>Continuar con el registro</b> para volver al paso donde te quedaste. O pulsa <b>Eliminar</b> junto a "O elimine el canal y vuelva a intentarlo", escribe el nombre del canal, pulsa <b>Cerrar canal</b> y empieza de nuevo.
 
 ## Mensajes en la página de tu canal
 
@@ -91,9 +91,9 @@ En <b>Canales</b>, pulsa el botón <b>Cerrar canal</b> en la fila de tu canal de
 
 ## Cuando algo va mal
 
-- <b>La tarjeta de Ebay muestra Maintenance en lugar de Connect</b>: las conexiones de eBay no están disponibles en tu tienda en este momento. Contáctanos.
+- <b>La tarjeta de Ebay muestra Mantenimiento en lugar de Conectar</b>: las conexiones de eBay no están disponibles en tu tienda en este momento. Contáctanos.
 - <b>Aún no está autenticado; haga clic en el botón "Autorizar tienda"</b>: pulsaste <b>Siguiente</b> antes de aprobar en eBay, o la aprobación no terminó. Pulsa <b>Autorizar tienda</b> de nuevo y aprueba.
-- <b>Unable to authenticate to eBay, o se conectó la cuenta de eBay equivocada</b>: eBay autoriza la cuenta que ha iniciado sesión en ese navegador. Cierra sesión en eBay, inicia sesión con la cuenta correcta y pulsa <b>Autorizar tienda</b> de nuevo. Una ventana privada u otro navegador también sirven.
-- <b>Las listas de políticas están vacías o ves "Something went wrong"</b>: cierra la ventana, abre la página del canal y pulsa <b>Continuar con el registro</b>. Si sigue fallando, comprueba en eBay que tu cuenta es una cuenta de vendedor.
+- <b>No se puede autenticar en eBay, o se conectó la cuenta de eBay equivocada</b>: eBay autoriza la cuenta que ha iniciado sesión en ese navegador. Cierra sesión en eBay, inicia sesión con la cuenta correcta y pulsa <b>Autorizar tienda</b> de nuevo. Una ventana privada u otro navegador también sirven.
+- <b>Las listas de políticas están vacías o ves "Algo salió mal"</b>: cierra la ventana, abre la página del canal y pulsa <b>Continuar con el registro</b>. Si sigue fallando, comprueba en eBay que tu cuenta es una cuenta de vendedor.
 - <b>"invalid data in the associated fulfilment policy"</b> al subir: la política de envío que elegiste no tiene ningún servicio de envío válido. Abre tus políticas comerciales en eBay, añade al menos un servicio de envío a esa política y vuelve a subir.
 - <b>El canal aparece como no conectado</b>: pulsa <b>Reconectar</b>.

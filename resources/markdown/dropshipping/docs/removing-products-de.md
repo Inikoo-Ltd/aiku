@@ -12,10 +12,10 @@ shops: awd, dssk, dse
 In <b>Meine Produkte</b> können Sie ein Produkt aus dem Kanal entfernen, oder es nur vom Eintrag in Ihrem Shop <b>trennen</b>. Das Entfernen eines einzelnen Produkts mit seiner eigenen Schaltfläche entfernt oder beendet auch den Eintrag in Ihrem Shop bei WooCommerce, Wix und eBay. Bei Shopify, TikTok Shop und Allegro bleibt der Eintrag in Ihrem Shop, und Sie löschen ihn dort. Entfernen löscht das Produkt nie aus unserem Katalog: Sie können es später wieder hinzufügen.
 </aside>
 
-## Entfernen oder Unlink: was passt?
+## Entfernen oder Verknüpfung aufheben: was passt?
 
 - **Entfernen**: Das Produkt verlässt <b>Meine Produkte</b> dieses Kanals. Wir stellen ein, seinen Bestand zu senden.
-- **Unlink**: Das Produkt bleibt in <b>Meine Produkte</b>, ist aber nicht mehr mit einem Eintrag in Ihrem Shop verknüpft. Wir stellen ein, den Bestand für diesen Eintrag zu senden. Nutzen Sie dies, wenn Sie es mit dem falschen Eintrag verknüpft haben, oder es erneut anlegen möchten.
+- **Verknüpfung aufheben**: Das Produkt bleibt in <b>Meine Produkte</b>, ist aber nicht mehr mit einem Eintrag in Ihrem Shop verknüpft. Wir stellen ein, den Bestand für diesen Eintrag zu senden. Nutzen Sie dies, wenn Sie es mit dem falschen Eintrag verknüpft haben, oder es erneut anlegen möchten.
 
 ## Ein Produkt entfernen
 
@@ -40,7 +40,7 @@ Was mit dem Eintrag in Ihrem Shop passiert:
 
 Bei Shopify hängt die Schaltfläche am Ende der Zeile vom Produkt ab:
 
-- Ein verknüpftes Produkt zeigt die Unlink-Schaltfläche <b>Produkt von Shopify trennen</b>. Sie löst nur die Verknüpfung. Das Produkt bleibt in <b>Meine Produkte</b> und in Shopify.
+- Ein verknüpftes Produkt zeigt die Schaltfläche <b>Produkt von Shopify trennen</b>. Sie löst nur die Verknüpfung. Das Produkt bleibt in <b>Meine Produkte</b> und in Shopify.
 - Ein nicht verknüpftes Produkt zeigt die Totenkopf-Schaltfläche <b>Produkt entfernen</b>. Sie entfernt das Produkt sofort aus <b>Meine Produkte</b>, ohne nachzufragen.
 
 Um ein verknüpftes Shopify-Produkt zu entfernen: lösen Sie zuerst die Verknüpfung, dann drücken Sie <b>Produkt entfernen</b>.
@@ -49,7 +49,7 @@ Um ein verknüpftes Shopify-Produkt zu entfernen: lösen Sie zuerst die Verknüp
 
 Drücken Sie bei einem manuellen Kanal das rote Kreuz <b>Produkt aus der Liste entfernen</b>. Es gibt keinen Shop, der geändert werden müsste.
 
-## Viele Produkte entfernen oder unlinken
+## Viele Produkte entfernen oder ihre Verknüpfung aufheben
 
 Dies funktioniert bei Plattform-Kanälen, nicht bei einem manuellen Kanal.
 

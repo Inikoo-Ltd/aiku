@@ -18,7 +18,7 @@ Open uw Allegro-kanaal, ga naar <b>Mijn producten</b> en druk op <b>Producten to
 
 Uw Allegro-kanaal moet drie groene vinkjes tonen op zijn dashboard, en uw Allegro-account heeft klachtenvoorwaarden nodig (<b>Warunki reklamacji</b>). Zie de gids voor het koppelen van uw Allegro-account.
 
-## Producten toevoegen aan My Products
+## Producten toevoegen aan Mijn producten
 
 1. Open uw Allegro-kanaal vanuit het menu en ga naar <b>Mijn producten</b>.
 2. Is de lijst leeg, druk dan op <b>Product toevoegen</b> midden op de pagina. Druk anders rechtsboven op <b>Producten toevoegen</b>. Er opent een venster met onze catalogus.

@@ -114,4 +114,4 @@ Si ni tu saldo ni tus tarjetas cubren el pedido, el pedido se marca <b>No pagado
 - <b>La API dice "Unable to find related portfolio item".</b> A través de la API añades un producto a un pedido por su artículo de <b>Mis productos</b>, no por el producto en sí. Añade primero el producto a <b>Mis productos</b> y usa el id de ese artículo.
 - <b>La API dice que ya existe otra transacción con el mismo producto.</b> El producto ya está en el pedido. Cambia la cantidad de esa línea en lugar de añadirlo de nuevo.
 - <b>La API dice que el pedido "is already in the 'submitted' state and cannot be updated".</b> Los pedidos enviados no se pueden cambiar ni borrar a través de la API. Contáctanos si el pedido debe cambiar.
-- <b>Mi pedido de la API aparece como Unpaid.</b> Tu saldo y tus tarjetas guardadas no lo cubrieron. Recarga tu saldo, abre el pedido y pulsa <b>Pagar … con saldo</b>, y comprueba que tu tarjeta guardada sigue siendo válida.
+- <b>Mi pedido de la API aparece como No pagado.</b> Tu saldo y tus tarjetas guardadas no lo cubrieron. Recarga tu saldo, abre el pedido y pulsa <b>Pagar … con saldo</b>, y comprueba que tu tarjeta guardada sigue siendo válida.

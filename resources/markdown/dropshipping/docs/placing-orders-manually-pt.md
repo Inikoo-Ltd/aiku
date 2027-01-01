@@ -63,7 +63,7 @@ Caso contrário:
 
 Prime <b>Voltar ao carrinho</b> na página de checkout para alterares a encomenda antes de pagares.
 
-## Encomendas por terminar: Baskets
+## Encomendas por terminar: Carrinhos
 
 Uma encomenda que criaste mas não pagaste fica em <b>Carrinhos</b>, no teu canal. O número junto a <b>Carrinhos</b> no menu mostra quantas tens. Abre uma para a terminar, ou prime <b>Eliminar</b> na sua linha (dica <b>Eliminar carrinho</b>) para a remover. Um cesto não é enviado ao armazém enquanto não for pago.
 
@@ -88,12 +88,12 @@ A página da encomenda lista as suas faturas com um botão de descarregar. Todas
 
 ## Quando algo corre mal
 
-- <b>Não vejo Create Order na página do cliente.</b> O botão só existe em clientes de um canal Manual/API. Nos canais ligados, as encomendas chegam da tua loja.
-- <b>O cesto diz "We cannot deliver to …".</b> Não entregamos nesse país. Muda a morada de entrega, ou ativa <b>Para recolha</b> se organizares o transporte por ti.
+- <b>Não vejo Criar encomenda na página do cliente.</b> O botão só existe em clientes de um canal Manual/API. Nos canais ligados, as encomendas chegam da tua loja.
+- <b>O cesto diz "Não podemos entregar no país …".</b> Não entregamos nesse país. Muda a morada de entrega, ou ativa <b>Para recolha</b> se organizares o transporte por ti.
 - <b>O cesto diz que a tua morada de faturação está marcada como proibida.</b> Atualiza a morada de faturação na tua conta, ou pergunta-nos no chat do nosso site.
-- <b>Continue to Checkout está cinzento e pede-me para carregar um ficheiro.</b> Escolheste um encarte impresso que precisa da tua arte final. Carrega o ficheiro para ele, ou remove o encarte, antes de fazeres o checkout.
+- <b>Continuar para o pagamento está cinzento e pede-me para carregar um ficheiro.</b> Escolheste um encarte impresso que precisa da tua arte final. Carrega o ficheiro para ele, ou remove o encarte, antes de fazeres o checkout.
 - <b>O pagamento com cartão falhou.</b> O checkout diz <b>Ocorreu um erro</b>. Verifica os dados do cartão e se o teu banco aprovou o pagamento, depois tenta de novo. Também podes carregar o teu saldo e pagar com ele.
-- <b>O checkout diz "Payment still processing".</b> Não pagues outra vez. A encomenda é submetida automaticamente assim que o pagamento for confirmado.
-- <b>O checkout diz "Order already submitted".</b> A encomenda já está paga. Abre-a em <b>Encomendas</b>.
-- <b>A minha encomenda mostra Unpaid.</b> O pagamento não cobriu a encomenda. Adiciona dinheiro ao teu saldo com <b>Carregar saldo</b>, abre a encomenda e prime <b>Pagar … com saldo</b>. O botão aparece quando o teu saldo cobre o valor em dívida. A encomenda segue então para o armazém.
+- <b>O checkout diz "Pagamento ainda em processamento".</b> Não pagues outra vez. A encomenda é submetida automaticamente assim que o pagamento for confirmado.
+- <b>O checkout diz "Encomenda já submetida".</b> A encomenda já está paga. Abre-a em <b>Encomendas</b>.
+- <b>A minha encomenda mostra Não pago.</b> O pagamento não cobriu a encomenda. Adiciona dinheiro ao teu saldo com <b>Carregar saldo</b>, abre a encomenda e prime <b>Pagar … com saldo</b>. O botão aparece quando o teu saldo cobre o valor em dívida. A encomenda segue então para o armazém.
 - <b>Preciso de alterar ou cancelar uma encomenda que já paguei.</b> Não há botão de cancelar. Pergunta-nos no chat do nosso site assim que possível. Só podemos cancelá-la ou alterá-la antes de ser despachada. Depois de embalada pode já ser tarde.

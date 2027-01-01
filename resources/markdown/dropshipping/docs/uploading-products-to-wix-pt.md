@@ -18,7 +18,7 @@ Abre o teu canal Wix, vai a <b>Os meus produtos</b> e prime <b>Adicionar produto
 
 O teu canal Wix tem de mostrar três vistos verdes no seu painel. Se não mostrar, segue primeiro o guia sobre ligar a tua loja Wix.
 
-## Adicionar produtos a Meus Produtos
+## Adicionar produtos a Os meus produtos
 
 1. Abre o teu canal Wix no menu e vai a <b>Os meus produtos</b>.
 2. Prime <b>Adicionar produtos</b>. Abre-se uma janela com o nosso catálogo.

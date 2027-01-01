@@ -14,7 +14,7 @@ shops: awd, dssk, dse
 <b>Mis productos</b> es la lista de productos que vendes en un canal. Ábrela en tu canal Manual/API y pulsa <b>Añadir productos</b> para elegir productos de nuestro catálogo. En un canal Manual/API no se sube nada a ninguna parte: la lista es para tu propio uso y para la API. No la necesitas para poner pedidos a mano. Para dejar de vender un producto, pulsa el botón <b>X</b> en su fila.
 </aside>
 
-## Abrir My Products
+## Abrir Mis productos
 
 Ve a tu canal Manual/API en el menú y abre <b>Mis productos</b>. También puedes pulsar <b>Ver todo</b> en el recuadro <b>Productos</b> de la página del canal.
 
@@ -77,7 +77,7 @@ Pulsa el botón <b>X</b> en la fila del producto (texto emergente <b>Eliminar pr
 
 ## Cuando algo va mal
 
-- <b>No encuentro un producto en la ventana Add products.</b> Comprueba que buscas en la pestaña correcta: <b>Producto</b> busca nombres y códigos de producto, <b>Familia</b> y <b>Departamento</b> buscan nombres de grupo. La ventana no muestra los productos que ya están en tu lista, los que no están en venta y los productos interrumpidos.
+- <b>No encuentro un producto en la ventana Añadir productos.</b> Comprueba que buscas en la pestaña correcta: <b>Producto</b> busca nombres y códigos de producto, <b>Familia</b> y <b>Departamento</b> buscan nombres de grupo. La ventana no muestra los productos que ya están en tu lista, los que no están en venta y los productos interrumpidos.
 - <b>Mi subida de hoja de cálculo omitió filas con "No se ha encontrado el SKU en esta tienda".</b> El código de la columna <b>sku</b> no es uno de nuestros códigos de producto en esta web. Copia el código exactamente como aparece en el producto.
 - <b>Mi subida de hoja de cálculo omitió filas con "El producto no está a la venta".</b> No vendemos ese producto en este momento. Déjalo fuera.
 - <b>Un producto aparece como interrumpido o no en venta.</b> No puedes pedirlo. Elimínalo de tu propia web y de <b>Mis productos</b>.

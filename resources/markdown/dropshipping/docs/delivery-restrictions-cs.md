@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 Každý z našich webů má seznam zemí, do kterých nedodává. Pokud je dodací adresa objednávky v jedné z nich, zobrazí se <b>Nemůžeme doručit do země ...</b>, nemůžete zaplatit a objednávka nejde do skladu. Objednávka ze Shopify do některé z těchto zemí je ve Shopify odmítnuta a zůstane ve vašem obchodě. Změňte adresu, dokud je objednávka ještě košík, nebo se na nás obraťte v chatu na našem webu. Jiným problémem je pokladna Shopify, která odmítá posílat naše produkty do některé země: to je nastavení dopravy ve vašem obchodě Shopify.
 </aside>
 
-## "We cannot deliver to ..." u košíku nebo objednávky
+## "Nemůžeme doručit do země ..." u košíku nebo objednávky
 
 Pokud je dodací adresa v zemi, do které web nedodává, uvidíte červeně toto:
 
@@ -37,7 +37,7 @@ Seznam je pro každý web jiný. Tento web nedodává do těchto zemí:
 
 {blocked_delivery_countries}
 
-## "Your current billing address is marked as forbidden"
+## "Vaše aktuální fakturační adresa není povolena"
 
 Tato zpráva se týká vaší vlastní fakturační adresy, nikoli adresy vašeho kupujícího. Aktualizujte adresu ve svém účtu nebo nám napište do chatu na našem webu.
 

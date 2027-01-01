@@ -66,7 +66,7 @@ Tu propio sistema puede listar, crear, cambiar y desactivar clientes mediante la
 
 ## Cuando algo va mal
 
-- <b>No encuentro Create Customer Client.</b> El botón solo está en canales Manual/API, y solo mientras el canal está abierto. Los demás canales no tienen página <b>Clientes</b>.
+- <b>No encuentro Crear cliente final.</b> El botón solo está en canales Manual/API, y solo mientras el canal está abierto. Los demás canales no tienen página <b>Clientes</b>.
 - <b>El formulario dice que falta la localidad, el código postal o la provincia.</b> La dirección no está completa para ese país. Rellena el campo que indica. Comprueba que el país es correcto.
 - <b>El formulario dice que el correo no es válido.</b> Comprueba si hay espacios o falta una @ o un punto. También puedes dejar el correo vacío.
 - <b>Mi cliente no está en la lista.</b> Mira en la pestaña <b>Inactivo</b>. Comprueba también que estás en el canal correcto: los clientes de un canal no aparecen en otro.

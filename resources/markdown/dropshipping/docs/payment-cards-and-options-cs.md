@@ -14,8 +14,8 @@ Nejdříve se vždy použije váš zůstatek. To, co zůstatek nepokryje, zaplat
 
 ## Dva způsoby, jak se objednávky platí
 
-- <b>Orders you create yourself</b> (ruční objednávky): platíte v pokladně sami, přímo při zadávání.
-- <b>Orders from your connected stores</b> (Shopify, WooCommerce, eBay, TikTok a další, nebo přes API): v pokladně nikdo není, proto si peníze strháváme sami. Nejprve použijeme váš zůstatek, poté vaše uložené karty. Viz [Dobití zůstatku a platba zůstatkem](/docs/topping-up-and-paying-with-balance).
+- <b>Objednávky, které vytvoříte sami</b> (ruční objednávky): platíte v pokladně sami, přímo při zadávání.
+- <b>Objednávky z vašich připojených obchodů</b> (Shopify, WooCommerce, eBay, TikTok a další, nebo přes API): v pokladně nikdo není, proto si peníze strháváme sami. Nejprve použijeme váš zůstatek, poté vaše uložené karty. Viz [Dobití zůstatku a platba zůstatkem](/docs/topping-up-and-paying-with-balance).
 
 ## Platba v pokladně
 

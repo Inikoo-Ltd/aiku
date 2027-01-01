@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 Cada um dos nossos sites tem uma lista de países para onde não entrega. Quando a morada de entrega de uma encomenda está num deles, vês <b>Não podemos entregar no país ...</b>, não consegues pagar, e a encomenda não segue para o armazém. Uma encomenda do Shopify para um destes países é recusada no Shopify e fica na tua loja. Muda a morada enquanto a encomenda ainda é um cesto, ou pergunta-nos no chat do nosso site. Um problema diferente é um checkout do Shopify que não envia os nossos produtos para um país: isso é uma definição de envio na tua loja Shopify.
 </aside>
 
-## "We cannot deliver to ..." no teu cesto ou encomenda
+## "Não podemos entregar no país ..." no teu cesto ou encomenda
 
 Se a morada de entrega estiver num país para onde o site não entrega, vês isto a vermelho:
 
@@ -37,7 +37,7 @@ A lista é diferente em cada site. Este site não entrega nestes países:
 
 {blocked_delivery_countries}
 
-## "Your current billing address is marked as forbidden"
+## "A sua morada de faturação atual não é permitida"
 
 Esta mensagem é sobre a tua própria morada de faturação, não a do teu comprador. Atualiza a morada na tua conta, ou pergunta-nos no chat do nosso site.
 
@@ -60,6 +60,6 @@ Mesmo quando o Shopify permite o checkout, só conseguimos enviar a encomenda se
 
 ## Quando algo corre mal
 
-**A minha encomenda está Submitted há dias e não há botão de pagar.** Abre a encomenda. Se vires <b>Não podemos entregar no país ...</b>, o país está bloqueado. Pergunta-nos no chat do nosso site com a referência da encomenda.
+**A minha encomenda está como Submetido há dias e não há botão de pagar.** Abre a encomenda. Se vires <b>Não podemos entregar no país ...</b>, o país está bloqueado. Pergunta-nos no chat do nosso site com a referência da encomenda.
 
 **O comprador deu um país errado por engano.** No Shopify, corrige a morada e pede o fulfilment de novo. Noutras lojas, pergunta-nos no chat do nosso site com a referência da encomenda e a morada correta.

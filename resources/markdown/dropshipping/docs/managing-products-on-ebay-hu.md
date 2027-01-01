@@ -19,7 +19,7 @@ Adjon hozzá termékeket az eBay-csatornájához, majd nyissa meg a <b>Termékei
 
 Nyissa meg az eBay-csatornáját, és lépjen a <b>Termékeim</b> oldalra. Nyomja meg a <b>Termékek hozzáadása</b> gombot, és válassza ki az értékesíteni kívánt termékeket. Megjelennek a listában, de még nincsenek az eBay-en.
 
-A lista tetején ezt látja: "You have … products not synced yet", amíg egyes termékek nincsenek összekapcsolva eBay-listázással.
+A lista tetején ezt látja: "Vannak … termékeid, amelyek még nincsenek szinkronizálva", amíg egyes termékek nincsenek összekapcsolva eBay-listázással.
 
 ## Termékek listázása az eBay-en
 
@@ -32,7 +32,7 @@ Amit az eBay-nek küldünk:
 - Az eBay által a termékhez javasolt kategóriát, és a kategóriához szükséges termékjellemzőket, a termékadatokból kitöltve.
 - Az árat az árazási szabályzatából, és a nálunk lévő készletet.
 
-Ha a <b>Feltöltés vázlatként</b> be van kapcsolva az <b>Értékesítési csatorna kezelése</b> alatt, a termék létrejön az eBay-en, de nincs közzétéve. A sora ezt mutatja: "Draft: uploaded to eBay but not published yet", és egy <b>Közzététel az eBay-en</b> gombot. Az összes piszkozat egyszerre történő közzétételéhez nyomja meg a lista tetején a <b>Közzététel: … vázlat</b> gombot. A piszkozatok nem jelennek meg az eBay Seller Hubban, sem a Drafts, sem az Active listings alatt: a Seller Hub csak a közzétett tartalmat listázza. A piszkozatait a <b>Termékeim</b> oldalon ellenőrizze.
+Ha a <b>Feltöltés vázlatként</b> be van kapcsolva az <b>Értékesítési csatorna kezelése</b> alatt, a termék létrejön az eBay-en, de nincs közzétéve. A sora ezt mutatja: "Vázlat: feltöltve az eBay-re, de még nincs közzétéve", és egy <b>Közzététel az eBay-en</b> gombot. Az összes piszkozat egyszerre történő közzétételéhez nyomja meg a lista tetején a <b>Közzététel: … vázlat</b> gombot. A piszkozatok nem jelennek meg az eBay Seller Hubban, sem a Drafts, sem az Active listings alatt: a Seller Hub csak a közzétett tartalmat listázza. A piszkozatait a <b>Termékeim</b> oldalon ellenőrizze.
 
 A zöld pipa az állapot oszlopban azt jelenti, hogy a termék él az eBay-en, és össze van kapcsolva.
 
@@ -44,10 +44,10 @@ Ha termékeinket már értékesíti az eBay-en, kapcsolja össze őket ahelyett,
 
 - Ha egy eBay-listázásnak ugyanaz az SKU-ja, mint a terméknek, a sora megmutatja azt a listázást. Nyomja meg az <b>Egyezik ezzel a termékkel</b> gombot.
 - Másik listázás összekapcsolásához nyomja meg a <b>Válasszon egy másik terméket az üzletéből</b> vagy a <b>Párosítsa egy meglévő termékkel az üzletében</b> gombot, keresse meg az eBay-listázásait, és nyomja meg a <b>Kapcsolja össze a … elemet a platformján kiválasztott elemmel</b> gombot.
-- Sok összekapcsolásához jelölje be őket, és nyomja meg a <b>Párosítás (…)</b> gombot, vagy nyomja meg a <b>Mind párosítása az alapértelmezett termékkel</b> gombot a "not synced yet" üzenetben. Mindkettő SKU alapján párosít.
+- Sok összekapcsolásához jelölje be őket, és nyomja meg a <b>Párosítás (…)</b> gombot, vagy nyomja meg a <b>Mind párosítása az alapértelmezett termékkel</b> gombot a "Vannak … termékeid, amelyek még nincsenek szinkronizálva" üzenetben. Mindkettő SKU alapján párosít.
 - Egy összekapcsolt terméken a <b>Kapcsolt listázás módosítása</b> egy másik eBay-listázással kapcsolja össze.
 
-Ha a párosítás nem sikerül, a sor ezt mondja: "Your product is not in the listing yet": nem találtunk hozzá közzétett eBay-listázást. A párosítás csak azokat a listázásokat találja meg, amelyeket az eBay a készletnyilvántartó rendszerében SKU-val tart nyilván, például az általunk vagy másik listázóeszköz által létrehozottakat. A kézzel az eBay-en begépelt listázás nem biztos, hogy megtalálható. Ilyenkor használja az <b>Új termék létrehozása</b> gombot, és fejezze be a régi listázást az eBay-en.
+Ha a párosítás nem sikerül, a sor ezt mondja: "A terméked még nem szerepel a listán": nem találtunk hozzá közzétett eBay-listázást. A párosítás csak azokat a listázásokat találja meg, amelyeket az eBay a készletnyilvántartó rendszerében SKU-val tart nyilván, például az általunk vagy másik listázóeszköz által létrehozottakat. A kézzel az eBay-en begépelt listázás nem biztos, hogy megtalálható. Ilyenkor használja az <b>Új termék létrehozása</b> gombot, és fejezze be a régi listázást az eBay-en.
 
 ## Árak
 
@@ -111,10 +111,10 @@ A sikertelen feltöltés oka a termék sorában látható, a teljes előzmények
 - <b>"Az eBay addig semmit nem hirdet meg, amíg az eladói fiókja nincs befejezve"</b> vagy <b>Az eBay még nem fejezte be az eladói fiókja beállítását</b>: jelentkezzen be az eBay-re, fejezze be az eladói regisztrációját, majd töltsön fel újra.
 - <b>"not allowed to revise an ended item"</b>: a listázás befejeződött az eBay-en. A termék ismét nem összekapcsoltként jelenik meg. Nyomja meg az <b>Új termék létrehozása</b> gombot az újralistázáshoz.
 - <b>"This Offer is not available"</b>: a listázás már nem létezik az eBay-en. Nyomja meg az <b>Új termék létrehozása</b> gombot az újralistázáshoz.
-- <b>My eBay items all ended suddenly</b>: a listázások akkor érnek véget az eBay-en, ha a mennyiség out-of-stock opció nélkül eléri a 0-t, ha Ön törli őket az eBay-en, vagy ha az eBay eltávolítja őket. Kapcsolja be az out-of-stock opciót, majd nyomja meg az <b>Új termék létrehozása</b> gombot azokon a termékeken, amelyeket vissza szeretne kapni.
+- <b>Az összes eBay-termékem hirtelen lezárult</b>: a listázások akkor érnek véget az eBay-en, ha a mennyiség out-of-stock opció nélkül eléri a 0-t, ha Ön törli őket az eBay-en, vagy ha az eBay eltávolítja őket. Kapcsolja be az out-of-stock opciót, majd nyomja meg az <b>Új termék létrehozása</b> gombot azokon a termékeken, amelyeket vissza szeretne kapni.
 - <b>"The title or description may contain improper words, or the listing or seller may be in violation of eBay policy"</b>: az eBay a saját szabályai szerint elutasította a listázást. Olvassa el az eBay üzeneteit az eBay-fiókjában. Ezt csak az eBay vizsgálhatja felül.
 - <b>"The item specific Brand is missing"</b> (vagy Type, Item Length, Item Width), <b>"EAN is missing"</b> vagy <b>"EAN has an invalid value"</b>, vagy <b>"custom values for Size are no longer supported"</b>: az eBay-kategóriának olyan értékre van szüksége, amelyet nem tudtunk kitölteni a termékből. Kérdezzen minket a weboldalunkon lévő chatben a termékkóddal.
-- <b>Listings blocked under the Overseas Warehouse Block Policy</b>: az eBay blokkolja a más országban tárolt áruk listázását egyes országokban regisztrált eladóknál. Vegye fel a kapcsolatot az eBay ügyfélszolgálatával jóváhagyás kéréséhez.
+- <b>Az Overseas Warehouse Block Policy miatt letiltott listázások</b>: az eBay blokkolja a más országban tárolt áruk listázását egyes országokban regisztrált eladóknál. Vegye fel a kapcsolatot az eBay ügyfélszolgálatával jóváhagyás kéréséhez.
 - <b>"A system error has occurred"</b>, <b>"Unable to process your request"</b>, <b>"Too many requests"</b> vagy időtúllépés: az eBay oldalán volt probléma. A terméke rendben van. Próbálja újra később.
-- <b>Products are not syncing to eBay</b>: ellenőrizze, hogy a csatorna csatlakoztatva van-e (nincs <b>Újracsatlakozás</b> gomb), hogy a <b>Készletfrissítés</b> be van-e kapcsolva, és hogy a termék mutatja-e a zöld pipát. A pipa nélküli termék nincs összekapcsolva.
-- <b>An eBay order did not come to us</b>: ellenőrizze, hogy a termékei össze vannak-e kapcsolva a <b>Termékeim</b> oldalon, majd nyomja meg a <b>Rendelések lekérése</b> gombot.
+- <b>A termékek nem szinkronizálódnak az eBay-jel</b>: ellenőrizze, hogy a csatorna csatlakoztatva van-e (nincs <b>Újracsatlakozás</b> gomb), hogy a <b>Készletfrissítés</b> be van-e kapcsolva, és hogy a termék mutatja-e a zöld pipát. A pipa nélküli termék nincs összekapcsolva.
+- <b>Egy eBay-rendelés nem érkezett meg hozzánk</b>: ellenőrizze, hogy a termékei össze vannak-e kapcsolva a <b>Termékeim</b> oldalon, majd nyomja meg a <b>Rendelések lekérése</b> gombot.

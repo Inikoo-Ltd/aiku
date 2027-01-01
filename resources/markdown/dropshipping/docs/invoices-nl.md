@@ -63,4 +63,4 @@ Uw bedrijfsnaam, adres of btw-nummer komen uit uw account. De hoofdgebruiker kan
 
 **"No invoices found for the given date range" bij het exporteren.** Er zijn geen facturen tussen de gekozen datums. Kies een ruimer bereik.
 
-**De knop Export Pdf werkt niet.** Kies eerst een begin- en einddatum.
+**De knop Pdf exporteren werkt niet.** Kies eerst een begin- en einddatum.

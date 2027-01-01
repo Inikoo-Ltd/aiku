@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 Cada una de nuestras webs tiene una lista de países a los que no envía. Cuando la dirección de entrega de un pedido está en uno de ellos, ves <b>No podemos realizar envíos a ...</b>, no puedes pagar, y el pedido no llega al almacén. Un pedido de Shopify a uno de estos países se rechaza en Shopify y se queda en tu tienda. Cambia la dirección mientras el pedido todavía es una cesta, o contacta con atención al cliente. Un problema distinto es un checkout de Shopify que no envía nuestros productos a un país: eso es una configuración de envío de tu tienda Shopify.
 </aside>
 
-## "We cannot deliver to ..." en tu cesta o pedido
+## "No podemos realizar envíos a ..." en tu cesta o pedido
 
 Si la dirección de entrega está en un país al que la web no envía, ves esto en rojo:
 
@@ -37,7 +37,7 @@ La lista es distinta para cada web. Esta web no envía a estos países:
 
 {blocked_delivery_countries}
 
-## "Your current billing address is marked as forbidden"
+## "Su dirección de facturación actual está marcada como no permitida"
 
 Este mensaje es sobre tu propia dirección de facturación, no la de tu comprador. Actualiza la dirección en tu cuenta, o contacta con atención al cliente.
 
@@ -60,6 +60,6 @@ Incluso cuando Shopify permite el checkout, solo podemos enviar el pedido si el 
 
 ## Cuando algo va mal
 
-**Mi pedido lleva días en Submitted y no hay botón de pago.** Abre el pedido. Si ves <b>No podemos realizar envíos a ...</b>, el país está bloqueado. Contacta con atención al cliente con la referencia del pedido.
+**Mi pedido lleva días en Realizado y no hay botón de pago.** Abre el pedido. Si ves <b>No podemos realizar envíos a ...</b>, el país está bloqueado. Contacta con atención al cliente con la referencia del pedido.
 
 **El comprador dio un país equivocado por error.** En Shopify, corrige la dirección y solicita el cumplimiento de nuevo. En otras tiendas, contacta con atención al cliente con la referencia del pedido y la dirección correcta.

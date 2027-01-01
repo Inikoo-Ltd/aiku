@@ -66,7 +66,7 @@ Uw eigen systeem kan klanten via de API tonen, aanmaken, wijzigen en deactiveren
 
 ## Als er iets misgaat
 
-- <b>Ik kan Create Customer Client niet vinden.</b> De knop staat alleen bij Manual/API-kanalen, en alleen zolang het kanaal open is. Andere kanalen hebben geen pagina <b>Eindklanten</b>.
+- <b>Ik kan Eindklant aanmaken niet vinden.</b> De knop staat alleen bij Manual/API-kanalen, en alleen zolang het kanaal open is. Andere kanalen hebben geen pagina <b>Eindklanten</b>.
 - <b>Het formulier zegt dat plaats, postcode of provincie verplicht is.</b> Het adres is niet volledig voor dat land. Vul het genoemde veld in. Controleer of het land klopt.
 - <b>Het formulier zegt dat de e-mail niet geldig is.</b> Controleer op spaties en een ontbrekende @ of punt. U kunt de e-mail ook leeg laten.
 - <b>Mijn klant staat niet in de lijst.</b> Kijk in het tabblad <b>Inactief</b>. Controleer ook of u in het juiste kanaal zit: klanten van het ene kanaal verschijnen niet in een ander.

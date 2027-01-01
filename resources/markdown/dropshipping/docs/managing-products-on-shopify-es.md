@@ -35,9 +35,9 @@ Los productos ya están en <b>Mis productos</b>. Todavía no están en Shopify: 
 
 Cada producto debe conectarse a un producto de tu tienda Shopify. En la lista tienes dos formas.
 
-**Create new product.** Creamos un producto nuevo en Shopify con nuestro nombre, descripción, fotos, SKU, código de barras, peso y precio. Úsalo para productos que todavía no vendes. Consulta [Qué pasa con las descripciones de tus productos](/docs/product-descriptions-after-connecting).
+**Crear nuevo producto.** Creamos un producto nuevo en Shopify con nuestro nombre, descripción, fotos, SKU, código de barras, peso y precio. Úsalo para productos que todavía no vendes. Consulta [Qué pasa con las descripciones de tus productos](/docs/product-descriptions-after-connecting).
 
-**Match.** Úsalo cuando ya vendes este producto en Shopify, para no tener un duplicado. Buscamos un producto en tu tienda con el mismo SKU o código de barras.
+**Asignar.** Úsalo cuando ya vendes este producto en Shopify, para no tener un duplicado. Buscamos un producto en tu tienda con el mismo SKU o código de barras.
 
 - Si encontramos uno, lo ves con su foto y nombre. Pulsa <b>Asignar a este producto</b>.
 - Si no es el correcto, pulsa <b>Elija otro producto de su tienda</b>.
@@ -96,11 +96,11 @@ El producto en sí se queda en tu tienda Shopify. Si ya no quieres venderlo, arc
 
 Para ver qué pasó con cada subida, abre la pestaña <b>Registros</b> en <b>Mis productos</b>: el icono de reloj a la derecha, junto a la pestaña <b>Mis productos</b>.
 
-**El apretón de manos sigue en rojo después de "Create new product".** Abre la pestaña <b>Registros</b> y lee el mensaje. Los más comunes están más abajo.
+**El apretón de manos sigue en rojo después de "Crear nuevo producto".** Abre la pestaña <b>Registros</b> y lee el mensaje. Los más comunes están más abajo.
 
 **El producto está en mi panel de Shopify pero no en mi tienda online.** Creamos el producto en tu tienda, pero Shopify no lo activa en tus canales de venta. En Shopify, abre el producto, comprueba que <b>Status</b> está en <b>Active</b>, luego en <b>Publishing</b> selecciona <b>Online Store</b> y cualquier otro canal de venta que quieras, y guarda. Para varios productos, márcalos en la lista de productos de Shopify y elige <b>Make products available</b>.
 
-**A product with the same SKU already exists in my store.** No lo crees de nuevo. Usa <b>Asignar a este producto</b> o <b>Vincúlelo con un producto existente en su tienda</b> en su lugar. O cambia el SKU del producto en Shopify.
+**Ya existe un producto con el mismo SKU en mi tienda.** No lo crees de nuevo. Usa <b>Asignar a este producto</b> o <b>Vincúlelo con un producto existente en su tienda</b> en su lugar. O cambia el SKU del producto en Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** La aplicación no está completamente instalada. Abre el canal y usa <b>Haga clic aquí para instalar</b>. Consulta [La ubicación de logística de AW en Shopify](/docs/shopify-fulfilment-location).
 

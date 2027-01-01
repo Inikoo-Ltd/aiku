@@ -97,7 +97,7 @@ Samotný produkt zostane vo vašom obchode Shopify. Ak ho už nechcete predáva�
 
 Ak chcete vidieť, čo sa stalo pri každom nahrávaní, otvorte kartu <b>Záznamy</b> v <b>Moje produkty</b>: ikona hodín vpravo vedľa karty <b>Moje produkty</b>.
 
-**Podaj ruky zostáva červený po "Create new product".** Otvorte kartu <b>Záznamy</b> a prečítajte si správu. Najčastejšie sú uvedené nižšie.
+**Podaj ruky zostáva červený po "Vytvoriť nový produkt".** Otvorte kartu <b>Záznamy</b> a prečítajte si správu. Najčastejšie sú uvedené nižšie.
 
 **Produkt je v mojej administrácii Shopify, ale nie je v mojom internetovom obchode.** Produkt vo vašom obchode vytvoríme, ale Shopify ho nezapne pre vaše predajné kanály. V Shopify otvorte produkt, skontrolujte, že <b>Status</b> je <b>Active</b>, potom v časti <b>Publishing</b> vyberte <b>Online Store</b> a ďalšie predajné kanály, ktoré chcete, a uložte. Pri viacerých produktoch ich zaškrtnite v zozname produktov v Shopify a zvoľte <b>Make products available</b>.
 

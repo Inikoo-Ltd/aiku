@@ -84,8 +84,8 @@ Op de cataloguspagina's van onze website heeft elke familie en elk product in de
 
 - **Ik zie de knoppen CSV en Images niet.** Het kanaal heeft nog geen producten, het kanaal is gesloten, of u bevindt zich op het tabblad <b>Mijn bundels</b>. Voeg eerst producten toe, of ga terug naar het tabblad <b>Mijn producten</b>.
 - **De CSV heeft minder producten dan Mijn producten.** De volledige <b>CSV</b> laat bundels weg. Het bestand <b>Exporteer uitgebreide eigenschappen</b> gebruikt ook de filters <b>Productstatus</b> en <b>Productverkoopstatus</b>: vink alle statussen aan om alles te krijgen.
-- **"Select at least one column".** Vink minstens één kolom aan onder <b>Kolommen om te exporteren</b>.
+- **"Selecteer ten minste één kolom".** Vink minstens één kolom aan onder <b>Kolommen om te exporteren</b>.
 - **De link van de afbeeldingen zegt Expired of opent niet.** Druk opnieuw op <b>Afbeeldingen</b> om een nieuwe zip te maken.
 - **De zip bevat alleen een bestand genaamd error.txt.** Geen van de producten in de lijst heeft een foto. Controleer of het kanaal producten heeft.
 - **Excel toont vreemde tekens.** Open het bestand met <b>Data → From Text/CSV</b> en kies UTF-8, of open het in Google Sheets.
-- **"The data feed for ... is not available yet, please try again later."** Het bestand voor die familie of afdeling wordt nog gemaakt. Probeer het over een paar minuten opnieuw.
+- **"De datafeed voor ... is nog niet beschikbaar, probeer het later opnieuw."** Het bestand voor die familie of afdeling wordt nog gemaakt. Probeer het over een paar minuten opnieuw.

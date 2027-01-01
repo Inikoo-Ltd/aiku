@@ -18,7 +18,7 @@ Adiciona produtos ao teu canal eBay, depois abre <b>Os meus produtos</b> e clica
 
 Abre o teu canal eBay e vai a <b>Os meus produtos</b>. Clica em <b>Adicionar produtos</b> e escolhe os produtos que queres vender. Aparecem na lista, mas ainda não estão no eBay.
 
-No topo da lista vês "You have … products not synced yet" ("Tens … produtos ainda não sincronizados") enquanto alguns produtos não estiverem ligados a um anúncio eBay.
+No topo da lista vês "Tem … produtos ainda não sincronizados" enquanto alguns produtos não estiverem ligados a um anúncio eBay.
 
 ## Listar produtos no eBay
 
@@ -31,7 +31,7 @@ O que enviamos para o eBay:
 - Uma categoria que o eBay sugere para o produto, e os dados específicos do artigo que essa categoria exige, preenchidos a partir dos dados do produto.
 - O preço a partir da tua política de preços e o stock que temos.
 
-Se <b>Carregar como rascunho</b> estiver ativo em <b>Gerir o canal de vendas</b>, o produto é criado no eBay mas não publicado. A sua linha mostra "Draft: uploaded to eBay but not published yet" ("Rascunho: carregado para o eBay mas ainda não publicado") e um botão <b>Publicar no eBay</b>. Para publicar todos os rascunhos de uma vez, clica em <b>Publicar … rascunhos</b> no topo da lista. Os rascunhos não aparecem no Seller Hub do eBay, nem nos rascunhos nem nos anúncios ativos: o Seller Hub só mostra o que está publicado. Verifica os teus rascunhos em <b>Os meus produtos</b>.
+Se <b>Carregar como rascunho</b> estiver ativo em <b>Gerir o canal de vendas</b>, o produto é criado no eBay mas não publicado. A sua linha mostra "Rascunho: carregado no eBay mas ainda não publicado" e um botão <b>Publicar no eBay</b>. Para publicar todos os rascunhos de uma vez, clica em <b>Publicar … rascunhos</b> no topo da lista. Os rascunhos não aparecem no Seller Hub do eBay, nem nos rascunhos nem nos anúncios ativos: o Seller Hub só mostra o que está publicado. Verifica os teus rascunhos em <b>Os meus produtos</b>.
 
 Um visto verde na coluna de estado significa que o produto está ativo no eBay e ligado.
 
@@ -43,10 +43,10 @@ Se já vendes os nossos produtos no eBay, liga-os em vez de criar um segundo an�
 
 - Quando um anúncio eBay tem o mesmo SKU que o produto, a sua linha mostra esse anúncio. Clica em <b>Associar a este produto</b>.
 - Para ligar um anúncio diferente, clica em <b>Escolha outro produto da sua loja</b> ou <b>Associe-o a um produto já existente na sua loja</b>, procura nos teus anúncios eBay e clica em <b>Associar … ao artigo selecionado na sua plataforma</b>.
-- Para ligar vários de uma vez, marca-os e clica em <b>Corresponder (…)</b>, ou clica em <b>Corresponder todos com o produto predefinido</b> na mensagem "not synced yet". Ambos associam por SKU.
+- Para ligar vários de uma vez, marca-os e clica em <b>Corresponder (…)</b>, ou clica em <b>Corresponder todos com o produto predefinido</b> na mensagem "Tem … produtos ainda não sincronizados". Ambos associam por SKU.
 - Num produto já ligado, <b>Alterar anúncio associado</b> liga-o a outro anúncio eBay.
 
-Se a associação falhar, a linha diz "Your product is not in the listing yet" ("O teu produto ainda não está no anúncio"): não conseguimos encontrar um anúncio eBay publicado para ele. A associação só encontra anúncios que o eBay guarda no seu sistema de inventário com um SKU, por exemplo anúncios criados por nós ou por outra ferramenta de listagem. Um anúncio escrito à mão no eBay pode não ser encontrado. Nesse caso usa <b>Criar novo produto</b>, e termina o anúncio antigo no eBay.
+Se a associação falhar, a linha diz "O seu produto ainda não está listado": não conseguimos encontrar um anúncio eBay publicado para ele. A associação só encontra anúncios que o eBay guarda no seu sistema de inventário com um SKU, por exemplo anúncios criados por nós ou por outra ferramenta de listagem. Um anúncio escrito à mão no eBay pode não ser encontrado. Nesse caso usa <b>Criar novo produto</b>, e termina o anúncio antigo no eBay.
 
 ## Preços
 

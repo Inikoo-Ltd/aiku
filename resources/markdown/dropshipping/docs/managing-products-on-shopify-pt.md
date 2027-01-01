@@ -35,9 +35,9 @@ Os produtos estão agora em <b>Os meus produtos</b>. Ainda não estão no Shopif
 
 Todos os produtos têm de ser ligados a um produto na tua loja Shopify. Na lista tens duas opções.
 
-**Create new product.** Criamos um produto novo no Shopify com o nosso nome, descrição, fotos, SKU, código de barras, peso e preço. Usa isto para produtos que ainda não vendes. Vê [O que acontece às descrições dos teus produtos](/docs/product-descriptions-after-connecting).
+**Criar novo produto.** Criamos um produto novo no Shopify com o nosso nome, descrição, fotos, SKU, código de barras, peso e preço. Usa isto para produtos que ainda não vendes. Vê [O que acontece às descrições dos teus produtos](/docs/product-descriptions-after-connecting).
 
-**Match.** Usa isto quando já vendes este produto no Shopify, para não teres um duplicado. Procuramos um produto na tua loja com o mesmo SKU ou código de barras.
+**Associar.** Usa isto quando já vendes este produto no Shopify, para não teres um duplicado. Procuramos um produto na tua loja com o mesmo SKU ou código de barras.
 
 - Se encontrámos um, vês a sua foto e nome. Clica em <b>Associar a este produto</b>.
 - Se não for o certo, clica em <b>Escolha outro produto da sua loja</b>.
@@ -96,7 +96,7 @@ O próprio produto mantém-se na tua loja Shopify. Se já não o quiseres vender
 
 Para veres o que aconteceu com cada carregamento, abre a aba <b>Registos</b> em <b>Os meus produtos</b>: o ícone de relógio à direita, junto à aba <b>Os meus produtos</b>.
 
-**O aperto de mão continua vermelho depois de "Create new product".** Abre a aba <b>Registos</b> e lê a mensagem. As mais comuns estão abaixo.
+**O aperto de mão continua vermelho depois de "Criar novo produto".** Abre a aba <b>Registos</b> e lê a mensagem. As mais comuns estão abaixo.
 
 **O produto está no meu painel Shopify mas não na minha loja online.** Criamos o produto na tua loja, mas o Shopify não o ativa nos teus canais de venda. No Shopify, abre o produto, confirma que <b>Status</b> está em <b>Active</b>, depois em <b>Publishing</b> seleciona <b>Online Store</b> e qualquer outro canal de venda que queiras, e guarda. Para vários produtos, assinala-os na lista de produtos do Shopify e escolhe <b>Make products available</b>.
 

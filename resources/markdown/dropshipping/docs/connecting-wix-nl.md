@@ -83,10 +83,10 @@ Dit bericht komt van Wix, nog voordat u onze app bereikt: Wix staat niet toe dat
 
 Heeft u alles hierboven gecontroleerd en verschijnt het bericht nog steeds, neem dan contact op via de chat op onze website met uw website-adres en wij zoeken het voor u uit.
 
-<b>Er staat: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
+<b>Er staat: Wix Stores is niet op deze site geïnstalleerd. Voeg de app Wix Stores toe aan de site en verbind het kanaal daarna opnieuw.</b>
 Uw site heeft geen webwinkel. Voeg in Wix de app Wix Stores toe aan de site. Open dan het kanaal in uw dropshippingaccount en druk op <b>Probeer opnieuw verbinding te maken</b>.
 
-<b>Er staat: Your channel is not connected yet to the platform.</b>
+<b>Er staat: Je kanaal is nog niet verbonden met het platform.</b>
 Wij konden uw Wix-site niet bereiken. Dit gebeurt wanneer de app van de site is verwijderd, of de installatie niet is afgerond. Druk op <b>Probeer opnieuw verbinding te maken</b>. De Wix-installer opent opnieuw: installeer de app op dezelfde site.
 
 <b>Het Wix-tabblad toont een kort bericht in plaats van u terug te sturen</b>

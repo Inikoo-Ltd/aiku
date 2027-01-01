@@ -75,6 +75,6 @@ Um cifrão riscado significa <b>Esta linha de produtos não está disponível pa
 ## Quando algo corre mal
 
 - **Removi o produto mas continua na minha loja.** No Shopify, TikTok Shop e Allegro, e depois de <b>Desvincular</b> em qualquer plataforma, o anúncio mantém-se na tua loja. Apaga-o na tua loja.
-- **Removi o produto por engano.** Adiciona-o outra vez com <b>Adicionar produtos</b>, depois usa <b>Associar a este produto</b> (ou <b>Associe-o a um produto já existente na sua loja</b>) para o ligares ao anúncio que ainda está na tua loja. No WooCommerce e no Wix o anúncio foi apagado, por isso usa <b>Criar novo produto</b>. Vê [Usar o Meus Produtos](/docs/my-products).
+- **Removi o produto por engano.** Adiciona-o outra vez com <b>Adicionar produtos</b>, depois usa <b>Associar a este produto</b> (ou <b>Associe-o a um produto já existente na sua loja</b>) para o ligares ao anúncio que ainda está na tua loja. No WooCommerce e no Wix o anúncio foi apagado, por isso usa <b>Criar novo produto</b>. Vê [Usar Os meus produtos](/docs/my-products).
 - **"Not allowed to revise an ended item" no eBay.** ("Não é permitido rever um artigo terminado.") O anúncio foi terminado, por ti, pelo eBay ou ao remover o produto. Desvincula o produto e cria-o outra vez.
 - **Todos os meus artigos no eBay terminaram de repente.** Remover produtos do canal termina os seus anúncios no eBay. Verifica também a tua conta eBay: o eBay termina anúncios quando uma conta está restringida ou acima dos seus limites de venda. Vê o separador <b>Registos</b> para a resposta que o eBay deu.

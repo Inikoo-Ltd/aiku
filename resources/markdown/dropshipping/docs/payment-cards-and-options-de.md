@@ -15,7 +15,7 @@ Ihr Guthaben wird immer zuerst verwendet. Was das Guthaben nicht deckt, bezahlen
 ## Zwei Arten, wie Bestellungen bezahlt werden
 
 - <b>Bestellungen, die Sie selbst anlegen</b> (manuelle Bestellungen): Sie bezahlen an der Kasse, während Sie zusehen.
-- <b>Bestellungen aus Ihren verbundenen Shops</b> (Shopify, WooCommerce, eBay, TikTok und weitere, oder über die API): niemand ist an der Kasse, also übernehmen wir die Zahlung selbst. Wir nutzen zuerst Ihr Guthaben, dann Ihre gespeicherten Karten. Siehe [Topping up and paying with balance](/docs/topping-up-and-paying-with-balance).
+- <b>Bestellungen aus Ihren verbundenen Shops</b> (Shopify, WooCommerce, eBay, TikTok und weitere, oder über die API): niemand ist an der Kasse, also übernehmen wir die Zahlung selbst. Wir nutzen zuerst Ihr Guthaben, dann Ihre gespeicherten Karten. Siehe [Guthaben aufladen und damit bezahlen](/docs/topping-up-and-paying-with-balance).
 
 ## An der Kasse bezahlen
 
@@ -75,5 +75,5 @@ Prüfen Sie das Ablaufdatum Ihrer Karten. Läuft eine Karte ab, speichern Sie di
 - <b>Online-Zahlungen sind vorübergehend nicht möglich.</b>: Der Zahlungsdienst antwortet nicht. Versuchen Sie es später erneut, oder laden Sie Ihr Guthaben auf und bezahlen Sie damit.
 - <b>Datei fehlt</b>: Für ein Einlegeblatt in Ihrer Bestellung fehlt eine Datei. Gehen Sie zurück zum Warenkorb und laden Sie die Datei vor der Kasse hoch.
 - <b>Wir können leider nicht nach … liefern</b> oder <b>Ihre aktuelle Rechnungsadresse (…) ist nicht zulässig</b>: Wir können für diese Adresse keine Zahlung entgegennehmen. Ändern Sie die Adresse, oder kontaktieren Sie uns im Chat auf unserer Website.
-- Eine Bestellung aus Ihrem Shop zeigt <b>Unbezahlt</b>, und Sie haben eine E-Mail erhalten, dass sie zurückgestellt ist: Ihr Guthaben reichte nicht, und keine gespeicherte Karte hat funktioniert. Laden Sie Ihr Guthaben auf und drücken Sie bei der Bestellung <b>… mit Guthaben bezahlen</b>. Siehe [Topping up and paying with balance](/docs/topping-up-and-paying-with-balance).
+- Eine Bestellung aus Ihrem Shop zeigt <b>Unbezahlt</b>, und Sie haben eine E-Mail erhalten, dass sie zurückgestellt ist: Ihr Guthaben reichte nicht, und keine gespeicherte Karte hat funktioniert. Laden Sie Ihr Guthaben auf und drücken Sie bei der Bestellung <b>… mit Guthaben bezahlen</b>. Siehe [Guthaben aufladen und damit bezahlen](/docs/topping-up-and-paying-with-balance).
 - Ihre Karte wurde bei einer automatischen Zahlung abgelehnt: Ihre Bank hat die Belastung zurückgewiesen. Prüfen Sie sie unter <b>Gespeicherte Karten</b> — sie könnte abgelehnt oder abgelaufen sein — laden Sie dann Ihr Guthaben auf und zahlen Sie damit, oder speichern Sie eine andere Karte und legen Sie sie als Standard fest.

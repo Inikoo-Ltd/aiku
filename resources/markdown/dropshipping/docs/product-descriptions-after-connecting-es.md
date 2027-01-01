@@ -14,7 +14,7 @@ shops: awd, dssk, dse
 <b>Crear nuevo producto</b> crea un producto nuevo en Shopify con nuestro título, descripción e imágenes. <b>Emparejar</b> vincula un producto que ya tienes y mantiene tu título, descripción, imágenes y SEO. Después de eso solo mantenemos el stock actualizado, así que los cambios posteriores en nuestras descripciones no llegan a Shopify. <b>Editar precio</b> con <b>Guardar y publicar</b> envía solo el precio, nunca el título ni la descripción.
 </aside>
 
-## Cuando pulsas Create new product
+## Cuando pulsas Crear nuevo producto
 
 Creamos un producto nuevo en tu tienda de Shopify con:
 
@@ -51,7 +51,7 @@ No enviamos cambios posteriores del título, la descripción o las imágenes. Si
 
 El peso y las medidas se vuelven a enviar solo cuando pulsas <b>Actualizar todas las dimensiones</b> en <b>Mis productos</b>.
 
-## Edit Price envía solo el precio
+## Editar precio envía solo el precio
 
 Cuando marcas productos en <b>Mis productos</b>, pulsas <b>Editar precio (...)</b> y luego <b>Guardar y publicar</b>, enviamos el nuevo precio a Shopify. Tu título, descripción e imágenes en Shopify se quedan como están.
 

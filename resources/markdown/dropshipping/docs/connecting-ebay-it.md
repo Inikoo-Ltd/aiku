@@ -36,7 +36,7 @@ Vai su <b>Canali</b>, premi <b>Aggiungi canale di vendita</b>, poi <b>Collega</b
 3. Vedrai un breve messaggio che il tuo negozio è stato autenticato. La scheda si chiude da sola dopo un momento. Se resta aperta, chiudila.
 4. Torna alla finestra <b>eBay</b> e premi <b>Avanti</b>.
 
-Se premi <b>Avanti</b> prima di approvare su eBay vedi "You are not authenticated yet, please click auth store button". Premi <b>Autorizza negozio</b> e completa prima su eBay.
+Se premi <b>Avanti</b> prima di approvare su eBay vedi "Non è ancora autenticato, faccia clic sul pulsante 'Autorizza negozio'". Premi <b>Autorizza negozio</b> e completa prima su eBay.
 
 Quando approvi, ci assicuriamo che il tuo account eBay abbia una policy di reso, spedizione e pagamento, e ne creiamo una di base per ciascuna se serve, così il passo successivo ha sempre qualcosa da scegliere.
 
@@ -59,7 +59,7 @@ Le tre policy e <b>Reso accettato</b> sono obbligatorie. Premi <b>Avanti</b>. Vi
 
 ## Se la connessione non è finita
 
-Se chiudi la finestra prima della fine, la pagina del canale mostra "Your registration is not complete yet, you can continue here". Premi <b>Continua la registrazione</b> per tornare al passo dove ti sei fermato. Oppure premi <b>Elimina</b> accanto a "Or delete the channel and try again", scrivi il nome del canale, premi <b>Chiudi canale</b> e ricomincia.
+Se chiudi la finestra prima della fine, la pagina del canale mostra "La sua registrazione non è ancora completa, può continuare qui". Premi <b>Continua la registrazione</b> per tornare al passo dove ti sei fermato. Oppure premi <b>Elimina</b> accanto a "Oppure elimini il canale e riprovi", scrivi il nome del canale, premi <b>Chiudi canale</b> e ricomincia.
 
 ## Messaggi sulla pagina del tuo canale
 
@@ -91,9 +91,9 @@ In <b>Canali</b>, premi il pulsante <b>Chiudi canale</b> sulla riga del tuo cana
 
 ## Quando qualcosa non funziona
 
-- <b>The Ebay card shows Maintenance instead of Connect</b>: le connessioni eBay non sono al momento disponibili nel tuo negozio. Chiedici nella chat del nostro sito.
+- <b>La scheda Ebay mostra Manutenzione invece di Collega</b>: le connessioni eBay non sono al momento disponibili nel tuo negozio. Chiedici nella chat del nostro sito.
 - <b>Non è ancora autenticato, faccia clic sul pulsante "Autorizza negozio"</b>: hai premuto <b>Avanti</b> prima di approvare su eBay, oppure l'approvazione non è andata a termine. Premi di nuovo <b>Autorizza negozio</b> e approva.
-- <b>Unable to authenticate to eBay, or the wrong eBay account was connected</b>: eBay autorizza l'account connesso in quel browser. Esci da eBay, accedi con l'account giusto e premi di nuovo <b>Autorizza negozio</b>. Funziona anche una finestra privata o un altro browser.
-- <b>The policy lists are empty or you see "Something went wrong"</b>: chiudi la finestra, apri la pagina del canale e premi <b>Continua la registrazione</b>. Se continua a fallire, controlla su eBay che il tuo account sia un account venditore.
+- <b>Impossibile autenticarsi su eBay, oppure è stato collegato l'account eBay sbagliato</b>: eBay autorizza l'account connesso in quel browser. Esci da eBay, accedi con l'account giusto e premi di nuovo <b>Autorizza negozio</b>. Funziona anche una finestra privata o un altro browser.
+- <b>Gli elenchi delle policy sono vuoti o vedi "Qualcosa è andato storto"</b>: chiudi la finestra, apri la pagina del canale e premi <b>Continua la registrazione</b>. Se continua a fallire, controlla su eBay che il tuo account sia un account venditore.
 - <b>"invalid data in the associated fulfilment policy"</b> quando carichi: la policy di spedizione che hai scelto non ha un servizio di spedizione valido. Apri le tue business policy su eBay, aggiungi almeno un servizio di spedizione a quella policy, poi carica di nuovo.
-- <b>The channel shows as not connected</b>: premi <b>Riconnetti</b>.
+- <b>Il canale risulta non connesso</b>: premi <b>Riconnetti</b>.

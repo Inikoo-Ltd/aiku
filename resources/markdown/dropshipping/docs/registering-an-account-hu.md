@@ -62,7 +62,7 @@ Ha más személyek is használhatják ugyanazt a fiókot, lásd: [Felhasználók
 - <b>Ez az e-mail-cím már regisztrálva van.</b> Ezen a weboldalon már van fiók ezzel az e-mail-címmel. Jelentkezzen be, vagy nyomja meg a bejelentkezési oldalon az <b>Elfelejtett jelszó?</b> hivatkozást.
 - <b>A telefonszám megadása kötelező</b>: töltse ki a telefonszámot az országhívó számmal együtt.
 - A cím alatt egy mező hiányzóként van megjelölve: egyes országokban az irányítószám vagy más címmezők szükségesek. Töltse ki őket, és nyomja meg újra a <b>Regisztráció</b> gombot.
-- <b>Password does not match</b>: írja be ugyanazt a jelszót a <b>Jelszó</b> és a <b>Jelszó újraírása</b> mezőbe.
+- <b>A jelszavak nem egyeznek</b>: írja be ugyanazt a jelszót a <b>Jelszó</b> és a <b>Jelszó újraírása</b> mezőbe.
 - <b>A HTML-címkék nem engedélyezettek.</b> vagy <b>A szkriptcímkék nem engedélyezettek.</b>: távolítsa el a &lt; és &gt; jellegű karaktereket a mezőkből.
 - Az űrlap megrázkódik a felhasználási feltételek soránál: jelölje be az <b>Elfogadom a felhasználási feltételeket</b> négyzetet.
 - <b>Nem sikerült bejelentkezni a Google-lel. Kérjük, vegye fel a kapcsolatot a rendszergazdával.</b>: próbálja újra, vagy regisztráljon inkább e-mail-címmel és jelszóval.

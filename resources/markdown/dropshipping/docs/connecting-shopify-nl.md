@@ -85,19 +85,19 @@ Laadt de pagina ook buiten de wedstrijduren niet, vermeld dan in de chat hoe laa
 
 ## Als er iets misgaat
 
-**"This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain."** U typte uw eigen domein, zoals <b>mystore.com</b>. Typ in plaats daarvan de <b>myshopify.com</b>-naam. U vindt deze in Shopify onder <b>Settings</b>, <b>Domains</b>.
+**"Dit lijkt geen Shopify-winkelnaam. Gebruik de .myshopify.com-naam, niet je eigen domein."** U typte uw eigen domein, zoals <b>mystore.com</b>. Typ in plaats daarvan de <b>myshopify.com</b>-naam. U vindt deze in Shopify onder <b>Settings</b>, <b>Domains</b>.
 
-**"Shopify shop ... not found".** Er bestaat geen Shopify-winkel met die naam. Controleer de spelling. De naam is vaak een code van letters en cijfers, niet uw winkelnaam.
+**"Shopify-winkel ... niet gevonden".** Er bestaat geen Shopify-winkel met die naam. Controleer de spelling. De naam is vaak een code van letters en cijfers, niet uw winkelnaam.
 
 **"Deze Shopify-winkel is al verbonden met een ander account."** De winkel is gekoppeld aan een ander dropshippingaccount en staat daarom hier niet in uw lijst <b>Verkoopkanalen</b>. Is dat account van u, log dan daar in en gebruik de winkel daar. Wilt u de winkel liever in dit account gebruiken, druk dan eerst in het andere account op <b>Kanaal verwijderen</b> en koppel de winkel daarna hier opnieuw. Is het andere account niet van u, neem dan contact met ons op.
 
-**"Shop name cannot contain spaces".** De myshopify.com-naam heeft nooit spaties. Kopieer de naam uit Shopify in plaats van uw winkelnaam te typen.
+**"De winkelnaam mag geen spaties bevatten".** De myshopify.com-naam heeft nooit spaties. Kopieer de naam uit Shopify in plaats van uw winkelnaam te typen.
 
-**Ik heb Shopify gekoppeld maar het geeft nog steeds aan niet verbonden te zijn.** De app is niet geïnstalleerd. Volg de stappen hierboven onder <b>If it says the channel is not connected yet</b>.
+**Ik heb Shopify gekoppeld maar het geeft nog steeds aan niet verbonden te zijn.** De app is niet geïnstalleerd. Volg de stappen hierboven onder <b>Als er staat dat het kanaal nog niet verbonden is</b>.
 
-**"Click here to install" toont "Something went wrong".** Het kanaal is de koppeling met uw winkel kwijt. Druk op <b>Verwijderen</b> naast <b>Of verwijder het kanaal en probeer het opnieuw.</b>, typ de kanaalnaam en druk op <b>Sluit kanaal</b>, en koppel de winkel opnieuw.
+**"Klik hier om te installeren" toont "Er is iets misgegaan".** Het kanaal is de koppeling met uw winkel kwijt. Druk op <b>Verwijderen</b> naast <b>Of verwijder het kanaal en probeer het opnieuw.</b>, typ de kanaalnaam en druk op <b>Sluit kanaal</b>, en koppel de winkel opnieuw.
 
-**Na het drukken op Connect opent er geen Shopify-tabblad.** Uw browser blokkeerde het nieuwe tabblad. Sta pop-ups toe voor onze website, of open het kanaal en gebruik <b>Klik hier om te installeren</b>.
+**Na het drukken op Verbinden opent er geen Shopify-tabblad.** Uw browser blokkeerde het nieuwe tabblad. Sta pop-ups toe voor onze website, of open het kanaal en gebruik <b>Klik hier om te installeren</b>.
 
 **Producten verkopen niet in Shopify, of tonen als uitverkocht.** Controleer of de locatie <b>aiku-</b> in uw verzendprofiel staat. Zie [De AW-fulfilmentlocatie in Shopify](/docs/shopify-fulfilment-location).
 

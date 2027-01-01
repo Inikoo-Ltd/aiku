@@ -101,4 +101,4 @@ A soron látható piros üzenet és a <b>Naplók</b> fül <b>Válasz</b> oszlopa
 - **Item specific Type / Brand missing, or custom values for Size no longer supported** (eBay). Az eBay további adatokat kér az adott kategóriához. Lásd: [Termékek kezelése az eBay-en](/docs/managing-products-on-ebay).
 - **Not allowed to revise an ended item** (eBay). A listázás lejárt az eBay-en. Válassza le a terméket, és hozza létre újra.
 - **Overseas Warehouse Block Policy** (eBay). Ha a fiókja egyes országokban van regisztrálva, egy piros <b>Fontos közlemény</b> jelenik meg felül. Az eBay blokkolhatja a külföldön tárolt termékek listázását. Jóváhagyásért forduljon az eBay ügyfélszolgálatához.
-- **This product line has been discontinued.** Már nem értékesítjük. Távolítsa el a listájáról és az áruházából.
+- **Ez a termékcsalád megszűnt.** Már nem értékesítjük. Távolítsa el a listájáról és az áruházából.

@@ -18,7 +18,7 @@ Añade productos a tu canal de eBay, luego abre <b>Mis productos</b> y pulsa <b>
 
 Abre tu canal de eBay y ve a <b>Mis productos</b>. Pulsa <b>Añadir productos</b> y elige los productos que quieres vender. Aparecen en la lista, pero todavía no están en eBay.
 
-Arriba de la lista ves "You have … products not synced yet" mientras algunos productos no están enlazados a un anuncio de eBay.
+Arriba de la lista ves "Tiene … productos que aún no están sincronizados" mientras algunos productos no están enlazados a un anuncio de eBay.
 
 ## Publicar productos en eBay
 
@@ -31,7 +31,7 @@ Lo que enviamos a eBay:
 - Una categoría que eBay sugiere para el producto, y los detalles específicos que esa categoría necesita, rellenados con los datos del producto.
 - El precio de tu política de precios y el stock que tenemos.
 
-Si <b>Subir como borrador</b> está activado en <b>Gestionar el canal de ventas</b>, el producto se crea en eBay pero sin publicar. Su fila muestra "Draft: uploaded to eBay but not published yet" y un botón <b>Publicar en eBay</b>. Para publicar todos los borradores a la vez, pulsa <b>Publicar … borradores</b> arriba de la lista. Los borradores no aparecen en el Seller Hub de eBay, ni en Borradores ni en anuncios activos: el Seller Hub solo muestra lo publicado. Revisa tus borradores en <b>Mis productos</b>.
+Si <b>Subir como borrador</b> está activado en <b>Gestionar el canal de ventas</b>, el producto se crea en eBay pero sin publicar. Su fila muestra "Borrador: subido a eBay pero aún no publicado" y un botón <b>Publicar en eBay</b>. Para publicar todos los borradores a la vez, pulsa <b>Publicar … borradores</b> arriba de la lista. Los borradores no aparecen en el Seller Hub de eBay, ni en Borradores ni en anuncios activos: el Seller Hub solo muestra lo publicado. Revisa tus borradores en <b>Mis productos</b>.
 
 Una marca verde en la columna de estado indica que el producto está activo en eBay y enlazado.
 
@@ -43,10 +43,10 @@ Si ya vendes nuestros productos en eBay, enlázalos en lugar de crear un segundo
 
 - Cuando un anuncio de eBay tiene el mismo SKU que el producto, su fila lo muestra. Pulsa <b>Asignar a este producto</b>.
 - Para enlazar un anuncio distinto, pulsa <b>Elija otro producto de su tienda</b> o <b>Vincúlelo con un producto existente en su tienda</b>, busca entre tus anuncios de eBay y pulsa <b>Vincular … al artículo seleccionado en su plataforma</b>.
-- Para enlazar varios a la vez, márcalos y pulsa <b>Emparejar (…)</b>, o pulsa <b>Emparejar todo con el producto por defecto</b> en el mensaje "not synced yet". Ambos emparejan por SKU.
+- Para enlazar varios a la vez, márcalos y pulsa <b>Emparejar (…)</b>, o pulsa <b>Emparejar todo con el producto por defecto</b> en el mensaje "Tiene … productos que aún no están sincronizados". Ambos emparejan por SKU.
 - En un producto enlazado, <b>Cambiar anuncio vinculado</b> lo enlaza a otro anuncio de eBay.
 
-Si el emparejamiento falla, la fila dice "Your product is not in the listing yet": no pudimos encontrar un anuncio publicado de eBay para él. El emparejamiento solo encuentra anuncios que eBay guarda en su sistema de inventario con un SKU, por ejemplo anuncios creados por nosotros o por otra herramienta de listados. Un anuncio escrito a mano en eBay puede no encontrarse. Entonces usa <b>Crear nuevo producto</b>, y termina el anuncio antiguo en eBay.
+Si el emparejamiento falla, la fila dice "Su producto aún no está publicado": no pudimos encontrar un anuncio publicado de eBay para él. El emparejamiento solo encuentra anuncios que eBay guarda en su sistema de inventario con un SKU, por ejemplo anuncios creados por nosotros o por otra herramienta de listados. Un anuncio escrito a mano en eBay puede no encontrarse. Entonces usa <b>Crear nuevo producto</b>, y termina el anuncio antiguo en eBay.
 
 ## Precios
 

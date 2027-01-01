@@ -16,7 +16,7 @@ shops: awd, dssk, dse
 
 ## Bevor Sie beginnen
 
-Ihr Shopify-Kanal muss verbunden sein, mit installierter App. Siehe [Connecting your Shopify store](/docs/connecting-shopify). Bis dahin zeigt <b>Meine Produkte</b> <b>Hier klicken, um zu installieren</b> statt Ihrer Produkte.
+Ihr Shopify-Kanal muss verbunden sein, mit installierter App. Siehe [Ihren Shopify-Shop verbinden](/docs/connecting-shopify). Bis dahin zeigt <b>Meine Produkte</b> <b>Hier klicken, um zu installieren</b> statt Ihrer Produkte.
 
 ## Produkte zu Ihrem Kanal hinzufügen
 
@@ -35,9 +35,9 @@ Die Produkte befinden sich nun in <b>Meine Produkte</b>. Sie sind noch nicht in 
 
 Jedes Produkt muss mit einem Produkt in Ihrem Shopify-Shop verbunden werden. In der Liste haben Sie zwei Möglichkeiten.
 
-**Create new product.** Wir legen ein neues Produkt in Shopify an, mit unserem Namen, unserer Beschreibung, unseren Bildern, der SKU, dem Barcode, dem Gewicht und dem Preis. Nutzen Sie dies für Produkte, die Sie noch nicht verkaufen. Siehe [What happens to your product descriptions](/docs/product-descriptions-after-connecting).
+**Neues Produkt erstellen.** Wir legen ein neues Produkt in Shopify an, mit unserem Namen, unserer Beschreibung, unseren Bildern, der SKU, dem Barcode, dem Gewicht und dem Preis. Nutzen Sie dies für Produkte, die Sie noch nicht verkaufen. Siehe [Was mit Ihren Produktbeschreibungen passiert](/docs/product-descriptions-after-connecting).
 
-**Match.** Nutzen Sie dies, wenn Sie dieses Produkt bereits in Shopify verkaufen, damit kein Duplikat entsteht. Wir suchen in Ihrem Shop ein Produkt mit derselben SKU oder demselben Barcode.
+**Abgleichen.** Nutzen Sie dies, wenn Sie dieses Produkt bereits in Shopify verkaufen, damit kein Duplikat entsteht. Wir suchen in Ihrem Shop ein Produkt mit derselben SKU oder demselben Barcode.
 
 - Haben wir eines gefunden, sehen Sie es mit Bild und Name. Drücken Sie <b>Mit diesem Produkt abgleichen</b>.
 - Ist es nicht das richtige, drücken Sie <b>Wählen Sie ein anderes Produkt aus Ihrem Shop</b>.
@@ -60,10 +60,10 @@ Sie können auch Produkte in der Liste anhaken. Darüber erscheinen Schaltfläch
 
 - <b>Neu erstellen (...)</b>: legt die angehakten Produkte in Shopify an. Sie erscheint, wenn mindestens ein angehaktes Produkt noch nicht verbunden ist.
 - <b>Übereinstimmung (...)</b>: verknüpft die angehakten Produkte mit Ihren Shopify-Produkten mit derselben SKU.
-- <b>Preis bearbeiten (...)</b>: ändert den Preis. Lesen Sie zuerst den Hinweis in [What happens to your product descriptions](/docs/product-descriptions-after-connecting).
+- <b>Preis bearbeiten (...)</b>: ändert den Preis. Lesen Sie zuerst den Hinweis in [Was mit Ihren Produktbeschreibungen passiert](/docs/product-descriptions-after-connecting).
 - <b>Verknüpfung aufheben (...)</b> und <b>Verknüpfung aufheben & Löschen (...)</b>: siehe unten.
 
-<b>Tip:</b> Beginnen Sie mit ein paar Produkten. Prüfen Sie sie in Shopify, dann erledigen Sie den Rest.
+<b>Tipp:</b> Beginnen Sie mit ein paar Produkten. Prüfen Sie sie in Shopify, dann erledigen Sie den Rest.
 
 ## Per SKU verknüpfen statt neue Produkte anzulegen
 
@@ -71,7 +71,7 @@ Verkaufen Sie unsere Produkte bereits in Shopify, geben Sie jedem Shopify-Produk
 
 Verkaufen Sie mehrere unserer Produkte als Varianten eines Shopify-Produkts, zum Beispiel ein Produkt mit einer Variante pro Farbe, geben Sie jeder Variante die SKU ihres Produkts. Sie müssen nichts aktivieren: Der Abgleich verknüpft jedes Produkt mit der Variante mit seiner SKU, und wir ändern nie Preis, SKU oder Barcode Ihrer Varianten. Jede dieser Varianten darf nur am Standort <b>aiku-</b> geführt werden. Entfernen Sie in Shopify jeden anderen Standort von ihr, auch einen mit Bestand 0, sonst wird der Abgleich abgelehnt, weil Shopify ihre Bestellungen dorthin senden könnte und sie uns nie erreichen würden.
 
-Ein Shopify-Produkt mit nur einer Variante wird nicht auf diese Weise verknüpft: Der Abgleich ersetzt seine Variante durch unsere. Hat diese Variante eigene Optionen, zum Beispiel Größe, behalten wir die Optionen und ihre Werte bei. Siehe [What happens to your product descriptions](/docs/product-descriptions-after-connecting).
+Ein Shopify-Produkt mit nur einer Variante wird nicht auf diese Weise verknüpft: Der Abgleich ersetzt seine Variante durch unsere. Hat diese Variante eigene Optionen, zum Beispiel Größe, behalten wir die Optionen und ihre Werte bei. Siehe [Was mit Ihren Produktbeschreibungen passiert](/docs/product-descriptions-after-connecting).
 
 ## Produkte in der Liste finden
 
@@ -96,13 +96,13 @@ Das Produkt selbst bleibt in Ihrem Shopify-Shop bestehen. Möchten Sie es nicht 
 
 Um zu sehen, was bei jedem Upload passiert ist, öffnen Sie den Tab <b>Protokolle</b> in <b>Meine Produkte</b>: das Uhr-Symbol rechts neben dem Tab <b>Meine Produkte</b>.
 
-**The handshake stays red after "Create new product".** Öffnen Sie den Tab <b>Protokolle</b> und lesen Sie die Meldung. Die häufigsten stehen unten.
+**Der Handschlag bleibt nach "Neues Produkt erstellen" rot.** Öffnen Sie den Tab <b>Protokolle</b> und lesen Sie die Meldung. Die häufigsten stehen unten.
 
 **Das Produkt ist in meinem Shopify-Admin, aber nicht in meinem Onlineshop.** Wir legen das Produkt in Ihrem Shop an, aber Shopify schaltet es nicht für Ihre Vertriebskanäle frei. Öffnen Sie das Produkt in Shopify, prüfen Sie, dass <b>Status</b> auf <b>Active</b> steht, wählen Sie dann unter <b>Publishing</b> den Kanal <b>Online Store</b> und alle weiteren Vertriebskanäle, die Sie möchten, und speichern Sie. Für mehrere Produkte haken Sie diese in der Shopify-Produktliste an und wählen <b>Make products available</b>.
 
-**A product with the same SKU already exists in my store.** Legen Sie es nicht erneut an. Nutzen Sie stattdessen <b>Mit diesem Produkt abgleichen</b> oder <b>Ordnen Sie es einem vorhandenen Produkt in Ihrem Shop zu</b>. Oder ändern Sie die SKU des Produkts in Shopify.
+**Ein Produkt mit derselben SKU existiert bereits in meinem Shop.** Legen Sie es nicht erneut an. Nutzen Sie stattdessen <b>Mit diesem Produkt abgleichen</b> oder <b>Ordnen Sie es einem vorhandenen Produkt in Ihrem Shop zu</b>. Oder ändern Sie die SKU des Produkts in Shopify.
 
-**"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Die App ist nicht vollständig installiert. Öffnen Sie den Kanal und nutzen Sie <b>Hier klicken, um zu installieren</b>. Siehe [The AW fulfilment location in Shopify](/docs/shopify-fulfilment-location).
+**"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** Die App ist nicht vollständig installiert. Öffnen Sie den Kanal und nutzen Sie <b>Hier klicken, um zu installieren</b>. Siehe [Der AW-Fulfilment-Standort in Shopify](/docs/shopify-fulfilment-location).
 
 **"No variant on Shopify matches this sku".** Das Produkt ist verknüpft, aber wir finden seine SKU in Shopify nicht mehr. Die SKU wurde geändert, oder das Produkt oder die Variante wurde in Shopify gelöscht. Setzen Sie die SKU zurück, oder verknüpfen Sie das Produkt erneut mit <b>Mit anderen Produkten verbinden</b>.
 
@@ -116,11 +116,11 @@ Um zu sehen, was bei jedem Upload passiert ist, öffnen Sie den Tab <b>Protokoll
 
 **"Throttled".** Shopify hat uns gebeten, langsamer zu senden, da viele Änderungen auf einmal übertragen wurden. Warten Sie ein paar Minuten und versuchen Sie es erneut.
 
-**"Error in API response: HTTP 502" or "504".** Shopify hat nicht rechtzeitig geantwortet. Das liegt auf Seiten von Shopify. Versuchen Sie es später erneut.
+**"Error in API response: HTTP 502" oder "504".** Shopify hat nicht rechtzeitig geantwortet. Das liegt auf Seiten von Shopify. Versuchen Sie es später erneut.
 
 **"Could not check whether this product is already in Shopify, nothing was created to avoid a duplicate".** Wir konnten Ihren Shop in diesem Moment nicht erreichen, deshalb wurde nichts angelegt. Versuchen Sie es später erneut.
 
-**Shopify descriptions do not change when ours change.** Das ist normal. Siehe [What happens to your product descriptions](/docs/product-descriptions-after-connecting).
+**Die Beschreibungen in Shopify ändern sich nicht, wenn sich unsere ändern.** Das ist normal. Siehe [Was mit Ihren Produktbeschreibungen passiert](/docs/product-descriptions-after-connecting).
 
 <aside class="wayfinder"><strong>Wo Sie klicken</strong>
 <ul>

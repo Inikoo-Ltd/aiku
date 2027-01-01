@@ -66,8 +66,8 @@ A <b>Termékeim</b> oldal <b>CSV-fájl</b> exportjai kihagyják a csomagokat, ha
 
 ## Ha valami nem működik
 
-- **"The OpenAI service is currently unreachable, please try again later."** Az AI-író nem válaszolt. Próbálja újra később, vagy írja meg a szöveget saját maga.
-- **"You have reached the limit of 3 attempts."** Mindegyik AI gomb (cím, leírás és kép) 5 percen belül 3 alkalommal használható. Várjon 5 percet, és próbálja újra.
+- **"Az OpenAI szolgáltatás jelenleg nem érhető el, kérjük, próbálja újra később."** Az AI-író nem válaszolt. Próbálja újra később, vagy írja meg a szöveget saját maga.
+- **"Elérte a 3 próbálkozásos korlátot."** Mindegyik AI gomb (cím, leírás és kép) 5 percen belül 3 alkalommal használható. Várjon 5 percet, és próbálja újra.
 - **A Csomag Létrehozása gomb szürke marad.** Adjon hozzá leírást és legalább egy képet.
-- **"Failed to create bundle" / "Failed to submit the data, please try again".** Ellenőrizze, hogy a cím ki van-e töltve, és minden termék mennyisége legalább 1-e, majd próbálja újra. Ha továbbra is hibát kap, kérdezzen minket a weboldalunkon lévő chatben.
+- **"Nem sikerült létrehozni a csomagot" / "Nem sikerült elküldeni az adatokat, kérjük, próbálja újra".** Ellenőrizze, hogy a cím ki van-e töltve, és minden termék mennyisége legalább 1-e, majd próbálja újra. Ha továbbra is hibát kap, kérdezzen minket a weboldalunkon lévő chatben.
 - **A csomag nem töltődik fel az áruházamba.** Olvassa el a sorában lévő piros üzenetet. Ez a platformja válasza, ugyanúgy, mint a termékeknél. Lásd a listát: [A Termékeim használata](/docs/my-products).

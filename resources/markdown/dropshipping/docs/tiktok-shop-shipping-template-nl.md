@@ -50,8 +50,8 @@ Na het opslaan gebruiken alle producten in uw TikTok-shop deze sjabloon en dit m
 
 ## Als er iets misgaat
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Deze bestelling gebruikt TikTok Shipping, en kan geannuleerd worden. Koppel een sjabloon "Shipped by Seller" aan uw magazijn, zodat uw volgende bestellingen verstuurd kunnen worden.
+<b>Bij een bestelling staat dat wij deze niet kunnen versturen omdat het verzendsjabloon niet "Shipped by Seller" is en de overdrachtsmethode DROP_OFF is.</b> Deze bestelling gebruikt TikTok Shipping, en kan geannuleerd worden. Koppel een sjabloon "Shipped by Seller" aan uw magazijn, zodat uw volgende bestellingen verstuurd kunnen worden.
 
 <b>TikTok toont de bestelling nog steeds als niet verzonden.</b> Wij sturen het trackingnummer zodra de bestelling verzonden is. Accepteert TikTok onze koerier niet voor die bestelling, dan verschijnt de tracking mogelijk niet. Controleer de bestelling onder <b>Bestellingen</b> bij uw kanaal, en vraag het ons in de chat op onze website met het bestelnummer als de bestelling wel is verzonden.
 
-<b>Een TikTok-bestelling is niet aangekomen in Orders.</b> Alleen bestellingen met producten uit <b>Mijn producten</b> van uw kanaal komen over, en alleen wanneer TikTok ze markeert als wachtend op verzending. Producten die u zelf op TikTok heeft vermeld, zonder ze hier te uploaden of te matchen, worden genegeerd.
+<b>Een TikTok-bestelling is niet aangekomen in Bestellingen.</b> Alleen bestellingen met producten uit <b>Mijn producten</b> van uw kanaal komen over, en alleen wanneer TikTok ze markeert als wachtend op verzending. Producten die u zelf op TikTok heeft vermeld, zonder ze hier te uploaden of te matchen, worden genegeerd.

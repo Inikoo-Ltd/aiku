@@ -61,7 +61,7 @@ Damit andere Personen dasselbe Konto nutzen können, siehe [Benutzer verwalten](
 - <b>Diese E-Mail ist bereits registriert.</b> Auf dieser Website gibt es bereits ein Konto mit dieser E-Mail. Loggen Sie sich stattdessen ein, oder drücken Sie auf der Login-Seite <b>Passwort vergessen?</b>.
 - <b>Die Telefonnummer ist erforderlich</b>: Geben Sie die Telefonnummer mit Landesvorwahl ein.
 - Ein Feld ist bei der Adresse als fehlend markiert: manche Länder brauchen die Postleitzahl oder andere Adressfelder. Füllen Sie sie aus und drücken Sie erneut <b>Registrieren</b>.
-- <b>Password does not match</b>: Geben Sie dasselbe Passwort bei <b>Passwort</b> und <b>Passwort erneut eingeben</b> ein.
+- <b>Die Passwörter stimmen nicht überein</b>: Geben Sie dasselbe Passwort bei <b>Passwort</b> und <b>Passwort erneut eingeben</b> ein.
 - <b>HTML-Tags sind nicht erlaubt.</b> oder <b>Script-Tags sind nicht erlaubt.</b>: Entfernen Sie Zeichen wie &lt; und &gt; aus den Feldern.
 - Die Zeile mit den Nutzungsbedingungen wackelt: Kreuzen Sie <b>Ich stimme den Allgemeinen Geschäftsbedingungen zu</b> an.
 - <b>Anmeldung bei Google fehlgeschlagen. Wenden Sie sich an den Administrator.</b>: Versuchen Sie es erneut, oder registrieren Sie sich mit E-Mail und Passwort.

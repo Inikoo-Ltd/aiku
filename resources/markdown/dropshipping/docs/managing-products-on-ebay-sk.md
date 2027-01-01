@@ -19,7 +19,7 @@ Pridajte produkty do svojho kanála eBay, potom otvorte <b>Moje produkty</b> a s
 
 Otvorte svoj kanál eBay a prejdite do <b>Moje produkty</b>. Stlačte <b>Pridať produkty</b> a vyberte produkty, ktoré chcete predávať. Zobrazia sa v zozname, ale na eBay ešte nie sú.
 
-Navrchu zoznamu uvidíte "You have … products not synced yet", kým niektoré produkty nie sú prepojené s ponukou na eBay.
+Navrchu zoznamu uvidíte "Ešte nesynchronizované produkty: …", kým niektoré produkty nie sú prepojené s ponukou na eBay.
 
 ## Zverejnenie produktov na eBay
 
@@ -32,7 +32,7 @@ Pri jednom produkte stlačte <b>Vytvoriť nový produkt</b> na jeho riadku. Pri 
 - Kategóriu, ktorú eBay pre produkt navrhne, a parametre položky, ktoré táto kategória potrebuje, vyplnené z údajov produktu.
 - Cenu podľa vašej cenovej politiky a zásoby, ktoré máme.
 
-Ak je v <b>Spravovať predajný kanál</b> zapnuté <b>Nahrať ako koncept</b>, produkt sa na eBay vytvorí, ale nezverejní. Jeho riadok zobrazuje "Draft: uploaded to eBay but not published yet" a tlačidlo <b>Zverejniť na eBay</b>. Ak chcete zverejniť všetky koncepty naraz, stlačte navrchu zoznamu <b>Zverejniť … konceptov</b>. Koncepty sa v eBay Seller Hub nezobrazujú, ani v Drafts, ani v Active listings: Seller Hub uvádza iba to, čo bolo zverejnené. Svoje koncepty skontrolujte v <b>Moje produkty</b>.
+Ak je v <b>Spravovať predajný kanál</b> zapnuté <b>Nahrať ako koncept</b>, produkt sa na eBay vytvorí, ale nezverejní. Jeho riadok zobrazuje "Koncept: nahrané na eBay, ale zatiaľ nezverejnené" a tlačidlo <b>Zverejniť na eBay</b>. Ak chcete zverejniť všetky koncepty naraz, stlačte navrchu zoznamu <b>Zverejniť … konceptov</b>. Koncepty sa v eBay Seller Hub nezobrazujú, ani v Drafts, ani v Active listings: Seller Hub uvádza iba to, čo bolo zverejnené. Svoje koncepty skontrolujte v <b>Moje produkty</b>.
 
 Zelené zaškrtnutie v stĺpci stavu znamená, že produkt je na eBay aktívny a prepojený.
 
@@ -44,10 +44,10 @@ Ak už naše produkty na eBay predávate, prepojte ich namiesto vytvárania druh
 
 - Keď má ponuka na eBay rovnaké SKU ako produkt, jeho riadok túto ponuku zobrazí. Stlačte <b>Spárovať s týmto produktom</b>.
 - Ak chcete prepojiť inú ponuku, stlačte <b>Vyberte si iný produkt z vášho obchodu</b> alebo <b>Priraďte ho k existujúcemu produktu vo vašom obchode</b>, vyhľadajte svoje ponuky na eBay a stlačte <b>Prepojiť … s vybranou položkou na vašej platforme</b>.
-- Ak chcete prepojiť viac naraz, začiarknite ich a stlačte <b>Spárovať (…)</b> alebo stlačte <b>Spárovať všetko s predvoleným produktom</b> v správe "not synced yet". Obe možnosti párujú podľa SKU.
+- Ak chcete prepojiť viac naraz, začiarknite ich a stlačte <b>Spárovať (…)</b> alebo stlačte <b>Spárovať všetko s predvoleným produktom</b> v správe "Ešte nesynchronizované produkty: …". Obe možnosti párujú podľa SKU.
 - Pri prepojenom produkte <b>Zmeniť prepojenú ponuku</b> prepojí produkt s inou ponukou na eBay.
 
-Ak párovanie zlyhá, riadok hovorí "Your product is not in the listing yet": nenašli sme preň zverejnenú ponuku na eBay. Párovanie nájde iba ponuky, ktoré eBay uchováva vo svojom inventárnom systéme so SKU, napríklad ponuky vytvorené nami alebo iným nástrojom na zverejňovanie. Ponuku zadanú ručne na eBay sa nemusí podariť nájsť. Potom použite <b>Vytvoriť nový produkt</b> a starú ponuku na eBay ukončite.
+Ak párovanie zlyhá, riadok hovorí "Váš produkt ešte nie je v ponuke": nenašli sme preň zverejnenú ponuku na eBay. Párovanie nájde iba ponuky, ktoré eBay uchováva vo svojom inventárnom systéme so SKU, napríklad ponuky vytvorené nami alebo iným nástrojom na zverejňovanie. Ponuku zadanú ručne na eBay sa nemusí podariť nájsť. Potom použite <b>Vytvoriť nový produkt</b> a starú ponuku na eBay ukončite.
 
 ## Ceny
 
@@ -114,7 +114,7 @@ Dôvod neúspešného nahrávania sa zobrazuje na riadku produktu a úplná hist
 - <b>Všetky moje položky na eBay náhle skončili</b>: ponuky na eBay skončia, keď množstvo dosiahne 0 bez možnosti vypredania, keď ich na eBay odstránite alebo keď ich eBay odstráni. Zapnite možnosť vypredania a potom stlačte <b>Vytvoriť nový produkt</b> pri produktoch, ktoré chcete späť.
 - <b>"The title or description may contain improper words, or the listing or seller may be in violation of eBay policy"</b>: eBay odmietol ponuku podľa vlastných pravidiel. Prečítajte si správy eBay vo svojom účte eBay. Posúdiť to môže iba eBay.
 - <b>"The item specific Brand is missing"</b> (alebo Type, Item Length, Item Width), <b>"EAN is missing"</b> alebo <b>"EAN has an invalid value"</b>, alebo <b>"custom values for Size are no longer supported"</b>: kategória eBay potrebuje hodnotu, ktorú sme nevedeli vyplniť z údajov produktu. Napíšte nám do chatu na našej webovej stránke s kódom produktu.
-- <b>Listings blocked under the Overseas Warehouse Block Policy</b>: eBay blokuje ponuky tovaru uskladneného v inej krajine pre predajcov registrovaných v niektorých krajinách. Obráťte sa na zákaznícku podporu eBay a požiadajte o schválenie.
+- <b>Ponuky zablokované podľa Overseas Warehouse Block Policy</b>: eBay blokuje ponuky tovaru uskladneného v inej krajine pre predajcov registrovaných v niektorých krajinách. Obráťte sa na zákaznícku podporu eBay a požiadajte o schválenie.
 - <b>"A system error has occurred"</b>, <b>"Unable to process your request"</b>, <b>"Too many requests"</b> alebo časový limit: eBay mal problém na svojej strane. Váš produkt je v poriadku. Skúste to neskôr.
 - <b>Produkty sa nesynchronizujú na eBay</b>: skontrolujte, či je kanál pripojený (žiadne tlačidlo <b>Znovu pripojiť</b>), či je <b>Aktualizácia zásob</b> zapnutá a či produkt zobrazuje zelené zaškrtnutie. Produkt bez zaškrtnutia nie je prepojený.
 - <b>Objednávka z eBay k nám neprišla</b>: skontrolujte, či sú jej produkty prepojené v <b>Moje produkty</b>, a potom stlačte <b>Načítať objednávky</b>.

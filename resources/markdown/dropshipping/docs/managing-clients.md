@@ -12,7 +12,7 @@ videos: https://v.awreels.com/v/700042737fbd9873bef6608bee6b8079.mp4
 ---
 
 <aside class="tldr">
-A client is the person you sell to: we send the parcel to the client's address. In a Manual/API channel, open <b>Clients</b> and press <b>Create Customer Client</b> to add one, or <b>Upload File</b> to add many from a spreadsheet. Every order in a Manual/API channel is created from a client page.
+A client is the person you sell to: we send the parcel to the client's address. In a Manual/API channel, open <b>Clients</b> and press <b>Create Customer Client</b> to add one, or <b>Upload file</b> to add many from a spreadsheet. Every order in a Manual/API channel is created from a client page.
 </aside>
 
 ## Where clients live
@@ -45,7 +45,7 @@ The address must be complete for the country you choose. The form tells you what
 
 ## Add many clients from a spreadsheet
 
-1. On the <b>Clients</b> page press <b>Upload File</b>.
+1. On the <b>Clients</b> page press <b>Upload file</b>.
 2. In the <b>Import your clients</b> window, download the template.
 3. Fill in one client per row, with these columns: contact_name, company_name, email, phone, address_line_1, address_line_2, postal_code, locality, country_code. Every column except address_line_2 must be filled in, and email must be a valid email address.
 4. For country_code use the two-letter country code, for example GB, ES, DE or FR.

@@ -19,7 +19,7 @@ shops: awd, dssk, dse
 1. Öffnen Sie <b>Kanäle</b> im Menü und klicken Sie auf den Namen Ihres WooCommerce-Shops.
 2. Drücken Sie auf dem Kanal-Dashboard <b>Alle anzeigen</b> unter <b>Produkte</b>. Die Seite <b>Meine Produkte</b> öffnet sich.
 
-Zeigt die Seite <b>Ihr Kanal ist noch nicht mit der Plattform verbunden</b>, beheben Sie zuerst die Verbindung. Siehe [Connecting your WooCommerce store](connecting-woocommerce).
+Zeigt die Seite <b>Ihr Kanal ist noch nicht mit der Plattform verbunden</b>, beheben Sie zuerst die Verbindung. Siehe [Ihren WooCommerce-Shop verbinden](connecting-woocommerce).
 
 ## Produkte zu Ihrer Liste hinzufügen
 

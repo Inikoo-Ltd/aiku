@@ -63,7 +63,7 @@ Anders:
 
 Druk op <b>Terug naar winkelmandje</b> bij het afrekenen om de bestelling te wijzigen voordat u betaalt.
 
-## Onafgeronde bestellingen: Baskets
+## Onafgeronde bestellingen: Winkelmandjes
 
 Een bestelling die u heeft aangemaakt maar niet betaald, blijft staan onder <b>Winkelmandjes</b> bij uw kanaal. Het getal naast <b>Winkelmandjes</b> in het menu toont hoeveel u er heeft. Open er een om deze af te ronden, of druk op <b>Verwijderen</b> bij de rij (tooltip <b>Winkelmandje verwijderen</b>) om deze te verwijderen. Een mandje wordt pas naar het magazijn gestuurd zodra het betaald is.
 
@@ -88,12 +88,12 @@ De bestelpagina toont de facturen met een downloadknop. Al uw facturen staan ook
 
 ## Als er iets misgaat
 
-- <b>Ik zie Create Order niet op de klantpagina.</b> De knop staat alleen bij klanten van een Manual/API-kanaal. Bij verbonden kanalen komen bestellingen binnen vanuit uw winkel.
-- <b>Het mandje zegt "We cannot deliver to …".</b> Wij versturen niet naar dat land. Wijzig het afleveradres, of zet <b>Voor afhalen</b> aan als u het vervoer zelf regelt.
+- <b>Ik zie Bestelling maken niet op de klantpagina.</b> De knop staat alleen bij klanten van een Manual/API-kanaal. Bij verbonden kanalen komen bestellingen binnen vanuit uw winkel.
+- <b>Het mandje zegt "We kunnen niet leveren aan …".</b> Wij versturen niet naar dat land. Wijzig het afleveradres, of zet <b>Voor afhalen</b> aan als u het vervoer zelf regelt.
 - <b>Het mandje zegt dat mijn factuuradres als verboden is gemarkeerd.</b> Werk het factuuradres bij in uw account, of vraag het ons in de chat op onze website.
-- <b>Continue to Checkout is grijs en vraagt mij een bestand te uploaden.</b> U koos een gedrukte bijsluiter waarvoor uw ontwerp nodig is. Upload het bestand ervoor, of verwijder de bijsluiter, voordat u afrekent.
+- <b>Doorgaan naar afrekenen is grijs en vraagt mij een bestand te uploaden.</b> U koos een gedrukte bijsluiter waarvoor uw ontwerp nodig is. Upload het bestand ervoor, of verwijder de bijsluiter, voordat u afrekent.
 - <b>De kaartbetaling is mislukt.</b> Het afrekenen zegt <b>Er is iets misgegaan</b>. Controleer de kaartgegevens en of uw bank de betaling heeft goedgekeurd, en probeer het opnieuw. U kunt ook uw saldo aanvullen en daarmee betalen.
-- <b>Het afrekenen zegt "Payment still processing".</b> Betaal niet opnieuw. De bestelling wordt automatisch ingediend zodra de betaling is bevestigd.
-- <b>Het afrekenen zegt "Order already submitted".</b> De bestelling is al betaald. Open deze onder <b>Bestellingen</b>.
-- <b>Mijn bestelling toont Unpaid.</b> De betaling dekte de bestelling niet. Voeg geld toe aan uw saldo met <b>Opwaarderen</b>, open de bestelling en druk op <b>Betaal … met saldo</b>. De knop verschijnt zodra uw saldo het verschuldigde bedrag dekt. De bestelling gaat dan naar het magazijn.
+- <b>Het afrekenen zegt "Betaling wordt nog verwerkt".</b> Betaal niet opnieuw. De bestelling wordt automatisch ingediend zodra de betaling is bevestigd.
+- <b>Het afrekenen zegt "Bestelling al ingediend".</b> De bestelling is al betaald. Open deze onder <b>Bestellingen</b>.
+- <b>Mijn bestelling toont Onbetaald.</b> De betaling dekte de bestelling niet. Voeg geld toe aan uw saldo met <b>Opwaarderen</b>, open de bestelling en druk op <b>Betaal … met saldo</b>. De knop verschijnt zodra uw saldo het verschuldigde bedrag dekt. De bestelling gaat dan naar het magazijn.
 - <b>Ik moet een bestelling wijzigen of annuleren die ik al betaald heb.</b> Er is geen annuleerknop. Vraag het ons zo snel mogelijk in de chat op onze website. Wij kunnen alleen annuleren of wijzigen voordat de bestelling verzonden is. Is ze al verpakt, dan kan het te laat zijn.

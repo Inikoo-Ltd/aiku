@@ -18,7 +18,7 @@ Apri il tuo canale Allegro, vai su <b>I miei prodotti</b> e premi <b>Aggiungi pr
 
 Il tuo canale Allegro deve mostrare tre segni di spunta verdi sulla sua dashboard, e il tuo account Allegro ha bisogno delle condizioni di reclamo (<b>Warunki reklamacji</b>). Vedi la guida su come collegare il tuo account Allegro.
 
-## Aggiungere prodotti a My Products
+## Aggiungere prodotti a I miei prodotti
 
 1. Apri il tuo canale Allegro dal menu e vai su <b>I miei prodotti</b>.
 2. Se l'elenco è vuoto, premi <b>Aggiungi prodotto</b> al centro della pagina. Altrimenti premi <b>Aggiungi prodotti</b> in alto a destra. Si apre una finestra con il nostro catalogo.

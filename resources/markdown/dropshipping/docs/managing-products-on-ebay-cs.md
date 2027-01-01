@@ -19,7 +19,7 @@ Přidejte produkty do svého kanálu eBay, poté otevřete <b>Moje produkty</b> 
 
 Otevřete svůj kanál eBay a přejděte do <b>Moje produkty</b>. Stiskněte <b>Přidat produkty</b> a vyberte produkty, které chcete prodávat. Zobrazí se v seznamu, ale na eBay ještě nejsou.
 
-Nahoře v seznamu uvidíte "You have … products not synced yet", dokud některé produkty nejsou propojeny s nabídkou na eBay.
+Nahoře v seznamu uvidíte "Máte … produkty, které ještě nebyly synchronizovány", dokud některé produkty nejsou propojeny s nabídkou na eBay.
 
 ## Zveřejnění produktů na eBay
 
@@ -32,7 +32,7 @@ Co na eBay posíláme:
 - Kategorii, kterou eBay pro produkt navrhne, a specifika položky, která tato kategorie vyžaduje, vyplněná z údajů o produktu.
 - Cenu podle vaší cenové politiky a zásoby, které máme.
 
-Pokud je v <b>Správa prodejního kanálu</b> zapnuto <b>Nahrát jako koncept</b>, produkt se na eBay vytvoří, ale nezveřejní. Jeho řádek zobrazuje "Draft: uploaded to eBay but not published yet" a tlačítko <b>Publikovat na eBay</b>. Chcete-li zveřejnit všechny koncepty najednou, stiskněte <b>Publikovat … konceptů</b> nahoře v seznamu. Koncepty se v eBay Seller Hub nezobrazují, ani v části Drafts, ani v Active listings: Seller Hub vypisuje jen to, co bylo zveřejněno. Své koncepty zkontrolujte v části <b>Moje produkty</b>.
+Pokud je v <b>Správa prodejního kanálu</b> zapnuto <b>Nahrát jako koncept</b>, produkt se na eBay vytvoří, ale nezveřejní. Jeho řádek zobrazuje "Koncept: nahráno na eBay, ale zatím nepublikováno" a tlačítko <b>Publikovat na eBay</b>. Chcete-li zveřejnit všechny koncepty najednou, stiskněte <b>Publikovat … konceptů</b> nahoře v seznamu. Koncepty se v eBay Seller Hub nezobrazují, ani v části Drafts, ani v Active listings: Seller Hub vypisuje jen to, co bylo zveřejněno. Své koncepty zkontrolujte v části <b>Moje produkty</b>.
 
 Zelené zatržítko ve sloupci stavu znamená, že je produkt na eBay aktivní a propojený.
 
@@ -44,10 +44,10 @@ Pokud už naše produkty na eBay prodáváte, propojte je místo vytvoření dru
 
 - Když má nabídka na eBay stejné SKU jako produkt, jeho řádek tuto nabídku zobrazí. Stiskněte <b>Shoda s tímto produktem</b>.
 - Chcete-li propojit jinou nabídku, stiskněte <b>Vyberte si jiný produkt z vašeho obchodu</b> nebo <b>Přiřaďte to k existujícímu produktu ve vašem obchodě</b>, vyhledejte své nabídky na eBay a stiskněte <b>Propojit … s vybranou položkou na vaší platformě</b>.
-- Chcete-li propojit mnoho najednou, zaškrtněte je a stiskněte <b>Shoda (…)</b>, nebo ve zprávě "not synced yet" stiskněte <b>Přiřaďte vše k výchozímu produktu</b>. Obojí přiřazuje podle SKU.
+- Chcete-li propojit mnoho najednou, zaškrtněte je a stiskněte <b>Shoda (…)</b>, nebo ve zprávě "Máte … produkty, které ještě nebyly synchronizovány" stiskněte <b>Přiřaďte vše k výchozímu produktu</b>. Obojí přiřazuje podle SKU.
 - U propojeného produktu <b>Změnit propojený záznam</b> propojí produkt s jinou nabídkou na eBay.
 
-Pokud přiřazení selže, řádek zobrazí "Your product is not in the listing yet": nenašli jsme pro něj zveřejněnou nabídku na eBay. Přiřazení najde jen nabídky, které eBay vede ve svém skladovém systému se SKU, například nabídky vytvořené námi nebo jiným nástrojem pro tvorbu nabídek. Nabídka zadaná ručně na eBay se nemusí najít. V tom případě použijte <b>Vytvořit nový produkt</b> a starou nabídku na eBay ukončete.
+Pokud přiřazení selže, řádek zobrazí "Váš produkt ještě není v nabídce": nenašli jsme pro něj zveřejněnou nabídku na eBay. Přiřazení najde jen nabídky, které eBay vede ve svém skladovém systému se SKU, například nabídky vytvořené námi nebo jiným nástrojem pro tvorbu nabídek. Nabídka zadaná ručně na eBay se nemusí najít. V tom případě použijte <b>Vytvořit nový produkt</b> a starou nabídku na eBay ukončete.
 
 ## Ceny
 

@@ -22,7 +22,7 @@ Bestellungen aus Ihren verbundenen Shops kommen an, während Sie nicht zusehen. 
 2. Drücken Sie <b>Guthaben aufladen</b>.
 3. Wählen Sie einen der Beträge, oder drücken Sie <b>Benutzerdefinierter Betrag</b> und geben den Betrag bei <b>Einzahlungsbetrag</b> ein. Das Minimum ist 1 in der Währung Ihres Shops.
 4. Drücken Sie <b>Einreichen</b>. Die Zahlungsseite öffnet sich.
-5. Wählen Sie unter <b>Online-Zahlungen</b>, wie Sie zahlen, und folgen Sie den Schritten. Die Methoden hängen von Ihrem Land, Ihrer Währung und Ihrem Gerät ab. Siehe [Payment cards and options](/docs/payment-cards-and-options).
+5. Wählen Sie unter <b>Online-Zahlungen</b>, wie Sie zahlen, und folgen Sie den Schritten. Die Methoden hängen von Ihrem Land, Ihrer Währung und Ihrem Gerät ab. Siehe [Zahlungskarten und -optionen](/docs/payment-cards-and-options).
 6. Nach der Zahlung sehen Sie <b>Zahlung erfolgt. Warte auf Bestätigung...</b>. Sobald die Zahlung bestätigt ist, werden Sie zurück zum Dashboard geführt, mit einem Link <b>Hier klicken, um die Quittung herunterzuladen</b>.
 
 <!-- screenshot: das Fenster Top up Balance mit den voreingestellten Beträgen, Custom amount und der Submit-Schaltfläche -->
@@ -69,4 +69,4 @@ Manches Geld kann auf Ihr Guthaben zurückkommen: Wird eine Bestellung storniert
 - <b>Order has been paid</b>: Die Bestellung ist bereits bezahlt. Nichts weiter zu tun.
 - <b>Die Bestellung konnte nicht mit dem Kundenguthaben bezahlt werden</b>: Die Zahlung mit Guthaben ist nicht durchgegangen. Aktualisieren Sie die Bestellseite und versuchen Sie es erneut.
 - Ihre Bestellung ist <b>Unbezahlt</b>, obwohl Sie eine gespeicherte Karte haben: Die Karte wurde abgelehnt oder ist abgelaufen. Prüfen Sie sie unter <b>Gespeicherte Karten</b>, laden Sie dann auf und drücken Sie <b>… mit Guthaben bezahlen</b>.
-- Es gibt keine <b>… mit Guthaben bezahlen</b>-Schaltfläche bei einer unbezahlten Bestellung: Ihr Guthaben ist niedriger als das, was die Bestellung braucht, die Bestellung ist bereits verpackt, oder die Liefer- oder Rechnungsadresse liegt in einem Land, das wir nicht bedienen (siehe [Countries we cannot deliver to](/docs/delivery-restrictions)). Laden Sie mehr auf, ändern Sie die Adresse, oder kontaktieren Sie uns im Chat auf unserer Website.
+- Es gibt keine <b>… mit Guthaben bezahlen</b>-Schaltfläche bei einer unbezahlten Bestellung: Ihr Guthaben ist niedriger als das, was die Bestellung braucht, die Bestellung ist bereits verpackt, oder die Liefer- oder Rechnungsadresse liegt in einem Land, das wir nicht bedienen (siehe [Länder, in die wir nicht liefern können](/docs/delivery-restrictions)). Laden Sie mehr auf, ändern Sie die Adresse, oder kontaktieren Sie uns im Chat auf unserer Website.

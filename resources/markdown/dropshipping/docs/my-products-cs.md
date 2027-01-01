@@ -101,4 +101,4 @@ Záložka <b>Protokoly</b> uvádí každé nahrání, spárování a aktualizaci
 - **Item specific Type / Brand missing, or custom values for Size no longer supported** (eBay). eBay pro danou kategorii chce další údaje. Viz [Správa produktů na eBay](/docs/managing-products-on-ebay).
 - **Not allowed to revise an ended item** (eBay). Nabídka na eBay skončila. Produkt odpojte a vytvořte jej znovu.
 - **Overseas Warehouse Block Policy** (eBay). Pokud je váš účet registrován v některých zemích, nahoře se zobrazí červené <b>Důležité upozornění</b>. eBay může blokovat nabídky skladované v zámoří. Požádejte o schválení podporu eBay.
-- **This product line has been discontinued.** Už jej neprodáváme. Odeberte jej ze svého seznamu i ze svého obchodu.
+- **Tato produktová řada byla ukončena.** Už jej neprodáváme. Odeberte jej ze svého seznamu i ze svého obchodu.

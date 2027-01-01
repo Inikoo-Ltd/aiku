@@ -14,7 +14,7 @@ shops: awd, dssk, dse
 <b>Neues Produkt erstellen</b> legt ein neues Shopify-Produkt mit unserem Titel, unserer Beschreibung und unseren Bildern an. <b>Übereinstimmung</b> verknüpft ein Produkt, das Sie bereits haben, und behält Ihren Titel, Ihre Beschreibung, Ihre Bilder und SEO. Danach halten wir nur noch den Bestand aktuell, spätere Änderungen an unseren Beschreibungen erreichen Shopify also nicht. <b>Preis bearbeiten</b> mit <b>Speichern & Veröffentlichen</b> sendet nur den Preis, nie den Titel oder die Beschreibung.
 </aside>
 
-## Wenn Sie Create new product drücken
+## Wenn Sie Neues Produkt erstellen drücken
 
 Wir legen in Ihrem Shopify-Shop ein neues Produkt an mit:
 
@@ -28,7 +28,7 @@ Der Verkaufspreis ist unsere UVP, angepasst durch die <b>Preispolitik</b> Ihres 
 
 ## Wenn Sie ein bereits vorhandenes Produkt zuordnen
 
-Beim Zuordnen wird unser Produkt mit einem Produkt verknüpft, das bereits in Ihrem Shop ist. Siehe [Managing products on Shopify](/docs/managing-products-on-shopify).
+Beim Zuordnen wird unser Produkt mit einem Produkt verknüpft, das bereits in Ihrem Shop ist. Siehe [Produkte auf Shopify verwalten](/docs/managing-products-on-shopify).
 
 Wir ändern nicht:
 
@@ -51,7 +51,7 @@ Wir senden spätere Änderungen an Titel, Beschreibung oder Bildern nicht. Verbe
 
 Gewicht und Größe werden nur erneut gesendet, wenn Sie in <b>Meine Produkte</b> <b>Alle Dimensionen aktualisieren</b> drücken.
 
-## Edit Price sendet nur den Preis
+## Preis bearbeiten sendet nur den Preis
 
 Wenn Sie in <b>Meine Produkte</b> Produkte ankreuzen, <b>Preis bearbeiten (...)</b> und dann <b>Speichern & Veröffentlichen</b> drücken, senden wir den neuen Preis an Shopify. Ihr Titel, Ihre Beschreibung und Ihre Bilder in Shopify bleiben, wie sie sind.
 

@@ -89,8 +89,8 @@ Stránka objednávky uvádza jej faktúry s tlačidlom na stiahnutie. Všetky va
 
 ## Keď sa niečo pokazí
 
-- <b>I cannot see Create Order on the client page.</b> Tlačidlo je len pri klientoch kanála Manual/API. V pripojených kanáloch objednávky prichádzajú z vášho obchodu.
-- <b>Košík hlási "We cannot deliver to …".</b> Do tejto krajiny nedodávame. Zmeňte adresu doručenia, alebo zapnite <b>Na vyzdvihnutie</b>, ak dopravu zabezpečujete sami.
+- <b>Na stránke klienta nevidím Vytvoriť objednávku.</b> Tlačidlo je len pri klientoch kanála Manual/API. V pripojených kanáloch objednávky prichádzajú z vášho obchodu.
+- <b>Košík hlási "Nedoručujeme do krajiny …".</b> Do tejto krajiny nedodávame. Zmeňte adresu doručenia, alebo zapnite <b>Na vyzdvihnutie</b>, ak dopravu zabezpečujete sami.
 - <b>Košík hlási, že vaša fakturačná adresa je označená ako zakázaná.</b> Aktualizujte fakturačnú adresu vo svojom účte alebo nám napíšte do chatu na našom webe.
 - <b>Tlačidlo Pokračovať k pokladni je sivé a žiada nahratie súboru.</b> Vybrali ste si tlačenú vložku, ktorá potrebuje vašu grafiku. Pred pokladňou pre ňu nahrajte súbor alebo vložku odstráňte.
 - <b>Platba kartou zlyhala.</b> Pokladňa hlási <b>Niečo sa pokazilo</b>. Skontrolujte údaje karty a či banka platbu schválila, potom to skúste znova. Môžete si tiež dobiť zostatok a zaplatiť ním.

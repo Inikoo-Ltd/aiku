@@ -18,7 +18,7 @@ Fügen Sie Produkte zu Ihrem eBay-Kanal hinzu, öffnen Sie dann <b>Meine Produkt
 
 Öffnen Sie Ihren eBay-Kanal und gehen Sie zu <b>Meine Produkte</b>. Drücken Sie <b>Produkte hinzufügen</b> und wählen Sie die Produkte, die Sie verkaufen möchten. Sie erscheinen in der Liste, sind aber noch nicht auf eBay.
 
-Oben in der Liste sehen Sie „You have … products not synced yet", solange manche Produkte noch nicht mit einem eBay-Listing verknüpft sind.
+Oben in der Liste sehen Sie „Sie haben … Produkte, die noch nicht synchronisiert wurden", solange manche Produkte noch nicht mit einem eBay-Listing verknüpft sind.
 
 ## Produkte bei eBay listen
 
@@ -31,7 +31,7 @@ Was wir an eBay senden:
 - Eine von eBay vorgeschlagene Kategorie für das Produkt und die von dieser Kategorie benötigten Artikelmerkmale, ausgefüllt aus den Produktdaten.
 - Der Preis aus Ihrer Preisrichtlinie und der Lagerbestand, den wir haben.
 
-Ist <b>Als Entwurf hochladen</b> in <b>Vertriebskanal verwalten</b> aktiviert, wird das Produkt bei eBay angelegt, aber nicht veröffentlicht. Seine Zeile zeigt „Draft: uploaded to eBay but not published yet" und eine Schaltfläche <b>Auf eBay veröffentlichen</b>. Um alle Entwürfe auf einmal zu veröffentlichen, drücken Sie oben in der Liste <b>Veröffentlichen: … Entwürfe</b>. Entwürfe erscheinen nicht im eBay Seller Hub, weder unter Entwürfe noch unter aktiven Angeboten: Der Seller Hub zeigt nur Veröffentlichtes. Prüfen Sie Ihre Entwürfe in <b>Meine Produkte</b>.
+Ist <b>Als Entwurf hochladen</b> in <b>Vertriebskanal verwalten</b> aktiviert, wird das Produkt bei eBay angelegt, aber nicht veröffentlicht. Seine Zeile zeigt „Entwurf: Bei eBay hochgeladen, aber noch nicht veröffentlicht" und eine Schaltfläche <b>Auf eBay veröffentlichen</b>. Um alle Entwürfe auf einmal zu veröffentlichen, drücken Sie oben in der Liste <b>Veröffentlichen: … Entwürfe</b>. Entwürfe erscheinen nicht im eBay Seller Hub, weder unter Entwürfe noch unter aktiven Angeboten: Der Seller Hub zeigt nur Veröffentlichtes. Prüfen Sie Ihre Entwürfe in <b>Meine Produkte</b>.
 
 Ein grünes Häkchen in der Statusspalte bedeutet, dass das Produkt bei eBay live und verknüpft ist.
 
@@ -43,10 +43,10 @@ Verkaufen Sie unsere Produkte bereits bei eBay, verknüpfen Sie sie, statt ein z
 
 - Hat ein eBay-Listing dieselbe SKU wie das Produkt, zeigt seine Zeile dieses Listing. Drücken Sie <b>Mit diesem Produkt abgleichen</b>.
 - Um ein anderes Listing zu verknüpfen, drücken Sie <b>Wählen Sie ein anderes Produkt aus Ihrem Shop</b> oder <b>Ordnen Sie es einem vorhandenen Produkt in Ihrem Shop zu</b>, durchsuchen Sie Ihre eBay-Listings und drücken Sie <b>… mit dem ausgewählten Artikel auf Ihrer Plattform verknüpfen</b>.
-- Um viele auf einmal zu verknüpfen, haken Sie sie an und drücken Sie <b>Übereinstimmung (…)</b>, oder drücken Sie in der Meldung „not synced yet" auf <b>Alle mit dem Standardprodukt abgleichen</b>. Beide gleichen nach SKU ab.
+- Um viele auf einmal zu verknüpfen, haken Sie sie an und drücken Sie <b>Übereinstimmung (…)</b>, oder drücken Sie in der Meldung „Sie haben … Produkte, die noch nicht synchronisiert wurden" auf <b>Alle mit dem Standardprodukt abgleichen</b>. Beide gleichen nach SKU ab.
 - Bei einem verknüpften Produkt verknüpft <b>Linken Eintrag ändern</b> es mit einem anderen eBay-Listing.
 
-Schlägt der Abgleich fehl, zeigt die Zeile „Your product is not in the listing yet": Wir konnten kein veröffentlichtes eBay-Listing dafür finden. Der Abgleich findet nur Listings, die eBay mit einer SKU in seinem Bestandssystem führt, zum Beispiel von uns oder einem anderen Listing-Tool erstellte Listings. Ein von Hand bei eBay eingegebenes Listing wird möglicherweise nicht gefunden. Nutzen Sie dann <b>Neues Produkt erstellen</b>, und beenden Sie das alte Listing bei eBay.
+Schlägt der Abgleich fehl, zeigt die Zeile „Ihr Produkt ist noch nicht gelistet": Wir konnten kein veröffentlichtes eBay-Listing dafür finden. Der Abgleich findet nur Listings, die eBay mit einer SKU in seinem Bestandssystem führt, zum Beispiel von uns oder einem anderen Listing-Tool erstellte Listings. Ein von Hand bei eBay eingegebenes Listing wird möglicherweise nicht gefunden. Nutzen Sie dann <b>Neues Produkt erstellen</b>, und beenden Sie das alte Listing bei eBay.
 
 ## Preise
 
@@ -66,7 +66,7 @@ Mit aktiviertem <b>Lagerbestands-Update</b> senden wir unseren Lagerbestand auto
 
 Ist ein Produkt nicht vorrätig, nicht zum Verkauf oder eingestellt, senden wir eine Menge von 0. Die Schaltfläche <b>Lagerbestand aktualisieren</b> oben in <b>Meine Produkte</b> sendet den aktuellen Lagerbestand aller Produkte im Kanal sofort.
 
-<b>Tip:</b> eBay kann ein Listing beenden, dessen Menge 0 erreicht. Um das Listing zu behalten und es nur zu verbergen, bis der Lagerbestand wieder da ist, schalten Sie die Option für nicht vorrätige Artikel in Ihren eBay-Verkaufseinstellungen ein.
+<b>Tipp:</b> eBay kann ein Listing beenden, dessen Menge 0 erreicht. Um das Listing zu behalten und es nur zu verbergen, bis der Lagerbestand wieder da ist, schalten Sie die Option für nicht vorrätige Artikel in Ihren eBay-Verkaufseinstellungen ein.
 
 ## Produkte entfernen
 
@@ -110,10 +110,10 @@ Der Grund für einen fehlgeschlagenen Upload wird in der Produktzeile angezeigt,
 - <b>"eBay stellt nichts ein, solange Ihr Verkäuferkonto nicht vollständig eingerichtet ist"</b> oder <b>eBay hat die Einrichtung Ihres Verkäuferkontos noch nicht abgeschlossen.</b>: Melden Sie sich bei eBay an, schließen Sie Ihre Verkäuferregistrierung ab, und laden Sie dann erneut hoch.
 - <b>"not allowed to revise an ended item"</b>: Das Listing wurde bei eBay beendet. Das Produkt wird wieder als nicht verknüpft angezeigt. Drücken Sie <b>Neues Produkt erstellen</b>, um es erneut zu listen.
 - <b>"This Offer is not available"</b>: Das Listing existiert bei eBay nicht mehr. Drücken Sie <b>Neues Produkt erstellen</b>, um es erneut zu listen.
-- <b>My eBay items all ended suddenly</b>: Listings enden bei eBay, wenn die Menge ohne die Option für nicht vorrätige Artikel 0 erreicht, wenn Sie sie bei eBay löschen, oder wenn eBay sie entfernt. Schalten Sie die Option für nicht vorrätige Artikel ein und drücken Sie dann bei den gewünschten Produkten <b>Neues Produkt erstellen</b>.
+- <b>Alle meine eBay-Artikel wurden plötzlich beendet</b>: Listings enden bei eBay, wenn die Menge ohne die Option für nicht vorrätige Artikel 0 erreicht, wenn Sie sie bei eBay löschen, oder wenn eBay sie entfernt. Schalten Sie die Option für nicht vorrätige Artikel ein und drücken Sie dann bei den gewünschten Produkten <b>Neues Produkt erstellen</b>.
 - <b>"The title or description may contain improper words, or the listing or seller may be in violation of eBay policy"</b>: eBay hat das Listing nach eigenen Regeln abgewiesen. Lesen Sie die Meldungen von eBay in Ihrem eBay-Konto. Dies kann nur eBay prüfen.
 - <b>"The item specific Brand is missing"</b> (oder Type, Item Length, Item Width), <b>"Das Feld EAN fehlt"</b> oder <b>"EAN has an invalid value"</b>, oder <b>"custom values for Size are no longer supported"</b>: Die eBay-Kategorie benötigt einen Wert, den wir aus dem Produkt nicht ausfüllen konnten. Kontaktieren Sie uns im Chat auf unserer Website, mit dem Produktcode.
-- <b>Listings blocked under the Overseas Warehouse Block Policy</b>: eBay blockiert Listings von Waren, die in einem anderen Land gelagert werden, für Verkäufer, die in bestimmten Ländern registriert sind. Wenden Sie sich an den eBay Customer Support, um eine Genehmigung zu erbitten.
+- <b>Wegen der Overseas Warehouse Block Policy blockierte Listings</b>: eBay blockiert Listings von Waren, die in einem anderen Land gelagert werden, für Verkäufer, die in bestimmten Ländern registriert sind. Wenden Sie sich an den eBay Customer Support, um eine Genehmigung zu erbitten.
 - <b>"A system error has occurred"</b>, <b>"Unable to process your request"</b>, <b>"Too many requests"</b>, oder eine Zeitüberschreitung: Bei eBay gab es ein Problem auf deren Seite. Mit Ihrem Produkt stimmt nichts nicht. Versuchen Sie es später erneut.
-- <b>Products are not syncing to eBay</b>: Prüfen Sie, ob der Kanal verbunden ist (keine Schaltfläche <b>Erneut verbinden</b>), ob <b>Lagerbestands-Update</b> eingeschaltet ist und ob das Produkt das grüne Häkchen zeigt. Ein Produkt ohne Häkchen ist nicht verknüpft.
-- <b>An eBay order did not come to us</b>: Prüfen Sie, ob dessen Produkte in <b>Meine Produkte</b> verknüpft sind, und drücken Sie dann <b>Bestellungen abrufen</b>.
+- <b>Produkte werden nicht mit eBay synchronisiert</b>: Prüfen Sie, ob der Kanal verbunden ist (keine Schaltfläche <b>Erneut verbinden</b>), ob <b>Lagerbestands-Update</b> eingeschaltet ist und ob das Produkt das grüne Häkchen zeigt. Ein Produkt ohne Häkchen ist nicht verknüpft.
+- <b>Eine eBay-Bestellung ist nicht bei uns angekommen</b>: Prüfen Sie, ob deren Produkte in <b>Meine Produkte</b> verknüpft sind, und drücken Sie dann <b>Bestellungen abrufen</b>.

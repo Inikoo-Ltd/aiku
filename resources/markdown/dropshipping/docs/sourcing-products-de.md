@@ -18,7 +18,7 @@ Sie brauchen ein Konto und mindestens einen Kanal. Ein Kanal ist ein Shop- oder 
 
 Nur verkäufliche Produkte können hinzugefügt werden. Eingestellte Produkte zeigen <b>Produkt ausgelaufen</b> und können nicht hinzugefügt werden.
 
-## Weg 1: über unsere Website oder den Catalogue
+## Weg 1: über unsere Website oder den Katalog
 
 Nutzen Sie dies, wenn Sie sich umsehen, Fotos ansehen und Beschreibungen lesen möchten.
 
@@ -58,14 +58,14 @@ Dieses Fenster listet nur Produkte, die verkäuflich sind und noch nicht in dies
 
 ## Nächster Schritt: in Ihren Shop bringen
 
-Ein Produkt hinzuzufügen bringt es nur in Ihre Liste. Um es zu verkaufen, müssen Sie es an Ihren Shop senden. Siehe [Using My Products](/docs/my-products) und die Anleitung für Ihre Plattform, zum Beispiel [Managing products on WooCommerce](/docs/managing-products-on-woocommerce) oder [Managing products on eBay](/docs/managing-products-on-ebay).
+Ein Produkt hinzuzufügen bringt es nur in Ihre Liste. Um es zu verkaufen, müssen Sie es an Ihren Shop senden. Siehe [Meine Produkte nutzen](/docs/my-products) und die Anleitung für Ihre Plattform, zum Beispiel [Produkte auf WooCommerce verwalten](/docs/managing-products-on-woocommerce) oder [Produkte und Bestellungen auf eBay verwalten](/docs/managing-products-on-ebay).
 
-Ein manueller Kanal hat keinen Shop, an den gesendet wird. Sie bestellen die Produkte über einen Warenkorb. Siehe [Managing products on the manual channel](/docs/managing-products-on-the-manual-channel).
+Ein manueller Kanal hat keinen Shop, an den gesendet wird. Sie bestellen die Produkte über einen Warenkorb. Siehe [Produkte im Manual/API-Kanal verwalten](/docs/managing-products-on-the-manual-channel).
 
 ## Wenn etwas schiefgeht
 
-- **The button says "Something went wrong" / "Failed to add to portfolio".** Aktualisieren Sie die Seite und versuchen Sie es erneut. Bleibt es bestehen, kontaktieren Sie uns im Chat auf unserer Website.
-- **I pressed "Add to all channels" but one channel does not have the product.** Nur offene Kanäle erhalten es. Ein geschlossener, gelöschter oder nicht mit seiner Plattform verbundener Kanal wird übersprungen. Fügen Sie das Produkt aus dem Kanal heraus mit <b>Produkte hinzufügen</b> hinzu.
-- **I cannot find a product in the "Add products" window.** Es ist bereits in diesem Kanal, momentan nicht verkäuflich, oder eingestellt. Prüfen Sie zuerst die Liste <b>Meine Produkte</b>.
-- **The product is in My Products but not in my store.** Das ist normal. Hinzufügen veröffentlicht nicht. Nutzen Sie <b>Neues Produkt erstellen</b>, oder eine der Zuordnungs-Schaltflächen wie <b>Mit diesem Produkt abgleichen</b>, in <b>Meine Produkte</b>.
-- **The spreadsheet upload says "SKU in diesem Shop nicht gefunden" or "Das Produkt steht nicht zum Verkauf".** Der Code in der Spalte <b>sku</b> muss genau unser Produktcode sein, so wie er auf der Produktseite steht. Korrigieren Sie die Zeile und laden Sie erneut hoch.
+- **Die Schaltfläche meldet "Da ist etwas schiefgelaufen" / "Hinzufügen zum Portfolio fehlgeschlagen".** Aktualisieren Sie die Seite und versuchen Sie es erneut. Bleibt es bestehen, kontaktieren Sie uns im Chat auf unserer Website.
+- **Ich habe "Zu allen Kanälen hinzufügen" gedrückt, aber ein Kanal hat das Produkt nicht.** Nur offene Kanäle erhalten es. Ein geschlossener, gelöschter oder nicht mit seiner Plattform verbundener Kanal wird übersprungen. Fügen Sie das Produkt aus dem Kanal heraus mit <b>Produkte hinzufügen</b> hinzu.
+- **Ich finde ein Produkt im Fenster "Produkte hinzufügen" nicht.** Es ist bereits in diesem Kanal, momentan nicht verkäuflich, oder eingestellt. Prüfen Sie zuerst die Liste <b>Meine Produkte</b>.
+- **Das Produkt ist in Meine Produkte, aber nicht in meinem Shop.** Das ist normal. Hinzufügen veröffentlicht nicht. Nutzen Sie <b>Neues Produkt erstellen</b>, oder eine der Zuordnungs-Schaltflächen wie <b>Mit diesem Produkt abgleichen</b>, in <b>Meine Produkte</b>.
+- **Beim Hochladen der Tabelle erscheint "SKU in diesem Shop nicht gefunden" oder "Das Produkt steht nicht zum Verkauf".** Der Code in der Spalte <b>sku</b> muss genau unser Produktcode sein, so wie er auf der Produktseite steht. Korrigieren Sie die Zeile und laden Sie erneut hoch.

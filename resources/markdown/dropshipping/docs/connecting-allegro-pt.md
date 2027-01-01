@@ -61,7 +61,7 @@ Se o teu comprador quiser devolver algo, ele não deve enviar nada de volta até
 
 ## Quando algo corre mal
 
-<b>A página diz: Your channel is not connected yet to the platform.</b> ("O teu canal ainda não está ligado à plataforma.")
+<b>A página diz: O seu canal ainda não está conectado à plataforma.</b>
 Já não conseguimos aceder à tua conta Allegro. O acesso ao Allegro expira ao fim de algum tempo, ou foi removido no Allegro. Os três vistos não aparecem. Clica em <b>Reconectar</b> no canto superior direito do painel e faz login no Allegro de novo.
 
 <b>O separador do Allegro mostra uma mensagem em vez de te enviar de volta</b>

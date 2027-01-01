@@ -64,8 +64,8 @@ A manuális csatornának nincs áruháza, ahová küldhetne. A termékeket kosá
 
 ## Ha valami nem működik
 
-- **A gomb ezt írja: „Something went wrong” / „Failed to add to portfolio”.** Frissítse az oldalt, és próbálja újra. Ha továbbra is sikertelen, kérdezzen minket a weboldalunkon lévő chatben.
-- **Megnyomtam az „Add to all channels” gombot, de az egyik csatornán nincs meg a termék.** Csak a megnyitott csatornák kapják meg. A bezárt, az Ön által törölt vagy a platformjához nem csatlakoztatott csatorna kimarad. Adja hozzá a terméket arra a csatornára a csatornán belülről a <b>Termékek hozzáadása</b> gombbal.
-- **Nem találok egy terméket az „Add products” ablakban.** Már szerepel ebben a csatornában, vagy jelenleg nem eladó, vagy megszűnt. Először nézze meg a <b>Termékeim</b> listát.
+- **A gomb ezt írja: „Valami hiba történt” / „Nem sikerült hozzáadni a portfólióhoz”.** Frissítse az oldalt, és próbálja újra. Ha továbbra is sikertelen, kérdezzen minket a weboldalunkon lévő chatben.
+- **Megnyomtam a „Hozzáadás az összes csatornához” gombot, de az egyik csatornán nincs meg a termék.** Csak a megnyitott csatornák kapják meg. A bezárt, az Ön által törölt vagy a platformjához nem csatlakoztatott csatorna kimarad. Adja hozzá a terméket arra a csatornára a csatornán belülről a <b>Termékek hozzáadása</b> gombbal.
+- **Nem találok egy terméket a „Termékek hozzáadása” ablakban.** Már szerepel ebben a csatornában, vagy jelenleg nem eladó, vagy megszűnt. Először nézze meg a <b>Termékeim</b> listát.
 - **A termék a Termékeim listában van, de az áruházamban nincs.** Ez normális. A hozzáadás nem tesz közzé. Használja az <b>Új termék létrehozása</b> gombot, vagy az egyik párosító gombot, például az <b>Egyezik ezzel a termékkel</b> gombot a <b>Termékeim</b> oldalon.
 - **A táblázat feltöltése ezt írja: „Az SKU nem található ebben a boltban” vagy „A termék nem eladó”.** A <b>sku</b> oszlopban lévő kódnak a mi termékkódunknak kell lennie, pontosan úgy, ahogy a termék oldalán látható. Javítsa a sort, és töltse fel újra.

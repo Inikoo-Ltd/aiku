@@ -50,9 +50,9 @@ Die Kanalseite trägt den Namen Ihres Kanals als Titel und die Überschrift <b>M
 Im Menü, unter dem Kanalnamen, finden Sie:
 
 - <b>Warenkörbe</b>: begonnene, noch nicht bezahlte Bestellungen.
-- <b>Meine Produkte</b>: die von Ihnen in diesem Kanal verkauften Produkte. Siehe [Managing products on the Manual/API channel](/docs/managing-products-on-the-manual-channel).
-- <b>Endkunden</b>: Ihre Käufer. Siehe [Managing clients](/docs/managing-clients).
-- <b>Bestellungen</b>: Ihre aufgegebenen Bestellungen. Siehe [Placing orders manually](/docs/placing-orders-manually).
+- <b>Meine Produkte</b>: die von Ihnen in diesem Kanal verkauften Produkte. Siehe [Produkte im Manual/API-Kanal verwalten](/docs/managing-products-on-the-manual-channel).
+- <b>Endkunden</b>: Ihre Käufer. Siehe [Kunden verwalten](/docs/managing-clients).
+- <b>Bestellungen</b>: Ihre aufgegebenen Bestellungen. Siehe [Bestellungen manuell aufgeben](/docs/placing-orders-manually).
 - <b>API</b>: Tokens und Dokumentation, um Ihr eigenes System zu verbinden. Der Button <b>API</b> oben auf der Kanalseite, neben <b>Bearbeiten</b>, öffnet dieselbe Seite. Wenn das Fenster schmal ist oder der Chat neben der Seite geöffnet ist, zeigt das Menü unter Umständen nur Symbole ohne Namen: Nutzen Sie den Button oder suchen Sie das Steckersymbol.
 
 Der übliche Arbeitsweg ist:
@@ -78,7 +78,7 @@ Die API lässt Ihre Website oder App selbst tun, was Sie auf den Kanalseiten tun
 - <b>API-Aufrufe</b>: die von Ihrem System gestellten Anfragen.
 - <b>Verlauf</b>: Änderungen an Ihrem Konto.
 
-Beginnen Sie mit den Kunden: Jede API-Bestellung gehört zu einem Kunden, daher legt Ihr System zuerst den Kunden an. [Creating clients with the API](/docs/creating-clients-with-the-api) enthält eine vollständige Beispielanfrage mit Antwort, jedes Feld und die Bedeutung jedes Fehlers.
+Beginnen Sie mit den Kunden: Jede API-Bestellung gehört zu einem Kunden, daher legt Ihr System zuerst den Kunden an. [Kunden mit der API anlegen](/docs/creating-clients-with-the-api) enthält eine vollständige Beispielanfrage mit Antwort, jedes Feld und die Bedeutung jedes Fehlers.
 
 ### Ein Token erhalten
 
@@ -103,15 +103,15 @@ Decken weder Ihr Guthaben noch Ihre Karten die Bestellung, wird sie als <b>Unbez
 
 ## Wenn etwas schiefgeht
 
-- <b>The name is already taken when I create the channel.</b> Einer Ihrer geöffneten Kanäle trägt diesen Namen bereits. Geben Sie einen anderen Namen ein. Der Name eines geschlossenen Kanals kann erneut verwendet werden.
-- <b>My orders are not arriving by themselves.</b> Ein Manual/API-Kanal sammelt nie Bestellungen von einer Website. Erstellen Sie sie auf der Kundenseite, oder senden Sie sie über die API von Ihrem System aus. Verkaufen Sie auf einer auf der Seite <b>Vertriebskanal hinzufügen</b> gezeigten Plattform, verbinden Sie diese Plattform als eigenen Kanal.
-- <b>My products are not on my website.</b> Von einem Manual/API-Kanal laden wir nichts hoch. Laden Sie sie selbst in Ihre Website, mit dem CSV-Download unter <b>Meine Produkte</b> oder über die API.
-- <b>I lost my API token.</b> Es kann nicht erneut angezeigt werden. Erzeugen Sie ein neues Token, tragen Sie es in Ihr System ein und löschen Sie das alte.
-- <b>The API refuses to create a client.</b> Senden Sie die Adresse innerhalb eines <b>address</b>-Objekts, mit dem Land als ISO-Code in <b>country_code</b>, zum Beispiel <b>GB</b>. Siehe [Creating clients with the API](/docs/creating-clients-with-the-api).
-- <b>The API answers that I cannot create or change orders.</b> Das Token ist nur lesend. Erzeugen Sie ein Token ohne angehaktes <b>Nur lesen</b>.
-- <b>The API refuses my requests for a short while.</b> Jedes Token kann bis zu 120 Anfragen pro Minute stellen. Verlangsamen Sie Ihr System und versuchen Sie es nach einer Minute erneut.
-- <b>The API says "This order has no products yet".</b> Fügen Sie der Bestellung mindestens ein Produkt hinzu, bevor Sie sie absenden.
-- <b>The API says "Unable to find related portfolio item".</b> Über die API fügen Sie einer Bestellung ein Produkt über sein <b>Meine Produkte</b>-Element hinzu, nicht über das Produkt selbst. Fügen Sie das Produkt zuerst zu <b>Meine Produkte</b> hinzu und verwenden Sie die ID dieses Elements.
-- <b>The API says another transaction with the same product already exists.</b> Das Produkt befindet sich bereits auf der Bestellung. Ändern Sie stattdessen die Menge dieser Zeile, statt sie erneut hinzuzufügen.
-- <b>The API says the order "is already in the 'submitted' state and cannot be updated".</b> Abgesendete Bestellungen können über die API nicht geändert oder gelöscht werden. Kontaktieren Sie uns im Chat auf unserer Website, wenn die Bestellung geändert werden muss.
-- <b>My API order shows Unpaid.</b> Ihr Guthaben und Ihre gespeicherten Karten haben sie nicht gedeckt. Laden Sie Ihr Guthaben auf, öffnen Sie die Bestellung und drücken Sie <b>… mit Guthaben bezahlen</b>, und prüfen Sie, ob Ihre gespeicherte Karte noch gültig ist.
+- <b>Der Name ist bereits vergeben, wenn ich den Kanal erstelle.</b> Einer Ihrer geöffneten Kanäle trägt diesen Namen bereits. Geben Sie einen anderen Namen ein. Der Name eines geschlossenen Kanals kann erneut verwendet werden.
+- <b>Meine Bestellungen kommen nicht von selbst an.</b> Ein Manual/API-Kanal sammelt nie Bestellungen von einer Website. Erstellen Sie sie auf der Kundenseite, oder senden Sie sie über die API von Ihrem System aus. Verkaufen Sie auf einer auf der Seite <b>Vertriebskanal hinzufügen</b> gezeigten Plattform, verbinden Sie diese Plattform als eigenen Kanal.
+- <b>Meine Produkte sind nicht auf meiner Website.</b> Von einem Manual/API-Kanal laden wir nichts hoch. Laden Sie sie selbst in Ihre Website, mit dem CSV-Download unter <b>Meine Produkte</b> oder über die API.
+- <b>Ich habe mein API-Token verloren.</b> Es kann nicht erneut angezeigt werden. Erzeugen Sie ein neues Token, tragen Sie es in Ihr System ein und löschen Sie das alte.
+- <b>Die API lehnt es ab, einen Kunden anzulegen.</b> Senden Sie die Adresse innerhalb eines <b>address</b>-Objekts, mit dem Land als ISO-Code in <b>country_code</b>, zum Beispiel <b>GB</b>. Siehe [Kunden mit der API anlegen](/docs/creating-clients-with-the-api).
+- <b>Die API antwortet, dass ich keine Bestellungen erstellen oder ändern kann.</b> Das Token ist nur lesend. Erzeugen Sie ein Token ohne angehaktes <b>Nur lesen</b>.
+- <b>Die API lehnt meine Anfragen für kurze Zeit ab.</b> Jedes Token kann bis zu 120 Anfragen pro Minute stellen. Verlangsamen Sie Ihr System und versuchen Sie es nach einer Minute erneut.
+- <b>Die API meldet "This order has no products yet".</b> Fügen Sie der Bestellung mindestens ein Produkt hinzu, bevor Sie sie absenden.
+- <b>Die API meldet "Unable to find related portfolio item".</b> Über die API fügen Sie einer Bestellung ein Produkt über sein <b>Meine Produkte</b>-Element hinzu, nicht über das Produkt selbst. Fügen Sie das Produkt zuerst zu <b>Meine Produkte</b> hinzu und verwenden Sie die ID dieses Elements.
+- <b>Die API meldet, dass bereits eine andere Position mit demselben Produkt existiert.</b> Das Produkt befindet sich bereits auf der Bestellung. Ändern Sie stattdessen die Menge dieser Zeile, statt sie erneut hinzuzufügen.
+- <b>Die API meldet zur Bestellung: "is already in the 'submitted' state and cannot be updated".</b> Abgesendete Bestellungen können über die API nicht geändert oder gelöscht werden. Kontaktieren Sie uns im Chat auf unserer Website, wenn die Bestellung geändert werden muss.
+- <b>Meine API-Bestellung zeigt Unbezahlt.</b> Ihr Guthaben und Ihre gespeicherten Karten haben sie nicht gedeckt. Laden Sie Ihr Guthaben auf, öffnen Sie die Bestellung und drücken Sie <b>… mit Guthaben bezahlen</b>, und prüfen Sie, ob Ihre gespeicherte Karte noch gültig ist.

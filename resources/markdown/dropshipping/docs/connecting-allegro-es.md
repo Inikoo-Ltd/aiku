@@ -59,7 +59,7 @@ Pagamos el pedido con tu saldo o tu tarjeta guardada, y luego lo enviamos. Cuand
 
 ## Cuando algo va mal
 
-<b>La página dice: Your channel is not connected yet to the platform.</b>
+<b>La página dice: Su canal aún no está conectado a la plataforma.</b>
 Ya no podemos acceder a tu cuenta de Allegro. El acceso a Allegro caduca al cabo de un tiempo, o se eliminó en Allegro. No se muestran las tres marcas. Pulsa <b>Reconectar</b> arriba a la derecha del panel e inicia sesión en Allegro de nuevo.
 
 <b>La pestaña de Allegro muestra un mensaje en lugar de devolverte</b>

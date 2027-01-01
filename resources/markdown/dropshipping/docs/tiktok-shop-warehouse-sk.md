@@ -54,4 +54,4 @@ Prepojte s týmto skladom šablónu dopravy "Shipped by Seller". Balík odošlem
 
 <b>requires a return warehouse</b> pri nahrávaní produktov: pridajte v Seller Center sklad pre vrátenie a potom nahrajte znova.
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Táto objednávka používa TikTok Shipping a môže sa zrušiť. Prepojte so svojím skladom šablónu dopravy "Shipped by Seller", aby sa vaše ďalšie objednávky mohli odoslať.
+<b>Pri objednávke sa píše, že ju nemôžeme odoslať, pretože šablóna dopravy nie je "Shipped by Seller" a spôsob odovzdania je DROP_OFF.</b> Táto objednávka používa TikTok Shipping a môže sa zrušiť. Prepojte so svojím skladom šablónu dopravy "Shipped by Seller", aby sa vaše ďalšie objednávky mohli odoslať.

@@ -61,7 +61,7 @@ Para deixares outras pessoas usarem a mesma conta, vê [Gerir utilizadores](/doc
 - <b>Este e-mail já está registado.</b> Já existe uma conta com este e-mail neste site. Inicia sessão em vez disso, ou prime <b>Esqueceu-se da palavra-passe?</b> na página de login.
 - <b>O número de telefone é obrigatório</b>: preenche o número de telefone com o teu código de país.
 - Um campo aparece marcado como em falta na morada: alguns países precisam do código postal ou de outros campos de morada. Preenche-os e prime <b>Registar</b> outra vez.
-- <b>Password does not match</b> ("As palavras-passe não coincidem"): escreve a mesma palavra-passe em <b>Palavra-passe</b> e <b>Introduza novamente a palavra-passe</b>.
+- <b>As palavras-passe não coincidem</b>: escreve a mesma palavra-passe em <b>Palavra-passe</b> e <b>Introduza novamente a palavra-passe</b>.
 - <b>Não são permitidas etiquetas HTML.</b> ou <b>Não são permitidas etiquetas de script.</b>: remove caracteres como &lt; e &gt; dos campos.
 - O formulário treme na linha dos termos e condições: marca <b>Concordo com os termos e condições</b>.
 - <b>Não foi possível iniciar sessão com o Google. Por favor, contacte o administrador.</b>: tenta outra vez, ou regista-te com e-mail e palavra-passe.

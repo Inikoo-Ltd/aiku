@@ -110,8 +110,8 @@ En algunas de nuestras webs, un tiempo después de expedirse un pedido, aparece 
 
 **Mi solicitud de fulfilment de Shopify se aceptó pero no veo el pedido para pagarlo.** Busca en <b>Pedidos</b> del canal de Shopify su estado y una etiqueta roja <b>No pagado</b>. Si no está ahí, contacta con atención al cliente con el número de pedido de Shopify.
 
-**El pedido lleva mucho tiempo en Submitted.** Casi siempre es porque está sin pagar. Sigue los pasos de "Pedidos sin pagar" arriba.
+**El pedido lleva mucho tiempo en Realizado.** Casi siempre es porque está sin pagar. Sigue los pasos de "Pedidos sin pagar" arriba.
 
-**El pedido dice "We cannot deliver to ...".** No enviamos a ese país desde esta web. Consulta [Países a los que no podemos entregar](/docs/delivery-restrictions).
+**El pedido dice "No podemos realizar envíos a ...".** No enviamos a ese país desde esta web. Consulta [Países a los que no podemos entregar](/docs/delivery-restrictions).
 
 **Llegó un producto roto, o mi comprador quiere devolver algo.** Contacta con atención al cliente con la referencia del pedido y fotos. No nos envíes nada de vuelta antes de que atención al cliente te diga cómo hacerlo.

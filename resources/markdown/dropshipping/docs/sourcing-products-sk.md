@@ -49,8 +49,8 @@ Toto okno uvádza len produkty, ktoré sú na predaj a ešte nie sú v tomto kan
 
 ## Ďalšie spôsoby naplnenia kanála
 
-- <b>From a spreadsheet</b>: v <b>Moje produkty</b> stlačte tlačidlo nahrávania (<b>Importovať zo súboru xlsx</b>). Stiahnite šablónu, do stĺpca <b>sku</b> napíšte jeden kód produktu na riadok a nahrajte ju. Kódy, ktoré nenájdeme, alebo produkty, ktoré nie sú na predaj, sa preskočia a zobrazia sa ako neúspešné.
-- <b>Copy from another channel</b>: v <b>Moje produkty</b> stlačte <b>⋮</b> a vyberte kanál v časti <b>Klonovať portfólio z kanála:</b>. Všetky jeho produkty sa skopírujú do tohto kanála. Toto tlačidlo sa zobrazí len vtedy, keď už iný kanál má produkty.
+- <b>Z tabuľky</b>: v <b>Moje produkty</b> stlačte tlačidlo nahrávania (<b>Importovať zo súboru xlsx</b>). Stiahnite šablónu, do stĺpca <b>sku</b> napíšte jeden kód produktu na riadok a nahrajte ju. Kódy, ktoré nenájdeme, alebo produkty, ktoré nie sú na predaj, sa preskočia a zobrazia sa ako neúspešné.
+- <b>Kopírovanie z iného kanála</b>: v <b>Moje produkty</b> stlačte <b>⋮</b> a vyberte kanál v časti <b>Klonovať portfólio z kanála:</b>. Všetky jeho produkty sa skopírujú do tohto kanála. Toto tlačidlo sa zobrazí len vtedy, keď už iný kanál má produkty.
 
 ## Skontrolujte, či produkty dorazili
 
@@ -64,8 +64,8 @@ Manuálny kanál nemá obchod, do ktorého by sa posielalo. Produkty objednávat
 
 ## Keď sa niečo pokazí
 
-- **Tlačidlo hlási "Something went wrong" / "Failed to add to portfolio".** Obnovte stránku a skúste to znova. Ak to stále zlyháva, napíšte nám do chatu na našom webe.
-- **Stlačil som "Add to all channels", ale jeden kanál produkt nemá.** Dostanú ho len otvorené kanály. Kanál, ktorý je zatvorený, ktorý ste odstránili alebo ktorý nie je pripojený k svojej platforme, sa preskočí. Pridajte produkt do tohto kanála zvnútra cez <b>Pridať produkty</b>.
-- **V okne "Add products" nemôžem nájsť produkt.** Je už v tomto kanáli, alebo momentálne nie je na predaj, alebo je vyradený. Najprv skontrolujte zoznam <b>Moje produkty</b>.
+- **Tlačidlo hlási "Niečo sa pokazilo" / "Pridanie do portfólia zlyhalo".** Obnovte stránku a skúste to znova. Ak to stále zlyháva, napíšte nám do chatu na našom webe.
+- **Stlačil som "Pridať do všetkých kanálov", ale jeden kanál produkt nemá.** Dostanú ho len otvorené kanály. Kanál, ktorý je zatvorený, ktorý ste odstránili alebo ktorý nie je pripojený k svojej platforme, sa preskočí. Pridajte produkt do tohto kanála zvnútra cez <b>Pridať produkty</b>.
+- **V okne "Pridať produkty" nemôžem nájsť produkt.** Je už v tomto kanáli, alebo momentálne nie je na predaj, alebo je vyradený. Najprv skontrolujte zoznam <b>Moje produkty</b>.
 - **Produkt je v Moje produkty, ale nie v mojom obchode.** To je normálne. Pridanie nezverejňuje. Použite v <b>Moje produkty</b> <b>Vytvoriť nový produkt</b> alebo jedno z tlačidiel na spárovanie, napríklad <b>Spárovať s týmto produktom</b>.
 - **Nahratie tabuľky hlási "SKU sa v tomto obchode nenašlo" alebo "Produkt nie je na predaj".** Kód v stĺpci <b>sku</b> musí byť náš kód produktu presne tak, ako je uvedený na stránke produktu. Opravte riadok a nahrajte znova.

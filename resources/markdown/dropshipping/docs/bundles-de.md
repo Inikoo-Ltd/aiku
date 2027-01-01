@@ -16,7 +16,7 @@ Ein Set ist eine Zusammenstellung unserer Produkte, die als ein Artikel verkauft
 
 Jedes Set gehört zu einem Kanal. Öffnen Sie <b>Kanäle</b> im Menü, klicken Sie auf den Kanal, öffnen Sie <b>Meine Produkte</b> und klicken Sie auf den Tab <b>Meine Bundles</b>. Alle Ihre Sets aus allen Kanälen finden Sie auch unter <b>Katalog</b> → <b>Bundles</b>.
 
-## Ein Set über My Bundles erstellen
+## Ein Set über Meine Bundles erstellen
 
 1. Drücken Sie im Tab <b>Meine Bundles</b> auf <b>Bundle erstellen</b>. Das Fenster <b>Stellen Sie Ihr Bundle zusammen</b> öffnet sich bei <b>SCHRITT 1/2</b>.
 2. Geben Sie einen <b>Bundle-Titel</b> ein, oder drücken Sie die Sparkle-Schaltfläche (<b>KI generieren</b>), um sich einen schreiben zu lassen, sobald Sie Produkte ausgewählt haben.
@@ -49,7 +49,7 @@ Die Set-Schaltfläche wird nur bei Produkten angezeigt, die vorrätig sind. Sola
 
 ## Das Set an Ihren Shop senden
 
-Das Set befindet sich jetzt unter <b>Meine Bundles</b>. Es funktioniert wie eine Zeile auf <b>Meine Produkte</b>: Drücken Sie <b>Neues Produkt erstellen</b>, um es in Ihrem Shop anzulegen, oder ordnen Sie es einem bereits vorhandenen Listing zu. Siehe [Using My Products](/docs/my-products).
+Das Set befindet sich jetzt unter <b>Meine Bundles</b>. Es funktioniert wie eine Zeile auf <b>Meine Produkte</b>: Drücken Sie <b>Neues Produkt erstellen</b>, um es in Ihrem Shop anzulegen, oder ordnen Sie es einem bereits vorhandenen Listing zu. Siehe [Meine Produkte nutzen](/docs/my-products).
 
 Die SKU, die an Ihren Shop gesendet wird, ist nicht der Produktcode des Sets. Sie wird aus den Lagercodes der enthaltenen Produkte gebildet, in Kleinbuchstaben und mit Bindestrichen verbunden: Ein Set aus GJC-04, GJC-05 und GJC-06 wird als <b>gjc-04-gjc-05-gjc-06</b> gesendet. Enthält das Set mehr als eines von einem Lagerartikel, wird die Menge angehängt, zum Beispiel <b>gjc-04-x2</b>.
 
@@ -62,12 +62,12 @@ Die SKU, die an Ihren Shop gesendet wird, ist nicht der Produktcode des Sets. Si
 
 ## Set-Daten herunterladen
 
-Die <b>CSV</b>-Exporte unter <b>Meine Produkte</b> lassen Sets aus, sofern Sie nicht unter <b>⋮</b> die Option <b>Bundles einbeziehen</b> anhaken. Siehe [Exporting product data and images](/docs/exporting-product-data).
+Die <b>CSV</b>-Exporte unter <b>Meine Produkte</b> lassen Sets aus, sofern Sie nicht unter <b>⋮</b> die Option <b>Bundles einbeziehen</b> anhaken. Siehe [Produktdaten und Bilder exportieren](/docs/exporting-product-data).
 
 ## Wenn etwas schiefgeht
 
-- **"The OpenAI service is currently unreachable, please try again later."** Der KI-Schreibassistent hat nicht geantwortet. Versuchen Sie es später erneut oder schreiben Sie den Text selbst.
-- **"You have reached the limit of 3 attempts."** Jede KI-Schaltfläche (Titel, Beschreibung und Bild) kann innerhalb von 5 Minuten 3-mal genutzt werden. Warten Sie 5 Minuten und versuchen Sie es erneut.
-- **Die Schaltfläche Create Bundle bleibt grau.** Fügen Sie eine Beschreibung und mindestens ein Bild hinzu.
-- **"Failed to create bundle" / "Failed to submit the data, please try again".** Prüfen Sie, ob der Titel ausgefüllt ist und jedes Produkt eine Menge von mindestens 1 hat, und versuchen Sie es dann erneut. Schlägt es weiterhin fehl, kontaktieren Sie uns im Chat auf unserer Website.
-- **Das Set wird nicht in meinen Shop hochgeladen.** Lesen Sie die rote Meldung in seiner Zeile. Es ist die Antwort Ihrer Plattform, genauso wie bei Produkten. Siehe die Liste in [Using My Products](/docs/my-products).
+- **"Der OpenAI-Dienst ist derzeit nicht erreichbar; bitte versuchen Sie es später noch einmal."** Der KI-Schreibassistent hat nicht geantwortet. Versuchen Sie es später erneut oder schreiben Sie den Text selbst.
+- **"Sie haben das Limit von 3 Versuchen erreicht."** Jede KI-Schaltfläche (Titel, Beschreibung und Bild) kann innerhalb von 5 Minuten 3-mal genutzt werden. Warten Sie 5 Minuten und versuchen Sie es erneut.
+- **Die Schaltfläche Bundle erstellen bleibt grau.** Fügen Sie eine Beschreibung und mindestens ein Bild hinzu.
+- **"Erstellung des Bundles fehlgeschlagen" / "Die Datenübertragung ist fehlgeschlagen. Bitte versuchen Sie es erneut".** Prüfen Sie, ob der Titel ausgefüllt ist und jedes Produkt eine Menge von mindestens 1 hat, und versuchen Sie es dann erneut. Schlägt es weiterhin fehl, kontaktieren Sie uns im Chat auf unserer Website.
+- **Das Set wird nicht in meinen Shop hochgeladen.** Lesen Sie die rote Meldung in seiner Zeile. Es ist die Antwort Ihrer Plattform, genauso wie bei Produkten. Siehe die Liste in [Meine Produkte nutzen](/docs/my-products).

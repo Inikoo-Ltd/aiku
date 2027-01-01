@@ -77,7 +77,7 @@ Nézze meg a <b>Naplók</b> fület. WooCommerce esetén a „503”, „timed ou
 
 ## Ha valami nem működik
 
-- **„Stock update failed. This channel is not connected to the platform, so stock cannot be updated.”** Csatlakoztassa újra a csatornát, majd próbálja újra.
-- **„Nothing to update”.** Egyik terméke sincs összekapcsolva. Először kapcsolja össze őket (2. lépés).
+- **„A készletfrissítés sikertelen. Ez a csatorna nincs csatlakoztatva a platformhoz, ezért a készlet nem frissíthető.”** Csatlakoztassa újra a csatornát, majd próbálja újra.
+- **„Nincs mit frissíteni”.** Egyik terméke sincs összekapcsolva. Először kapcsolja össze őket (2. lépés).
 - **A készlet a Termékeim oldalon helyes, de az áruházamban hibás, és a Naplók Kész állapotot mutatnak.** Lehet, hogy az áruháza a saját helyszíneiről vagy alkalmazásaiból készletet ad hozzá. Ellenőrizze, hogy nincs-e más alkalmazás vagy helyszín, amely módosítja annak a terméknek a készletét.
 - **A termék újra raktáron van, de az áruházam még mindig 0-t mutat.** Nyomja meg a <b>Készlet frissítése</b> gombot, és nézze meg a <b>Naplók</b> fület. Ha a frissítés <b>Sikertelen</b>, az ott lévő üzenet megmondja az okát.

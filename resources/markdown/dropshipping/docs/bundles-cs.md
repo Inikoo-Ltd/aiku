@@ -66,8 +66,8 @@ Exporty <b>CSV</b> v části <b>Moje produkty</b> balíčky vynechávají, pokud
 
 ## Když se něco pokazí
 
-- **"The OpenAI service is currently unreachable, please try again later."** Generátor textů s umělou inteligencí neodpověděl. Zkuste to později nebo text napište sami.
-- **"You have reached the limit of 3 attempts."** Každé tlačítko umělé inteligence (název, popis a obrázek) lze použít 3krát za 5 minut. Počkejte 5 minut a zkuste to znovu.
+- **"Služba OpenAI je momentálně nedostupná, zkuste to prosím znovu později."** Generátor textů s umělou inteligencí neodpověděl. Zkuste to později nebo text napište sami.
+- **"Dosáhli jste limitu 3 pokusů."** Každé tlačítko umělé inteligence (název, popis a obrázek) lze použít 3krát za 5 minut. Počkejte 5 minut a zkuste to znovu.
 - **Tlačítko Vytvořit balíček zůstává šedé.** Přidejte popis a alespoň jeden obrázek.
-- **"Failed to create bundle" / "Failed to submit the data, please try again".** Zkontrolujte, zda je vyplněn název a zda má každý produkt množství alespoň 1, a zkuste to znovu. Pokud to stále selhává, obraťte se na zákaznickou podporu.
+- **"Vytvoření balíčku se nezdařilo" / "Odeslání dat se nezdařilo, zkuste to prosím znovu".** Zkontrolujte, zda je vyplněn název a zda má každý produkt množství alespoň 1, a zkuste to znovu. Pokud to stále selhává, obraťte se na zákaznickou podporu.
 - **Balíček se nenahrává do mého obchodu.** Přečtěte si červenou zprávu na jeho řádku. Je to odpověď vaší platformy, stejně jako u produktů. Viz seznam v části [Používání Mých produktů](/docs/my-products).

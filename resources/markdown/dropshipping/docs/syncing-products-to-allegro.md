@@ -11,7 +11,7 @@ shops: dssk, dse
 ---
 
 <aside class="tldr">
-Open your Allegro channel, go to <b>My Products</b> and press <b>Add products</b>. Pick the products and press <b>Add</b>. Then press <b>Upload all as new product</b> to create them as offers on Allegro, or <b>Match all with default product</b> to link them to offers you already have. A product with three green ticks is live on Allegro. If an upload fails, hold the mouse over the red message on its row to see why.
+Open your Allegro channel, go to <b>My Products</b> and press <b>Add products</b>. Pick the products and press <b>Add</b>. Then press <b>Upload all as new products</b> to create them as offers on Allegro, or <b>Match all with default product</b> to link them to offers you already have. A product with three green ticks is live on Allegro. If an upload fails, hold the mouse over the red message on its row to see why.
 </aside>
 
 ## Before you start
@@ -31,11 +31,11 @@ The products are now in <b>My Products</b> but not on Allegro yet. A yellow mess
 
 ## Create the offers on Allegro
 
-- To create all of them, press <b>Upload all as new product</b> in the yellow message. A window shows <b>Uploading Portfolios...</b> and counts the products. When it says <b>Uploading Complete!</b> the page reloads by itself. If it does not, refresh the page.
+- To create all of them, press <b>Upload all as new products</b> in the yellow message. A window shows <b>Uploading Portfolios...</b> and counts the products. When it says <b>Uploading Complete!</b> the page reloads by itself. If it does not, refresh the page.
 - To create only some, tick them in the list and press <b>Create New (N)</b>, where N is how many you ticked.
 - To create one, press <b>Create new product</b> on its row.
 
-<!-- screenshot: My Products with the yellow "products not synced yet" message and the Upload all as new product button -->
+<!-- screenshot: My Products with the yellow "products not synced yet" message and the Upload all as new products button -->
 
 For each product we:
 
@@ -97,5 +97,5 @@ Allegro could not find a category for the product. Create the offer yourself in 
 <b>Unable to get the ... exchange rate.</b>
 We could not change the price into your Allegro currency at that moment. Try the upload again later.
 
-<b>Upload all as new product is missing</b>
+<b>Upload all as new products is missing</b>
 The button, and <b>Add products</b>, hide for a short time after your Allegro account did not answer. Refresh the page after a moment. If it stays missing, check that the channel dashboard still has three green ticks. If not, press <b>Reconnect</b>.

@@ -16,7 +16,7 @@ Een bundel is een set van onze producten die als één artikel wordt verkocht, b
 
 Elke bundel hoort bij één kanaal. Open <b>Kanalen</b> in het menu, klik op het kanaal, open <b>Mijn producten</b> en klik op het tabblad <b>Mijn bundels</b>. Al uw bundels, uit elk kanaal, staan ook onder <b>Catalogus</b> → <b>Bundels</b>.
 
-## Een bundel maken vanuit My Bundles
+## Een bundel maken vanuit Mijn bundels
 
 1. Druk op het tabblad <b>Mijn bundels</b> op <b>Bundel aanmaken</b>. Het venster <b>Maak je bundel</b> opent op <b>STAP 1/2</b>.
 2. Typ een <b>Titel van de bundel</b>, of druk op de sterknop (<b>AI genereren</b>) om er een voor u te laten schrijven zodra u producten heeft gekozen.
@@ -66,8 +66,8 @@ De <b>CSV</b>-exports op <b>Mijn producten</b> laten bundels weg, tenzij u <b>Bu
 
 ## Als er iets misgaat
 
-- **"The OpenAI service is currently unreachable, please try again later."** De AI-schrijver heeft niet geantwoord. Probeer het later opnieuw, of schrijf de tekst zelf.
-- **"You have reached the limit of 3 attempts."** Elke AI-knop (titel, beschrijving en afbeelding) kan 3 keer in 5 minuten gebruikt worden. Wacht 5 minuten en probeer het opnieuw.
-- **De knop Create Bundle blijft grijs.** Voeg een beschrijving en minstens één afbeelding toe.
-- **"Failed to create bundle" / "Failed to submit the data, please try again".** Controleer of de titel is ingevuld en of elk product een hoeveelheid van minstens 1 heeft, en probeer het opnieuw. Blijft het mislukken, vraag het ons dan in de chat op onze website.
+- **"De OpenAI-service is momenteel niet bereikbaar, probeer het later opnieuw."** De AI-schrijver heeft niet geantwoord. Probeer het later opnieuw, of schrijf de tekst zelf.
+- **"Je hebt de limiet van 3 pogingen bereikt."** Elke AI-knop (titel, beschrijving en afbeelding) kan 3 keer in 5 minuten gebruikt worden. Wacht 5 minuten en probeer het opnieuw.
+- **De knop Bundel aanmaken blijft grijs.** Voeg een beschrijving en minstens één afbeelding toe.
+- **"Het aanmaken van de bundel is mislukt" / "Het verzenden van de gegevens is mislukt, probeer het opnieuw".** Controleer of de titel is ingevuld en of elk product een hoeveelheid van minstens 1 heeft, en probeer het opnieuw. Blijft het mislukken, vraag het ons dan in de chat op onze website.
 - **De bundel wordt niet naar mijn winkel geüpload.** Lees het rode bericht op de rij van de bundel. Dat is het antwoord van uw platform, net als bij producten. Zie de lijst in [Mijn producten gebruiken](/docs/my-products).

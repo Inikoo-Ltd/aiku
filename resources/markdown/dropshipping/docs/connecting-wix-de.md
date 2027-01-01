@@ -83,17 +83,17 @@ Diese Meldung kommt von Wix, noch bevor Sie unsere App erreichen: Wix lässt AW 
 
 Haben Sie alles oben geprüft und die Meldung erscheint weiterhin, kontaktieren Sie uns über den Chat auf unserer Website mit Ihrer Website-Adresse, und wir kümmern uns darum.
 
-<b>The page says: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
+<b>Die Seite meldet: Wix Stores ist auf dieser Website nicht installiert. Fügen Sie die Wix Stores-App zur Website hinzu und verbinden Sie den Kanal anschließend erneut.</b>
 Ihre Website hat keinen Online-Shop. Fügen Sie in Wix die App Wix Stores zur Website hinzu. Öffnen Sie dann den Kanal in Ihrem Dropshipping-Konto und drücken Sie <b>Erneut verbinden</b>.
 
-<b>The page says: Your channel is not connected yet to the platform.</b>
+<b>Die Seite meldet: Ihr Kanal ist noch nicht mit der Plattform verbunden.</b>
 Wir konnten Ihre Wix-Website nicht erreichen. Dies passiert, wenn die App von der Website entfernt wurde oder die Installation nicht abgeschlossen wurde. Drücken Sie <b>Erneut verbinden</b>. Der Wix-Installer öffnet sich erneut: Installieren Sie die App auf derselben Website.
 
-<b>The Wix tab shows a short message instead of sending you back</b>
+<b>Der Wix-Tab zeigt eine kurze Meldung, statt Sie zurückzuleiten</b>
 - <b>Die Wix-Installation wurde nicht abgeschlossen.</b>: Die Installation wurde vor dem Ende abgebrochen. Drücken Sie erneut <b>Verbinden</b> und schließen Sie alle Schritte in Wix ab.
 - Eine Fehlerseite: Der Link ist mehr als zwei Stunden alt. Gehen Sie zurück zu <b>Kanäle erstellen</b> und drücken Sie erneut <b>Verbinden</b>.
 
-<b>You want to start again</b>
+<b>Sie möchten neu beginnen</b>
 Drücken Sie unter der Warnung im Kanal-Dashboard auf <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b>, geben Sie den Kanalnamen ein und drücken Sie <b>Kanal schließen</b>. Verbinden Sie die Website dann erneut über <b>Kanäle erstellen</b>.
 
 Haben Sie unsere App absichtlich von Ihrer Wix-Website entfernt, funktioniert der Kanal nicht mehr: Wir können weder Lagerbestand senden noch Bestellungen empfangen. Installieren Sie die App mit <b>Erneut verbinden</b> erneut, um den Kanal wieder zu nutzen.

@@ -112,6 +112,6 @@ Na niektorých našich weboch sa istý čas po odoslaní objednávky v hornej č
 
 **Objednávka je už dlho Predložené.** Takmer vždy je nezaplatená. Postupujte podľa krokov v časti "Nezaplatené objednávky" vyššie.
 
-**Objednávka hlási "We cannot deliver to ...".** Z tohto webu do tejto krajiny nedodávame. Pozrite [Krajiny, do ktorých nemôžeme dodať](/docs/delivery-restrictions).
+**Objednávka hlási "Nedoručujeme do krajiny ...".** Z tohto webu do tejto krajiny nedodávame. Pozrite [Krajiny, do ktorých nemôžeme dodať](/docs/delivery-restrictions).
 
 **Produkt dorazil rozbitý alebo môj kupujúci chce niečo vrátiť.** Napíšte nám do chatu na našom webe s referenciou objednávky a fotografiami. Váš kupujúci nesmie nič posielať späť, kým sa na tom v chate s nami nedohodneme. Refundácie idú na váš zostatok.

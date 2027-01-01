@@ -110,8 +110,8 @@ Su alcuni dei nostri siti, un po' di tempo dopo che un ordine è stato spedito, 
 
 **La mia richiesta di evasione Shopify è stata accettata ma non riesco a vedere l'ordine da pagare.** Guarda in <b>Ordini</b> del canale Shopify il suo stato e un'etichetta rossa <b>Non pagato</b>. Se non c'è, chiedici nella chat del nostro sito con il numero d'ordine Shopify.
 
-**L'ordine è Submitted da molto tempo.** Quasi sempre è non pagato. Segui i passaggi in "Ordini non pagati" sopra.
+**L'ordine è Inviato da molto tempo.** Quasi sempre è non pagato. Segui i passaggi in "Ordini non pagati" sopra.
 
-**L'ordine dice "We cannot deliver to ...".** Non spediamo in quel paese da questo sito. Vedi [Paesi in cui non possiamo consegnare](/docs/delivery-restrictions).
+**L'ordine dice "Non possiamo consegnare in ...".** Non spediamo in quel paese da questo sito. Vedi [Paesi in cui non possiamo consegnare](/docs/delivery-restrictions).
 
 **Un prodotto è arrivato rotto, o il mio acquirente vuole restituire qualcosa.** Chiedici nella chat del nostro sito con il riferimento dell'ordine e delle foto. Il tuo acquirente non deve rispedire nulla finché non è stato concordato con noi nella chat. I rimborsi vanno sul tuo saldo.

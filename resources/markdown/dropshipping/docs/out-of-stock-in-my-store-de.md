@@ -77,7 +77,7 @@ Prüfen Sie den Tab <b>Protokolle</b>. Bei WooCommerce bedeutet eine Bestandsakt
 
 ## Wenn etwas schiefgeht
 
-- **„Stock update failed. This channel is not connected to the platform, so stock cannot be updated."** Verbinden Sie den Kanal neu und versuchen Sie es erneut.
-- **„Nothing to update".** Keines Ihrer Produkte ist verknüpft. Verknüpfen Sie sie zuerst (Schritt 2).
-- **Der Bestand ist bei Meine Produkte richtig, aber in meinem Shop falsch, und Logs zeigt Done.** Ihr Shop übernimmt möglicherweise Bestand aus eigenen Standorten oder Apps. Prüfen Sie, ob keine andere App oder kein anderer Standort den Bestand dieses Produkts ändert.
+- **„Lagerbestandsaktualisierung fehlgeschlagen. Dieser Kanal ist nicht mit der Plattform verbunden, daher kann der Lagerbestand nicht aktualisiert werden."** Verbinden Sie den Kanal neu und versuchen Sie es erneut.
+- **„Es gibt nichts zu aktualisieren".** Keines Ihrer Produkte ist verknüpft. Verknüpfen Sie sie zuerst (Schritt 2).
+- **Der Bestand ist bei Meine Produkte richtig, aber in meinem Shop falsch, und Protokolle zeigt Erledigt.** Ihr Shop übernimmt möglicherweise Bestand aus eigenen Standorten oder Apps. Prüfen Sie, ob keine andere App oder kein anderer Standort den Bestand dieses Produkts ändert.
 - **Das Produkt ist wieder vorrätig, aber mein Shop zeigt immer noch 0.** Drücken Sie <b>Lagerbestand aktualisieren</b> und prüfen Sie den Tab <b>Protokolle</b>. Zeigt die Aktualisierung <b>Fehlgeschlagen</b>, steht dort der Grund.

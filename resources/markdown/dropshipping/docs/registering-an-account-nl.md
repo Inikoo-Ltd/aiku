@@ -61,7 +61,7 @@ Om andere personen hetzelfde account te laten gebruiken, zie [Gebruikers beheren
 - <b>Dit e-mailadres is al geregistreerd.</b> Er bestaat al een account met dit e-mailadres op deze website. Log in plaats daarvan in, of druk op <b>Wachtwoord vergeten?</b> op de inlogpagina.
 - <b>Telefoonnummer is verplicht</b>: vul het telefoonnummer in met uw landcode.
 - Een veld staat als ontbrekend gemarkeerd onder het adres: sommige landen hebben de postcode of andere adresvelden nodig. Vul ze in en druk opnieuw op <b>Registreren</b>.
-- <b>Password does not match</b>: typ hetzelfde wachtwoord in <b>Wachtwoord</b> en <b>Voer het wachtwoord opnieuw in</b>.
+- <b>De wachtwoorden komen niet overeen</b>: typ hetzelfde wachtwoord in <b>Wachtwoord</b> en <b>Voer het wachtwoord opnieuw in</b>.
 - <b>HTML-tags zijn niet toegestaan.</b> of <b>Scripttags zijn niet toegestaan.</b>: verwijder tekens zoals &lt; en &gt; uit de velden.
 - De regel bij de voorwaarden schudt: vink <b>Ik ga akkoord met de algemene voorwaarden.</b> aan.
 - <b>Inloggen met Google mislukt. Neem contact op met de beheerder.</b>: probeer het opnieuw, of registreer met e-mailadres en wachtwoord.

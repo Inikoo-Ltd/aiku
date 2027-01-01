@@ -29,7 +29,7 @@ Abre <b>Canais</b> no menu, clica no teu canal e abre <b>Os meus produtos</b>. S
 
 Encontra o produto em <b>Os meus produtos</b>. No Shopify o estado tem de ser o aperto de mão verde (<b>Produto ligado ao Shopify</b>). Nas outras plataformas os três vistos têm de estar verdes.
 
-Se estiver vermelho, o anúncio na tua loja não é, tanto quanto sabemos, o nosso, por isso nunca atualizamos o seu stock. Isto acontece muitas vezes quando criaste o produto tu próprio, ou o importaste de outra aplicação. Liga-o com <b>Associar a este produto</b>, ou faz a ligação de todos de uma vez com <b>Corresponder todos com o produto predefinido</b>. Vê [Usar o Meus Produtos](/docs/my-products).
+Se estiver vermelho, o anúncio na tua loja não é, tanto quanto sabemos, o nosso, por isso nunca atualizamos o seu stock. Isto acontece muitas vezes quando criaste o produto tu próprio, ou o importaste de outra aplicação. Liga-o com <b>Associar a este produto</b>, ou faz a ligação de todos de uma vez com <b>Corresponder todos com o produto predefinido</b>. Vê [Usar Os meus produtos](/docs/my-products).
 
 ### 3. Está em stock connosco?
 
@@ -77,7 +77,7 @@ Verifica o separador <b>Registos</b>. No WooCommerce, uma atualização de stock
 
 ## Quando algo corre mal
 
-- **"Stock update failed. This channel is not connected to the platform, so stock cannot be updated."** ("A atualização de stock falhou. Este canal não está ligado à plataforma, por isso o stock não pode ser atualizado.") Volta a ligar o canal e tenta outra vez.
-- **"Nothing to update".** Nenhum dos teus produtos está ligado. Liga-os primeiro (passo 2).
-- **O stock está certo em Meus Produtos mas errado na minha loja, e os Registros mostram Feito.** A tua loja pode estar a somar stock das suas próprias localizações ou aplicações. Verifica se nenhuma outra aplicação ou localização altera o stock desse produto.
+- **"A atualização de stock falhou. Este canal não está ligado à plataforma, pelo que o stock não pode ser atualizado."** Volta a ligar o canal e tenta outra vez.
+- **"Nada a atualizar".** Nenhum dos teus produtos está ligado. Liga-os primeiro (passo 2).
+- **O stock está certo em Os meus produtos mas errado na minha loja, e Registos mostra Feito.** A tua loja pode estar a somar stock das suas próprias localizações ou aplicações. Verifica se nenhuma outra aplicação ou localização altera o stock desse produto.
 - **O produto voltou ao stock mas a minha loja continua a mostrar 0.** Prime <b>Atualizar stock</b> e verifica o separador <b>Registos</b>. Se a atualização mostrar <b>Falhado</b>, a mensagem aí diz porquê.

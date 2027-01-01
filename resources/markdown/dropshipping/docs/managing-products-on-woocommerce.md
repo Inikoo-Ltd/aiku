@@ -50,7 +50,7 @@ When you match a product, we only link it and update its stock. We do not change
 ### Many products at once
 
 - Tick several products in the list. Buttons appear above the list: <b>Create New</b> sends them all as new products, <b>Match</b> links them to products in your store with the same SKU.
-- If some products are not in your store yet, you see <b>You have ... products not synced yet</b>. Press <b>Upload all as new product</b> to create them all, or <b>Match all with default product</b> to link every product that has the same SKU in your store.
+- If some products are not in your store yet, you see <b>You have ... products not synced yet</b>. Press <b>Upload all as new products</b> to create them all, or <b>Match all with default product</b> to link every product that has the same SKU in your store.
 
 Large uploads run in the background and show a progress window. You can keep working while they run.
 

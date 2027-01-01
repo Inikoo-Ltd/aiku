@@ -63,4 +63,4 @@ O nome da tua empresa, a morada ou o número fiscal vêm da tua conta. O utiliza
 
 **"No invoices found for the given date range" ao exportar.** Não há faturas entre as datas que escolheste. Escolhe um intervalo mais alargado.
 
-**O botão Export Pdf não funciona.** Escolhe primeiro uma data de início e uma data de fim.
+**O botão Exportar PDF não funciona.** Escolhe primeiro uma data de início e uma data de fim.

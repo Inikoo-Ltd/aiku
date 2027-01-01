@@ -110,8 +110,8 @@ Op sommige van onze websites verschijnt, een tijdje nadat een bestelling is verz
 
 **Mijn Shopify-fulfilmentverzoek is geaccepteerd maar ik zie de bestelling niet om te betalen.** Kijk in <b>Bestellingen</b> van het Shopify-kanaal naar de status en een rode label <b>Onbetaald</b>. Staat ze er niet, vraag het ons dan in de chat op onze website met het Shopify-bestelnummer.
 
-**De bestelling staat al lang op Submitted.** Ze is bijna altijd onbetaald. Volg de stappen onder "Onbetaalde bestellingen" hierboven.
+**De bestelling staat al lang op Ingediend.** Ze is bijna altijd onbetaald. Volg de stappen onder "Onbetaalde bestellingen" hierboven.
 
-**De bestelling zegt "We cannot deliver to ...".** Wij versturen vanaf deze website niet naar dat land. Zie [Landen waar wij niet naartoe kunnen leveren](/docs/delivery-restrictions).
+**De bestelling zegt "We kunnen niet leveren aan ...".** Wij versturen vanaf deze website niet naar dat land. Zie [Landen waar wij niet naartoe kunnen leveren](/docs/delivery-restrictions).
 
 **Een product kwam kapot aan, of mijn koper wil iets terugsturen.** Vraag het ons in de chat op onze website met de bestelreferentie en foto's. Uw koper mag niets terugsturen voordat het is afgesproken met ons in de chat. Terugbetalingen gaan naar uw saldo.

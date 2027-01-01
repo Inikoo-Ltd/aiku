@@ -27,7 +27,7 @@ Ak červené políčko hlási <b>Váš kanál ešte nie je pripojený k platform
 
 - **Product**: náš kód produktu (kliknutím otvoríte produkt), názov, <b>Zásoby</b>, <b>Hmotnosť</b> (hmotnosť produktu / hmotnosť s obalom), <b>Rozmer</b>, naša <b>Cena</b> (to, čo nám platíte) a <b>OPC</b>. Ak váš kanál zobrazuje ceny s DPH, vidíte <b>Cena (vrátane DPH)</b> a <b>OPC (vrátane DPH)</b> (nie v Shopify).
 - **Status**: v Shopify zelený stisk ruky znamená <b>Produkt pripojený k Shopify</b> a červený znamená <b>Nepripojené</b>. Na iných platformách sú tri zaškrtnutia: <b>Má platné ID produktu platformy</b>, <b>Existujúce na platforme</b> a <b>Stav platformy</b>. Tri zelené zaškrtnutia znamenajú, že produkt je aktívny a prepojený.
-- **Message**: zelené zaškrtnutie, keď je všetko v poriadku. Červená správa, keď vaša platforma produkt odmietla (v Shopify sa pozrite radšej do záložky <b>Záznamy</b>). Kliknutím zobrazíte <b>Odpoveď: ...</b> s celým textom od vašej platformy a často aj s postupom, čo robiť. Preškrtnutý box znamená <b>Táto produktová rada bola ukončená. Prosím, odstráňte túto položku</b>. Preškrtnutý dolár znamená <b>Táto produktová rada momentálne nie je na predaj</b>.
+- **Správa**: zelené zaškrtnutie, keď je všetko v poriadku. Červená správa, keď vaša platforma produkt odmietla (v Shopify sa pozrite radšej do záložky <b>Záznamy</b>). Kliknutím zobrazíte <b>Odpoveď: ...</b> s celým textom od vašej platformy a často aj s postupom, čo robiť. Preškrtnutý box znamená <b>Táto produktová rada bola ukončená. Prosím, odstráňte túto položku</b>. Preškrtnutý dolár znamená <b>Táto produktová rada momentálne nie je na predaj</b>.
 - **Stĺpec produktu vašej platformy** (napríklad <b>Shopify product</b> alebo <b>eBay product</b>): s ktorou ponukou vo vašom obchode je tento produkt prepojený, alebo tlačidlá na jeho prepojenie.
 
 ## Poslanie produktu do vášho obchodu
@@ -101,4 +101,4 @@ Záložka <b>Záznamy</b> uvádza každé nahratie, spárovanie a aktualizáciu 
 - **Item specific Type / Brand missing, alebo custom values for Size no longer supported** (eBay). eBay pre danú kategóriu vyžaduje ďalšie údaje. Pozrite [Správa produktov v eBay](/docs/managing-products-on-ebay).
 - **Not allowed to revise an ended item** (eBay). Ponuka sa na eBay skončila. Zrušte prepojenie produktu a vytvorte ho znova.
 - **Overseas Warehouse Block Policy** (eBay). Ak je váš účet registrovaný v niektorých krajinách, hore sa zobrazí červené <b>Dôležité upozornenie</b>. eBay môže blokovať ponuky tovaru uskladneného v zahraničí. Požiadajte o schválenie podporu eBay.
-- **This product line has been discontinued.** Už ho nepredávame. Odstráňte ho zo svojho zoznamu aj zo svojho obchodu.
+- **Táto produktová rada bola ukončená.** Už ho nepredávame. Odstráňte ho zo svojho zoznamu aj zo svojho obchodu.

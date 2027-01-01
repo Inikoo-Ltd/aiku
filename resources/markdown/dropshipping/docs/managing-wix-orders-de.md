@@ -67,7 +67,7 @@ Ein Käufer, der etwas zurücksenden möchte, wendet sich an Sie, nicht an uns. 
 
 ## Wenn etwas schiefgeht
 
-<b>A test order or a real order did not come over</b>
+<b>Eine Testbestellung oder eine echte Bestellung ist nicht angekommen</b>
 Prüfen Sie dies der Reihe nach:
 - Die Bestellung muss in Wix genehmigt sein. Eine noch auf Zahlung wartende Bestellung kommt nicht durch.
 - Mindestens ein Produkt der Bestellung muss mit unseren verknüpft sein. Es muss in <b>Meine Produkte</b> drei grüne Häkchen zeigen. Ein von Ihnen selbst in Wix erstelltes und nie verknüpftes Produkt ist nicht unseres.
@@ -75,11 +75,11 @@ Prüfen Sie dies der Reihe nach:
 
 Die Schaltfläche <b>Bestellungen abrufen</b> auf dem Kanal-Dashboard funktioniert bei Wix noch nicht. Sie zeigt <b>Nicht verfügbar</b>. Wix sendet uns Bestellungen von selbst, eine übersehene Bestellung braucht daher unsere Hilfe: Kontaktieren Sie uns im Chat auf unserer Website, mit der Wix-Bestellnummer.
 
-<b>The order came over but is not moving</b>
+<b>Die Bestellung ist angekommen, geht aber nicht weiter</b>
 Öffnen Sie sie. Ist sie noch nicht bezahlt, bezahlen Sie sie wie oben gezeigt. Prüfen Sie auch Ihre E-Mail: Wir schreiben Ihnen, wenn eine Bestellung zurückgestellt ist.
 
-<b>The order came over with fewer products than in Wix</b>
+<b>Die Bestellung ist mit weniger Produkten als in Wix angekommen</b>
 Nur mit unseren verknüpfte Produkte kommen durch. Versenden Sie die anderen selbst, oder verknüpfen Sie sie vor Ihrem nächsten Verkauf mit unseren Produkten in <b>Meine Produkte</b>.
 
-<b>The order stays not fulfilled in Wix after we sent it</b>
+<b>Die Bestellung bleibt in Wix unerfüllt, nachdem wir sie versendet haben</b>
 Dies passiert, wenn der Kanal getrennt wurde oder die App von Ihrer Wix-Website entfernt wurde. Ohne sie können wir Wix nicht aktualisieren. Verbinden Sie den Kanal über sein Dashboard erneut. Markieren Sie die Bestellung dann selbst in Wix als erfüllt und fügen Sie die Tracking-Nummer von der Bestellseite hinzu.

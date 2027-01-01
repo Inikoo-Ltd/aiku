@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 Ogni nostro sito ha un elenco di paesi in cui non consegna. Quando l'indirizzo di consegna di un ordine è in uno di essi, vedi <b>Non possiamo consegnare in ...</b>, non puoi pagare, e l'ordine non passa al magazzino. Un ordine Shopify verso uno di questi paesi viene rifiutato in Shopify e resta nel tuo negozio. Cambia l'indirizzo mentre l'ordine è ancora un carrello, oppure chiedici nella chat del nostro sito. Un problema diverso è un checkout Shopify che non spedirà i nostri prodotti verso un paese: quella è un'impostazione di spedizione nel tuo negozio Shopify.
 </aside>
 
-## "We cannot deliver to ..." sul tuo carrello o ordine
+## "Non possiamo consegnare in ..." sul tuo carrello o ordine
 
 Se l'indirizzo di consegna è in un paese in cui il sito non consegna, vedi questo in rosso:
 
@@ -37,7 +37,7 @@ L'elenco è diverso per ogni sito. Questo sito non consegna in questi paesi:
 
 {blocked_delivery_countries}
 
-## "Your current billing address is marked as forbidden"
+## "Il suo attuale indirizzo di fatturazione è contrassegnato come non consentito"
 
 Questo messaggio riguarda il tuo indirizzo di fatturazione, non quello del tuo acquirente. Aggiorna l'indirizzo nel tuo account, oppure chiedici nella chat del nostro sito.
 
@@ -60,6 +60,6 @@ Anche quando Shopify consente il checkout, possiamo spedire l'ordine solo se il 
 
 ## Quando qualcosa non funziona
 
-**Il mio ordine è Submitted da giorni e non c'è il pulsante per pagare.** Apri l'ordine. Se vedi <b>Non possiamo consegnare in ...</b>, il paese è bloccato. Chiedici nella chat del nostro sito con il riferimento dell'ordine.
+**Il mio ordine è Inviato da giorni e non c'è il pulsante per pagare.** Apri l'ordine. Se vedi <b>Non possiamo consegnare in ...</b>, il paese è bloccato. Chiedici nella chat del nostro sito con il riferimento dell'ordine.
 
 **L'acquirente ha indicato un paese sbagliato per errore.** Su Shopify, correggi l'indirizzo e richiedi di nuovo l'evasione. Sugli altri negozi, chiedici nella chat del nostro sito con il riferimento dell'ordine e l'indirizzo corretto.

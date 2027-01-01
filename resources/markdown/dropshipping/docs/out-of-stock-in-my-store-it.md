@@ -29,7 +29,7 @@ Apri <b>Canali</b> nel menu, clicca sul tuo canale e apri <b>I miei prodotti</b>
 
 Cerca il prodotto su <b>I miei prodotti</b>. Su Shopify lo stato deve essere la stretta di mano verde (<b>Prodotto connesso a Shopify</b>). Sulle altre piattaforme tutti e tre i segni di spunta devono essere verdi.
 
-Se è rosso, per quanto ne sappiamo l'inserzione nel tuo negozio non è la nostra, quindi non ne aggiorniamo mai le scorte. Succede spesso quando hai creato tu il prodotto, o l'hai importato da un'altra app. Collegalo con <b>Abbina a questo prodotto</b>, oppure abbina tutto insieme con <b>Abbina tutti al prodotto predefinito</b>. Vedi [Usare My Products](/docs/my-products).
+Se è rosso, per quanto ne sappiamo l'inserzione nel tuo negozio non è la nostra, quindi non ne aggiorniamo mai le scorte. Succede spesso quando hai creato tu il prodotto, o l'hai importato da un'altra app. Collegalo con <b>Abbina a questo prodotto</b>, oppure abbina tutto insieme con <b>Abbina tutti al prodotto predefinito</b>. Vedi [Usare I miei prodotti](/docs/my-products).
 
 ### 3. È disponibile da noi?
 
@@ -77,7 +77,7 @@ Controlla la scheda <b>Registri</b>. Su WooCommerce, un aggiornamento scorte con
 
 ## Quando qualcosa non va
 
-- **"Stock update failed. This channel is not connected to the platform, so stock cannot be updated."** Riconnetti il canale, poi riprova.
-- **"Nothing to update".** Nessuno dei tuoi prodotti è collegato. Collegali prima (punto 2).
-- **Le scorte sono corrette su My Products ma sbagliate nel mio negozio, e i Logs mostrano Done.** Il tuo negozio potrebbe aggiungere scorte dalle proprie sedi o app. Controlla che nessun'altra app o sede modifichi le scorte di quel prodotto.
+- **"Aggiornamento delle scorte non riuscito. Questo canale non è collegato alla piattaforma, quindi le scorte non possono essere aggiornate."** Riconnetti il canale, poi riprova.
+- **"Niente da aggiornare".** Nessuno dei tuoi prodotti è collegato. Collegali prima (punto 2).
+- **Le scorte sono corrette in I miei prodotti ma sbagliate nel mio negozio, e Registri mostra Fatto.** Il tuo negozio potrebbe aggiungere scorte dalle proprie sedi o app. Controlla che nessun'altra app o sede modifichi le scorte di quel prodotto.
 - **Il prodotto è tornato disponibile ma il mio negozio mostra ancora 0.** Premi <b>Aggiorna scorte</b> e controlla la scheda <b>Registri</b>. Se l'aggiornamento risulta <b>Fallito</b>, il messaggio spiega il motivo.

@@ -61,7 +61,7 @@ Pokud chce váš kupující něco vrátit, nesmí nic posílat zpět, dokud se n
 
 ## Když se něco pokazí
 
-<b>Stránka hlásí: Your channel is not connected yet to the platform.</b>
+<b>Stránka hlásí: Váš kanál ještě není připojen k platformě.</b>
 K vašemu účtu Allegro už nemáme přístup. Přístup k Allegro po nějaké době vyprší nebo byl v Allegro odebrán. Tři zatržítka se nezobrazují. Stiskněte <b>Znovu se připojte</b> vpravo nahoře v přehledu a přihlaste se k Allegro znovu.
 
 <b>Karta Allegro zobrazuje zprávu místo toho, aby vás vrátila zpět</b>

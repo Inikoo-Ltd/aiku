@@ -35,9 +35,9 @@ De producten staan nu in <b>Mijn producten</b>. Ze staan nog niet in Shopify: ze
 
 Elk product moet gekoppeld worden aan een product in uw Shopify-winkel. In de lijst heeft u twee manieren.
 
-**Create new product.** Wij maken een nieuw product in Shopify met onze naam, omschrijving, foto's, SKU, barcode, gewicht en prijs. Gebruik dit voor producten die u nog niet verkoopt. Zie [Wat er met uw productomschrijvingen gebeurt](/docs/product-descriptions-after-connecting).
+**Nieuw product maken.** Wij maken een nieuw product in Shopify met onze naam, omschrijving, foto's, SKU, barcode, gewicht en prijs. Gebruik dit voor producten die u nog niet verkoopt. Zie [Wat er met uw productomschrijvingen gebeurt](/docs/product-descriptions-after-connecting).
 
-**Match.** Gebruik dit wanneer u het product al in Shopify verkoopt, zodat u geen dubbel exemplaar krijgt. Wij zoeken naar een product in uw winkel met dezelfde SKU of barcode.
+**Matchen.** Gebruik dit wanneer u het product al in Shopify verkoopt, zodat u geen dubbel exemplaar krijgt. Wij zoeken naar een product in uw winkel met dezelfde SKU of barcode.
 
 - Vinden wij er een, dan ziet u het met foto en naam. Druk op <b>Match met dit product</b>.
 - Is het niet de juiste, druk dan op <b>Kies een ander product uit uw winkel</b>.
@@ -96,11 +96,11 @@ Het product zelf blijft in uw Shopify-winkel staan. Wilt u het niet meer verkope
 
 Om te zien wat er met elke upload is gebeurd, opent u het tabblad <b>Logboeken</b> in <b>Mijn producten</b>: het klokicoontje rechts, naast het tabblad <b>Mijn producten</b>.
 
-**De handdruk blijft rood na "Create new product".** Open het tabblad <b>Logboeken</b> en lees het bericht. De meest voorkomende staan hieronder.
+**De handdruk blijft rood na "Nieuw product maken".** Open het tabblad <b>Logboeken</b> en lees het bericht. De meest voorkomende staan hieronder.
 
 **Het product staat in mijn Shopify-beheer maar niet in mijn webwinkel.** Wij maken het product aan in uw winkel, maar Shopify zet het niet aan voor uw verkoopkanalen. Open het product in Shopify, controleer dat <b>Status</b> op <b>Active</b> staat, selecteer daarna bij <b>Publishing</b> het kanaal <b>Online Store</b> en elk ander verkoopkanaal dat u wilt, en sla op. Voor meerdere producten vinkt u ze aan in de productlijst van Shopify en kiest u <b>Make products available</b>.
 
-**A product with the same SKU already exists in my store.** Maak het niet opnieuw aan. Gebruik in plaats daarvan <b>Match met dit product</b> of <b>Combineer het met een bestaand product in uw winkel</b>. Of wijzig de SKU van het product in Shopify.
+**Er bestaat al een product met dezelfde SKU in mijn winkel.** Maak het niet opnieuw aan. Gebruik in plaats daarvan <b>Match met dit product</b> of <b>Combineer het met een bestaand product in uw winkel</b>. Of wijzig de SKU van het product in Shopify.
 
 **"No Shopify location, the AW fulfilment service is not installed on this store so stock can not be sent".** De app is niet volledig geïnstalleerd. Open het kanaal en gebruik <b>Klik hier om te installeren</b>. Zie [De AW-fulfilmentlocatie in Shopify](/docs/shopify-fulfilment-location).
 

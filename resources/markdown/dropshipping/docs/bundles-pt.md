@@ -16,7 +16,7 @@ Um conjunto (bundle) é um grupo dos nossos produtos vendido como um único arti
 
 Cada conjunto pertence a um canal. Abre <b>Canais</b> no menu, clica no canal, abre <b>Os meus produtos</b> e clica na aba <b>Os meus pacotes</b>. Todos os teus conjuntos, de todos os canais, também aparecem em <b>Catálogo</b> → <b>Pacotes</b>.
 
-## Criar um conjunto a partir de My Bundles
+## Criar um conjunto a partir de Os meus pacotes
 
 1. Na aba <b>Os meus pacotes</b>, prime <b>Criar pacote</b>. Abre-se a janela <b>Crie o seu pacote</b> em <b>ETAPA 1/2</b>.
 2. Escreve um <b>Título do pacote</b>, ou prime o botão do brilho (<b>Gerar com IA</b>) para obteres um escrito por nós assim que tiveres escolhido produtos.
@@ -49,7 +49,7 @@ O botão de conjunto só aparece em produtos que têm stock. Enquanto um conjunt
 
 ## Enviar o conjunto para a tua loja
 
-O conjunto está agora em <b>Os meus pacotes</b>. Funciona como uma linha em <b>Os meus produtos</b>: prime <b>Criar novo produto</b> para o criares na tua loja, ou associa-o a um anúncio que já tens. Consulta [Usar My Products](/docs/my-products).
+O conjunto está agora em <b>Os meus pacotes</b>. Funciona como uma linha em <b>Os meus produtos</b>: prime <b>Criar novo produto</b> para o criares na tua loja, ou associa-o a um anúncio que já tens. Consulta [Usar Os meus produtos](/docs/my-products).
 
 O SKU enviado para a tua loja não é o código de produto do conjunto. É construído a partir dos códigos de stock dos produtos incluídos, em minúsculas e unidos por hífenes: um conjunto de GJC-04, GJC-05 e GJC-06 é enviado como <b>gjc-04-gjc-05-gjc-06</b>. Se o conjunto tiver mais de uma unidade do mesmo stock, a quantidade é acrescentada a seguir, por exemplo <b>gjc-04-x2</b>.
 
@@ -66,8 +66,8 @@ As exportações <b>CSV</b> em <b>Os meus produtos</b> deixam de fora os conjunt
 
 ## Quando algo corre mal
 
-- **"The OpenAI service is currently unreachable, please try again later."** O escritor de IA não respondeu. Tenta mais tarde, ou escreve o texto tu próprio.
-- **"You have reached the limit of 3 attempts."** Cada botão de IA (título, descrição e imagem) pode ser usado 3 vezes em 5 minutos. Espera 5 minutos e tenta de novo.
-- **O botão Create Bundle continua cinzento.** Adiciona uma descrição e pelo menos uma imagem.
-- **"Failed to create bundle" / "Failed to submit the data, please try again".** Verifica se o título está preenchido e se cada produto tem uma quantidade de pelo menos 1, depois tenta de novo. Se continuar a falhar, pergunta-nos no chat do nosso site.
-- **O conjunto não carrega para a minha loja.** Lê a mensagem vermelha na sua linha. É a resposta da tua plataforma, tal como para os produtos. Consulta a lista em [Usar My Products](/docs/my-products).
+- **"O serviço OpenAI está atualmente inacessível; tente novamente mais tarde."** O escritor de IA não respondeu. Tenta mais tarde, ou escreve o texto tu próprio.
+- **"Atingiu o limite de 3 tentativas."** Cada botão de IA (título, descrição e imagem) pode ser usado 3 vezes em 5 minutos. Espera 5 minutos e tenta de novo.
+- **O botão Criar pacote continua cinzento.** Adiciona uma descrição e pelo menos uma imagem.
+- **"Não foi possível criar o pacote" / "Não foi possível enviar os dados. Tente novamente".** Verifica se o título está preenchido e se cada produto tem uma quantidade de pelo menos 1, depois tenta de novo. Se continuar a falhar, pergunta-nos no chat do nosso site.
+- **O conjunto não carrega para a minha loja.** Lê a mensagem vermelha na sua linha. É a resposta da tua plataforma, tal como para os produtos. Consulta a lista em [Usar Os meus produtos](/docs/my-products).

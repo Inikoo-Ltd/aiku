@@ -72,7 +72,7 @@ Každý web Wix je samostatný kanál. Chcete-li přidat další web, vraťte se
 
 ## Když se něco pokazí
 
-<b>Wix says: AW Connect isn't supported with your site</b>
+<b>Wix hlásí: AW Connect isn't supported with your site</b>
 Tuto zprávu zobrazuje Wix ještě předtím, než se dostanete k naší aplikaci: Wix nedovoluje přidat AW Connect právě na tento web. Zkontrolujte následující:
 
 - Na webu musí být nainstalována aplikace <b>Wix Stores</b>. Bez ní Wix instalaci zablokuje.
@@ -83,10 +83,10 @@ Tuto zprávu zobrazuje Wix ještě předtím, než se dostanete k naší aplikac
 
 Pokud jste zkontrolovali vše výše a zpráva se stále zobrazuje, napište nám do chatu na našem webu s adresou svého webu a my se na to podíváme.
 
-<b>The page says: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
+<b>Stránka hlásí: Aplikace Wix Stores není na tomto webu nainstalována. Přidejte na web aplikaci Wix Stores a poté kanál znovu připojte.</b>
 Váš web nemá žádný internetový obchod. Ve Wix přidejte na web aplikaci Wix Stores. Poté otevřete kanál ve svém dropshippingovém účtu a stiskněte <b>Zkuste se znovu připojit</b>.
 
-<b>The page says: Your channel is not connected yet to the platform.</b>
+<b>Stránka hlásí: Váš kanál ještě není připojen k platformě.</b>
 K vašemu webu Wix jsme se nedokázali dostat. Stává se to, když byla aplikace z webu odebrána nebo instalace nebyla dokončena. Stiskněte <b>Zkuste se znovu připojit</b>. Znovu se otevře instalátor Wix: nainstalujte aplikaci na stejný web.
 
 <b>Karta Wix zobrazuje krátkou zprávu místo toho, aby vás vrátila zpět</b>

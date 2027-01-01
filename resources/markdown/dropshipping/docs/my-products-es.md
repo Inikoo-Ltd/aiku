@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 <b>Mis productos</b> es la lista de nuestros productos que vendes en un canal. Cada canal tiene su propia lista. Desde aquí envías cada producto a tu tienda con <b>Crear nuevo producto</b>, o lo enlazas a un anuncio que ya tienes con <b>Emparejar</b>. Cuando el producto está enlazado mantenemos su stock actualizado, y la pestaña <b>Registros</b> muestra cada subida, emparejamiento y actualización de stock con la respuesta de tu plataforma.
 </aside>
 
-## Abrir My Products
+## Abrir Mis productos
 
 1. Abre <b>Canales</b> en el menú. Cada canal aparece debajo con su logo.
 2. Haz clic en el canal, luego en <b>Mis productos</b>. El número junto a él indica cuántos productos hay en la lista.
@@ -27,7 +27,7 @@ Si un recuadro rojo dice <b>Su canal aún no está conectado a la plataforma</b>
 
 - **Product**: nuestro código de producto (haz clic para abrir el producto), el nombre, <b>Stocks</b>, <b>Peso</b> (peso del producto / peso con embalaje), <b>Dimensión</b>, nuestro <b>Precio</b> (lo que nos pagas) y el <b>PVP</b>. Si tu canal muestra precios con IVA, ves <b>Precio (IVA incluido)</b> y <b>PVP (IVA incluido)</b> (no en Shopify).
 - **Status**: en Shopify, un apretón de manos verde significa <b>Producto conectado a Shopify</b> y uno rojo significa <b>No conectado</b>. En otras plataformas hay tres marcas: <b>Tiene un ID de producto válido en la plataforma</b>, <b>Existe en la plataforma</b> y <b>Estado de la plataforma</b>. Tres marcas verdes significan que el producto está activo y enlazado.
-- **Message**: una marca verde cuando todo está bien. Un mensaje rojo cuando tu plataforma rechazó el producto (en Shopify, mira en la pestaña <b>Registros</b> en su lugar). Haz clic en él para ver <b>Respuesta de ...</b> con el texto completo de tu plataforma y, a menudo, qué hacer. Una caja tachada significa <b>Esta línea de productos ha sido descatalogada. Por favor, elimine este artículo</b>. Un dólar tachado significa <b>Esta línea de productos no está actualmente a la venta</b>.
+- **Mensaje**: una marca verde cuando todo está bien. Un mensaje rojo cuando tu plataforma rechazó el producto (en Shopify, mira en la pestaña <b>Registros</b> en su lugar). Haz clic en él para ver <b>Respuesta de ...</b> con el texto completo de tu plataforma y, a menudo, qué hacer. Una caja tachada significa <b>Esta línea de productos ha sido descatalogada. Por favor, elimine este artículo</b>. Un dólar tachado significa <b>Esta línea de productos no está actualmente a la venta</b>.
 - **La columna de producto de tu plataforma** (por ejemplo <b>Shopify product</b> o <b>eBay product</b>): a qué anuncio de tu tienda está enlazado este producto, o los botones para enlazarlo.
 
 ## Enviar un producto a tu tienda
@@ -78,7 +78,7 @@ Puedes limitar u ocultar el stock en la configuración del canal. Consulta [Por 
 - <b>Publicar ... borradores</b> (solo eBay): publica los anuncios que se subieron a eBay como borradores.
 - <b>Actualizar todas las dimensiones</b> (solo Shopify): envía nuestras dimensiones actuales a todos tus productos de Shopify.
 
-## La pestaña Logs
+## La pestaña Registros
 
 La pestaña <b>Registros</b> lista cada subida, emparejamiento y actualización de stock de este canal: <b>Código de producto</b>, <b>Tipo</b> (<b>upload</b>, <b>match</b> o <b>update-stock</b>), <b>Plataforma</b>, <b>Estado</b> (<b>Hecho</b>, <b>En curso</b> o <b>Fallido</b>), la <b>Respuesta</b> de tu plataforma y la <b>Fecha</b>. Mira aquí primero cuando un producto o su stock no llegó.
 
@@ -101,4 +101,4 @@ El mensaje en rojo de la fila, y la <b>Respuesta</b> en <b>Registros</b>, es la 
 - **Item specific Type / Brand missing, o custom values for Size no longer supported** (eBay). eBay pide datos extra para esa categoría. Consulta [Gestionar productos en eBay](/docs/managing-products-on-ebay).
 - **Not allowed to revise an ended item** (eBay). El anuncio terminó en eBay. Desenlaza el producto y créalo de nuevo.
 - **Overseas Warehouse Block Policy** (eBay). Si tu cuenta está registrada en algunos países, aparece un <b>Aviso importante</b> rojo arriba. eBay puede bloquear anuncios de artículos almacenados fuera. Contacta con el soporte de eBay para pedir aprobación.
-- **This product line has been discontinued.** Ya no lo vendemos. Elimínalo de tu lista y de tu tienda.
+- **Esta línea de productos ha sido descatalogada.** Ya no lo vendemos. Elimínalo de tu lista y de tu tienda.

@@ -62,7 +62,7 @@ Per saperne di più sulla pagina dell'ordine, vedi [Controllare i tuoi ordini](/
 - Quando un pacco che abbiamo spedito con GLS o CTT dalla Spagna viene consegnato, lo segniamo anche come <b>Consegnato</b> in Shopify, di solito entro un'ora dalla consegna del corriere. Non puoi impostarlo tu in Shopify; arriva da noi.
 - Quando un ordine viene annullato, diciamo a Shopify che non lo spediremo: chiudiamo la richiesta, oppure la rifiutiamo se non l'avevamo ancora accettata. L'ordine resta aperto e pagato nel tuo Shopify, perché non annulliamo né rimborsiamo mai ordini nel tuo negozio. Per rimborsare il tuo cliente, apri l'ordine in Shopify e scegli <b>Altre azioni → Annulla ordine</b>. Su un ordine annullato puoi premere il pulsante di sincronizzazione (<b>Sincronizza lo stato dell'ordine</b>) per inviare di nuovo l'annullamento a Shopify, se serve.
 
-## Un ordine non è nei miei Orders
+## Un ordine non è in Ordini
 
 Apri il canale e premi <b>Recupera ordini</b>. <b>Controlla Shopify per gli ordini che non ci sono ancora pervenuti</b>: guarda gli ordini recenti non evasi e importa quelli per la nostra sede. Se non c'è nulla di nuovo vedi <b>Nessun nuovo ordine</b>. Puoi premerlo di nuovo dopo un paio di minuti. Se Shopify ha un ordine per la nostra sede che non ci è mai stato inviato, il messaggio lo indica e ti chiede di richiederne l'evasione in Shopify: apri l'ordine in Shopify e premi <b>Request fulfillment</b>. Ci arriva poco dopo. Perché non succeda più, lascia che Shopify richieda l'evasione automaticamente per la nostra sede <b>aiku-</b>.
 
@@ -74,9 +74,9 @@ Se l'ordine ancora non arriva, controlla questi punti:
 
 ## Quando qualcosa non funziona
 
-**Un ordine annullato dice "Fulfilment request declined: The items can't be fulfilled because you don't have the items in your portfolio."** Nessuno dei prodotti dell'ordine è collegato in <b>I miei prodotti</b>. Aggiungili e collegali, poi richiedi di nuovo l'evasione in Shopify.
+**Un ordine annullato dice "Richiesta di evasione rifiutata: Gli articoli non possono essere evasi perché non sono presenti nel suo portfolio."** Nessuno dei prodotti dell'ordine è collegato in <b>I miei prodotti</b>. Aggiungili e collegali, poi richiedi di nuovo l'evasione in Shopify.
 
-**Un ordine annullato dice "Fulfilment request declined: Order don't have shipping information".** L'ordine in Shopify non ha un indirizzo di consegna. Aggiungi l'indirizzo in Shopify e richiedi di nuovo l'evasione.
+**Un ordine annullato dice "Richiesta di evasione rifiutata: L'ordine non ha informazioni sulla spedizione".** L'ordine in Shopify non ha un indirizzo di consegna. Aggiungi l'indirizzo in Shopify e richiedi di nuovo l'evasione.
 
 **La richiesta di evasione è stata accettata in Shopify, ma non riesco a vedere l'ordine da pagare.** Apri <b>Ordini</b> nel canale: è lì che sono elencati gli ordini da Shopify. Cerca l'ordine con <b>Non pagato</b>, oppure premi <b>Recupera ordini</b>.
 
@@ -84,9 +84,9 @@ Se l'ordine ancora non arriva, controlla questi punti:
 
 **Ho fatto l'ordine manualmente da voi e Shopify mostra ancora Request fulfillment.** Non premere <b>Request fulfillment</b>: la richiesta ci arriva come un nuovo ordine per ogni prodotto collegato che contiene, e lo paghiamo e spediamo un secondo pacco. Finché non la richiedi, non ci arriva nulla. Per chiudere da solo gli articoli in Shopify, apri l'ordine, clicca su <b>…</b> sugli articoli non evasi, scegli <b>Change location</b> e seleziona una delle tue sedi al posto di <b>aiku-</b>. Poi premi <b>Mark as fulfilled</b> e aggiungi il numero di tracciamento del tuo ordine manuale quando lo abbiamo spedito. La prossima volta, collega il prodotto in <b>I miei prodotti</b> e premi <b>Request fulfillment</b> invece di ordinare manualmente.
 
-**L'ordine resta Submitted e Unpaid.** Non c'era abbastanza saldo e nessuna carta ha funzionato. Pagalo come mostrato in <b>Pagare un ordine in attesa</b>, e salva una carta per i prossimi.
+**L'ordine resta Inviato e Non pagato.** Non c'era abbastanza saldo e nessuna carta ha funzionato. Pagalo come mostrato in <b>Pagare un ordine in attesa</b>, e salva una carta per i prossimi.
 
-**L'ordine dice "We cannot deliver to ...".** Non spediamo in quel paese da questo sito. L'ordine non è pagato e non viene spedito. Aggiorna l'indirizzo di consegna, oppure chiedici nella chat del nostro sito.
+**L'ordine dice "Non possiamo consegnare in ...".** Non spediamo in quel paese da questo sito. L'ordine non è pagato e non viene spedito. Aggiorna l'indirizzo di consegna, oppure chiedici nella chat del nostro sito.
 
 **L'ordine è pagato ma non si muove da molto tempo.** Chiedici nella chat del nostro sito, indicando il numero d'ordine. Il numero d'ordine è il <b>Riferimento</b> in <b>Ordini</b>.
 

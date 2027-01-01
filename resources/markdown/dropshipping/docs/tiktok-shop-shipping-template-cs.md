@@ -50,8 +50,8 @@ Po uložení budou všechny produkty ve vašem obchodě na TikToku používat tu
 
 ## Když se něco pokazí
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Tato objednávka používá TikTok Shipping a může být zrušena. Propojte se svým skladem šablonu „Shipped by Seller“, aby bylo možné odeslat vaše další objednávky.
+<b>U objednávky stojí, že ji nemůžeme odeslat, protože přepravní šablona není „Shipped by Seller“ a způsob předání je DROP_OFF.</b> Tato objednávka používá TikTok Shipping a může být zrušena. Propojte se svým skladem šablonu „Shipped by Seller“, aby bylo možné odeslat vaše další objednávky.
 
-<b>TikTok still shows the order as not shipped.</b> Sledovací číslo posíláme po odeslání objednávky. Pokud TikTok našeho dopravce u této objednávky nepřijme, sledování se nemusí zobrazit. Zkontrolujte objednávku v <b>Objednávky</b> ve svém kanálu a pokud byla odeslána, napište nám do chatu na našem webu a uveďte číslo objednávky.
+<b>TikTok stále zobrazuje objednávku jako neodeslanou.</b> Sledovací číslo posíláme po odeslání objednávky. Pokud TikTok našeho dopravce u této objednávky nepřijme, sledování se nemusí zobrazit. Zkontrolujte objednávku v <b>Objednávky</b> ve svém kanálu a pokud byla odeslána, napište nám do chatu na našem webu a uveďte číslo objednávky.
 
-<b>A TikTok order did not arrive in Orders.</b> Přenesou se jen objednávky s produkty z <b>Moje produkty</b> vašeho kanálu, a to jen když je TikTok označí jako čekající na odeslání. Produkty, které jste na TikToku uvedli sami, aniž byste je odsud nahráli nebo spárovali, se ignorují.
+<b>Objednávka z TikToku není v části Objednávky.</b> Přenesou se jen objednávky s produkty z <b>Moje produkty</b> vašeho kanálu, a to jen když je TikTok označí jako čekající na odeslání. Produkty, které jste na TikToku uvedli sami, aniž byste je odsud nahráli nebo spárovali, se ignorují.

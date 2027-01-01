@@ -27,7 +27,7 @@ Prejdite do <b>Kanály</b>, stlačte <b>Pridať predajný kanál</b> a potom <b>
 1. V menu otvorte <b>Kanály</b>. Stránka <b>Predajné kanály</b> zobrazuje kanály, ktoré už máte.
 2. Stlačte <b>Pridať predajný kanál</b>. Otvorí sa stránka <b>Vytvoriť kanály</b>.
 3. Nájdite kartu <b>Wix</b> a stlačte <b>Pripojiť</b>. Wix sa otvorí na novej karte.
-4. Ak sa to vyžaduje, prihláste sa. Vyberte web, ktorý chcete pripojiť, a nainštalujte aplikáciu. Wix zobrazí oprávnenia, ktoré aplikácia potrebuje; ak chcete pokračovať, prijmite ich. Pozrite si <b>What the app can see and do</b> nižšie.
+4. Ak sa to vyžaduje, prihláste sa. Vyberte web, ktorý chcete pripojiť, a nainštalujte aplikáciu. Wix zobrazí oprávnenia, ktoré aplikácia potrebuje; ak chcete pokračovať, prijmite ich. Pozrite si <b>Čo aplikácia vidí a čo môže robiť</b> nižšie.
 5. Keď je inštalácia dokončená, Wix vás vráti do vášho dropshippingového účtu a otvorí dashboard vášho nového kanála.
 
 <!-- screenshot: the Create Channels page with the Wix card and its Connect button -->
@@ -38,11 +38,11 @@ Inštaláciu dokončite do dvoch hodín od stlačenia <b>Pripojiť</b>. Potom od
 
 Kanál dostane názov vášho webu Wix. Môžete ho neskôr zmeniť v <b>Spravovať predajný kanál</b>, <b>Názov obchodu</b>.
 
-## What the app can see and do
+## Čo aplikácia vidí a čo môže robiť
 
 Keď nainštalujete AW Connect, Wix zobrazí zoznam oprávnení, o ktoré aplikácia žiada. Takto ich používame:
 
-- <b>Your store products</b>: vytvárame naše produkty vo Wix Stores, aktualizujeme ich údaje, ceny a obrázky a odstraňujeme ich, keď ich odstránite zo svojho kanála. Vaše vlastné produkty, ktoré s našimi nepropojíte, sa iba čítajú, aby ste ich mohli spárovať.
+- <b>Produkty vášho obchodu</b>: vytvárame naše produkty vo Wix Stores, aktualizujeme ich údaje, ceny a obrázky a odstraňujeme ich, keď ich odstránite zo svojho kanála. Vaše vlastné produkty, ktoré s našimi nepropojíte, sa iba čítajú, aby ste ich mohli spárovať.
 - <b>Sklad</b>: zásoby našich produktov udržiavame na vašom webe aktuálne.
 - <b>Objednávky</b>: čítame objednávky vašich kupujúcich vrátane dodacej adresy, aby sme mohli odosielať balíky. Ak objednávku zrušíme na našej strane, zrušíme ju aj vo Wix.
 - <b>Doprava</b>: keď objednávku odošleme, označíme ju vo Wix ako vybavenú s číslom na sledovanie zásielky a odkazom.
@@ -83,10 +83,10 @@ Táto správa pochádza od Wix, ešte než sa dostanete k našej aplikácii: Wix
 
 Ak ste skontrolovali všetko vyššie a správa sa stále zobrazuje, napíšte nám do chatu na našej webovej stránke s adresou svojho webu a pozrieme sa na to.
 
-<b>Stránka hovorí: Wix Stores is not installed on this site. Add the Wix Stores app to the site, then reconnect the channel.</b>
+<b>Stránka hovorí: Wix Stores nie je na tomto webe nainštalovaný. Pridajte na web aplikáciu Wix Stores a potom kanál znova pripojte.</b>
 Váš web nemá internetový obchod. Vo Wix pridajte na web aplikáciu Wix Stores. Potom otvorte kanál vo svojom dropshippingovom účte a stlačte <b>Skúste sa znova pripojiť</b>.
 
-<b>Stránka hovorí: Your channel is not connected yet to the platform.</b>
+<b>Stránka hovorí: Váš kanál ešte nie je pripojený k platforme.</b>
 K vášmu webu Wix sme sa nedostali. Stáva sa to, keď bola aplikácia z webu odstránená alebo sa inštalácia nedokončila. Stlačte <b>Skúste sa znova pripojiť</b>. Inštalátor Wix sa otvorí znova: nainštalujte aplikáciu na ten istý web.
 
 <b>Karta Wix zobrazuje krátku správu namiesto toho, aby vás vrátila späť</b>

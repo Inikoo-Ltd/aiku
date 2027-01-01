@@ -62,7 +62,7 @@ Para mais sobre a página da encomenda, vê [Rever as tuas encomendas](/docs/rev
 - Quando uma encomenda que enviámos com a GLS ou a CTT a partir de Espanha é entregue, também a marcamos como <b>Entregue</b> no Shopify, normalmente na hora seguinte à entrega da transportadora. Não podes alterar isto tu no Shopify; vem de nós.
 - Quando uma encomenda é cancelada, avisamos o Shopify de que não a vamos enviar: fechamos o pedido, ou recusamo-lo se ainda não o tínhamos aceitado. A encomenda continua aberta e paga no teu Shopify, porque nunca cancelamos nem reembolsamos encomendas na tua loja. Para reembolsares o teu cliente, abre a encomenda no Shopify e escolhe <b>Mais ações → Cancelar encomenda</b>. Numa encomenda cancelada podes clicar no botão de sincronizar (<b>Sincronizar estado da encomenda</b>) para enviares o cancelamento ao Shopify outra vez, se for preciso.
 
-## Uma encomenda não está nas minhas Orders
+## Uma encomenda não está em Encomendas
 
 Abre o canal e clica em <b>Obter encomendas</b>. <b>Verifica em Shopify as encomendas que ainda não nos chegaram</b>: olha para as encomendas recentes não expedidas e traz as do nosso local. Se não houver nada de novo vês <b>Sem novas encomendas</b>. Podes clicar outra vez passados alguns minutos. Se o Shopify tiver uma encomenda para o nosso local que nunca nos foi enviada, a mensagem indica-a e pede-te que peças a expedição no Shopify: abre a encomenda no Shopify e clica em <b>Request fulfillment</b>. Chega-nos pouco depois. Para que não volte a acontecer, deixa o Shopify pedir a expedição automaticamente para o nosso local <b>aiku-</b>.
 
@@ -74,9 +74,9 @@ Se a encomenda continuar sem aparecer, verifica isto:
 
 ## Quando algo corre mal
 
-**Uma encomenda cancelada diz "Fulfilment request declined: The items can't be fulfilled because you don't have the items in your portfolio."** ("Pedido de expedição recusado: os artigos não podem ser expedidos porque não os tens no teu portefólio.") Nenhum dos produtos da encomenda está ligado em <b>Os meus produtos</b>. Adiciona-os e liga-os, depois pede a expedição outra vez no Shopify.
+**Uma encomenda cancelada diz "Pedido de fulfilment recusado: Não foi possível processar estes artigos porque não os tem no seu portefólio."** Nenhum dos produtos da encomenda está ligado em <b>Os meus produtos</b>. Adiciona-os e liga-os, depois pede a expedição outra vez no Shopify.
 
-**Uma encomenda cancelada diz "Fulfilment request declined: Order don't have shipping information".** ("Pedido de expedição recusado: a encomenda não tem informação de envio.") A encomenda no Shopify não tem morada de entrega. Adiciona a morada no Shopify e pede a expedição outra vez.
+**Uma encomenda cancelada diz "Pedido de fulfilment recusado: A encomenda não tem informações de envio".** A encomenda no Shopify não tem morada de entrega. Adiciona a morada no Shopify e pede a expedição outra vez.
 
 **O pedido de expedição foi aceite no Shopify, mas não consigo ver a encomenda para pagar.** Abre <b>Encomendas</b> no canal: é lá que as encomendas do Shopify estão listadas. Procura a encomenda com <b>Não pago</b>, ou clica em <b>Obter encomendas</b>.
 
@@ -84,9 +84,9 @@ Se a encomenda continuar sem aparecer, verifica isto:
 
 **Fiz a encomenda manualmente convosco e o Shopify continua a mostrar Request fulfillment.** Não cliques em <b>Request fulfillment</b>: o pedido chega-nos como uma nova encomenda para cada produto ligado que tenha, e pagamo-la e enviamos um segundo pacote. Enquanto não o pedires, não nos chega nada. Para fechares tu os artigos no Shopify, abre a encomenda, clica em <b>…</b> nos artigos não expedidos, escolhe <b>Change location</b> e seleciona um dos teus próprios locais em vez de <b>aiku-</b>. Depois clica em <b>Mark as fulfilled</b> e adiciona o número de seguimento da tua encomenda manual quando a tivermos despachado. Da próxima vez, liga o produto em <b>Os meus produtos</b> e clica em <b>Request fulfillment</b> em vez de encomendar manualmente.
 
-**A encomenda fica Submitted e Unpaid.** Não havia saldo suficiente e nenhum cartão funcionou. Paga-a como mostrado em <b>Pagar uma encomenda que está em espera</b>, e guarda um cartão para as próximas.
+**A encomenda fica Submetido e Não pago.** Não havia saldo suficiente e nenhum cartão funcionou. Paga-a como mostrado em <b>Pagar uma encomenda que está em espera</b>, e guarda um cartão para as próximas.
 
-**A encomenda diz "We cannot deliver to ...".** ("Não podemos entregar em ...") Não entregamos nesse país a partir deste site. A encomenda não é paga nem enviada. Atualiza a morada de entrega, ou pergunta-nos no chat do nosso site.
+**A encomenda diz "Não podemos entregar no país ...".** Não entregamos nesse país a partir deste site. A encomenda não é paga nem enviada. Atualiza a morada de entrega, ou pergunta-nos no chat do nosso site.
 
 **A encomenda está paga mas não se mexe há muito tempo.** Pergunta-nos no chat do nosso site, com o número da encomenda. O número da encomenda é a <b>Referência</b> em <b>Encomendas</b>.
 

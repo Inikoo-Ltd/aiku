@@ -37,7 +37,7 @@ Přejděte do části <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b>
 3. Zobrazí se krátká zpráva, že byl váš obchod ověřen. Karta se za chvíli zavře sama. Pokud zůstane otevřená, zavřete ji.
 4. Vraťte se do okna <b>eBay</b> a stiskněte <b>Další</b>.
 
-Pokud stisknete <b>Další</b> dříve, než schválíte na eBay, zobrazí se "You are not authenticated yet, please click auth store button". Nejprve stiskněte <b>Autorizovat obchod</b> a dokončete postup na eBay.
+Pokud stisknete <b>Další</b> dříve, než schválíte na eBay, zobrazí se "Ještě nejste ověřeni, klikněte prosím na tlačítko 'Autorizovat obchod'". Nejprve stiskněte <b>Autorizovat obchod</b> a dokončete postup na eBay.
 
 Po schválení zajistíme, aby váš účet eBay měl zásady pro vrácení zboží, poštovné a platby, a podle potřeby vytvoříme od každého základní verzi, takže v dalším kroku bude vždy z čeho vybírat.
 
@@ -60,7 +60,7 @@ Všechny tři zásady a <b>Vrácení přijato</b> jsou povinné. Stiskněte <b>D
 
 ## Pokud připojení není dokončeno
 
-Pokud okno zavřete před koncem, stránka kanálu zobrazí "Your registration is not complete yet, you can continue here". Stisknutím <b>Pokračovat v registraci</b> se vrátíte ke kroku, kde jste skončili. Nebo stiskněte <b>Vymazat</b> vedle "Or delete the channel and try again", napište název kanálu, stiskněte <b>Zavřít kanál</b> a začněte znovu.
+Pokud okno zavřete před koncem, stránka kanálu zobrazí "Vaše registrace ještě není dokončena, můžete pokračovat zde". Stisknutím <b>Pokračovat v registraci</b> se vrátíte ke kroku, kde jste skončili. Nebo stiskněte <b>Vymazat</b> vedle "Nebo smažte kanál a zkuste to znovu", napište název kanálu, stiskněte <b>Zavřít kanál</b> a začněte znovu.
 
 ## Zprávy na stránce kanálu
 
@@ -92,9 +92,9 @@ V části <b>Kanály</b> stiskněte tlačítko <b>Zavřít kanál</b> na řádku
 
 ## Když se něco pokazí
 
-- <b>Karta Ebay zobrazuje Maintenance místo Connect</b>: připojení k eBay momentálně ve vašem obchodě nejsou dostupná. Napište nám do chatu na našem webu.
+- <b>Karta Ebay zobrazuje Údržba místo Připojit</b>: připojení k eBay momentálně ve vašem obchodě nejsou dostupná. Napište nám do chatu na našem webu.
 - <b>Ještě nejste ověřeni, klikněte prosím na tlačítko „Autorizovat obchod“</b>: stiskli jste <b>Další</b> dříve, než jste schválili na eBay, nebo se schválení nedokončilo. Znovu stiskněte <b>Autorizovat obchod</b> a schvalte.
 - <b>Nelze se ověřit na eBay, nebo byl připojen nesprávný účet eBay</b>: eBay autorizuje účet přihlášený v daném prohlížeči. Odhlaste se z eBay, přihlaste se správným účtem a znovu stiskněte <b>Autorizovat obchod</b>. Pomůže i anonymní okno nebo jiný prohlížeč.
-- <b>Seznamy zásad jsou prázdné nebo se zobrazuje "Something went wrong"</b>: zavřete okno, otevřete stránku kanálu a stiskněte <b>Pokračovat v registraci</b>. Pokud to stále selhává, zkontrolujte na eBay, že je váš účet prodejní.
+- <b>Seznamy zásad jsou prázdné nebo se zobrazuje "Něco se pokazilo"</b>: zavřete okno, otevřete stránku kanálu a stiskněte <b>Pokračovat v registraci</b>. Pokud to stále selhává, zkontrolujte na eBay, že je váš účet prodejní.
 - <b>"invalid data in the associated fulfilment policy"</b> při nahrávání: vybraná poštovní politika nemá žádnou platnou poštovní službu. Otevřete své obchodní zásady na eBay, přidejte k této politice alespoň jednu poštovní službu a poté nahrávejte znovu.
 - <b>Kanál se zobrazuje jako nepřipojený</b>: stiskněte <b>Znovu se připojte</b>.

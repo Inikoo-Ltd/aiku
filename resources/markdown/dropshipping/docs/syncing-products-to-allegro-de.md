@@ -18,7 +18,7 @@ shops: dssk, dse
 
 Ihr Allegro-Kanal muss auf seinem Dashboard drei grüne Häkchen zeigen, und Ihr Allegro-Konto braucht Reklamationsbedingungen (<b>Warunki reklamacji</b>). Siehe die Anleitung zum Verbinden Ihres Allegro-Kontos.
 
-## Produkte zu My Products hinzufügen
+## Produkte zu Meine Produkte hinzufügen
 
 1. Öffnen Sie Ihren Allegro-Kanal aus dem Menü und gehen Sie zu <b>Meine Produkte</b>.
 2. Ist die Liste leer, drücken Sie in der Mitte der Seite <b>Produkt hinzufügen</b>. Andernfalls drücken Sie oben rechts <b>Produkte hinzufügen</b>. Ein Fenster mit unserem Katalog öffnet sich.

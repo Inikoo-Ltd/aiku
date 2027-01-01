@@ -46,7 +46,7 @@ For a product that is not linked yet you have two choices.
 
 When some products are not linked yet, a yellow bar says <b>You have ... products not synced yet</b>. It has two buttons:
 
-- <b>Upload all as new product</b>: creates all of them in your store. Not shown on eBay.
+- <b>Upload all as new products</b>: creates all of them in your store. Not shown on eBay.
 - <b>Match all with default product</b>: links each product to the listing in your store with the same SKU. We compare the SKU in your store with the SKU of the product in <b>My Products</b> and with our product code, and upper or lower case does not matter. Products with no listing of that SKU are left as they are.
 
 To work on some products only, tick them in the list. These buttons appear:
@@ -58,7 +58,7 @@ To work on some products only, tick them in the list. These buttons appear:
 
 Big jobs run in the background. A progress window shows how many are done, and the page reloads by itself.
 
-<!-- screenshot: the yellow "products not synced yet" bar with Upload all as new product and Match all with default product -->
+<!-- screenshot: the yellow "products not synced yet" bar with Upload all as new products and Match all with default product -->
 
 ## Find products in the list
 

@@ -39,10 +39,10 @@ Andere Dokumente werden auf der Website nicht veröffentlicht, zum Beispiel CLP-
 
 ## Wenn etwas schiefgeht
 
-**TikTok or another marketplace asks for a safety document.** Laden Sie es von der Produktseite herunter und laden Sie es selbst auf den Marktplatz hoch. Fordert der Marktplatz ein Dokument, das wir nicht veröffentlichen, fragen Sie uns im Chat auf unserer Website.
+**TikTok oder ein anderer Marktplatz verlangt ein Sicherheitsdokument.** Laden Sie es von der Produktseite herunter und laden Sie es selbst auf den Marktplatz hoch. Fordert der Marktplatz ein Dokument, das wir nicht veröffentlichen, fragen Sie uns im Chat auf unserer Website.
 
-**TikTok asks for a batch number.** Die Chargennummer steht nicht auf der Produktseite. Fragen Sie uns im Chat auf unserer Website, mit dem Produktcode.
+**TikTok verlangt eine Chargennummer.** Die Chargennummer steht nicht auf der Produktseite. Fragen Sie uns im Chat auf unserer Website, mit dem Produktcode.
 
-**TikTok or eBay needs the weight.** Nutzen Sie <b>Nettogewicht</b> oder <b>Versandgewicht</b> in derselben Tabelle.
+**TikTok oder eBay benötigt das Gewicht.** Nutzen Sie <b>Nettogewicht</b> oder <b>Versandgewicht</b> in derselben Tabelle.
 
-**The document is for a different product or looks out of date.** Nennen Sie uns im Chat auf unserer Website den Produktcode und den Dokumentnamen, damit wir es prüfen können.
+**Das Dokument gehört zu einem anderen Produkt oder wirkt veraltet.** Nennen Sie uns im Chat auf unserer Website den Produktcode und den Dokumentnamen, damit wir es prüfen können.

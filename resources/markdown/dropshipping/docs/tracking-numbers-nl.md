@@ -38,7 +38,7 @@ Wij mailen u ook wanneer een bestelling verstuurd is. De e-mail heeft een onderd
 
 ## Als er iets misgaat
 
-**De bestelling is Dispatched maar er is geen trackingnummer.** Vraag het ons in de chat op onze website met de bestelreferentie.
+**De bestelling is Verzonden maar er is geen trackingnummer.** Vraag het ons in de chat op onze website met de bestelreferentie.
 
 **De tracking toont niet in mijn winkel.** Controleer of het kanaal nog verbonden is. Zo ja, vraag het ons dan in de chat op onze website met de bestelreferentie en het bestelnummer in uw winkel.
 

@@ -83,9 +83,9 @@ Nas páginas de catálogo do nosso site, cada família e produto na lista tem do
 ## Quando algo corre mal
 
 - **Não vejo os botões CSV e Images.** O canal ainda não tem produtos, o canal está fechado, ou estás na aba <b>Os meus pacotes</b>. Adiciona produtos primeiro, ou volta à aba <b>Os meus produtos</b>.
-- **O CSV tem menos produtos do que My Products.** O <b>CSV</b> completo deixa de fora os conjuntos. O ficheiro <b>Exportar propriedades alargadas</b> também usa os filtros <b>Estado do produto</b> e <b>Estado de venda do produto</b>: marca todos os estados para obteres tudo.
-- **"Select at least one column".** Marca pelo menos uma coluna em <b>Colunas para exportar</b>.
+- **O CSV tem menos produtos do que Os meus produtos.** O <b>CSV</b> completo deixa de fora os conjuntos. O ficheiro <b>Exportar propriedades alargadas</b> também usa os filtros <b>Estado do produto</b> e <b>Estado de venda do produto</b>: marca todos os estados para obteres tudo.
+- **"Selecione pelo menos uma coluna".** Marca pelo menos uma coluna em <b>Colunas para exportar</b>.
 - **A ligação das imagens diz Expired ou não abre.** Clica em <b>Imagens</b> outra vez para criares um novo zip.
 - **O zip só tem um ficheiro chamado error.txt.** Nenhum dos produtos da lista tem foto. Confirma que o canal tem produtos.
 - **O Excel mostra letras estranhas.** Abre o ficheiro com <b>Data → From Text/CSV</b> e escolhe UTF-8, ou abre-o no Google Sheets.
-- **"The data feed for ... is not available yet, please try again later."** O ficheiro dessa família ou departamento ainda está a ser criado. Tenta de novo dentro de alguns minutos.
+- **"O feed de dados para ... ainda não está disponível; tente novamente mais tarde."** O ficheiro dessa família ou departamento ainda está a ser criado. Tenta de novo dentro de alguns minutos.

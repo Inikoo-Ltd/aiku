@@ -85,19 +85,19 @@ Se continuar sem carregar fora das horas dos jogos, diz-nos no chat a hora a que
 
 ## Quando algo corre mal
 
-**"This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain."** ("Isto não parece um nome de loja Shopify. Usa o nome .myshopify.com, não o teu próprio domínio.") Escreveste o teu próprio domínio, como <b>mystore.com</b>. Escreve antes o nome <b>myshopify.com</b>. Encontras-o no Shopify em <b>Settings</b>, <b>Domains</b>.
+**"Isto não parece um nome de loja Shopify. Use o nome .myshopify.com, e não o seu próprio domínio."** Escreveste o teu próprio domínio, como <b>mystore.com</b>. Escreve antes o nome <b>myshopify.com</b>. Encontras-o no Shopify em <b>Settings</b>, <b>Domains</b>.
 
-**"Shopify shop ... not found".** ("Loja Shopify ... não encontrada.") Não existe nenhuma loja Shopify com esse nome. Verifica a ortografia. O nome é muitas vezes um código de letras e números, não o nome da tua loja.
+**"Loja Shopify ... não encontrada".** Não existe nenhuma loja Shopify com esse nome. Verifica a ortografia. O nome é muitas vezes um código de letras e números, não o nome da tua loja.
 
 **"Esta loja Shopify já está ligada a outra conta."** A loja está ligada a outra conta de dropshipping, por isso não aparece aqui na tua lista <b>Canais de Vendas</b>. Se essa conta for tua, inicia sessão nela e usa a loja lá. Se preferires usar a loja nesta conta, clica primeiro em <b>Eliminar canal</b> na outra conta e depois volta a ligar a loja aqui. Se a outra conta não for tua, contacta-nos.
 
-**"Shop name cannot contain spaces".** ("O nome da loja não pode conter espaços.") O nome myshopify.com nunca tem espaços. Copia-o do Shopify em vez de escreveres o nome da tua loja.
+**"O nome da loja não pode conter espaços".** O nome myshopify.com nunca tem espaços. Copia-o do Shopify em vez de escreveres o nome da tua loja.
 
 **Liguei o Shopify mas continua a dizer que não está ligado.** A aplicação não foi instalada. Segue os passos em <b>Se disser que o canal ainda não está ligado</b> acima.
 
-**"Click here to install" mostra "Something went wrong".** ("Algo correu mal.") O canal perdeu a ligação à tua loja. Clica em <b>Eliminar</b> junto a <b>Ou elimine o canal e tente novamente</b>, escreve o nome do canal e clica em <b>Fechar canal</b>, depois liga a loja de novo.
+**"Clique aqui para instalar" mostra "Ocorreu um erro".** O canal perdeu a ligação à tua loja. Clica em <b>Eliminar</b> junto a <b>Ou elimine o canal e tente novamente</b>, escreve o nome do canal e clica em <b>Fechar canal</b>, depois liga a loja de novo.
 
-**Depois de clicar em Connect, não abre nenhum separador do Shopify.** O teu navegador bloqueou o novo separador. Permite pop-ups para o nosso site, ou abre o canal e usa <b>Clique aqui para instalar</b>.
+**Depois de clicar em Conectar, não abre nenhum separador do Shopify.** O teu navegador bloqueou o novo separador. Permite pop-ups para o nosso site, ou abre o canal e usa <b>Clique aqui para instalar</b>.
 
 **Os produtos não vendem no Shopify, ou aparecem esgotados.** Verifica que o local <b>aiku-</b> está no teu perfil de envio. Vê [O local de expedição AW no Shopify](/docs/shopify-fulfilment-location).
 

@@ -63,7 +63,7 @@ Si no:
 
 Pulsa <b>Volver a la cesta</b> en la página de checkout para cambiar el pedido antes de pagar.
 
-## Pedidos sin terminar: Baskets
+## Pedidos sin terminar: Cestas
 
 Un pedido que creaste pero no pagaste queda en <b>Cestas</b>, dentro de tu canal. El número junto a <b>Cestas</b> en el menú muestra cuántos tienes. Abre uno para terminarlo, o pulsa <b>Eliminar</b> en su fila (con el tooltip <b>Eliminar cesta</b>) para eliminarlo. Una cesta no se envía al almacén hasta que se paga.
 
@@ -88,12 +88,12 @@ La página del pedido lista sus facturas con un botón de descarga. Todas tus fa
 
 ## Cuando algo falla
 
-- <b>No veo Create Order en la página del cliente.</b> El botón solo aparece en clientes de un canal Manual/API. En canales conectados, los pedidos llegan de tu tienda.
-- <b>La cesta dice "We cannot deliver to …".</b> No enviamos a ese país. Cambia la dirección de entrega, o activa <b>Para recogida</b> si organizas el transporte tú mismo.
+- <b>No veo Crear pedido en la página del cliente.</b> El botón solo aparece en clientes de un canal Manual/API. En canales conectados, los pedidos llegan de tu tienda.
+- <b>La cesta dice "No podemos realizar envíos a …".</b> No enviamos a ese país. Cambia la dirección de entrega, o activa <b>Para recogida</b> si organizas el transporte tú mismo.
 - <b>La cesta dice que tu dirección de facturación está marcada como prohibida.</b> Actualiza la dirección de facturación en tu cuenta o contacta con nosotros.
-- <b>Continue to Checkout aparece en gris y me pide subir un archivo.</b> Elegiste un inserto impreso que necesita tu material gráfico. Sube el archivo, o quita el inserto, antes de pagar.
+- <b>Continuar con el pago aparece en gris y me pide subir un archivo.</b> Elegiste un inserto impreso que necesita tu material gráfico. Sube el archivo, o quita el inserto, antes de pagar.
 - <b>El pago con tarjeta falló.</b> El checkout dice <b>Algo salió mal</b>. Revisa los datos de la tarjeta y que tu banco aprobó el pago, e inténtalo de nuevo. También puedes recargar tu saldo y pagar con él.
-- <b>El checkout dice "Payment still processing".</b> No pagues de nuevo. El pedido se envía automáticamente en cuanto se confirma el pago.
-- <b>El checkout dice "Order already submitted".</b> El pedido ya está pagado. Ábrelo en <b>Pedidos</b>.
-- <b>Mi pedido aparece como Unpaid.</b> El pago no cubrió el pedido. Añade dinero a tu saldo con <b>Recargar saldo</b>, abre el pedido y pulsa <b>Pagar … con saldo</b>. El botón aparece cuando tu saldo cubre el importe pendiente. El pedido pasa entonces al almacén.
+- <b>El checkout dice "Pago aún en proceso".</b> No pagues de nuevo. El pedido se envía automáticamente en cuanto se confirma el pago.
+- <b>El checkout dice "Pedido ya enviado".</b> El pedido ya está pagado. Ábrelo en <b>Pedidos</b>.
+- <b>Mi pedido aparece como No pagado.</b> El pago no cubrió el pedido. Añade dinero a tu saldo con <b>Recargar saldo</b>, abre el pedido y pulsa <b>Pagar … con saldo</b>. El botón aparece cuando tu saldo cubre el importe pendiente. El pedido pasa entonces al almacén.
 - <b>Necesito cambiar o cancelar un pedido que ya pagué.</b> No puedes cambiar tú mismo un pedido pagado. Contacta con nosotros cuanto antes, antes de que se expida.

@@ -63,7 +63,7 @@ Altrimenti:
 
 Premi <b>Torna al carrello</b> nella pagina di checkout per cambiare l'ordine prima di pagare.
 
-## Ordini non completati: Baskets
+## Ordini non completati: Carrelli
 
 Un ordine che hai creato ma non hai pagato resta in <b>Carrelli</b> sotto il tuo canale. Il numero accanto a <b>Carrelli</b> nel menu mostra quanti ne hai. Aprine uno per completarlo, oppure premi <b>Elimina</b> sulla sua riga (tooltip <b>Elimina carrello</b>) per rimuoverlo. Un carrello non viene inviato al magazzino finché non è pagato.
 
@@ -88,12 +88,12 @@ La pagina dell'ordine elenca le sue fatture con un pulsante di download. Tutte l
 
 ## Quando qualcosa non funziona
 
-- <b>Non vedo Create Order nella pagina del cliente.</b> Il pulsante è solo sui clienti di un canale Manual/API. Sui canali connessi, gli ordini arrivano dal tuo negozio.
-- <b>Il carrello dice "We cannot deliver to …".</b> Non spediamo in quel paese. Cambia l'indirizzo di consegna, oppure attiva <b>Per il ritiro</b> se organizzi tu il trasporto.
+- <b>Non vedo Crea ordine nella pagina del cliente.</b> Il pulsante è solo sui clienti di un canale Manual/API. Sui canali connessi, gli ordini arrivano dal tuo negozio.
+- <b>Il carrello dice "Non possiamo consegnare in …".</b> Non spediamo in quel paese. Cambia l'indirizzo di consegna, oppure attiva <b>Per il ritiro</b> se organizzi tu il trasporto.
 - <b>Il carrello dice che il tuo indirizzo di fatturazione è segnato come vietato.</b> Aggiorna l'indirizzo di fatturazione nel tuo account, oppure chiedici nella chat del nostro sito.
-- <b>Continue to Checkout è disattivato e mi chiede di caricare un file.</b> Hai scelto un inserto stampato che richiede la tua grafica. Carica il file, oppure rimuovi l'inserto, prima di procedere al checkout.
+- <b>Continua al checkout è disattivato e mi chiede di caricare un file.</b> Hai scelto un inserto stampato che richiede la tua grafica. Carica il file, oppure rimuovi l'inserto, prima di procedere al checkout.
 - <b>Il pagamento con carta è fallito.</b> Il checkout dice <b>Qualcosa è andato storto</b>. Controlla i dati della carta e che la tua banca abbia approvato il pagamento, poi riprova. Puoi anche ricaricare il tuo saldo e pagare con quello.
-- <b>Il checkout dice "Payment still processing".</b> Non pagare di nuovo. L'ordine viene inviato automaticamente una volta confermato il pagamento.
-- <b>Il checkout dice "Order already submitted".</b> L'ordine è già pagato. Aprilo sotto <b>Ordini</b>.
-- <b>Il mio ordine mostra Unpaid.</b> Il pagamento non ha coperto l'ordine. Ricarica il tuo saldo con <b>Ricarica</b>, apri l'ordine e premi <b>Paga … con saldo</b>. Il pulsante compare quando il tuo saldo copre l'importo dovuto. L'ordine passa quindi al magazzino.
+- <b>Il checkout dice "Pagamento ancora in elaborazione".</b> Non pagare di nuovo. L'ordine viene inviato automaticamente una volta confermato il pagamento.
+- <b>Il checkout dice "Ordine già inviato".</b> L'ordine è già pagato. Aprilo sotto <b>Ordini</b>.
+- <b>Il mio ordine mostra Non pagato.</b> Il pagamento non ha coperto l'ordine. Ricarica il tuo saldo con <b>Ricarica</b>, apri l'ordine e premi <b>Paga … con saldo</b>. Il pulsante compare quando il tuo saldo copre l'importo dovuto. L'ordine passa quindi al magazzino.
 - <b>Devo cambiare o annullare un ordine che ho già pagato.</b> Non c'è un pulsante di annullamento. Chiedici nella chat del nostro sito il prima possibile. Possiamo annullarlo o cambiarlo solo prima che sia spedito. Una volta imballato potrebbe essere troppo tardi.

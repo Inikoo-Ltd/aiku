@@ -61,20 +61,20 @@ Se il tuo acquirente vuole restituire qualcosa, non deve rispedire nulla finché
 
 ## Quando qualcosa non funziona
 
-<b>The page says: Your channel is not connected yet to the platform.</b>
+<b>La pagina dice: Il suo canale non è ancora connesso alla piattaforma.</b>
 Non riusciamo più a raggiungere il tuo account Allegro. L'accesso ad Allegro scade dopo un certo tempo, oppure è stato rimosso su Allegro. I tre segni di spunta non compaiono. Premi <b>Riconnetti</b> in alto a destra della dashboard e accedi di nuovo ad Allegro.
 
-<b>The Allegro tab shows a message instead of sending you back</b>
+<b>La scheda di Allegro mostra un messaggio invece di riportarti indietro</b>
 L'accesso è stato interrotto, oppure Allegro lo ha rifiutato. Chiudi la scheda, torna a <b>Crea canali</b> e premi di nuovo <b>Collega</b>. Assicurati di accedere con un account venditore.
 
-<b>Uploads fail with: You do not have any Complaints Terms.</b>
+<b>I caricamenti falliscono con: You do not have any Complaints Terms.</b>
 Il tuo account non ha condizioni di reclamo. Creale su Allegro nelle impostazioni di vendita (<b>Warunki reklamacji</b>), poi carica di nuovo.
 
-<b>Uploads fail with: The user with an inactive or unverified account cannot create new product proposals.</b>
+<b>I caricamenti falliscono con: The user with an inactive or unverified account cannot create new product proposals.</b>
 Allegro non ha finito di verificare il tuo account. Completa la verifica su Allegro, poi carica di nuovo.
 
-<b>Uploads fail with: No shipping price list set.</b>
+<b>I caricamenti falliscono con: No shipping price list set.</b>
 Il listino spese di spedizione <b>AW-EU-</b> manca dal tuo account Allegro. Vai su <b>Crea canali</b>, premi <b>Collega</b> sulla card Allegro e accedi con lo stesso account Allegro. Cerchiamo di nuovo il listino e lo creiamo se manca. Il tuo canale e i tuoi prodotti restano come sono. Se il messaggio non scompare, chiedici nella chat del nostro sito.
 
-<b>You want to start again</b>
+<b>Vuoi ricominciare da capo</b>
 Sotto l'avviso sulla dashboard del canale, premi <b>Elimina</b> accanto a <b>Oppure elimini il canale e riprovi</b>, scrivi il nome del canale e premi <b>Chiudi canale</b>. Poi collegati di nuovo da <b>Crea canali</b>.

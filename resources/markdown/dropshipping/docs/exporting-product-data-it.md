@@ -83,9 +83,9 @@ Sulle pagine del catalogo del nostro sito, ogni famiglia e prodotto nell'elenco 
 ## Quando qualcosa non funziona
 
 - **Non vedo i pulsanti CSV e Images.** Il canale non ha ancora prodotti, il canale è chiuso, oppure sei nella scheda <b>I miei Bundles</b>. Aggiungi prima i prodotti, oppure torna alla scheda <b>I miei prodotti</b>.
-- **Il CSV ha meno prodotti di My Products.** Il <b>CSV</b> completo esclude i bundle. Il file <b>Esporta proprietà estese</b> usa anche i filtri <b>Stato del prodotto</b> e <b>Stato di vendita del prodotto</b>: spunta tutti gli stati per ottenere tutto.
-- **"Select at least one column".** Spunta almeno una colonna sotto <b>Colonne da esportare</b>.
+- **Il CSV ha meno prodotti rispetto a I miei prodotti.** Il <b>CSV</b> completo esclude i bundle. Il file <b>Esporta proprietà estese</b> usa anche i filtri <b>Stato del prodotto</b> e <b>Stato di vendita del prodotto</b>: spunta tutti gli stati per ottenere tutto.
+- **"Seleziona almeno una colonna".** Spunta almeno una colonna sotto <b>Colonne da esportare</b>.
 - **Il link delle immagini dice Expired o non si apre.** Premi di nuovo <b>Immagini</b> per creare un nuovo zip.
 - **Lo zip contiene solo un file chiamato error.txt.** Nessuno dei prodotti nell'elenco ha una foto. Controlla che il canale abbia prodotti.
 - **Excel mostra lettere strane.** Apri il file con <b>Data → From Text/CSV</b> e scegli UTF-8, oppure aprilo in Google Sheets.
-- **"The data feed for ... is not available yet, please try again later."** Il file per quella famiglia o dipartimento è ancora in preparazione. Riprova tra qualche minuto.
+- **"Il feed di dati per ... non è ancora disponibile, riprovi più tardi."** Il file per quella famiglia o dipartimento è ancora in preparazione. Riprova tra qualche minuto.

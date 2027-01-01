@@ -54,4 +54,4 @@ Vincula una plantilla de envío "Shipped by Seller" a este almacén. Nosotros en
 
 <b>requires a return warehouse</b> al subir productos: añade un almacén de devoluciones en Seller Center, y vuelve a subir.
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Este pedido usa TikTok Shipping, y puede cancelarse. Vincula una plantilla de envío "Shipped by Seller" a tu almacén, para que tus próximos pedidos se puedan enviar.
+<b>Un pedido dice que no podemos enviarlo porque la plantilla de envío no es "Shipped by Seller" y el método de entrega es DROP_OFF.</b> Este pedido usa TikTok Shipping, y puede cancelarse. Vincula una plantilla de envío "Shipped by Seller" a tu almacén, para que tus próximos pedidos se puedan enviar.

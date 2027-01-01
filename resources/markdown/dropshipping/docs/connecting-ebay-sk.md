@@ -37,7 +37,7 @@ Prejdite do <b>Kanály</b>, stlačte <b>Pridať predajný kanál</b> a potom <b>
 3. Zobrazí sa krátka správa, že váš obchod bol overený. Karta sa po chvíli zatvorí sama. Ak zostane otvorená, zatvorte ju.
 4. Vráťte sa do okna <b>eBay</b> a stlačte <b>Ďalej</b>.
 
-Ak stlačíte <b>Ďalej</b> skôr, než schválite na eBay, zobrazí sa "You are not authenticated yet, please click auth store button". Najprv stlačte <b>Autorizovať obchod</b> a dokončite postup na eBay.
+Ak stlačíte <b>Ďalej</b> skôr, než schválite na eBay, zobrazí sa "Zatiaľ nie ste overení, kliknite na tlačidlo 'Autorizovať obchod'". Najprv stlačte <b>Autorizovať obchod</b> a dokončite postup na eBay.
 
 Keď schválite, zabezpečíme, aby váš účet eBay mal politiku vrátenia tovaru, poštovného a platieb, a ak treba, vytvoríme od každej jednu základnú, takže v ďalšom kroku bude vždy z čoho vyberať.
 
@@ -92,9 +92,9 @@ V <b>Kanály</b> stlačte tlačidlo <b>Zatvoriť kanál</b> na riadku vášho ka
 
 ## Keď sa niečo pokazí
 
-- <b>Karta Ebay zobrazuje Maintenance namiesto Connect</b>: pripojenia eBay nie sú vo vašom obchode momentálne dostupné. Napíšte nám do chatu na našej webovej stránke.
+- <b>Karta Ebay zobrazuje Údržba namiesto Pripojiť</b>: pripojenia eBay nie sú vo vašom obchode momentálne dostupné. Napíšte nám do chatu na našej webovej stránke.
 - <b>Zatiaľ nie ste overení, kliknite na tlačidlo „Autorizovať obchod“</b>: stlačili ste <b>Ďalej</b> skôr, než ste schválili na eBay, alebo sa schválenie nedokončilo. Znova stlačte <b>Autorizovať obchod</b> a schváľte.
-- <b>Unable to authenticate to eBay, alebo bol pripojený nesprávny účet eBay</b>: eBay autorizuje účet prihlásený v tomto prehliadači. Odhláste sa z eBay, prihláste sa správnym účtom a znova stlačte <b>Autorizovať obchod</b>. Pomôže aj súkromné okno alebo iný prehliadač.
-- <b>Zoznamy politík sú prázdne alebo vidíte "Something went wrong"</b>: zatvorte okno, otvorte stránku kanála a stlačte <b>Pokračovať v registrácii</b>. Ak to stále zlyháva, skontrolujte na eBay, či je váš účet predajný.
+- <b>Prihlásenie do eBay zlyhalo, alebo bol pripojený nesprávny účet eBay</b>: eBay autorizuje účet prihlásený v tomto prehliadači. Odhláste sa z eBay, prihláste sa správnym účtom a znova stlačte <b>Autorizovať obchod</b>. Pomôže aj súkromné okno alebo iný prehliadač.
+- <b>Zoznamy politík sú prázdne alebo vidíte "Niečo sa pokazilo"</b>: zatvorte okno, otvorte stránku kanála a stlačte <b>Pokračovať v registrácii</b>. Ak to stále zlyháva, skontrolujte na eBay, či je váš účet predajný.
 - <b>"invalid data in the associated fulfilment policy"</b> pri nahrávaní: poštová politika, ktorú ste vybrali, nemá platnú poštovú službu. Otvorte svoje obchodné politiky na eBay, pridajte k tejto politike aspoň jednu poštovú službu a potom nahrajte znova.
 - <b>Kanál sa zobrazuje ako nepripojený</b>: stlačte <b>Znovu pripojiť</b>.

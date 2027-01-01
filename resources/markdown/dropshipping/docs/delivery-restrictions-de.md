@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 Jede unserer Websites hat eine Liste von Ländern, in die sie nicht liefert. Liegt die Lieferadresse einer Bestellung in einem dieser Länder, sehen Sie <b>Wir können leider nicht nach ... liefern</b>, Sie können nicht bezahlen, und die Bestellung geht nicht an das Lager. Eine Shopify-Bestellung in eines dieser Länder wird in Shopify abgelehnt und bleibt in Ihrem Shop. Ändern Sie die Adresse, solange die Bestellung noch ein Warenkorb ist, oder kontaktieren Sie uns im Chat auf unserer Website. Ein anderes Problem ist ein Shopify-Checkout, der sich weigert, unsere Produkte in ein Land zu versenden: Das ist eine Versandeinstellung in Ihrem Shopify-Shop.
 </aside>
 
-## "We cannot deliver to ..." bei Ihrem Warenkorb oder Ihrer Bestellung
+## "Wir können leider nicht nach ... liefern" bei Ihrem Warenkorb oder Ihrer Bestellung
 
 Liegt die Lieferadresse in einem Land, in das die Website nicht liefert, sehen Sie dies in Rot:
 
@@ -37,7 +37,7 @@ Die Liste ist für jede Website unterschiedlich. Diese Website liefert nicht in 
 
 {blocked_delivery_countries}
 
-## "Your current billing address is marked as forbidden"
+## "Ihre aktuelle Rechnungsadresse ist nicht zulässig"
 
 Diese Meldung betrifft Ihre eigene Rechnungsadresse, nicht die Ihres Käufers. Aktualisieren Sie die Adresse in Ihrem Konto, oder kontaktieren Sie uns im Chat auf unserer Website.
 
@@ -45,7 +45,7 @@ Diese Meldung betrifft Ihre eigene Rechnungsadresse, nicht die Ihres Käufers. A
 
 Dies passiert in Ihrem Shopify-Shop, bevor die Bestellung uns erreicht. Shopify blockiert den Checkout, wenn es keinen Versandtarif vom Standort des Produkts zum Land des Käufers hat. Produkte, die Sie selbst erstellt haben, funktionieren möglicherweise noch, da sie einen anderen Standort verwenden.
 
-Unsere Produkte werden in Shopify an unserem Erfüllungsstandort geführt. Sein Name ist <b>aiku-</b> gefolgt vom Website-Code, dann dem Code Ihres Kanals in Klammern, zum Beispiel <b>aiku-awd (my-store)</b>. Siehe [The AW fulfilment location in Shopify](/docs/shopify-fulfilment-location). Prüfen Sie diese Einstellungen in Ihrem Shopify-Admin:
+Unsere Produkte werden in Shopify an unserem Erfüllungsstandort geführt. Sein Name ist <b>aiku-</b> gefolgt vom Website-Code, dann dem Code Ihres Kanals in Klammern, zum Beispiel <b>aiku-awd (my-store)</b>. Siehe [Der AW-Fulfilment-Standort in Shopify](/docs/shopify-fulfilment-location). Prüfen Sie diese Einstellungen in Ihrem Shopify-Admin:
 
 1. **Locations** (Settings → Locations): Unser Standort muss aktiv sein. Entfernen Sie alte oder doppelte Dropshipping-Standorte, die Sie nicht mehr nutzen.
 2. **Shipping profile** (Settings → Shipping and delivery): Öffnen Sie das Profil, das unsere Produkte enthält, und prüfen Sie, ob unser Standort darin enthalten ist.
@@ -60,6 +60,6 @@ Auch wenn Shopify den Checkout zulässt, können wir die Bestellung nur senden, 
 
 ## Wenn etwas schiefgeht
 
-**My order has been Submitted for days and there is no pay button.** Öffnen Sie die Bestellung. Sehen Sie <b>Wir können leider nicht nach ... liefern</b>, ist das Land gesperrt. Kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
+**Meine Bestellung ist seit Tagen Übermittelt, und es gibt keine Schaltfläche zum Bezahlen.** Öffnen Sie die Bestellung. Sehen Sie <b>Wir können leider nicht nach ... liefern</b>, ist das Land gesperrt. Kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
 
-**The buyer gave a wrong country by mistake.** Korrigieren Sie bei Shopify die Adresse und fordern Sie die Erfüllung erneut an. Bei anderen Shops kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz und der richtigen Adresse.
+**Der Käufer hat versehentlich ein falsches Land angegeben.** Korrigieren Sie bei Shopify die Adresse und fordern Sie die Erfüllung erneut an. Bei anderen Shops kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz und der richtigen Adresse.

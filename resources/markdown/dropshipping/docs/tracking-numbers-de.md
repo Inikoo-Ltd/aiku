@@ -38,10 +38,10 @@ Wir schicken Ihnen auch eine E-Mail, wenn eine Bestellung versendet wird. Die E-
 
 ## Wenn etwas schiefgeht
 
-**The order is Dispatched but there is no tracking number.** Kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
+**Die Bestellung ist Versendet, aber es gibt keine Tracking-Nummer.** Kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz.
 
-**The tracking does not show in my store.** Prüfen Sie, ob der Kanal noch verbunden ist. Wenn ja, kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz und der Bestellnummer in Ihrem Shop.
+**Das Tracking wird in meinem Shop nicht angezeigt.** Prüfen Sie, ob der Kanal noch verbunden ist. Wenn ja, kontaktieren Sie uns im Chat auf unserer Website mit der Bestellreferenz und der Bestellnummer in Ihrem Shop.
 
-**The tracking link does not work yet.** Kuriere zeigen das Paket oft erst, nachdem sie es gescannt haben. Versuchen Sie es später erneut.
+**Der Tracking-Link funktioniert noch nicht.** Kuriere zeigen das Paket oft erst, nachdem sie es gescannt haben. Versuchen Sie es später erneut.
 
-**My buyer says the parcel did not arrive.** Prüfen Sie zuerst das Tracking. Kontaktieren Sie dann uns im Chat auf unserer Website mit der Bestellreferenz und dem, was das Tracking zeigt.
+**Mein Käufer sagt, das Paket sei nicht angekommen.** Prüfen Sie zuerst das Tracking. Kontaktieren Sie dann uns im Chat auf unserer Website mit der Bestellreferenz und dem, was das Tracking zeigt.

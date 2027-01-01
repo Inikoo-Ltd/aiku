@@ -42,7 +42,7 @@ Sind Sie sich nicht sicher, wie Ihr Shop-Name lautet, drücken Sie im selben Fen
 Sobald die App installiert ist, tun wir Folgendes für Sie in Ihrem Shopify-Shop:
 
 - Wir fügen einen Erfüllungsstandort hinzu, dessen Name mit <b>aiku-</b> beginnt. Der Lagerbestand der von Ihnen verbundenen Produkte wird an diesem Standort geführt, und Shopify sendet uns die Bestellungen für diese Produkte über ihn.
-- Wir fügen diesen Standort zu Ihrem Standard-Versandprofil hinzu, damit Shopify von ihm aus verkaufen und versenden kann. Siehe [The AW fulfilment location in Shopify](/docs/shopify-fulfilment-location).
+- Wir fügen diesen Standort zu Ihrem Standard-Versandprofil hinzu, damit Shopify von ihm aus verkaufen und versenden kann. Siehe [Der AW-Fulfilment-Standort in Shopify](/docs/shopify-fulfilment-location).
 - Wir richten die Nachrichten ein, die Shopify uns bei eingehenden Bestellungen sendet.
 
 Sie müssen nichts davon selbst erledigen.
@@ -54,7 +54,7 @@ Sie müssen nichts davon selbst erledigen.
 - <b>App installiert</b>: Unsere App ist installiert, und wir können Ihren Shop lesen.
 - <b>Existiert auf der Plattform</b> und <b>Plattformstatus</b>: Unser Erfüllungsstandort ist in Ihrem Shop eingerichtet.
 
-Zeigen alle drei grüne Häkchen, zeigt das Dashboard die Felder <b>Bestellungen</b> und <b>Produkte</b> sowie im linken Menü unter Ihrem Kanal <b>Meine Produkte</b> und <b>Bestellungen</b>. Jetzt können Sie Produkte hinzufügen: siehe [Managing products on Shopify](/docs/managing-products-on-shopify).
+Zeigen alle drei grüne Häkchen, zeigt das Dashboard die Felder <b>Bestellungen</b> und <b>Produkte</b> sowie im linken Menü unter Ihrem Kanal <b>Meine Produkte</b> und <b>Bestellungen</b>. Jetzt können Sie Produkte hinzufügen: siehe [Produkte auf Shopify verwalten](/docs/managing-products-on-shopify).
 
 <!-- screenshot: Kanal-Dashboard mit den drei grünen Häkchen, der Schaltfläche Fetch orders und den Feldern Orders und Products -->
 
@@ -85,21 +85,21 @@ Lädt die Seite auch außerhalb der Spielzeiten nicht, teilen Sie uns im Chat di
 
 ## Wenn etwas schiefgeht
 
-**"This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain."** Sie haben Ihre eigene Domain eingegeben, wie <b>mystore.com</b>. Geben Sie stattdessen den <b>myshopify.com</b>-Namen ein. Sie finden ihn in Shopify unter <b>Settings</b>, <b>Domains</b>.
+**"Das sieht nicht nach einem Shopify-Shopnamen aus. Verwenden Sie die Domain .myshopify.com, nicht Ihre eigene."** Sie haben Ihre eigene Domain eingegeben, wie <b>mystore.com</b>. Geben Sie stattdessen den <b>myshopify.com</b>-Namen ein. Sie finden ihn in Shopify unter <b>Settings</b>, <b>Domains</b>.
 
-**"Shopify shop ... not found".** Es gibt keinen Shopify-Shop mit diesem Namen. Prüfen Sie die Schreibweise. Der Name ist oft ein Code aus Buchstaben und Zahlen, nicht Ihr Shop-Name.
+**"Shopify-Shop ... nicht gefunden".** Es gibt keinen Shopify-Shop mit diesem Namen. Prüfen Sie die Schreibweise. Der Name ist oft ein Code aus Buchstaben und Zahlen, nicht Ihr Shop-Name.
 
 **"Dieser Shopify-Shop ist bereits mit einem anderen Konto verbunden."** Der Shop ist mit einem anderen Dropshipping-Konto verbunden und steht deshalb hier nicht in Ihrer Liste <b>Vertriebskanäle</b>. Gehört dieses Konto Ihnen, melden Sie sich dort an und nutzen Sie den Shop dort. Möchten Sie den Shop stattdessen in diesem Konto nutzen, drücken Sie zuerst im anderen Konto <b>Kanal löschen</b> und verbinden Sie den Shop dann hier erneut. Gehört das andere Konto nicht Ihnen, kontaktieren Sie uns.
 
-**"Shop name cannot contain spaces".** Der myshopify.com-Name enthält nie Leerzeichen. Kopieren Sie ihn aus Shopify, statt Ihren Shop-Namen einzutippen.
+**"Der Shop-Name darf keine Leerzeichen enthalten".** Der myshopify.com-Name enthält nie Leerzeichen. Kopieren Sie ihn aus Shopify, statt Ihren Shop-Namen einzutippen.
 
-**I connected Shopify but it still says not connected.** Die App wurde nicht installiert. Folgen Sie den Schritten unter <b>If it says the channel is not connected yet</b> oben.
+**Ich habe Shopify verbunden, aber es wird weiterhin als nicht verbunden angezeigt.** Die App wurde nicht installiert. Folgen Sie den Schritten unter <b>Wenn angezeigt wird, dass der Kanal noch nicht verbunden ist</b> oben.
 
-**"Click here to install" shows "Something went wrong".** Der Kanal hat seine Verknüpfung zu Ihrem Shop verloren. Drücken Sie <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b>, geben Sie den Kanalnamen ein, drücken Sie <b>Kanal schließen</b> und verbinden Sie den Shop erneut.
+**"Hier klicken, um zu installieren" zeigt "Da ist etwas schiefgelaufen".** Der Kanal hat seine Verknüpfung zu Ihrem Shop verloren. Drücken Sie <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b>, geben Sie den Kanalnamen ein, drücken Sie <b>Kanal schließen</b> und verbinden Sie den Shop erneut.
 
-**After pressing Connect, no Shopify tab opens.** Ihr Browser hat den neuen Tab blockiert. Erlauben Sie Pop-ups für unsere Website, oder öffnen Sie den Kanal und nutzen Sie <b>Hier klicken, um zu installieren</b>.
+**Nach dem Drücken von Verbinden öffnet sich kein Shopify-Tab.** Ihr Browser hat den neuen Tab blockiert. Erlauben Sie Pop-ups für unsere Website, oder öffnen Sie den Kanal und nutzen Sie <b>Hier klicken, um zu installieren</b>.
 
-**Products do not sell in Shopify, or show as sold out.** Prüfen Sie, ob sich der Standort <b>aiku-</b> in Ihrem Versandprofil befindet. Siehe [The AW fulfilment location in Shopify](/docs/shopify-fulfilment-location).
+**Produkte lassen sich in Shopify nicht verkaufen oder werden als ausverkauft angezeigt.** Prüfen Sie, ob sich der Standort <b>aiku-</b> in Ihrem Versandprofil befindet. Siehe [Der AW-Fulfilment-Standort in Shopify](/docs/shopify-fulfilment-location).
 
 Hilft nichts davon, kontaktieren Sie uns im Chat auf unserer Website und nennen Sie Ihren myshopify.com-Namen.
 

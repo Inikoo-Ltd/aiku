@@ -54,4 +54,4 @@ Kapcsoljon egy „Shipped by Seller” szállítási sablont ehhez a raktárhoz.
 
 <b>requires a return warehouse</b> termékek feltöltésekor: adjon hozzá visszaküldési raktárat a Seller Centerben, majd töltse fel újra.
 
-<b>An order says we are unable to ship it because the shipping template is not "Shipped by Seller" and the handover method is DROP_OFF.</b> Ez a rendelés a TikTok Shippinget használja, és törölhető. Kapcsoljon egy „Shipped by Seller” szállítási sablont a raktárához, hogy a következő rendeléseit el tudjuk küldeni.
+<b>Egy rendelésnél az áll, hogy nem tudjuk elküldeni, mert a szállítási sablon nem „Shipped by Seller”, és az átadás módja DROP_OFF.</b> Ez a rendelés a TikTok Shippinget használja, és törölhető. Kapcsoljon egy „Shipped by Seller” szállítási sablont a raktárához, hogy a következő rendeléseit el tudjuk küldeni.

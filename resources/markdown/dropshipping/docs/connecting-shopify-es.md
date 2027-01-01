@@ -85,19 +85,19 @@ Si sigue sin cargar fuera del horario de partidos, dinos en el chat la hora a la
 
 ## Cuando algo va mal
 
-**"This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain."** Escribiste tu propio dominio, como <b>mystore.com</b>. Escribe en su lugar el nombre <b>myshopify.com</b>. Lo encuentras en Shopify en <b>Settings</b>, <b>Domains</b>.
+**"Esto no parece un nombre de tienda de Shopify. Use el nombre .myshopify.com, no su propio dominio."** Escribiste tu propio dominio, como <b>mystore.com</b>. Escribe en su lugar el nombre <b>myshopify.com</b>. Lo encuentras en Shopify en <b>Settings</b>, <b>Domains</b>.
 
-**"Shopify shop ... not found".** Ninguna tienda Shopify tiene ese nombre. Comprueba la ortografía. El nombre suele ser un código de letras y números, no el nombre de tu tienda.
+**"Tienda Shopify ... no encontrada".** Ninguna tienda Shopify tiene ese nombre. Comprueba la ortografía. El nombre suele ser un código de letras y números, no el nombre de tu tienda.
 
 **"Esta tienda Shopify ya está conectada a otra cuenta."** La tienda está vinculada a otra cuenta de dropshipping, por eso no aparece aquí en tu lista de <b>Canales de venta</b>. Si esa cuenta es tuya, inicia sesión en ella y usa la tienda allí. Si prefieres usar la tienda en esta cuenta, pulsa primero <b>Eliminar canal</b> en la otra cuenta y después vuelve a conectar la tienda aquí. Si la otra cuenta no es tuya, contacta con nosotros.
 
-**"Shop name cannot contain spaces".** El nombre myshopify.com nunca tiene espacios. Cópialo de Shopify en lugar de escribir el nombre de tu tienda.
+**"El nombre de la tienda no puede contener espacios".** El nombre myshopify.com nunca tiene espacios. Cópialo de Shopify en lugar de escribir el nombre de tu tienda.
 
 **Conecté Shopify pero sigue diciendo que no está conectado.** La aplicación no se instaló. Sigue los pasos de <b>Si dice que el canal todavía no está conectado</b> arriba.
 
-**"Click here to install" muestra "Something went wrong".** El canal perdió su enlace con tu tienda. Pulsa <b>Eliminar</b> junto a <b>O elimine el canal y vuelva a intentarlo</b>, escribe el nombre del canal, pulsa <b>Cerrar canal</b> y conecta la tienda de nuevo.
+**"Haga clic aquí para instalar" muestra "Algo salió mal".** El canal perdió su enlace con tu tienda. Pulsa <b>Eliminar</b> junto a <b>O elimine el canal y vuelva a intentarlo</b>, escribe el nombre del canal, pulsa <b>Cerrar canal</b> y conecta la tienda de nuevo.
 
-**Después de pulsar Connect, no se abre ninguna pestaña de Shopify.** Tu navegador bloqueó la pestaña nueva. Permite las ventanas emergentes para nuestra web, o abre el canal y usa <b>Haga clic aquí para instalar</b>.
+**Después de pulsar Conectar, no se abre ninguna pestaña de Shopify.** Tu navegador bloqueó la pestaña nueva. Permite las ventanas emergentes para nuestra web, o abre el canal y usa <b>Haga clic aquí para instalar</b>.
 
 **Los productos no se venden en Shopify, o aparecen como agotados.** Comprueba que la ubicación <b>aiku-</b> está en tu perfil de envío. Consulta [La ubicación de logística de AW en Shopify](/docs/shopify-fulfilment-location).
 

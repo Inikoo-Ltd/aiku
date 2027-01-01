@@ -38,7 +38,7 @@ Nur Manual/API-Kanäle haben eine Seite <b>Endkunden</b>. Bei verbundenen Kanäl
 
 <!-- screenshot: das Formular New client mit Company, Contact name, Email, phone und Address -->
 
-Die Kundenseite öffnet sich. Von hier aus können Sie <b>Bestellung erstellen</b> drücken. Siehe [Placing orders manually](/docs/placing-orders-manually).
+Die Kundenseite öffnet sich. Von hier aus können Sie <b>Bestellung erstellen</b> drücken. Siehe [Bestellungen manuell aufgeben](/docs/placing-orders-manually).
 
 Die Adresse muss für das gewählte Land vollständig sein. Das Formular sagt Ihnen, was fehlt, zum Beispiel <b>Die Adresse ist erforderlich</b>, <b>Die Stadt ist verpflichtet</b>, <b>Die Postleitzahl ist erforderlich.</b> oder <b>Die Provinz ist erforderlich</b>. Manche Länder haben keine Postleitzahl oder keine Stadt, dann fragt das Formular nicht danach.
 
@@ -62,12 +62,12 @@ Schalten Sie auf der Seite <b>Endkunden bearbeiten</b> <b>Status</b> aus. Der Ku
 
 ## Kunden über die API
 
-Ihr eigenes System kann Kunden über die API auflisten, erstellen, ändern und deaktivieren sowie Bestellungen für sie anlegen. Siehe [The Manual/API channel](/docs/manual-and-api-channel).
+Ihr eigenes System kann Kunden über die API auflisten, erstellen, ändern und deaktivieren sowie Bestellungen für sie anlegen. Siehe [Der Manual/API-Kanal](/docs/manual-and-api-channel).
 
 ## Wenn etwas schiefgeht
 
-- <b>I cannot find Create Customer Client.</b> Die Schaltfläche gibt es nur bei Manual/API-Kanälen, und nur solange der Kanal geöffnet ist. Andere Kanäle haben keine Seite <b>Endkunden</b>.
-- <b>The form says the town, postal code or province is required.</b> Die Adresse ist für dieses Land nicht vollständig. Füllen Sie das genannte Feld aus. Prüfen Sie, ob das Land korrekt ist.
-- <b>The form says the email is not valid.</b> Prüfen Sie auf Leerzeichen und ein fehlendes @ oder einen fehlenden Punkt. Sie können die E-Mail auch leer lassen.
-- <b>My client is not in the list.</b> Sehen Sie im Tab <b>Inaktiv</b> nach. Prüfen Sie außerdem, ob Sie im richtigen Kanal sind: Kunden eines Kanals erscheinen nicht in einem anderen.
-- <b>My spreadsheet upload failed for some rows.</b> Prüfen Sie, ob jede erforderliche Spalte ausgefüllt ist (nur address_line_2 darf leer sein), die E-Mail gültig ist, country_code ein zweistelliger Code ist und die Adresse die vom Land benötigten Felder enthält.
+- <b>Ich finde Endkunden erstellen nicht.</b> Die Schaltfläche gibt es nur bei Manual/API-Kanälen, und nur solange der Kanal geöffnet ist. Andere Kanäle haben keine Seite <b>Endkunden</b>.
+- <b>Das Formular meldet, dass Ort, Postleitzahl oder Provinz erforderlich ist.</b> Die Adresse ist für dieses Land nicht vollständig. Füllen Sie das genannte Feld aus. Prüfen Sie, ob das Land korrekt ist.
+- <b>Das Formular meldet, dass die E-Mail-Adresse ungültig ist.</b> Prüfen Sie auf Leerzeichen und ein fehlendes @ oder einen fehlenden Punkt. Sie können die E-Mail auch leer lassen.
+- <b>Mein Kunde steht nicht in der Liste.</b> Sehen Sie im Tab <b>Inaktiv</b> nach. Prüfen Sie außerdem, ob Sie im richtigen Kanal sind: Kunden eines Kanals erscheinen nicht in einem anderen.
+- <b>Beim Hochladen meiner Tabelle sind einige Zeilen fehlgeschlagen.</b> Prüfen Sie, ob jede erforderliche Spalte ausgefüllt ist (nur address_line_2 darf leer sein), die E-Mail gültig ist, country_code ein zweistelliger Code ist und die Adresse die vom Land benötigten Felder enthält.

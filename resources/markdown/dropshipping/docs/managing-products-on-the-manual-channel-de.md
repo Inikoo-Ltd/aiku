@@ -14,7 +14,7 @@ shops: awd, dssk, dse
 <b>Meine Produkte</b> ist die Liste der Produkte, die Sie in einem Kanal verkaufen. Öffnen Sie sie unter Ihrem Manual/API-Kanal und drücken Sie <b>Produkte hinzufügen</b>, um Produkte aus unserem Katalog auszuwählen. Bei einem Manual/API-Kanal wird nichts irgendwohin hochgeladen: Die Liste dient Ihrem eigenen Gebrauch und der API. Sie brauchen sie nicht, um manuell Bestellungen aufzugeben. Um ein Produkt nicht mehr zu verkaufen, drücken Sie die Schaltfläche <b>X</b> in seiner Zeile.
 </aside>
 
-## My Products öffnen
+## Meine Produkte öffnen
 
 Gehen Sie im Menü zu Ihrem Manual/API-Kanal und öffnen Sie <b>Meine Produkte</b>. Sie können auch <b>Alle anzeigen</b> im Feld <b>Produkte</b> der Kanalseite drücken.
 
@@ -67,7 +67,7 @@ Bei einem Manual/API-Kanal laden wir keine Produkte auf Ihre Website hoch. Holen
 - <b>CSV</b>: lädt Ihre Produktliste mit Preisen, Lagerbestand und Beschreibungen herunter.
 - Die Schaltfläche mit den drei Punkten neben <b>CSV</b> öffnet <b>Exportoptionen</b>. Wählen Sie die Spalten, den <b>Produktstatus</b> und den <b>Produktverkaufsstatus</b>, und drücken Sie dann <b>Erweiterte Eigenschaften exportieren</b>. Haken Sie <b>Bundles einbeziehen</b> an, um Ihre Sets hinzuzufügen.
 - <b>Bilder</b>: bereitet einen Download der Bilder Ihrer Produkte vor. Sobald er fertig ist, drücken Sie <b>Bilder herunterladen</b>. Der Link funktioniert nur für eine begrenzte Zeit, die im Tooltip der Schaltfläche angezeigt wird.
-- Über die API kann Ihr System dieselbe Liste lesen und als CSV- oder JSON-Feed herunterladen. Siehe [The Manual/API channel](/docs/manual-and-api-channel).
+- Über die API kann Ihr System dieselbe Liste lesen und als CSV- oder JSON-Feed herunterladen. Siehe [Der Manual/API-Kanal](/docs/manual-and-api-channel).
 
 Lagerbestand und Preise ändern sich. Laden Sie die Liste erneut herunter, oder lesen Sie sie über die API, ausreichend oft, damit Ihre Website aktuell bleibt.
 
@@ -77,10 +77,10 @@ Drücken Sie die Schaltfläche <b>X</b> in der Zeile des Produkts (Tooltip <b>Pr
 
 ## Wenn etwas schiefgeht
 
-- <b>I cannot find a product in the Add products window.</b> Prüfen Sie, ob Sie im richtigen Tab suchen: <b>Produkt</b> sucht nach Produktnamen und -codes, <b>Familie</b> und <b>Abteilung</b> suchen nach Gruppennamen. Das Fenster zeigt keine Produkte, die bereits in Ihrer Liste sind, nicht zum Verkauf stehen oder eingestellt sind.
-- <b>My spreadsheet upload skipped rows with "SKU in diesem Shop nicht gefunden".</b> Der Code in der Spalte <b>sku</b> ist auf dieser Website keiner unserer Produktcodes. Kopieren Sie den Code genau so, wie er am Produkt angezeigt wird.
-- <b>My spreadsheet upload skipped rows with "Das Produkt steht nicht zum Verkauf".</b> Wir verkaufen dieses Produkt derzeit nicht. Lassen Sie es aus.
-- <b>A product shows as discontinued or not for sale.</b> Sie können es nicht bestellen. Entfernen Sie es von Ihrer eigenen Website und aus <b>Meine Produkte</b>.
-- <b>A product is out of stock.</b> Es bleibt in Ihrer Liste. Nutzen Sie <b>Nicht vorrätig</b>, um diese Produkte zu finden und sie bis zur Wiederverfügbarkeit auf Ihrer Website zu verbergen.
-- <b>The image download link does not work any more.</b> Der Link ist abgelaufen. Drücken Sie erneut <b>Bilder</b>, um einen neuen zu erstellen.
-- <b>My products are not on my website.</b> Von einem Manual/API-Kanal laden wir nie hoch. Laden Sie sie selbst mit dem CSV-Download oder der API. Verkaufen Sie auf einer auf der Seite <b>Vertriebskanal hinzufügen</b> gezeigten Plattform, wie Shopify, WooCommerce, eBay oder TikTok Shop, verbinden Sie diese Plattform als eigenen Kanal, und Produkte werden für Sie hochgeladen.
+- <b>Ich finde ein Produkt im Fenster Produkte hinzufügen nicht.</b> Prüfen Sie, ob Sie im richtigen Tab suchen: <b>Produkt</b> sucht nach Produktnamen und -codes, <b>Familie</b> und <b>Abteilung</b> suchen nach Gruppennamen. Das Fenster zeigt keine Produkte, die bereits in Ihrer Liste sind, nicht zum Verkauf stehen oder eingestellt sind.
+- <b>Beim Hochladen meiner Tabelle wurden Zeilen übersprungen, mit der Meldung "SKU in diesem Shop nicht gefunden".</b> Der Code in der Spalte <b>sku</b> ist auf dieser Website keiner unserer Produktcodes. Kopieren Sie den Code genau so, wie er am Produkt angezeigt wird.
+- <b>Beim Hochladen meiner Tabelle wurden Zeilen übersprungen, mit der Meldung "Das Produkt steht nicht zum Verkauf".</b> Wir verkaufen dieses Produkt derzeit nicht. Lassen Sie es aus.
+- <b>Ein Produkt wird als eingestellt oder nicht verkäuflich angezeigt.</b> Sie können es nicht bestellen. Entfernen Sie es von Ihrer eigenen Website und aus <b>Meine Produkte</b>.
+- <b>Ein Produkt ist nicht vorrätig.</b> Es bleibt in Ihrer Liste. Nutzen Sie <b>Nicht vorrätig</b>, um diese Produkte zu finden und sie bis zur Wiederverfügbarkeit auf Ihrer Website zu verbergen.
+- <b>Der Download-Link für die Bilder funktioniert nicht mehr.</b> Der Link ist abgelaufen. Drücken Sie erneut <b>Bilder</b>, um einen neuen zu erstellen.
+- <b>Meine Produkte sind nicht auf meiner Website.</b> Von einem Manual/API-Kanal laden wir nie hoch. Laden Sie sie selbst mit dem CSV-Download oder der API. Verkaufen Sie auf einer auf der Seite <b>Vertriebskanal hinzufügen</b> gezeigten Plattform, wie Shopify, WooCommerce, eBay oder TikTok Shop, verbinden Sie diese Plattform als eigenen Kanal, und Produkte werden für Sie hochgeladen.

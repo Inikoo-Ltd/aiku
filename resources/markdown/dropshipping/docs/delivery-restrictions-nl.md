@@ -12,7 +12,7 @@ shops: awd, dssk, dse
 Elk van onze websites heeft een lijst met landen waar niet naartoe geleverd wordt. Ligt het afleveradres van een bestelling in zo'n land, dan ziet u <b>We kunnen niet leveren aan ...</b>, kunt u niet betalen, en gaat de bestelling niet naar het magazijn. Een Shopify-bestelling naar een van deze landen wordt in Shopify geweigerd en blijft in uw winkel. Wijzig het adres zolang de bestelling nog een mandje is, of vraag het ons in de chat op onze website. Een ander probleem is een Shopify-checkout die onze producten niet naar een land wil verzenden: dat is een verzendinstelling in uw Shopify-winkel.
 </aside>
 
-## "We cannot deliver to ..." bij uw mandje of bestelling
+## "We kunnen niet leveren aan ..." bij uw mandje of bestelling
 
 Ligt het afleveradres in een land waar de website niet naartoe levert, dan ziet u dit in het rood:
 
@@ -37,7 +37,7 @@ De lijst verschilt per website. Deze website levert niet naar deze landen:
 
 {blocked_delivery_countries}
 
-## "Your current billing address is marked as forbidden"
+## "Je huidige factuuradres is als verboden gemarkeerd"
 
 Dit bericht gaat over uw eigen factuuradres, niet dat van uw koper. Werk het adres bij in uw account, of vraag het ons in de chat op onze website.
 
@@ -60,6 +60,6 @@ Zelfs wanneer Shopify de checkout toestaat, kunnen wij de bestelling alleen vers
 
 ## Als er iets misgaat
 
-**Mijn bestelling is al dagen Submitted en er is geen betaalknop.** Open de bestelling. Ziet u <b>We kunnen niet leveren aan ...</b>, dan is het land geblokkeerd. Vraag het ons in de chat op onze website met de bestelreferentie.
+**Mijn bestelling is al dagen Ingediend en er is geen betaalknop.** Open de bestelling. Ziet u <b>We kunnen niet leveren aan ...</b>, dan is het land geblokkeerd. Vraag het ons in de chat op onze website met de bestelreferentie.
 
 **De koper gaf per ongeluk een verkeerd land op.** Corrigeer bij Shopify het adres en vraag de fulfilment opnieuw aan. Vraag het bij andere winkels ons in de chat op onze website met de bestelreferentie en het juiste adres.

@@ -77,7 +77,7 @@ Controleer het tabblad <b>Logboeken</b>. Bij WooCommerce betekent een mislukte v
 
 ## Als er iets misgaat
 
-- **"Stock update failed. This channel is not connected to the platform, so stock cannot be updated."** Verbind het kanaal opnieuw en probeer het dan weer.
-- **"Nothing to update".** Nog geen van uw producten is gekoppeld. Koppel ze eerst (stap 2).
-- **De voorraad klopt op Mijn producten maar niet in mijn winkel, en Logs toont Done.** Uw winkel voegt mogelijk zelf voorraad toe vanuit eigen locaties of apps. Controleer of geen andere app of locatie de voorraad van dat product wijzigt.
+- **"Voorraadupdate mislukt. Dit kanaal is niet verbonden met het platform, dus de voorraad kan niet worden bijgewerkt."** Verbind het kanaal opnieuw en probeer het dan weer.
+- **"Niets bij te werken".** Nog geen van uw producten is gekoppeld. Koppel ze eerst (stap 2).
+- **De voorraad klopt op Mijn producten maar niet in mijn winkel, en Logboeken toont Klaar.** Uw winkel voegt mogelijk zelf voorraad toe vanuit eigen locaties of apps. Controleer of geen andere app of locatie de voorraad van dat product wijzigt.
 - **Het product is terug op voorraad maar mijn winkel toont nog steeds 0.** Druk op <b>Voorraad bijwerken</b> en controleer het tabblad <b>Logboeken</b>. Staat de update op <b>Mislukt</b>, dan zegt het bericht daar waarom.

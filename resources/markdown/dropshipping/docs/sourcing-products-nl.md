@@ -64,8 +64,8 @@ Een handmatig kanaal heeft geen winkel om naartoe te sturen. U bestelt de produc
 
 ## Als er iets misgaat
 
-- **De knop zegt "Something went wrong" / "Failed to add to portfolio".** Ververs de pagina en probeer het opnieuw. Blijft het mislukken, vraag het ons dan in de chat op onze website.
-- **Ik drukte op "Add to all channels" maar één kanaal heeft het product niet.** Alleen open kanalen krijgen het. Een kanaal dat gesloten is, dat u heeft verwijderd, of dat niet met zijn platform verbonden is, wordt overgeslagen. Voeg het product vanuit dat kanaal zelf toe met <b>Producten toevoegen</b>.
-- **Ik kan een product niet vinden in het venster "Add products".** Het staat al in dit kanaal, of het is op dit moment niet te koop, of het is stopgezet. Controleer eerst de lijst <b>Mijn producten</b>.
-- **Het product staat in My Products maar niet in mijn winkel.** Dat is normaal. Toevoegen publiceert niet. Gebruik <b>Nieuw product maken</b>, of een van de matchknoppen zoals <b>Match met dit product</b>, op <b>Mijn producten</b>.
+- **De knop zegt "Er is iets misgegaan" / "Toevoegen aan portfolio mislukt".** Ververs de pagina en probeer het opnieuw. Blijft het mislukken, vraag het ons dan in de chat op onze website.
+- **Ik drukte op "Toevoegen aan alle kanalen" maar één kanaal heeft het product niet.** Alleen open kanalen krijgen het. Een kanaal dat gesloten is, dat u heeft verwijderd, of dat niet met zijn platform verbonden is, wordt overgeslagen. Voeg het product vanuit dat kanaal zelf toe met <b>Producten toevoegen</b>.
+- **Ik kan een product niet vinden in het venster "Producten toevoegen".** Het staat al in dit kanaal, of het is op dit moment niet te koop, of het is stopgezet. Controleer eerst de lijst <b>Mijn producten</b>.
+- **Het product staat in Mijn producten maar niet in mijn winkel.** Dat is normaal. Toevoegen publiceert niet. Gebruik <b>Nieuw product maken</b>, of een van de matchknoppen zoals <b>Match met dit product</b>, op <b>Mijn producten</b>.
 - **De spreadsheetupload zegt "SKU niet gevonden in deze winkel" of "Het product is niet te koop".** De code in de kolom <b>sku</b> moet onze productcode zijn, precies zoals op de productpagina getoond. Herstel de rij en upload opnieuw.
