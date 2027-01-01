@@ -202,7 +202,7 @@ export const translatedAuthQuotes: AuthQuote[] = [
 ]
 
 const seasonFor = (month: number, day: number): string | null => {
-	if ((month === 12 && day >= 6) || (month === 1 && day <= 1)) {
+	if (month === 12 && day >= 6) {
 		return "xmas"
 	}
 

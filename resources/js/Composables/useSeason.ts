@@ -1,7 +1,7 @@
-export const isChristmasSeason = (date: Date = new Date()): boolean => date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 6)
+export const isChristmasSeason = (date: Date = new Date()): boolean => date.getMonth() === 11
 
 const yearlyOccasions: { key: string, from: string, to: string, leadDays?: number }[] = [
-    { key: "christmas", from: "12-01", to: "01-06", leadDays: 0 },
+    { key: "christmas", from: "12-01", to: "12-31", leadDays: 0 },
     { key: "new-year", from: "01-01", to: "01-01" },
     { key: "three-kings", from: "01-06", to: "01-06" },
     { key: "candlemas", from: "02-02", to: "02-02" },
