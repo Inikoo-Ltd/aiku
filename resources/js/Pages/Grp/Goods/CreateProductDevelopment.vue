@@ -451,7 +451,7 @@ function submit() {
                         <FontAwesomeIcon icon="fal fa-box-open" class="mt-0.5 text-xl text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         <div class="min-w-0 flex-1">
                             <h2 class="text-sm font-semibold text-gray-800">{{ ctrans("Packaging & components") }}</h2>
-                            <p class="text-xs text-gray-500">{{ ctrans("Bottles, pumps, caps, decorations and other components needed to make it. Every SKU gets them; each SKU's list can be changed later in Formulation & samples.") }}</p>
+                            <p class="text-xs text-gray-500">{{ ctrans("Bottles, pumps, caps, decorations and other components needed to make it. Every SKU gets them; each SKU's list can be changed later in Formulation & trial runs.") }}</p>
                         </div>
                         <Button type="tertiary" size="xs" :label="ctrans('Add component')" @click="addComponentRow">
                             <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
