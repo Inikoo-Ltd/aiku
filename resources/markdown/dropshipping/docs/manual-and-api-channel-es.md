@@ -63,7 +63,7 @@ La forma habitual de trabajar es:
 
 ## Cambiar el nombre o cerrar el canal
 
-Para renombrar el canal, pulsa <b>Editar</b> en la página del canal y cambia <b>Store name</b>.
+Para renombrar el canal, pulsa <b>Editar</b> en la página del canal y cambia <b>Nombre de la tienda</b>.
 
 Para cerrar un canal, ve a <b>Canales</b> y pulsa el botón de cerrar en la columna <b>Acción</b> (texto emergente <b>Cerrar canal</b>). La ventana <b>¿Cerrar este canal?</b> explica lo que supone cerrarlo; escribe el nombre del canal y pulsa <b>Cerrar canal</b>. Un canal cerrado desaparece del menú. Tus pedidos y facturas pasados se conservan.
 

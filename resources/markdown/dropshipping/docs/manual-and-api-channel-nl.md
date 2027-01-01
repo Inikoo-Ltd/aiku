@@ -53,7 +53,7 @@ In het menu, onder de kanaalnaam, vindt u:
 - <b>My Products</b>: de producten die u in dit kanaal verkoopt. Zie [Producten beheren op het Manual/API-kanaal](/docs/managing-products-on-the-manual-channel).
 - <b>Clients</b>: uw kopers. Zie [Klanten beheren](/docs/managing-clients).
 - <b>Orders</b>: uw geplaatste bestellingen. Zie [Handmatig bestellingen plaatsen](/docs/placing-orders-manually).
-- <b>API</b>: tokens en documentatie om uw eigen systeem te koppelen. De knop <b>API</b> bovenaan de kanaalpagina, naast <b>Edit</b>, opent dezelfde pagina. Als het venster smal is of de chat naast de pagina openstaat, kan het menu alleen pictogrammen tonen, zonder de namen: gebruik de knop of zoek het stekkerpictogram.
+- <b>API</b>: tokens en documentatie om uw eigen systeem te koppelen. De knop <b>API</b> bovenaan de kanaalpagina, naast <b>Bewerken</b>, opent dezelfde pagina. Als het venster smal is of de chat naast de pagina openstaat, kan het menu alleen pictogrammen tonen, zonder de namen: gebruik de knop of zoek het stekkerpictogram.
 
 De gebruikelijke manier van werken is:
 
@@ -63,7 +63,7 @@ De gebruikelijke manier van werken is:
 
 ## De naam wijzigen of het kanaal sluiten
 
-Om het kanaal te hernoemen, drukt u op de kanaalpagina op <b>Edit</b> en wijzigt u <b>Store name</b>.
+Om het kanaal te hernoemen, drukt u op de kanaalpagina op <b>Bewerken</b> en wijzigt u <b>Winkelnaam</b>.
 
 Om een kanaal te sluiten, gaat u naar <b>Channels</b> en drukt u op de sluitknop in de kolom <b>Action</b> (tooltip <b>Close channel</b>). Het venster <b>Close this channel?</b> legt uit wat sluiten betekent; typ de kanaalnaam en druk op <b>Close channel</b>. Een gesloten kanaal verdwijnt uit het menu. Uw eerdere bestellingen en facturen blijven bewaard.
 

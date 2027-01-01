@@ -53,7 +53,7 @@ Dans le menu, sous le nom du canal, vous trouvez :
 - <b>My Products</b> : les produits que vous vendez dans ce canal. Voir [Gérer les produits sur le canal Manuel/API](/docs/managing-products-on-the-manual-channel).
 - <b>Clients</b> : vos acheteurs. Voir [Gérer les clients](/docs/managing-clients).
 - <b>Orders</b> : vos commandes passées. Voir [Passer des commandes manuellement](/docs/placing-orders-manually).
-- <b>API</b> : jetons et documentation pour connecter votre propre système. Le bouton <b>API</b> en haut de la page du canal, à côté de <b>Edit</b>, ouvre la même page. Quand la fenêtre est étroite ou que le chat est ouvert à côté de la page, le menu peut n'afficher que des icônes, sans les noms : utilisez le bouton ou cherchez l'icône de prise.
+- <b>API</b> : jetons et documentation pour connecter votre propre système. Le bouton <b>API</b> en haut de la page du canal, à côté de <b>Modifier</b>, ouvre la même page. Quand la fenêtre est étroite ou que le chat est ouvert à côté de la page, le menu peut n'afficher que des icônes, sans les noms : utilisez le bouton ou cherchez l'icône de prise.
 
 La façon habituelle de procéder :
 
@@ -63,7 +63,7 @@ La façon habituelle de procéder :
 
 ## Changer le nom ou fermer le canal
 
-Pour renommer le canal, appuyez sur <b>Edit</b> sur la page du canal et changez <b>Store name</b>.
+Pour renommer le canal, appuyez sur <b>Modifier</b> sur la page du canal et changez <b>Nom de la boutique</b>.
 
 Pour fermer un canal, allez dans <b>Chaînes</b> et appuyez sur le bouton de fermeture dans la colonne <b>Action</b> (infobulle <b>Close channel</b>). La fenêtre <b>Close this channel?</b> explique ce que la fermeture entraîne ; saisissez le nom du canal et appuyez sur <b>Close channel</b>. Un canal fermé quitte le menu. Vos commandes et factures passées sont conservées.
 
