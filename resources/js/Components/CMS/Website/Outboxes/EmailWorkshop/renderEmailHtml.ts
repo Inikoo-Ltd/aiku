@@ -496,7 +496,7 @@ export const makeFixedWidthRowsFluid = (html: string): string =>
     html.replace(/<table\b[^>]*\bclass="[^"]*\brow-content\b[^"]*"[^>]*>/gi, (tableTag) =>
         tableTag
             .replace(/\swidth="\d+"/i, ' width="100%"')
-            .replace(/(?<![-\w])width\s*:\s*(\d+)px/i, 'width:100%;max-width:$1px'))
+            .replace(/(^|[^-\w])width\s*:\s*(\d+)px/i, '$1width:100%;max-width:$2px'))
 
 const renderMergeContent = (module: EmailModule, context: RenderContext): string =>
     isEmptyMergeContent(module) ? '' : blockTable('merge_content_block', module, context, makeFixedWidthRowsFluid(module.descriptor?.mergeContent?.value ?? ''), '', false)

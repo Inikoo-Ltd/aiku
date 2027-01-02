@@ -89,7 +89,7 @@ const shareImageAlt = computed(() => props.webpage_data.seo_image_alt || props.w
 const PRODUCT_PAGE_BLOCK_TYPES = ["product-1", "product-2", "product-3", "product-4"]
 
 const firstProductImage = computed(() => {
-    const blocks = Array.isArray(props.web_blocks) ? props.web_blocks : []
+    const blocks = Object.values(props.web_blocks ?? {})
 
     for (const block of blocks) {
         if (!PRODUCT_PAGE_BLOCK_TYPES.includes(block?.type)) continue

@@ -24,7 +24,7 @@ const props = defineProps<{
         name: string
     }
     customer_sales_channel: {
-        
+        slug: string
     }
     is_show_button_create_order?: boolean  // Will show the button to create order
 }>()
@@ -80,7 +80,7 @@ const onSubmitCreateOrder = () => {
     </PageHeading>
 
 
-    <RetinaTablePalletOrders :data="props.data" :currency  />
+    <RetinaTablePalletOrders :data="props.data" :currency :customerSalesChannel="customer_sales_channel" />
 
     <!-- Modal: Create order -->
     <Modal v-if="is_show_button_create_order" :isOpen="isModalCreateOrder" @onClose="isModalCreateOrder = false" closeButton :isClosableInBackground="false" width="max-w-lg w-full">

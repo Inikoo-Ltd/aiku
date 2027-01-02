@@ -8,6 +8,7 @@ const {
 	createRenderContext,
 	imageDisplayWidth,
 	isLinkUnderlined,
+	makeFixedWidthRowsFluid,
 	moduleSurroundingStyle,
 	renderModuleHtml,
 	renderRowHtml,
@@ -315,4 +316,13 @@ test("the side editor shows text on the background and with the styles it inheri
 	assert.equal(moduleSurroundingStyle(email, "side-editor")["background-color"], "#222222")
 	row.columns[0].style = { ...row.columns[0].style, "background-color": "#FFFFFF" }
 	assert.equal(moduleSurroundingStyle(email, "side-editor")["background-color"], "#FFFFFF")
+})
+
+test("a fixed width row becomes fluid, whatever stands before its width, and max-width and border-width are left alone", () => {
+	const style = (value: string) => makeFixedWidthRowsFluid(`<table class="row-content stack" width="600" style="${value}">`).match(/style="([^"]*)"/)?.[1]
+
+	assert.equal(style("width:600px"), "width:100%;max-width:600px")
+	assert.equal(style("color:#000;width: 600px;margin:0"), "color:#000;width:100%;max-width:600px;margin:0")
+	assert.equal(style("border-width:1px;max-width:600px"), "border-width:1px;max-width:600px")
+	assert.equal(style("border-width:1px;width:600px"), "border-width:1px;width:100%;max-width:600px")
 })

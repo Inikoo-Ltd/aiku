@@ -1465,6 +1465,11 @@ test('a retina customer cannot open the order pages of another customer', functi
     $this->get(route('retina.dropshipping.checkout.show', [$otherOrder->slug]))->assertForbidden();
 
     $this->get(route('retina.dropshipping.customer_sales_channels.orders.show', [$this->dropshippingChannel->slug, $ownOrder->slug]))->assertOk();
+
+    foreach (['orders', 'basket'] as $list) {
+        $props = $this->get(route("retina.dropshipping.customer_sales_channels.$list.index", [$this->dropshippingChannel->slug]))->assertOk()->viewData('page')['props'];
+        expect($props['customer_sales_channel']['slug'])->toBe($this->dropshippingChannel->slug);
+    }
 });
 
 test('the dropshipping basket page tells which products are out of stock and which alerts are on', function () {

@@ -117,5 +117,7 @@ test("a style opens at the start or after a character that is no letter, digit o
 })
 
 test("the message box markup uses no lookbehind, which Safari older than 16.4 refuses", () => {
-    assert.doesNotMatch(readFileSync("resources/js/Components/Messaging/deskMarkup.ts", "utf8"), /\(\?<[=!]/)
+    for (const file of ["resources/js/Components/Messaging/deskMarkup.ts", "apps/verba-desktop/src/state/verbaMarkup.ts"]) {
+        assert.doesNotMatch(readFileSync(file, "utf8"), /\(\?<[=!]/)
+    }
 })

@@ -198,6 +198,7 @@ class IndexRetinaDropshippingOrders extends RetinaAction
 
                 'is_platform_connected' => $this->checkStatus($this->customerSalesChannel) === 'connected',
                 'currency'              => CurrencyResource::make($this->shop->currency)->getArray(),
+                'customer_sales_channel' => ['slug' => $this->customerSalesChannel->slug],
                 'data'                  => RetinaDropshippingOrdersInCustomerSalesChannelResources::collection($orders)
             ]
         )->table($this->tableStructure());

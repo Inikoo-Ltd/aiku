@@ -13,7 +13,6 @@ import TagPallet from "@/Components/TagPallet.vue";
 import Icon from "@/Components/Icon.vue";
 import { inject } from "vue";
 import { useFormatTime } from "@/Composables/useFormatTime";
-import { RouteParams } from "@/types/route-params";
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -30,44 +29,28 @@ const props = defineProps<{
     symbol: string
     name: string
   }
+  customerSalesChannel: { slug: string }
 }>();
 
 const locale = inject("locale", null);
 
-function orderRoute(order) {
-  switch (route().current()) {
-    case "retina.dropshipping.orders.index":
-      return route(
-        "retina.dropshipping.orders.show",
-        {
-          order: order.slug
-        });
-    case "retina.dropshipping.customer_sales_channels.orders.index":
-      return route(
-        "retina.dropshipping.customer_sales_channels.orders.show",
-        {
-          customerSalesChannel: (route().params as RouteParams).customerSalesChannel,
-          order: order.slug
-        });
-    case "retina.dropshipping.customer_sales_channels.basket.index":
-      return route(
-        "retina.dropshipping.customer_sales_channels.basket.show",
-        {
-          customerSalesChannel: (route().params as RouteParams).customerSalesChannel,
-          order: order.slug
-        });
+const orderRoute = (order) =>
+  route(
+    order.delete_route
+      ? "retina.dropshipping.customer_sales_channels.basket.show"
+      : "retina.dropshipping.customer_sales_channels.orders.show",
+    {
+      customerSalesChannel: props.customerSalesChannel.slug,
+      order: order.slug
+    });
 
-  }
-}
-
-function clientRoute(order) {
-    return route(
-        "retina.dropshipping.customer_sales_channels.client.show",
-        {
-            customerSalesChannel: (route().params as RouteParams).customerSalesChannel,
-            customerClient: order.client_ulid
-        });
-}
+const clientRoute = (order) =>
+  route(
+    "retina.dropshipping.customer_sales_channels.client.show",
+    {
+      customerSalesChannel: props.customerSalesChannel.slug,
+      customerClient: order.client_ulid
+    });
 
 </script>
 

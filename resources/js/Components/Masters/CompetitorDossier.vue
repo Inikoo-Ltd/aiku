@@ -116,7 +116,7 @@ const hostOf = (url?: string | null) => {
                 </template>
             </dl>
             <ul v-else class="mt-2 list-disc space-y-1 pl-5 text-gray-800">
-                <li v-for="(sentence, index) in intel.briefing.split(/(?<=[.!?])\s+(?=[A-Z])/)" :key="index">{{ sentence }}</li>
+                <li v-for="(sentence, index) in intel.briefing.replace(/\s+/g, ' ').replace(/([.!?]) (?=[A-Z])/g, '$1\n').split('\n')" :key="index">{{ sentence }}</li>
             </ul>
         </div>
 
