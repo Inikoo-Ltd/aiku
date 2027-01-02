@@ -1367,11 +1367,16 @@ test('a note shipped from another company\'s warehouse leaves one charge with th
     expect($chargeOf($deliveryNote))->toHaveCount(1)
         ->and($chargeOf($deliveryNote)->sole()->terms['dispatch_fee_per_parcel'])->toBe(1.5);
 
+    $lineStates = fn () => $order->fresh()->transactions()->where('model_type', 'Product')->pluck('state')->unique()->values()->all();
+    expect($lineStates())->toBe(['dispatched']);
+
     \App\Actions\Ordering\Order\UpdateState\RollbackDispatchedOrder::make()->action($order->fresh());
     expect($chargeOf($deliveryNote)->sole()->state)->toBe(\App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum::REVERSED)
-        ->and($chargeOf($deliveryNote)->sole()->reversed_at)->not->toBeNull();
+        ->and($chargeOf($deliveryNote)->sole()->reversed_at)->not->toBeNull()
+        ->and($lineStates())->toBe([$order->fresh()->state->value]);
 
     \App\Actions\Dispatching\DeliveryNote\UpdateState\DispatchDeliveryNote::make()->action($deliveryNote->fresh());
+    expect($lineStates())->toBe(['dispatched']);
     $charge = $chargeOf($deliveryNote)->sole();
     expect($charge->state)->toBe(\App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum::OPEN)
         ->and([$charge->terms['dispatch_fee_per_parcel'], (float) $charge->dispatch_fee, $charge->reversed_at])->toEqual([9.0, 9.0, null]);

@@ -936,6 +936,11 @@ test('cancelling a return of SKOs locks the return before the stock of its palle
         ->and($locksAndWrites[0][1])->toBeGreaterThan($levelOutside)
         ->and((float) $stock->refresh()->quantity)->toBe(10.0)
         ->and($return->fresh()->state)->toBe(PalletReturnStateEnum::CANCEL);
+
+    $queries   = collect($locksAndWrites)->pluck(0);
+    $stockLock = $queries->search(fn (string $sql) => str_starts_with($sql, 'select * from "pallet_stored_items"') && str_ends_with($sql, 'for update'));
+    expect($stockLock)->toBeInt()
+        ->and($stockLock)->toBeLessThan($queries->search(fn (string $sql) => str_starts_with($sql, 'update "stored_items"')));
 });
 
 test('batch labels start parcels at the usual size of the customer and keep a size staff entered', function () {

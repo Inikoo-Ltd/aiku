@@ -9,6 +9,7 @@
 namespace App\Actions\Helpers\Media;
 
 use App\Models\Web\Website;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use stdClass;
 
@@ -42,7 +43,7 @@ class SaveModelFavicon
         if ($media) {
             $model->updateQuietly(['favicon_id' => $media->id]);
 
-            $model->images()->sync(
+            $model->images()->wherePivot('scope', $scope)->sync(
                 [
                     $media->id => [
                         'group_id'        => $group_id,
@@ -52,7 +53,7 @@ class SaveModelFavicon
                     ]
                 ]
             );
-            if ($oldImage) {
+            if ($oldImage && DB::table('model_has_media')->where('media_id', $oldImage->id)->doesntExist()) {
                 $oldImage->delete();
             }
         }

@@ -45,6 +45,8 @@ class CancelPalletReturn extends OrgAction
 
 
     /**
+     * The stock rows of the pallets are locked before the stored items are written, the order picking uses, so cancelling
+     * one return while another that shares the stock is picked does not deadlock.
      * $keepCharges: the return was picked and packed outside aiku, so it is charged although nothing is picked here.
      */
     public function handle(PalletReturn $palletReturn, array $modelData, bool $keepCharges = false): PalletReturn
@@ -79,8 +81,10 @@ class CancelPalletReturn extends OrgAction
 
             if ($palletReturn->type == PalletReturnTypeEnum::STORED_ITEM) {
                 StoredItemMovement::where('pallet_return_id', $palletReturn->id)->delete();
-                $palletReturn->storedItems->each(function ($storedItem) {
-                    $palletStoredItem = PalletStoredItem::find($storedItem->pivot->pallet_stored_item_id);
+                $palletStoredItems = PalletStoredItem::whereIn('id', $palletReturn->storedItems->pluck('pivot.pallet_stored_item_id'))
+                    ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                $palletReturn->storedItems->sortBy('id')->each(function ($storedItem) use ($palletStoredItems) {
+                    $palletStoredItem = $palletStoredItems->get($storedItem->pivot->pallet_stored_item_id);
                     $storedItem->increment('total_quantity', (float) $storedItem->pivot->quantity_picked);
                     if ($palletStoredItem) {
                         $palletStoredItem->increment('quantity', (float) $storedItem->pivot->quantity_picked);

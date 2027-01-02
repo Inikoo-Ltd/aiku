@@ -58,7 +58,7 @@ class RollbackDispatchedOrder extends OrgAction
                     'finalised_at' => null
                 ]);
                 foreach ($order->transactions as $transaction) {
-                    if ($transaction->state == TransactionStateEnum::DISPATCHED) {
+                    if ($transaction->state == TransactionStateEnum::DISPATCHED->value) {
                         UpdateTransaction::make()->action($transaction, [
                             'state' =>  $order->invoices()->exists() ? TransactionStateEnum::FINALISED : TransactionStateEnum::PACKED,
                         ]);

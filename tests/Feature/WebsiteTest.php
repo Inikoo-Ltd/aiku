@@ -6091,3 +6091,31 @@ test('webpage snapshot state counts leave out the snapshots of other models with
         ->and(DB::table('snapshots')->where('parent_id', $webpage->id)->count())->toBeGreaterThan($stats->number_snapshots)
         ->and(collect(SnapshotStateEnum::cases())->sum(fn ($state) => $stats->{'number_snapshots_state_'.$state->snake()}))->toBe($stats->number_snapshots);
 });
+
+test('a new logo leaves the favicon and header pictures linked, and the old logo is deleted only when nothing else shows it', function () {
+    $website = createWebsite($this->shop);
+    $save    = function (string $action, string $scope, int $size) use ($website): \App\Models\Helpers\Media {
+        $image   = \Illuminate\Http\UploadedFile::fake()->image("$scope-$size.jpg", $size, $size);
+        $website = $action::run($website->fresh(), ['path' => $image->getPathname(), 'originalName' => "$scope-$size.jpg", 'extension' => 'jpg'], $scope);
+
+        return $website->fresh()->$scope;
+    };
+    $saveLogo    = fn (int $size) => $save(\App\Actions\Helpers\Media\SaveModelLogo::class, 'logo', $size);
+    $saveFavicon = fn (int $size) => $save(\App\Actions\Helpers\Media\SaveModelFavicon::class, 'favicon', $size);
+    $linked      = fn () => $website->images()->pluck('media.id')->sort()->values()->all();
+
+    $sharedLogo = $saveLogo(51);
+    $favicon    = $saveFavicon(52);
+    expect($linked())->toContain($sharedLogo->id, $favicon->id);
+
+    $website->images()->attach($sharedLogo->id, ['group_id' => $website->group_id, 'scope' => 'header', 'data' => '{}']);
+    $plainLogo = $saveLogo(53);
+    expect($sharedLogo->fresh())->not->toBeNull()
+        ->and($linked())->toContain($sharedLogo->id, $plainLogo->id, $favicon->id);
+
+    $saveLogo(54);
+    $saveFavicon(55);
+    expect($plainLogo->fresh())->toBeNull()
+        ->and($favicon->fresh())->toBeNull()
+        ->and($linked())->toContain($sharedLogo->id);
+});
