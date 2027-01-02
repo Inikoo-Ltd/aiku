@@ -1,8 +1,8 @@
 ---
 title: Exporter les données et images produits
 summary: Téléchargez les produits d'un canal sous forme de fichier CSV, choisissez vos propres colonnes et filtres, et téléchargez toutes les photos de produits en un seul fichier zip.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: produits, export, csv, images, téléchargement, flux de données
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ Les colonnes sont :
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b> : la dernière modification de chaque partie.
 - <b>Available Quantity</b> : la quantité de ce produit que nous pouvons expédier maintenant, comptée en lots tels que vous les commandez (et non en unités individuelles à l'intérieur d'un lot). Les produits que nous fabriquons ou commandons à la demande affichent toujours 250. Elle vaut 0 quand le produit n'est pas en vente.
 - <b>For sale</b> : <b>Yes</b> ou <b>No</b>.
+- <b>EU responsible person</b> : nom, adresse et e-mail de l'entreprise qui répond du produit dans l'UE.
+- <b>Manufacturer</b> : qui a fabriqué le produit. La colonne est vide quand nous n'avons pas l'information.
+- <b>Warnings</b> et <b>How to use</b> : les textes de sécurité que nous avons pour le produit. Certains sont écrits dans une autre langue que celle de la boutique.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b> : liens vers les documents publiés du produit. S'il y a plusieurs liens, ils sont séparés par des virgules, le plus récent en premier.
 
 Les lots sont exclus. Pour les inclure, ouvrez <b>⋮</b> et cochez <b>Inclure les offres groupées</b> d'abord.
 
@@ -51,7 +55,7 @@ Les lots sont exclus. Pour les inclure, ouvrez <b>⋮</b> et cochez <b>Inclure l
 Appuyez sur <b>⋮</b> (<b>Autres options d'exportation</b>). Un panneau s'ouvre :
 
 - <b>Offres groupées</b> : cochez <b>Inclure les offres groupées</b> pour ajouter vos lots. C'est désactivé par défaut et s'applique aux deux téléchargements CSV.
-- <b>Colonnes à exporter</b> : cochez les colonnes voulues. <b>Tout sélectionner</b> et <b>Tout désélectionner</b> sont en haut. Les colonnes sont les codes et noms de produit, département, sous-département et famille, le code-barres, les matériaux, les dimensions, les poids, les codes d'origine et de douane, <b>Stock</b> (un nombre), <b>Statut</b> (<b>En stock</b> ou <b>En rupture de stock</b>), <b>À vendre</b> et <b>Données mises à jour</b>.
+- <b>Colonnes à exporter</b> : cochez les colonnes voulues. <b>Tout sélectionner</b> et <b>Tout désélectionner</b> sont en haut. Les colonnes sont les codes et noms de produit, département, sous-département et famille, le code-barres, les matériaux, les dimensions, les poids, les codes d'origine et de douane, <b>Stock</b> (un nombre), <b>Statut</b> (<b>En stock</b> ou <b>En rupture de stock</b>), <b>À vendre</b> et <b>Données mises à jour</b>. Les dernières colonnes sont les données de sécurité du CSV complet : personne responsable, fabricant, avertissements, mode d'emploi et liens vers les documents.
 - <b>État du produit</b> : <b>Actif</b>, <b>En fin de série</b>, <b>Fin de série</b>. Seul <b>Actif</b> est coché au départ.
 - <b>Statut de vente du produit</b> : <b>Exclure les produits qui ne sont pas destinés à la vente</b>, <b>Exclure les produits en rupture de stock</b>, <b>Uniquement les produits qui ne sont pas à vendre</b>.
 
@@ -87,5 +91,6 @@ Sur les pages catalogue de notre site, chaque famille et produit de la liste a d
 - **« Select at least one column ».** Cochez au moins une colonne sous <b>Colonnes à exporter</b>.
 - **Le lien des images indique Expired ou ne s'ouvre pas.** Appuyez à nouveau sur <b>Images</b> pour créer un nouveau zip.
 - **Le zip ne contient qu'un fichier appelé error.txt.** Aucun produit de la liste n'a de photo. Vérifiez que le canal a des produits.
+- **Manufacturer, Warnings ou une colonne de document est vide.** Nous n'avons pas cette information pour le produit. Tous les produits n'ont pas besoin de tous les documents. Un lot composé de plusieurs produits n'a pas de liens vers des documents : regardez chaque produit qu'il contient.
 - **Excel affiche des lettres étranges.** Ouvrez le fichier avec <b>Data → From Text/CSV</b> et choisissez UTF-8, ou ouvrez-le dans Google Sheets.
 - **« The data feed for ... is not available yet, please try again later. »** Le fichier pour cette famille ou ce département est encore en cours de création. Réessayez dans quelques minutes.

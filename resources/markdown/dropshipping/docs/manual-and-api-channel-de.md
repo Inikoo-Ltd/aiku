@@ -1,8 +1,8 @@
 ---
 title: Der Manual/API-Kanal
 summary: Erstellen Sie einen Manual/API-Kanal, um von Ihrer eigenen Website, einem Marktplatz oder einer App aus zu verkaufen, Bestellungen von Hand aufzugeben oder sie über unsere API an uns zu senden.
-date: 2026-09-25
-source_date: 2026-10-05
+date: 2027-01-02
+source_date: 2027-01-02
 tags: Manuell, API, Vertriebskanal, Eigene Website, API-Token, Integration
 category: sales-channels
 series: manual
@@ -69,7 +69,7 @@ Um einen Kanal zu schließen, gehen Sie zu <b>Kanäle</b> und drücken Sie die S
 
 ## Ihr eigenes System mit der API verbinden
 
-Die API lässt Ihre Website oder App selbst tun, was Sie auf den Kanalseiten tun: unseren Produktkatalog mit aktuellen Preisen lesen, Produkte zu <b>Meine Produkte</b> hinzufügen, Kunden anlegen und ändern, Bestellungen erstellen, ihnen Produkte hinzufügen, sie absenden und verfolgen. Sie können auch Ihre Liste <b>Meine Produkte</b> als CSV- oder JSON-Feed herunterladen, um Produkte in Ihre eigene Website zu laden.
+Die API lässt Ihre Website oder App selbst tun, was Sie auf den Kanalseiten tun: unseren Produktkatalog mit aktuellen Preisen lesen, Produkte zu <b>Meine Produkte</b> hinzufügen, Kunden anlegen und ändern, Bestellungen erstellen, ihnen Produkte hinzufügen, sie absenden und verfolgen. Sie können auch Ihre Liste <b>Meine Produkte</b> als CSV- oder JSON-Feed herunterladen, um Produkte in Ihre eigene Website zu laden. Beide Feeds enthalten auch die Sicherheitsdaten jedes Produkts: verantwortliche Person in der EU, Hersteller, Warnhinweise, Gebrauchsanweisung und Links zu den Sicherheitsdokumenten. Siehe [Produktdaten und Bilder exportieren](/docs/exporting-product-data).
 
 Öffnen Sie <b>API</b> unter Ihrem Kanal. Die Seite hat diese Tabs:
 

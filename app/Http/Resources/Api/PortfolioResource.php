@@ -18,6 +18,7 @@
 
 namespace App\Http\Resources\Api;
 
+use App\Actions\Catalogue\Product\GetProductsSafetyData;
 use App\Models\Catalogue\Product;
 use App\Models\Fulfilment\StoredItem;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -90,6 +91,7 @@ class PortfolioResource extends JsonResource
             'sub_department_name'       => $product?->subDepartment?->name,
             'family_slug'               => $product?->family?->slug,
             'family_name'               => $product?->family?->name,
+            ...($product ? GetProductsSafetyData::run([$product->id])[$product->id] : []),
         ];
     }
 }

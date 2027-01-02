@@ -1,8 +1,8 @@
 ---
 title: Kanál Manual/API
 summary: Vytvorte si kanál Manual/API, ak predávate z vlastného webu, trhoviska alebo aplikácie, zadávajte objednávky ručne alebo nám ich posielajte cez naše API.
-date: 2026-10-05
-source_date: 2026-10-05
+date: 2027-01-02
+source_date: 2027-01-02
 tags: manuálny, api, predajný kanál, vlastný web, token api, integrácia
 category: sales-channels
 series: manual
@@ -70,7 +70,7 @@ Ak chcete kanál zatvoriť, prejdite do <b>Kanály</b> a stlačte tlačidlo zatv
 
 ## Pripojenie vlastného systému cez API
 
-API umožňuje vášmu webu alebo aplikácii robiť samostatne to, čo robíte vy na stránkach kanála: čítať náš katalóg produktov s aktuálnymi cenami, pridávať produkty do <b>Moje produkty</b>, vytvárať a meniť klientov, vytvárať objednávky, pridávať do nich produkty, odosielať ich a sledovať ich. Zoznam <b>Moje produkty</b> si môžete stiahnuť aj ako feed CSV alebo JSON a nahrať produkty do vlastného webu.
+API umožňuje vášmu webu alebo aplikácii robiť samostatne to, čo robíte vy na stránkach kanála: čítať náš katalóg produktov s aktuálnymi cenami, pridávať produkty do <b>Moje produkty</b>, vytvárať a meniť klientov, vytvárať objednávky, pridávať do nich produkty, odosielať ich a sledovať ich. Zoznam <b>Moje produkty</b> si môžete stiahnuť aj ako feed CSV alebo JSON a nahrať produkty do vlastného webu. Oba feedy obsahujú aj bezpečnostné údaje každého produktu: zodpovednú osobu v EÚ, výrobcu, upozornenia, návod na použitie a odkazy na bezpečnostné dokumenty. Pozrite si [Export údajov a obrázkov produktov](/docs/exporting-product-data).
 
 Otvorte <b>API</b> pod svojím kanálom. Stránka má tieto záložky:
 

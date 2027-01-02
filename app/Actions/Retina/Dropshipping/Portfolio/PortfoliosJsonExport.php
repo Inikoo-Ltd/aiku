@@ -10,10 +10,12 @@
 
 namespace App\Actions\Retina\Dropshipping\Portfolio;
 
+use App\Actions\Catalogue\Product\GetProductsSafetyData;
 use App\Helpers\NaturalLanguage;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -61,6 +63,11 @@ class PortfoliosJsonExport
             ['field_code' => 'price_last_updated_datetime', 'field_description' => 'Price updated'],
             ['field_code' => 'images__updated_datetime', 'field_description' => 'Images updated'],
             ['field_code' => 'product_rrp', 'field_description' => 'RRP per outer'],
+            ...array_map(
+                fn (string $key, string $heading) => ['field_code' => 'product_'.$key, 'field_description' => $heading],
+                array_keys(GetProductsSafetyData::HEADINGS),
+                GetProductsSafetyData::HEADINGS
+            ),
         ];
     }
 
@@ -68,6 +75,7 @@ class PortfoliosJsonExport
     {
         $portfolios = DB::table('portfolios')
             ->select(
+                'products.id',
                 'portfolios.status',
                 'portfolios.item_code',
                 'portfolios.reference',
@@ -102,41 +110,52 @@ class PortfoliosJsonExport
             ->orderBy('portfolios.id')
             ->cursor();
 
-        return $portfolios->map(function ($row) {
-            $unitPrice = $row->units != 0 ? $row->price / $row->units : 0;
-            $unitRrp   = $row->units != 0 ? round($row->rrp / $row->units, 2) : 0;
+        return $portfolios->chunk(1000)->flatMap(function (LazyCollection $page) {
+            $safetyData = GetProductsSafetyData::run($page->pluck('id')->filter()->all());
 
-            return [
-                $row->status,
-                $row->item_code,
-                $row->reference,
-                $row->family_name,
-                $row->barcode,
-                $row->cpnp_number,
-                $row->price,
-                $row->units,
-                $row->unit,
-                $unitPrice,
-                $row->name,
-                $unitRrp,
-                $row->marketing_weight,
-                $row->gross_weight,
-                NaturalLanguage::make()->dimensions($row->marketing_dimensions),
-                $row->marketing_ingredients,
-                $row->description,
-                Str::of($row->description)->stripTags(),
-                $row->country_of_origin,
-                $row->tariff_code,
-                $row->duty_rate,
-                $row->hts_us,
-                $row->available_quantity,
-                Arr::get(json_decode($row->web_images, true), 'main.gallery'),
-                $row->updated_at,
-                $row->available_quantity_updated_at,
-                $row->price_updated_at,
-                $row->images_updated_at,
-                $row->rrp,
-            ];
-        })->toArray();
+            return $page->map(fn (object $row) => $this->mapRow($row, $safetyData[$row->id] ?? []));
+        })->all();
+    }
+
+    /**
+     * @param array<string, string|list<string>|null> $safetyData
+     */
+    private function mapRow(object $row, array $safetyData): array
+    {
+        $unitPrice = $row->units != 0 ? $row->price / $row->units : 0;
+        $unitRrp   = $row->units != 0 ? round($row->rrp / $row->units, 2) : 0;
+
+        return [
+            $row->status,
+            $row->item_code,
+            $row->reference,
+            $row->family_name,
+            $row->barcode,
+            $row->cpnp_number,
+            $row->price,
+            $row->units,
+            $row->unit,
+            $unitPrice,
+            $row->name,
+            $unitRrp,
+            $row->marketing_weight,
+            $row->gross_weight,
+            NaturalLanguage::make()->dimensions($row->marketing_dimensions),
+            $row->marketing_ingredients,
+            $row->description,
+            Str::of($row->description)->stripTags(),
+            $row->country_of_origin,
+            $row->tariff_code,
+            $row->duty_rate,
+            $row->hts_us,
+            $row->available_quantity,
+            Arr::get(json_decode($row->web_images, true), 'main.gallery'),
+            $row->updated_at,
+            $row->available_quantity_updated_at,
+            $row->price_updated_at,
+            $row->images_updated_at,
+            $row->rrp,
+            ...array_map(fn (string $key) => $safetyData[$key] ?? null, array_keys(GetProductsSafetyData::HEADINGS)),
+        ];
     }
 }

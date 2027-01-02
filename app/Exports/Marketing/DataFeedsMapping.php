@@ -8,9 +8,11 @@
 
 namespace App\Exports\Marketing;
 
+use App\Actions\Catalogue\Product\GetProductsSafetyData;
 use App\Helpers\NaturalLanguage;
 use Generator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\LazyCollection;
 use Illuminate\Support\Str;
 
 trait DataFeedsMapping
@@ -55,9 +57,36 @@ trait DataFeedsMapping
      */
     public function generator(): Generator
     {
-        foreach ($this->query()->lazyById(1000, 'products.id', 'id') as $row) {
-            yield $row;
+        yield from $this->withSafetyData($this->query()->lazyById(1000, 'products.id', 'id'));
+    }
+
+    /**
+     * Reads the safety data of a whole page of rows at once, and leaves it on each row for map()
+     */
+    protected function withSafetyData(LazyCollection $rows): Generator
+    {
+        foreach ($rows->chunk(1000) as $page) {
+            $safetyData = GetProductsSafetyData::run($page->pluck('id')->filter()->all());
+
+            foreach ($page as $row) {
+                $row->safety_data = $safetyData[$row->id] ?? [];
+
+                yield $row;
+            }
         }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function safetyDataValues(object $row): array
+    {
+        $values = [];
+        foreach (array_keys(GetProductsSafetyData::HEADINGS) as $key) {
+            $values[$key] = implode(', ', Arr::wrap($row->safety_data[$key] ?? null));
+        }
+
+        return $values;
     }
 
     public function feedImageUrl(?string $url): ?string
@@ -144,7 +173,8 @@ trait DataFeedsMapping
             $row->price_updated_at ?? '',
             $row->images_updated_at ?? '',
             $availableQuantity,
-            ($row->is_for_sale || $row->is_bundle) ? 'Yes' : 'No'
+            ($row->is_for_sale || $row->is_bundle) ? 'Yes' : 'No',
+            ...array_values($this->safetyDataValues($row)),
         ];
     }
 
@@ -185,7 +215,8 @@ trait DataFeedsMapping
             'Price updated',
             'Images updated',
             'Available Quantity',
-            'For sale'
+            'For sale',
+            ...array_values(GetProductsSafetyData::HEADINGS),
         ];
     }
 

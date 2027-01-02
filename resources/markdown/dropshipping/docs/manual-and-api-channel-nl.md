@@ -1,8 +1,8 @@
 ---
 title: Het Manual/API-kanaal
 summary: Maak een Manual/API-kanaal aan om vanaf uw eigen website, marktplaats of app te verkopen, plaats bestellingen met de hand of stuur ze naar ons via onze API.
-date: 2026-09-25
-source_date: 2026-10-05
+date: 2027-01-02
+source_date: 2027-01-02
 tags: handmatig, api, verkoopkanaal, eigen website, api-token, integratie
 category: sales-channels
 series: manual
@@ -69,7 +69,7 @@ Om een kanaal te sluiten, gaat u naar <b>Kanalen</b> en drukt u op de sluitknop 
 
 ## Uw eigen systeem koppelen met de API
 
-De API laat uw website of app zelf doen wat u op de kanaalpagina's doet: onze productcatalogus met actuele prijzen lezen, producten aan <b>Mijn producten</b> toevoegen, klanten aanmaken en wijzigen, bestellingen aanmaken, er producten aan toevoegen, ze indienen en volgen. U kunt uw lijst <b>Mijn producten</b> ook als CSV- of JSON-feed downloaden om producten in uw eigen website te laden.
+De API laat uw website of app zelf doen wat u op de kanaalpagina's doet: onze productcatalogus met actuele prijzen lezen, producten aan <b>Mijn producten</b> toevoegen, klanten aanmaken en wijzigen, bestellingen aanmaken, er producten aan toevoegen, ze indienen en volgen. U kunt uw lijst <b>Mijn producten</b> ook als CSV- of JSON-feed downloaden om producten in uw eigen website te laden. Beide feeds geven ook de veiligheidsgegevens van elk product: verantwoordelijke persoon in de EU, fabrikant, waarschuwingen, gebruiksaanwijzing en links naar de veiligheidsdocumenten. Zie [Productgegevens en afbeeldingen exporteren](/docs/exporting-product-data).
 
 Open <b>API</b> onder uw kanaal. De pagina heeft deze tabbladen:
 

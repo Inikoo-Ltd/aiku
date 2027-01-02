@@ -1653,3 +1653,125 @@ test('a retina order of a platform the customer has no channel for is submitted'
     expect($submitted->refresh()->state)->not->toBe(OrderStateEnum::CREATING)
         ->and($submitted->submitted_at)->not->toBeNull();
 });
+
+test('data feeds and my product give the safety data at the end: responsible person, manufacturer, warnings and only the public documents (INI-832)', function () {
+    $groupSettings        = $this->group->refresh()->settings;
+    $organisationSettings = $this->organisation->refresh()->settings;
+
+    $this->group->refresh()->update(['settings' => [
+        ...$this->group->settings ?? [],
+        'gpsr' => ['eu_responsible_organisation_id' => $this->organisation->id],
+    ]]);
+    $this->organisation->refresh()->update(['settings' => [
+        ...$this->organisation->settings ?? [],
+        'gpsr' => ['operator' => ['name' => 'Responsible Ltd', 'address' => "1 Main Street\nSpringfield", 'email' => 'safety@example.com']],
+    ]]);
+
+    $website = $this->dropshippingShop->website ?? \App\Actions\Web\Website\StoreWebsite::make()->action($this->dropshippingShop, \App\Models\Web\Website::factory()->definition());
+
+    $this->product->updateQuietly(['gpsr_manufacturer' => "Maker Ltd\n\n2 Factory Road", 'gpsr_warnings' => 'Keep away from fire, "always"', 'gpsr_manual' => '  ', 'gpsr_eu_responsible' => 'Stale copy']);
+    $tradeUnit = $this->product->tradeUnits()->sole();
+    $tradeUnit->updateQuietly(['gpsr_eu_responsible' => null]);
+
+    $documents   = [];
+    $attachments = [];
+    foreach (['sds', 'sds', 'sds_private', 'test_reports', 'how_to_use'] as $position => $scope) {
+        $media = \App\Models\Helpers\Media::create([
+            'group_id'              => $this->group->id,
+            'ulid'                  => (string) \Illuminate\Support\Str::ulid(),
+            'uuid'                  => (string) \Illuminate\Support\Str::uuid(),
+            'name'                  => "$scope $position",
+            'file_name'             => "$position.pdf",
+            'mime_type'             => 'application/pdf',
+            'disk'                  => 'local',
+            'collection_name'       => 'attachment',
+            'size'                  => 4,
+            'manipulations'         => [],
+            'custom_properties'     => [],
+            'generated_conversions' => [],
+            'responsive_images'     => [],
+        ]);
+        $attachments[] = [$media->id, ['scope' => $scope, 'group_id' => $this->group->id, 'data' => '{}']];
+        $documents[] = "https://$website->domain/attachment/$media->ulid/download";
+    }
+    foreach (array_reverse($attachments) as [$mediaId, $pivot]) {
+        $this->product->attachments()->attach($mediaId, $pivot);
+    }
+
+    $portfolio = StorePortfolio::make()->action($this->dropshippingChannel, $this->product, []);
+
+    $expected = [
+        'eu_responsible_person'     => 'Responsible Ltd, 1 Main Street, Springfield, safety@example.com',
+        'manufacturer'              => 'Maker Ltd, 2 Factory Road',
+        'warnings'                  => 'Keep away from fire, "always"',
+        'how_to_use'                => null,
+        'sds'                       => [$documents[1], $documents[0]],
+        'ifra'                      => [],
+        'allergen_declarations'     => [],
+        'cpsr'                      => [],
+        'declaration_of_conformity' => [],
+        'test_reports'              => [$documents[3]],
+    ];
+    $expectedCells = array_map(fn ($value) => implode(', ', (array) $value), array_values($expected));
+    $headings      = ['EU responsible person', 'Manufacturer', 'Warnings', 'How to use', 'SDS', 'IFRA', 'Allergen Declarations', 'CPSR', 'Declaration of Conformity', 'Test Reports'];
+
+    $export  = \App\Actions\Retina\Dropshipping\Portfolio\DownloadPortfoliosCSV::make();
+    $readCsv = function (string $csv): array {
+        $file = fopen('php://temp', 'w+');
+        fwrite($file, $csv);
+        rewind($file);
+
+        return [fgetcsv($file, null, ',', '"', ''), fgetcsv($file, null, ',', '"', '')];
+    };
+
+    [$csvHeadings, $csvRow] = $readCsv($export->handle($this->dropshippingChannel, 'csv_content'));
+    expect(array_slice($csvHeadings, 33, 2))->toBe(['Available Quantity', 'For sale'])
+        ->and(array_slice($csvHeadings, 35))->toBe($headings)
+        ->and(array_slice($csvRow, 35))->toBe($expectedCells);
+
+    $extended = file_get_contents($export->handle($this->dropshippingChannel, 'portfolio_csv_extended_properties')->getFile()->getPathname());
+    [$extendedHeadings, $extendedRow] = $readCsv($extended);
+    expect(array_slice($extendedHeadings, 21))->toBe(['Data updated', ...$headings])
+        ->and(array_slice($extendedRow, 22))->toBe($expectedCells)
+        ->and(array_slice(array_column(\App\Actions\Retina\Dropshipping\Portfolio\IndexRetinaPortfolios::exportOptions()['columns'], 'key'), 22))->toBe(array_keys($expected));
+
+    $feed = \App\Actions\Retina\Dropshipping\Portfolio\PortfoliosJsonExport::run($this->dropshippingChannel);
+    expect(array_column($feed['schema'], 'field_code'))->toHaveCount(count($feed['data'][0]))
+        ->and(array_slice(array_column($feed['schema'], 'field_code'), 28))->toBe(['product_rrp', ...array_map(fn (string $key) => "product_$key", array_keys($expected))])
+        ->and(array_slice($feed['data'][0], 29))->toBe(array_values($expected));
+
+    $single = new \App\Exports\Marketing\SingleProductExport($this->product);
+    expect(array_slice($single->map(iterator_to_array($single->generator(), false)[0]), 34))->toBe($expectedCells);
+
+    Sanctum::actingAs($this->dropshippingChannel, ['retina', 'retina:read', 'retina:write']);
+    expect(array_slice((new \App\Http\Resources\Api\PortfolioResource($portfolio->fresh()))->resolve(), -10, null, true))->toBe($expected);
+
+    $safetyData = fn () => \App\Actions\Catalogue\Product\GetProductsSafetyData::run([$this->product->id])[$this->product->id];
+
+    $tradeUnit->updateQuietly(['gpsr_eu_responsible' => "Other Ltd,\n3 Side Street"]);
+    $this->product->updateQuietly(['gpsr_manufacturer' => '54, 59, 61']);
+    expect($safetyData()['eu_responsible_person'])->toBe('Other Ltd, 3 Side Street')
+        ->and($safetyData()['manufacturer'])->toBeNull()
+        ->and($this->product->fresh()->getEffectiveGpsrEuResponsible())->toBe("Other Ltd,\n3 Side Street");
+
+    $secondTradeUnit = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, \App\Models\Goods\TradeUnit::factory()->definition());
+    $this->product->tradeUnits()->attach($secondTradeUnit->id, ['quantity' => 1]);
+    expect($safetyData()['eu_responsible_person'])->toBe($expected['eu_responsible_person'])
+        ->and($this->product->fresh()->getEffectiveGpsrEuResponsible())->toContain('Responsible Ltd');
+    $this->product->tradeUnits()->detach($secondTradeUnit->id);
+    $tradeUnit->updateQuietly(['gpsr_eu_responsible' => null]);
+
+    DB::enableQueryLog();
+    \App\Actions\Catalogue\Product\GetProductsSafetyData::run([$this->product->id]);
+    $queriesForOne = count(DB::getQueryLog());
+    DB::flushQueryLog();
+    \App\Actions\Catalogue\Product\GetProductsSafetyData::run(\App\Models\Catalogue\Product::pluck('id')->all());
+    expect(\App\Models\Catalogue\Product::count())->toBeGreaterThan(1)
+        ->and(count(DB::getQueryLog()))->toBeLessThanOrEqual($queriesForOne + 2);
+    DB::disableQueryLog();
+
+    $this->product->attachments()->detach();
+    $this->product->updateQuietly(['gpsr_manufacturer' => null, 'gpsr_warnings' => null, 'gpsr_manual' => null, 'gpsr_eu_responsible' => null]);
+    $this->group->update(['settings' => $groupSettings]);
+    $this->organisation->update(['settings' => $organisationSettings]);
+});

@@ -1,7 +1,7 @@
 ---
 title: Exporting product data and images
 summary: Download the products of a channel as a CSV file, choose your own columns and filters, and download all product photos as one zip file.
-date: 2026-09-25
+date: 2027-01-02
 tags: products, export, csv, images, download, data feed
 category: products
 help_routes: retina.dropshipping.customer_sales_channels.portfolios.index, retina.catalogue.products.show, retina.catalogue.families.show, retina.catalogue.departments.show, retina.catalogue.sub_departments.show, retina.catalogue.collections.show
@@ -43,6 +43,10 @@ The columns are:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: when each part last changed.
 - <b>Available Quantity</b>: how many of this product we can send now, counted in the packs you order (not the single units inside a pack). Products we make or order on demand always show 250. It is 0 when the product is not for sale.
 - <b>For sale</b>: <b>Yes</b> or <b>No</b>.
+- <b>EU responsible person</b>: name, address and email of the company that answers for the product in the EU.
+- <b>Manufacturer</b>: who made the product. It is empty when we do not hold it.
+- <b>Warnings</b> and <b>How to use</b>: the safety texts we hold for the product. Some are written in another language than the shop.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: links to the published documents of the product. Several links are separated by commas, the latest first.
 
 Bundles are left out. To include them, open <b>⋮</b> and tick <b>Include bundles</b> first.
 
@@ -51,7 +55,7 @@ Bundles are left out. To include them, open <b>⋮</b> and tick <b>Include bundl
 Press <b>⋮</b> (<b>Other Export Options</b>). A panel opens:
 
 - <b>Bundles</b>: tick <b>Include bundles</b> to add your bundles. It is off by default and applies to both CSV downloads.
-- <b>Columns to Export</b>: tick the columns you want. <b>Select All</b> and <b>Deselect All</b> are at the top. The columns are the product, department, sub-department and family codes and names, barcode, materials, dimensions, weights, origin and customs codes, <b>Stock</b> (a number), <b>Status</b> (<b>In stock</b> or <b>Out of stock</b>), <b>For sale</b> and <b>Data updated</b>.
+- <b>Columns to Export</b>: tick the columns you want. <b>Select All</b> and <b>Deselect All</b> are at the top. The columns are the product, department, sub-department and family codes and names, barcode, materials, dimensions, weights, origin and customs codes, <b>Stock</b> (a number), <b>Status</b> (<b>In stock</b> or <b>Out of stock</b>), <b>For sale</b> and <b>Data updated</b>. The last columns are the safety data of the full CSV: responsible person, manufacturer, warnings, how to use and links to the documents.
 - <b>Product State</b>: <b>Active</b>, <b>Discontinuing</b>, <b>Discontinued</b>. Only <b>Active</b> is ticked at the start.
 - <b>Product Sale Status</b>: <b>Exclude products that are not for sale</b>, <b>Exclude products that are out of stock</b>, <b>Only products that are not for sale</b>.
 
@@ -87,5 +91,6 @@ On the catalogue pages of our website, each family and product in the list has t
 - **"Select at least one column".** Tick at least one column under <b>Columns to Export</b>.
 - **The images link says Expired or does not open.** Press <b>Images</b> again to make a new zip.
 - **The zip only has a file called error.txt.** None of the products in the list has a photo. Check that the channel has products.
+- **Manufacturer, Warnings or a document column is empty.** We do not hold that information for the product. Not every product needs every document. A bundle made of several products has no document links: look at each product in it.
 - **Excel shows strange letters.** Open the file with <b>Data → From Text/CSV</b> and choose UTF-8, or open it in Google Sheets.
 - **"The data feed for ... is not available yet, please try again later."** The file for that family or department is still being made. Try again in a few minutes.

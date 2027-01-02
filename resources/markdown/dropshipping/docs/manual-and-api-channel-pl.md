@@ -1,8 +1,8 @@
 ---
 title: Kanał Manual/API
 summary: Utwórz kanał Manual/API, aby sprzedawać z własnej strony, platformy handlowej lub aplikacji, składać zamówienia ręcznie albo przesyłać je do nas przez nasze API.
-date: 2026-10-05
-source_date: 2026-10-05
+date: 2027-01-02
+source_date: 2027-01-02
 tags: manual, api, kanał sprzedaży, własna strona, token api, integracja
 category: sales-channels
 series: manual
@@ -70,7 +70,7 @@ Aby zamknąć kanał, należy przejść do <b>Kanały</b> i kliknąć przycisk z
 
 ## Połączenie własnego systemu przez API
 
-API pozwala Państwa stronie lub aplikacji samodzielnie robić to, co robi się na stronach kanału: odczytywać nasz katalog produktów z aktualnymi cenami, dodawać produkty do <b>Moje produkty</b>, tworzyć i zmieniać klientów, tworzyć zamówienia, dodawać do nich produkty, składać je i śledzić. Listę <b>Moje produkty</b> można też pobrać jako plik CSV lub kanał JSON, aby wczytać produkty na własną stronę.
+API pozwala Państwa stronie lub aplikacji samodzielnie robić to, co robi się na stronach kanału: odczytywać nasz katalog produktów z aktualnymi cenami, dodawać produkty do <b>Moje produkty</b>, tworzyć i zmieniać klientów, tworzyć zamówienia, dodawać do nich produkty, składać je i śledzić. Listę <b>Moje produkty</b> można też pobrać jako plik CSV lub kanał JSON, aby wczytać produkty na własną stronę. Oba pliki zawierają też dane o bezpieczeństwie każdego produktu: osobę odpowiedzialną w UE, producenta, ostrzeżenia, sposób użycia i linki do dokumentów bezpieczeństwa. Zobacz [Eksport danych produktów i zdjęć](/docs/exporting-product-data).
 
 Pod swoim kanałem należy otworzyć <b>API</b>. Strona ma następujące zakładki:
 

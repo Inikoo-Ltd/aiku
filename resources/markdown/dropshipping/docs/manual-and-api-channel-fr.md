@@ -1,8 +1,8 @@
 ---
 title: Le canal Manuel/API
 summary: Créez un canal Manuel/API pour vendre depuis votre propre site, une marketplace ou une application, passez des commandes à la main ou envoyez-les-nous via notre API.
-date: 2026-09-25
-source_date: 2026-10-05
+date: 2027-01-02
+source_date: 2027-01-02
 tags: manuel, api, canal de vente, site propre, jeton api, intégration
 category: sales-channels
 series: manual
@@ -69,7 +69,7 @@ Pour fermer un canal, allez dans <b>Canaux</b> et appuyez sur le bouton de ferme
 
 ## Connecter votre propre système avec l'API
 
-L'API permet à votre site ou application de faire d'elle-même ce que vous faites sur les pages du canal : lire notre catalogue de produits avec les prix en direct, ajouter des produits à <b>Mes produits</b>, créer et changer des clients, créer des commandes, y ajouter des produits, les soumettre et les suivre. Vous pouvez aussi télécharger votre liste <b>Mes produits</b> en CSV ou en flux JSON pour charger des produits dans votre propre site.
+L'API permet à votre site ou application de faire d'elle-même ce que vous faites sur les pages du canal : lire notre catalogue de produits avec les prix en direct, ajouter des produits à <b>Mes produits</b>, créer et changer des clients, créer des commandes, y ajouter des produits, les soumettre et les suivre. Vous pouvez aussi télécharger votre liste <b>Mes produits</b> en CSV ou en flux JSON pour charger des produits dans votre propre site. Les deux flux donnent aussi les données de sécurité de chaque produit : personne responsable dans l'UE, fabricant, avertissements, mode d'emploi et liens vers les documents de sécurité. Voir [Exporter les données et images produits](/docs/exporting-product-data).
 
 Ouvrez <b>API</b> sous votre canal. La page comporte ces onglets :
 

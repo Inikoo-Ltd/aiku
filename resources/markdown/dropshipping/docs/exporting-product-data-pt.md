@@ -1,8 +1,8 @@
 ---
 title: Exportar dados e imagens de produtos
 summary: Descarrega os produtos de um canal como um ficheiro CSV, escolhe as tuas próprias colunas e filtros, e descarrega todas as fotos de produtos como um único ficheiro zip.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: produtos, exportar, csv, imagens, download, feed de dados
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ As colunas são:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: quando cada parte mudou pela última vez.
 - <b>Available Quantity</b>: a quantidade deste produto que podemos enviar agora, contada nas embalagens que encomendas (não nas unidades soltas dentro de uma embalagem). Os produtos que fabricamos ou encomendamos a pedido mostram sempre 250. É 0 quando o produto não está à venda.
 - <b>For sale</b>: <b>Yes</b> ou <b>No</b>.
+- <b>EU responsible person</b>: nome, morada e e-mail da empresa que responde pelo produto na UE.
+- <b>Manufacturer</b>: quem fabricou o produto. Está vazia quando não temos esse dado.
+- <b>Warnings</b> e <b>How to use</b>: os textos de segurança que temos do produto. Alguns estão escritos numa língua diferente da língua da loja.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: ligações para os documentos publicados do produto. Se houver várias ligações, estão separadas por vírgulas, a mais recente primeiro.
 
 Os conjuntos (bundles) ficam de fora. Para os incluir, abre <b>⋮</b> e marca <b>Incluir pacotes</b> primeiro.
 
@@ -51,7 +55,7 @@ Os conjuntos (bundles) ficam de fora. Para os incluir, abre <b>⋮</b> e marca <
 Clica em <b>⋮</b> (<b>Outras opções de exportação</b>). Abre-se um painel:
 
 - <b>Pacotes</b>: marca <b>Incluir pacotes</b> para adicionares os teus conjuntos. Está desligado por predefinição e aplica-se aos dois downloads em CSV.
-- <b>Colunas para exportar</b>: marca as colunas que queres. <b>Selecionar tudo</b> e <b>Desmarcar tudo</b> estão no topo. As colunas são os códigos e nomes de produto, departamento, subdepartamento e família, código de barras, materiais, dimensões, pesos, códigos de origem e aduaneiros, <b>Stock</b> (um número), <b>Estado</b> (<b>Em stock</b> ou <b>Fora de stock</b>), <b>À venda</b> e <b>Dados atualizados</b>.
+- <b>Colunas para exportar</b>: marca as colunas que queres. <b>Selecionar tudo</b> e <b>Desmarcar tudo</b> estão no topo. As colunas são os códigos e nomes de produto, departamento, subdepartamento e família, código de barras, materiais, dimensões, pesos, códigos de origem e aduaneiros, <b>Stock</b> (um número), <b>Estado</b> (<b>Em stock</b> ou <b>Fora de stock</b>), <b>À venda</b> e <b>Dados atualizados</b>. As últimas colunas são os dados de segurança do CSV completo: pessoa responsável, fabricante, avisos, modo de utilização e ligações para os documentos.
 - <b>Estado do produto</b>: <b>Ativo</b>, <b>Em descontinuação</b>, <b>Descontinuado</b>. Só <b>Ativo</b> está marcado no início.
 - <b>Estado de venda do produto</b>: <b>Excluir os produtos que não estão à venda</b>, <b>Excluir os produtos esgotados</b>, <b>Apenas produtos que não estão à venda</b>.
 
@@ -87,5 +91,6 @@ Nas páginas de catálogo do nosso site, cada família e produto na lista tem do
 - **"Selecione pelo menos uma coluna".** Marca pelo menos uma coluna em <b>Colunas para exportar</b>.
 - **A ligação das imagens diz Expired ou não abre.** Clica em <b>Imagens</b> outra vez para criares um novo zip.
 - **O zip só tem um ficheiro chamado error.txt.** Nenhum dos produtos da lista tem foto. Confirma que o canal tem produtos.
+- **Manufacturer, Warnings ou uma coluna de documentos está vazia.** Não temos esse dado do produto. Nem todos os produtos precisam de todos os documentos. Um conjunto formado por vários produtos não tem ligações para documentos: vê cada produto que o compõe.
 - **O Excel mostra letras estranhas.** Abre o ficheiro com <b>Data → From Text/CSV</b> e escolhe UTF-8, ou abre-o no Google Sheets.
 - **"O feed de dados para ... ainda não está disponível; tente novamente mais tarde."** O ficheiro dessa família ou departamento ainda está a ser criado. Tenta de novo dentro de alguns minutos.

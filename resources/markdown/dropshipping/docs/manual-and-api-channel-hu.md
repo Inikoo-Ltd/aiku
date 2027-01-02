@@ -1,8 +1,8 @@
 ---
 title: A Manual/API csatorna
 summary: Hozzon létre Manual/API csatornát, hogy saját weboldaláról, piactérről vagy alkalmazásból értékesítsen, a rendeléseket kézzel adja le, vagy az API-nkon keresztül küldje el nekünk.
-date: 2026-10-05
-source_date: 2026-10-05
+date: 2027-01-02
+source_date: 2027-01-02
 tags: manuális, api, értékesítési csatorna, saját weboldal, api-token, integráció
 category: sales-channels
 series: manual
@@ -70,7 +70,7 @@ A csatorna bezárásához lépjen a <b>Csatornák</b> oldalra, és nyomja meg a 
 
 ## Saját rendszer csatlakoztatása az API-val
 
-Az API lehetővé teszi, hogy weboldala vagy alkalmazása önállóan elvégezze azt, amit Ön a csatorna oldalain: lekérdezze a termékkatalógusunkat élő árakkal, termékeket adjon hozzá a <b>Termékeim</b> listához, végügyfeleket hozzon létre és módosítson, rendeléseket hozzon létre, termékeket adjon hozzájuk, beküldje, és nyomon kövesse őket. A <b>Termékeim</b> listát CSV- vagy JSON-hírfolyamként is letöltheti, hogy a termékeket betöltse a saját weboldalára.
+Az API lehetővé teszi, hogy weboldala vagy alkalmazása önállóan elvégezze azt, amit Ön a csatorna oldalain: lekérdezze a termékkatalógusunkat élő árakkal, termékeket adjon hozzá a <b>Termékeim</b> listához, végügyfeleket hozzon létre és módosítson, rendeléseket hozzon létre, termékeket adjon hozzájuk, beküldje, és nyomon kövesse őket. A <b>Termékeim</b> listát CSV- vagy JSON-hírfolyamként is letöltheti, hogy a termékeket betöltse a saját weboldalára. Mindkét hírfolyam tartalmazza az egyes termékek biztonsági adatait is: uniós felelős személy, gyártó, figyelmeztetések, használati útmutató és hivatkozások a biztonsági dokumentumokra. Lásd: [Termékadatok és képek exportálása](/docs/exporting-product-data).
 
 Nyissa meg az <b>API</b> menüpontot a csatornája alatt. Az oldalon ezek a fülek vannak:
 

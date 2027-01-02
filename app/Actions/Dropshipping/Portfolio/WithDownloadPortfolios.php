@@ -10,6 +10,7 @@
 
 namespace App\Actions\Dropshipping\Portfolio;
 
+use App\Actions\Catalogue\Product\GetProductsSafetyData;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Exports\Catalogue\ProductsExport;
 use App\Exports\Marketing\DataFeedsMapping;
@@ -104,7 +105,7 @@ trait WithDownloadPortfolios
                 ->where('products.available_quantity', '>', 0);
         }
 
-        foreach ($portfolios->lazyById(2000, 'portfolios.id', 'portfolio_id') as $row) {
+        foreach ($this->withSafetyData($portfolios->lazyById(2000, 'portfolios.id', 'portfolio_id')) as $row) {
             if ($isExtendedProperties) {
                 $mappedData = $this->mapExtendedProperties($row, $columns);
             } else {
@@ -172,6 +173,7 @@ trait WithDownloadPortfolios
             'status'                  => 'Status',
             'for_sale'                => 'For sale',
             'data_updated'            => 'Data updated',
+            ...GetProductsSafetyData::HEADINGS,
         ];
     }
 
@@ -202,6 +204,7 @@ trait WithDownloadPortfolios
             'status'                  => $row->status === 'out-of-stock' ? 'Out of stock' : 'In stock',
             'for_sale'                => $row->is_for_sale ? 'Yes' : 'No',
             'data_updated'            => $row->updated_at,
+            ...$this->safetyDataValues($row),
         ];
     }
 

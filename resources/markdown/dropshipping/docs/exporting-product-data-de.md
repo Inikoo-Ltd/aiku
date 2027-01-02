@@ -1,8 +1,8 @@
 ---
 title: Produktdaten und Bilder exportieren
 summary: Laden Sie die Produkte eines Kanals als CSV-Datei herunter, wählen Sie eigene Spalten und Filter, und laden Sie alle Produktfotos als eine Zip-Datei herunter.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: Produkte, Export, CSV, Bilder, Download, Datenfeed
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ Die Spalten sind:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: wann sich der jeweilige Teil zuletzt geändert hat.
 - <b>Available Quantity</b>: wie viel von diesem Produkt wir jetzt liefern können, gezählt in den Packungen, die Sie bestellen (nicht in den Einzeleinheiten innerhalb einer Packung). Produkte, die wir auf Anfrage herstellen oder bestellen, zeigen immer 250. Sie ist 0, wenn das Produkt nicht zum Verkauf steht.
 - <b>For sale</b>: <b>Yes</b> oder <b>No</b>.
+- <b>EU responsible person</b>: Name, Adresse und E-Mail des Unternehmens, das in der EU für das Produkt verantwortlich ist.
+- <b>Manufacturer</b>: wer das Produkt hergestellt hat. Die Spalte ist leer, wenn uns die Angabe nicht vorliegt.
+- <b>Warnings</b> und <b>How to use</b>: die Sicherheitstexte, die uns zum Produkt vorliegen. Manche sind in einer anderen Sprache als der Shop verfasst.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: Links zu den veröffentlichten Dokumenten des Produkts. Mehrere Links sind durch Kommas getrennt, der neueste steht zuerst.
 
 Sets werden nicht mit einbezogen. Um sie einzubeziehen, öffnen Sie <b>⋮</b> und haken zuerst <b>Bundles einbeziehen</b> an.
 
@@ -51,7 +55,7 @@ Sets werden nicht mit einbezogen. Um sie einzubeziehen, öffnen Sie <b>⋮</b> u
 Drücken Sie <b>⋮</b> (<b>Weitere Exportoptionen</b>). Ein Panel öffnet sich:
 
 - <b>Bundles</b>: Haken Sie <b>Bundles einbeziehen</b> an, um Ihre Sets hinzuzufügen. Standardmäßig ist dies ausgeschaltet und gilt für beide CSV-Downloads.
-- <b>Zu exportierende Spalten</b>: Haken Sie die gewünschten Spalten an. <b>Alle auswählen</b> und <b>Alle abwählen</b> stehen oben. Die Spalten sind die Codes und Namen von Produkt, Abteilung, Unterabteilung und Familie, Barcode, Materialien, Abmessungen, Gewichte, Ursprungs- und Zollcodes, <b>Lagerbestand</b> (eine Zahl), <b>Status</b> (<b>Auf Lager</b> oder <b>Nicht vorrätig</b>), <b>Zu verkaufen</b> und <b>Daten aktualisiert</b>.
+- <b>Zu exportierende Spalten</b>: Haken Sie die gewünschten Spalten an. <b>Alle auswählen</b> und <b>Alle abwählen</b> stehen oben. Die Spalten sind die Codes und Namen von Produkt, Abteilung, Unterabteilung und Familie, Barcode, Materialien, Abmessungen, Gewichte, Ursprungs- und Zollcodes, <b>Lagerbestand</b> (eine Zahl), <b>Status</b> (<b>Auf Lager</b> oder <b>Nicht vorrätig</b>), <b>Zu verkaufen</b> und <b>Daten aktualisiert</b>. Die letzten Spalten sind die Sicherheitsdaten der vollständigen CSV: verantwortliche Person, Hersteller, Warnhinweise, Gebrauchsanweisung und Links zu den Dokumenten.
 - <b>Produktstatus</b>: <b>Aktiv</b>, <b>Auslaufend</b>, <b>Ausgelaufen</b>. Zu Beginn ist nur <b>Aktiv</b> angehakt.
 - <b>Produktverkaufsstatus</b>: <b>Produkte ausschließen, die nicht zum Verkauf stehen</b>, <b>Nicht vorrätige Produkte ausschließen</b>, <b>Nur Produkte, die nicht zum Verkauf stehen</b>.
 
@@ -87,5 +91,6 @@ Auf den Katalogseiten unserer Website hat jede Familie und jedes Produkt in der 
 - **"Wählen Sie mindestens eine Spalte aus".** Haken Sie mindestens eine Spalte unter <b>Zu exportierende Spalten</b> an.
 - **Der Link zu den Bildern zeigt Abgelaufen oder lässt sich nicht öffnen.** Drücken Sie erneut <b>Bilder</b>, um eine neue Zip-Datei zu erstellen.
 - **Die Zip-Datei enthält nur eine Datei namens error.txt.** Keines der Produkte in der Liste hat ein Foto. Prüfen Sie, ob der Kanal Produkte hat.
+- **Manufacturer, Warnings oder eine Dokumentspalte ist leer.** Uns liegt diese Angabe zum Produkt nicht vor. Nicht jedes Produkt braucht jedes Dokument. Ein Set aus mehreren Produkten hat keine Dokumentlinks: Sehen Sie bei den einzelnen Produkten darin nach.
 - **Excel zeigt seltsame Buchstaben an.** Öffnen Sie die Datei mit <b>Data → From Text/CSV</b> und wählen Sie UTF-8, oder öffnen Sie sie in Google Sheets.
 - **"Der Datenfeed für ... ist noch nicht verfügbar. Bitte versuchen Sie es später erneut."** Die Datei für diese Familie oder Abteilung wird noch erstellt. Versuchen Sie es in ein paar Minuten erneut.

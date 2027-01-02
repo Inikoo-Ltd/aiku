@@ -7,12 +7,12 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\Exportable;
-use Maatwebsite\Excel\Concerns\FromQuery;
+use Maatwebsite\Excel\Concerns\FromGenerator;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
-class SingleProductExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadings
+class SingleProductExport implements FromGenerator, WithMapping, ShouldAutoSize, WithHeadings
 {
     use Exportable;
     use DataFeedsMapping;
@@ -41,6 +41,6 @@ class SingleProductExport implements FromQuery, WithMapping, ShouldAutoSize, Wit
             ->leftJoin('product_categories as departments', 'products.department_id', '=', 'departments.id')
             ->leftJoin('product_categories as sub_departments', 'products.sub_department_id', '=', 'sub_departments.id')
             ->where('products.id', $this->product->id)
-            ->orderBy('id');
+            ->orderBy('products.id');
     }
 }

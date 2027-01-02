@@ -1,8 +1,8 @@
 ---
 title: Productgegevens en afbeeldingen exporteren
 summary: Download de producten van een kanaal als een CSV-bestand, kies uw eigen kolommen en filters, en download alle productfoto's als één zip-bestand.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: producten, export, csv, afbeeldingen, downloaden, data-feed
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ De kolommen zijn:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: wanneer elk onderdeel voor het laatst veranderde.
 - <b>Available Quantity</b>: hoeveel van dit product we nu kunnen leveren, geteld in de verpakkingen die u bestelt (niet in de losse eenheden binnen een verpakking). Producten die we op bestelling maken of inkopen, tonen altijd 250. Dit is 0 wanneer het product niet te koop is.
 - <b>For sale</b>: <b>Yes</b> of <b>No</b>.
+- <b>EU responsible person</b>: naam, adres en e-mailadres van het bedrijf dat in de EU verantwoordelijk is voor het product.
+- <b>Manufacturer</b>: wie het product heeft gemaakt. De kolom is leeg als wij dit gegeven niet hebben.
+- <b>Warnings</b> en <b>How to use</b>: de veiligheidsteksten die wij van het product hebben. Sommige zijn in een andere taal geschreven dan die van de winkel.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: links naar de gepubliceerde documenten van het product. Meerdere links zijn gescheiden door komma's, de nieuwste eerst.
 
 Bundels worden weggelaten. Om ze op te nemen, opent u <b>⋮</b> en vinkt u eerst <b>Bundels opnemen</b> aan.
 
@@ -51,7 +55,7 @@ Bundels worden weggelaten. Om ze op te nemen, opent u <b>⋮</b> en vinkt u eers
 Druk op <b>⋮</b> (<b>Andere exportopties</b>). Er opent een paneel:
 
 - <b>Bundels</b>: vink <b>Bundels opnemen</b> aan om uw bundels toe te voegen. Dit staat standaard uit en geldt voor beide CSV-downloads.
-- <b>Kolommen om te exporteren</b>: vink de kolommen aan die u wilt. <b>Alles selecteren</b> en <b>Alles deselecteren</b> staan bovenaan. De kolommen zijn de codes en namen van product, afdeling, subafdeling en familie, barcode, materialen, afmetingen, gewichten, oorsprong en douanecodes, <b>Voorraad</b> (een getal), <b>Status</b> (<b>Op voorraad</b> of <b>Niet op voorraad</b>), <b>Te koop</b> en <b>Gegevens bijgewerkt</b>.
+- <b>Kolommen om te exporteren</b>: vink de kolommen aan die u wilt. <b>Alles selecteren</b> en <b>Alles deselecteren</b> staan bovenaan. De kolommen zijn de codes en namen van product, afdeling, subafdeling en familie, barcode, materialen, afmetingen, gewichten, oorsprong en douanecodes, <b>Voorraad</b> (een getal), <b>Status</b> (<b>Op voorraad</b> of <b>Niet op voorraad</b>), <b>Te koop</b> en <b>Gegevens bijgewerkt</b>. De laatste kolommen zijn de veiligheidsgegevens uit de volledige CSV: verantwoordelijke persoon, fabrikant, waarschuwingen, gebruiksaanwijzing en links naar de documenten.
 - <b>Productstatus</b>: <b>Actief</b>, <b>Stopzetten</b>, <b>Stopgezet</b>. Alleen <b>Actief</b> staat aan het begin aangevinkt.
 - <b>Productverkoopstatus</b>: <b>Sluit producten uit die niet te koop zijn.</b>, <b>Sluit producten uit die niet op voorraad zijn.</b>, <b>Alleen producten die niet te koop zijn</b>.
 
@@ -87,5 +91,6 @@ Op de cataloguspagina's van onze website heeft elke familie en elk product in de
 - **"Selecteer ten minste één kolom".** Vink minstens één kolom aan onder <b>Kolommen om te exporteren</b>.
 - **De link van de afbeeldingen zegt Expired of opent niet.** Druk opnieuw op <b>Afbeeldingen</b> om een nieuwe zip te maken.
 - **De zip bevat alleen een bestand genaamd error.txt.** Geen van de producten in de lijst heeft een foto. Controleer of het kanaal producten heeft.
+- **Manufacturer, Warnings of een documentkolom is leeg.** Wij hebben dit gegeven niet voor het product. Niet elk product heeft elk document nodig. Een bundel van meerdere producten heeft geen documentlinks: bekijk elk product in de bundel.
 - **Excel toont vreemde tekens.** Open het bestand met <b>Data → From Text/CSV</b> en kies UTF-8, of open het in Google Sheets.
 - **"De datafeed voor ... is nog niet beschikbaar, probeer het later opnieuw."** Het bestand voor die familie of afdeling wordt nog gemaakt. Probeer het over een paar minuten opnieuw.

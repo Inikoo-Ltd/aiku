@@ -1,8 +1,8 @@
 ---
 title: Export dat a obrázků produktů
 summary: Stáhněte produkty kanálu jako soubor CSV, vyberte si vlastní sloupce a filtry a stáhněte všechny fotografie produktů jako jeden soubor zip.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: produkty, export, csv, obrázky, stažení, datový feed
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ Sloupce jsou:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: kdy se která část naposledy změnila.
 - <b>Available Quantity</b>: kolik kusů tohoto produktu můžeme nyní odeslat, počítáno v baleních, která objednáváte (ne v jednotlivých kusech uvnitř balení). Produkty, které vyrábíme nebo objednáváme na požádání, vždy ukazují 250. Pokud produkt není na prodej, je to 0.
 - <b>For sale</b>: <b>Yes</b> nebo <b>No</b>.
+- <b>EU responsible person</b>: název, adresa a e-mail společnosti, která za produkt odpovídá v EU.
+- <b>Manufacturer</b>: kdo produkt vyrobil. Pokud tento údaj nemáme, je sloupec prázdný.
+- <b>Warnings</b> a <b>How to use</b>: bezpečnostní texty, které k produktu máme. Některé jsou v jiném jazyce než obchod.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: odkazy na zveřejněné dokumenty produktu. Více odkazů je odděleno čárkami, nejnovější je první.
 
 Balíčky jsou vynechány. Chcete-li je zahrnout, nejprve otevřete <b>⋮</b> a zaškrtněte <b>Zahrnout balíčky</b>.
 
@@ -51,7 +55,7 @@ Balíčky jsou vynechány. Chcete-li je zahrnout, nejprve otevřete <b>⋮</b> a
 Stiskněte <b>⋮</b> (<b>Další možnosti exportu</b>). Otevře se panel:
 
 - <b>Balíčky</b>: zaškrtněte <b>Zahrnout balíčky</b>, aby se přidaly vaše balíčky. Ve výchozím stavu je vypnuto a platí pro obě stažení CSV.
-- <b>Sloupce k exportu</b>: zaškrtněte sloupce, které chcete. <b>Vybrat vše</b> a <b>Zrušit výběr všeho</b> jsou nahoře. Sloupce jsou kódy a názvy produktu, kategorie, podkategorie a řady, čárový kód, materiály, rozměry, hmotnosti, původ a celní kódy, <b>Sklad</b> (číslo), <b>Stav</b> (<b>Skladem</b> nebo <b>Není skladem</b>), <b>Na prodej</b> a <b>Data aktualizována</b>.
+- <b>Sloupce k exportu</b>: zaškrtněte sloupce, které chcete. <b>Vybrat vše</b> a <b>Zrušit výběr všeho</b> jsou nahoře. Sloupce jsou kódy a názvy produktu, kategorie, podkategorie a řady, čárový kód, materiály, rozměry, hmotnosti, původ a celní kódy, <b>Sklad</b> (číslo), <b>Stav</b> (<b>Skladem</b> nebo <b>Není skladem</b>), <b>Na prodej</b> a <b>Data aktualizována</b>. Poslední sloupce jsou bezpečnostní údaje z úplného CSV: odpovědná osoba, výrobce, upozornění, návod k použití a odkazy na dokumenty.
 - <b>Stav produktu</b>: <b>Aktivní</b>, <b>Ukončuje se</b>, <b>Ukončeno</b>. Na začátku je zaškrtnuto jen <b>Aktivní</b>.
 - <b>Stav prodeje produktu</b>: <b>Vyloučit produkty, které nejsou na prodej</b>, <b>Vyloučit produkty, které nejsou skladem</b>, <b>Pouze produkty, které nejsou na prodej</b>.
 
@@ -87,5 +91,6 @@ Na stránkách katalogu našeho webu má každá řada a produkt v seznamu dvě 
 - **"Vyberte alespoň jeden sloupec".** Zaškrtněte alespoň jeden sloupec v části <b>Sloupce k exportu</b>.
 - **Odkaz na obrázky hlásí Expired nebo se neotevře.** Znovu stiskněte <b>Obrázky</b> a vytvořte nový zip.
 - **Zip obsahuje jen soubor error.txt.** Žádný z produktů v seznamu nemá fotografii. Zkontrolujte, zda kanál má produkty.
+- **Sloupec Manufacturer, Warnings nebo sloupec s dokumentem je prázdný.** Tuto informaci k produktu nemáme. Ne každý produkt potřebuje všechny dokumenty. Balíček složený z více produktů nemá odkazy na dokumenty: podívejte se na jednotlivé produkty v něm.
 - **Excel zobrazuje divné znaky.** Otevřete soubor přes <b>Data → From Text/CSV</b> a vyberte UTF-8, nebo ho otevřete v Google Sheets.
 - **"Datový kanál pro ... zatím není k dispozici, zkuste to prosím znovu později."** Soubor pro danou řadu nebo kategorii se stále vytváří. Zkuste to znovu za několik minut.

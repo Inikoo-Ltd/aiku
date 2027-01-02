@@ -1,8 +1,8 @@
 ---
 title: Export údajov a obrázkov produktov
 summary: Stiahnite produkty kanála ako súbor CSV, vyberte si vlastné stĺpce a filtre a stiahnite všetky fotografie produktov ako jeden súbor zip.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: produkty, export, csv, obrázky, stiahnutie, dátový feed
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ Stĺpce sú tieto:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: kedy sa naposledy zmenila každá časť.
 - <b>Available Quantity</b>: koľko kusov tohto produktu môžeme poslať teraz, počítané v baleniach, ktoré objednávate (nie v jednotlivých jednotkách v balení). Produkty, ktoré vyrábame alebo objednávame na požiadanie, vždy zobrazujú 250. Ak produkt nie je na predaj, je to 0.
 - <b>For sale</b>: <b>Yes</b> alebo <b>No</b>.
+- <b>EU responsible person</b>: názov, adresa a e-mail spoločnosti, ktorá za produkt zodpovedá v EÚ.
+- <b>Manufacturer</b>: kto produkt vyrobil. Ak tento údaj nemáme, stĺpec je prázdny.
+- <b>Warnings</b> a <b>How to use</b>: bezpečnostné texty, ktoré k produktu máme. Niektoré sú v inom jazyku ako obchod.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: odkazy na zverejnené dokumenty produktu. Viac odkazov je oddelených čiarkami, najnovší je prvý.
 
 Balíčky sú vynechané. Ak ich chcete zahrnúť, najprv otvorte <b>⋮</b> a začiarknite <b>Zahrnúť balíčky</b>.
 
@@ -51,7 +55,7 @@ Balíčky sú vynechané. Ak ich chcete zahrnúť, najprv otvorte <b>⋮</b> a z
 Stlačte <b>⋮</b> (<b>Ďalšie možnosti exportu</b>). Otvorí sa panel:
 
 - <b>Balíčky</b>: začiarknite <b>Zahrnúť balíčky</b>, aby sa pridali vaše balíčky. Predvolene je vypnuté a platí pre obe stiahnutia CSV.
-- <b>Stĺpce na export</b>: začiarknite stĺpce, ktoré chcete. <b>Vybrať všetko</b> a <b>Zrušiť výber všetkých</b> sú navrchu. Stĺpce sú kódy a názvy produktu, oddelenia, pododdelenia a rodiny, čiarový kód, materiály, rozmery, hmotnosti, pôvod a colné kódy, <b>Sklad</b> (číslo), <b>Stav</b> (<b>Na sklade</b> alebo <b>Nie je na sklade</b>), <b>Na predaj</b> a <b>Údaje aktualizované</b>.
+- <b>Stĺpce na export</b>: začiarknite stĺpce, ktoré chcete. <b>Vybrať všetko</b> a <b>Zrušiť výber všetkých</b> sú navrchu. Stĺpce sú kódy a názvy produktu, oddelenia, pododdelenia a rodiny, čiarový kód, materiály, rozmery, hmotnosti, pôvod a colné kódy, <b>Sklad</b> (číslo), <b>Stav</b> (<b>Na sklade</b> alebo <b>Nie je na sklade</b>), <b>Na predaj</b> a <b>Údaje aktualizované</b>. Posledné stĺpce sú bezpečnostné údaje z úplného CSV: zodpovedná osoba, výrobca, upozornenia, návod na použitie a odkazy na dokumenty.
 - <b>Stav produktu</b>: <b>Aktívne</b>, <b>Vyraďuje sa</b>, <b>Vyradené</b>. Na začiatku je začiarknuté iba <b>Aktívne</b>.
 - <b>Stav predaja produktu</b>: <b>Vylúčiť produkty, ktoré nie sú na predaj</b>, <b>Vylúčiť produkty, ktoré nie sú na sklade</b>, <b>Iba produkty, ktoré nie sú na predaj</b>.
 
@@ -87,5 +91,6 @@ Na stránkach katalógu našej webovej stránky má každá rodina a produkt v z
 - **"Vyberte aspoň jeden stĺpec".** Začiarknite aspoň jeden stĺpec v <b>Stĺpce na export</b>.
 - **Odkaz na obrázky hovorí Expired alebo sa neotvorí.** Znova stlačte <b>Obrázky</b> a vytvorte nový zip.
 - **Zip obsahuje iba súbor s názvom error.txt.** Žiadny z produktov v zozname nemá fotografiu. Skontrolujte, či má kanál produkty.
+- **Stĺpec Manufacturer, Warnings alebo stĺpec s dokumentom je prázdny.** Túto informáciu k produktu nemáme. Nie každý produkt potrebuje všetky dokumenty. Balíček zložený z viacerých produktov nemá odkazy na dokumenty: pozrite si jednotlivé produkty v ňom.
 - **Excel zobrazuje zvláštne znaky.** Otvorte súbor cez <b>Data → From Text/CSV</b> a vyberte UTF-8 alebo ho otvorte v Tabuľkách Google.
 - **"Dátový kanál pre ... zatiaľ nie je dostupný, skúste to neskôr."** Súbor pre túto rodinu alebo oddelenie sa ešte vytvára. Skúste to znova o niekoľko minút.

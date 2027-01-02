@@ -1,8 +1,8 @@
 ---
 title: El canal Manual/API
 summary: Crea un canal Manual/API para vender desde tu propia web, marketplace o app, pon pedidos a mano o envíanoslos a través de nuestra API.
-date: 2026-09-25
-source_date: 2026-10-05
+date: 2027-01-02
+source_date: 2027-01-02
 tags: manual, api, canal de ventas, web propia, token de api, integración
 category: sales-channels
 series: manual
@@ -69,7 +69,7 @@ Para cerrar un canal, ve a <b>Canales</b> y pulsa el botón de cerrar en la colu
 
 ## Conectar tu propio sistema con la API
 
-La API deja que tu web o app haga por sí sola lo que haces en las páginas del canal: leer nuestro catálogo de productos con precios en vivo, añadir productos a <b>Mis productos</b>, crear y cambiar clientes, crear pedidos, añadirles productos, enviarlos y seguirlos. También puedes descargar tu lista de <b>Mis productos</b> como un feed CSV o JSON para cargar productos en tu propia web.
+La API deja que tu web o app haga por sí sola lo que haces en las páginas del canal: leer nuestro catálogo de productos con precios en vivo, añadir productos a <b>Mis productos</b>, crear y cambiar clientes, crear pedidos, añadirles productos, enviarlos y seguirlos. También puedes descargar tu lista de <b>Mis productos</b> como un feed CSV o JSON para cargar productos en tu propia web. Los dos feeds dan también los datos de seguridad de cada producto: persona responsable en la UE, fabricante, advertencias, modo de uso y enlaces a los documentos de seguridad. Consulta [Exportar datos e imágenes de productos](/docs/exporting-product-data).
 
 Abre <b>API</b> bajo tu canal. La página tiene estas pestañas:
 

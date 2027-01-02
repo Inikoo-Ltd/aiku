@@ -1,8 +1,8 @@
 ---
 title: Esportare i dati e le immagini dei prodotti
 summary: Scarica i prodotti di un canale come file CSV, scegli le tue colonne e i tuoi filtri, e scarica tutte le foto dei prodotti come un unico file zip.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: products, export, csv, images, download, data feed
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ Le colonne sono:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: quando ciascuna parte è stata modificata l'ultima volta.
 - <b>Available Quantity</b>: la quantità di questo prodotto che possiamo spedire ora, contata nelle confezioni che ordini (non nelle singole unità dentro una confezione). I prodotti che realizziamo o ordiniamo su richiesta mostrano sempre 250. È 0 quando il prodotto non è in vendita.
 - <b>For sale</b>: <b>Yes</b> o <b>No</b>.
+- <b>EU responsible person</b>: nome, indirizzo ed e-mail dell'azienda che risponde del prodotto nell'UE.
+- <b>Manufacturer</b>: chi ha fabbricato il prodotto. È vuota quando non abbiamo il dato.
+- <b>Warnings</b> e <b>How to use</b>: i testi di sicurezza che abbiamo per il prodotto. Alcuni sono scritti in una lingua diversa da quella del negozio.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: link ai documenti pubblicati del prodotto. Se i link sono più di uno, sono separati da virgole, il più recente per primo.
 
 I bundle sono esclusi. Per includerli, apri <b>⋮</b> e spunta prima <b>Includi bundle</b>.
 
@@ -51,7 +55,7 @@ I bundle sono esclusi. Per includerli, apri <b>⋮</b> e spunta prima <b>Includi
 Premi <b>⋮</b> (<b>Altre opzioni di esportazione</b>). Si apre un pannello:
 
 - <b>Pacchetti</b>: spunta <b>Includi bundle</b> per aggiungere i tuoi bundle. È disattivato per impostazione predefinita e si applica a entrambi i download CSV.
-- <b>Colonne da esportare</b>: spunta le colonne che vuoi. <b>Seleziona tutto</b> e <b>Deseleziona tutto</b> sono in alto. Le colonne sono i codici e i nomi di prodotto, dipartimento, sottodipartimento e famiglia, codice a barre, materiali, dimensioni, pesi, codici di origine e doganali, <b>Stock</b> (un numero), <b>Stato</b> (<b>Disponibile</b> o <b>Esaurito</b>), <b>In vendita</b> e <b>Dati aggiornati</b>.
+- <b>Colonne da esportare</b>: spunta le colonne che vuoi. <b>Seleziona tutto</b> e <b>Deseleziona tutto</b> sono in alto. Le colonne sono i codici e i nomi di prodotto, dipartimento, sottodipartimento e famiglia, codice a barre, materiali, dimensioni, pesi, codici di origine e doganali, <b>Stock</b> (un numero), <b>Stato</b> (<b>Disponibile</b> o <b>Esaurito</b>), <b>In vendita</b> e <b>Dati aggiornati</b>. Le ultime colonne sono i dati di sicurezza del CSV completo: persona responsabile, produttore, avvertenze, istruzioni per l'uso e link ai documenti.
 - <b>Stato del prodotto</b>: <b>Attivo</b>, <b>In dismissione</b>, <b>Fuori produzione</b>. Solo <b>Attivo</b> è spuntato all'inizio.
 - <b>Stato di vendita del prodotto</b>: <b>Escludi i prodotti che non sono in vendita</b>, <b>Escludi i prodotti esauriti</b>, <b>Solo prodotti non in vendita</b>.
 
@@ -87,5 +91,6 @@ Sulle pagine del catalogo del nostro sito, ogni famiglia e prodotto nell'elenco 
 - **"Seleziona almeno una colonna".** Spunta almeno una colonna sotto <b>Colonne da esportare</b>.
 - **Il link delle immagini dice Expired o non si apre.** Premi di nuovo <b>Immagini</b> per creare un nuovo zip.
 - **Lo zip contiene solo un file chiamato error.txt.** Nessuno dei prodotti nell'elenco ha una foto. Controlla che il canale abbia prodotti.
+- **Manufacturer, Warnings o una colonna dei documenti è vuota.** Non abbiamo questo dato per il prodotto. Non tutti i prodotti hanno bisogno di tutti i documenti. Un bundle composto da più prodotti non ha link ai documenti: guarda ogni prodotto che contiene.
 - **Excel mostra lettere strane.** Apri il file con <b>Data → From Text/CSV</b> e scegli UTF-8, oppure aprilo in Google Sheets.
 - **"Il feed di dati per ... non è ancora disponibile, riprovi più tardi."** Il file per quella famiglia o dipartimento è ancora in preparazione. Riprova tra qualche minuto.

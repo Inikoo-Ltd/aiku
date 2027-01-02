@@ -1,7 +1,7 @@
 ---
 title: The Manual/API channel
 summary: Create a Manual/API channel to sell from your own website, marketplace or app, place orders by hand or send them to us through our API.
-date: 2026-10-05
+date: 2027-01-02
 tags: manual, api, sales channel, own website, api token, integration
 category: sales-channels
 series: manual
@@ -70,7 +70,7 @@ To close a channel, go to <b>Channels</b> and press the close button in the <b>A
 
 ## Connect your own system with the API
 
-The API lets your website or app do by itself what you do on the channel pages: read our product catalogue with live prices, add products to <b>My Products</b>, create and change clients, create orders, add products to them, submit them and follow them. You can also download your <b>My Products</b> list as a CSV or JSON feed to load products into your own website.
+The API lets your website or app do by itself what you do on the channel pages: read our product catalogue with live prices, add products to <b>My Products</b>, create and change clients, create orders, add products to them, submit them and follow them. You can also download your <b>My Products</b> list as a CSV or JSON feed to load products into your own website. Both feeds also give the safety data of each product: EU responsible person, manufacturer, warnings, how to use and links to the safety documents. See [Exporting product data and images](/docs/exporting-product-data).
 
 Open <b>API</b> under your channel. The page has these tabs:
 

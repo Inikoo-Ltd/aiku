@@ -1,8 +1,8 @@
 ---
 title: Termékadatok és képek exportálása
 summary: Töltse le egy csatorna termékeit CSV-fájlként, válassza ki a saját oszlopait és szűrőit, és töltse le az összes termékfotót egyetlen zip-fájlban.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: termékek, exportálás, csv, képek, letöltés, adatfolyam
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ Az oszlopok:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: mikor módosult utoljára az egyes rész.
 - <b>Available Quantity</b>: mennyit tudunk most elküldeni ebből a termékből, az Ön által rendelt csomagokban számolva (nem a csomagon belüli egyedi darabokban). Az általunk gyártott vagy igény szerint rendelt termékeknél mindig 250 jelenik meg. Értéke 0, ha a termék nem eladó.
 - <b>For sale</b>: <b>Yes</b> vagy <b>No</b>.
+- <b>EU responsible person</b>: annak a cégnek a neve, címe és e-mail-címe, amely az EU-ban felel a termékért.
+- <b>Manufacturer</b>: ki gyártotta a terméket. Üres, ha nincs meg nálunk ez az adat.
+- <b>Warnings</b> és <b>How to use</b>: a termékhez nálunk meglévő biztonsági szövegek. Némelyik más nyelven íródott, mint a bolt nyelve.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: hivatkozások a termék közzétett dokumentumaira. Több hivatkozást vessző választ el, a legújabb az első.
 
 A csomagok kimaradnak. Ha szeretné belefoglalni őket, előbb nyissa meg a <b>⋮</b> menüt, és jelölje be a <b>Csomagok belefoglalása</b> lehetőséget.
 
@@ -51,7 +55,7 @@ A csomagok kimaradnak. Ha szeretné belefoglalni őket, előbb nyissa meg a <b>�
 Nyomja meg a <b>⋮</b> gombot (<b>Egyéb exportálási lehetőségek</b>). Megnyílik egy panel:
 
 - <b>Csomagok</b>: jelölje be a <b>Csomagok belefoglalása</b> lehetőséget a csomagjai hozzáadásához. Alapértelmezés szerint ki van kapcsolva, és mindkét CSV-letöltésre vonatkozik.
-- <b>Exportálandó oszlopok</b>: jelölje be a kívánt oszlopokat. Az <b>Összes kijelölése</b> és az <b>Összes kijelölés törlése</b> felül található. Az oszlopok: a termék, a kategória, az alkategória és a termékcsalád kódjai és nevei, vonalkód, anyagok, méretek, súlyok, származás és vámkódok, <b>Készlet</b> (szám), <b>Állapot</b> (<b>Raktáron</b> vagy <b>Nincs raktáron</b>), <b>Árult</b> és <b>Az adatok frissítve</b>.
+- <b>Exportálandó oszlopok</b>: jelölje be a kívánt oszlopokat. Az <b>Összes kijelölése</b> és az <b>Összes kijelölés törlése</b> felül található. Az oszlopok: a termék, a kategória, az alkategória és a termékcsalád kódjai és nevei, vonalkód, anyagok, méretek, súlyok, származás és vámkódok, <b>Készlet</b> (szám), <b>Állapot</b> (<b>Raktáron</b> vagy <b>Nincs raktáron</b>), <b>Árult</b> és <b>Az adatok frissítve</b>. Az utolsó oszlopok a teljes CSV biztonsági adatai: felelős személy, gyártó, figyelmeztetések, használati útmutató és hivatkozások a dokumentumokra.
 - <b>Termék állapota</b>: <b>Aktív</b>, <b>Megszűnik</b>, <b>Megszűnt</b>. Kezdetben csak az <b>Aktív</b> van bejelölve.
 - <b>Termék eladási állapota</b>: <b>Kizárja azokat a termékeket, amelyek nem eladók</b>, <b>Kizárja a készleten nem lévő termékeket</b>, <b>Csak a nem eladó termékek</b>.
 
@@ -87,5 +91,6 @@ Weboldalunk katalógusoldalain a listában minden családnál és terméknél k�
 - **"Válasszon ki legalább egy oszlopot".** Jelöljön be legalább egy oszlopot az <b>Exportálandó oszlopok</b> alatt.
 - **A képek hivatkozása Expired üzenetet mutat, vagy nem nyílik meg.** Nyomja meg újra a <b>Képek</b> gombot egy új zip készítéséhez.
 - **A zip csak egy error.txt nevű fájlt tartalmaz.** A lista egyik termékének sincs fotója. Ellenőrizze, hogy a csatornának vannak-e termékei.
+- **A Manufacturer, a Warnings vagy egy dokumentumoszlop üres.** Ehhez a termékhez nincs meg nálunk ez az adat. Nem minden termékhez kell minden dokumentum. A több termékből álló csomaghoz nincsenek dokumentumhivatkozások: nézze meg a benne lévő termékeket egyenként.
 - **Az Excel furcsa betűket mutat.** Nyissa meg a fájlt a <b>Data → From Text/CSV</b> menüponttal, és válassza az UTF-8-at, vagy nyissa meg Google Táblázatokban.
 - **"A(z) ... adatfolyam még nem érhető el, kérjük, később próbálja újra."** Az adott család vagy kategória fájlja még készül. Próbálja újra néhány perc múlva.

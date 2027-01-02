@@ -170,6 +170,16 @@ const extendedColumns = [
     { key: "status", label: "Status" },
     { key: "for_sale", label: "For sale" },
     { key: "data_updated", label: "Data updated" },
+    { key: "eu_responsible_person", label: "EU responsible person" },
+    { key: "manufacturer", label: "Manufacturer" },
+    { key: "warnings", label: "Warnings" },
+    { key: "how_to_use", label: "How to use" },
+    { key: "sds", label: "SDS" },
+    { key: "ifra", label: "IFRA" },
+    { key: "allergen_declarations", label: "Allergen Declarations" },
+    { key: "cpsr", label: "CPSR" },
+    { key: "declaration_of_conformity", label: "Declaration of Conformity" },
+    { key: "test_reports", label: "Test Reports" },
 ]
 
 const isDownloadingExtendedProperties = ref(false)
@@ -279,7 +289,7 @@ const submitPortfolioAction = async (action: any) => {
                                     {{ ctrans("Export Options") }}
                                 </span>
                                 <button @click="toggleSelectAll"
-                                    class="text-xs text-blue-600 hover:underline font-medium">
+                                    class="text-xs text-[var(--app-accent)] hover:underline font-medium">
                                     {{ allSelected ? ctrans("Deselect All") : ctrans("Select All") }}
                                 </button>
                             </div>
@@ -292,7 +302,7 @@ const submitPortfolioAction = async (action: any) => {
                                     <label
                                         class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
                                         <input type="checkbox" v-model="includeBundles"
-                                            class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                                            class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
                                         <span>{{ ctrans("Include bundles") }}</span>
                                     </label>
                                     <div class="mt-1 pl-1 text-xs text-gray-500">
@@ -309,7 +319,7 @@ const submitPortfolioAction = async (action: any) => {
                                             class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
                                             <input type="checkbox" :value="col.key"
                                                 v-model="selectedExtendedColumns"
-                                                class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                                                class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
                                             <span
                                                 :class="{ 'opacity-60': !selectedExtendedColumns.includes(col.key) }">
                                                 {{ ctrans(col.label) }}
@@ -327,7 +337,7 @@ const submitPortfolioAction = async (action: any) => {
                                             class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
                                             <input type="checkbox" :value="state.key"
                                                 v-model="selectedProductStates"
-                                                class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                                                class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
                                             <span>{{ ctrans(state.label) }}</span>
                                         </label>
                                     </div>
@@ -343,7 +353,7 @@ const submitPortfolioAction = async (action: any) => {
                                             class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
                                             <input type="checkbox" :value="availibility.key"
                                                 v-model="selectedProductAvailibility"
-                                                class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                                                class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
                                             <span>{{ ctrans(availibility.label) }}</span>
                                         </label>
                                     </div>

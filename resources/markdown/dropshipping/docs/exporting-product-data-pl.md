@@ -1,8 +1,8 @@
 ---
 title: Eksport danych produktów i zdjęć
 summary: Pobierz produkty kanału jako plik CSV, wybierz własne kolumny i filtry oraz pobierz wszystkie zdjęcia produktów jako jeden plik zip.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: produkty, eksport, csv, zdjęcia, pobieranie, plik danych
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ Kolumny to:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: kiedy dana część została ostatnio zmieniona.
 - <b>Available Quantity</b>: ile sztuk tego produktu możemy teraz wysłać, liczone w opakowaniach, które Państwo zamawiają (a nie w pojedynczych sztukach w opakowaniu). Produkty, które sami wytwarzamy lub zamawiamy na życzenie, zawsze pokazują 250. Wartość to 0, gdy produkt nie jest na sprzedaż.
 - <b>For sale</b>: <b>Yes</b> lub <b>No</b>.
+- <b>EU responsible person</b>: nazwa, adres i e-mail firmy, która odpowiada za produkt w UE.
+- <b>Manufacturer</b>: kto wyprodukował produkt. Kolumna jest pusta, gdy nie mamy tej informacji.
+- <b>Warnings</b> i <b>How to use</b>: teksty dotyczące bezpieczeństwa, które mamy dla produktu. Niektóre są napisane w innym języku niż język sklepu.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: linki do opublikowanych dokumentów produktu. Kilka linków jest oddzielonych przecinkami, najnowszy jest pierwszy.
 
 Zestawy są pomijane. Aby je uwzględnić, najpierw otwórz <b>⋮</b> i zaznacz <b>Dołącz zestawy</b>.
 
@@ -51,7 +55,7 @@ Zestawy są pomijane. Aby je uwzględnić, najpierw otwórz <b>⋮</b> i zaznacz
 Kliknij <b>⋮</b> (<b>Inne Opcje Eksportu</b>). Otworzy się panel:
 
 - <b>Zestawy</b>: zaznacz <b>Dołącz zestawy</b>, aby dodać swoje zestawy. Domyślnie opcja jest wyłączona i dotyczy obu pobrań CSV.
-- <b>Kolumny do eksportu</b>: zaznacz kolumny, które chcesz mieć. <b>Zaznacz wszystko</b> i <b>Odznacz wszystko</b> znajdują się u góry. Kolumny to kody i nazwy produktu, kategorii, podkategorii i rodziny, kod kreskowy, materiały, wymiary, wagi, pochodzenie i kody celne, <b>Zapas</b> (liczba), <b>Status</b> (<b>W magazynie</b> lub <b>Brak w magazynie</b>), <b>Na sprzedaż</b> i <b>Dane zaktualizowane</b>.
+- <b>Kolumny do eksportu</b>: zaznacz kolumny, które chcesz mieć. <b>Zaznacz wszystko</b> i <b>Odznacz wszystko</b> znajdują się u góry. Kolumny to kody i nazwy produktu, kategorii, podkategorii i rodziny, kod kreskowy, materiały, wymiary, wagi, pochodzenie i kody celne, <b>Zapas</b> (liczba), <b>Status</b> (<b>W magazynie</b> lub <b>Brak w magazynie</b>), <b>Na sprzedaż</b> i <b>Dane zaktualizowane</b>. Ostatnie kolumny to dane o bezpieczeństwie z pełnego CSV: osoba odpowiedzialna, producent, ostrzeżenia, sposób użycia i linki do dokumentów.
 - <b>Status produktu</b>: <b>Aktywny</b>, <b>Wycofywany</b>, <b>Wycofane ze sprzedaży</b>. Na początku zaznaczony jest tylko <b>Aktywny</b>.
 - <b>Status Sprzedaży Produktu</b>: <b>Wyklucz produkty, które nie są na sprzedaż</b>, <b>Wyklucz produkty, których nie ma w magazynie</b>, <b>Tylko produkty, które nie są na sprzedaż</b>.
 
@@ -87,5 +91,6 @@ Na stronach katalogu naszej strony internetowej każda rodzina i każdy produkt 
 - **"Select at least one column".** Zaznacz co najmniej jedną kolumnę w <b>Kolumny do eksportu</b>.
 - **Link do obrazów pokazuje Expired lub się nie otwiera.** Kliknij <b>Obrazy</b> ponownie, aby utworzyć nowy plik zip.
 - **Plik zip zawiera tylko plik error.txt.** Żaden produkt z listy nie ma zdjęcia. Sprawdź, czy kanał ma produkty.
+- **Kolumna Manufacturer, Warnings lub kolumna z dokumentem jest pusta.** Nie mamy tej informacji dla produktu. Nie każdy produkt potrzebuje każdego dokumentu. Zestaw złożony z kilku produktów nie ma linków do dokumentów: należy sprawdzić każdy produkt w zestawie.
 - **Excel pokazuje dziwne znaki.** Otwórz plik przez <b>Data → From Text/CSV</b> i wybierz UTF-8 albo otwórz go w Arkuszach Google.
 - **"The data feed for ... is not available yet, please try again later."** Plik dla tej rodziny lub kategorii jest jeszcze tworzony. Spróbuj ponownie za kilka minut.

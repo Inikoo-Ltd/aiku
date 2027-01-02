@@ -1,8 +1,8 @@
 ---
 title: Exportar datos e imágenes de productos
 summary: Descarga los productos de un canal como archivo CSV, elige tus propias columnas y filtros, y descarga todas las fotos de producto como un único archivo zip.
-date: 2026-09-25
-source_date: 2026-09-25
+date: 2027-01-02
+source_date: 2027-01-02
 tags: productos, exportar, csv, imágenes, descargar, feed de datos
 category: products
 shops: awd, dssk, dse
@@ -43,6 +43,10 @@ Las columnas son:
 - <b>Data updated</b>, <b>Stock updated</b>, <b>Price updated</b>, <b>Images updated</b>: cuándo cambió cada parte por última vez.
 - <b>Available Quantity</b>: la cantidad de este producto que podemos enviar ahora, contada en los packs que pides (no en las unidades sueltas dentro de un pack). Los productos que fabricamos o pedimos bajo demanda siempre muestran 250. Es 0 cuando el producto no está en venta.
 - <b>For sale</b>: <b>Yes</b> o <b>No</b>.
+- <b>EU responsible person</b>: nombre, dirección y correo electrónico de la empresa que responde del producto en la UE.
+- <b>Manufacturer</b>: quién fabricó el producto. Está vacía cuando no tenemos el dato.
+- <b>Warnings</b> y <b>How to use</b>: los textos de seguridad que tenemos del producto. Algunos están escritos en un idioma distinto al de la tienda.
+- <b>SDS</b>, <b>IFRA</b>, <b>Allergen Declarations</b>, <b>CPSR</b>, <b>Declaration of Conformity</b>, <b>Test Reports</b>: enlaces a los documentos publicados del producto. Si hay varios enlaces, van separados por comas, el más reciente primero.
 
 Los paquetes se dejan fuera. Para incluirlos, abre <b>⋮</b> y marca <b>Incluir conjuntos</b> primero.
 
@@ -51,7 +55,7 @@ Los paquetes se dejan fuera. Para incluirlos, abre <b>⋮</b> y marca <b>Incluir
 Pulsa <b>⋮</b> (<b>Otras opciones de exportación</b>). Se abre un panel:
 
 - <b>Conjuntos</b>: marca <b>Incluir conjuntos</b> para añadir tus paquetes. Está desactivado por defecto y afecta a las dos descargas CSV.
-- <b>Columnas para exportar</b>: marca las columnas que quieras. <b>Seleccionar todo</b> y <b>Deseleccionar todo</b> están arriba. Las columnas son los códigos y nombres de producto, departamento, subdepartamento y familia, código de barras, materiales, dimensiones, pesos, origen y códigos de aduana, <b>Stock</b> (un número), <b>Estado</b> (<b>En stock</b> o <b>Agotado</b>), <b>A la venta</b> y <b>Datos actualizados</b>.
+- <b>Columnas para exportar</b>: marca las columnas que quieras. <b>Seleccionar todo</b> y <b>Deseleccionar todo</b> están arriba. Las columnas son los códigos y nombres de producto, departamento, subdepartamento y familia, código de barras, materiales, dimensiones, pesos, origen y códigos de aduana, <b>Stock</b> (un número), <b>Estado</b> (<b>En stock</b> o <b>Agotado</b>), <b>A la venta</b> y <b>Datos actualizados</b>. Las últimas columnas son los datos de seguridad del CSV completo: persona responsable, fabricante, advertencias, modo de uso y enlaces a los documentos.
 - <b>Estado del producto</b>: <b>Activo</b>, <b>En descatalogación</b>, <b>Descatalogado</b>. Solo <b>Activo</b> está marcado al principio.
 - <b>Estado de venta del producto</b>: <b>Excluir productos que no estén a la venta</b>, <b>Excluir productos agotados</b>, <b>Solo productos que no están a la venta</b>.
 
@@ -87,5 +91,6 @@ En las páginas de catálogo de nuestra web, cada familia y producto de la lista
 - **"Seleccione al menos una columna".** Marca al menos una columna en <b>Columnas para exportar</b>.
 - **El enlace de imágenes dice Expired o no se abre.** Pulsa <b>Imágenes</b> de nuevo para crear un zip nuevo.
 - **El zip solo tiene un archivo llamado error.txt.** Ninguno de los productos de la lista tiene foto. Comprueba que el canal tiene productos.
+- **Manufacturer, Warnings o una columna de documentos está vacía.** No tenemos ese dato del producto. No todos los productos necesitan todos los documentos. Un paquete formado por varios productos no tiene enlaces a documentos: mira cada producto que contiene.
 - **Excel muestra letras raras.** Abre el archivo con <b>Data → From Text/CSV</b> y elige UTF-8, o ábrelo en Google Sheets.
 - **"El feed de datos de ... aún no está disponible, inténtelo de nuevo más tarde."** El archivo para esa familia o departamento todavía se está generando. Inténtalo de nuevo en unos minutos.
