@@ -19,8 +19,10 @@ struct ClockingScanFlow: View {
 
         var isClockedIn: Bool { clocking.kind == .clockIn }
 
+        @MainActor
         var nextTitle: String { isClockedIn ? L10n.text("Clock out") : L10n.text("Clock in") }
 
+        @MainActor
         var message: String {
             let time = ClockingFormat.shortTime(clocking.time)
             return isClockedIn ? L10n.format("Clocked in since %@", time) : L10n.format("Last clock out %@", time)
