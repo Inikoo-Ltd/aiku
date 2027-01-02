@@ -153,17 +153,13 @@
             window.gtmDataLayer = window.gtmDataLayer || [];
             window.gtag = function () { window.gtmDataLayer.push(arguments); };
             var fired = false;
-            var events = ["pointerdown", "keydown", "touchstart", "scroll"];
+            var events = ["pointerup", "keyup", "scroll"];
             var gtmId = '{{ Arr::get(request()->input("website")?->settings, "google_tag_id", "") }}';
             var gatewayLoadedGtm = gtmId !== "" && (window.google_tags_first_party || []).indexOf(gtmId) > -1;
             if (gatewayLoadedGtm) {
                 window.dataLayer = window.gtmDataLayer = window.dataLayer || [];
             }
-            var loadThirdParties = function () {
-                if (fired) return;
-                fired = true;
-                events.forEach(function (e) { window.removeEventListener(e, loadThirdParties, { passive: true }); });
-
+            var startTags = function () {
                 @if(request()->input('website') && Arr::get(request()->input('website')->settings, 'google_tag_id', ''))
                 (function (w, d, s, l, i) {
                     w[l] = w[l] || [];
@@ -175,7 +171,17 @@
                     d.head.appendChild(j);
                 })(window, document, "script", "gtmDataLayer", '{{ Arr::get(request()->input("website")->settings, "google_tag_id", "") }}');
                 @endif
+            };
+            var loadThirdParties = function (interaction) {
+                if (fired) return;
+                fired = true;
+                events.forEach(function (e) { window.removeEventListener(e, loadThirdParties, { passive: true }); });
 
+                if (interaction) {
+                    requestAnimationFrame(function () { setTimeout(startTags, 0); });
+                } else {
+                    startTags();
+                }
             };
 
             events.forEach(function (e) { window.addEventListener(e, loadThirdParties, { once: true, passive: true }); });
