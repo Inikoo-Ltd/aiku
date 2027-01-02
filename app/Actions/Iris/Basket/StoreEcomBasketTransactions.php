@@ -10,12 +10,12 @@ use App\Actions\CRM\ShoppingAssistant\RecordShoppingAssistantBasketAdd;
 use App\Actions\IrisAction;
 use App\Actions\Traits\InteractsWithOrderInBasket;
 use App\Actions\Traits\WithCustomerPurchasableProduct;
+use App\Enums\CRM\ShoppingAssistant\ShoppingAssistantEventTypeEnum;
 use App\Models\Catalogue\Product;
 use App\Models\CRM\Customer;
 use App\Models\Ordering\Transaction;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -33,7 +33,7 @@ class StoreEcomBasketTransactions extends IrisAction
      */
     public function handle(Customer $customer, array $lines): array
     {
-        return Cache::lock("ecom-basket:customer:{$customer->id}", 60)->block(5, function () use ($customer, $lines) {
+        return $this->whileHoldingBasket($customer, 60, function () use ($customer, $lines) {
             $results = collect($lines)
                 ->map(fn (array $line) => $this->processLine($customer, (int)$line['product_id'], (int)$line['quantity']))
                 ->values();
@@ -88,6 +88,7 @@ class StoreEcomBasketTransactions extends IrisAction
             $customer->refresh();
             $order        = $this->getOrderInBasket($customer);
             $existingLine = $order ? $this->findCustomerLine($order, $product) : null;
+            $quantityBefore = (float)$existingLine?->quantity_ordered;
 
             if ($quantity === 0 && !$existingLine) {
                 return $this->lineResult($productId, $product, 'unchanged', null, null, 0);
@@ -103,7 +104,10 @@ class StoreEcomBasketTransactions extends IrisAction
                 default                        => 'added',
             };
 
-            return $this->lineResult($productId, $product, $status, null, $status === 'removed' ? null : $transaction->id, $status === 'removed' ? 0 : (int)$transaction->quantity_ordered);
+            return [
+                ...$this->lineResult($productId, $product, $status, null, $status === 'removed' ? null : $transaction->id, $status === 'removed' ? 0 : (int)$transaction->quantity_ordered),
+                'is_increased' => $status === 'updated' && (float)$transaction->quantity_ordered > $quantityBefore,
+            ];
         } catch (ValidationException $exception) {
             $message = Arr::first(Arr::flatten($exception->errors())) ?: __('This product is not available for purchase.');
 
@@ -127,6 +131,8 @@ class StoreEcomBasketTransactions extends IrisAction
             'message'           => $message,
             'transaction_id'    => $transactionId,
             'quantity_ordered'  => $quantityOrdered,
+            'department_id'     => $product?->department_id,
+            'sub_department_id' => $product?->sub_department_id,
             'family_id'         => $product?->family_id,
             'is_golden_product' => (bool)$product?->is_golden_product,
         ];
@@ -156,15 +162,19 @@ class StoreEcomBasketTransactions extends IrisAction
 
         $result = $this->handle($customer, $this->validatedData['lines']);
 
-        RecordShoppingAssistantBasketAdd::afterResponse(
+        $recordLines = fn (Collection $lines, ShoppingAssistantEventTypeEnum $type) => RecordShoppingAssistantBasketAdd::afterResponse(
             $this->website,
             $customer,
-            collect($result['lines'])->where('status', 'added')->map(fn (array $line) => [
+            $lines->map(fn (array $line) => [
                 'product_id'     => $line['product_id'],
                 'transaction_id' => $line['transaction_id'],
                 'quantity'       => $line['quantity_ordered'],
-            ])->values()->all()
+            ])->values()->all(),
+            $type
         );
+
+        $recordLines(collect($result['lines'])->where('status', 'added'), ShoppingAssistantEventTypeEnum::ADDED);
+        $recordLines(collect($result['lines'])->where('is_increased', true), ShoppingAssistantEventTypeEnum::INCREASED);
 
         return $result;
     }

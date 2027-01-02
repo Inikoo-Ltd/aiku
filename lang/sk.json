@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Váš košík ešte ukladá inú zmenu. Skúste to znova o chvíľu.",
     "Too large to receive, the limit is :limit": "Súbor je príliš veľký na prijatie, limit je :limit",
     "The file could not be downloaded": "Súbor sa nepodarilo stiahnuť",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Táto objednávka je v mene :currency a jej suma je :amount. Sumy v mene :display_currency na ostatných stránkach sú orientačné, podľa denného kurzu.",

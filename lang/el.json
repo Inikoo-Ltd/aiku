@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Το καλάθι σας αποθηκεύει ακόμη μια άλλη αλλαγή. Δοκιμάστε ξανά σε λίγο.",
     "Too large to receive, the limit is :limit": "Πολύ μεγάλο αρχείο για λήψη, το όριο είναι :limit",
     "The file could not be downloaded": "Δεν ήταν δυνατή η λήψη του αρχείου",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Αυτή η παραγγελία είναι σε :currency και το σύνολό της είναι :amount. Τα ποσά σε :display_currency στις άλλες σελίδες είναι ενδεικτικά, με την ημερήσια ισοτιμία.",

@@ -33,6 +33,8 @@ import BasketRecommendationsInternal from '@/Components/Retina/BasketRecommendat
 import { Address, AddressManagement } from '@/types/PureComponent/Address'
 import Toggle from '@/Components/Pure/Toggle.vue'
 import InformationIcon from '@/Components/Utils/InformationIcon.vue'
+import { useBasketProductAdds } from '@/Composables/useBasketProductAdds'
+import { isBasketSaving } from '@/Composables/queueBasketVisit'
 import { useLayoutStore } from "@/Stores/retinaLayout"
 import EligibleGift from '@/Components/Order/EligibleGift.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
@@ -244,10 +246,7 @@ const isWhatsAppNotificationsOptInShown = !!props.whatsapp_notifications && !pro
 
 const isModalProductListOpen = ref(false)
 const isModalUploadSpreadsheet = ref(false)
-const listLoadingProducts = ref({
-
-})
-const isLoadingSubmit = ref(false)
+const { listLoadingProducts, listFailedProducts, addProduct } = useBasketProductAdds()
 
 // Teleport control with key for rerender
 const isTeleportReady = ref(false)
@@ -388,131 +387,46 @@ const pushAddToCartGtm = (product: Product, quantity: number) => {
     )
 }
 
-const onAddProducts = async (product: Product) => {
+const onAddProducts = (product: Product) => {
     const quantitySelected = Number(product.quantity_selected ?? 1)
-    const quantityAdded = product?.transaction_id
+    const quantityAdded = product.transaction_id
         ? quantitySelected - Number(product.quantity_ordered ?? 0)
         : quantitySelected
 
-    const storeRoute = {
-        route_post: route('retina.models.product.add-to-basket', { 
-            product: product.id
+    addProduct(`id-${product.historic_asset_id}`, {
+        ...(product.transaction_id ? {
+            method: 'patch',
+            url: route('retina.models.transaction.update', { transaction: product.transaction_id }),
+            body: { quantity_ordered: quantitySelected },
+        } : {
+            method: 'post',
+            url: route('retina.models.product.add-to-basket', { product: product.id }),
+            body: { quantity: quantitySelected },
         }),
-        method: 'post',
-        body: {
-            quantity: product.quantity_selected ?? 1,
-        }
-    }
-    
-    const routePost = product?.transaction_id ? {
-        route_post: route('retina.models.transaction.update', {
-            transaction: product.transaction_id
-        }),
-        method: 'patch',
-        body: {
-            quantity_ordered: product.quantity_selected ?? 1,
-        }
-    } : storeRoute
-
-    const onlyProps = product?.transaction_id ? ['transactions', 'box_stats', 'total_products', 'balance', 'total_to_pay', 'summary'] : {}
-
-    router[routePost.method](
-        routePost.route_post,
-        routePost.body,
-        {
-            ...onlyProps,
-            onStart: () => {
-                listLoadingProducts.value[`id-${product.historic_asset_id}`] = 'loading'
-            },
-            onBefore: () => 'isLoadingSubmit.value = true',
-            onError: (error) => {
-                notify({
-                    title: ctrans("Something went wrong."),
-                    text: error.products || error.message,
-                    type: "error"
-                })
-                listLoadingProducts.value[`id-${product.historic_asset_id}`] = 'error'
-            },
-            onSuccess: () => {
-                pushAddToCartGtm(product, quantityAdded)
-                listLoadingProducts.value[`id-${product.historic_asset_id}`] = 'success'
-                layout?.reload_handle?.()
-            },
-            onFinish: () => {
-                isLoadingSubmit.value = false
-                setTimeout(() => {
-                    listLoadingProducts.value[`id-${product.historic_asset_id}`] = null
-                }, 3000)
-            }
-        })
+        onAdded: () => {
+            product.quantity_ordered = quantitySelected
+            pushAddToCartGtm(product, quantityAdded)
+            layout?.reload_handle?.()
+        },
+    })
 }
 
-const onAddProductFromRecommender = async (productId: string, productCode: string, product: {}) => {
-    // Check if product already exists in transactions
-    const existingTransaction = props.transactions?.data?.find(transaction => 
-        transaction.asset_code === productCode
-    )
+const onAddProductFromRecommender = (productId: string, productCode: string) => {
+    const existingTransaction = props.transactions?.data?.find(transaction => transaction.asset_code === productCode)
 
-    const storeRoute = {
-        route_post: route('retina.models.product.add-to-basket', {
-            product: productId
+    addProduct(`recommender-${productId}`, {
+        ...(existingTransaction ? {
+            method: 'patch',
+            url: route('retina.models.transaction.update', { transaction: existingTransaction.id }),
+            body: { quantity_ordered: parseInt(existingTransaction.quantity_ordered) + 1 },
+        } : {
+            method: 'post',
+            url: route('retina.models.product.add-to-basket', { product: productId }),
+            body: { quantity: 1 },
         }),
-        method: 'post',
-        body: {
-            quantity: 1,
-        }
-    }
-    
-    const routePost = existingTransaction ? {
-        route_post: route('retina.models.transaction.update', {
-            transaction: existingTransaction.id
-        }),
-        method: 'patch',
-        body: {
-            quantity_ordered: (parseInt(existingTransaction.quantity_ordered) + 1).toString(),
-        }
-    } : storeRoute
-
-    const onlyProps = existingTransaction ? ['transactions', 'box_stats', 'total_products', 'balance', 'total_to_pay', 'summary'] : {}
-
-    router[routePost.method](
-        routePost.route_post,
-        routePost.body,
-        {
-            preserveScroll: true,
-            ...onlyProps,
-            onStart: () => {
-                listLoadingProducts.value[`recommender-${productId}`] = 'loading'
-            },
-            onBefore: () => {
-                isLoadingSubmit.value = true
-            },
-            onError: (error) => {
-                notify({
-                    title: ctrans("Something went wrong."),
-                    text: error.products || error.message,
-                    type: "error"
-                })
-                listLoadingProducts.value[`recommender-${productId}`] = 'error'
-            },
-            onSuccess: () => {
-                notify({
-                    title: ctrans("Success!"),
-                    text: ctrans("Product added to basket"),
-                    type: "success"
-                })
-                
-                layout?.reload_handle?.()
-
-                listLoadingProducts.value[`recommender-${productId}`] = 'success'
-            },
-            onFinish: () => {
-                isLoadingSubmit.value = false
-                setTimeout(() => {
-                    listLoadingProducts.value[`recommender-${productId}`] = null
-                }, 3000)
-            }
-        })
+        preserveScroll: true,
+        onAdded: () => layout?.reload_handle?.(),
+    })
 }
 
 // Section: Charge Priority Dispatch
@@ -775,7 +689,7 @@ const onChangeInsurance = async (val: boolean) => {
                         v-for="option in shipping_options"
                         :key="option.shipper_id"
                         class="flex items-center justify-between gap-2 px-2 py-1.5 rounded border cursor-pointer"
-                        :class="option.is_selected ? 'bg-indigo-50 border-indigo-300' : 'border-gray-200 hover:bg-gray-50'"
+                        :class="option.is_selected ? 'bg-[var(--app-accent-soft)] border-[var(--app-accent-muted)]' : 'border-gray-200 hover:bg-gray-50'"
                         :aria-disabled="isLoadingSelectShipper">
                         <span class="flex items-center gap-2">
                             <input
@@ -978,10 +892,11 @@ const onChangeInsurance = async (val: boolean) => {
                             iconRight="fas fa-arrow-right"
                             :label="ctrans('Place order')"
                             :routeTarget="routes?.pay_with_balance"
+                            :bindToLink="{ onBefore: () => !isBasketSaving }"
                             full
                             :size="screenType === 'mobile' ? 'xl' : undefined"
                             :key="screenType + 'pay_with_balance'"
-                            :disabled="!!Object.values(listLoadingProducts || {}).filter(status => status === 'loading')?.length
+                            :disabled="isBasketSaving || !!Object.values(listLoadingProducts || {}).filter(status => status === 'loading')?.length
                                 || isGiftMessageMissing
                                 || isPreOrderTermsPending"
                         >
@@ -1067,8 +982,9 @@ const onChangeInsurance = async (val: boolean) => {
             :class="layout.leftSidebar.show ? 'max-w-[calc(1280px-200px)]' : 'max-w-[calc(1280px-(56px-0.5rem))]'"
         >
             <BasketRecommendationsInternal
-                @add-to-basket="(productId: string, productCode: string, product: {}) => onAddProductFromRecommender(productId, productCode, product)"
+                @add-to-basket="onAddProductFromRecommender"
                 :listLoadingProducts
+                :listFailedProducts
             />
         </div>
     </Teleport>
@@ -1078,9 +994,9 @@ const onChangeInsurance = async (val: boolean) => {
         <ProductsSelectorAutoSelect
             :headLabel="ctrans('Add products to basket')"
             :routeFetch="props.routes.select_products"
-            :isLoadingSubmit
-            @submit="(products: {}) => onAddProducts(products)"
+            @submit="onAddProducts"
             :listLoadingProducts
+            :listFailedProducts
             withQuantity
         >
         </ProductsSelectorAutoSelect>

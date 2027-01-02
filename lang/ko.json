@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "장바구니에서 다른 변경 사항을 아직 저장하고 있습니다. 잠시 후 다시 시도해 주세요.",
     "Too large to receive, the limit is :limit": "파일이 너무 커서 받을 수 없습니다. 한도는 :limit입니다",
     "The file could not be downloaded": "파일을 다운로드하지 못했습니다",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "이 주문은 :currency 기준이며 합계는 :amount입니다. 다른 페이지의 :display_currency 금액은 당일 환율을 적용한 참고용입니다.",

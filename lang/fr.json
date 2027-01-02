@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Votre panier est encore en train d'enregistrer une autre modification. Veuillez réessayer dans un instant.",
     "Too large to receive, the limit is :limit": "Trop volumineux pour être reçu, la limite est de :limit",
     "The file could not be downloaded": "Le fichier n'a pas pu être téléchargé",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Cette commande est en :currency et son total est de :amount. Les montants en :display_currency sur les autres pages sont indicatifs, au taux de change du jour.",

@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Coșul dumneavoastră încă salvează o altă modificare. Încercați din nou peste câteva momente.",
     "Too large to receive, the limit is :limit": "Fișierul este prea mare pentru a fi primit, limita este de :limit",
     "The file could not be downloaded": "Fișierul nu a putut fi descărcat",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Această comandă este în :currency, iar totalul ei este :amount. Sumele în :display_currency de pe alte pagini sunt orientative, la cursul de schimb al zilei.",

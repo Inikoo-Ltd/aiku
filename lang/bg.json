@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Кошницата ви все още запазва друга промяна. Моля, опитайте отново след малко.",
     "Too large to receive, the limit is :limit": "Твърде голям файл за получаване, ограничението е :limit",
     "The file could not be downloaded": "Файлът не можа да бъде изтеглен",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Тази поръчка е в :currency и общата ѝ сума е :amount. Сумите в :display_currency на другите страници са ориентировъчни, по дневния обменен курс.",

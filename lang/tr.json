@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Sepetiniz hâlâ başka bir değişikliği kaydediyor. Lütfen birazdan tekrar deneyin.",
     "Too large to receive, the limit is :limit": "Dosya alınamayacak kadar büyük, sınır :limit",
     "The file could not be downloaded": "Dosya indirilemedi",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Bu sipariş :currency cinsindendir ve toplamı :amount tutarındadır. Diğer sayfalardaki :display_currency cinsinden tutarlar, günlük döviz kuruyla gösterge niteliğindedir.",

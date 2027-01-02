@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Il carrello sta ancora salvando un'altra modifica. Riprovi tra un momento.",
     "Too large to receive, the limit is :limit": "Troppo grande per essere ricevuto, il limite è :limit",
     "The file could not be downloaded": "Impossibile scaricare il file",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Questo ordine è in :currency e il suo totale è :amount. Gli importi in :display_currency nelle altre pagine sono indicativi, al cambio del giorno.",

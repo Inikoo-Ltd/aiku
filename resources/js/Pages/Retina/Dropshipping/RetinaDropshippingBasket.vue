@@ -40,6 +40,8 @@ import {Currency} from '@/types/LayoutRules'
 import TableInvoices from '@/Components/Tables/Grp/Org/Accounting/TableInvoices.vue'
 import TableProductList from '@/Components/Tables/Grp/Helpers/TableProductList.vue'
 import {faSpinnerThird, faCheck} from '@far'
+import { useBasketProductAdds } from '@/Composables/useBasketProductAdds'
+import { isBasketSaving } from '@/Composables/queueBasketVisit'
 import ProductsSelectorAutoSelect from '@/Components/Dropshipping/ProductsSelectorAutoSelect.vue'
 import DropshippingSummaryBasket from '@/Components/Retina/Dropshipping/DropshippingSummaryBasket.vue'
 import OrderPackagingPanel from '@/Components/Retina/Dropshipping/OrderPackagingPanel.vue'
@@ -258,55 +260,26 @@ const debounceSubmitNote = debounce(() => onSubmitNote('customer_notes', noteToS
 const debounceDeliveryInstructions = debounce(() => onSubmitNote('shipping_notes', deliveryInstructions.value), 800)
 
 
-const isLoadingSubmit = ref(false)
+const { listLoadingProducts, listFailedProducts, addProduct } = useBasketProductAdds()
 
+const onAddProducts = (product: { id: number, historic_asset_id: number, transaction_id?: number, quantity_selected?: number, quantity_ordered?: number }) => {
+    const quantitySelected = Number(product.quantity_selected ?? 1)
 
-const listLoadingProducts = ref({})
-const onAddProducts = async (product: { historic_asset_id: number }) => {
-
-    const routePost = product?.transaction_id ?
-        {
-            route_post: route('retina.models.transaction.update', {transaction: product.transaction_id}),
+    addProduct(`id-${product.historic_asset_id}`, {
+        ...(product.transaction_id ? {
             method: 'patch',
-            body: {
-                quantity_ordered: product.quantity_selected ?? 1,
-            }
+            url: route('retina.models.transaction.update', { transaction: product.transaction_id }),
+            body: { quantity_ordered: quantitySelected },
         } : {
-            route_post: route('retina.models.order.transaction.store', {order: props?.data?.data?.id}),
             method: 'post',
-            body: {
-                quantity: product.quantity_selected ?? 1,
-                historic_asset_id: product.historic_asset_id,
-            }
-        }
-
-    router[routePost.method](
-        routePost.route_post,
-        routePost.body,
-        {
-            only: ['transactions', 'box_stats', 'total_products', 'balance', 'total_to_pay', 'packeta_pickup_point', 'stock_issues'],
-            onStart: () => {
-                listLoadingProducts.value[`id-${product.historic_asset_id}`] = 'loading'
-            },
-            onBefore: () => 'isLoadingSubmit.value = true',
-            onError: (error) => {
-                notify({
-                    title: ctrans("Something went wrong."),
-                    text: error.products || error.message,
-                    type: "error"
-                })
-                listLoadingProducts.value[`id-${product.historic_asset_id}`] = 'error'
-            },
-            onSuccess: () => {
-                listLoadingProducts.value[`id-${product.historic_asset_id}`] = 'success'
-            },
-            onFinish: () => {
-                isLoadingSubmit.value = false
-                setTimeout(() => {
-                    listLoadingProducts.value[`id-${product.historic_asset_id}`] = null
-                }, 3000)
-            }
-        })
+            url: route('retina.models.order.transaction.store', { order: props?.data?.data?.id }),
+            body: { quantity: quantitySelected, historic_asset_id: product.historic_asset_id },
+        }),
+        only: ['transactions', 'box_stats', 'total_products', 'balance', 'total_to_pay', 'packeta_pickup_point', 'stock_issues'],
+        onAdded: () => {
+            product.quantity_ordered = quantitySelected
+        },
+    })
 }
 
 const isModalUploadSpreadsheet = ref(false)
@@ -699,9 +672,10 @@ const onChangeInsurance = async (val: boolean) => {
                     iconRight="fas fa-arrow-right"
                     :label="ctrans('Place order')"
                     :routeTarget="routes?.pay_with_balance"
+                    :bindToLink="{ onBefore: () => !isBasketSaving }"
                     class="w-full"
                     full
-                    :disabled="!!Object.values(listLoadingProducts || {}).filter(status => status === 'loading')?.length
+                    :disabled="isBasketSaving || !!Object.values(listLoadingProducts || {}).filter(status => status === 'loading')?.length
                         || isGiftMessageMissing
                         || isPreOrderTermsPending
                         || !!pickupPointError"
@@ -782,8 +756,8 @@ const onChangeInsurance = async (val: boolean) => {
         </button>
 
         <ProductsSelectorAutoSelect :headLabel="ctrans('Add products to Order') + ' #' + props?.data?.data?.reference"
-            :routeFetch="props.routes.select_products" :isLoadingSubmit
-            @submit="(products: {}) => onAddProducts(products)" :listLoadingProducts withQuantity />
+            :routeFetch="props.routes.select_products"
+            @submit="onAddProducts" :listLoadingProducts :listFailedProducts withQuantity />
     </Modal>
 
 

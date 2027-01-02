@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import ConditionIcon from '@/Components/Utils/ConditionIcon.vue'
-import { notify } from '@kyvg/vue3-notification'
 import { router } from '@inertiajs/vue3'
 import { inject, ref, watch, computed } from 'vue'
 import { debounce, set, toInteger } from 'lodash-es'
@@ -52,6 +51,8 @@ const locale = inject('locale', aikuLocaleStructure)
 const customer = ref({ ...props.customerData })
 
 const status = ref<null | 'loading' | 'success' | 'error'>(null)
+const failureMessage = ref('')
+const hasReachedStockLimit = ref(false)
 let statusTimeout: ReturnType<typeof setTimeout> | null = null
 
 const isLoadingSubmitQuantityProduct = ref(false)
@@ -78,8 +79,9 @@ const pushAddToCart = (quantity: number) => {
     }))
 }
 
-const setStatus = (newStatus: typeof status.value) => {
+const setStatus = (newStatus: typeof status.value, message = '') => {
     status.value = newStatus
+    failureMessage.value = message
     if (statusTimeout) clearTimeout(statusTimeout)
 
     if (newStatus === 'success' || newStatus === 'error') {
@@ -88,11 +90,7 @@ const setStatus = (newStatus: typeof status.value) => {
 }
 
 const showWarning = () => {
-    notify({
-        title: ctrans('Stock limit reached'),
-        text: ctrans('You cannot add more than :stock items.', { stock: String(availableStock.value) }),
-        type: 'error'
-    })
+    hasReachedStockLimit.value = true
 }
 
 
@@ -188,12 +186,7 @@ const onAddToBasket = async (productData: ProductResource, quantity: number) => 
 
         setStatus('success')
     } catch (error: any) {
-        setStatus('error')
-        notify({
-            title: ctrans('Something went wrong'),
-            text: error.response?.data?.message || error.message || ctrans('Failed to add product to basket'),
-            type: 'error'
-        })
+        setStatus('error', error.response?.data?.message || ctrans('Failed to add product to basket'))
     } finally {
         isLoadingSubmitQuantityProduct.value = false
     }
@@ -254,12 +247,7 @@ const onUpdateQuantity = async () => {
 
         setStatus('success')
     } catch (error: any) {
-        setStatus('error')
-        notify({
-            title: ctrans('Something went wrong'),
-            text: error.response?.data?.message || error.message || ctrans('Failed to update product quantity'),
-            type: 'error'
-        })
+        setStatus('error', error.response?.data?.message || ctrans('Failed to update product quantity'))
     } finally {
         isLoadingSubmitQuantityProduct.value = false
     }
@@ -443,104 +431,116 @@ const shareSelectedQuantity = (quantity: number) => {
 
 watch(selectedQuantity, shareSelectedQuantity)
 
+watch(() => product.value.id, () => {
+    failureMessage.value = ''
+    hasReachedStockLimit.value = false
+})
+
 defineExpose({ setQuantity, selectQuantity })
 </script>
 
 <template>
-    <div :class="[props.classContainer, { 'is-step-discount': holdsQuantity }]">
-        <span v-if="holdsQuantity && basketQuantity > 0" class="qty-control-label">{{ ctrans('Total in basket') }}</span>
-        <div class="qty-control">
-            <button class="qty-btn" :disabled="disableDecrement" @click="decrementQty">
-                <FontAwesomeIcon icon="fas fa-minus" fixed-width />
-            </button>
+    <div>
+        <div :class="[props.classContainer, { 'is-step-discount': holdsQuantity }]">
+            <span v-if="holdsQuantity && basketQuantity > 0" class="qty-control-label">{{ ctrans('Total in basket') }}</span>
+            <div class="qty-control">
+                <button class="qty-btn" :disabled="disableDecrement" @click="decrementQty">
+                    <FontAwesomeIcon icon="fas fa-minus" fixed-width />
+                </button>
 
-            <!-- Fix this UI: make the denominator inside the same box with input -->
-            <template v-if="isDecimalQty">
-                <input type="number" class="qty-input" :disabled="isLoadingSubmitQuantityProduct"
-                    :value="numerator" @input="onNumeratorInput" />
-                <span class="opacity-70 xtext-sm select-none px-1">/{{ product.units }}</span>
-            </template>
+                <!-- Fix this UI: make the denominator inside the same box with input -->
+                <template v-if="isDecimalQty">
+                    <input type="number" class="qty-input" :disabled="isLoadingSubmitQuantityProduct"
+                        :value="numerator" @input="onNumeratorInput" />
+                    <span class="opacity-70 xtext-sm select-none px-1">/{{ product.units }}</span>
+                </template>
 
            
-            <input v-else type="number" class="qty-input" :disabled="isLoadingSubmitQuantityProduct"
-                :value="toInteger(customer.quantity_ordered_new) ?? toInteger(customer.quantity_ordered) ?? 0" @input="onManualInput" />
+                <input v-else type="number" class="qty-input" :disabled="isLoadingSubmitQuantityProduct"
+                    :value="toInteger(customer.quantity_ordered_new) ?? toInteger(customer.quantity_ordered) ?? 0" @input="onManualInput" />
 
-            <button class="qty-btn" :disabled="isLoadingSubmitQuantityProduct" @click="incrementQty">
-                <FontAwesomeIcon icon="fas fa-plus" fixed-width />
-            </button>
-        </div>
+                <button class="qty-btn" :disabled="isLoadingSubmitQuantityProduct" @click="incrementQty">
+                    <FontAwesomeIcon icon="fas fa-plus" fixed-width />
+                </button>
+            </div>
 
-        <ConditionIcon class="qty-status" :state="status" />
+            <ConditionIcon class="qty-status" :state="status" />
 
-        <slot name="qty-add-button" :data="{product,customer,onAddToBasket,isLoadingSubmitQuantityProduct}">
-             <Button
-                v-if="holdsQuantity"
-                class="qty-add-btn"
-                :icon="['decrease', 'remove'].includes(heldChange.direction) ? 'fas fa-minus' : 'fas fa-plus'"
-                :label="heldButtonLabel"
-                type="primary"
-                :injectStyle="buttonStyle"
-                size="lg"
-                :disabled="!!customer.transaction_id && !hasUnsavedQuantity"
-                :loading="isLoadingSubmitQuantityProduct"
-                @click="onSubmitHeldQuantity"
-            />
-             <Button
-                v-else-if="!customer.quantity_ordered && !customer.quantity_ordered_new"
-                class="qty-add-btn"
-                icon="fas fa-plus" 
-                :label="ctrans('Add to basket')" 
-                type="primary" 
-                :injectStyle="buttonStyle" 
-                size="lg"
-                :loading="isLoadingSubmitQuantityProduct" 
-                @click="onAddToBasket(product, 1)" 
-            />
-        </slot>
+            <slot name="qty-add-button" :data="{product,customer,onAddToBasket,isLoadingSubmitQuantityProduct}">
+                 <Button
+                    v-if="holdsQuantity"
+                    class="qty-add-btn"
+                    :icon="['decrease', 'remove'].includes(heldChange.direction) ? 'fas fa-minus' : 'fas fa-plus'"
+                    :label="heldButtonLabel"
+                    type="primary"
+                    :injectStyle="buttonStyle"
+                    size="lg"
+                    :disabled="!!customer.transaction_id && !hasUnsavedQuantity"
+                    :loading="isLoadingSubmitQuantityProduct"
+                    @click="onSubmitHeldQuantity"
+                />
+                 <Button
+                    v-else-if="!customer.quantity_ordered && !customer.quantity_ordered_new"
+                    class="qty-add-btn"
+                    icon="fas fa-plus" 
+                    :label="ctrans('Add to basket')" 
+                    type="primary" 
+                    :injectStyle="buttonStyle" 
+                    size="lg"
+                    :loading="isLoadingSubmitQuantityProduct" 
+                    @click="onAddToBasket(product, 1)" 
+                />
+            </slot>
        
 
-        <div v-if="showsSelectionTotal" class="qty-info">
-            <span class="qty-info-label">
-                {{ ctrans('Total for :quantity', { quantity: String(selectedQuantity) }) }}:
-            </span>
+            <div v-if="showsSelectionTotal" class="qty-info">
+                <span class="qty-info-label">
+                    {{ ctrans('Total for :quantity', { quantity: String(selectedQuantity) }) }}:
+                </span>
 
-            <strong v-if="selectionTotal.net < selectionTotal.gross" class="qty-price qty-price--offer">
-                <span class="qty-price-old">{{ locale.currencyFormat(layout?.iris?.currency?.code, selectionTotal.gross) }}</span>
-                <span class="qty-price-new">{{ locale.currencyFormat(layout?.iris?.currency?.code, selectionTotal.net) }}</span>
-            </strong>
-            <strong v-else class="qty-price">
-                {{ locale.currencyFormat(layout?.iris?.currency?.code, selectionTotal.gross) }}
-            </strong>
+                <strong v-if="selectionTotal.net < selectionTotal.gross" class="qty-price qty-price--offer">
+                    <span class="qty-price-old">{{ locale.currencyFormat(layout?.iris?.currency?.code, selectionTotal.gross) }}</span>
+                    <span class="qty-price-new">{{ locale.currencyFormat(layout?.iris?.currency?.code, selectionTotal.net) }}</span>
+                </strong>
+                <strong v-else class="qty-price">
+                    {{ locale.currencyFormat(layout?.iris?.currency?.code, selectionTotal.gross) }}
+                </strong>
 
-            <span v-if="basketQuantity > 0" class="basis-full text-xs"
-                :class="heldChange.direction === 'decrease' ? 'font-medium text-amber-600' : 'qty-info-label'">
-                {{ ctrans('Your basket: :from → :to (not saved yet)', { from: String(basketQuantity), to: String(selectedQuantity) }) }}
-            </span>
-        </div>
+                <span v-if="basketQuantity > 0" class="basis-full text-xs"
+                    :class="heldChange.direction === 'decrease' ? 'font-medium text-amber-600' : 'qty-info-label'">
+                    {{ ctrans('Your basket: :from → :to (not saved yet)', { from: String(basketQuantity), to: String(selectedQuantity) }) }}
+                </span>
+            </div>
 
-        <div v-else-if="customer.quantity_ordered" class="qty-info">
-            <span class="qty-info-label">
-                {{ ctrans('Current amount in basket') }}:
-            </span>
+            <div v-else-if="customer.quantity_ordered" class="qty-info">
+                <span class="qty-info-label">
+                    {{ ctrans('Current amount in basket') }}:
+                </span>
 
-            <!-- WITH OFFER -->
-            <strong v-if="customer?.offer_price_per_unit && Object.keys(customer.offers_data).length"
-                class="qty-price qty-price--offer">
-                <span class="qty-price-old">
+                <!-- WITH OFFER -->
+                <strong v-if="customer?.offer_price_per_unit && Object.keys(customer.offers_data).length"
+                    class="qty-price qty-price--offer">
+                    <span class="qty-price-old">
+                        {{ locale.currencyFormat(layout?.iris?.currency?.code, product.price * customer.quantity_ordered) }}
+                    </span>
+
+                    <span class="qty-price-new">
+                        {{ locale.currencyFormat(layout?.iris?.currency?.code, customer.offer_net_amount_per_quantity *
+                            customer.quantity_ordered) }}
+                    </span>
+                </strong>
+
+                <!-- NO OFFER -->
+                <strong v-else class="qty-price">
                     {{ locale.currencyFormat(layout?.iris?.currency?.code, product.price * customer.quantity_ordered) }}
-                </span>
-
-                <span class="qty-price-new">
-                    {{ locale.currencyFormat(layout?.iris?.currency?.code, customer.offer_net_amount_per_quantity *
-                        customer.quantity_ordered) }}
-                </span>
-            </strong>
-
-            <!-- NO OFFER -->
-            <strong v-else class="qty-price">
-                {{ locale.currencyFormat(layout?.iris?.currency?.code, product.price * customer.quantity_ordered) }}
-            </strong>
+                </strong>
+            </div>
         </div>
+
+        <p v-if="failureMessage" role="alert" class="mt-2 text-xs text-red-500">{{ failureMessage }}</p>
+        <p v-if="hasReachedStockLimit && selectedQuantity >= availableStock" role="status" class="mt-2 text-xs text-amber-600">
+            {{ ctrans('You cannot add more than :stock items.', { stock: String(availableStock) }) }}
+        </p>
     </div>
 </template>
 

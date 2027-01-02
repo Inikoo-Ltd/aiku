@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Din varukorg sparar fortfarande en annan ändring. Försök igen om en stund.",
     "Too large to receive, the limit is :limit": "Filen är för stor för att tas emot, gränsen är :limit",
     "The file could not be downloaded": "Filen kunde inte laddas ner",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Den här beställningen är i :currency och dess totalsumma är :amount. Belopp i :display_currency på andra sidor är ungefärliga, enligt dagens växelkurs.",

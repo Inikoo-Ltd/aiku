@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "В вашей корзине ещё сохраняется другое изменение. Повторите попытку через минуту.",
     "Too large to receive, the limit is :limit": "Файл слишком большой для получения, ограничение — :limit",
     "The file could not be downloaded": "Не удалось скачать файл",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Этот заказ оформлен в валюте :currency, его сумма — :amount. Суммы в валюте :display_currency на других страницах ориентировочные, по дневному курсу.",

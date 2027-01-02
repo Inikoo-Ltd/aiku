@@ -18,7 +18,6 @@ export default GridProducts
 
 // Components
 export { default as GridProducts } from './GridProducts.vue'
-export { default as ProductCard } from './ProductCard.vue'
 export { default as RecordCounter } from './RecordCounter.vue'
 export { default as EmptyState } from './EmptyState.vue'
 
@@ -37,8 +36,6 @@ export type {
     QueryBuilderProps,
     GridProductsProps,
     GridProductsEmits,
-    ProductCardProps,
-    ProductCardEmits,
     RecordCounterProps,
     EmptyStateProps,
     PaginationMeta,

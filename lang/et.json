@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Teie ostukorv salvestab veel teist muudatust. Palun proovige hetke pärast uuesti.",
     "Too large to receive, the limit is :limit": "Fail on vastuvõtmiseks liiga suur, piirang on :limit",
     "The file could not be downloaded": "Faili ei õnnestunud alla laadida",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "See tellimus on valuutas :currency ja selle kogusumma on :amount. Summad valuutas :display_currency teistel lehtedel on ligikaudsed, päevakursi alusel.",

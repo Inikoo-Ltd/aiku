@@ -1111,8 +1111,8 @@ test('a bulk add records added for the new lines of shown products only, once, a
 
     expect($events->map(fn ($event) => [$event->type->value, $event->product_id, $event->transaction_id, (float) $event->quantity, $event->shopping_assistant_message_id])->all())->toBe([
         ['added', $shown->id, $shownTransaction, 2.0, $message->id],
+        ['increased', $shown->id, $shownTransaction, 4.0, $message->id],
         ['added', $carded->id, $cardedTransaction, 3.0, $message->id],
-        ['increased', $shown->id, $shownTransaction, 6.0, $message->id],
     ])
         ->and(ShoppingAssistantEvent::where('product_id', $notShown->id)->exists())->toBeFalse();
 });

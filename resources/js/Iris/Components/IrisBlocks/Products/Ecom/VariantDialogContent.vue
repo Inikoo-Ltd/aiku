@@ -5,8 +5,7 @@ import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'
 import { ctrans } from '@/Composables/useTrans'
 import { useLocaleStore } from '@/Stores/locale'
 import { urlLoginWithRedirect } from '@/Composables/urlLoginWithRedirect'
-import { notify } from '@kyvg/vue3-notification'
-import { set } from 'lodash-es'
+import { chunk, set } from 'lodash-es'
 import axios from 'axios'
 import { faCircle, faPlus, faMinus, faMedal } from '@fas'
 import { faEnvelopeCircleCheck } from '@fortawesome/free-solid-svg-icons'
@@ -115,11 +114,17 @@ const basketQuantity = (product: ProductResource): number =>
     Number(props.hasInBasketList?.[product.id]?.quantity_ordered ?? 0)
 
 const quantities = ref<Record<number, number>>({})
+const limitHints = ref<Record<number, string>>({})
+const rowMessages = ref<Record<number, string>>({})
+const requestError = ref('')
 
 const resetQuantities = () => {
     quantities.value = Object.fromEntries(
         props.variants.map((variant: ProductResource) => [variant.id, basketQuantity(variant)])
     )
+    limitHints.value = {}
+    rowMessages.value = {}
+    requestError.value = ''
 }
 
 watch(() => props.variants, resetQuantities, { immediate: true })
@@ -141,13 +146,10 @@ const setQuantity = (product: ProductResource, value: number) => {
         onSelectRow(product)
     }
 
-    if (quantity > maxQuantity(product)) {
-        notify({
-            title: ctrans('Stock limit reached'),
-            text: ctrans('You cannot add more than :stock items.', { stock: String(maxQuantity(product)) }),
-            type: 'error'
-        })
-    }
+    limitHints.value[product.id] = quantity > maxQuantity(product)
+        ? ctrans('You cannot add more than :stock items.', { stock: String(maxQuantity(product)) })
+        : ''
+    rowMessages.value[product.id] = ''
 
     quantities.value[product.id] = Math.min(Math.max(0, quantity), maxQuantity(product))
 }
@@ -365,33 +367,45 @@ const unitsLabel = (product: ProductResource): string =>
 const formatPrice = (value: number | string | undefined) =>
     locale.currencyFormat(activeProduct.value?.currency_code ?? layout?.iris?.currency?.code, Number(value) || 0)
 
-const updateBasketList = (product: ProductResource, payload: any, quantity: number) => {
+const updateBasketList = (product: ProductResource, line: any) => {
     const currentList = layout.family_page?.productInBasket?.list || {}
 
     set(layout, ['family_page', 'productInBasket', 'list'], {
         ...currentList,
         [product.id]: {
             ...(currentList[product.id] ?? {}),
-            transaction_id: quantity > 0 ? payload.transaction_id ?? currentList[product.id]?.transaction_id : null,
-            quantity_ordered: payload.quantity_ordered ?? quantity,
-            quantity_ordered_new: payload.quantity_ordered ?? quantity,
-            department_id: payload.department_id,
-            sub_department_id: payload.sub_department_id,
-            family_id: payload.family_id,
-            is_golden_product: payload.is_golden_product,
+            transaction_id: line.transaction_id,
+            quantity_ordered: line.quantity_ordered,
+            quantity_ordered_new: line.quantity_ordered,
+            department_id: line.department_id,
+            sub_department_id: line.sub_department_id,
+            family_id: line.family_id,
+            is_golden_product: line.is_golden_product,
         }
     })
 }
 
-const saveVariantQuantity = async (product: ProductResource) => {
-    const quantity = quantities.value[product.id] ?? 0
-    const transactionId = props.hasInBasketList?.[product.id]?.transaction_id
+const LINES_PER_REQUEST = 20
 
-    const response = transactionId
-        ? await axios.post(route('iris.models.transaction.update', { transaction: transactionId }), { quantity_ordered: quantity })
-        : await axios.post(route('iris.models.transaction.store', { product: product.id }), { quantity })
+const saveVariants = async (variants: ProductResource[]) => {
+    const response = await axios.post(route('iris.models.transactions.store'), {
+        lines: variants.map((variant: ProductResource) => ({ product_id: variant.id, quantity: selectedQuantity(variant) }))
+    })
 
-    updateBasketList(product, response.data, quantity)
+    response.data.lines.forEach((line: any) => {
+        const variant = variants.find((item: ProductResource) => item.id === line.product_id)
+
+        if (!variant) {
+            return
+        }
+
+        if (line.status === 'failed') {
+            rowMessages.value[variant.id] = line.message || ctrans('Failed to update product quantity')
+            return
+        }
+
+        updateBasketList(variant, line)
+    })
 }
 
 const isSaving = ref(false)
@@ -403,29 +417,24 @@ const onSave = async () => {
     }
 
     isSaving.value = true
+    requestError.value = ''
+    rowMessages.value = {}
 
-    const results = await Promise.allSettled(changedVariants.value.map(saveVariantQuantity))
-    const failed = results.filter(result => result.status === 'rejected') as PromiseRejectedResult[]
-
-    layout.reload_handle?.()
-    isSaving.value = false
-
-    if (failed.length) {
-        notify({
-            title: ctrans('Something went wrong'),
-            text: failed[0].reason?.response?.data?.message || ctrans('Failed to update product quantity'),
-            type: 'error'
-        })
-        resetQuantities()
-        return
+    try {
+        for (const variants of chunk(changedVariants.value, LINES_PER_REQUEST)) {
+            await saveVariants(variants)
+        }
+    } catch (error: any) {
+        requestError.value = error.response?.data?.message
+            || ctrans(error.response ? 'Failed to update product quantity' : 'Could not reach the server. Check your connection and try again.')
+    } finally {
+        layout.reload_handle?.()
+        isSaving.value = false
     }
 
-    notify({
-        title: ctrans('Success'),
-        text: ctrans('Basket updated'),
-        type: 'success'
-    })
-    emits('close')
+    if (!requestError.value && !Object.values(rowMessages.value).some(Boolean)) {
+        emits('close')
+    }
 }
 
 const onCancel = () => {
@@ -546,6 +555,9 @@ const onCancel = () => {
 
                             <span v-else class="text-sm text-gray-400">—</span>
                         </div>
+
+                        <p v-if="rowMessages[variant.id]" role="alert" class="col-span-full text-right text-xs text-red-500">{{ rowMessages[variant.id] }}</p>
+                        <p v-else-if="limitHints[variant.id]" role="status" class="col-span-full text-right text-xs text-amber-600">{{ limitHints[variant.id] }}</p>
                     </div>
                 </div>
 
@@ -593,6 +605,8 @@ const onCancel = () => {
                 </div>
             </div>
         </div>
+
+        <p v-if="requestError" role="alert" class="mt-4 text-right text-xs text-red-500">{{ requestError }}</p>
 
         <div class="mt-5 flex flex-col-reverse gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div v-if="isLoggedIn && displayMode === 'default'">

@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Ostoskorisi tallentaa vielä toista muutosta. Yritä hetken kuluttua uudelleen.",
     "Too large to receive, the limit is :limit": "Liian suuri vastaanotettavaksi, raja on :limit",
     "The file could not be downloaded": "Tiedostoa ei voitu ladata",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Tämä tilaus on valuutassa :currency, ja sen loppusumma on :amount. Muilla sivuilla valuutassa :display_currency näytetyt summat ovat suuntaa antavia päivän valuuttakurssin mukaan.",

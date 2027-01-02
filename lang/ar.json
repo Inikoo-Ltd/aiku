@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "لا تزال سلتك تحفظ تغييرًا آخر. يرجى المحاولة مرة أخرى بعد لحظات.",
     "Too large to receive, the limit is :limit": "الملف أكبر من أن يتم استلامه، الحد الأقصى هو :limit",
     "The file could not be downloaded": "تعذّر تنزيل الملف",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "هذا الطلب بعملة :currency وإجماليه :amount. المبالغ بعملة :display_currency في الصفحات الأخرى تقريبية، بسعر الصرف اليومي.",

@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "আপনার বাস্কেটে এখনও আরেকটি পরিবর্তন সংরক্ষণ করা হচ্ছে। অনুগ্রহ করে একটু পরে আবার চেষ্টা করুন।",
     "Too large to receive, the limit is :limit": "ফাইলটি গ্রহণ করার জন্য অনেক বড়, সীমা :limit",
     "The file could not be downloaded": "ফাইলটি ডাউনলোড করা যায়নি",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "এই অর্ডারটি :currency মুদ্রায় এবং এর মোট :amount। অন্যান্য পৃষ্ঠায় :display_currency মুদ্রার অঙ্কগুলো দৈনিক বিনিময় হার অনুযায়ী আনুমানিক।",

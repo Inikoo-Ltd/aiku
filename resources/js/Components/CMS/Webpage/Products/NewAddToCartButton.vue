@@ -2,7 +2,6 @@
 import { inject, ref, computed, watch } from 'vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { router } from '@inertiajs/vue3'
-import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
 import { debounce, get, set } from 'lodash-es'
 import { ProductResource } from '@/types/Iris/Products'
@@ -77,8 +76,9 @@ const props = withDefaults(
 const localBasket = ref({...props.hasInBasket})
 const layout = inject('layout', retinaLayoutStructure)
 const isLoadingSubmitQuantityProduct = ref(false)
-type Status = null | 'loading' | 'success' | 'error' | 'connectionLost'
+type Status = null | 'loading' | 'success' | 'error'
 const status = ref<Status>(null)
+const failureMessage = ref('')
 
 const pushAddToCart = (quantity: number) => {
     if (quantity <= 0) {
@@ -109,13 +109,15 @@ const compIsValueDirty = computed(() => {
 
 // Set status with timeout - dari ButtonAddToBasketInFamily
 let statusTimeout: ReturnType<typeof setTimeout> | null = null
-const setStatus = (newStatus: Status) => {
+const setStatus = (newStatus: Status, message = '') => {
     status.value = newStatus
+    failureMessage.value = message
     if (statusTimeout) clearTimeout(statusTimeout)
     if (newStatus && newStatus !== 'loading') {
         statusTimeout = setTimeout(() => {
             status.value = null
-        }, 3000)
+            failureMessage.value = ''
+        }, message ? 8000 : 3000)
     }
 }
 
@@ -215,13 +217,8 @@ const onAddToBasket = async (product: ProductResource, basket: any) => {
         pushAddToCart(response.data?.quantity_ordered ?? get(basket, ['quantity_ordered_new'], 0))
 
     } catch (error: any) {
-        setStatus('error')
+        setStatus('error', error.response?.data?.message || ctrans("Failed to add product to basket"))
         set(basket, ['quantity_ordered_new'], basket.quantity_ordered ?? 0)
-        notify({
-            title: ctrans("Something went wrong"),
-            text: error.response?.data?.message || ctrans("Failed to add product to basket"),
-            type: "error"
-        })
     } finally {
         isLoadingSubmitQuantityProduct.value = false
     }
@@ -303,16 +300,11 @@ const onUpdateQuantity = (product: ProductResource, basket: any) => {
         set(layout, ['family_page', 'productInBasket', 'list'], updatedList)
             },
             onError: errors => {
-                setStatus('error')
+                setStatus('error', errors.message || ctrans("Failed to update product quantity in basket"))
                 basket.quantity_ordered_new = basket.quantity_ordered
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: errors.message || ctrans("Failed to update product quantity in basket"),
-                    type: "error"
-                })
             },
             onNetworkError: () => {
-                setStatus('connectionLost')
+                setStatus('error', ctrans("Failed to update product quantity in basket"))
                 basket.quantity_ordered_new = basket.quantity_ordered
                 layout.reload_handle()
                 fetchProduct(productTransactionId).then(savedProduct => {
@@ -441,7 +433,7 @@ watch(
         <button v-if="showChartButton" @click.stop.prevent="instantAddToBasket" :style="buttonStyle"
             :disabled="isLoadingSubmitQuantityProduct || !canOrder"
             class="rounded-full button-cart hover:bg-green-700 bg-gray-800 text-gray-300  h-10 w-10 flex items-center justify-center transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
-            v-tooltip="ctrans('Add to basket')">
+            v-tooltip="failureMessage ? '' : ctrans('Add to basket')">
             <LoadingIcon v-if="isLoadingSubmitQuantityProduct" class="text-gray-600" />
             <FontAwesomeIcon v-else :icon="icon ? icon : faShoppingCart" fixed-width />
         </button>
@@ -484,8 +476,8 @@ watch(
             </button>
         </div>
 
-        <p v-if="status === 'connectionLost'" role="alert" class="absolute bottom-full right-0 z-30 mb-1 w-36 rounded bg-white px-1.5 py-1 text-right text-xs text-red-500 shadow">
-            {{ ctrans("Failed to update product quantity in basket") }}
+        <p v-if="failureMessage" role="alert" class="absolute bottom-full right-0 z-30 mb-1 w-44 rounded bg-white px-1.5 py-1 text-right text-xs text-red-500 shadow">
+            {{ failureMessage }}
         </p>
     </div>
 </template>

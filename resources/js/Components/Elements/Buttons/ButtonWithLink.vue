@@ -33,6 +33,7 @@ const props = defineProps<{
         preserveScroll?: boolean
         preserveState?: boolean
         only?: string[]  // 'pageHead', 'transaction'
+        onBefore?: () => boolean
     }
     url?: string
     method?: string

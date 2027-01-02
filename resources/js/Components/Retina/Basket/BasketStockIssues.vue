@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ctransChoice, ctrans } from '@/Composables/useTrans'
-import { Link, router } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faExclamationTriangle } from '@fas'
 import { faBell, faCheck, faTimes } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { inject, ref } from 'vue'
+import { useBasketLines } from '@/Composables/useBasketLines'
+import { queueBasketVisit } from '@/Composables/queueBasketVisit'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 
@@ -38,25 +40,50 @@ const emit = defineEmits<{
 const locale = inject('locale', aikuLocaleStructure)
 
 const savingReminderProductId = ref<number | null>(null)
+const unsavedReminderProductId = ref<number | null>(null)
 const backInStockCode = ref<string | null>(null)
 
+const { removeLine, errorOf, isRemoving } = useBasketLines(['stock_issues', 'transactions', 'box_stats', 'summary', 'total_to_pay', 'balance'])
+
+const asBasketLine = (line: StockIssueLine) => ({
+    id: line.transaction_id,
+    quantity_ordered: line.quantity_ordered,
+    updateRoute: { name: 'retina.models.transaction.update', parameters: { transaction: line.transaction_id } },
+    deleteRoute: { name: 'retina.models.transaction.delete', parameters: { transaction: line.transaction_id } },
+})
+
 const saveReminder = (line: StockIssueLine) => {
-    router.post(route('retina.models.remind_back_in_stock.store', { product: line.product_id }), {}, {
+    savingReminderProductId.value = line.product_id
+    unsavedReminderProductId.value = null
+    queueBasketVisit((finished) => router.post(route('retina.models.remind_back_in_stock.store', { product: line.product_id }), {}, {
         only: ['stock_issues'],
         preserveScroll: true,
         preserveState: true,
         onStart: () => {
-            savingReminderProductId.value = line.product_id
             backInStockCode.value = null
         },
         onError: () => {
             backInStockCode.value = line.code
             emit('backInStock')
         },
+        onNetworkError: () => {
+            unsavedReminderProductId.value = line.product_id
+
+            return false
+        },
+        onHttpException: () => {
+            unsavedReminderProductId.value = line.product_id
+
+            return false
+        },
+        onCancel: () => {
+            unsavedReminderProductId.value = line.product_id
+        },
         onFinish: () => {
             savingReminderProductId.value = null
+            finished(unsavedReminderProductId.value === line.product_id)
         },
-    })
+    }))
 }
 </script>
 
@@ -80,9 +107,13 @@ const saveReminder = (line: StockIssueLine) => {
                     <LoadingIcon v-if="savingReminderProductId === line.product_id" />
                     <FontAwesomeIcon v-else icon="fal fa-bell" fixed-width aria-hidden="true" /> {{ ctrans('Notify me when back') }}
                 </button>
-                <Link :href="route('retina.models.transaction.delete', { transaction: line.transaction_id })" method="delete" as="button" preserve-scroll class="py-1 underline text-xs">
-                    <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" /> {{ ctrans('Remove from basket') }}
-                </Link>
+                <button type="button" :disabled="isRemoving(asBasketLine(line))" class="py-1 underline text-xs disabled:opacity-50" @click="removeLine(asBasketLine(line))">
+                    <LoadingIcon v-if="isRemoving(asBasketLine(line))" />
+                    <FontAwesomeIcon v-else icon="fal fa-times" fixed-width aria-hidden="true" /> {{ ctrans('Remove from basket') }}
+                </button>
+                <span v-if="errorOf(asBasketLine(line)) || unsavedReminderProductId === line.product_id" role="alert" class="basis-full text-xs font-medium">
+                    {{ errorOf(asBasketLine(line)) || ctrans('Could not reach the server. Check your connection and try again.') }}
+                </span>
             </li>
         </ul>
         <div>{{ ctrans('These items went out of stock, so their quantity is set to 0 and they are not charged. You can still place the order. If they are back in stock before you do, your quantity is put back automatically.') }}</div>

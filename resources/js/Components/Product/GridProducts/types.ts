@@ -129,14 +129,6 @@ export interface GridProductsEmits {
     (e: 'toggleFavorite', product: Product): void
 }
 
-export interface ProductCardProps {
-    product: Product
-}
-
-export interface ProductCardEmits {
-    (e: 'toggle-favorite', product: Product): void
-}
-
 export interface RecordCounterProps {
     total: number
     labelSingular: string

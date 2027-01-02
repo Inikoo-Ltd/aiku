@@ -10,6 +10,7 @@ import type { Swiper as SwiperInstance } from 'swiper'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faChevronLeft, faChevronRight, faSparkles } from '@fas'
 import Button from '@/Components/Elements/Buttons/Button.vue'
+import type { FailedProductAdd } from '@/Composables/useBasketProductAdds'
 import Image from '@common/Components/Image.vue'
 import LinkIris from '@/Iris/Components/LinkIris.vue'
 
@@ -26,7 +27,8 @@ interface RecommendedProduct {
 }
 
 const props = defineProps<{
-    listLoadingProducts?: Record<string, string>
+    listLoadingProducts?: Record<string, string | null>
+    listFailedProducts?: Record<string, FailedProductAdd>
 }>()
 
 const emit = defineEmits<{
@@ -230,6 +232,13 @@ onMounted(() => {
                                     :size="screenType === 'mobile' ? 'sm' : 'md'"
                                     full
                                 />
+
+                                <p v-if="listFailedProducts?.[`recommender-${product.id}`]?.message" role="alert" class="mt-1 text-xs text-red-500">
+                                    {{ listFailedProducts[`recommender-${product.id}`].message }}
+                                </p>
+                                <p v-else-if="listLoadingProducts?.[`recommender-${product.id}`] === 'success'" role="status" class="mt-1 text-xs text-green-600">
+                                    {{ ctrans('Product added to basket') }}
+                                </p>
                             </div>
                         </div>
                     </div>

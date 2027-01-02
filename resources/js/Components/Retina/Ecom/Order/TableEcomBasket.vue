@@ -8,12 +8,10 @@ import ConditionIcon from "@/Components/Utils/ConditionIcon.vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 import { routeType } from "@/types/route"
 import { Table as TableTS } from "@/types/Table"
-import { Link, router } from "@inertiajs/vue3"
-import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from '@/Composables/useTrans'
 import { basketSizeSuffix } from "@/Composables/useBasketSizeSuffix"
-import { debounce, get, memoize, set } from "lodash-es"
-import { computed, inject, reactive, ref } from "vue"
+import { useBasketLines } from "@/Composables/useBasketLines"
+import { computed, inject } from "vue"
 import { useLayoutStore } from "@/Stores/retinaLayout"
 import LinkIris from "@/Iris/Components/LinkIris.vue"
 import Discount from "@/Components/Utils/Label/Discount.vue"
@@ -85,11 +83,6 @@ const lowStockTooltip = (item: { quantity_ordered: number | string, available_qu
 )
 
 
-// Section: Quantity
-const listState = ref({})
-const isLoading = ref<string | boolean>(false)
-const isRemoving = computed(() => typeof isLoading.value === "string" && isLoading.value.startsWith("unselect"))
-
 const buildGtmBasketPayload = (item: any, quantity: number) => {
     return buildGtmProductPayload(
         {
@@ -118,74 +111,19 @@ const pushRemoveFromBasket = (item: any) => {
     pushBasketQuantityChange(item, -(Number(item.quantity_ordered) || 0))
 }
 
-const refusedQuantityCount = reactive<Record<number, number>>({})
-
-const basketProps = ["transactions", "summary", "total_to_pay", "balance", "iris", "gr_gifts", "missed_offers", "pre_orders", "stock_issues", "bonus_stock"]
-
-const onConnectionLost = (item: any): boolean => {
-    refusedQuantityCount[item.id] = (refusedQuantityCount[item.id] ?? 0) + 1
-    set(listState.value, [item.id, "quantity"], "error")
-    setTimeout(() => {
-        set(listState.value, [item.id, "quantity"], null)
-    }, 3000)
-    router.reload({ only: basketProps, onNetworkError: () => false })
-
-    return false
-}
-
-const onUpdateQuantity = (item: any, value: number) => {
-    const routeUpdate: routeType = item.updateRoute
-    const idTransaction = item.id
-    const previousQuantity = Number(item.quantity_ordered) || 0
-    const nextQuantity = Number(value) || 0
-
-    router.patch(
-        route(routeUpdate.name, routeUpdate.parameters),
-        {
-            quantity_ordered: Number(value)
+const { changeQuantity, removeLine, errorOf, stateOf, isRemoving, quantityFieldKey } = useBasketLines<any>(
+    ["transactions", "summary", "total_to_pay", "balance", "iris", "gr_gifts", "missed_offers", "pre_orders", "stock_issues", "bonus_stock"],
+    {
+        onQuantitySaved: (item, change) => {
+            pushBasketQuantityChange(item, change)
+            layout.reload_handle()
         },
-        {
-            onError: (e: any) => {
-                refusedQuantityCount[idTransaction] = (refusedQuantityCount[idTransaction] ?? 0) + 1
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: e.message || e.quantity_ordered,
-                    type: "error"
-                })
-            },
-            onNetworkError: () => onConnectionLost(item),
-            onStart: () => {
-                set(listState.value, [idTransaction, "quantity"], "loading"),
-                    isLoading.value = "quantity" + idTransaction
-            },
-            onSuccess: () => {
-                set(listState.value, [idTransaction, "quantity"], "success")
-                pushBasketQuantityChange(item, nextQuantity - previousQuantity)
-                layout.reload_handle()
-            },
-            onFinish: () => {
-                isLoading.value = false,
-                    setTimeout(() => {
-                        set(listState.value, [idTransaction, "quantity"], null)
-                    }, 3000)
-            },
-            only: basketProps,
-            preserveScroll: true
+        onRemoved: (item) => {
+            pushRemoveFromBasket(item)
+            layout.reload_handle()
         }
-    )
-}
-
-const quantityUpdaterOfLine = memoize((_lineId: number) => debounce(
-    (item: any, value: number) => {
-        if (!Number.isInteger(value) || value < 0 || value === Number(item.quantity_ordered)) {
-            return
-        }
-        onUpdateQuantity(item, value)
-    },
-    500
-))
-
-const debounceUpdateQuantity = (item: any, value: number) => quantityUpdaterOfLine(item.id)(item, value)
+    }
+)
 
 const isOffersData = (offersData: any): boolean => {
     if (!offersData) return false
@@ -263,24 +201,18 @@ const isOffersData = (offersData: any): boolean => {
             </div>
             <div v-else class="px-2 relative text-right w-full">
                 <div class="w-fit ml-auto flex items-stretch">
-                    <Link
-                        :href="item.deleteRoute?.name ? route(item.deleteRoute.name, item.deleteRoute.parameters) : '#'"
-                        as="button" :method="item.deleteRoute.method"
+                    <button v-tooltip="ctrans('Remove from basket')" type="button"
                         :aria-label="ctrans('Remove from basket')"
                         class="-mr-1.5 flex items-center justify-start self-stretch w-10 pl-2.5 rounded-l-md border border-r-0 border-gray-200 bg-white text-gray-400 opacity-60 transition hover:opacity-100 hover:text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-400"
-                        :disabled="isRemoving"
-                        @start="() => isLoading = 'unselect' + item.id"
-                        @finish="() => isLoading = false"
-                        @success="() => { pushRemoveFromBasket(item); layout.reload_handle() }"
-                        :onNetworkError="() => onConnectionLost(item)"
-                        v-tooltip="ctrans('Remove from basket')" :preserveScroll="true">
-                        <LoadingIcon v-if="isLoading === 'unselect' + item.id" />
+                        :disabled="isRemoving(item)"
+                        @click="removeLine(item)">
+                        <LoadingIcon v-if="isRemoving(item)" />
                         <FontAwesomeIcon v-else :icon="faTrashAlt" fixed-width aria-hidden="true" />
-                    </Link>
+                    </button>
                     <NumberWithButtonSave
-                        :key="`${item.id}-${refusedQuantityCount[item.id] ?? 0}`"
+                        :key="quantityFieldKey(item)"
                         :modelValue="item.quantity_ordered"
-                        @update:modelValue="(value: number) => debounceUpdateQuantity(item, value)"
+                        @update:modelValue="(value: number) => changeQuantity(item, value)"
                         :routeSubmit="item.updateRoute"
                         key-submit="quantity_ordered"
                         isWithRefreshModel
@@ -293,7 +225,8 @@ const isOffersData = (offersData: any): boolean => {
                 </div>
 
                 <ConditionIcon class="absolute ml-2 top-1/2 -translate-y-1/2 text-base"
-                    :state="get(listState, [item.id, 'quantity'], null)" />
+                    :state="stateOf(item)" />
+                <p v-if="errorOf(item)" role="alert" class="mt-1 w-0 min-w-full whitespace-normal text-xs text-red-500">{{ errorOf(item) }}</p>
             </div>
         </template>
 
@@ -309,7 +242,7 @@ const isOffersData = (offersData: any): boolean => {
 
         <template #card="{ item }">
             <li class="flex py-1 relative border-b" :class="item.is_bonus_stock ? 'bg-green-50' : ''">
-                <div v-if="item?.isLoadingRemove" class="inset-0 bg-gray-500/20 absolute z-10" />
+                <div v-if="isRemoving(item)" class="inset-0 bg-gray-500/20 absolute z-10" />
 
                 <div class="flex flex-col items-center">
                     <div class="relative group">
@@ -362,30 +295,24 @@ const isOffersData = (offersData: any): boolean => {
                         <div class="flex items-center justify-between gap-x-3 pt-2">
                             <div v-if="!item.is_bonus_stock" class="flex gap-x-2 h-fit items-center">
                                 <div class="flex items-stretch -ml-[4.25rem]">
-                                    <Link
-                                        :href="item.deleteRoute?.name ? route(item.deleteRoute.name, item.deleteRoute.parameters) : '#'"
-                                        as="button" :method="item.deleteRoute.method"
+                                    <button v-tooltip="ctrans('Remove from basket')" type="button"
                                         :aria-label="ctrans('Remove from basket')"
                                         class="-mr-1.5 flex items-center justify-start self-stretch w-[4.625rem] pl-[1.125rem] rounded-l-md border border-r-0 border-gray-200 bg-white text-gray-400 opacity-60 transition hover:opacity-100 hover:text-red-500 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white disabled:hover:text-gray-400"
-                        :disabled="isRemoving"
-                                        @start="() => isLoading = 'unselect' + item.id"
-                                        @finish="() => isLoading = false"
-                                        @success="() => { pushRemoveFromBasket(item); layout.reload_handle() }"
-                                        :onNetworkError="() => onConnectionLost(item)"
-                                        v-tooltip="ctrans('Remove from basket')" :preserveScroll="true">
-                                        <LoadingIcon v-if="isLoading === 'unselect' + item.id" />
+                                        :disabled="isRemoving(item)"
+                                        @click="removeLine(item)">
+                                        <LoadingIcon v-if="isRemoving(item)" />
                                         <FontAwesomeIcon v-else :icon="faTrashAlt" fixed-width aria-hidden="true" />
-                                    </Link>
+                                    </button>
                                     <div>
                                         <div class="w-fit ml-auto">
-                                            <NumberWithButtonSave :key="`${item.id}-${refusedQuantityCount[item.id] ?? 0}`" :modelValue="item.quantity_ordered" @update:modelValue="(value: number) => debounceUpdateQuantity(item, value)" :routeSubmit="item.updateRoute" key-submit="quantity_ordered"
+                                            <NumberWithButtonSave :key="quantityFieldKey(item)" :modelValue="item.quantity_ordered" @update:modelValue="(value: number) => changeQuantity(item, value)" :routeSubmit="item.updateRoute" key-submit="quantity_ordered"
                                                 isWithRefreshModel noSaveButton noUndoButton :min="1"
                                                 :denominator="item.quantity_ordered % 1 !== 0 ? Number(item.units) : undefined"
                                                 :disableInput="item.quantity_ordered % 1 !== 0" />
                                         </div>
 
                                         <ConditionIcon class="absolute ml-1 top-[65%] right-[40%] -translate-y-1/2 text-base"
-                                            :state="get(listState, [item.id, 'quantity'], null)" />
+                                            :state="stateOf(item)" />
                                     </div>
                                 </div>
                             </div>
@@ -398,6 +325,7 @@ const isOffersData = (offersData: any): boolean => {
                                 </p>
                             </div>
                         </div>
+                        <p v-if="errorOf(item)" role="alert" class="mt-1 text-xs text-red-500">{{ errorOf(item) }}</p>
                     </div>
                 </div>
             </li>

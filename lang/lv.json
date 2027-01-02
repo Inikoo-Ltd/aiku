@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Jūsu grozā vēl tiek saglabātas citas izmaiņas. Lūdzu, pēc brīža mēģiniet vēlreiz.",
     "Too large to receive, the limit is :limit": "Fails ir pārāk liels, lai to saņemtu, ierobežojums ir :limit",
     "The file could not be downloaded": "Failu neizdevās lejupielādēt",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Šis pasūtījums ir šajā valūtā: :currency, un tā kopsumma ir :amount. Summas valūtā :display_currency citās lapās ir orientējošas, pēc dienas valūtas kursa.",

@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "您的購物籃仍在儲存另一項變更。請稍後再試。",
     "Too large to receive, the limit is :limit": "檔案過大，無法接收，上限為 :limit",
     "The file could not be downloaded": "無法下載檔案",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "此訂單以 :currency 計價，總額為 :amount。其他頁面上的 :display_currency 金額依每日匯率換算，僅供參考。",

@@ -5977,6 +5977,46 @@ test('a product that is not for sale cannot be added to a basket', function () {
     }
 });
 
+test('a customer whose basket is still saving another change is asked to try again, and the basket works again after it', function () {
+    $website = createWebsite($this->shop);
+    $website->update(['status' => true]);
+    $customer = freshCustomerLike($this->shop, $this->customer);
+    $webUser  = \App\Actions\CRM\WebUser\StoreWebUser::make()->action($customer, [
+        'username' => 'busy'.$customer->id,
+        'email'    => 'busy'.$customer->id.'@testmail.com',
+        'password' => 'test',
+    ]);
+    [, $bulk] = createProduct($this->shop);
+    $product  = tap(StoreProduct::make()->action($bulk->family, array_merge(
+        Product::factory()->definition(),
+        ['trade_units' => [['id' => $bulk->tradeUnits->first()->id, 'quantity' => 1]], 'price' => 2]
+    )))->update(['status' => ProductStatusEnum::FOR_SALE, 'available_quantity' => 100]);
+
+    $tryAgain = 'Your basket is still saving another change. Please try again in a moment.';
+    $single   = 'http://'.$website->domain.'/models/'.$product->id.'/store-transaction';
+    $several  = 'http://'.$website->domain.'/models/store-transactions';
+    $lines    = ['lines' => [['product_id' => $product->id, 'quantity' => 3]]];
+
+    \Illuminate\Support\Sleep::fake(syncWithCarbon: true);
+    $this->beforeApplicationDestroyed(function () {
+        \Illuminate\Support\Sleep::fake(false);
+        \Illuminate\Support\Carbon::setTestNow();
+    });
+
+    $otherChange = Cache::lock('ecom-basket:customer:'.$customer->id, 60);
+    expect($otherChange->get())->toBeTrue();
+
+    $this->actingAs($webUser, 'retina')->postJson($single, ['quantity' => 2])->assertStatus(422)->assertJsonPath('message', $tryAgain);
+    $this->actingAs($webUser, 'retina')->postJson($several, $lines)->assertStatus(422)->assertJsonPath('message', $tryAgain);
+    expect(Order::where('customer_id', $customer->id)->exists())->toBeFalse();
+
+    $otherChange->release();
+
+    $this->actingAs($webUser, 'retina')->postJson($single, ['quantity' => 2])->assertOk()->assertJsonPath('quantity_ordered', 2);
+    $this->actingAs($webUser, 'retina')->postJson($several, $lines)->assertOk()->assertJsonPath('lines.0.quantity_ordered', 3);
+    expect(Cache::lock('ecom-basket:customer:'.$customer->id, 1)->get())->toBeTrue();
+});
+
 test('products added from a stale customer after the basket was deleted all land in one new basket', function () {
     $this->customer->update(['current_order_in_basket_id' => null]);
     $staleCustomer = $this->customer->fresh();

@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "A kosara még egy másik módosítást ment. Kérjük, próbálja újra egy pillanat múlva.",
     "Too large to receive, the limit is :limit": "Túl nagy a fogadáshoz, a korlát :limit",
     "The file could not be downloaded": "A fájlt nem sikerült letölteni",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Ennek a rendelésnek a pénzneme: :currency, a végösszege :amount. A többi oldalon a(z) :display_currency pénznemben megadott összegek tájékoztató jellegűek, a napi árfolyamon számítva.",

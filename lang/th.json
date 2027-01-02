@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "ตะกร้าของคุณยังบันทึกการเปลี่ยนแปลงอื่นอยู่ โปรดลองอีกครั้งในอีกสักครู่",
     "Too large to receive, the limit is :limit": "ไฟล์ใหญ่เกินกว่าจะรับได้ ขีดจำกัดคือ :limit",
     "The file could not be downloaded": "ดาวน์โหลดไฟล์ไม่สำเร็จ",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "คำสั่งซื้อนี้เป็นสกุล :currency และยอดรวมคือ :amount จำนวนเงินในสกุล :display_currency ในหน้าอื่นเป็นค่าโดยประมาณตามอัตราแลกเปลี่ยนรายวัน",

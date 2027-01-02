@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "Vaša košarica još sprema drugu promjenu. Pokušajte ponovno za trenutak.",
     "Too large to receive, the limit is :limit": "Datoteka je prevelika za primanje, ograničenje je :limit",
     "The file could not be downloaded": "Datoteku nije bilo moguće preuzeti",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Ova narudžba je u valuti :currency, a njezin ukupni iznos je :amount. Iznosi u valuti :display_currency na drugim stranicama okvirni su, prema dnevnom tečaju.",

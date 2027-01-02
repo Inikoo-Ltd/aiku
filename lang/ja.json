@@ -1,4 +1,5 @@
 {
+    "Your basket is still saving another change. Please try again in a moment.": "バスケットは別の変更を保存中です。しばらくしてからもう一度お試しください。",
     "Too large to receive, the limit is :limit": "ファイルが大きすぎて受信できません。上限は:limitです",
     "The file could not be downloaded": "ファイルをダウンロードできませんでした",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "このご注文は :currency 建てで、合計は :amount です。他のページに表示される :display_currency の金額は、当日の為替レートによる参考値です。",

@@ -3,10 +3,10 @@
 import { inject, ref, watch, onMounted, onUnmounted } from 'vue'
 import axios from 'axios'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
-import { notify } from '@kyvg/vue3-notification'
 import PureInput from '@/Components/Pure/PureInput.vue'
 import { ctrans } from '@/Composables/useTrans'
-import { debounce, get, set } from 'lodash-es'
+import type { FailedProductAdd } from '@/Composables/useBasketProductAdds'
+import { debounce, get, memoize, set } from 'lodash-es'
 import Pagination from '@/Components/Table/Pagination.vue'
 import Image from '../../Common/Components/Image.vue'
 import { routeType } from '@/types/route'
@@ -30,6 +30,7 @@ const props = defineProps<{
     valueToRefetch?: string
     listLoadingProducts: {       
     }
+    listFailedProducts?: Record<string, FailedProductAdd>
 }>()
 
 
@@ -51,6 +52,7 @@ const layout = inject('layout', layoutStructure)
 const locale = inject('locale', null)
 
 const isLoadingFetch = ref(false)
+const hasFailedFetch = ref(false)
 
 // Method: Get a portfolio list
 const queryPortfolio = ref('')
@@ -59,6 +61,7 @@ const portfoliosMeta = ref()
 const portfoliosLinks = ref()
 const getPortfoliosList = async (url?: string) => {
     isLoadingFetch.value = true
+    hasFailedFetch.value = false
     try {
         const urlToFetch = url || route(props.routeFetch.name, {
             ...props.routeFetch.parameters,
@@ -72,18 +75,17 @@ const getPortfoliosList = async (url?: string) => {
     } catch (e) {
         console.error('Error', e)
         isLoadingFetch.value = false
-        notify({
-            title: ctrans("Something went wrong."),
-            text: ctrans("Error while get the products list."),
-            type: "error"
-        })
+        portfoliosList.value = []
+        hasFailedFetch.value = true
     }
 }
 const debounceGetPortfoliosList = debounce(() => (getPortfoliosList()), 500)
 
-const debounceEmitSubmit = debounce((item: Portfolio) => {
+const submitterOfProduct = memoize((_productId: number) => debounce((item: Portfolio) => {
     emits('submit', item)
-}, 500)
+}, 500))
+
+const failedAdd = (item: { historic_asset_id: number }) => props.listFailedProducts?.[`id-${item.historic_asset_id}`]
 
 
 onMounted(()=> {
@@ -171,6 +173,7 @@ watch(() => props.valueToRefetch, (newVal, oldVal) => {
                                                 <!-- Button: quantity -->
                                                 <div v-if="withQuantity && (item?.available_quantity && item?.available_quantity > 0)" class="mt-auto flex items-center gap-x-2">
                                                     <NumberWithButtonSave
+                                                        :key="failedAdd(item)?.times ?? 0"
                                                         :modelValue="get(item, 'quantity_ordered', 0)"
                                                         :bindToTarget="{
                                                             min: 0,
@@ -179,7 +182,7 @@ watch(() => props.valueToRefetch, (newVal, oldVal) => {
                                                         @update:modelValue="(e: number) => (
                                                             // Put auto select action here
                                                             set(item, 'quantity_selected', e),
-                                                            debounceEmitSubmit(item)
+                                                            submitterOfProduct(item.id)(item)
                                                         )"
                                                         allowZero
                                                         noUndoButton
@@ -188,10 +191,14 @@ watch(() => props.valueToRefetch, (newVal, oldVal) => {
                                                     />
                                                     <ConditionIcon class="xabsolute -right-3 top-1" :state="get(listLoadingProducts, [`id-${item.historic_asset_id}`], undefined)" />
                                                 </div>
+                                                <p v-if="failedAdd(item)?.message" role="alert" class="mt-1 text-xs text-red-500">{{ failedAdd(item)?.message }}</p>
                                             </div>
                                         </slot>
                                     </div>
                                 </template>
+                                <div v-else-if="hasFailedFetch" role="alert" class="text-center text-red-500 col-span-3">
+                                    {{ ctrans("Error while get the products list.") }}
+                                </div>
                                 <div v-else class="text-center text-gray-500 col-span-3">
                                     {{ ctrans("No products found") }}
                                 </div>

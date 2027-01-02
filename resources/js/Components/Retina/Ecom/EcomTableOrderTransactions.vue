@@ -9,12 +9,10 @@ import Discount from '@/Components/Utils/Label/Discount.vue'
 import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'
 import { routeType } from '@/types/route'
 import { Table as TableTS } from '@/types/Table'
-import { Link, router } from '@inertiajs/vue3'
-import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
 import { basketSizeSuffix } from '@/Composables/useBasketSizeSuffix'
-import { debounce } from 'lodash-es'
-import { computed, inject, ref } from 'vue'
+import { useBasketLines } from '@/Composables/useBasketLines'
+import { computed, inject } from 'vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faGift } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -46,37 +44,7 @@ function productRoute(product) {
 }
 
 
-// Section: Quantity
-const isLoading = ref<string | boolean>(false)
-const isRemoving = computed(() => typeof isLoading.value === 'string' && isLoading.value.startsWith('unselect'))
-const onUpdateQuantity = (routeUpdate: routeType, idTransaction: number, value: number) => {
-    router.patch(
-        route(routeUpdate.name, routeUpdate.parameters),
-        {
-            quantity_ordered: Number(value)
-        },
-        {
-            onError: (e: any) => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: e.message,
-                    type: "error",
-                })
-            },
-            onStart: () => isLoading.value = 'quantity' + idTransaction,
-            onFinish: () => isLoading.value = false,
-            only: ['transactions', 'box_stats', 'total_to_pay', 'balance'],
-            preserveScroll: true,
-        }
-    )
-}
-const debounceUpdateQuantity = debounce(
-    (routeUpdate: routeType, idTransaction: number, value: number) => {
-        onUpdateQuantity(routeUpdate, idTransaction, value)
-    },
-    500
-)
-
+const { changeQuantity, removeLine, errorOf, isSaving, isRemoving, quantityFieldKey } = useBasketLines<any>(['transactions', 'box_stats', 'total_to_pay', 'balance'])
 </script>
 
 
@@ -136,11 +104,12 @@ const debounceUpdateQuantity = debounce(
                         </span>
                     </div>
                     <div v-else-if="state === 'creating' || state === 'xsubmitted'" class="w-fit">
-                        <NumberWithButtonSave :modelValue="item.quantity_ordered" :routeSubmit="item.updateRoute"
+                        <NumberWithButtonSave :key="quantityFieldKey(item)" :modelValue="item.quantity_ordered" :routeSubmit="item.updateRoute"
                             :bindToTarget="{ min: 0 }" isWithRefreshModel keySubmit="quantity_ordered"
-                            :isLoading="isLoading === 'quantity' + item.id" :readonly="readonly"
-                            @update:modelValue="(e: number) => debounceUpdateQuantity(item.updateRoute, item.id, e)"
+                            :isLoading="isSaving(item)" :readonly="readonly"
+                            @update:modelValue="(value: number) => changeQuantity(item, value)"
                             noUndoButton noSaveButton />
+                        <p v-if="errorOf(item)" role="alert" class="mt-1 w-0 min-w-full text-right whitespace-normal text-xs text-red-500">{{ errorOf(item) }}</p>
                     </div>
 
                     <div v-else>
@@ -180,14 +149,8 @@ const debounceUpdateQuantity = debounce(
             <!-- Column: Action -->
             <template #cell(actions)="{ item }">
                 <div class="flex gap-2">
-                    <Link v-if="state === 'creating' || state === 'xsubmitted'"
-                        :href="route(item.deleteRoute.name, item.deleteRoute.parameters)" as="button"
-                        :method="item.deleteRoute.method" @start="() => isLoading = 'unselect' + item.id"
-                        @finish="() => isLoading = false" v-tooltip="ctrans('Unselect this product')"
-                        :preserveScroll="true" :disabled="isRemoving">
-                        <Button v-if="!readonly" icon="fal fa-times" type="negative" size="xs"
-                            :loading="isLoading === 'unselect' + item.id" :disabled="isRemoving && isLoading !== 'unselect' + item.id" />
-                    </Link>
+                    <Button v-if="!readonly && (state === 'creating' || state === 'xsubmitted')" :tooltip="ctrans('Unselect this product')" icon="fal fa-times" type="negative" size="xs"
+                        :loading="isRemoving(item)" @click="removeLine(item)" />
                 </div>
             </template>
         </Table>
@@ -246,16 +209,8 @@ const debounceUpdateQuantity = debounce(
                     </div>
 
                     <!-- Action -->
-                    <Link v-if="state === 'creating' || state === 'xsubmitted'"
-                        :href="route(item.deleteRoute.name, item.deleteRoute.parameters)" as="button"
-                        :method="item.deleteRoute.method" @start="() => isLoading = 'unselect' + item.id"
-                        @finish="() => isLoading = false" :preserveScroll="true"
-                        v-tooltip="ctrans('Unselect this product')" class="shrink-0">
-
-                        <Button v-if="!readonly" icon="fal fa-times" type="negative" size="xs"
-                            :loading="isLoading === 'unselect' + item.id" />
-
-                    </Link>
+                    <Button class="shrink-0" v-if="!readonly && (state === 'creating' || state === 'xsubmitted')" :tooltip="ctrans('Unselect this product')" icon="fal fa-times" type="negative" size="xs"
+                        :loading="isRemoving(item)" @click="removeLine(item)" />
                 </div>
 
                 <div class="mt-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t border-gray-100 pt-3">
@@ -272,11 +227,12 @@ const debounceUpdateQuantity = debounce(
                         </div>
 
                         <div v-else-if="state === 'creating' || state === 'xsubmitted'" class="w-32">
-                            <NumberWithButtonSave :modelValue="item.quantity_ordered" :routeSubmit="item.updateRoute"
+                            <NumberWithButtonSave :key="quantityFieldKey(item)" :modelValue="item.quantity_ordered" :routeSubmit="item.updateRoute"
                                 :bindToTarget="{ min: 0 }" isWithRefreshModel keySubmit="quantity_ordered"
-                                :isLoading="isLoading === 'quantity' + item.id" :readonly="readonly"
-                                @update:modelValue="(e: number) => debounceUpdateQuantity(item.updateRoute, item.id, e)"
+                                :isLoading="isSaving(item)" :readonly="readonly"
+                                @update:modelValue="(value: number) => changeQuantity(item, value)"
                                 noUndoButton noSaveButton />
+                            <p v-if="errorOf(item)" role="alert" class="mt-1 whitespace-normal text-xs text-red-500">{{ errorOf(item) }}</p>
                         </div>
 
                         <div v-else>
