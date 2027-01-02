@@ -9,7 +9,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import { faClock, faTimes, faCheck, faPaperclip, faFileAlt } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 
@@ -127,11 +127,6 @@ const submitAdjustment = () => {
 		})
 }
 
-const fileUploadPt = {
-	root: { class: "!border-0 !bg-transparent" },
-	header: { class: "!p-0 !border-0 !bg-transparent" },
-	content: { class: "!p-0 !pt-2 !border-0 !bg-transparent" },
-}
 </script>
 
 <template>
@@ -260,11 +255,9 @@ const fileUploadPt = {
 				<FileUpload
 					ref="fileUpload"
 					multiple
-					customUpload
 					accept=".pdf,.jpg,.jpeg,.png"
 					:maxFileSize="maxAttachmentSize"
 					:fileLimit="maxAttachments"
-					:pt="fileUploadPt"
 					@select="onAttachmentsChanged"
 					@remove="onAttachmentsChanged">
 					<template #header="{ chooseCallback }">

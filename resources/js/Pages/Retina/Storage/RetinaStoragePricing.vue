@@ -6,8 +6,8 @@ import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 import { inject } from 'vue'
 
 
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 
 
 defineProps<{
@@ -39,21 +39,12 @@ const locale = inject('locale', {})
                 {{ ctrans("Goods, Service, and Rentals") }}
             </div>
 
-            <DataTable :value="assets" stripedRows removableSort paginator :rows="10" :rowsPerPageOptions="[5, 10, 15]" tableStyle="min-width: 30rem" class="border border-gray-300 rounded-md">
+            <DataTable :value="assets" removableSort paginator :rows="10" :rowsPerPageOptions="[5, 10, 15]" tableStyle="min-width: 30rem" class="border border-gray-300 rounded-md">
                 <Column field="name" sortable header="Name"></Column>
                 <Column field="type" sortable header="Type"></Column>
-                <Column field="price" sortable headerClass="flex justify-end">
-                    <template #header>
-                        <div class="flex justify-end items-end">
-                            <span class="font-bold text-right">{{ ctrans("Price") }}</span>
-                        </div>
-                    </template>
-
+                <Column field="price" :header="ctrans('Price')" align="right" sortable>
                     <template #body="{ data }">
-                        <div class="flex justify-end relative">
-                            <span class="">{{ locale.currencyFormat(currency.data.code, data.price) }}</span>
-                            <Tag :label="data.percentage_off + '%'" :theme="3" noHoverColor />
-                        </div>
+                        {{ locale.currencyFormat(currency.data.code, data.price) }}
                     </template>
                 </Column>
             </DataTable>

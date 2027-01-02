@@ -69,7 +69,6 @@ const CustomerRoles = defineAsyncComponent(() => import('@/Components/Forms/Fiel
 const JobPosition = defineAsyncComponent(() => import('@/Components/Forms/Fields/JobPosition.vue'))
 const Interest = defineAsyncComponent(() => import('@/Components/Forms/Fields/Interest.vue'))
 const EmployeePosition = defineAsyncComponent(() => import('@/Components/Forms/Fields/EmployeePosition.vue'))
-const MailshotRecipient = defineAsyncComponent(() => import('@/Components/Forms/Fields/MailshotRecipients.vue'))
 const SelectCreate = defineAsyncComponent(() => import('@/Components/Forms/Fields/SelectCreate.vue'))
 const DynamicList = defineAsyncComponent(() => import('@/Components/Forms/Fields/DynamicList.vue'))
 const TaxPreset = defineAsyncComponent(() => import('@/Components/Forms/Fields/TaxPreset.vue'))
@@ -183,7 +182,6 @@ export const componentsList: { [key: string]: Component } = {
     'interest': Interest,
     'rental': Agreement,
     'webRegistrations': WebRegistrations,
-    'mailshotRecipient': MailshotRecipient,
     'select_billing_cycle': SelectBillingCycle,
     'select_printer': SelectPrinter,
     'tinta_computers': TintaComputers,

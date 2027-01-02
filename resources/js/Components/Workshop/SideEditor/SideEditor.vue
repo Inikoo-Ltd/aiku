@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, provide } from 'vue'
 
-import Accordion from 'primevue/accordion'
+import Accordion from '@/Components/Pure/Accordion/Accordion.vue'
 import ParentFieldSideEditor from '@/Components/Workshop/SideEditor/ParentFieldSideEditor.vue'
 
 import { getFormValue, getFieldKey } from '@/Composables/SideEditorHelper'
@@ -113,17 +113,17 @@ onMounted(() => {
 
 
 <style lang="scss" scoped>
-:deep(.p-accordioncontent ) {
+:deep(.app-accordioncontent ) {
   padding: 0px 0px 0px 0px !important;
 }
-:deep(.p-accordioncontent-content) {
+:deep(.app-accordioncontent-content) {
   padding: 1rem !important;
 }
-:deep(.p-accordionpanel),
-:deep(.p-accordionheader),
-:deep(.p-accordioncontent),
-:deep(.p-accordioncontent-wrapper),
-:deep(.p-accordioncontent-content) {
+:deep(.app-accordionpanel),
+:deep(.app-accordionheader),
+:deep(.app-accordioncontent),
+:deep(.app-accordioncontent-wrapper),
+:deep(.app-accordioncontent-content) {
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;

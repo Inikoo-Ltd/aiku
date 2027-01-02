@@ -83,7 +83,6 @@ Raul, 25 Dec 2026, for performance: when a page has its own action, its labels, 
 INI-773 (30 Dec 2026): one tick box is `@/Components/Pure/Checkbox.vue` and one radio is `@/Components/Pure/RadioButton.vue`, never `primevue/checkbox` or `primevue/radiobutton`. The root is the native input, so `class`, `name`, `disabled`, `aria-label` and `@change` reach it; there is no `pt`. Props: modelValue, value, inputId (the `<label for>`), size (small, large), invalid, and on Checkbox binary, indeterminate, readonly. A Checkbox is `binary` for true/false; without it the model is an array and `value` is added or removed.
 - Ticked is the organisation's theme by itself: add no accent classes. For a colour that carries meaning set `--app-check-color`, `--app-check-hover-color` and `--app-check-text-color` on it. Scoped CSS targets `.app-checkbox`, `.app-radio-button` and `.app-check-checked`.
 - A disabled input sends no mouse events: put its `v-tooltip` on a `<span class="inline-flex">` around it.
-- PrimeVue's DataTable still draws its own checkboxes (`.p-checkbox`) until INI-778.
 - Tests: `node --test tests/JavaScript/checkField.test.ts`.
 
 ## Notices on a page are our Message, never PrimeVue's
@@ -150,6 +149,28 @@ INI-775 (29 Dec 2026): single-choice pickers are `@/Components/Pure/Select.vue`,
 - A colour is `@/Components/Pure/ColorPicker.vue`, never `primevue/colorpicker`: with `format="hex"` the model is hex without `#` (default `ff0000`), `inline` shows the panel in place, and the maths in `@/Composables/colorPickerValue` gives the same values as PrimeVue's.
 - Free text chips are `@/Components/Pure/InputChips.vue`, never `primevue/inputchips`: Enter adds, Backspace on empty text removes the last, `allowDuplicate`, `max`, `separator` and `addOnBlur` as in PrimeVue, rules in `@/Composables/chipValues`. Pass `:pt="{ root, input }"` as an object; `input` is the chip list, as in PrimeVue.
 - The floating ones place their list through `@/Composables/useFloatingList`; option logic lives in `@/Composables/selectOptions`. Tests: `node --experimental-strip-types --test tests/JavaScript/selectOptions.test.ts tests/JavaScript/selectComponent.test.ts tests/JavaScript/colorAndChipValues.test.ts`.
+
+## File choosers are our FileUpload, never primevue/fileupload
+INI-778 (30 Dec 2026): `import FileUpload from "@/Components/Pure/FileUpload.vue"`. It never uploads: the page sends the files itself. `mode="basic"` is a button with the file name beside it, where a new choice replaces the old one; without it (advanced) it is a drop area whose files add up, drawn through the slots header (`chooseCallback`, `clearCallback`, `files`), content (`files`, `removeFileCallback`) and empty. Props: accept, multiple, maxFileSize (bytes), fileLimit, disabled, auto, chooseLabel, contentClass. It emits select `{ originalEvent, files }`, remove `{ file, files }` and, with auto, uploader `{ files }`; a ref has `choose()` and `clear()`.
+- It shows the errors for wrong type, too big and too many itself, under the button: do not draw them in a slot, and do not bump a `:key` on select to reset it, that throws the error away; call `clear()`.
+- Rules live in `@/Composables/fileSelection`. Tests: `node --experimental-strip-types --test tests/JavaScript/fileUpload.test.ts`.
+
+## Tabs, accordions and page numbers are our own components, never PrimeVue's
+INI-778 (30 Dec 2026): `Tabs`, `TabList`, `Tab`, `TabPanels` and `TabPanel` are in `@/Components/Pure/Tabs/`, `Accordion`, `AccordionPanel`, `AccordionHeader` and `AccordionContent` in `@/Components/Pure/Accordion/`. They are used as in PrimeVue: `v-model:value`, `lazy` on Tabs, `multiple` on Accordion, slots collapseicon and expandicon. `@/Components/Navigation/Tabs.vue` is a different thing, the tabs of a page.
+- Without a panel (`TabList` only) the page draws the content from its own `v-model:value`.
+- Style them with scoped `:deep(.app-tab | .app-tab-active | .app-tablist-tab-list | .app-tablist-nav-button | .app-tabpanels | .app-accordionpanel | .app-accordionpanel-active | .app-accordionheader | .app-accordioncontent-content)`. The active tab is marked by its bottom border, so colour it with `border-color`.
+- An `AccordionHeader` is a button: put inputs and other buttons beside it, never inside (`@/Components/CMS/Fields/TabsInput.vue`), else a space typed in the input toggles the panel.
+- Page numbers are `@/Components/Table/Pagination.vue`, with `:hasData="true"` written out (a bare `hasData` reads as false). `:onClick` gets a link: read the page with `pageOfLink` from `@/Composables/pageLinks`; when the server sends only page, per page and total, build `:meta` with `pageLinksFor`.
+- To reload a page with a new search or filter use `currentPageUrl()` from `@/Composables/currentPageUrl`. `route().params` also holds the query of the current address, so `page=2` and a cleared filter come back; `route().routeParams` handed straight to `route()` throws in the browser (Laravel's Ziggy, not the npm one), so spread it: `{ ...route().routeParams }`.
+- Tests: `node --experimental-strip-types --test tests/JavaScript/tabsAccordionPages.test.ts`.
+
+## Small tables built from an array are our DataTable, never primevue/datatable
+INI-778 (30 Dec 2026): a list of records from the server is `@/Components/Table/Table.vue`. Only a table whose rows the page already has (in a dialog, a form, a report computed in PHP) is `@/Components/Pure/DataTable/DataTable.vue` with `Column.vue` beside it. It has the look of the main Table: do not restyle it.
+- Used as in PrimeVue: `value`, `dataKey`, `loading`, `removableSort`, `sortField` and `sortOrder`, `paginator` with `rows` and `rowsPerPageOptions`, `v-model:first`, `lazy` with `totalRecords` and `@page`, `v-model:selection` with a `<Column selectionMode="multiple">`, `selectionMode="single"` with `@row-click`, `rowClass`, `scrollHeight`, slots header, footer, empty and loading; on Column `field`, `header`, `sortable`, `sortField`, `frozen`, `headerClass`, `bodyClass`, slots header, body (`{ data, index }`) and footer.
+- Numbers get `align="right"` on the Column, which moves the header too. There is no `pt`, `size`, `stripedRows` or `filters`: filter the array in the page.
+- To load more on scroll listen to `@scroll` on the DataTable, never search its markup by class.
+- `index` is the place on screen, not in your array: once sorted they differ, so remove or change a row through `data`.
+- Tests: `node --experimental-strip-types --test tests/JavaScript/dataTable.test.ts`.
 
 ## Text fields are our InputText and Textarea, never PrimeVue's
 INI-773 (30 Dec 2026): text fields are `@/Components/Pure/InputText.vue` and `@/Components/Pure/Textarea.vue`, never `primevue/inputtext` or `primevue/textarea`. The root is the native element, so attributes, listeners and `ref.value.$el.focus()` reach it directly. Props: modelValue, defaultValue, size (small, large), fluid, invalid, unstyled, and autoResize on Textarea; there is no `pt`, use `class`. A cleared field gives `""`, never null.

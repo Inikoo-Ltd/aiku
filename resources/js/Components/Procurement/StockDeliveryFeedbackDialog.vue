@@ -2,7 +2,7 @@
 import { computed, watch } from "vue"
 import { useForm } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Rating from "@/Components/Pure/Rating.vue"
 import SelectButton from "@/Components/Pure/SelectButton.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
@@ -137,7 +137,7 @@ const submit = () => {
 
 			<div v-if="!isEditing" class="space-y-1">
 				<span class="text-xs text-gray-500">{{ ctrans("Photos (optional, up to :max)", { max: options.max_photos ?? 10 }) }}</span>
-				<FileUpload mode="basic" multiple accept="image/*,application/pdf" :auto="false" :fileLimit="options.max_photos ?? 10" :chooseLabel="ctrans('Add photos')" @select="(event) => form.photos = event.files" />
+				<FileUpload mode="basic" multiple accept="image/*,application/pdf" :fileLimit="options.max_photos ?? 10" :chooseLabel="ctrans('Add photos')" @select="(event) => form.photos = event.files" />
 			</div>
 
 			<div v-for="(error, field) in form.errors" :key="field" class="text-xs text-red-600">{{ error }}</div>

@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
-import Column from "primevue/column"
-import DataTable from "primevue/datatable"
+import Column from "@/Components/Pure/DataTable/Column.vue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -127,16 +127,16 @@ const rows = computed(() => (props.data?.result?.rows ?? []).filter((row) => row
 
             <p v-if="!rows.length" class="px-5 py-4 text-sm text-gray-600">{{ ctrans("No domain matches this filter.") }}</p>
 
-            <DataTable v-else :value="rows" dataKey="referring_domain" paginator :rows="25" :rowsPerPageOptions="[25, 50, 100]" size="small" class="text-sm">
+            <DataTable v-else :value="rows" dataKey="referring_domain" paginator :rows="25" :rowsPerPageOptions="[25, 50, 100]">
                 <Column field="referring_domain" :header="ctrans('Referring domain')">
                     <template #body="{ data: row }">
                         <a :href="`https://${row.referring_domain}`" target="_blank" rel="noopener noreferrer" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ row.referring_domain }}</a>
                     </template>
                 </Column>
-                <Column field="rank" :header="ctrans('Rank')" sortable :pt="{ columnHeaderContent: { class: 'justify-end' }, bodyCell: { class: '!text-right tabular-nums' } }">
+                <Column field="rank" :header="ctrans('Rank')" sortable align="right">
                     <template #body="{ data: row }">{{ row.rank ?? "-" }}</template>
                 </Column>
-                <Column v-for="gapDomain in resultDomains" :key="gapDomain" :header="gapDomain" :pt="{ columnHeaderContent: { class: 'justify-center' }, bodyCell: { class: '!text-center' } }">
+                <Column v-for="gapDomain in resultDomains" :key="gapDomain" :header="gapDomain" align="center">
                     <template #body="{ data: row }">
                         <span v-if="row.linked.includes(gapDomain)" class="text-green-700" :aria-label="ctrans('Links to :domain', { domain: gapDomain })">✓</span>
                         <span v-else class="text-gray-300" aria-hidden="true">-</span>

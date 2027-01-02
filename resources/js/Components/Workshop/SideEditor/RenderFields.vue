@@ -134,15 +134,4 @@ const keyRender = ref(1)
 .app-input-text {
   width: 100%;
 }
-
-.p-accordionpanel.p-accordionpanel-active > .p-accordionheader {
-  background-color: #433cc3 !important;
-  border-radius: 0 !important;
-  color: #fdfdfd !important;
-}
-
-.p-accordioncontent-content {
-  padding: 10px !important;
-  background-color: #f9f9f9 !important;
-}
 </style>

@@ -11,8 +11,8 @@ import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import InputText from '@/Components/Pure/InputText.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import FileUpload from '@/Components/Pure/FileUpload.vue'
 import Toggle from '@/Components/Pure/Toggle.vue'
-import FileUpload from 'primevue/fileupload'
 import { notify } from '@kyvg/vue3-notification'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -313,7 +313,7 @@ function withdraw(term: Term) {
 
                 <div class="flex flex-col gap-1">
                     <span class="font-medium text-gray-700">{{ ctrans('Evidence') }}</span>
-                    <FileUpload :key="formKey" mode="basic" :auto="false" customUpload multiple :chooseLabel="ctrans('Attach the email, chat or document')" @select="(event) => form.attachments = event.files" />
+                    <FileUpload :key="formKey" mode="basic" multiple :chooseLabel="ctrans('Attach the email, chat or document')" @select="(event) => form.attachments = event.files" />
                     <span v-if="form.errors.evidence_message_id" class="text-xs text-red-600">{{ form.errors.evidence_message_id }}</span>
                 </div>
 

@@ -265,11 +265,7 @@ const compToolTip = computed(() => {
                     <div class="col-span-2">
                         <!-- Table Container -->
                         <div class="overflow-x-auto border-t border-gray-300">
-                            <PureTable ref="_PureTable" :route="routes.payments" :blueprint="BluePrintTableRefund"
-                                :tableProps="{
-                                    size: 'small',
-                                    showGridlines: true
-                                }" class="w-full">
+                            <PureTable ref="_PureTable" :route="routes.payments" :blueprint="BluePrintTableRefund" class="w-full">
 
                                 <!-- Column: amount -->
                                 <template #amount="{ data, index }">

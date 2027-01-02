@@ -17,7 +17,7 @@ import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
@@ -277,7 +277,6 @@ const toOptions = (labels: Record<string, string>) => Object.entries(labels).map
 
 const cannotMakeForm = useForm({ cannot_make_reason: null as string | null, note: "", files: [] as File[] })
 const cannotMakeFilesKey = ref(0)
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 const reportCannotMake = () => {
     const reportRoute = props.panel.cannot_make.route
     if (!reportRoute) {
@@ -691,7 +690,7 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                         <Textarea v-model="cannotMakeForm.note" :placeholder="cannotMakeForm.cannot_make_reason === 'other' ? ctrans('Note (required)') : ctrans('Note')" rows="2" autoResize class="w-full !text-sm" :class="fieldFocusClass" />
                         <div class="space-y-1">
                             <span class="block text-xs text-gray-500">{{ ctrans("Pictures and documents") }}</span>
-                            <FileUpload :key="cannotMakeFilesKey" mode="basic" :auto="false" customUpload multiple accept=".pdf,image/jpeg,image/png" :chooseLabel="ctrans('Choose files')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (cannotMakeForm.files = event.files)" />
+                            <FileUpload :key="cannotMakeFilesKey" mode="basic" multiple accept=".pdf,image/jpeg,image/png" :chooseLabel="ctrans('Choose files')" @select="(event: { files: File[] }) => (cannotMakeForm.files = event.files)" />
                             <span class="block text-xs text-gray-400">{{ ctrans("Up to :count files, :mb MB each. JPG, PNG or PDF.", { count: String(panel.cannot_make.max_files), mb: String(panel.cannot_make.max_file_mb) }) }}</span>
                         </div>
                         <p v-for="(error, field) in cannotMakeForm.errors" :key="field" class="text-xs text-red-600">{{ error }}</p>

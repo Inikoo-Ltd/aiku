@@ -21,8 +21,6 @@ import { faSeedling, faCheck, faSignOutAlt, faSpellCheck, faTimes, faCheckDouble
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 
 import { routeType } from "@/types/route"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
 import Tag from "@/Components/Tag.vue"
 
 library.add(faSeedling, faTrashAlt, faSignOutAlt, faSpellCheck, faCheck, faTimes, faCheckDouble, faCross, faFragile, faGhost, faBoxUp, faStickyNote, faCheckCircle)

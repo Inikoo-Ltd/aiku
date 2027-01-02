@@ -14,8 +14,8 @@ import { Table as TableTS } from '@/types/Table'
 import TableStoredItemAuditDeltas from '@/Components/Tables/Grp/Org/Fulfilment/TableStoredItemAuditDeltas.vue'
 import { ctrans } from '@/Composables/useTrans'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
+import DataTable from '@/Components/Pure/DataTable/DataTable.vue'
+import Column from '@/Components/Pure/DataTable/Column.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { debounce, get, set } from 'lodash-es'
 import { notify } from '@kyvg/vue3-notification'
@@ -231,7 +231,7 @@ const isModalOpened = ref(false)
 
     <DataTable v-if="editDeltas"
         :value="[...editDeltas.stored_items, ...editDeltas.new_stored_items]">
-        <Column field="reference" :header="ctrans('SKO')" class="">
+        <Column field="reference" :header="ctrans('SKO')">
             <template #body="{ data }">
                 <div class="whitespace-nowrap">{{ data.reference }}
                     <FontAwesomeIcon v-if="data.type === 'new_item'" v-tooltip="ctrans(`New added Customer's SKO`)" icon='fas fa-star' size="xs" class='text-indigo-500' fixed-width aria-hidden='true' />
@@ -239,13 +239,13 @@ const isModalOpened = ref(false)
             </template>
         </Column>
 
-        <Column field="quantity" header="Current qty" sortable class="">
+        <Column field="quantity" header="Current qty" sortable>
             <template #body="{ data }">
                 <div class="text-right">{{ data.quantity || '' }}</div>
             </template>
         </Column>
 
-        <Column field="action" header="Actions" class="">
+        <Column field="action" header="Actions">
             <template #body="{ data }">
 
                 <div class="relative">
@@ -372,7 +372,7 @@ const isModalOpened = ref(false)
             </template>
         </Column>
 
-        <!-- <Column field="quantity" header="Checked" class="text-right"> -->
+        <!-- <Column field="quantity" header="Checked" align="right"> -->
         <!-- <template #xxbody="{ data }">
             <template v-if="data.type === 'new_item'">
                 <div v-if="get(isLoadingUnselect, [data.stored_item_audit_delta_id], false)"

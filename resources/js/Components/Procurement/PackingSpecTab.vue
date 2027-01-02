@@ -14,7 +14,7 @@ import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBoxOpen, faCheck, faTimes, faPlus, faTrashAlt, faPrint, faUndo, faExclamationTriangle, faCopy, faCamera, faPencil, faListOl, faGripVertical } from "@fal"
@@ -136,7 +136,6 @@ const levelInformation: Record<Level, string> = {
 	per_carton: ctrans("Packing used once for the whole master carton, e.g. the corrugated carton, tape, strapping, void fill or desiccant. The quantity is per carton."),
 }
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const dropdownById = computed(() => Object.fromEntries(props.data.dropdown.map((item) => [item.id, item])))
 const roleOptions = computed(() => Object.entries(props.data.options.roles).map(([value, label]) => ({ value, label })))
@@ -648,7 +647,7 @@ const liveLinesOf = (level: Level) => props.data.live?.lines.filter((line) => li
 						<FontAwesomeIcon :icon="faCamera" fixed-width aria-hidden="true" />
 						{{ data.live?.photo ? ctrans("Photo of an opened carton (keep the current one if empty)") : ctrans("Photo of an opened carton") }}
 					</span>
-					<FileUpload mode="basic" accept="image/*" :auto="false" customUpload :chooseLabel="form.photo ? form.photo.name : ctrans('Choose photo')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (form.photo = event.files[0] ?? null)" />
+					<FileUpload mode="basic" accept="image/*" :chooseLabel="form.photo ? form.photo.name : ctrans('Choose photo')" @select="(event: { files: File[] }) => (form.photo = event.files[0] ?? null)" />
 					<div v-if="form.errors.photo" class="text-xs text-red-600">{{ form.errors.photo }}</div>
 					<p class="text-[11px] text-gray-500">{{ ctrans("Open one packed carton and photograph it from above so every packing material can be seen. It shows what the list above describes, goes on the printed packing instruction, and is what goods in compares the carton with when it arrives.") }}</p>
 				</div>

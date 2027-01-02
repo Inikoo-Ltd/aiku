@@ -8,11 +8,11 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { route } from "ziggy-js"
-import Tabs from "primevue/tabs"
-import TabList from "primevue/tablist"
-import Tab from "primevue/tab"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import Tabs from "@/Components/Pure/Tabs/Tabs.vue"
+import TabList from "@/Components/Pure/Tabs/TabList.vue"
+import Tab from "@/Components/Pure/Tabs/Tab.vue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -162,18 +162,10 @@ const statusClass = (status: number | null | undefined) => {
     return status >= 400 ? "bg-red-50 text-red-700" : status >= 300 ? "bg-amber-50 text-amber-800" : "bg-green-50 text-green-700"
 }
 
-const tabPt = {
-    root: { class: "!bg-transparent" },
-    activeBar: { class: "!bg-[var(--app-accent)]" },
-}
-
-const tabClass = (key: string) => activeTab.value === key ? "!text-[var(--app-accent)]" : ""
-
 const shownOf = (list: { rows: LinkRow[], total: number }) => list.total > list.rows.length
     ? ctrans("Showing the first :shown of :total", { shown: locale.number(list.rows.length), total: locale.number(list.total) })
     : null
 
-const tableClass = "text-xs"
 </script>
 
 <template>
@@ -186,9 +178,9 @@ const tableClass = "text-xs"
                         <FontAwesomeIcon :icon="faExternalLink" fixed-width aria-hidden="true" />
                     </a>
                 </p>
-                <Tabs v-model:value="activeTab" scrollable :pt="tabPt">
+                <Tabs v-model:value="activeTab">
                     <TabList>
-                        <Tab v-for="tab in tabs" :key="tab.key" :value="tab.key" class="!px-3 !py-2 !text-xs whitespace-nowrap" :class="tabClass(tab.key)">
+                        <Tab v-for="tab in tabs" :key="tab.key" :value="tab.key" class="!px-3 !py-2 !text-xs whitespace-nowrap">
                             {{ tab.label }}
                             <span v-if="tab.count !== undefined" class="ml-1 tabular-nums text-gray-500">{{ locale.number(tab.count) }}</span>
                         </Tab>
@@ -231,7 +223,7 @@ const tableClass = "text-xs"
 
                 <div v-else-if="activeTab === 'inlinks'">
                     <p v-if="shownOf(details.inlinks)" class="mb-2 text-xs text-gray-500">{{ shownOf(details.inlinks) }}</p>
-                    <DataTable :value="details.inlinks.rows" size="small" rowHover scrollable :class="tableClass">
+                    <DataTable :value="details.inlinks.rows" scrollable>
                         <template #empty><p class="py-4 text-center text-gray-500">{{ ctrans("No crawled page links here.") }}</p></template>
                         <Column field="from_url" :header="ctrans('From')" class="max-w-[24rem]">
                             <template #body="{ data }"><span class="block truncate" :title="data.from_url">{{ displayUrl(data.from_url) }}</span></template>
@@ -239,7 +231,7 @@ const tableClass = "text-xs"
                         <Column field="anchor" :header="ctrans('Anchor text')" class="max-w-[16rem]">
                             <template #body="{ data }"><span class="block truncate" :title="data.anchor">{{ data.anchor ?? "-" }}</span></template>
                         </Column>
-                        <Column field="kind" :header="ctrans('Type')" headerClass="whitespace-nowrap" />
+                        <Column field="kind" :header="ctrans('Type')" />
                         <Column field="position" :header="ctrans('Position')" />
                         <Column field="is_nofollow" :header="ctrans('Follow')">
                             <template #body="{ data }"><span :class="data.is_nofollow ? 'text-amber-700' : 'text-gray-600'">{{ data.is_nofollow ? ctrans("Nofollow") : ctrans("Follow") }}</span></template>
@@ -249,7 +241,7 @@ const tableClass = "text-xs"
 
                 <div v-else-if="activeTab === 'outlinks' || activeTab === 'images'">
                     <p v-if="shownOf(details[activeTab])" class="mb-2 text-xs text-gray-500">{{ shownOf(details[activeTab]) }}</p>
-                    <DataTable :value="details[activeTab].rows" size="small" rowHover scrollable :class="tableClass">
+                    <DataTable :value="details[activeTab].rows" scrollable>
                         <template #empty><p class="py-4 text-center text-gray-500">{{ activeTab === "images" ? ctrans("This page has no images.") : ctrans("This page has no links.") }}</p></template>
                         <Column field="to_url" :header="ctrans('To')" class="max-w-[24rem]">
                             <template #body="{ data }">
@@ -267,7 +259,7 @@ const tableClass = "text-xs"
                                 <span class="inline-block rounded px-1.5 py-0.5 font-medium tabular-nums" :class="statusClass(data.status_code)">{{ data.status_code ?? ctrans("Not checked") }}</span>
                             </template>
                         </Column>
-                        <Column v-if="activeTab === 'images'" field="bytes" :header="ctrans('Size')" class="text-right tabular-nums">
+                        <Column v-if="activeTab === 'images'" field="bytes" :header="ctrans('Size')" align="right">
                             <template #body="{ data }">{{ data.bytes === null ? "-" : ctrans(":kb KB", { kb: locale.number(Math.round(data.bytes / 1024)) }) }}</template>
                         </Column>
                         <Column v-if="activeTab === 'outlinks'" field="kind" :header="ctrans('Type')" />
@@ -278,7 +270,7 @@ const tableClass = "text-xs"
                     </DataTable>
                 </div>
 
-                <DataTable v-else-if="activeTab === 'headers'" :value="headerRows" size="small" rowHover scrollable :class="tableClass">
+                <DataTable v-else-if="activeTab === 'headers'" :value="headerRows" scrollable>
                     <template #empty><p class="py-4 text-center text-gray-500">{{ ctrans("No headers were recorded for this URL.") }}</p></template>
                     <Column field="name" :header="ctrans('Header')"><template #body="{ data }"><span class="whitespace-nowrap font-mono">{{ data.name }}</span></template></Column>
                     <Column field="value" :header="ctrans('Value')"><template #body="{ data }"><span class="break-all font-mono">{{ data.value }}</span></template></Column>

@@ -7,8 +7,8 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
-import Column from "primevue/column"
-import DataTable from "primevue/datatable"
+import Column from "@/Components/Pure/DataTable/Column.vue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -123,7 +123,6 @@ const track = (keyword: string) => {
     })
 }
 
-const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { class: "!text-right tabular-nums" } }
 </script>
 
 <template>
@@ -161,26 +160,24 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 paginator
                 :rows="25"
                 :rowsPerPageOptions="[25, 50, 100]"
-                removableSort
-                size="small"
-                class="text-sm">
+                removableSort>
                 <Column field="keyword" :header="ctrans('Keyword')" sortable />
                 <Column field="intent" :header="ctrans('Intent')" sortable>
                     <template #body="{ data: row }">{{ row.intent ? intentLabels[row.intent] ?? row.intent : "-" }}</template>
                 </Column>
-                <Column field="search_volume" :header="ctrans('Monthly searches')" sortable :pt="numericPt">
+                <Column field="search_volume" :header="ctrans('Monthly searches')" sortable align="right">
                     <template #body="{ data: row }">{{ row.search_volume === null ? "-" : locale.number(row.search_volume) }}</template>
                 </Column>
-                <Column field="keyword_difficulty" :header="ctrans('Difficulty')" sortable :pt="numericPt">
+                <Column field="keyword_difficulty" :header="ctrans('Difficulty')" sortable align="right">
                     <template #body="{ data: row }">{{ row.keyword_difficulty ?? "-" }}</template>
                 </Column>
-                <Column v-for="domain in data.result.domains" :key="domain" :header="domain" :pt="numericPt">
+                <Column v-for="domain in data.result.domains" :key="domain" :header="domain" align="right">
                     <template #body="{ data: row }">
                         <span v-if="row.positions[domain] !== null" class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs tabular-nums" :class="[positionClass(row.positions[domain]), domain === ourDomain ? 'font-semibold' : 'font-medium']">{{ row.positions[domain] }}</span>
                         <span v-else class="text-gray-300">-</span>
                     </template>
                 </Column>
-                <Column :pt="{ bodyCell: { class: '!text-right' } }">
+                <Column align="right">
                     <template #body="{ data: row }">
                         <span v-if="trackedKeywords.has(row.keyword)" class="text-xs text-gray-500">{{ ctrans("Tracked") }}</span>
                         <Button v-else-if="data.trackRoute" type="tertiary" size="xs" :label="ctrans('Track')" :loading="trackingKeyword === row.keyword" @click="track(row.keyword)" />

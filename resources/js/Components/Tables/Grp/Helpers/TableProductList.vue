@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import Modal from "@/Components/Utils/Modal.vue";
-import { onMounted, onUnmounted, ref } from "vue";
-import DataTable from "primevue/datatable";
-import Column from "primevue/column";
+import { onMounted, ref } from "vue";
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue";
+import Column from "@/Components/Pure/DataTable/Column.vue";
 import IconField from "@/Components/Pure/IconField.vue";
 import InputIcon from "@/Components/Pure/InputIcon.vue";
 import InputNumber from "@/Components/Pure/InputNumber.vue";
@@ -18,6 +18,9 @@ import { faMinus, faPlus, faSave, faUndo } from "@fas";
 
 import { notify } from "@kyvg/vue3-notification";
 import { ctrans } from "@/Composables/useTrans";
+import { useLoadMoreInView } from "@/Composables/useLoadMoreInView";
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue";
+import Image from "@common/Components/Image.vue";
 import QuantityInput from "@/Components/Utils/QuantityInput.vue"
 
 library.add(
@@ -49,6 +52,9 @@ const products = ref<any[]>([]);
 const optionsMeta = ref(null);
 const optionsLinks = ref(null);
 const isLoading = ref(false);
+const isLoadingMore = ref(false);
+const loadMoreMarker = ref<HTMLElement | null>(null);
+let latestRequest = 0;
 const searchQuery = ref("");
 const iconStates = ref<Record<number, { increment: string; decrement: string }>>({});
 const addedProductIds = ref(new Set<number>());
@@ -105,16 +111,21 @@ const getUrlFetch = (additionalParams: {}) => {
   });
 };
 
-const fetchProductList = async (url?: string) => {
-  isLoading.value = true;
+const fetchProductList = async (url?: string, append = false) => {
+  const request = ++latestRequest;
+  isLoading.value = !append;
+  isLoadingMore.value = append;
   const urlToFetch = url || route(props.fetchRoute.name, props.fetchRoute.parameters);
 
   try {
     const response = await axios.get(urlToFetch);
+    if (request !== latestRequest) {
+      return;
+    }
     const data = response.data;
 
-    if (url && optionsLinks.value?.next) {
-      products.value = data.data;
+    if (append) {
+      products.value = [...products.value, ...data.data];
     } else {
       resetProducts();
       products.value = data.data;
@@ -130,7 +141,10 @@ const fetchProductList = async (url?: string) => {
   } catch (error) {
     console.error("Error fetching product list:", error);
   } finally {
-    isLoading.value = false;
+    if (request === latestRequest) {
+      isLoading.value = false;
+      isLoadingMore.value = false;
+    }
   }
 };
 
@@ -232,11 +246,11 @@ const onSubmitAddProducts = async (data: any, slotProps: any) => {
   }
 };
 
-const onFetchNext = async () => {
-  if (optionsLinks.value?.next && !isLoading.value) {
-    await fetchProductList(optionsLinks.value.next);
+useLoadMoreInView(loadMoreMarker, optionsLinks, async (url) => {
+  if (!isLoading.value && !isLoadingMore.value) {
+    await fetchProductList(url, true);
   }
-};
+});
 
 const onKeyDown = (slotProps: any) => {
   if (!slotProps.data.inputTriggered) {
@@ -253,26 +267,7 @@ const onValueChange = (slotProps: any) => {
 };
 
 onMounted(async () => {
-  const tableBody = document.querySelector(".p-datatable-scrollable-body");
-  if (tableBody) {
-    tableBody.addEventListener("scroll", debounce(onFetchNext, 200));
-  }
-
-  isLoading.value = true;
-  try {
-    await fetchProductList();
-  } catch (error) {
-    console.error("Error during initial product fetch:", error);
-  } finally {
-    isLoading.value = false;
-  }
-});
-
-onUnmounted(() => {
-  const tableBody = document.querySelector(".p-datatable-scrollable-body");
-  if (tableBody) {
-    tableBody.removeEventListener("scroll", onFetchNext);
-  }
+  await fetchProductList();
 });
 </script>
 
@@ -313,17 +308,16 @@ onUnmounted(() => {
       <!-- Loading Icon -->
       <template #loading>
         <div>
-          <FontAwesomeIcon icon="fal fa-spinner" class="text-2xl animate-spin mb-2" fixed-width />
+          <LoadingIcon class="text-2xl mb-2" />
           <span>{{ ctrans("Loading Products...") }}</span>
         </div>
       </template>
 
       <Column header="Image">
         <template #body="slotProps">
-          <img
-            :src="`https://primefaces.org/cdn/primevue/images/product/${slotProps.data.image}`"
-            :alt="slotProps.data.image"
-            class="w-24 rounded" loading="lazy" decoding="async" />
+          <div class="w-16 h-16 rounded">
+            <Image :src="slotProps.data.image_thumbnail" :alt="slotProps.data.name" />
+          </div>
         </template>
       </Column>
       <Column field="code" header="Code"></Column>
@@ -345,21 +339,13 @@ onUnmounted(() => {
         </div>
       </template>
     </DataTable>
+    <div ref="loadMoreMarker" class="flex min-h-px justify-center">
+      <LoadingIcon v-if="isLoadingMore" class="text-xl" />
+    </div>
   </div>
 </template>
 
 <style scoped>
-.p-datatable .p-datatable-loading-overlay {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.p-datatable .p-datatable-loading-overlay .p-datatable-loading {
-  background: none !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
 .custom-input-number :deep(.app-input-number) {
   --app-input-number-button-width: 35px;
   height: 35px;

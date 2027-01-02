@@ -9,8 +9,8 @@ import { computed, ref, watch } from "vue"
 import { Link, router, useForm, usePoll } from "@inertiajs/vue3"
 import axios from "axios"
 import { route } from "ziggy-js"
-import Column from "primevue/column"
-import DataTable from "primevue/datatable"
+import Column from "@/Components/Pure/DataTable/Column.vue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
@@ -271,7 +271,6 @@ const totals = computed(() => {
     }
 })
 
-const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { class: "!text-right tabular-nums" } }
 </script>
 
 <template>
@@ -334,7 +333,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
         </form>
 
         <section class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Websites')">
-            <DataTable :value="rows" dataKey="id" sortField="visitors" :sortOrder="-1" removableSort size="small" class="text-sm">
+            <DataTable :value="rows" dataKey="id" sortField="visitors" :sortOrder="-1" removableSort>
                 <Column field="name" :header="ctrans('Website')" sortable>
                     <template #body="{ data: row }">
                         <div class="flex items-start gap-2.5">
@@ -375,7 +374,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         <span v-else class="text-gray-400">-</span>
                     </template>
                 </Column>
-                <Column field="health" sortable :pt="numericPt">
+                <Column field="health" sortable align="right">
                     <template #header><span v-tooltip="ctrans('Site health of the latest audit, with the change since the audit before')">{{ ctrans("Site health") }}</span></template>
                     <template #body="{ data: row }">
                         <div v-if="row.health !== null" class="flex items-center justify-end gap-2">
@@ -388,7 +387,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         <span v-if="healthChange(row)" :class="healthChange(row)!.class">{{ healthChange(row)!.text }}</span>
                     </template>
                 </Column>
-                <Column field="visitors" sortable :pt="numericPt">
+                <Column field="visitors" sortable align="right">
                     <template #header><span v-tooltip="ctrans('Unique visitors per day, added up, from Aiku tracking')">{{ ctrans("Visitors") }}</span></template>
                     <template #body="{ data: row }">
                         <span v-if="row.visitors === null" class="text-gray-400" v-tooltip="ctrans('Not an Aiku website, so no visitor tracking')">-</span>
@@ -396,7 +395,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         <br v-if="change(row.visitors, row.previous_visitors)"><span v-if="change(row.visitors, row.previous_visitors)" :class="change(row.visitors, row.previous_visitors)!.class">{{ change(row.visitors, row.previous_visitors)!.text }}</span>
                     </template>
                 </Column>
-                <Column field="clicks" sortable :pt="numericPt">
+                <Column field="clicks" sortable align="right">
                     <template #header><span v-tooltip="ctrans('Clicks from Google Search, from Search Console')">{{ ctrans("Google clicks") }}</span></template>
                     <template #body="{ data: row }">
                         <template v-if="row.clicks !== null">
@@ -406,18 +405,18 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         <span v-else class="text-gray-400" v-tooltip="ctrans('No Search Console data for this website')">-</span>
                     </template>
                 </Column>
-                <Column field="position" sortable :pt="numericPt">
+                <Column field="position" sortable align="right">
                     <template #header><span v-tooltip="ctrans('Average Google position, weighted by impressions')">{{ ctrans("Position") }}</span></template>
                     <template #body="{ data: row }">{{ row.position === null ? "-" : locale.number(row.position) }}</template>
                 </Column>
-                <Column field="top_10" sortable :pt="numericPt">
+                <Column field="top_10" sortable align="right">
                     <template #header><span v-tooltip="ctrans('Tracked keywords in the top 10 at their latest check, of the keywords tracked for the shop')">{{ ctrans("Top 10 keywords") }}</span></template>
                     <template #body="{ data: row }">
                         <template v-if="row.tracked_keywords">{{ ctrans(":top of :tracked", { top: locale.number(row.top_10), tracked: locale.number(row.tracked_keywords) }) }}</template>
                         <span v-else class="text-gray-400" v-tooltip="ctrans('No keyword tracked for this shop')">-</span>
                     </template>
                 </Column>
-                <Column field="referring_domains" sortable :pt="numericPt">
+                <Column field="referring_domains" sortable align="right">
                     <template #header><span v-tooltip="ctrans('Domains linking to the website, from the weekly backlink fetch, with the new and lost ones since the week before')">{{ ctrans("Referring domains") }}</span></template>
                     <template #body="{ data: row }">
                         <template v-if="row.referring_domains !== null">
@@ -430,11 +429,11 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         <span v-else class="text-gray-400">-</span>
                     </template>
                 </Column>
-                <Column field="rank" sortable :pt="numericPt">
+                <Column field="rank" sortable align="right">
                     <template #header><span v-tooltip="ctrans('DataForSEO domain rank, 0 to 100')">{{ ctrans("Rank") }}</span></template>
                     <template #body="{ data: row }">{{ row.rank ?? "-" }}</template>
                 </Column>
-                <Column field="ai_mentioned" sortable :pt="numericPt">
+                <Column field="ai_mentioned" sortable align="right">
                     <template #header><span v-tooltip="ctrans('Answers of the last :days days to the shop\'s AI visibility prompts that name it, of all its answers', { days: data.days })">{{ ctrans("Named by ChatGPT") }}</span></template>
                     <template #body="{ data: row }">
                         <template v-if="row.ai_answers">{{ ctrans(":named of :total", { named: locale.number(row.ai_mentioned), total: locale.number(row.ai_answers) }) }}</template>

@@ -12,7 +12,7 @@ import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -46,7 +46,6 @@ const emit = defineEmits<{ submit: [payload: PaymentPayload] }>()
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 const dialogPt = { header: { class: "!px-4 !py-2.5 border-b border-gray-200" }, content: { class: "!p-4" }, footer: { class: "!px-4 !pb-4" } }
-const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const emptyForm = () => ({
 	date: new Date() as Date | null,
@@ -113,7 +112,7 @@ const submit = () => {
 			<div class="block text-sm">
 				<span class="text-gray-600">{{ needsStatement ? ctrans("Bank statement") : ctrans("Receipt (optional)") }} <span v-if="needsStatement" class="text-red-500">*</span></span>
 				<div class="mt-1 flex flex-wrap items-center gap-2">
-					<FileUpload mode="basic" :auto="false" customUpload accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (form.file = event.files[0] ?? null)" />
+					<FileUpload mode="basic" accept=".pdf,image/*" :maxFileSize="20000000" :chooseLabel="ctrans('Choose file')" @select="(event: { files: File[] }) => (form.file = event.files[0] ?? null)" />
 				</div>
 			</div>
 		</div>

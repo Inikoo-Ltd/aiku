@@ -100,16 +100,11 @@ const onSubmitUpload = async (files: File[]) => {
 
         emits('onSuccessUpload', response.data);
         uploadProgress.value = null
-        if (galleryUploadRef.value) {
-            galleryUploadRef.value.fileUploadRef.uploadedFiles = files
-            galleryUploadRef.value.fileUploadRef.files = []
-        }
+        galleryUploadRef.value?.showUploaded(files)
     } catch (error) {
         uploadProgress.value = null
         uploadError.value = uploadErrorMessage(error, ctrans('Failed to add new image'))
-        if (galleryUploadRef.value) {
-            galleryUploadRef.value.fileUploadRef.files = []
-        }
+        galleryUploadRef.value?.clearChosen()
     } finally {
         isLoading.value = false;
         uploadProgress.value = 0;

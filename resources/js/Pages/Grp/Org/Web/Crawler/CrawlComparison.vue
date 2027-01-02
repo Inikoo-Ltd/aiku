@@ -9,8 +9,8 @@ import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Select from "@/Components/Pure/Select.vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
@@ -151,7 +151,7 @@ const crawlLabel = (crawl: CrawlSummary) => crawl.name || (crawl.end_at ? useFor
                 </div>
             </dl>
 
-            <DataTable :value="issues" size="small" stripedRows :loading="isLoading" class="text-sm">
+            <DataTable :value="issues" :loading="isLoading">
                 <template #empty>
                     <p class="py-6 text-center text-gray-500">{{ ctrans("Neither crawl found any issue.") }}</p>
                 </template>
@@ -163,22 +163,22 @@ const crawlLabel = (crawl: CrawlSummary) => crawl.name || (crawl.end_at ? useFor
                         </span>
                     </template>
                 </Column>
-                <Column field="tab" :header="ctrans('Tab')" headerClass="whitespace-nowrap" />
-                <Column field="previous" :header="ctrans('Before')" class="text-right tabular-nums">
+                <Column field="tab" :header="ctrans('Tab')" />
+                <Column field="previous" :header="ctrans('Before')" align="right">
                     <template #body="{ data }">{{ locale.number(data.previous) }}</template>
                 </Column>
-                <Column field="current" :header="ctrans('Now')" class="text-right tabular-nums">
+                <Column field="current" :header="ctrans('Now')" align="right">
                     <template #body="{ data }">
                         <span :class="changeClass(data.previous, data.current, true)">{{ locale.number(data.current) }}</span>
                     </template>
                 </Column>
-                <Column field="added" :header="ctrans('New')" class="text-right tabular-nums">
+                <Column field="added" :header="ctrans('New')" align="right">
                     <template #body="{ data }">
                         <button v-if="data.added" type="button" class="text-red-600 hover:underline focus-visible:underline" @click="openUrls(data, 'added')">{{ signed(data.added) }}</button>
                         <span v-else class="text-gray-500">0</span>
                     </template>
                 </Column>
-                <Column field="resolved" :header="ctrans('Fixed')" class="text-right tabular-nums">
+                <Column field="resolved" :header="ctrans('Fixed')" align="right">
                     <template #body="{ data }">
                         <button v-if="data.resolved" type="button" class="text-green-600 hover:underline focus-visible:underline" @click="openUrls(data, 'resolved')">{{ locale.number(data.resolved) }}</button>
                         <span v-else class="text-gray-500">0</span>

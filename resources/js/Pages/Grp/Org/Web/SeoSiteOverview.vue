@@ -8,8 +8,8 @@ import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Select from "@/Components/Pure/Select.vue"
-import Column from "primevue/column"
-import DataTable from "primevue/datatable"
+import Column from "@/Components/Pure/DataTable/Column.vue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
 import Toggle from "@/Components/Pure/Toggle.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
@@ -320,7 +320,6 @@ const topPages = computed(() => (props.audit?.figures?.top_pages ?? []).map((pag
 
 const topKeywords = computed(() => (props.audit?.figures?.top_keywords ?? []).filter((keyword) => !topTenOnly.value || keyword.position <= 10))
 
-const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { class: "!text-right tabular-nums" } }
 
 const componentLabel = (component: Component) => component.label ?? COMPONENT_LABELS.value[component.key ?? ""] ?? component.key
 </script>
@@ -634,7 +633,7 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                         </label>
                     </template>
                     <div class="overflow-x-auto">
-                        <DataTable :value="topKeywords" dataKey="keyword" sortField="estimated_traffic" :sortOrder="-1" removableSort size="small" class="text-sm" paginator :rows="20">
+                        <DataTable :value="topKeywords" dataKey="keyword" sortField="estimated_traffic" :sortOrder="-1" removableSort paginator :rows="20">
                             <Column field="keyword" :header="ctrans('Keyword')" sortable>
                                 <template #body="{ data: row }">
                                     <span class="font-medium text-gray-900">{{ row.keyword }}</span>
@@ -642,15 +641,15 @@ const componentLabel = (component: Component) => component.label ?? COMPONENT_LA
                                     <a v-if="row.url" :href="row.url" target="_blank" rel="noopener" class="block max-w-md truncate text-xs text-gray-500 hover:underline">{{ row.url }}</a>
                                 </template>
                             </Column>
-                            <Column field="position" :header="ctrans('Position')" sortable :pt="numericPt">
+                            <Column field="position" :header="ctrans('Position')" sortable align="right">
                                 <template #body="{ data: row }">
                                     <span class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums" :class="positionClass(row.position)">{{ row.position }}</span>
                                 </template>
                             </Column>
-                            <Column field="search_volume" :header="ctrans('Volume')" sortable :pt="numericPt">
+                            <Column field="search_volume" :header="ctrans('Volume')" sortable align="right">
                                 <template #body="{ data: row }">{{ number(row.search_volume) }}</template>
                             </Column>
-                            <Column field="estimated_traffic" :header="ctrans('Est. traffic')" sortable :pt="numericPt">
+                            <Column field="estimated_traffic" :header="ctrans('Est. traffic')" sortable align="right">
                                 <template #body="{ data: row }">{{ short(row.estimated_traffic) }}</template>
                             </Column>
                         </DataTable>

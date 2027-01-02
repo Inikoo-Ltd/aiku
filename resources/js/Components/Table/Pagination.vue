@@ -2,7 +2,7 @@
     <nav v-if="!hasData || pagination?.total < 1 || exportLinks?.export?.route || hasPagination"
         class="bg-white px-4 py-3 border-t border-gray-200 sm:px-4"
         :class="customWrapperClass">
-        <slot name="topRow" :data="{ paginated: meta?.total > 15}">
+        <slot name="topRow" :data="{ paginated: isPaged }">
         </slot>
         <div class="flex items-center space-x-2 justify-between">
             <p v-if="!hasData || pagination.total < 1" class="mx-auto">
@@ -11,7 +11,7 @@
             <!-- Button: Download Table -->
             <slot name="tableDownload" class="">
             </slot>
-            <template v-if="hasPagination && meta?.total > 15">
+            <template v-if="hasPagination && isPaged">
                 <!-- simple and mobile -->
                 <div v-if="hasData" class="flex-1 flex justify-between " :class="{ 'sm:hidden': hasLinks }">
                     <component :is="previousPageUrl ? 'a' : 'div'" :class="{
@@ -45,10 +45,10 @@
                 <div v-if="hasData && hasLinks" class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
                     <div class="flex flex-row space-x-4 items-center flex-grow">
                         <!-- Button row per page -->
-                        <PerPageSelector v-if="perPageOptions?.length && pagination.total > 15" dusk="per-page-full" :value="perPage"
+                        <PerPageSelector v-if="perPageOptions?.length" dusk="per-page-full" :value="perPage"
                             :options="perPageOptions" :on-change="onPerPageChange" />
                         <!-- Counts per page -->
-                        <p v-if="pagination.total > 15" class="hidden md:block text-sm text-gray-700 flex-grow">
+                        <p class="hidden md:block text-sm text-gray-700 flex-grow">
                             <span class="font-medium">{{ locale.number(pagination.from)}}</span>
                             {{ translations.to }}
                             <span class="font-medium">{{ locale.number(pagination.to) }}</span>
@@ -146,6 +146,7 @@ const props = withDefaults(defineProps<{
         }
     }
     customWrapperClass?: string
+    pagedAbove?: number
 }>(), {
     perPageOptions: () => [10, 25, 50, 100, 250, 500, 1000],
     onPerPageChange: () => {}
@@ -219,6 +220,8 @@ const hasPagination = computed(() => {
 const HideButton = computed(() => {
     return pagination.value.total > pagination.value.per_page
 })
+
+const isPaged = computed(() => pagination.value.total > (props.pagedAbove ?? Math.min(15, Number(pagination.value.per_page) || 15)))
 
 const previousPageUrl = computed(() => {
     if ("prev_page_url" in pagination.value) {

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
-import AccordionPanel from 'primevue/accordionpanel'
-import AccordionHeader from 'primevue/accordionheader'
-import AccordionContent from 'primevue/accordioncontent'
+import AccordionPanel from '@/Components/Pure/Accordion/AccordionPanel.vue'
+import AccordionHeader from '@/Components/Pure/Accordion/AccordionHeader.vue'
+import AccordionContent from '@/Components/Pure/Accordion/AccordionContent.vue'
 
 import Icon from '@/Components/Icon.vue'
 import RenderFields from './RenderFields.vue'
@@ -119,20 +119,12 @@ const isFutureDatePassed = (futureDate: string) => {
 </template>
 
 <style scoped lang="scss">
-/* Override PrimeVue accordion active panel header */
-.p-accordionpanel.p-accordionpanel-active > .p-accordionheader {
+.app-accordionpanel.app-accordionpanel-active > .app-accordionheader {
   background-color:  v-bind('layout?.app?.theme?.[4]') !important;
   border-radius: 0 !important;
   color: white !important;
   font-weight: 600;
   transition: background-color 0.2s ease-in-out;
-}
-
-/* Accordion content styling */
-.p-accordioncontent-content {
-  padding: 0.5rem !important;
-  background-color: #f9f9f9 !important;
-  border-top: 1px solid #e5e7eb;
 }
 
 /* Input width standardization */
@@ -141,7 +133,7 @@ const isFutureDatePassed = (futureDate: string) => {
 }
 
 /* Optional: Add smooth transition to open/close */
-.p-accordionpanel {
+.app-accordionpanel {
   transition: all 0.2s ease-in-out;
 }
 

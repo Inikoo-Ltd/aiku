@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import Modal from "@/Components/Utils/Modal.vue"
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import { computed, onMounted, ref, watch } from "vue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import IconField from "@/Components/Pure/IconField.vue"
 import InputIcon from "@/Components/Pure/InputIcon.vue"
 import InputText from "@/Components/Pure/InputText.vue"
@@ -404,32 +404,13 @@ watch(searchQuery, (newValue) => {
 
 const debouncedFetchNext = debounce(onFetchNext, 200)
 
-const attachScrollListener = () => {
-	const tableBody = document.querySelector(".p-datatable-tbody")?.closest(".p-datatable-table-container")
-		?? document.querySelector(".p-datatable-scrollable-body")
-	if (tableBody) {
-		tableBody.removeEventListener("scroll", debouncedFetchNext)
-		tableBody.addEventListener("scroll", debouncedFetchNext)
-	}
-}
-
 onMounted(() => {
 	onSearchQuery(searchQuery.value)
 })
 
-onUnmounted(() => {
-	const tableBody = document.querySelector(".p-datatable-tbody")?.closest(".p-datatable-table-container")
-		?? document.querySelector(".p-datatable-scrollable-body")
-	if (tableBody) {
-		tableBody.removeEventListener("scroll", debouncedFetchNext)
-	}
-})
-
-watch(() => model.value, async (newValue) => {
+watch(() => model.value, (newValue) => {
 	if (newValue === true) {
 		onSearchQuery(searchQuery.value)
-		await nextTick()
-		attachScrollListener()
 	}
 })
 </script>
@@ -452,7 +433,8 @@ watch(() => model.value, async (newValue) => {
 								:rowClass="rowClass"
 								scrollable
 								scrollHeight="400px"
-								:loading="isLoading === 'fetchProduct'">
+								:loading="isLoading === 'fetchProduct'"
+								@scroll="debouncedFetchNext">
 								<template #header>
 									<div class="flex flex-col gap-2">
 										<div class="flex justify-between items-center">
@@ -610,20 +592,8 @@ watch(() => model.value, async (newValue) => {
 </template>
 
 <style scoped>
-:deep(.p-datatable-tbody > tr.row-unavailable),
-:deep(.p-datatable-tbody > tr.row-unavailable > td) {
+:deep(.app-datatable-row.row-unavailable) {
 	background-color: theme('backgroundColor.red.100') !important;
-}
-
-.p-datatable .p-datatable-loading-overlay {
-	background: transparent !important;
-	box-shadow: none !important;
-}
-
-.p-datatable .p-datatable-loading-overlay .p-datatable-loading {
-	background: none !important;
-	border: none !important;
-	box-shadow: none !important;
 }
 
 .custom-input-number :deep(.app-input-number) {

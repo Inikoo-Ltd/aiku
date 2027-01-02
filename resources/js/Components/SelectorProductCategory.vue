@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
 import Dialog from '@/Components/Utils/Dialog.vue'
-import TabView from 'primevue/tabview'
-import TabPanel from 'primevue/tabpanel'
+import Tabs from '@/Components/Pure/Tabs/Tabs.vue'
+import TabList from '@/Components/Pure/Tabs/TabList.vue'
+import Tab from '@/Components/Pure/Tabs/Tab.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
@@ -153,11 +154,13 @@ defineExpose({
 <template>
   <Dialog v-model:visible="showDialog" modal header="Select Item" :style="{ width: '70%' }">
     <div class="container">
-       <TabView v-model:activeIndex="activeTab">
-      <TabPanel header="Department" />
-      <TabPanel header="Sub Department" />
-      <TabPanel header="Family" />
-    </TabView>
+      <Tabs v-model:value="activeTab">
+        <TabList>
+          <Tab :value="0">{{ ctrans('Department') }}</Tab>
+          <Tab :value="1">{{ ctrans('Sub Department') }}</Tab>
+          <Tab :value="2">{{ ctrans('Family') }}</Tab>
+        </TabList>
+      </Tabs>
 
     <div class="my-3">
       <PureInput v-model="query" :placeholder="ctrans('Search...')" @update:modelValue="debounceFetch" />
@@ -221,10 +224,3 @@ defineExpose({
     </template>
   </Dialog>
 </template>
-
-
-<style scoped>
-.container :deep(.p-tabview-panels) {
-  padding: 0;
-}
-</style>

@@ -10,7 +10,7 @@ import { router } from "@inertiajs/vue3"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Select from "@/Components/Pure/Select.vue"
 import { InvoiceChargeType, invoiceChargeTypeOptions } from "@/Components/Procurement/invoiceChargeTypes"
@@ -152,13 +152,10 @@ const save = () => {
 				<span class="text-gray-600">{{ ctrans("Invoice file") }}</span>
 				<FileUpload
 					:key="uploadKey"
-					:auto="false"
-					customUpload
 					multiple
 					accept=".pdf,image/*,.xlsx,.xls,.csv"
 					:maxFileSize="50000000"
-					class="mt-1"
-					:pt="{ root: { class: '!rounded-md !border-2 !border-dashed !border-gray-300' }, header: { class: '!border-0 !p-2' }, content: { class: '!p-2 !pt-0' } }"
+					class="mt-1 rounded-md border-2 border-dashed border-gray-300 p-2"
 					@select="(event: { files: File[] }) => (files = [...event.files])"
 					@remove="(event: { files: File[] }) => (files = [...event.files])"
 				>
@@ -166,8 +163,7 @@ const save = () => {
 						<Button type="tertiary" size="xs" icon="fal fa-plus" :label="ctrans('Choose file')" @click="chooseCallback()" />
 						<span class="text-xs text-gray-500">{{ ctrans("PDF, Excel or image of the invoice, kept with the delivery") }}</span>
 					</template>
-					<template #content="{ files: selectedFiles, removeFileCallback, messages }">
-						<div v-for="message in messages" :key="message" class="text-xs text-red-600">{{ message }}</div>
+					<template #content="{ files: selectedFiles, removeFileCallback }">
 						<div v-for="(file, index) in selectedFiles" :key="file.name + file.size" class="flex items-center gap-2 py-1 text-sm text-gray-700">
 							<FontAwesomeIcon icon="fal fa-file-invoice" class="text-gray-400" fixed-width aria-hidden="true" />
 							<span class="truncate">{{ file.name }}</span>

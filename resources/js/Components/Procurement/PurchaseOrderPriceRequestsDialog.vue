@@ -9,8 +9,8 @@ import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import Checkbox from "@/Components/Pure/Checkbox.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
@@ -121,7 +121,7 @@ function answer(answerValue: Answer) {
 			<div v-if="isLoading" class="space-y-2">
 				<div v-for="row in 4" :key="row" class="skeleton h-12 rounded" />
 			</div>
-			<DataTable v-else v-model:selection="selected" :value="requests" dataKey="id" size="small" scrollable scrollHeight="50vh">
+			<DataTable v-else v-model:selection="selected" :value="requests" dataKey="id" scrollable scrollHeight="50vh">
 				<template #empty>{{ error ? "" : ctrans("No new prices are waiting for an answer") }}</template>
 				<Column selectionMode="multiple" headerStyle="width: 3rem" />
 				<Column :header="ctrans('Product')">
@@ -138,13 +138,13 @@ function answer(answerValue: Answer) {
 						</div>
 					</template>
 				</Column>
-				<Column :header="ctrans('Current price')" headerClass="whitespace-nowrap" bodyClass="whitespace-nowrap tabular-nums">
+				<Column :header="ctrans('Current price')" bodyClass="whitespace-nowrap tabular-nums">
 					<template #body="{ data: request }">{{ money(request, request.unit_cost) }}</template>
 				</Column>
-				<Column :header="ctrans('Requested price')" headerClass="whitespace-nowrap" bodyClass="whitespace-nowrap font-semibold tabular-nums">
+				<Column :header="ctrans('Requested price')" bodyClass="whitespace-nowrap font-semibold tabular-nums">
 					<template #body="{ data: request }">{{ money(request, request.new_unit_cost) }}</template>
 				</Column>
-				<Column :header="ctrans('Change')" headerClass="whitespace-nowrap" bodyClass="whitespace-nowrap tabular-nums">
+				<Column :header="ctrans('Change')" bodyClass="whitespace-nowrap tabular-nums">
 					<template #body="{ data: request }"><span :class="changeClass(request)">{{ changeLabel(request) }}</span></template>
 				</Column>
 			</DataTable>

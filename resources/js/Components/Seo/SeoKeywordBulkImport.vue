@@ -11,7 +11,7 @@ import { route } from "ziggy-js"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Tag from "@/Components/Pure/Tag.vue"
@@ -180,7 +180,7 @@ const shownRows = computed(() => (result.value ?? preview.value)?.rows ?? [])
             </label>
 
             <div class="flex flex-wrap items-center gap-3">
-                <FileUpload mode="basic" :auto="false" customUpload :chooseButtonProps="{ severity: 'secondary', outlined: true, size: 'small' }" accept=".csv,.txt,.xlsx,.xls,.ods" :chooseLabel="ctrans('Import CSV or Excel')" @select="(event) => event.files?.[0] && readFile(event.files[0])" />
+                <FileUpload mode="basic" accept=".csv,.txt,.xlsx,.xls,.ods" :chooseLabel="ctrans('Import CSV or Excel')" @select="(event) => event.files?.[0] && readFile(event.files[0])" />
                 <span v-if="fileName" class="text-xs text-gray-500">{{ ctrans("Read from :file", { file: fileName }) }}</span>
             </div>
             <p class="text-xs text-gray-500">{{ ctrans("A file is read from the first column of its first sheet, a heading called Keyword is skipped. You can edit the list before the preview.") }}</p>

@@ -225,7 +225,7 @@ const openSidePanel = async (panel: string) => {
     await nextTick()
     panelOpen.value = panel
     await nextTick()
-    _sideEditor.value?.querySelector('.p-accordionpanel-active')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    _sideEditor.value?.querySelector('.app-accordionpanel-active')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 const handleIframeMessage = (event: MessageEvent) => {
     if (event.origin !== window.location.origin || isMobileCheckOpen.value) return;
@@ -422,16 +422,16 @@ watch(selectedLang, (val) => {
 
 <style scoped lang="scss">
 .compact-side-editor {
-    :deep(.p-accordionheader) {
+    :deep(.app-accordionheader) {
         padding: 0.5rem 0.75rem;
         font-size: 0.8125rem;
     }
 
-    :deep(.p-accordionpanel) {
+    :deep(.app-accordionpanel) {
         border-width: 0 0 1px 0;
     }
 
-    :deep(.p-accordioncontent-content) {
+    :deep(.app-accordioncontent-content) {
         padding: 0.625rem 0.75rem !important;
         font-size: 0.8125rem;
     }

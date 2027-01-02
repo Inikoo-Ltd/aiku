@@ -12,7 +12,8 @@ import Icon from "@/Components/Icon.vue"
 import { faSeedling, faPaperPlane, faWarehouse, faHandsHelping, faBox, faTasks, faShippingFast, faTimesCircle } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { RouteParams } from "@/types/route-params"
-import { Column, DataTable } from "primevue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import { inject } from "vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -103,7 +104,7 @@ function customerRoute(order: Order) {
     <div class="p-4">
         <div class="w-full space-y-8 p-2 border border-gray-300 rounded">
             <div v-for="orderGroup in data">
-                <DataTable xv-if="orderGroup.data.length" :value="orderGroup.data" removableSort xtableStyle="min-width: 50rem">
+                <DataTable :value="orderGroup.data" removableSort>
                     <template #header>
                         <div class="bg-gray-200 py-2 px-3 flex flex-wrap items-center xjustify-between gap-2">
                             <Icon :data="orderGroup.icon" xclass="text-2xl" />
@@ -147,11 +148,11 @@ function customerRoute(order: Order) {
                             </Link>
                         </template>
                     </Column>
-                    <Column field="net_amount" xheader="Net"
+                    <Column field="net_amount"
                         sortable
                     >
                         <template #header>
-                            <div class="w-full text-right font-bold">
+                            <div class="w-full text-right">
                                 {{ ctrans("Net") }}
                             </div>
                         </template>
@@ -173,8 +174,7 @@ function customerRoute(order: Order) {
 </template>
 
 <style lang="scss" scoped>
-
-:deep(.p-datatable-header) {
+:deep(.app-datatable-header) {
     padding: 0px !important;
 }
 </style>

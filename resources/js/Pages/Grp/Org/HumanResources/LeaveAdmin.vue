@@ -12,7 +12,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import { useConfirm } from "@/Composables/useConfirm"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -175,11 +175,6 @@ const onEditAttachmentsChanged = (event: { files: File[] }) => {
 
 const formatFileSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
 
-const fileUploadPt = {
-	root: { class: "!border-0 !bg-transparent" },
-	header: { class: "!p-0 !border-0 !bg-transparent" },
-	content: { class: "!p-0 !pt-2 !border-0 !bg-transparent" },
-}
 
 const closeRecordModal = () => {
 	isRecordModalOpen.value = false
@@ -859,11 +854,9 @@ const confirmDeleteLeave = (leave: any) => {
 				<FileUpload
 					ref="editFileUpload"
 					multiple
-					customUpload
 					accept=".pdf,.jpg,.jpeg,.png"
 					:maxFileSize="maxAttachmentSize"
 					:fileLimit="maxEditAttachments"
-					:pt="fileUploadPt"
 					@select="onEditAttachmentsChanged"
 					@remove="onEditAttachmentsChanged">
 					<template #header="{ chooseCallback }">

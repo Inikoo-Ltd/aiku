@@ -8,7 +8,7 @@ import Checkbox from "@/Components/Pure/Checkbox.vue"
 import RadioButton from "@/Components/Pure/RadioButton.vue"
 import Toggle from "@/Components/Pure/Toggle.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowLeft, faArrowRight, faExclamationTriangle, faLock, faPaperclip, faTimes } from "@fal"
@@ -455,7 +455,7 @@ const fieldPt = { root: { class: "w-full" } }
                 </div>
                 <div>
                     <div class="mb-1 text-sm font-semibold">{{ ctrans("Artwork, logos, photos (up to 5 files)") }}</div>
-                    <FileUpload mode="basic" multiple :auto="false" customUpload :chooseLabel="ctrans('Add files')" :disabled="files.length >= 5" @select="onFilesSelected" />
+                    <FileUpload mode="basic" multiple :chooseLabel="ctrans('Add files')" :disabled="files.length >= 5" @select="onFilesSelected" />
                     <ul v-if="files.length" class="mt-2 space-y-1 text-sm">
                         <li v-for="(file, index) in files" :key="file.name + index" class="flex items-center gap-2">
                             <FontAwesomeIcon icon="fal fa-paperclip" fixed-width aria-hidden="true" class="text-slate-400" />

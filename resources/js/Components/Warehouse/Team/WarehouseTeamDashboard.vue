@@ -8,8 +8,8 @@
 import { computed, ref, watch } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import { formatInTimeZone } from "date-fns-tz"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import Toggle from "@/Components/Pure/Toggle.vue"
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend } from "chart.js"
 import { Bar, Line } from "vue-chartjs"
@@ -409,7 +409,7 @@ const leaderboardRows = computed(() =>
                     </label>
                 </div>
             </div>
-            <DataTable :value="leaderboardRows" dataKey="id" size="small" scrollable removableSort>
+            <DataTable :value="leaderboardRows" dataKey="id" scrollable removableSort>
                 <template #empty>
                     <div class="py-8 text-center text-gray-500">
                         {{ data.team_size ? ctrans("Nobody in the team has clocked, picked or packed in this period") : ctrans("Nobody has a warehouse job position for this warehouse") }}
@@ -428,17 +428,17 @@ const leaderboardRows = computed(() =>
                 <Column v-if="isSingleDay" field="last_out" :header="ctrans('Out')" sortable>
                     <template #body="{ data: row }"><span class="tabular-nums">{{ row.first_in && !row.last_out ? "…" : timeIn(row.last_out, tz) }}</span></template>
                 </Column>
-                <Column v-else field="days_worked" :header="ctrans('Days')" sortable bodyClass="text-right tabular-nums" />
-                <Column field="worked_seconds" :header="ctrans('Worked')" sortable bodyClass="text-right tabular-nums">
+                <Column v-else field="days_worked" :header="ctrans('Days')" sortable align="right" />
+                <Column field="worked_seconds" :header="ctrans('Worked')" sortable align="right">
                     <template #body="{ data: row }">{{ hoursLabel(row.worked_seconds) }}</template>
                 </Column>
-                <Column field="picked_items" :header="ctrans('Picked')" sortable bodyClass="text-right tabular-nums">
+                <Column field="picked_items" :header="ctrans('Picked')" sortable align="right">
                     <template #body="{ data: row }">
                         <span v-if="row.picked_dns" v-tooltip="ctrans(':dns delivery notes', { dns: row.picked_dns })">{{ row.picked_items.toLocaleString() }}</span>
                         <span v-else class="text-gray-300">–</span>
                     </template>
                 </Column>
-                <Column field="packed_items" :header="ctrans('Packed')" sortable bodyClass="text-right tabular-nums">
+                <Column field="packed_items" :header="ctrans('Packed')" sortable align="right">
                     <template #body="{ data: row }">
                         <span v-if="row.packed_dns" v-tooltip="ctrans(':dns delivery notes', { dns: row.packed_dns })">{{ row.packed_items.toLocaleString() }}</span>
                         <span v-else class="text-gray-300">–</span>
@@ -455,20 +455,20 @@ const leaderboardRows = computed(() =>
                         <span v-else class="text-gray-300">–</span>
                     </template>
                 </Column>
-                <Column field="short_picks" :header="ctrans('Short picks')" sortable bodyClass="text-right">
+                <Column field="short_picks" :header="ctrans('Short picks')" sortable align="right">
                     <template #body="{ data: row }">
                         <span v-if="row.short_picks" class="rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700" v-tooltip="ctrans(':rate% of :lines pick lines', { rate: row.short_rate, lines: row.pick_lines + row.short_picks })">{{ row.short_picks }}</span>
                         <span v-else-if="row.pick_lines" class="text-xs text-green-600">0</span>
                         <span v-else class="text-gray-300">–</span>
                     </template>
                 </Column>
-                <Column field="late" :header="ctrans('Late')" sortable bodyClass="text-right">
+                <Column field="late" :header="ctrans('Late')" sortable align="right">
                     <template #body="{ data: row }">
                         <span v-if="row.late" class="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700">{{ row.late }}</span>
                         <span v-else class="text-gray-300">–</span>
                     </template>
                 </Column>
-                <Column bodyClass="text-right w-10">
+                <Column align="right" bodyClass="w-10">
                     <template #body="{ data: row }">
                         <Button type="transparent" size="xs" :icon="faPlus" v-tooltip="ctrans('Add clocking')" @click="emit('add-clocking', row.id)" />
                     </template>

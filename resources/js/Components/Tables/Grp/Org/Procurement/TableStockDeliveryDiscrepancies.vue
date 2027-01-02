@@ -21,7 +21,7 @@ import InputText from '@/Components/Pure/InputText.vue'
 import Textarea from '@/Components/Pure/Textarea.vue'
 import Select from '@/Components/Pure/Select.vue'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import FileUpload from 'primevue/fileupload'
+import FileUpload from '@/Components/Pure/FileUpload.vue'
 import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import { useConfirm } from "@/Composables/useConfirm"
 import axios from 'axios'
@@ -407,7 +407,7 @@ function orgStockRoute(item: any) {
                         </label>
                         <div class="col-span-2 space-y-1">
                             <span class="text-xs text-gray-500">{{ ctrans('Photos from goods in') }}</span>
-                            <FileUpload mode="basic" multiple accept="image/*,application/pdf" :auto="false" :chooseLabel="ctrans('Add photos')" @select="(event) => resolveForm.photos = event.files" />
+                            <FileUpload mode="basic" multiple accept="image/*,application/pdf" :chooseLabel="ctrans('Add photos')" @select="(event) => resolveForm.photos = event.files" />
                         </div>
                     </div>
                     <div class="rounded-md border border-gray-200 p-3 text-xs text-gray-600">
@@ -475,7 +475,7 @@ function orgStockRoute(item: any) {
                 </div>
                 <div class="space-y-1">
                     <span class="text-xs text-gray-500">{{ ctrans('More photos') }}</span>
-                    <FileUpload mode="basic" multiple accept="image/*,application/pdf" :auto="false" :chooseLabel="ctrans('Add photos')" @select="(event) => claimForm.photos = event.files" />
+                    <FileUpload mode="basic" multiple accept="image/*,application/pdf" :chooseLabel="ctrans('Add photos')" @select="(event) => claimForm.photos = event.files" />
                 </div>
                 <label class="block space-y-1">
                     <span class="text-xs text-gray-500">{{ ctrans('Notes') }}</span>

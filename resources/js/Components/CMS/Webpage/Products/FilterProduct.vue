@@ -89,14 +89,6 @@ const searchModel = computed({
 </template>
 
 <style scoped>
-:deep(.p-accordionheader) {
-  padding: 0.65rem;
-}
-
-:deep(.p-accordioncontent-content) {
-  padding: 0.5rem;
-}
-
 :deep(.multiselect-options) {
   margin-left: 0rem !important;
 }

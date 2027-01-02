@@ -3,9 +3,11 @@ import { computed, inject, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { debounce } from "lodash-es"
 import InputText from "@/Components/Pure/InputText.vue"
+import Pagination from "@/Components/Table/Pagination.vue"
+import { currentPageUrl } from "@/Composables/currentPageUrl"
+import { pageOfLink, type Paginated } from "@/Composables/pageLinks"
 import IconField from "@/Components/Pure/IconField.vue"
 import InputIcon from "@/Components/Pure/InputIcon.vue"
-import Paginator from "primevue/paginator"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faFilePdf, faSearch } from "@fal"
@@ -40,12 +42,7 @@ const props = defineProps<{
 	search: string
 	filter: string
 	filters: { label: string; value: string }[]
-	data: {
-		data: InvoiceRow[]
-		current_page: number
-		per_page: number
-		total: number
-	}
+	data: Paginated<InvoiceRow>
 }>()
 
 const locale = inject("locale", aikuLocaleStructure)
@@ -63,12 +60,17 @@ const query = (extra: Record<string, string | number> = {}) => ({
 })
 
 const visit = (parameters: Record<string, string | number>) =>
-	router.get(route(route().current() as string, route().params), parameters, { preserveState: true, preserveScroll: true, replace: true })
+	router.get(currentPageUrl(), parameters, { preserveState: true, preserveScroll: true, replace: true })
 
 watch(search, debounce(() => visit(query()), 400))
 watch(filter, () => visit(query()))
 
-const onPage = (event: { page: number }) => visit(query({ page: event.page + 1 }))
+const openPage = (url: string | null) => {
+	const page = pageOfLink(url)
+	if (page) {
+		visit(query({ page }))
+	}
+}
 </script>
 
 <template>
@@ -135,7 +137,7 @@ const onPage = (event: { page: number }) => visit(query({ page: event.page + 1 }
 				</table>
 			</div>
 
-			<Paginator v-if="data.total > data.per_page" :rows="data.per_page" :totalRecords="data.total" :first="(data.current_page - 1) * data.per_page" @page="onPage" />
+			<Pagination v-if="data.total > data.per_page" :meta="data" :hasData="true" :perPageOptions="[]" :onClick="openPage" />
 		</div>
 	</div>
 </template>

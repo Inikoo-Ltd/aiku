@@ -1,0 +1,189 @@
+.app-datatable {
+    position: relative;
+    min-width: 0;
+}
+
+div > :where(.app-datatable-header) {
+    border-top: 1px solid theme('borderColor.gray.200');
+    padding: 0.75rem 1rem;
+}
+
+.app-datatable-body {
+    position: relative;
+}
+
+.app-datatable-scroll {
+    overflow: auto;
+}
+
+div > :where(.app-datatable-table) {
+    width: 100%;
+    background-color: theme('backgroundColor.white');
+}
+
+table > :where(.app-datatable-thead) {
+    border-bottom: 1px solid theme('borderColor.gray.200');
+    background-color: theme('backgroundColor.gray.50');
+}
+
+.app-datatable-thead-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+tr > :where(.app-datatable-header-cell) {
+    border-top: 1px solid theme('borderColor.gray.200');
+    padding: 0 0.5rem;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.375rem;
+    text-align: start;
+    white-space: nowrap;
+}
+
+tr > :where(.app-datatable-header-cell:not(:first-child)) {
+    border-inline-start: 1px solid theme('borderColor.gray.200');
+}
+
+th > :where(.app-datatable-header-content) {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0;
+    text-align: inherit;
+}
+
+tr :where(.app-datatable-header-content, .app-datatable-check):focus-visible,
+tbody > :where(.app-datatable-row-selectable):focus-visible {
+    outline: 2px solid var(--app-accent, var(--theme-color-0, theme('colors.gray.500')));
+    outline-offset: -2px;
+}
+
+.app-datatable-sort-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex-shrink: 0;
+}
+
+tbody > :where(.app-datatable-row) {
+    background-color: theme('backgroundColor.white');
+}
+
+tbody > :where(.app-datatable-row):hover {
+    background-color: theme('backgroundColor.gray.50');
+}
+
+tbody > :where(.app-datatable-row-selectable) {
+    cursor: pointer;
+}
+
+tbody > .app-datatable-row-selected,
+tbody > .app-datatable-row-selected:hover {
+    background-color: theme('backgroundColor.green.100');
+}
+
+tbody > :where(.app-datatable-row:not(:first-child)) {
+    border-top: 1px solid theme('borderColor.gray.200');
+}
+
+tr > :where(.app-datatable-cell) {
+    padding: 0.25rem 0.5rem;
+    color: theme('textColor.gray.600');
+    font-size: 0.75rem;
+    line-height: 1rem;
+}
+
+tr > :where(.app-datatable-empty) {
+    height: 4rem;
+    padding: 0.5rem 1rem;
+    color: theme('textColor.gray.500');
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+table > :where(.app-datatable-tfoot) {
+    border-top: 1px solid theme('borderColor.gray.300');
+    background-color: theme('backgroundColor.gray.100');
+}
+
+tr > :where(.app-datatable-right) {
+    padding-inline: 0.375rem 0.5rem;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+tr > :where(.app-datatable-center) {
+    text-align: center;
+}
+
+:where(.app-datatable-right) > .app-datatable-header-content {
+    justify-content: flex-end;
+}
+
+:where(.app-datatable-center) > .app-datatable-header-content {
+    justify-content: center;
+}
+
+.app-datatable-frozen-start,
+.app-datatable-frozen-end {
+    position: sticky;
+    z-index: 1;
+    background-color: inherit;
+}
+
+.app-datatable-frozen-start {
+    inset-inline-start: 0;
+}
+
+.app-datatable-frozen-end {
+    inset-inline-end: 0;
+}
+
+:is(.app-datatable-thead, .app-datatable-tfoot) > tr {
+    background-color: inherit;
+}
+
+tr :where(.app-datatable-check) {
+    display: block;
+    margin-inline: auto;
+    padding: 0.5rem;
+    font-size: 1.125rem;
+    line-height: 1;
+}
+
+.app-datatable-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+div > :where(.app-datatable-footer) {
+    border-top: 1px solid theme('borderColor.gray.200');
+    padding: 0.5rem 1rem;
+}
+
+@media (width >= 1024px) {
+    tr > :where(.app-datatable-header-cell) {
+        padding-inline: 1rem;
+        font-size: 13px;
+    }
+
+    th > :where(.app-datatable-header-content) {
+        gap: 0.5rem;
+    }
+
+    tr > :where(.app-datatable-cell) {
+        padding: 0.5rem 1rem;
+        font-size: 13px;
+    }
+
+    tr > :where(.app-datatable-right) {
+        padding-inline: 0.75rem 1.75rem;
+    }
+}

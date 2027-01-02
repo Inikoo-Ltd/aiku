@@ -2,11 +2,11 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import axios from "axios"
 import { get } from "lodash-es"
-import Tabs from "primevue/tabs"
-import TabList from "primevue/tablist"
-import Tab from "primevue/tab"
-import TabPanels from "primevue/tabpanels"
-import TabPanel from "primevue/tabpanel"
+import Tabs from "@/Components/Pure/Tabs/Tabs.vue"
+import TabList from "@/Components/Pure/Tabs/TabList.vue"
+import Tab from "@/Components/Pure/Tabs/Tab.vue"
+import TabPanels from "@/Components/Pure/Tabs/TabPanels.vue"
+import TabPanel from "@/Components/Pure/Tabs/TabPanel.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faShoppingBasket, faCheck, faTimes } from "@far"
@@ -241,7 +241,7 @@ onMounted(async () => {
             </header>
 
             <div v-if="panel.lists.length && activeList" ref="tabsElement" class="range-body">
-                <Tabs v-model:value="activeList" scrollable lazy>
+                <Tabs v-model:value="activeList" lazy>
                     <div class="range-toolbar">
                         <TabList class="range-tabs">
                             <Tab v-for="list in panel.lists" :key="list.key" :value="list.key">
@@ -459,19 +459,19 @@ onMounted(async () => {
     background: transparent;
 }
 
-.range-tabs :deep(.p-tablist-nav-button) {
+.range-tabs :deep(.app-tablist-nav-button) {
     color: #ffffff;
     background: var(--range-bg);
     box-shadow: none;
 }
 
-.range-tabs :deep(.p-tablist-content),
-.range-tabs :deep(.p-tablist-tab-list) {
+.range-tabs :deep(.app-tablist-content),
+.range-tabs :deep(.app-tablist-tab-list) {
     background: transparent;
     border: 0;
 }
 
-.range-tabs :deep(.p-tablist-tab-list) {
+.range-tabs :deep(.app-tablist-tab-list) {
     gap: 0.375rem;
     padding: 0.25rem;
     border: 1px solid var(--range-edge);
@@ -507,27 +507,23 @@ onMounted(async () => {
         flex-basis: 100%;
     }
 
-    .range-tabs :deep(.p-tablist-nav-button) {
+    .range-tabs :deep(.app-tablist-nav-button) {
         display: none;
     }
 
-    .range-tabs :deep(.p-tablist-tab-list) {
+    .range-tabs :deep(.app-tablist-tab-list) {
         flex-wrap: wrap;
         width: 100%;
         border-radius: 1.25rem;
     }
 
-    .range-tabs :deep(.p-tab) {
+    .range-tabs :deep(.app-tab) {
         flex: 1 1 auto;
         justify-content: center;
     }
 }
 
-.range-tabs :deep(.p-tablist-active-bar) {
-    display: none;
-}
-
-.range-tabs :deep(.p-tab) {
+.range-tabs :deep(.app-tab) {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -542,18 +538,18 @@ onMounted(async () => {
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.range-tabs :deep(.p-tab:not(.p-tab-active):hover) {
+.range-tabs :deep(.app-tab:not(.app-tab-active):hover) {
     color: #ffffff;
     background-color: var(--range-card-hover);
 }
 
-.range-tabs :deep(.p-tab-active) {
+.range-tabs :deep(.app-tab-active) {
     color: var(--theme-color-5);
     background-color: var(--theme-color-4);
     box-shadow: 0 4px 10px -6px color-mix(in srgb, var(--theme-color-4) 80%, transparent);
 }
 
-.range-tabs :deep(.p-tab:focus-visible) {
+.range-tabs :deep(.app-tab:focus-visible) {
     outline: 2px solid var(--theme-color-4);
     outline-offset: 2px;
 }
@@ -574,12 +570,12 @@ onMounted(async () => {
     background-color: var(--range-bg);
 }
 
-.range-tabs :deep(.p-tab-active) .range-count {
+.range-tabs :deep(.app-tab-active) .range-count {
     color: var(--theme-color-4);
     background-color: var(--theme-color-5);
 }
 
-.range-panel :deep(.p-tabpanels) {
+.range-panel :deep(.app-tabpanels) {
     padding: 0;
     background: transparent;
 }
@@ -695,21 +691,17 @@ a.range-pack-name:hover {
     border-color: #999999;
 }
 
-.range-panel-little-bird .range-tabs :deep(.p-tablist-nav-button) {
-    color: #151515;
-}
-
-.range-panel-little-bird .range-tabs :deep(.p-tab:not(.p-tab-active):hover) {
+.range-panel-little-bird .range-tabs :deep(.app-tablist-nav-button) {
     color: #151515;
 }
 
 @media (max-width: 639px) {
-    .range-panel-little-bird .range-tabs :deep(.p-tablist-tab-list) {
+    .range-panel-little-bird .range-tabs :deep(.app-tablist-tab-list) {
         border-radius: 0;
     }
 }
 
-.range-panel-little-bird .range-tabs :deep(.p-tablist-tab-list) {
+.range-panel-little-bird .range-tabs :deep(.app-tablist-tab-list) {
     gap: 1.375rem;
     padding: 0 0.25rem;
     border: 0;
@@ -717,24 +709,25 @@ a.range-pack-name:hover {
     background-color: transparent;
 }
 
-.range-panel-little-bird .range-tabs :deep(.p-tab) {
+.range-panel-little-bird .range-tabs :deep(.app-tab) {
     padding: 0.25rem 0 0.5rem;
     border-radius: 0;
     font-weight: 700;
     color: #777777;
 }
 
-.range-panel-little-bird .range-tabs :deep(.p-tab:not(.p-tab-active):hover) {
+.range-panel-little-bird .range-tabs :deep(.app-tab:not(.app-tab-active):hover) {
     background-color: transparent;
+    color: #151515;
 }
 
-.range-panel-little-bird .range-tabs :deep(.p-tab-active) {
+.range-panel-little-bird .range-tabs :deep(.app-tab-active) {
     color: #151515;
     background-color: transparent;
     box-shadow: inset 0 -2px 0 #151515;
 }
 
-.range-panel-little-bird .range-tabs :deep(.p-tab-active) .range-count {
+.range-panel-little-bird .range-tabs :deep(.app-tab-active) .range-count {
     color: #ffffff;
     background-color: #151515;
 }
@@ -743,7 +736,7 @@ a.range-pack-name:hover {
     background-color: #f2f2f2;
 }
 
-.range-panel-little-bird .range-tabs :deep(.p-tab:focus-visible) {
+.range-panel-little-bird .range-tabs :deep(.app-tab:focus-visible) {
     outline-color: #151515;
 }
 

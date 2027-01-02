@@ -13,7 +13,7 @@ import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import Select from "@/Components/Pure/Select.vue"
-import FileUpload from "primevue/fileupload"
+import FileUpload from "@/Components/Pure/FileUpload.vue"
 import Textarea from "@/Components/Pure/Textarea.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -1010,7 +1010,7 @@ const stateClass = (order: PurchaseOrderDetail["order"]) => (order.open ? "text-
 				</div>
 				<div class="flex flex-wrap items-center gap-2">
 					<Select v-model="documentType" :options="detail.documents.types" optionLabel="label" optionValue="value" :placeholder="ctrans('Document type')" class="w-56" size="small" />
-					<FileUpload :key="documentFileKey" mode="basic" :auto="false" customUpload multiple :chooseLabel="ctrans('Choose files')" @select="chooseDocuments">
+					<FileUpload :key="documentFileKey" mode="basic" multiple :chooseLabel="ctrans('Choose files')" @select="chooseDocuments">
 						<template #filelabel><span /></template>
 					</FileUpload>
 					<Button type="primary" size="xs" :label="ctrans('Upload')" :loading="isUploadingDocuments" @click="uploadDocuments">

@@ -16,7 +16,8 @@ import InputText from "@/Components/Pure/InputText.vue"
 import IconField from "@/Components/Pure/IconField.vue"
 import InputIcon from "@/Components/Pure/InputIcon.vue"
 import MultiSelect from "@/Components/Pure/MultiSelect.vue"
-import Paginator from "primevue/paginator"
+import Pagination from "@/Components/Table/Pagination.vue"
+import { pageLinksFor, pageOfLink } from "@/Composables/pageLinks"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faSearch, faTimes, faFilter } from "@fal"
@@ -151,8 +152,12 @@ const clearFilters = () => {
     reloadFromFirstPage()
 }
 
-const changePage = (event: { page: number }) => {
-    currentPage.value = event.page + 1
+const changePage = (url: string | null) => {
+    const page = pageOfLink(url)
+    if (!page) {
+        return
+    }
+    currentPage.value = page
     reload()
     tableTop.value?.scrollIntoView({ behavior: "smooth", block: "start" })
 }
@@ -346,16 +351,15 @@ const money = (order: JourneyOrder) => order.currency_code
                 </Table>
             </div>
 
-            <Paginator
+            <Pagination
                 v-if="data.orders.length && data.matching > data.per_page"
-                :rows="data.per_page"
-                :totalRecords="data.matching"
-                :first="(data.page - 1) * data.per_page"
-                :pageLinkSize="3"
-                template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink"
+                :meta="pageLinksFor(data.page, data.per_page, data.matching)"
+                :hasData="true"
+                :maxPages="3"
+                :perPageOptions="[]"
+                :onClick="changePage"
                 class="mt-3"
-                data-test="journey-paginator"
-                @page="changePage" />
+                data-test="journey-paginator" />
         </template>
 
         <Dialog v-model:visible="isDetailOpen" modal dismissableMask :header="ctrans('Order journey')" class="w-[min(1180px,96vw)]">

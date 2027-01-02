@@ -5,7 +5,6 @@
   -->
 
 <script setup lang="ts">
-import { ctrans } from "@/Composables/useTrans"
 import { Head, Link, router } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeadingPublic.vue'
 import { capitalize } from "@/Composables/capitalize"
@@ -16,8 +15,8 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import TableStoredItemsAudits from "@/Components/Tables/Grp/Org/Fulfilment/TableStoredItemsAudits.vue"
 
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import Tag from "@/Components/Tag.vue"
 
 import { Pallet, PalletDelivery } from '@/types/Pallet'
@@ -25,11 +24,8 @@ import { routeType } from "@/types/route"
 
 import { faStickyNote, } from '@fal'
 import Table from '@/Components/Table/Table.vue'
-import { useFormatTime } from '@/Composables/useFormatTime'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import Icon from '@/Components/Icon.vue'
-import StoredItemsProperty from '@/Components/StoredItemsProperty.vue'
-import Button from '@/Components/Elements/Buttons/Button.vue'
 library.add(faStickyNote,)
 
 const props = defineProps<{
@@ -189,39 +185,6 @@ function palletRoute(pallet: Pallet) {
                 -
             </div>
         </template>
-
-        <!-- Column: edited -->
-        <template #cell(audits)="{ item }">
-
-            <StoredItemsProperty :pallet="item" :storedItemsRoute="storedItemsRoute" :editable="true"
-                :saveRoute="item.auditRoute" />
-
-            <div v-if="item.audited_at" class="flex items-center justify-center">
-                <font-awesome-icon :icon="['fas', 'check-circle']" class="text-lg text-green-500 mr-2"
-                    v-tooltip="ctrans('Audited at: :date', { date: useFormatTime(item.audited_at) })" fixed-width />
-
-                <Popover>
-                    <template #button="{ isOpen }">
-                        <Button :label="ctrans('Undo')" type="tertiary" size="xs" icon="fal fa-history" />
-                    </template>
-
-                    <template #content="{ open, close }">
-                        <div class="font-bold text-xs mb-3">{{ ctrans("Are you sure you want to undo the audit?") }}</div>
-                        <div class="flex justify-end gap-1">
-                            <Button :label="ctrans('No')" type="tertiary" size="xs" @click="close()" />
-                            <Link :href="route(item.resetAuditRoute.name, item.resetAuditRoute.parameters)"
-                                method="delete" type="button" preserve-scroll>
-                            <Button :label="ctrans('Yes')" size="xs" />
-                            </Link>
-                        </div>
-                    </template>
-                </Popover>
-
-
-            </div>
-        </template>
-
-
     </Table>
 
 </template>

@@ -3,8 +3,8 @@ import { ref, reactive, computed, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import Multiselect from "@vueform/multiselect"
 import InputText from "@/Components/Pure/InputText.vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus, faTrashAlt, faLock, faVial, faCheck, faTimes, faSpinner } from "@fal"
 import { get, debounce } from "lodash-es"
@@ -114,8 +114,8 @@ const addRow = () => {
     })
 }
 
-const removeRow = (index: number) => {
-    rows.splice(index, 1)
+const removeRow = (row: BannedCountryRow) => {
+    rows.splice(rows.indexOf(row), 1)
 }
 
 // At least one of billing/delivery must stay true. Reverting the change the user
@@ -214,7 +214,7 @@ const closeRegexTest = () => {
         </label>
 
         <div :class="{ 'opacity-50 pointer-events-none': isDisabled }">
-            <DataTable :value="rows" dataKey="country" class="text-sm" removableSort >
+            <DataTable :value="rows" removableSort >
                 <Column field="country" :header="ctrans('Country')" style="min-width: 16rem" sortable>
                     <template #body="{ data }">
                         <div class="flex items-center gap-2">
@@ -240,9 +240,9 @@ const closeRegexTest = () => {
                     </template>
                 </Column>
 
-                <Column xheader="ctrans('Postcode (regex)')" style="min-width: 12rem">
-                    <template #header="{ column }">
-                        <div class="font-semibold">{{ctrans('Banned Postcode (regex)')}} <VTooltip class="w-fit inline">
+                <Column style="min-width: 12rem">
+                    <template #header>
+                        <div>{{ctrans('Banned Postcode (regex)')}} <VTooltip class="w-fit inline">
                                 <span class='opacity-50 hover:opacity-100'>
                                     <FontAwesomeIcon icon='fal fa-info-circle' xsize="xs" fixed-width aria-hidden='true' />
                                 </span>
@@ -327,13 +327,13 @@ const closeRegexTest = () => {
                 </Column>
 
                 <Column style="width: 4rem">
-                    <template #body="{ data, index }">
+                    <template #body="{ data }">
                         <button
                             v-if="!data.read_only"
                             type="button"
                             :disabled="isDisabled"
                             class="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors"
-                            @click="removeRow(index)"
+                            @click="removeRow(data)"
                         >
                             <FontAwesomeIcon :icon="faTrashAlt" fixed-width aria-hidden="true" />
                         </button>

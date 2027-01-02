@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, computed, watch } from "vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import InputText from "@/Components/Pure/InputText.vue"
 import Select from "@/Components/Pure/Select.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -59,7 +59,7 @@ const removeRow = (row: DestinationRow) => rows.splice(rows.indexOf(row), 1)
             </span>
         </div>
 
-        <DataTable :value="rows" class="text-sm">
+        <DataTable :value="rows">
             <Column :header="ctrans('Country')" style="min-width: 10rem">
                 <template #body="{ data }">
                     <Select
@@ -77,7 +77,7 @@ const removeRow = (row: DestinationRow) => rows.splice(rows.indexOf(row), 1)
 
             <Column style="min-width: 8rem">
                 <template #header>
-                    <span class="inline-flex items-center gap-1 font-semibold">
+                    <span class="inline-flex items-center gap-1">
                         {{ ctrans("Postcode starts with") }}
                         <FontAwesomeIcon
                             :icon="faInfoCircle"

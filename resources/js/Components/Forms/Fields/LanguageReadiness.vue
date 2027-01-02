@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -17,24 +17,24 @@ const percent = (count: number, total: number) => total ? `${(100 * count / tota
 </script>
 
 <template>
-    <DataTable :value="fieldData.value" size="small" class="w-full text-sm tabular-nums" :pt="{ thead: { class: 'whitespace-nowrap' } }">
+    <DataTable :value="fieldData.value" class="w-full tabular-nums">
         <Column field="language" :header="ctrans('Language')" />
-        <Column :header="ctrans('With name')" headerClass="[&>div]:justify-end" bodyClass="text-right whitespace-nowrap">
+        <Column :header="ctrans('With name')" align="right" bodyClass="whitespace-nowrap">
             <template #body="{ data }">
                 {{ locale.number(data.names) }} <span class="inline-block w-14 text-gray-400">{{ percent(data.names, data.products) }}</span>
             </template>
         </Column>
-        <Column :header="ctrans('With description')" headerClass="[&>div]:justify-end" bodyClass="text-right whitespace-nowrap">
+        <Column :header="ctrans('With description')" align="right" bodyClass="whitespace-nowrap">
             <template #body="{ data }">
                 {{ locale.number(data.descriptions) }} <span class="inline-block w-14 text-gray-400">{{ percent(data.descriptions, data.products) }}</span>
             </template>
         </Column>
-        <Column :header="ctrans('Categories with name')" headerClass="[&>div]:justify-end" bodyClass="text-right whitespace-nowrap">
+        <Column :header="ctrans('Categories with name')" align="right" bodyClass="whitespace-nowrap">
             <template #body="{ data }">
                 {{ locale.number(data.category_names) }} <span class="inline-block w-14 text-gray-400">{{ percent(data.category_names, data.categories) }}</span>
             </template>
         </Column>
-        <Column :header="ctrans('Categories with description')" headerClass="[&>div]:justify-end" bodyClass="text-right whitespace-nowrap">
+        <Column :header="ctrans('Categories with description')" align="right" bodyClass="whitespace-nowrap">
             <template #body="{ data }">
                 {{ locale.number(data.category_descriptions) }} <span class="inline-block w-14 text-gray-400">{{ percent(data.category_descriptions, data.categories) }}</span>
             </template>

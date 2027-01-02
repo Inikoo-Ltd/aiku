@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from "vue"
-import DataTable from "primevue/datatable"
-import Column from "primevue/column"
+import { onMounted, ref, watch } from "vue"
+import DataTable from "@/Components/Pure/DataTable/DataTable.vue"
+import Column from "@/Components/Pure/DataTable/Column.vue"
 import IconField from "@/Components/Pure/IconField.vue"
 import InputIcon from "@/Components/Pure/InputIcon.vue"
 import InputText from "@/Components/Pure/InputText.vue"
@@ -15,6 +15,7 @@ import { faCloud, faCompressWide, faExpandArrowsAlt, faSearch, faSpinner } from 
 import { faMinus, faPlus, faSave, faUndo } from "@fas"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
+import { useLoadMoreInView } from "@/Composables/useLoadMoreInView"
 import QuantityInput from "@/Components/Utils/QuantityInput.vue"
 import LoadingIcon from "../Utils/LoadingIcon.vue"
 import PureInputNumber from "../Pure/PureInputNumber.vue"
@@ -38,6 +39,9 @@ const products = ref<any[]>([])
 const optionsMeta = ref(null)
 const optionsLinks = ref(null)
 const isLoading = ref<string | boolean>(false)
+const isLoadingMore = ref(false)
+const loadMoreMarker = ref<HTMLElement | null>(null)
+let latestRequest = 0
 const searchQuery = ref("")
 const iconStates = ref<Record<number, { increment: string; decrement: string }>>({})
 const addedProductIds = ref(new Set<number>())
@@ -57,15 +61,20 @@ const getUrlFetch = (additionalParams: {}) => {
 	})
 }
 
-const fetchProductList = async (url?: string) => {
-	isLoading.value = "fetchProduct"
+const fetchProductList = async (url?: string, append = false) => {
+	const request = ++latestRequest
+	isLoading.value = append ? false : "fetchProduct"
+	isLoadingMore.value = append
 	const urlToFetch = url || route(props.fetchRoute.name, props.fetchRoute.parameters)
 
 	try {
 		const response = await axios.get(urlToFetch)
+		if (request !== latestRequest) {
+			return
+		}
 		const data = response.data
 
-		if (url && optionsLinks.value?.next) {
+		if (append) {
 			products.value = [...products.value, ...data.data]
 		} else {
 			resetProducts()
@@ -75,12 +84,6 @@ const fetchProductList = async (url?: string) => {
 		optionsMeta.value = data.meta
 		optionsLinks.value = data.links
 
-		if (!addedProductIds.value) {
-			addedProductIds.value = new Set()
-		}
-		if (!addedOrderIds.value) {
-			addedOrderIds.value = new Set()
-		}
 		data.data.forEach((product: any) => {
 			if (product.purchase_order_id) {
 				addedProductIds.value.add(product.purchase_order_id)
@@ -93,7 +96,10 @@ const fetchProductList = async (url?: string) => {
 	} catch (error) {
 		console.error("Error fetching product list:", error)
 	} finally {
-		isLoading.value = false
+		if (request === latestRequest) {
+			isLoading.value = false
+			isLoadingMore.value = false
+		}
 	}
 }
 
@@ -118,30 +124,18 @@ const formProducts = useForm({
 })
 
 
-const onFetchNext = async () => {
-	if (optionsLinks.value?.next && !isLoading.value) {
-		await fetchProductList(optionsLinks.value.next)
+useLoadMoreInView(loadMoreMarker, optionsLinks, async (url) => {
+	if (!isLoading.value && !isLoadingMore.value) {
+		await fetchProductList(url, true)
 	}
-}
+})
 
 watch(searchQuery, (newValue) => {
 	debouncedFetch(newValue)
 })
 
 onMounted(() => {
-	const tableBody = document.querySelector(".p-datatable-scrollable-body")
-	if (tableBody) {
-		tableBody.addEventListener("scroll", debounce(onFetchNext, 200))
-	}
-
 	fetchProductList()
-})
-
-onUnmounted(() => {
-	const tableBody = document.querySelector(".p-datatable-scrollable-body")
-	if (tableBody) {
-		tableBody.removeEventListener("scroll", onFetchNext)
-	}
 })
 
 const isLoadingAttach = ref([])
@@ -247,22 +241,14 @@ const onSelectAttach = (attachRoute: routeType, idPallet: number, item: {}) => {
 
 			</DataTable>
 
+			<div ref="loadMoreMarker" class="flex min-h-px w-full justify-center">
+				<LoadingIcon v-if="isLoadingMore" class="text-xl" />
+			</div>
 		</div>
 	</div>
 </template>
 
 <style scoped>
-.p-datatable .p-datatable-loading-overlay {
-	background: transparent !important;
-	box-shadow: none !important;
-}
-
-.p-datatable .p-datatable-loading-overlay .p-datatable-loading {
-	background: none !important;
-	border: none !important;
-	box-shadow: none !important;
-}
-
 .custom-input-number :deep(.app-input-number) {
 	--app-input-number-button-width: 35px;
 	height: 35px;
