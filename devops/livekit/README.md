@@ -329,6 +329,18 @@ If the file is missing or shows "0":
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
 ```
 
+Give the daily download a time limit. Without one it hung from 17 Dec 2026 to 2 Jan 2027 and no
+update was installed. Only the download: never put a limit on `apt-daily-upgrade.service`, which
+would stop an install halfway.
+
+```bash
+mkdir -p /etc/systemd/system/apt-daily.service.d
+```
+
+```bash
+printf '[Service]\nTimeoutStartSec=30min\n' > /etc/systemd/system/apt-daily.service.d/timeout.conf
+```
+
 Move the daily install to 21:30 UTC (late evening in Europe, early morning in Indonesia):
 
 ```bash
