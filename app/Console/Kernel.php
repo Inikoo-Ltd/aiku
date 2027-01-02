@@ -753,6 +753,9 @@ class Kernel extends ConsoleKernel
             $this->logSchedule(
                 $schedule->job(FetchEbayOrders::makeJob())->hourly()->between('6:00', '17:00')->withoutOverlapping()->timezone('UTC')->onOneServer()->sentryMonitor(
                     monitorSlug: 'FetchEbayOrders',
+                    checkInMargin: 15,
+                    maxRuntime: 10,
+                    schedule: '0 6-16 * * *',
                 ),
                 name: 'FetchEbayOrders',
                 type: 'command',
@@ -789,6 +792,8 @@ class Kernel extends ConsoleKernel
             $this->logSchedule(
                 $schedule->command('fetch:woo-orders')->everyTwoHours()->withoutOverlapping()->onOneServer()->sentryMonitor(
                     monitorSlug: 'FetchWooOrders',
+                    checkInMargin: 15,
+                    maxRuntime: 10,
                 ),
                 name: 'FetchWooOrders',
                 type: 'command',
@@ -834,6 +839,8 @@ class Kernel extends ConsoleKernel
             $this->logSchedule(
                 $schedule->command('woo:update-inventory')->everyThreeHours()->withoutOverlapping()->onOneServer()->sentryMonitor(
                     monitorSlug: 'UpdateWooStockInventories',
+                    checkInMargin: 15,
+                    maxRuntime: 10,
                 ),
                 name: 'UpdateWooStockInventories',
                 type: 'command',
@@ -897,6 +904,8 @@ class Kernel extends ConsoleKernel
             $this->logSchedule(
                 $schedule->command('ebay:update-inventory')->everyTwoHours()->withoutOverlapping()->onOneServer()->sentryMonitor(
                     monitorSlug: 'UpdateInventoryInEbayPortfolio',
+                    checkInMargin: 15,
+                    maxRuntime: 90,
                 ),
                 name: 'UpdateInventoryInEbayPortfolio',
                 type: 'command',

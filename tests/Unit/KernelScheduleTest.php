@@ -142,3 +142,24 @@ test('a default overlap lock expires within ten runs so a killed run cannot bloc
         ->and($findCommand('chat:learn-knowledge')->expiresAt)->toBe(1440)
         ->and($findCommand('hydrate:org-stock-out-of-stock-forecast')->expiresAt)->toBe(360);
 });
+
+test('the order and stock monitors that were switched off for noise carry a margin, a run time limit and their real hours', function (string $id, string $expression, int $maxRuntime, ?string $monitoredSchedule) {
+    config(['app.master' => true, 'app.slave' => true]);
+
+    $event = collect(rebuildSchedule()->events())->first(
+        fn ($event) => str_contains((string) ($event->description ?: $event->command), $id) && $event->expression === $expression
+    );
+
+    $monitor = collect((new ReflectionProperty($event, 'beforeCallbacks'))->getValue($event))
+        ->map(fn ($callback) => (new ReflectionFunction($callback))->getStaticVariables())
+        ->first(fn (array $variables) => array_key_exists('monitorSlug', $variables));
+
+    expect($monitor['checkInMargin'])->toBe(15)
+        ->and($monitor['maxRuntime'])->toBe($maxRuntime)
+        ->and($monitor['schedule'])->toBe($monitoredSchedule);
+})->with([
+    ['FetchEbayOrders', '0 * * * *', 10, '0 6-16 * * *'],
+    ['fetch:woo-orders', '0 */2 * * *', 10, null],
+    ['woo:update-inventory', '0 */3 * * *', 10, null],
+    ['ebay:update-inventory', '0 */2 * * *', 90, null],
+]);
