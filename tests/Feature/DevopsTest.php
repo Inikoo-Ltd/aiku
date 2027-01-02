@@ -2585,3 +2585,126 @@ it('vacuums delivery notes, orders, order stats and customers once one row in a 
             ->toContain('autovacuum_analyze_scale_factor=0.01');
     }
 });
+
+describe('Sentry request sessions', function () {
+    $keys = fn () => array_map(
+        fn (int $minutesAgo) => App\Http\Middleware\CountSentryRequestSession::key(now('UTC')->subMinutes($minutesAgo)),
+        range(0, 60)
+    );
+
+    beforeEach(function () use ($keys) {
+        Illuminate\Support\Carbon::setTestNow(Illuminate\Support\Carbon::parse('2026-11-15 10:30:20', 'UTC'));
+        Illuminate\Support\Facades\Redis::del(...$keys());
+        config(['sentry.dsn' => 'https://examplepublickey@o1.ingest.sentry.io/123', 'sentry.release' => 'v9.9.9+test']);
+    });
+
+    afterEach(function () use ($keys) {
+        Illuminate\Support\Facades\Redis::del(...$keys());
+        Illuminate\Support\Carbon::setTestNow();
+    });
+
+    it('counts each answered request as an exited or crashed session of the release', function () {
+        $answer = fn (int $status) => (new App\Http\Middleware\CountSentryRequestSession())
+            ->terminate(Illuminate\Http\Request::create('/'), new Illuminate\Http\Response('', $status));
+        $key = App\Http\Middleware\CountSentryRequestSession::key(now('UTC'));
+
+        $answer(200);
+        $answer(404);
+        $answer(500);
+
+        config(['sentry.release' => null]);
+        $answer(200);
+        config(['sentry.release' => 'v9.9.9+test', 'sentry.dsn' => null]);
+        $answer(200);
+
+        config(['sentry.dsn' => 'https://examplepublickey@o1.ingest.sentry.io/123']);
+        $exitedBefore = (int) Illuminate\Support\Facades\Redis::hget($key, 'v9.9.9+test|exited');
+        $status       = $this->get('/sentry-request-session-probe-'.uniqid())->getStatusCode();
+
+        expect($status)->toBeLessThan(500)
+            ->and((int) Illuminate\Support\Facades\Redis::hget($key, 'v9.9.9+test|exited'))->toBe($exitedBefore + 1)
+            ->and(Illuminate\Support\Facades\Redis::hgetall($key))->toEqual(['v9.9.9+test|exited' => (string) ($exitedBefore + 1), 'v9.9.9+test|crashed' => '1'])
+            ->and($exitedBefore)->toBe(2)
+            ->and(Illuminate\Support\Facades\Redis::ttl($key))->toBeGreaterThan(7000);
+    });
+
+    $seed = function (int $minutesAgo, string $field, int $count): string {
+        $key = App\Http\Middleware\CountSentryRequestSession::key(now('UTC')->subMinutes($minutesAgo));
+        Illuminate\Support\Facades\Redis::hset($key, $field, $count);
+
+        return $key;
+    };
+
+    it('posts one envelope per release for completed minutes and forgets them', function () use ($seed) {
+        Http::fake(['*' => Http::response()]);
+        $oldest  = $seed(60, 'v9.9.9+test|exited', 5);
+        $last    = $seed(1, 'v9.9.9+test|exited', 2);
+        $seed(1, 'v9.9.9+test|crashed', 1);
+        $seed(1, 'other|build|crashed', 4);
+        $seed(1, 'garbage', 7);
+        $current = $seed(0, 'v9.9.9+test|exited', 9);
+
+        expect(App\Actions\DevOps\SendSentryRequestSessions::run())->toBe(12);
+
+        $envelopes = Http::recorded()->map(function (array $pair) {
+            [$request] = $pair;
+            expect($request->url())->toEndWith('/api/123/envelope/')
+                ->and($request->header('X-Sentry-Auth')[0])->toContain('sentry_key=examplepublickey')
+                ->and($request->header('Content-Type')[0])->toBe('application/x-sentry-envelope');
+
+            return array_map(fn (string $line) => json_decode($line, true), explode("\n", $request->body()));
+        })->keyBy(fn (array $lines) => $lines[2]['attrs']['release']);
+
+        expect($envelopes)->toHaveCount(2)
+            ->and($envelopes['v9.9.9+test'][0])->toBe(['sent_at' => '2026-11-15T10:30:20+00:00'])
+            ->and($envelopes['v9.9.9+test'][1])->toBe(['type' => 'sessions'])
+            ->and($envelopes['v9.9.9+test'][2])->toBe([
+                'aggregates' => [
+                    ['started' => '2026-11-15T09:30:00Z', 'exited' => 5],
+                    ['started' => '2026-11-15T10:29:00Z', 'exited' => 2, 'crashed' => 1],
+                ],
+                'attrs' => ['release' => 'v9.9.9+test', 'environment' => app()->environment()],
+            ])
+            ->and($envelopes['other|build'][2]['aggregates'])->toBe([['started' => '2026-11-15T10:29:00Z', 'crashed' => 4]])
+            ->and(Illuminate\Support\Facades\Redis::exists($oldest))->toBe(0)
+            ->and(Illuminate\Support\Facades\Redis::hgetall($last))->toEqual(['garbage' => '7'])
+            ->and(Illuminate\Support\Facades\Redis::exists($current))->toBe(1);
+    });
+
+    it('keeps the counts when Sentry refuses them', function () use ($seed) {
+        Http::fake(['*' => Http::response('', 500)]);
+        $key = $seed(1, 'v9.9.9+test|exited', 2);
+
+        expect(App\Actions\DevOps\SendSentryRequestSessions::run())->toBe(0)
+            ->and(Illuminate\Support\Facades\Redis::exists($key))->toBe(1);
+        Http::assertSentCount(1);
+    });
+
+    it('sends again only the release Sentry did not accept', function () use ($seed) {
+        $releaseOf = fn (Illuminate\Http\Client\Request $request) => json_decode(explode("\n", $request->body())[2], true)['attrs']['release'];
+        $refused   = 'refused';
+        Http::fake(function (Illuminate\Http\Client\Request $request) use ($releaseOf, &$refused) {
+            return Http::response('', $releaseOf($request) === $refused ? 500 : 200);
+        });
+        $key = $seed(1, 'accepted|exited', 2);
+        $seed(1, 'accepted|crashed', 1);
+        $seed(1, 'refused|exited', 4);
+
+        expect(App\Actions\DevOps\SendSentryRequestSessions::run())->toBe(3)
+            ->and(Illuminate\Support\Facades\Redis::hgetall($key))->toEqual(['refused|exited' => '4']);
+
+        $refused = null;
+
+        expect(App\Actions\DevOps\SendSentryRequestSessions::run())->toBe(4)
+            ->and(Illuminate\Support\Facades\Redis::exists($key))->toBe(0)
+            ->and(Http::recorded()->map(fn (array $pair) => $releaseOf($pair[0]))->all())->toBe(['accepted', 'refused', 'refused']);
+    });
+
+    it('makes no request when there is nothing to send', function () {
+        Http::fake();
+
+        expect(App\Actions\DevOps\SendSentryRequestSessions::run())->toBe(0);
+        $this->artisan('sentry:send-request-sessions')->assertSuccessful();
+        Http::assertNothingSent();
+    });
+});

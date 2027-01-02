@@ -110,5 +110,5 @@ jobs:
           ignore_missing: true
           environment: production
           set_commits: 'skip'
-          projects: 'aiku'
+          projects: 'aiku aiku-ui aiku-iris aiku-retina'
           release: ${{ steps.semver.outputs.release }}

@@ -181,6 +181,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('accounting:hydrate-cost-of-goods-months')->dailyAt('02:50')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
         $schedule->command('epr:build-flow-lines')->dailyAt('03:15')->timezone('UTC')->onOneServer()->withoutOverlapping();
         $schedule->command('mailbox:fetch')->everyMinute()->onOneServer()->withoutOverlapping();
+        $schedule->command('sentry:send-request-sessions')->everyMinute()->onOneServer()->withoutOverlapping();
         $schedule->command('procurement-mailbox:fetch')->everyMinute()->onOneServer()->withoutOverlapping();
         $schedule->command('accounts-payable-mailbox:fetch')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
         /* Every five minutes: the run reads a counter per shop channel and writes only the ones that

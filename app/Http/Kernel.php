@@ -16,6 +16,7 @@ use App\Http\Middleware\DevOpsAuthenticationMiddleware;
 use App\Http\Middleware\DisableSSR;
 use App\Http\Middleware\PreventCachingSsrFallback;
 use App\Http\Middleware\CountOctaneStorefrontPage;
+use App\Http\Middleware\CountSentryRequestSession;
 use App\Http\Middleware\DetectIrisWebsite;
 use App\Http\Middleware\TagSentryWithSiteAudit;
 use App\Http\Middleware\HandlePupilInertiaRequests;
@@ -98,6 +99,7 @@ class Kernel extends HttpKernel
         AddSentryBrowserProfilingHeader::class,
         AcceptClientHintsMiddleware::class,
         ServeStaticWebsite::class,
+        CountSentryRequestSession::class,
     ];
 
     /**
