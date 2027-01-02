@@ -120,6 +120,7 @@ test('the long nightly commands run in the background, so they do not delay the 
     'sync:customers-to-google-ads',
     'nightowl:prune',
     'comms:archive_dispatched_emails',
+    'customers:verify-dic',
 ]);
 
 test('a default overlap lock expires within ten runs so a killed run cannot block a task for a day, logged or not, and an explicit expiry is kept', function () {

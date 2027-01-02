@@ -32,6 +32,8 @@ class MatchPortfolioToCurrentEbayProduct extends OrgAction
     use AsAction;
     use WithPortfolioErrorResponse;
 
+    public bool $jobDeleteWhenMissingModels = true;
+
     public function handle(Portfolio $portfolio, array $modelData): void
     {
         /** @var EbayUser $ebayUser */

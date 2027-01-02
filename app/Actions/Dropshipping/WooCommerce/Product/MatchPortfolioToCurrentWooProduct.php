@@ -25,6 +25,8 @@ class MatchPortfolioToCurrentWooProduct extends OrgAction
 
     public string $jobQueue = 'woo';
 
+    public bool $jobDeleteWhenMissingModels = true;
+
     public function handle(Portfolio $portfolio, array $modelData): void
     {
         /** @var WooCommerceUser $wooCommerceUser */

@@ -18,6 +18,8 @@ class MatchPortfolioToCurrentWixProduct extends OrgAction
     use WithCustomerSalesChannelEditAuthorisation;
     use AsAction;
 
+    public bool $jobDeleteWhenMissingModels = true;
+
     public function handle(Portfolio $portfolio, array $modelData): void
     {
         $wixProductId = Arr::get($modelData, 'platform_product_id');

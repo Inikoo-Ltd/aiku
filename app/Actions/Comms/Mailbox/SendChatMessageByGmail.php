@@ -15,6 +15,7 @@ use App\Events\BroadcastRealtimeChat;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatAgent;
 use App\Actions\Chat\ChatSession\GetChatMediaContents;
+use App\Actions\Chat\ChatSession\ReopenChatSession;
 use App\Actions\Chat\ChatSession\TranslateChatMessage;
 use App\Actions\Chat\UpdateShopEmailFooters;
 use App\Models\Chat\ChatMessage;
@@ -148,6 +149,10 @@ class SendChatMessageByGmail
         $this->markNotSent($chatMessage, $this->reasonFor($e));
     }
 
+    /**
+     * A conversation the agent closed right after answering is opened again for them: nobody reads a
+     * note in a closed conversation, and the customer is still waiting for the answer.
+     */
     public function markNotSent(ChatMessage $chatMessage, string $reason): void
     {
         $chatMessage->update([
@@ -158,6 +163,11 @@ class SendChatMessageByGmail
 
         $session   = $chatMessage->chatSession;
         $recipient = Arr::get($session?->metadata, 'email_reply_to') ?: Arr::get($session?->metadata, 'email_from');
+        $agent     = $chatMessage->isFromAgent() && ! $chatMessage->isSignedByAura() ? ChatAgent::find($chatMessage->sender_id) : null;
+
+        if ($agent && $session?->isClosed()) {
+            ReopenChatSession::make()->handle($session, $agent);
+        }
 
         $note = $session?->messages()->create([
             'message_text' => __('Email not sent to :recipient: :reason', ['recipient' => $recipient ?: __('the customer'), 'reason' => $reason]),
@@ -775,7 +785,8 @@ class SendChatMessageByGmail
     /**
      * Gmail refuses a header naming an accented domain as written (info@mémorablemoments.be),
      * so the domain goes in its punycode form. Null when the address still is not one, as an
-     * accented name before the @ is, which no header can carry.
+     * accented name before the @ is, which no header can carry, or one ending in a single letter
+     * (ayuda@shop.e), which Gmail refuses and the whole mail with it.
      */
     public static function headerAddress(?string $address): ?string
     {
@@ -787,7 +798,7 @@ class SendChatMessageByGmail
             $address = Str::beforeLast($address, '@').'@'.$domain;
         }
 
-        return filter_var($address, FILTER_VALIDATE_EMAIL) ? $address : null;
+        return filter_var($address, FILTER_VALIDATE_EMAIL) && preg_match('/\.[a-z0-9-]{2,}$/i', $address) ? $address : null;
     }
 
     public static function encodeHeader(string $value): string

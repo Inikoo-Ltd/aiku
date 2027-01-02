@@ -1453,3 +1453,41 @@ test('the organisation settings page offers only accounts editors for the e-invo
 
     \App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($this->organisation->fresh(), ['e_invoice_alert_user_ids' => []]);
 });
+
+test('while the tax register does not answer, a DIČ check fails no job and the daily run stops after three customers and reports it once', function () {
+    rollBackDatabaseAfter($this);
+    config(['services.financna_sprava.url' => 'https://register.test/api', 'services.financna_sprava.api_key' => 'register-key']);
+    \Illuminate\Support\Sleep::fake();
+    \Illuminate\Support\Facades\Exceptions::fake();
+    $this->organisation->update(['country_id' => \App\Models\Helpers\Country::where('code', 'SK')->value('id')]);
+
+    $lookups = 0;
+    softipFake(['/data/ds_dsrdp/search' => function () use (&$lookups) {
+        $lookups++;
+
+        throw new \Illuminate\Http\Client\ConnectionException('cURL error 56: Recv failure: Connection reset by peer');
+    }]);
+
+    $customers = collect([$this->customer])->merge(collect(range(1, 3))->map(
+        fn () => \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition())
+    ));
+    $customers->each(function (\App\Models\CRM\Customer $customer, int $index) {
+        $customer->address->update(['country_code' => 'SK']);
+        $customer->taxNumber?->delete();
+        $customer->fresh()->update(['company_name' => 'Príklad, s. r. o.', 'identity_document_number' => '5092060'.$index, 'peppol_id' => null, 'data' => []]);
+    });
+    $lookups = 0;
+
+    VerifyCustomerDic::make()->asJob($this->customer->id);
+
+    expect($lookups)->toBe(3)
+        ->and(\Illuminate\Support\Arr::has($this->customer->fresh()->data, 'dic_verification'))->toBeFalse();
+    \Illuminate\Support\Facades\Exceptions::assertNothingReported();
+
+    $lookups = 0;
+    $this->artisan('customers:verify-dic', ['--organisation' => $this->organisation->slug])->assertExitCode(1);
+
+    expect($lookups)->toBe(9)
+        ->and($customers->filter(fn (\App\Models\CRM\Customer $customer) => \Illuminate\Support\Arr::has($customer->fresh()->data, 'dic_verification')))->toBeEmpty();
+    \Illuminate\Support\Facades\Exceptions::assertReportedCount(1);
+});

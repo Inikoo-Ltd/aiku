@@ -63,3 +63,14 @@ test('bursty product stock and shopify match jobs stay off the default queue', f
     expect((new \App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity())->jobQueue)->toBe('stock-control')
         ->and((new \App\Actions\Dropshipping\Shopify\Product\MatchPortfolioToCurrentShopifyProduct())->jobQueue)->toBe('shopify');
 });
+
+test('a queued match of a portfolio deleted meanwhile is dropped, not failed', function (string $action) {
+    expect($action::makeJob(new \App\Models\Dropshipping\Portfolio(), [])->deleteWhenMissingModels)->toBeTrue();
+})->with([
+    \App\Actions\Dropshipping\Shopify\Product\MatchPortfolioToCurrentShopifyProduct::class,
+    \App\Actions\Dropshipping\WooCommerce\Product\MatchPortfolioToCurrentWooProduct::class,
+    \App\Actions\Dropshipping\Ebay\Product\MatchPortfolioToCurrentEbayProduct::class,
+    \App\Actions\Dropshipping\Wix\Product\MatchPortfolioToCurrentWixProduct::class,
+    \App\Actions\Dropshipping\Tiktok\Product\MatchPortfolioToCurrentTiktokProduct::class,
+    \App\Actions\Dropshipping\Allegro\Product\MatchPortfolioToCurrentAllegroProduct::class,
+]);

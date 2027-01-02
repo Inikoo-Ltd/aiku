@@ -2359,3 +2359,101 @@ test('the language of an email reply is read from what was written now, not from
     $session->messages()->forceDelete();
     $session->forceDelete();
 });
+
+test('a copy address Gmail cannot send to is left out, so the answer still reaches the customer', function () {
+    rollBackDatabaseAfter($this);
+    $settings          = $this->shop->settings ?? [];
+    $settings['gmail'] = ['email' => 'care@shop.test', 'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt')];
+    $this->shop->update(['settings' => $settings]);
+
+    \Illuminate\Support\Facades\Http::fake([
+        'oauth2.googleapis.com/token' => \Illuminate\Support\Facades\Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/*'      => \Illuminate\Support\Facades\Http::response(['id' => 'sent-1', 'threadId' => 'thread-1']),
+    ]);
+
+    expect(\App\Actions\Comms\Mailbox\SendChatMessageByGmail::headerAddress('ayuda@shop.e'))->toBeNull()
+        ->and(\App\Actions\Comms\Mailbox\SendChatMessageByGmail::headerAddress('ayuda@shop.es'))->toBe('ayuda@shop.es');
+
+    $session = ChatSession::create([
+        'ulid'        => (string) Str::ulid(),
+        'status'      => ChatSessionStatusEnum::ACTIVE,
+        'language_id' => 68,
+        'priority'    => ChatPriorityEnum::NORMAL,
+        'shop_id'     => $this->shop->id,
+        'channel'     => ChatChannelEnum::EMAIL,
+        'metadata'    => ['email_from' => 'buyer@example.com', 'email_subject' => 'Terms'],
+    ]);
+
+    $reply = $session->messages()->create([
+        'message_text' => 'Here are our terms',
+        'message_type' => ChatMessageTypeEnum::TEXT,
+        'sender_type'  => ChatSenderTypeEnum::AGENT,
+        'metadata'     => ['email_cc' => [
+            ['address' => 'ayuda@shop.e', 'name' => null],
+            ['address' => 'partner@example.com', 'name' => null],
+        ]],
+    ]);
+
+    \App\Actions\Comms\Mailbox\SendChatMessageByGmail::run($reply);
+
+    \Illuminate\Support\Facades\Http::assertSent(function (\Illuminate\Http\Client\Request $request) {
+        if (! str_ends_with($request->url(), 'users/me/messages/send')) {
+            return false;
+        }
+        $raw = base64_decode(strtr($request['raw'], '-_', '+/'));
+
+        return str_contains($raw, 'To: buyer@example.com')
+            && str_contains($raw, 'Cc: partner@example.com')
+            && ! str_contains($raw, 'ayuda@shop.e');
+    });
+
+    expect(Arr::get($reply->fresh()->metadata, 'gmail_message_id'))->toBe('sent-1');
+});
+
+test('a reply that was not emailed opens the conversation again for the agent who closed it after answering', function () {
+    rollBackDatabaseAfter($this);
+    \Illuminate\Support\Facades\Event::fake();
+
+    $agentUser = createAdminGuest($this->organisation->group)->getUser();
+    $agent     = ChatAgent::updateOrCreate(['user_id' => $agentUser->id], ['max_concurrent_chats' => 5, 'language_id' => 68, 'is_online' => false, 'is_available' => false, 'current_chat_count' => 0, 'signature' => null]);
+
+    $closedSession = fn () => ChatSession::create([
+        'ulid'        => (string) Str::ulid(),
+        'status'      => ChatSessionStatusEnum::CLOSED,
+        'closed_at'   => now(),
+        'language_id' => 68,
+        'priority'    => ChatPriorityEnum::NORMAL,
+        'shop_id'     => $this->shop->id,
+        'channel'     => ChatChannelEnum::EMAIL,
+        'metadata'    => ['email_from' => 'buyer@example.com', 'email_subject' => 'Terms'],
+    ]);
+
+    $answered = $closedSession();
+    $reply    = $answered->messages()->create([
+        'message_text' => 'Here are our terms',
+        'message_type' => ChatMessageTypeEnum::TEXT,
+        'sender_type'  => ChatSenderTypeEnum::AGENT,
+        'sender_id'    => $agent->id,
+    ]);
+
+    \App\Actions\Comms\Mailbox\SendChatMessageByGmail::make()->markNotSent($reply, 'Gmail refused it (400): Invalid Cc header');
+
+    $answered->refresh();
+    expect($answered->status)->toBe(ChatSessionStatusEnum::ACTIVE)
+        ->and($answered->closed_at)->toBeNull()
+        ->and($answered->assignments()->where('status', ChatAssignmentStatusEnum::ACTIVE->value)->value('chat_agent_id'))->toBe($agent->id)
+        ->and($answered->messages()->latest('id')->value('message_text'))->toBe('Email not sent to buyer@example.com: Gmail refused it (400): Invalid Cc header');
+
+    $automatic = $closedSession();
+    $notice    = $automatic->messages()->create([
+        'message_text' => 'We are closed until Monday',
+        'message_type' => ChatMessageTypeEnum::TEXT,
+        'sender_type'  => ChatSenderTypeEnum::AGENT,
+        'sender_id'    => $agent->id,
+        'metadata'     => ['signed_by' => \App\Models\Chat\ChatMessage::AURA],
+    ]);
+
+    \App\Actions\Comms\Mailbox\SendChatMessageByGmail::make()->markNotSent($notice, 'Gmail refused it (400): Invalid Cc header');
+
+    expect($automatic->fresh()->status)->toBe(ChatSessionStatusEnum::CLOSED);
+});

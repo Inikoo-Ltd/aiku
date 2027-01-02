@@ -11,11 +11,13 @@ namespace App\Actions\Accounting\EInvoice;
 use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
 use App\Models\CRM\Customer;
 use App\Models\SysAdmin\Organisation;
+use GuzzleHttp\Exception\TransferException;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 use RuntimeException;
@@ -41,6 +43,7 @@ class VerifyCustomerDic
 
     private const int RECHECK_AFTER_DAYS = 30;
     private const float SECONDS_BETWEEN_LOOKUPS = 3.7;
+    private const int UNANSWERED_LOOKUPS_THAT_STOP_A_RUN = 3;
 
     public string $commandSignature = 'customers:verify-dic {customer? : customer id} {--organisation=sk : organisation slug} {--limit=900 : most lookups in one run}';
 
@@ -95,6 +98,19 @@ class VerifyCustomerDic
         $digits = preg_replace('/\D/', '', $number);
 
         return strlen($digits) >= 6 && strlen($digits) <= 8 ? str_pad($digits, 8, '0', STR_PAD_LEFT) : null;
+    }
+
+    /**
+     * A register that does not answer is not a failed job: the customer stays unchecked and the daily run, which reports
+     * the outage once, looks it up again.
+     */
+    public function asJob(int $customer): void
+    {
+        try {
+            $this->handle($customer);
+        } catch (ConnectionException|TransferException) {
+            return;
+        }
     }
 
     /**
@@ -333,6 +349,7 @@ class VerifyCustomerDic
         $limit        = (int)$command->option('limit');
         $counts       = [];
         $done         = 0;
+        $unanswered   = 0;
 
         Customer::where('organisation_id', $organisation->id)
             ->whereNull('deleted_at')
@@ -340,7 +357,7 @@ class VerifyCustomerDic
             ->where(fn ($query) => $query->whereNull('data->dic_verification->checked_at')
                 ->orWhere('data->dic_verification->checked_at', '<', now()->subDays(self::RECHECK_AFTER_DAYS)->toIso8601String()))
             ->lazyById(500)
-            ->each(function (Customer $customer) use (&$counts, &$done, $limit, $command) {
+            ->each(function (Customer $customer) use (&$counts, &$done, &$unanswered, $limit, $command) {
                 if ($done >= $limit) {
                     return false;
                 }
@@ -348,8 +365,17 @@ class VerifyCustomerDic
                     return true;
                 }
                 try {
-                    $status = $this->handle($customer->id)['status'] ?? 'skipped';
-                } catch (RuntimeException|ConnectionException $exception) {
+                    $status     = $this->handle($customer->id)['status'] ?? 'skipped';
+                    $unanswered = 0;
+                } catch (ConnectionException|TransferException $exception) {
+                    $status = 'failed';
+                    $command->warn("failed: $customer->reference ".$exception->getMessage());
+                    if (++$unanswered === self::UNANSWERED_LOOKUPS_THAT_STOP_A_RUN) {
+                        report($exception);
+
+                        return false;
+                    }
+                } catch (RuntimeException $exception) {
                     $status = 'failed';
                     $command->warn("failed: $customer->reference ".$exception->getMessage());
                 }
@@ -358,12 +384,18 @@ class VerifyCustomerDic
                 if ($status === self::MISMATCH || $status === self::NAME_DIFFERS) {
                     $command->line("$status: $customer->reference ".($customer->company_name ?: $customer->name));
                 }
-                usleep((int)(self::SECONDS_BETWEEN_LOOKUPS * 1_000_000));
+                Sleep::usleep((int)(self::SECONDS_BETWEEN_LOOKUPS * 1_000_000));
 
                 return true;
             });
 
         $command->info("checked $done: ".json_encode($counts));
+
+        if ($unanswered === self::UNANSWERED_LOOKUPS_THAT_STOP_A_RUN) {
+            $command->error('The register does not answer: stopped, the next run starts where this one ended');
+
+            return 1;
+        }
 
         return 0;
     }

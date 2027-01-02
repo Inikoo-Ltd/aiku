@@ -147,6 +147,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('procurement:send-minimum-poke-digests')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('e-invoices:poll')->everyTenMinutes()->onOneServer()->withoutOverlapping(30)->runInBackground();
         $schedule->command('e-invoices:fetch-received sk')->everyFifteenMinutes()->onOneServer()->withoutOverlapping(60)->runInBackground();
+        $schedule->command('customers:verify-dic')->dailyAt('02:30')->timezone('Europe/Bratislava')->onOneServer()->withoutOverlapping(120)->runInBackground();
         $schedule->command('customers:request-company-details --organisation=sk --limit=154')->dailyAt('09:00')->timezone('Europe/Bratislava')
             ->when(fn () => now('Europe/Bratislava')->isSameDay('2026-11-30'))->onOneServer()->withoutOverlapping(120);
         $schedule->command('customers:request-company-details --organisation=sk')->dailyAt('09:00')->timezone('Europe/Bratislava')

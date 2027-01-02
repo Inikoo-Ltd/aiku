@@ -20,6 +20,8 @@ class MatchPortfolioToCurrentTiktokProduct extends OrgAction
     use WithCustomerSalesChannelEditAuthorisation;
     use AsAction;
 
+    public bool $jobDeleteWhenMissingModels = true;
+
     public function handle(Portfolio $portfolio, array $modelData): void
     {
         $tiktokUserId = Arr::get($modelData, 'platform_product_id');

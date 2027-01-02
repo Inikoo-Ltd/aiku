@@ -26,6 +26,8 @@ class MatchPortfolioToCurrentShopifyProduct extends OrgAction
 
     public string $jobQueue = 'shopify';
 
+    public bool $jobDeleteWhenMissingModels = true;
+
     /**
      * @return array{0: bool, 1: string}
      */
