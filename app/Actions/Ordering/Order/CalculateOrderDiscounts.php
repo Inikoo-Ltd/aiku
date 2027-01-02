@@ -96,60 +96,10 @@ class CalculateOrderDiscounts implements ShouldBeUnique
         $this->honorOffersAt = $order->state == OrderStateEnum::CREATING ? null : $order->submitted_at;
 
 
-        $this->transactions = DB::table('transactions as t')
-            ->select([
-                't.id',
-                't.quantity_ordered',
-                't.gross_amount',
-                't.model_type',
-                't.model_id',
-                't.family_id',
-                't.sub_department_id',
-                't.department_id',
-                't.tax_category_id',
-                't.quantity_bonus',
-                'p.is_golden_product'
-            ])
-            ->where('t.order_id', $order->id)
-            ->where('t.quantity_ordered', '>', 0)
-            ->where('t.model_type', 'Product')
-            ->whereNull('t.agreed_unit_price')
-            ->leftJoin('products as p', 't.model_id', 'p.id')
-            ->whereNull('t.deleted_at')
-            ->get()
-            ->keyBy('id');
-
-        $this->transactionsQuantityBonus = DB::table('transactions as t')
-            ->select([
-                't.id',
-                't.quantity_ordered',
-                't.gross_amount',
-                't.model_type',
-                't.model_id',
-                't.family_id',
-                't.sub_department_id',
-                't.department_id',
-                'p.is_golden_product'
-            ])
-            ->where('t.order_id', $order->id)
-            ->where('quantity_bonus', '>', 0)
-            ->where('t.model_type', 'Product')
-            ->whereNull('t.agreed_unit_price')
-            ->leftJoin('products as p', 't.model_id', 'p.id')
-            ->whereNull('t.deleted_at')
-            ->get()
-            ->keyBy('id');
-
-        $this->setEnabledOffers($order);
-
-        if (!empty($this->enabledOffers) || !empty($order->discretionary_offers_data)) {
-            $this->processAllowances();
-        }
-        $this->processDiscretionaryOffers($order);
-        $this->roundPercentageDiscountsPerOffer();
-
         DB::transaction(function () use ($order) {
             DB::table('orders')->where('id', $order->id)->lockForUpdate()->first();
+
+            $this->workOutDiscounts($order);
 
             DB::table('transaction_has_offer_allowances')
                 ->where('is_gift', false)
@@ -254,6 +204,66 @@ class CalculateOrderDiscounts implements ShouldBeUnique
 
 
         return $order;
+    }
+
+    /**
+     * Runs with the order locked, so of two requests recalculating the same order the last one to
+     * write has also read the lines last. That covers the lines only: the totals, state and voucher
+     * of the order are still the ones it had when the caller loaded it.
+     */
+    private function workOutDiscounts(Order $order): void
+    {
+        $this->transactions = DB::table('transactions as t')
+            ->select([
+                't.id',
+                't.quantity_ordered',
+                't.gross_amount',
+                't.model_type',
+                't.model_id',
+                't.family_id',
+                't.sub_department_id',
+                't.department_id',
+                't.tax_category_id',
+                't.quantity_bonus',
+                'p.is_golden_product'
+            ])
+            ->where('t.order_id', $order->id)
+            ->where('t.quantity_ordered', '>', 0)
+            ->where('t.model_type', 'Product')
+            ->whereNull('t.agreed_unit_price')
+            ->leftJoin('products as p', 't.model_id', 'p.id')
+            ->whereNull('t.deleted_at')
+            ->get()
+            ->keyBy('id');
+
+        $this->transactionsQuantityBonus = DB::table('transactions as t')
+            ->select([
+                't.id',
+                't.quantity_ordered',
+                't.gross_amount',
+                't.model_type',
+                't.model_id',
+                't.family_id',
+                't.sub_department_id',
+                't.department_id',
+                'p.is_golden_product'
+            ])
+            ->where('t.order_id', $order->id)
+            ->where('quantity_bonus', '>', 0)
+            ->where('t.model_type', 'Product')
+            ->whereNull('t.agreed_unit_price')
+            ->leftJoin('products as p', 't.model_id', 'p.id')
+            ->whereNull('t.deleted_at')
+            ->get()
+            ->keyBy('id');
+
+        $this->setEnabledOffers($order);
+
+        if (!empty($this->enabledOffers) || !empty($order->discretionary_offers_data)) {
+            $this->processAllowances();
+        }
+        $this->processDiscretionaryOffers($order);
+        $this->roundPercentageDiscountsPerOffer();
     }
 
     /**
@@ -1201,6 +1211,11 @@ class CalculateOrderDiscounts implements ShouldBeUnique
      * transaction id so a line present in both the ordered and the bonus pass keeps the last write,
      * as the per-line updates did; Postgres would otherwise pick one of the duplicates at random.
      *
+     * The gross amount is only compared, never written. A line whose gross is no longer the one the
+     * discount was worked out from was changed by another request in the meantime, and is left as it
+     * is: whoever changed it recalculates the discounts. Writing the gross back charged 14 units to
+     * a customer who had lowered the line to 9 (INI-821).
+     *
      * @param  array<int, array<string, mixed>>  $transactionUpdates
      */
     private function bulkUpdateTransactionDiscounts(array $transactionUpdates): void
@@ -1218,12 +1233,13 @@ class CalculateOrderDiscounts implements ShouldBeUnique
             }
 
             DB::update(
-                'UPDATE transactions SET gross_amount = v.gross_amount, net_amount = v.net_amount, current_discount_factor = v.current_discount_factor, offers_data = v.offers_data, '
+                'UPDATE transactions SET net_amount = v.net_amount, current_discount_factor = v.current_discount_factor, offers_data = v.offers_data, '
                 .'org_net_amount = v.net_amount * transactions.org_exchange, grp_net_amount = v.net_amount * transactions.grp_exchange '
                 .'FROM (VALUES '.implode(', ', $valueRows).') AS v (id, gross_amount, net_amount, current_discount_factor, offers_data) '
                 .'WHERE transactions.id = v.id '
-                .'AND (transactions.gross_amount, transactions.net_amount, transactions.current_discount_factor, transactions.offers_data::text) '
-                .'IS DISTINCT FROM (v.gross_amount, v.net_amount, v.current_discount_factor, v.offers_data::text)',
+                .'AND transactions.gross_amount = v.gross_amount '
+                .'AND (transactions.net_amount, transactions.current_discount_factor, transactions.offers_data::text) '
+                .'IS DISTINCT FROM (v.net_amount, v.current_discount_factor, v.offers_data::text)',
                 $bindings
             );
         }

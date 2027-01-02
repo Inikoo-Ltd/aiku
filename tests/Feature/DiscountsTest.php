@@ -80,6 +80,7 @@ use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Order\UpdateState\SendOrderBackToBasket;
 use App\Actions\Ordering\Transaction\DeleteTransaction;
 use App\Actions\Ordering\Transaction\StoreTransaction;
+use App\Actions\Ordering\Transaction\SyncBasketLinesWithProductStock;
 use App\Actions\Ordering\Transaction\UpdateTransaction;
 use App\Actions\Ordering\Transaction\UpdateTransactionDiscretionaryDiscount;
 use App\Actions\SysAdmin\GetSectionRoute;
@@ -4511,6 +4512,64 @@ test('two basket lines on one percentage offer are discounted once on their tota
     $expectCurrencyAmountsFollowNet($lines);
     expect(round($lines->sum('net_amount'), 2))->toBe(34.9);
 });
+
+test('a line changed while discounts are being worked out keeps its new amounts (INI-821)', function (Closure $changeLineMeanwhile, float $expectedQuantity) {
+    rollBackDatabaseAfter($this);
+
+    $shop = $this->shop;
+    if (!$shop->offerCampaigns()->where('type', OfferCampaignTypeEnum::CATEGORY_OFFERS)->exists()) {
+        SeedShopOfferCampaigns::run($shop);
+    }
+
+    StoreProductCategoryDiscount::make()->handleMultiple([
+        'name'                     => 'Ini 821',
+        'code'                     => 'ini821',
+        'type'                     => 'amount',
+        'product_category_ids'     => [$this->product->family->id],
+        'trigger_data_item_amount' => 1,
+        'percentage_off'           => 0.15,
+        'duration'                 => 'permanent',
+        'start_at'                 => now()->subDay()->toDateTimeString(),
+    ]);
+
+    $order     = StoreOrder::make()->action($this->customer, []);
+    $line      = StoreTransaction::make()->action($order, $this->product->historicAsset, ['quantity_ordered' => 1]);
+    $unitPrice = (float)$line->historicAsset->price;
+
+    $lineChanged = false;
+    DB::listen(function ($query) use (&$lineChanged, $line, $changeLineMeanwhile) {
+        if (!$lineChanged && str_contains($query->sql, 'from "transactions" as "t"') && str_contains($query->sql, '"quantity_bonus" >')) {
+            $lineChanged = true;
+            $changeLineMeanwhile($line);
+        }
+    });
+
+    UpdateTransaction::make()->action($line->fresh(), ['quantity_ordered' => 14]);
+
+    $line->refresh();
+    $order->refresh();
+    $expectedGross = round($expectedQuantity * $unitPrice, 2);
+
+    expect($lineChanged)->toBeTrue()
+        ->and((float)$line->quantity_ordered)->toBe($expectedQuantity)
+        ->and((float)$line->gross_amount)->toBe($expectedGross)
+        ->and((float)$line->net_amount)->toBe(round($expectedGross * 0.85, 2))
+        ->and((float)$order->gross_amount)->toBe($expectedGross);
+})->with([
+    'the customer lowers the quantity' => [
+        function (Transaction $line) {
+            UpdateTransaction::make()->action($line->fresh(), ['quantity_ordered' => 9]);
+        },
+        9.0,
+    ],
+    'the product goes out of stock' => [
+        function (Transaction $line) {
+            $line->model->updateQuietly(['available_quantity' => 0]);
+            SyncBasketLinesWithProductStock::run($line->model);
+        },
+        0.0,
+    ],
+]);
 
 test('a drifted line goes back to the net it was sold at, group rounding included (HELP-4953)', function () {
     $allowance = OfferAllowance::where('shop_id', $this->shop->id)->firstOrFail();
