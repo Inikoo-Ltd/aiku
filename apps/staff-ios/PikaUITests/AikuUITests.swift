@@ -73,14 +73,15 @@ final class AikuUITests: XCTestCase {
     }
 
     @MainActor
-    func testPasskeyExplainsItIsNotAvailableYet() {
+    func testPasskeyExplainsToTurnOnTwoFactorAuthenticationFirst() {
         let app = XCUIApplication()
         app.launchArguments = ["-AikuUITestSignedOut"]
         app.launch()
 
         app.buttons["login.passkey"].tap()
 
-        XCTAssertTrue(app.otherElements["login.error"].waitForExistence(timeout: 5) || app.staticTexts["Couldn’t sign in"].waitForExistence(timeout: 5))
+        let explanation = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "first turn on Two Factor Authentication")).firstMatch
+        XCTAssertTrue(explanation.waitForExistence(timeout: 5))
     }
 
     private func allowLocalNetworkIfAsked() {

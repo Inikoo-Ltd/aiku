@@ -27,8 +27,13 @@ struct LoginForm: Equatable {
     }
 }
 
+extension LoginRejection {
+    static let passkeyNeedsCodeApp = "passkey_account_needs_code_app"
+}
+
 enum LoginFailure: Error, Equatable, Sendable {
     case invalidCredentials(message: String)
+    case passwordNotEnough(message: String)
     case otpRequired(message: String)
     case twoFactorSetupRequired(TwoFactorSetup)
     case codeRejected(message: String)
@@ -44,6 +49,8 @@ enum LoginFailure: Error, Equatable, Sendable {
                 self = .otpRequired(message: message)
             } else if code == LoginRejection.setupRequired {
                 self = .server(message: message)
+            } else if code == LoginRejection.passkeyNeedsCodeApp {
+                self = .passwordNotEnough(message: message)
             } else {
                 self = .invalidCredentials(message: message)
             }
@@ -70,6 +77,8 @@ enum LoginFailure: Error, Equatable, Sendable {
             }
         } else if rejection.code == LoginRejection.codeRequired {
             self = .otpRequired(message: codeError ?? rejection.message)
+        } else if rejection.code == LoginRejection.passkeyNeedsCodeApp {
+            self = .passwordNotEnough(message: rejection.message)
         } else if let codeError {
             self = .codeRejected(message: codeError)
         } else {
@@ -80,6 +89,7 @@ enum LoginFailure: Error, Equatable, Sendable {
     var title: String {
         switch self {
         case .invalidCredentials: "Incorrect username or password"
+        case .passwordNotEnough: "Password is not enough"
         case .otpRequired: "Two-factor code needed"
         case .twoFactorSetupRequired: "Set up two-factor authentication"
         case .codeRejected: "Code not accepted"
@@ -93,7 +103,7 @@ enum LoginFailure: Error, Equatable, Sendable {
     var message: String {
         switch self {
         case .invalidCredentials(let message): message.isEmpty ? "Check your details and try again." : message
-        case .otpRequired(let message), .codeRejected(let message), .tooManyAttempts(let message), .server(let message): message
+        case .passwordNotEnough(let message), .otpRequired(let message), .codeRejected(let message), .tooManyAttempts(let message), .server(let message): message
         case .twoFactorSetupRequired: TwoFactorCopy.setupDescription
         case .offline: "Sign in needs internet — check Wi-Fi and try again."
         case .appKeyRejected: "Its app key wasn’t accepted. Ask your administrator to check the app’s set-up."

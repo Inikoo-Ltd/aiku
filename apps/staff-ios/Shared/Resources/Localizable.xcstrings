@@ -661300,223 +661300,223 @@
         }
       }
     },
-    "Passkey sign in isn’t available in the app yet. Use your username and password.": {
+    "Passkey sign in isn’t available in the app yet. If your account has a passkey, first turn on Two Factor Authentication in your Aiku profile on the website, then sign in here with your username, password and code.": {
       "extractionState": "manual",
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Влизането с ключ за достъп все още не е налично в приложението. Използвайте потребителското си име и парола."
+            "value": "Влизането с ключ за достъп все още не е налично в приложението. Ако акаунтът ви има ключ за достъп, първо включете „Двуфакторна автентикация“ в профила си в сайта на Aiku и след това влезте тук с потребителско име, парола и код."
           }
         },
         "bn": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "অ্যাপে এখনো পাসকি দিয়ে লগ ইন করা যায় না। আপনার ব্যবহারকারীর নাম ও পাসওয়ার্ড ব্যবহার করুন।"
+            "value": "অ্যাপে এখনো পাসকি দিয়ে লগ ইন করা যায় না। আপনার অ্যাকাউন্টে পাসকি থাকলে আগে Aiku ওয়েবসাইটে আপনার প্রোফাইলে “দুই ধাপের যাচাইকরণ” চালু করুন, তারপর এখানে ব্যবহারকারীর নাম, পাসওয়ার্ড ও কোড দিয়ে লগ ইন করুন।"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Přihlášení pomocí přístupového klíče zatím v aplikaci není k dispozici. Použijte uživatelské jméno a heslo."
+            "value": "Přihlášení pomocí přístupového klíče zatím v aplikaci není k dispozici. Pokud má váš účet přístupový klíč, nejdříve zapněte „Dvojstupňové Ověření“ ve svém profilu na webu Aiku a potom se zde přihlaste uživatelským jménem, heslem a kódem."
           }
         },
         "da": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Login med adgangsnøgle er endnu ikke tilgængeligt i appen. Brug dit brugernavn og din adgangskode."
+            "value": "Login med adgangsnøgle er endnu ikke tilgængeligt i appen. Hvis din konto har en adgangsnøgle, skal du først slå “Tofaktorgodkendelse” til i din profil på Aiku-webstedet og derefter logge ind her med brugernavn, adgangskode og kode."
           }
         },
         "de": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Die Anmeldung mit Passkey ist in der App noch nicht verfügbar. Verwenden Sie Ihren Benutzernamen und Ihr Passwort."
+            "value": "Die Anmeldung mit Passkey ist in der App noch nicht verfügbar. Wenn Ihr Konto einen Passkey hat, aktivieren Sie zuerst „Zwei-Faktor-Authentifizierung“ in Ihrem Profil auf der Aiku-Website und melden Sie sich dann hier mit Benutzername, Passwort und Code an."
           }
         },
         "el": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Η σύνδεση με κλειδί πρόσβασης δεν είναι ακόμη διαθέσιμη στην εφαρμογή. Χρησιμοποιήστε το όνομα χρήστη και τον κωδικό πρόσβασής σας."
+            "value": "Η σύνδεση με κλειδί πρόσβασης δεν είναι ακόμη διαθέσιμη στην εφαρμογή. Αν ο λογαριασμός σας έχει κλειδί πρόσβασης, ενεργοποιήστε πρώτα το «Έλεγχος ταυτότητας δύο παραγόντων» στο προφίλ σας στον ιστότοπο του Aiku και μετά συνδεθείτε εδώ με το όνομα χρήστη, τον κωδικό πρόσβασης και τον εξαψήφιο κωδικό."
           }
         },
         "es": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "El inicio de sesión con llave de acceso aún no está disponible en la app. Use su nombre de usuario y contraseña."
+            "value": "El inicio de sesión con llave de acceso aún no está disponible en la app. Si su cuenta tiene una llave de acceso, active antes «Autenticación de dos factores» en su perfil en la web de Aiku y después inicie sesión aquí con su nombre de usuario, contraseña y código."
           }
         },
         "et": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Pääsuvõtmega sisselogimine pole rakenduses veel saadaval. Kasutage kasutajanime ja parooli."
+            "value": "Pääsuvõtmega sisselogimine pole rakenduses veel saadaval. Kui teie kontol on pääsuvõti, lülitage kõigepealt Aiku veebisaidil oma profiilis sisse „Kaheastmeline autentimine“ ja logige siis siin sisse kasutajanime, parooli ja koodiga."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Kirjautuminen pääsyavaimella ei ole vielä käytössä sovelluksessa. Käytä käyttäjätunnusta ja salasanaa."
+            "value": "Kirjautuminen pääsyavaimella ei ole vielä käytössä sovelluksessa. Jos tililläsi on pääsyavain, ota ensin ”Kaksivaiheinen tunnistautuminen” käyttöön profiilissasi Aikun verkkosivustolla ja kirjaudu sitten täällä käyttäjätunnuksella, salasanalla ja koodilla."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "La connexion par clé d’accès n’est pas encore disponible dans l’application. Utilisez votre nom d’utilisateur et votre mot de passe."
+            "value": "La connexion par clé d’accès n’est pas encore disponible dans l’application. Si votre compte a une clé d’accès, activez d’abord « Authentification à deux facteurs » dans votre profil sur le site Aiku, puis connectez-vous ici avec votre nom d’utilisateur, votre mot de passe et le code."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "पासकी से साइन इन अभी ऐप में उपलब्ध नहीं है। अपना यूज़रनेम और पासवर्ड इस्तेमाल करें।"
+            "value": "पासकी से साइन इन अभी ऐप में उपलब्ध नहीं है। अगर आपके खाते में पासकी है, तो पहले Aiku वेबसाइट पर अपनी प्रोफ़ाइल में “टू-फ़ैक्टर ऑथेंटिकेशन” चालू करें, फिर यहाँ यूज़रनेम, पासवर्ड और कोड से साइन इन करें।"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Prijava pristupnim ključem još nije dostupna u aplikaciji. Koristite korisničko ime i lozinku."
+            "value": "Prijava pristupnim ključem još nije dostupna u aplikaciji. Ako vaš račun ima pristupni ključ, najprije uključite „Dvofaktorska autentifikacija” u svom profilu na web-stranici Aiku, a zatim se ovdje prijavite korisničkim imenom, lozinkom i kodom."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Az alkalmazásban még nem érhető el az azonosítókulcsos bejelentkezés. Használja a felhasználónevét és jelszavát."
+            "value": "Az alkalmazásban még nem érhető el az azonosítókulcsos bejelentkezés. Ha fiókjához azonosítókulcs tartozik, előbb kapcsolja be a „Kétfaktoros hitelesítés” lehetőséget a profiljában az Aiku weboldalán, majd jelentkezzen be itt a felhasználónevével, jelszavával és a kóddal."
           }
         },
         "id": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Masuk dengan passkey belum tersedia di aplikasi. Gunakan nama pengguna dan kata sandi Anda."
+            "value": "Masuk dengan passkey belum tersedia di aplikasi. Jika akun Anda memiliki passkey, aktifkan dulu “Autentikasi Dua Faktor” di profil Anda di situs web Aiku, lalu masuk di sini dengan nama pengguna, kata sandi, dan kode."
           }
         },
         "it": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "L’accesso con passkey non è ancora disponibile nell’app. Usi nome utente e password."
+            "value": "L’accesso con passkey non è ancora disponibile nell’app. Se il suo account ha una passkey, attivi prima «Autenticazione a due fattori» nel suo profilo sul sito Aiku, poi acceda qui con nome utente, password e codice."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "パスキーでのサインインはまだアプリで利用できません。ユーザー名とパスワードを使用してください。"
+            "value": "パスキーでのサインインはまだアプリで利用できません。アカウントにパスキーがある場合は、まずAikuのウェブサイトのプロフィールで「二要素認証」を有効にしてから、ここでユーザー名、パスワード、コードを使ってサインインしてください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "패스키 로그인은 아직 앱에서 사용할 수 없습니다. 사용자 이름과 비밀번호를 사용하세요."
+            "value": "패스키 로그인은 아직 앱에서 사용할 수 없습니다. 계정에 패스키가 있으면 먼저 Aiku 웹사이트의 프로필에서 ‘2단계 인증’을 켠 다음, 여기에서 사용자 이름, 비밀번호, 코드로 로그인하세요."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Prisijungti prieigos raktu programėlėje dar negalima. Naudokite savo naudotojo vardą ir slaptažodį."
+            "value": "Prisijungti prieigos raktu programėlėje dar negalima. Jei jūsų paskyra turi prieigos raktą, pirmiausia „Aiku“ svetainėje savo profilyje įjunkite „Dviejų veiksnių autentifikavimas“, tada prisijunkite čia su naudotojo vardu, slaptažodžiu ir kodu."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Pierakstīšanās ar piekļuves atslēgu lietotnē vēl nav pieejama. Izmantojiet lietotājvārdu un paroli."
+            "value": "Pierakstīšanās ar piekļuves atslēgu lietotnē vēl nav pieejama. Ja jūsu kontam ir piekļuves atslēga, vispirms Aiku vietnē savā profilā ieslēdziet “Divfaktoru autentifikācija” un pēc tam pierakstieties šeit ar lietotājvārdu, paroli un kodu."
           }
         },
         "ms": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Log masuk dengan kunci laluan belum tersedia dalam aplikasi. Gunakan nama pengguna dan kata laluan anda."
+            "value": "Log masuk dengan kunci laluan belum tersedia dalam aplikasi. Jika akaun anda mempunyai kunci laluan, hidupkan dahulu “Pengesahan dua faktor” dalam profil anda di laman web Aiku, kemudian log masuk di sini dengan nama pengguna, kata laluan dan kod."
           }
         },
         "nb": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Innlogging med passnøkkel er ikke tilgjengelig i appen ennå. Bruk brukernavn og passord."
+            "value": "Innlogging med passnøkkel er ikke tilgjengelig i appen ennå. Hvis kontoen din har en passnøkkel, må du først slå på «Tofaktorautentisering» i profilen din på Aiku-nettstedet og deretter logge inn her med brukernavn, passord og kode."
           }
         },
         "ne": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "पासकीबाट साइन इन अहिले एपमा उपलब्ध छैन। आफ्नो प्रयोगकर्ता नाम र पासवर्ड प्रयोग गर्नुहोस्।"
+            "value": "पासकीबाट साइन इन अहिले एपमा उपलब्ध छैन। तपाईंको खातामा पासकी छ भने पहिले Aiku वेबसाइटमा आफ्नो प्रोफाइलमा “दुई-चरण प्रमाणीकरण (2FA)” अन गर्नुहोस्, त्यसपछि यहाँ प्रयोगकर्ता नाम, पासवर्ड र कोडले साइन इन गर्नुहोस्।"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Inloggen met een passkey is nog niet beschikbaar in de app. Gebruik je gebruikersnaam en wachtwoord."
+            "value": "Inloggen met een passkey is nog niet beschikbaar in de app. Heeft je account een passkey, zet dan eerst ‘Tweefactorauthenticatie’ aan in je profiel op de Aiku-website en log daarna hier in met je gebruikersnaam, wachtwoord en code."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Logowanie kluczem dostępu nie jest jeszcze dostępne w aplikacji. Użyj nazwy użytkownika i hasła."
+            "value": "Logowanie kluczem dostępu nie jest jeszcze dostępne w aplikacji. Jeśli Twoje konto ma klucz dostępu, najpierw włącz „Uwierzytelnianie dwuskładnikowe” w swoim profilu na stronie Aiku, a potem zaloguj się tutaj nazwą użytkownika, hasłem i kodem."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "O início de sessão com chave de acesso ainda não está disponível na aplicação. Use o seu nome de utilizador e palavra-passe."
+            "value": "O início de sessão com chave de acesso ainda não está disponível na aplicação. Se a sua conta tem uma chave de acesso, ative primeiro «Autenticação de dois fatores» no seu perfil no site do Aiku e depois inicie sessão aqui com o nome de utilizador, a palavra-passe e o código."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Autentificarea cu cheie de acces nu este încă disponibilă în aplicație. Folosește numele de utilizator și parola."
+            "value": "Autentificarea cu cheie de acces nu este încă disponibilă în aplicație. Dacă contul tău are o cheie de acces, activează întâi „Autentificare cu doi factori” în profilul tău pe site-ul Aiku, apoi autentifică-te aici cu numele de utilizator, parola și codul."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Вход по ключу доступа пока недоступен в приложении. Используйте имя пользователя и пароль."
+            "value": "Вход по ключу доступа пока недоступен в приложении. Если у вашей учётной записи есть ключ доступа, сначала включите «Двухфакторная аутентификация» в своём профиле на сайте Aiku, а затем войдите здесь с именем пользователя, паролем и кодом."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Prihlásenie prístupovým kľúčom zatiaľ v aplikácii nie je dostupné. Použite používateľské meno a heslo."
+            "value": "Prihlásenie prístupovým kľúčom zatiaľ v aplikácii nie je dostupné. Ak má váš účet prístupový kľúč, najprv si zapnite „Dvojfaktorové overenie“ v profile na webe Aiku a potom sa tu prihláste používateľským menom, heslom a kódom."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Prijava s ključem za dostop v aplikaciji še ni na voljo. Uporabite uporabniško ime in geslo."
+            "value": "Prijava s ključem za dostop v aplikaciji še ni na voljo. Če ima vaš račun ključ za dostop, najprej vklopite »Dvofaktorsko preverjanje pristnosti« v svojem profilu na spletnem mestu Aiku, nato se prijavite tukaj z uporabniškim imenom, geslom in kodo."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Inloggning med lösennyckel finns inte i appen ännu. Använd ditt användarnamn och lösenord."
+            "value": "Inloggning med lösennyckel finns inte i appen ännu. Om ditt konto har en lösennyckel slår du först på ”Tvåfaktorsautentisering” i din profil på Aikus webbplats och loggar sedan in här med användarnamn, lösenord och kod."
           }
         },
         "th": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "แอปยังไม่รองรับการเข้าสู่ระบบด้วยพาสคีย์ กรุณาใช้ชื่อผู้ใช้และรหัสผ่าน"
+            "value": "แอปยังไม่รองรับการเข้าสู่ระบบด้วยพาสคีย์ หากบัญชีของคุณมีพาสคีย์ ให้เปิด “การยืนยันตัวตนสองขั้นตอน” ในโปรไฟล์ของคุณบนเว็บไซต์ Aiku ก่อน แล้วเข้าสู่ระบบที่นี่ด้วยชื่อผู้ใช้ รหัสผ่าน และรหัสยืนยัน"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Geçiş anahtarıyla giriş henüz uygulamada yok. Kullanıcı adınızı ve şifrenizi kullanın."
+            "value": "Geçiş anahtarıyla giriş henüz uygulamada yok. Hesabınızda geçiş anahtarı varsa önce Aiku web sitesindeki profilinizde “İki adımlı doğrulama” özelliğini açın, ardından burada kullanıcı adınız, şifreniz ve kodla giriş yapın."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Вхід за допомогою ключа доступу в застосунку ще недоступний. Використовуйте ім’я користувача та пароль."
+            "value": "Вхід за допомогою ключа доступу в застосунку ще недоступний. Якщо ваш обліковий запис має ключ доступу, спершу ввімкніть «Двофакторна автентифікація» у профілі на сайті Aiku, а потім увійдіть тут з іменем користувача, паролем і кодом."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Ứng dụng chưa hỗ trợ đăng nhập bằng passkey. Dùng tên đăng nhập và mật khẩu của bạn."
+            "value": "Ứng dụng chưa hỗ trợ đăng nhập bằng passkey. Nếu tài khoản của bạn có passkey, trước tiên hãy bật “Xác thực hai yếu tố” trong hồ sơ của bạn trên trang web Aiku, rồi đăng nhập tại đây bằng tên đăng nhập, mật khẩu và mã."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "应用中暂不支持通行密钥登录。请使用用户名和密码登录。"
+            "value": "应用中暂不支持通行密钥登录。如果您的账户设有通行密钥，请先在 Aiku 网站的个人资料中开启“双重验证”，然后在此使用用户名、密码和验证码登录。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "應用程式尚未支援密碼金鑰登入。請使用您的使用者名稱和密碼。"
+            "value": "應用程式尚未支援密碼金鑰登入。如果您的帳戶設有密碼金鑰，請先在 Aiku 網站的個人資料中開啟「雙重驗證」，然後在此使用使用者名稱、密碼和驗證碼登入。"
           }
         }
       }
@@ -662180,6 +662180,227 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "密碼已變更，請使用新密碼登入。"
+          }
+        }
+      }
+    },
+    "Password is not enough": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Само паролата не е достатъчна"
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "শুধু পাসওয়ার্ড যথেষ্ট নয়"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Samotné heslo nestačí"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Adgangskoden er ikke nok"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das Passwort allein reicht nicht"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ο κωδικός πρόσβασης δεν αρκεί"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La contraseña no basta"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ainult paroolist ei piisa"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pelkkä salasana ei riitä"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le mot de passe ne suffit pas"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सिर्फ़ पासवर्ड काफ़ी नहीं है"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sama lozinka nije dovoljna"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A jelszó önmagában nem elég"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kata sandi saja tidak cukup"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "La sola password non basta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "パスワードだけではサインインできません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "비밀번호만으로는 로그인할 수 없습니다"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vien slaptažodžio nepakanka"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ar paroli vien nepietiek"
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kata laluan sahaja tidak mencukupi"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Passordet er ikke nok"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "पासवर्ड मात्र पर्याप्त छैन"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alleen een wachtwoord is niet genoeg"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Samo hasło nie wystarczy"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A palavra-passe não basta"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Parola singură nu ajunge"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Одного пароля недостаточно"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Samotné heslo nestačí"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Samo geslo ni dovolj"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lösenordet räcker inte"
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "รหัสผ่านอย่างเดียวไม่เพียงพอ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Şifre tek başına yeterli değil"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Самого пароля недостатньо"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Chỉ mật khẩu là chưa đủ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "仅凭密码无法登录"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "僅憑密碼無法登入"
           }
         }
       }

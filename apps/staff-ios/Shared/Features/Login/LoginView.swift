@@ -161,7 +161,7 @@ struct LoginView: View {
     private var passkeyButton: some View {
         Button {
             focusedField = nil
-            flow.show(.server(message: "Passkey sign in isn’t available in the app yet. Use your username and password."))
+            flow.show(.server(message: "Passkey sign in isn’t available in the app yet. If your account has a passkey, first turn on Two Factor Authentication in your Aiku profile on the website, then sign in here with your username, password and code."))
         } label: {
             HStack(spacing: 8) {
                 AppIcon.passkey.image.font(.system(size: 16))

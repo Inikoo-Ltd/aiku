@@ -37,6 +37,19 @@ struct LoginFormTests {
         #expect(LoginState.signingIn.isSigningIn)
     }
 
+    @Test func aPasskeyAccountWithoutACodeAppIsToldThePasswordIsNotEnough() throws {
+        let message = "Your account has a passkey, so a password alone is not enough."
+        let body = #"{"message":"\#(message)","code":"passkey_account_needs_code_app","errors":{"username":["\#(message)"]}}"#
+
+        let failure = LoginFailure(try #require(LoginRejection(data: Data(body.utf8))))
+
+        #expect(failure == .passwordNotEnough(message: message))
+        #expect(failure.title == "Password is not enough")
+        #expect(failure.message == message)
+        #expect(LoginFailure(.validation(message: message, code: "passkey_account_needs_code_app")) == failure)
+        #expect(LoginFailure(.validation(message: "No match", code: nil)).title == "Incorrect username or password")
+    }
+
     @Test func fiveWrongResetCodesOfferANewCodeUntilOneIsSent() {
         var tries = ResetCodeTries()
         let wrongCode = PasswordFormError(fields: [PasswordField.code: "The code is wrong."])
