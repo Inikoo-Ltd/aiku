@@ -765,6 +765,9 @@ class Kernel extends ConsoleKernel
             $this->logSchedule(
                 $schedule->job(FetchEbayOrders::makeJob())->everyTwoHours(30)->unlessBetween('6:00', '17:00')->withoutOverlapping()->timezone('UTC')->onOneServer()->sentryMonitor(
                     monitorSlug: 'FetchEbayOrdersAfterHours',
+                    checkInMargin: 15,
+                    maxRuntime: 10,
+                    schedule: '30 0,2,4,18,20,22 * * *',
                 ),
                 name: 'FetchEbayOrdersAfterHours',
                 type: 'job',

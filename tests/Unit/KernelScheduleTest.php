@@ -159,6 +159,7 @@ test('the order and stock monitors that were switched off for noise carry a marg
         ->and($monitor['schedule'])->toBe($monitoredSchedule);
 })->with([
     ['FetchEbayOrders', '0 * * * *', 10, '0 6-16 * * *'],
+    ['FetchEbayOrders', '30 */2 * * *', 10, '30 0,2,4,18,20,22 * * *'],
     ['fetch:woo-orders', '0 */2 * * *', 10, null],
     ['woo:update-inventory', '0 */3 * * *', 10, null],
     ['ebay:update-inventory', '0 */2 * * *', 90, null],
