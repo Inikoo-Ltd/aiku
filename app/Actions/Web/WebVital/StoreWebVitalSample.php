@@ -9,6 +9,7 @@
 namespace App\Actions\Web\WebVital;
 
 use App\Actions\Web\WebpageAbTest\GetRunningWebpageAbTest;
+use App\Actions\Web\WebsiteVisitor\IsBot;
 use App\Models\Web\Webpage;
 use App\Models\Web\Website;
 use Illuminate\Support\Arr;
@@ -76,6 +77,12 @@ class StoreWebVitalSample
 
     public function asController(ActionRequest $request): void
     {
+        $userAgent = (string) $request->userAgent();
+
+        if ($userAgent === '' || str_contains($userAgent, 'HeadlessChrome') || IsBot::run($userAgent)) {
+            return;
+        }
+
         $this->handle($request->website, $request->validated());
     }
 }

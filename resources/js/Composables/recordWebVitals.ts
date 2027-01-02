@@ -15,7 +15,7 @@ let isRecording = false
  * visibilitychange, before this listener runs; a pagehide without it would send them missing.
  */
 export const recordWebVitals = (webpageId: number | null, abTest: { id: number, variant: string } | null = null) => {
-	if (isRecording) {
+	if (isRecording || navigator.webdriver) {
 		return
 	}
 

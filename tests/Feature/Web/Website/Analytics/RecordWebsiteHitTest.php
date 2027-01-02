@@ -102,3 +102,20 @@ it('stores the web vitals a visitor browser measured, dropping a webpage of anot
 
     expect(DB::table('web_vital_samples')->where('website_id', $this->website->id)->count())->toBe(1);
 });
+
+it('keeps what bots and automated browsers measure out of the web vitals', function (string $userAgent, int $stored) {
+    post('https://'.$this->website->domain.'/analytics/web-vitals', [
+        'device' => 'desktop',
+        'lcp'    => 6300,
+        'cls'    => 0.578,
+    ], ['User-Agent' => $userAgent])->assertOk();
+
+    expect(DB::table('web_vital_samples')->where('website_id', $this->website->id)->count())->toBe($stored);
+})->with([
+    'a visitor on Chrome'             => ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36', 1],
+    'a visitor on an iPhone'          => ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1', 1],
+    'headless Chrome'                 => ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/146.0.0.0 Safari/537.36', 0],
+    'a search engine that runs pages' => ['Mozilla/5.0 (compatible; Baiduspider-render/2.0; +http://www.baidu.com/search/spider.html)', 0],
+    'a crawler'                       => ['Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', 0],
+    'no browser name'                 => ['', 0],
+]);
