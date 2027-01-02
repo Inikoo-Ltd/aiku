@@ -8,6 +8,8 @@
 
 namespace App\Actions\Retina\Billing\UI;
 
+use App\Actions\Retina\Billing\ExportRetinaInvoicesByDate;
+use App\Actions\Retina\Billing\WithInvoicesDateFilter;
 use App\Actions\Retina\UI\Dashboard\ShowRetinaDashboard;
 use App\Actions\RetinaAction;
 use App\Http\Resources\Accounting\InvoicesResource;
@@ -25,7 +27,9 @@ use Spatie\QueryBuilder\AllowedFilter;
 
 class IndexRetinaEcomInvoices extends RetinaAction
 {
-    public function handle(Customer $customer, $prefix = null): LengthAwarePaginator
+    use WithInvoicesDateFilter;
+
+    public function handle(Customer $customer, ?string $startDate = null, ?string $endDate = null, $prefix = null): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
@@ -40,9 +44,9 @@ class IndexRetinaEcomInvoices extends RetinaAction
 
         $queryBuilder = QueryBuilder::for(Invoice::class);
 
-        $queryBuilder->where('invoices.customer_id', $customer->id);
-
-
+        $queryBuilder->where('invoices.customer_id', $customer->id)
+            ->where('invoices.in_process', false);
+        $this->filterInvoicesByDate($queryBuilder, $startDate, $endDate);
 
         $queryBuilder->defaultSort('-invoices.date')
             ->select([
@@ -148,8 +152,7 @@ class IndexRetinaEcomInvoices extends RetinaAction
                     'actions'       => $actions
                 ],
                 'data'        => InvoicesResource::collection($invoices),
-
-
+                'exportMax'   => ExportRetinaInvoicesByDate::MAX_INVOICES,
             ]
         )->table($this->tableStructure());
     }
@@ -158,7 +161,7 @@ class IndexRetinaEcomInvoices extends RetinaAction
     {
         $this->initialisation($request);
 
-        return $this->handle($this->customer);
+        return $this->handle($this->customer, $request->query('startDate'), $request->query('endDate'));
     }
 
     public function getBreadcrumbs(): array

@@ -9,6 +9,7 @@
 
 namespace App\Actions\Retina\Billing\UI;
 
+use App\Actions\Retina\Billing\WithInvoicesDateFilter;
 use App\Actions\Retina\UI\Dashboard\ShowRetinaDashboard;
 use App\Actions\RetinaAction;
 use App\Http\Resources\Accounting\DropshippingInvoicesResource;
@@ -17,31 +18,19 @@ use App\Models\Accounting\Invoice;
 use App\Models\CRM\Customer;
 use App\Services\QueryBuilder;
 use Closure;
-use Exception;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 use Spatie\QueryBuilder\AllowedFilter;
-use Carbon\Carbon;
 
 class IndexRetinaDropshippingInvoices extends RetinaAction
 {
+    use WithInvoicesDateFilter;
+
     public function handle(Customer $customer, ?string $startDate = null, ?string $endDate = null, $prefix = null): LengthAwarePaginator
     {
-        try {
-            if ($startDate) {
-                $startDate = Carbon::parse($startDate)->toDateString();
-            }
-            if ($endDate) {
-                $endDate = Carbon::parse($endDate)->toDateString();
-            }
-        } catch (Exception) {
-            // Handle invalid date format, maybe log the error or return a default value
-            $startDate = null; // or you could throw an exception or return an error response
-            $endDate   = null;
-        }
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
                 $query->whereWith('invoices.reference', $value);
@@ -55,17 +44,10 @@ class IndexRetinaDropshippingInvoices extends RetinaAction
 
         $queryBuilder = QueryBuilder::for(Invoice::class);
 
-        $queryBuilder->where('invoices.customer_id', $customer->id);
+        $queryBuilder->where('invoices.customer_id', $customer->id)
+            ->where('invoices.in_process', false);
 
-        if ($startDate && $endDate) {
-            $queryBuilder->whereBetween('invoices.date', [
-                Carbon::parse($startDate)->startOfDay(),
-                Carbon::parse($endDate)->endOfDay()
-            ]);
-        } elseif ($startDate) {
-            $queryBuilder->whereDate('invoices.date', Carbon::parse($startDate)->toDateString());
-        }
-
+        $this->filterInvoicesByDate($queryBuilder, $startDate, $endDate);
 
         $queryBuilder->defaultSort('-invoices.date')
             ->select([

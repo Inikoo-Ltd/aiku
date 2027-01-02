@@ -44,7 +44,6 @@ import BoxStatsDeliveryNote from "@/Components/Warehouse/DeliveryNotes/BoxStatsD
 import MarginSummary from "@/Components/Margin/MarginSummary.vue";
 import TableDeliveryNoteItems from "@/Components/Warehouse/DeliveryNotes/TableDeliveryNoteItems.vue";
 const TableDeliveryNoteTariffCodes = defineAsyncComponent(() => import("@/Components/Warehouse/DeliveryNotes/TableDeliveryNoteTariffCodes.vue"));
-const TablePickings = defineAsyncComponent(() => import("@/Components/Warehouse/DeliveryNotes/TablePickings.vue"));
 import { routeType } from "@/types/route";
 import Tabs from "@/Components/Navigation/Tabs.vue";
 import type { DeliveryNote } from "@/types/warehouse";
@@ -256,8 +255,7 @@ const component = computed(() => {
         done_items: TableDeliveryNoteItems,
         tariff_codes: TableDeliveryNoteTariffCodes,
 		history: TableHistories,
-		dispatched_emails: TableDispatchedEmailsInOrder,
-        pickings: TablePickings
+		dispatched_emails: TableDispatchedEmailsInOrder
     };
 
     return components[currentTab.value];

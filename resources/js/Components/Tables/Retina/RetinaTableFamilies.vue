@@ -81,10 +81,6 @@ function familyRoute(family): string {
         <template #cell(sub_department_name)="{ item: family }">
             {{ family["sub_department_code"] }}
         </template>
-
-         <template #cell(actions)="{ item: family }">
-           <RetinaButtonAddPortofolio />
-        </template>
     </Table>
 
     <GridProducts :resource="data" :preserve-scroll="true" class="mt-5 md:hidden" :name="tab"

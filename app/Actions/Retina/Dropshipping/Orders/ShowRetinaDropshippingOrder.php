@@ -284,7 +284,7 @@ class ShowRetinaDropshippingOrder extends RetinaAction
 
         $invoicesData = [];
 
-        foreach ($order->invoices as $invoice) {
+        foreach ($order->invoices->where('in_process', false) as $invoice) {
             $routeShow = [
                 'name'       => 'retina.dropshipping.invoices.show',
                 'parameters' => [

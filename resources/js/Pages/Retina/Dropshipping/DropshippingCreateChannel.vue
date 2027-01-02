@@ -316,8 +316,6 @@ const cancelMagentoModal = () => {
 }
 
 // Section: Ebay
-const isModalEbay = ref(false)
-
 const closeModalEbayDuplicate = () => {
 	router.get(window.location.origin + window.location.pathname)
 	isModalEbayDuplicate.value = false
@@ -957,35 +955,6 @@ provide("goNext", goNext)
 		<div class="flex flex-col gap-6">
 			<ProgressBar />
 			<component :is="stepAllegroComponents[currentStep]" :props="props" />
-		</div>
-	</Modal>
-
-	<!-- Modal: Ebay -->
-	<Modal :isOpen="isModalEbay" @onClose="isModalEbay = false" width="w-full max-w-lg">
-		<div class="">
-			<div>
-				<div
-					class="mx-auto flex size-12 items-center justify-center rounded-full bg-amber-100 border border-amber-300 text-xl">
-					<FontAwesomeIcon
-						icon="fad fa-exclamation-triangle"
-						class="text-amber-600"
-						fixed-width
-						aria-hidden="true" />
-				</div>
-				<div class="mt-3 text-center sm:mt-5">
-					<DialogTitle as="h3" class="text-base font-semibold text-amber-600"
-						>{{ ctrans("Warning") }}</DialogTitle
-					>
-					<div class="mt-2 text-amber-600">
-						<p class="text-sm">
-							{{ ctrans("You already have a shop connected to our platform. To connect a different eBay shop, please log out from your current eBay account, use a separate browser profile, or switch to another browser.") }}
-						</p>
-					</div>
-				</div>
-			</div>
-			<div class="mt-5 sm:mt-6">
-				<Button @click="() => onSubmitEbay()" :label="ctrans('Connect')" full />
-			</div>
 		</div>
 	</Modal>
 

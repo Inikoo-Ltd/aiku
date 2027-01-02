@@ -269,8 +269,7 @@ watch(
 						: perRow.desktop
 				}, minmax(0, 1fr))`,
 		}">
-			<LinkIris v-for="family in families" :key="family.id" :href="family.url" class="group block"
-				type="internal">
+			<div v-for="family in families" :key="family.id" class="group block">
 				<div class="aspect-square overflow-hidden bg-gray-100">
 					<Image :src="family.image" :alt="family.name"
 						class="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
@@ -279,7 +278,7 @@ watch(
 				<span class="mt-2 line-clamp-2 text-lg leading-snug text-slate-900 font-semibold">
 					{{ family.name }}
 				</span>
-			</LinkIris>
+			</div>
 		</div>
 
 		<!-- Load More -->

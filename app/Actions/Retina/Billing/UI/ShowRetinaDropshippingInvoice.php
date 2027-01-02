@@ -31,11 +31,9 @@ class ShowRetinaDropshippingInvoice extends RetinaAction
 
     public function authorize(ActionRequest $request): bool
     {
-        if ($this->customer->id == $request->route()->parameter('invoice')->customer_id) {
-            return true;
-        }
+        $invoice = $request->route()->parameter('invoice');
 
-        return false;
+        return $this->customer->id == $invoice->customer_id && !$invoice->in_process;
     }
 
     public function asController(Invoice $invoice, ActionRequest $request): Invoice
@@ -239,6 +237,7 @@ class ShowRetinaDropshippingInvoice extends RetinaAction
     {
         $previous = Invoice::where('reference', '<', $invoice->reference)
             ->where('invoices.customer_id', $invoice->customer_id)
+            ->where('invoices.in_process', false)
             ->orderBy('reference', 'desc')->first();
 
         return $this->getNavigation($previous, $request->route()->getName());
@@ -248,6 +247,7 @@ class ShowRetinaDropshippingInvoice extends RetinaAction
     {
         $next = Invoice::where('reference', '>', $invoice->reference)
             ->where('invoices.customer_id', $invoice->customer_id)
+            ->where('invoices.in_process', false)
             ->orderBy('reference')->first();
 
         return $this->getNavigation($next, $request->route()->getName());

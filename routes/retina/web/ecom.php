@@ -10,6 +10,7 @@
 
 
 use App\Actions\Ordering\Order\DownloadOrderTransactionsTemplate;
+use App\Actions\Retina\Billing\ExportRetinaInvoicesByDate;
 use App\Actions\Retina\Billing\RetinaPdfInvoice;
 use App\Actions\Retina\Billing\UI\IndexRetinaEcomInvoices;
 use App\Actions\Retina\Billing\UI\ShowRetinaEcomInvoice;
@@ -39,6 +40,7 @@ Route::prefix('checkout')->as('checkout.')->group(function () {
 
 Route::prefix('invoices')->name('invoices.')->group(function () {
     Route::get('', IndexRetinaEcomInvoices::class)->name('index');
+    Route::get('export', ExportRetinaInvoicesByDate::class)->name('export');
     Route::get('{invoice}', ShowRetinaEcomInvoice::class)->name('show');
     Route::get('{invoice}/pdf', RetinaPdfInvoice::class)->name('pdf');
 });

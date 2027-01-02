@@ -2,10 +2,11 @@
 import { Head, Link, router } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 import { capitalize } from "@/Composables/capitalize"
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { PageHeadingTypes } from '@/types/PageHeading'
 import Table from "@/Components/Table/Table.vue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { RecurringBill } from "@/types/recurring_bill"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -19,17 +20,18 @@ import { ctrans } from '@/Composables/useTrans'
 library.add(faReceipt)
 
 
-defineProps<{
+const props = defineProps<{
     title: string,
     pageHead: PageHeadingTypes
-    data: {}
-
+    data: { meta?: { total: number } }
+    exportMax?: number
 }>()
 
 const locale = useLocaleStore();
 const startDate = ref('');
 const endDate = ref('');
-const isLoadingExport = ref(false);
+const numberInvoices = computed(() => props.data.meta?.total ?? 0)
+const hasTooManyToExport = computed(() => !!startDate.value && !!endDate.value && !!props.exportMax && numberInvoices.value > props.exportMax)
 
 function invoiceRoute(invoice: Invoice) {
 
@@ -75,8 +77,19 @@ function channelRoute(invoice: {}) {
     }
 }
 
+function invoicesRoute(name: "index" | "export") {
+    switch (route().current()) {
+        case "retina.ecom.invoices.index":
+            return `retina.ecom.invoices.${name}`
+        case "retina.fulfilment.billing.invoices.index":
+            return `retina.fulfilment.billing.invoices.${name}`
+        default:
+            return `retina.dropshipping.invoices.${name}`
+    }
+}
+
 watch([startDate, endDate], ([newStartDate, newEndDate]) => {
-    router.get(route('retina.dropshipping.invoices.index'), {
+    router.get(route(invoicesRoute('index')), {
         startDate: newStartDate,
         endDate: newEndDate
     }, {
@@ -87,7 +100,7 @@ watch([startDate, endDate], ([newStartDate, newEndDate]) => {
 
 const onExportPdf = () => {
     if (!startDate.value) return
-    window.open(route('retina.dropshipping.invoices.export', { startDate: startDate.value, endDate: endDate.value }), '_blank')
+    window.open(route(invoicesRoute('export'), { startDate: startDate.value, endDate: endDate.value }), '_blank')
 }
 
 </script>
@@ -104,15 +117,15 @@ const onExportPdf = () => {
             v-model="endDate" 
             class="border border-gray-300 rounded px-3 py-1.5 text-sm">
         <Button
-            :disabled="!startDate || !endDate || isLoadingExport"
+            :disabled="!startDate || !endDate || hasTooManyToExport"
             @click="onExportPdf"
-            :label="ctrans('Export invoices by date')"
-            class="flex items-center gap-2 bg-indigo-600 text-white px-3 py-1.5 rounded text-sm disabled:opacity-50"
-        >
-            <FontAwesomeIcon icon="fal fa-file-pdf" fixed-width />
-            {{ ctrans("Export Pdf") }}
-        </Button>
-
+            :label="ctrans('Export Pdf')"
+            type="tertiary"
+            icon="fal fa-file-pdf"
+        />
+        <span v-if="hasTooManyToExport" class="text-sm text-amber-600">
+            {{ ctrans("Too many invoices to export (:count). Please narrow the date range (max :max).", { count: numberInvoices, max: exportMax }) }}
+        </span>
     </div>
     <Table :resource="data" class="mt-5">
         <template #cell(reference)="{ item: invoice }">

@@ -265,11 +265,6 @@ if (props.customerSalesChannel?.platform?.name === 'Ebay') {
         </template>
 
 
-        <template #cell(location)="{ item: portfolio }">
-            <AddressLocation :data="portfolio['location']" />
-        </template>
-
-
         <template #cell(rrp)="{ item }">
             <div class="whitespace-nowrap tabular-nums text-gray-500">{{ item.rrp == null ? '-' : locale.currencyFormat(item.currency_code, item.rrp) }}</div>
         </template>

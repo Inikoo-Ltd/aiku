@@ -2,7 +2,7 @@
 import { ref, computed, inject } from "vue"
 import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { TabGroup, Tab, TabPanels, TabPanel } from '@headlessui/vue'
+import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import WebBlockListDnd from "@/Components/CMS/Fields/WebBlockListDnd.vue"
 import {
@@ -90,11 +90,8 @@ const onPickBlock = (value: object) => {
         <Tab
           v-for="(tab, index) in computedTabs"
           :key="index"
-          class="flex items-center gap-2 px-4 py-2 font-medium text-gray-600 hover:bg-gray-100 focus:outline-none"
-          :class="{
-            'bg-white text-indigo-600 border-b-2 border-indigo-600':
-              selectedTab === index,
-          }"
+          class="flex items-center gap-2 px-4 py-2 font-medium hover:bg-gray-100 focus:outline-none"
+          :class="selectedTab === index ? 'bg-white text-[var(--app-accent)] border-b-2 border-[var(--app-accent)]' : 'text-gray-600'"
         >
           <FontAwesomeIcon :icon="tab.icon" fixed-width v-tooltip="tab.tooltip" />
         </Tab>

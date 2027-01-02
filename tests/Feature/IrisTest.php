@@ -726,6 +726,9 @@ test('iris invoice pdf is not served on another shop website', function () {
 
     $this->get('http://'.$otherWebsite->domain.'/invoice/'.$invoice->ulid)->assertNotFound();
     $this->get('http://'.$this->website->domain.'/invoice/'.$invoice->ulid)->assertOk();
+
+    $invoice->updateQuietly(['in_process' => true]);
+    $this->get('http://'.$this->website->domain.'/invoice/'.$invoice->ulid)->assertNotFound();
 });
 
 function writeDropshippingDoc(string $slug, array $meta, string $body): string

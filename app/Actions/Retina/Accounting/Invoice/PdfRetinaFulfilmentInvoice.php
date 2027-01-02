@@ -27,10 +27,9 @@ class PdfRetinaFulfilmentInvoice extends RetinaAction
 
     public function authorize(ActionRequest $request): bool
     {
-        if ($this->customer->id == $request->route()->parameter('invoice')->customer_id) {
-            return true;
-        }
-        return false;
+        $invoice = $request->route()->parameter('invoice');
+
+        return $this->customer->id == $invoice->customer_id && !$invoice->in_process;
     }
 
     public function rules(): array

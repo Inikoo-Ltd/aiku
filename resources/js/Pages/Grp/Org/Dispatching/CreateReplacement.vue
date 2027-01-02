@@ -34,7 +34,6 @@ import type { Component } from "vue";
 import { useTabChange } from "@/Composables/tab-change";
 import BoxStatsDeliveryNote from "@/Components/Warehouse/DeliveryNotes/BoxStatsDeliveryNote.vue";
 import TableDeliveryNoteItemsForReplacement from "@/Components/Warehouse/DeliveryNotes/TableDeliveryNoteItemsForReplacement.vue";
-import TablePickings from "@/Components/Warehouse/DeliveryNotes/TablePickings.vue";
 import { routeType } from "@/types/route";
 import Tabs from "@/Components/Navigation/Tabs.vue";
 import type { DeliveryNote } from "@/types/warehouse";
@@ -112,8 +111,7 @@ const currentTab = ref(props.tabs?.current);
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab);
 const component = computed(() => {
     const components: Component = {
-        items: TableDeliveryNoteItemsForReplacement,
-        pickings: TablePickings
+        items: TableDeliveryNoteItemsForReplacement
     };
 
     return components[currentTab.value];

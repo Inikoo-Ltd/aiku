@@ -1024,6 +1024,75 @@ test('index invoices', function () {
     });
 });
 
+test('invoices are filtered and exported by date', function (string $routePrefix) {
+    actingAs($this->webUser, 'retina');
+    $storeInvoice = fn (string $reference, string $date) => \App\Actions\Accounting\Invoice\StoreInvoice::make()->action(
+        $this->customer,
+        array_merge(\App\Models\Accounting\Invoice::factory()->definition(), ['reference' => $reference, 'date' => $date])
+    );
+    $suffix  = Str::random(6);
+    $inside  = $storeInvoice("in-$suffix", '2001-03-31 18:00:00');
+    $earlier  = $storeInvoice("in2-$suffix", '2001-03-01 00:00:00');
+    $storeInvoice("out-$suffix", '2001-04-01 00:00:00');
+    $otherCustomer = StoreCustomer::make()->action($this->customer->shop, Customer::factory()->definition());
+    createInvoiceFor($otherCustomer, $this->customer->shop, '2001-03-15 12:00:00', 10);
+    $dates = ['startDate' => '2001-03-01', 'endDate' => '2001-03-31'];
+
+    $unfinished = $storeInvoice("in1-$suffix", '2001-03-10 12:00:00');
+    $nextInvoice = fn () => $this->get(route("$routePrefix.show", $inside->slug))->assertOk()->viewData('page')['props']['navigation']['next']['label'] ?? null;
+    $this->get(route("$routePrefix.index", $dates))->assertInertia(fn (AssertableInertia $page) => $page->has('data.data', 3));
+    expect($nextInvoice())->toBe($unfinished->reference);
+    $unfinished->updateQuietly(['in_process' => true]);
+    expect($nextInvoice())->toBe($earlier->reference);
+
+    $directLinks = [
+        "$routePrefix.show",
+        'retina.dropshipping.invoices.show',
+        'retina.ecom.invoices.pdf',
+        'retina.fulfilment.billing.invoices.download',
+        'retina.fulfilment.billing.invoices.invoice-transactions.export',
+    ];
+    foreach ($directLinks as $directLink) {
+        $parameters = ['type' => 'csv'];
+        $this->get(route($directLink, ['invoice' => $inside->slug, ...$parameters]))->assertOk();
+        $this->get(route($directLink, ['invoice' => $unfinished->slug, ...$parameters]))->assertForbidden();
+    }
+
+    $this->get(route('retina.dropshipping.invoices.index', $dates))->assertInertia(fn (AssertableInertia $page) => $page->has('data.data', 2));
+    $this->get(route("$routePrefix.index", $dates))->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->component('Billing/RetinaInvoices')
+            ->has('data.data', 2)
+            ->where('data.data.0.reference', $inside->reference)
+            ->where('data.data.1.reference', $earlier->reference)
+    );
+
+    $printed = [];
+    \Illuminate\Support\Facades\Event::listen('composing: invoices.templates.pdf.invoice', function ($view) use (&$printed) {
+        $printed[] = $view->getData()['invoice']->reference;
+    });
+    $response = $this->get(route("$routePrefix.export", $dates))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($printed)->toBe([$earlier->reference, $inside->reference])
+        ->and($response->getContent())->toStartWith('%PDF');
+
+    $printedForDropshipping = [];
+    \Illuminate\Support\Facades\Event::listen('composing: invoices.templates.pdf.dropshipping_invoice', function ($view) use (&$printedForDropshipping) {
+        $printedForDropshipping[] = $view->getData()['invoice']->reference;
+    });
+    $this->get(route('retina.dropshipping.invoices.export', $dates))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($printedForDropshipping)->toEqualCanonicalizing([$earlier->reference, $inside->reference]);
+
+    $this->get(route("$routePrefix.export", ['startDate' => '1999-01-01', 'endDate' => '1999-01-02']))->assertNotFound();
+    $this->getJson(route("$routePrefix.export", ['startDate' => 'nonsense', 'endDate' => '2001-03-31']))->assertUnprocessable();
+
+    foreach (range(1, 99) as $ignored) {
+        createInvoiceFor($this->customer, $this->customer->shop, '2001-03-20 12:00:00', 10);
+    }
+    $this->get(route("$routePrefix.export", $dates))->assertUnprocessable();
+
+    \App\Models\Accounting\Invoice::whereIn('customer_id', [$this->customer->id, $otherCustomer->id])->whereYear('date', 2001)->forceDelete();
+})->with(['retina.fulfilment.billing.invoices', 'retina.ecom.invoices']);
+
 test('show next bill', function () {
     $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');

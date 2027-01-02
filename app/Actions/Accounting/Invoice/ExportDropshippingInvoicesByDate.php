@@ -24,7 +24,7 @@ class ExportDropshippingInvoicesByDate extends RetinaAction
             return response()->json(['error' => 'Start date is required'], 400);
         }
 
-        $query = Invoice::where('invoices.customer_id', $customer->id);
+        $query = Invoice::where('invoices.customer_id', $customer->id)->where('invoices.in_process', false);
 
         if ($startDate && $endDate) {
             $query->whereBetween(

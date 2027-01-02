@@ -197,8 +197,7 @@ defineOptions({
                                     : onAddBackInStock(product)
                                 "
                                 class="absolute right-0 bottom-2 flex items-center gap-2 px-3 py-1.5 text-sm rounded-full border bg-gray-100 hover:bg-gray-200">
-                                <LoadingIcon v-if="isLoadingRemindBackInStock" />
-                                <FontAwesomeIcon v-else
+                                <FontAwesomeIcon
                                     :icon="product.is_back_in_stock ? faEnvelopeCircleCheck : faEnvelope"
                                     :class="product.is_back_in_stock ? 'text-green-600' : 'text-gray-600'" fixed-width />
                                 <span>
@@ -214,8 +213,7 @@ defineOptions({
 
                     <!-- FAVOURITE -->
                     <div v-if="layout?.retina?.type !== 'dropshipping' && layout?.iris?.is_logged_in">
-                        <LoadingIcon v-if="isLoadingFavourite" class="text-gray-500 text-2xl" />
-                        <div v-else class="cursor-pointer text-2xl" @click="
+                        <div class="cursor-pointer text-2xl" @click="
                             customerData?.is_favourite
                                 ? onUnselectFavourite(product)
                                 : onAddFavourite(product)

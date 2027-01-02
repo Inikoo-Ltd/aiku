@@ -25,7 +25,9 @@ class RetinaPdfInvoice extends RetinaAction
 
     public function authorize(ActionRequest $request): bool
     {
-        return $this->customer->id == $request->route()->parameter('invoice')->customer_id;
+        $invoice = $request->route()->parameter('invoice');
+
+        return $this->customer->id == $invoice->customer_id && !$invoice->in_process;
     }
 
     public function asController(Invoice $invoice, ActionRequest $request): Response

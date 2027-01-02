@@ -10,6 +10,7 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import PureInput from '@/Components/Pure/PureInput.vue'
 import { notify } from '@kyvg/vue3-notification'
 import Tag from '@/Components/Tag.vue'
+import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import axios from 'axios'
 import { set } from 'lodash-es'
 import PureImageCrop from '@/Components/Pure/PureImageCrop.vue'
@@ -249,7 +250,7 @@ onMounted(() => {
             >
                 <template #footer="{ value, options }">
                     <div v-if="isLoadingMultiselect" class="absolute inset-0 bg-black/30 rounded flex justify-center items-center text-white text-4xl">
-                        <LoadingIcon></LoadingIcon>
+                        <LoadingIcon />
                     </div>
 
                     <div class="cursor-pointer border-t border-gray-300 p-2 flex flex-col gap-y-2 justify-center items-center text-center">

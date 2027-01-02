@@ -2476,7 +2476,7 @@ test('dropship documents follow the customer language only when the shop switche
         $exported[$data['invoice']->id] = ['locale' => app()->getLocale(), 'names' => $data['transactions']->map(fn ($transaction) => $transaction->issuedName($data['invoice']))->all()];
     });
     $exportDate = now()->subYears(3);
-    \App\Models\Accounting\Invoice::whereIn('id', [$invoice->id, $oldRefund->id])->update(['date' => $exportDate]);
+    \App\Models\Accounting\Invoice::whereIn('id', [$invoice->id, $oldRefund->id])->update(['date' => $exportDate, 'in_process' => false]);
     app()->setLocale('en');
     \App\Actions\Accounting\Invoice\ExportDropshippingInvoicesByDate::make()->handle($customer->fresh(), $exportDate->toDateString());
     expect($exported[$invoice->id])->toBe($translated)

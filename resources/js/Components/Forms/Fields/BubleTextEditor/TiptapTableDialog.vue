@@ -54,9 +54,9 @@ function onSubmit() {
     <form @submit.prevent="onSubmit" class="space-y-5">
       <div class="flex flex-row gap-4">
         <div class="flex-1">
-          <Label for="input-table-columns">{{ ctrans("Columns") }}</Label>
+          <label for="input-table-columns">{{ ctrans("Columns") }}</label>
           <InputNumber
-            id="input-table-columns"
+            inputId="input-table-columns"
             v-model="inputColumnsRef"
             inputClass="w-full"
             :min="1"
@@ -65,9 +65,9 @@ function onSubmit() {
         </div>
 
         <div class="flex-1">
-          <Label for="input-table-rows">{{ ctrans("Rows") }}</Label>
+          <label for="input-table-rows">{{ ctrans("Rows") }}</label>
           <InputNumber
-            id="input-table-rows"
+            inputId="input-table-rows"
             v-model="inputRowsRef"
             inputClass="w-full"
             :min="1"
@@ -78,9 +78,9 @@ function onSubmit() {
 
       <div class="flex items-center gap-3">
         <Toggle v-model="inputWithHeaderRef" inputId="with-header" />
-        <Label for="with-header" class="text-sm text-gray-700 select-none">
+        <label for="with-header" class="text-sm text-gray-700 select-none">
           {{ ctrans("Table Header") }}
-        </Label>
+        </label>
       </div>
 
       <div class="flex w-full gap-2 pt-3">

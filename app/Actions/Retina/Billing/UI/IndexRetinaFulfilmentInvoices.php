@@ -8,6 +8,8 @@
 
 namespace App\Actions\Retina\Billing\UI;
 
+use App\Actions\Retina\Billing\ExportRetinaInvoicesByDate;
+use App\Actions\Retina\Billing\WithInvoicesDateFilter;
 use App\Actions\RetinaAction;
 use App\Http\Resources\Accounting\InvoicesResource;
 use App\InertiaTable\InertiaTable;
@@ -24,9 +26,11 @@ use Spatie\QueryBuilder\AllowedFilter;
 
 class IndexRetinaFulfilmentInvoices extends RetinaAction
 {
+    use WithInvoicesDateFilter;
+
     private FulfilmentCustomer $parent;
 
-    public function handle(FulfilmentCustomer $fulfilmentCustomer, $prefix = null): LengthAwarePaginator
+    public function handle(FulfilmentCustomer $fulfilmentCustomer, ?string $startDate = null, ?string $endDate = null, $prefix = null): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
@@ -41,9 +45,9 @@ class IndexRetinaFulfilmentInvoices extends RetinaAction
 
         $queryBuilder = QueryBuilder::for(Invoice::class);
 
-        $queryBuilder->where('invoices.customer_id', $fulfilmentCustomer->customer->id);
-
-
+        $queryBuilder->where('invoices.customer_id', $fulfilmentCustomer->customer->id)
+            ->where('invoices.in_process', false);
+        $this->filterInvoicesByDate($queryBuilder, $startDate, $endDate);
 
         $queryBuilder->defaultSort('-invoices.date')
             ->select([
@@ -149,8 +153,7 @@ class IndexRetinaFulfilmentInvoices extends RetinaAction
                     'actions'       => $actions
                 ],
                 'data'        => InvoicesResource::collection($invoices),
-
-
+                'exportMax'   => ExportRetinaInvoicesByDate::MAX_INVOICES,
             ]
         )->table($this->tableStructure($this->parent));
     }
@@ -160,7 +163,7 @@ class IndexRetinaFulfilmentInvoices extends RetinaAction
         $this->parent = $request->user()->customer->fulfilmentCustomer;
         $this->initialisation($request);
 
-        return $this->handle($request->user()->customer->fulfilmentCustomer);
+        return $this->handle($this->parent, $request->query('startDate'), $request->query('endDate'));
     }
 
     public function getBreadcrumbs(): array

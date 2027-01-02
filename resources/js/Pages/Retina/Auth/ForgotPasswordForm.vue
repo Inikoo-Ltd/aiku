@@ -193,5 +193,4 @@ const isUserInputPassed = (dataToCheck: Record<string, any>) => {
           </div>
       </Modal>
   </div>
-  <ValidationErrors />
 </template>

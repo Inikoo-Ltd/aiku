@@ -134,20 +134,6 @@ onMounted(() => {
 <template>
 	<Head :title="capitalize(title)" />
 	<PageHeading :data="pageHead">
-		<template #button-to-portfolio>
-			<ButtonAddCategoryToPortfolio
-				:products="data.products.data"
-				:categoryId="data.showcase"
-				:routeGetCategoryChannels="{
-					name: 'retina.json.product_category.channel_ids.index',
-					parameters: { productCategory: data.showcase },
-				}"
-				:routeAddPortfolios="{
-					name: 'retina.models.portfolio.store_to_multi_channels',
-					parameters: { productCategory: data.showcase },
-				}" />
-		</template>
-
 		<template #other>
 			<AddPortfolio
 				:channels="channelArray"

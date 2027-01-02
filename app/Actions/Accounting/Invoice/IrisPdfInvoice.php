@@ -32,7 +32,7 @@ class IrisPdfInvoice extends OrgAction
 
     public function asController(Invoice $invoice, ActionRequest $request): Response
     {
-        if ($invoice->shop_id !== $request->input('website')?->shop_id) {
+        if ($invoice->shop_id !== $request->input('website')?->shop_id || $invoice->in_process) {
             abort(404);
         }
 
