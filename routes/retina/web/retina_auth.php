@@ -9,7 +9,6 @@
 use App\Actions\CRM\WebUser\Retina\GoogleLoginRetina;
 use App\Actions\CRM\WebUser\Retina\RetinaLogin;
 use App\Actions\CRM\WebUser\Retina\RetinaLogout;
-use App\Actions\CRM\WebUser\Retina\UI\AuthenticateRetinaShopifyUser;
 use App\Actions\CRM\WebUser\Retina\UI\ShowFinishPreRetinaRegister;
 use App\Actions\CRM\WebUser\Retina\UI\ShowRetinaLogin;
 use App\Actions\CRM\WebUser\Retina\UI\ShowRetinaPrepareAccount;
@@ -64,8 +63,6 @@ Route::middleware('guest:retina')->group(function () {
     Route::post('reset-password-send', SendRetinaResetPasswordEmail::class)->name('reset-password.send')->middleware('throttle:retina-reset-password');
     Route::patch('reset-password', UpdateRetinaWebUserPassword::class)->name('reset-password.update');
 
-
-    Route::get('auth-shopify', AuthenticateRetinaShopifyUser::class)->name('auth.shopify');
 
     Route::get('login', ShowRetinaLogin::class)->name('login.show');
 

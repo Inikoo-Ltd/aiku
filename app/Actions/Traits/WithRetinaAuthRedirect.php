@@ -34,7 +34,6 @@ trait WithRetinaAuthRedirect
         'app/reset-password',
         'app/reset-password-send',
         'app/reset-password-error',
-        'app/auth-shopify',
         'app/prepare-account',
         'app/finish-pre-register',
     ];

@@ -35,6 +35,7 @@ use App\Models\Chat\ChatReplyExample;
 use App\Models\Chat\MetaChatEvent;
 use App\Models\Comms\EmailArchiveMessage;
 use App\Models\Comms\WhatsappRecipient;
+use App\Models\Dropshipping\ShopifyUser;
 use App\Models\Helpers\Media;
 use Illuminate\Support\Facades\Schema;
 use App\Actions\Accounting\CreditTransaction\DecreaseCreditTransactionCustomer;
@@ -3837,6 +3838,21 @@ test('signing up with google keeps the token out of every address', function () 
     ])->assertSessionHasNoErrors()->assertSessionMissing(GoogleLoginRetina::REGISTRATION_SESSION_KEY);
 
     expect(Customer::where('email', 'google-sign-up@example.com')->firstOrFail()->webUsers()->sole()->is_root)->toBeTrue();
+});
+
+test('the old shopify sign-in address signs nobody in', function () {
+    if ($this->website->state != WebsiteStateEnum::LIVE) {
+        LaunchWebsite::make()->action($this->website);
+    }
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($this->website)
+        ->shouldReceive('parseDomain')->andReturn($this->website->domain);
+    $webUser = StoreWebUser::make()->action(customerWithoutLogin($this->website), ['username' => 'shopify-'.Str::lower(Str::random(8)), 'is_root' => true, 'password' => 'password'], sendRegistrationEmail: false);
+    $key     = Str::random(32);
+    ShopifyUser::create(['name' => Str::lower($key).'.myshopify.com', 'password' => $key, 'customer_id' => $webUser->customer_id, 'group_id' => $webUser->group_id, 'organisation_id' => $webUser->organisation_id]);
+    auth()->logout();
+
+    get('/app/auth-shopify?shopify='.base64_encode($key));
+    expect(auth('retina')->check())->toBeFalse();
 });
 
 test('a google answer that is refused or has no email signs nobody in', function () {
