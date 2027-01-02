@@ -1,4 +1,5 @@
 {
+    "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "이 주문은 :currency 기준이며 합계는 :amount입니다. 다른 페이지의 :display_currency 금액은 당일 환율을 적용한 참고용입니다.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "애니메이션 GIF :name은(는) 너무 무거워 표시할 수 없습니다. :width x :height 픽셀 프레임이 :frames개 있으며, 이 크기에서는 최대 :max개까지 가능합니다. 프레임 수를 줄이거나 크기를 줄여 저장하세요.",
     "This email has started sending, so it cannot be undone.": "이 이메일은 이미 발송이 시작되어 되돌릴 수 없습니다.",
     "Not undone, already sending: :emails": "되돌리지 못함, 이미 발송 중: :emails",

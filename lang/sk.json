@@ -1,4 +1,5 @@
 {
+    "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Táto objednávka je v mene :currency a jej suma je :amount. Sumy v mene :display_currency na ostatných stránkach sú orientačné, podľa denného kurzu.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Animovaný GIF :name je príliš náročný na zobrazenie: počet snímok je :frames pri rozmeroch :width x :height pixelov a pri tejto veľkosti ich môže byť najviac :max. Uložte ho s menším počtom snímok alebo s menšími rozmermi.",
     "This email has started sending, so it cannot be undone.": "Tento e-mail sa už začal odosielať, preto to nemožno vrátiť späť.",
     "Not undone, already sending: :emails": "Nevrátené, už sa odosiela: :emails",

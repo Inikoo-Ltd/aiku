@@ -8,6 +8,7 @@ import { indicativeAmount } from "@/Composables/useDisplayCurrency"
 const props = defineProps<{
     currency?: string | null
     total: number | string | null | undefined
+    placed?: boolean
 }>()
 
 const locale = inject("locale", aikuLocaleStructure)
@@ -24,7 +25,8 @@ const indicativeTotal = computed(() => {
 <template>
     <div v-if="indicativeTotal" class="mt-2 border-t border-gray-200 pt-2 text-sm">
         <div class="font-medium text-gray-700">
-            {{ ctrans("The order total is :amount, charged in :currency. Amounts in :display_currency are indicative, at the daily exchange rate.", { amount: locale.currencyFormat(currency ?? "", total ?? 0), currency: currency ?? "", display_currency: layout.retina.display_currency.code }) }}
+            <template v-if="placed">{{ ctrans("This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.", { amount: locale.currencyFormat(currency ?? "", total ?? 0), currency: currency ?? "", display_currency: layout.retina.display_currency.code }) }}</template>
+            <template v-else>{{ ctrans("The order total is :amount, charged in :currency. Amounts in :display_currency are indicative, at the daily exchange rate.", { amount: locale.currencyFormat(currency ?? "", total ?? 0), currency: currency ?? "", display_currency: layout.retina.display_currency.code }) }}</template>
         </div>
     </div>
 </template>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 
 import OrderSummary from "@/Components/Summary/OrderSummary.vue"
+import IndicativeTotalNote from "@/Components/Retina/Dropshipping/IndicativeTotalNote.vue"
+import { orderSummaryTotal } from "@/Composables/useDisplayCurrency"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { inject, onMounted, ref } from "vue"
@@ -225,7 +227,7 @@ const onPayWithBalance = () => {
                     <FontAwesomeIcon icon="fas fa-exclamation-triangle" class="" fixed-width aria-hidden="true" />
                     {{ ctrans("Order :xorder is not paid yet", { xorder: order?.data?.reference }) }}
                 </div>
-                <div class="mt-2 whitespace-nowrap text-xs xtext-center">{{ ctrans("Your balance") }}: <span class="font-bold text-xs">{{ locale.currencyFormat(layout.iris?.currency?.code, Number(summary?.customer?.balance)) }}</span></div>
+                <div class="mt-2 whitespace-nowrap text-xs xtext-center">{{ ctrans("Your balance") }}: <span translate="no" class="font-bold text-xs">{{ locale.currencyFormat(layout.iris?.currency?.code, Number(summary?.customer?.balance)) }}</span></div>
                 <div class="mt-1">
                     <Button @click="() => onPayWithBalance()" :label="ctrans('Pay :xbalance with balance', { xbalance: locale.currencyFormat(layout.iris?.currency?.code, Number(summary.products.payment.pay_amount)) })" size="xs" type="primary" :loading="isLoadingPayWithBalance" />
                 </div>
@@ -401,6 +403,8 @@ const onPayWithBalance = () => {
             <div class="p-2 rounded">
                 <OrderSummary :order_summary="summary.order_summary"
                     :currency_code="summary.order_summary?.currency?.data?.code" />
+                <IndicativeTotalNote v-if="props.order?.data?.state !== 'cancelled'" placed :currency="summary.order_summary?.currency?.data?.code"
+                    :total="orderSummaryTotal(summary.order_summary)" />
             </div>
         </div>
 

@@ -1626,6 +1626,7 @@ const getSeverity = (type?: string) => {
                                                 <td v-for="(column, index) in queryBuilderProps.columns"
                                                     v-show="show(column.key)"
                                                     :key="`table-${name}-row-${key}-column-${column.key}`"
+                                                    :translate="column.type === 'currency' ? 'no' : undefined"
                                                     class="text-xs lg:text-[13px] py-1 lg:py-2 text-gray-600 whitespace-normal h-full" :class="[
                                                         column.type === 'avatar' || column.type === 'icon'
                                                             ? 'text-center min-w-fit px-1.5 lg:px-3'
@@ -1704,6 +1705,7 @@ const getSeverity = (type?: string) => {
                                             <td v-if="showCell(column.key, key)"
                                                 v-show="show(column.key)"
                                                 :rowspan="cellRowspan(column.key)"
+                                                :translate="column.type === 'currency' ? 'no' : undefined"
                                                 class="text-xs lg:text-[13px] py-1 lg:py-2 text-gray-600 whitespace-normal h-full" :class="[
                                                     column.type === 'avatar' || column.type === 'icon'
                                                         ? 'text-center min-w-fit px-1.5 lg:px-3'
@@ -1779,6 +1781,7 @@ const getSeverity = (type?: string) => {
                                             <td v-if="showCell(column.key, key)"
                                                 v-show="show(column.key)"
                                                 :rowspan="cellRowspan(column.key)"
+                                                :translate="column.type === 'currency' ? 'no' : undefined"
                                                 class="text-xs lg:text-[13px] py-1 lg:py-2 text-gray-600 whitespace-normal h-full" :class="[
                                                     column.type === 'avatar' || column.type === 'icon'
                                                         ? 'text-center min-w-fit px-1.5 lg:px-3'  // if type = icon
@@ -1825,6 +1828,7 @@ const getSeverity = (type?: string) => {
                                             <td v-for="(column, index) in queryBuilderProps.columns"
                                                 v-show="show(column.key)"
                                                 :key="`footerRows-rows-${key}-column-${column.key}`"
+                                                :translate="column.type === 'currency' ? 'no' : undefined"
                                                 class="text-xs lg:text-[13px] py-1 lg:py-2 text-gray-500 whitespace-normal h-full" :class="[
                                                     column.type === 'avatar' || column.type === 'icon'
                                                         ? 'text-center min-w-fit px-1.5 lg:px-3'  // if type = icon

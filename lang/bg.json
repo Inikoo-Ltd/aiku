@@ -1,4 +1,5 @@
 {
+    "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Тази поръчка е в :currency и общата ѝ сума е :amount. Сумите в :display_currency на другите страници са ориентировъчни, по дневния обменен курс.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Анимираният GIF :name е твърде тежък, за да се покаже: има :frames кадъра по :width x :height пиксела, а при този размер най-много може да са :max. Запазете го с по-малко кадри или с по-малки размери.",
     "This email has started sending, so it cannot be undone.": "Този имейл вече започна да се изпраща, така че това не може да бъде отменено.",
     "Not undone, already sending: :emails": "Не са отменени, вече се изпращат: :emails",

@@ -1,4 +1,5 @@
 {
+    "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Šis užsakymas yra valiuta :currency, o jo suma yra :amount. Sumos valiuta :display_currency kituose puslapiuose yra orientacinės, apskaičiuotos pagal dienos valiutos kursą.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Animuotas GIF :name per sunkus, kad būtų rodomas: kadrų skaičius :frames, matmenys :width x :height pikselių, o esant tokiam dydžiui jų gali būti daugiausia :max. Išsaugokite jį su mažiau kadrų arba mažesniais matmenimis.",
     "This email has started sending, so it cannot be undone.": "Šis el. laiškas jau pradėtas siųsti, todėl to atšaukti nebegalima.",
     "Not undone, already sending: :emails": "Neatšaukta, jau siunčiama: :emails",

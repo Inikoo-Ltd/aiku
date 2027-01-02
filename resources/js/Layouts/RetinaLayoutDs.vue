@@ -177,7 +177,7 @@ const screenType = inject('screenType', ref<'mobile' | 'tablet' | 'desktop'>('de
 								class="place-self-end bg-pink-100 border border-pink-300 text-sm px-3 md:px-4 md:py-0.5 rounded-full w-fit flex items-center gap-x-2"
 							>
 								{{ ctrans("My balance") }}:
-								<span class="font-semibold tabular-nums">
+								<span translate="no" class="font-semibold tabular-nums">
 									{{ locale.currencyFormat(layout.retina?.currency?.code, layout.retina?.balance || 0) }}
 								</span>
 							</Link>

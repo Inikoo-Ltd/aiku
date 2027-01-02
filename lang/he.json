@@ -1,4 +1,5 @@
 {
+    "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "הזמנה זו היא במטבע :currency וסה״כ ההזמנה הוא :amount. הסכומים במטבע :display_currency בעמודים אחרים הם להמחשה בלבד, לפי שער החליפין היומי.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "ה-GIF המונפש :name כבד מדי להצגה: יש בו :frames פריימים בגודל :width x :height פיקסלים, ובגודל הזה המרב הוא :max. שמרו אותו עם פחות פריימים או בממדים קטנים יותר.",
     "This email has started sending, so it cannot be undone.": "שליחת ההודעה הזו כבר התחילה, ולכן אי אפשר לבטל את זה.",
     "Not undone, already sending: :emails": "לא בוטל, כבר בשליחה: :emails",

@@ -1,4 +1,5 @@
 {
+    "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Esta encomenda está em :currency e o seu total é :amount. Os valores em :display_currency noutras páginas são indicativos, à taxa de câmbio diária.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "O GIF animado :name é demasiado pesado para ser mostrado: tem :frames fotogramas de :width x :height píxeis e, com esse tamanho, o máximo é :max. Guarde-o com menos fotogramas ou dimensões menores.",
     "This email has started sending, so it cannot be undone.": "Este e-mail já começou a ser enviado, por isso não pode ser anulado.",
     "Not undone, already sending: :emails": "Não anulado, já está a ser enviado: :emails",

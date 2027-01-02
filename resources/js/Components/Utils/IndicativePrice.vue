@@ -26,6 +26,6 @@ const displayAmount = computed(() => {
 </script>
 
 <template>
-    <span v-if="displayAmount" v-tooltip="charged ? ctrans('Indicative. You are charged :amount', { amount: shopAmount }) : ctrans('Indicative. Actual: :amount', { amount: shopAmount })" class="whitespace-nowrap cursor-help">≈ {{ displayAmount }}</span>
-    <span v-else>{{ shopAmount }}</span>
+    <span v-if="displayAmount" v-tooltip="charged ? ctrans('Indicative. You are charged :amount', { amount: shopAmount }) : ctrans('Indicative. Actual: :amount', { amount: shopAmount })" translate="no" class="whitespace-nowrap cursor-help">≈ {{ displayAmount }}</span>
+    <span v-else translate="no">{{ shopAmount }}</span>
 </template>

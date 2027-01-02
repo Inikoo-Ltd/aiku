@@ -5,6 +5,12 @@ export interface DisplayCurrency {
     fraction_digits: number
 }
 
+export const orderSummaryTotal = (orderSummary: object | null | undefined): number | string | null | undefined => {
+    const lastGroup = Object.values(orderSummary ?? {}).filter(Array.isArray).slice(-1)[0] as { price_total?: number | string | null }[] | undefined
+
+    return lastGroup?.[0]?.price_total
+}
+
 export const indicativeAmount = (
     displayCurrency: DisplayCurrency | null | undefined,
     shopCurrencyCode: string | null | undefined,

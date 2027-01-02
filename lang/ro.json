@@ -1,4 +1,5 @@
 {
+    "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Această comandă este în :currency, iar totalul ei este :amount. Sumele în :display_currency de pe alte pagini sunt orientative, la cursul de schimb al zilei.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "GIF-ul animat :name este prea mare pentru a fi afișat: numărul de cadre este :frames, la :width x :height pixeli, iar la această dimensiune maximul este :max. Salvați-l cu mai puține cadre sau cu dimensiuni mai mici.",
     "This email has started sending, so it cannot be undone.": "Acest e-mail a început să fie trimis, așa că nu mai poate fi anulat.",
     "Not undone, already sending: :emails": "Nu s-a anulat, se trimite deja: :emails",

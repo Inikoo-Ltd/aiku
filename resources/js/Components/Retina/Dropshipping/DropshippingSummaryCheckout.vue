@@ -2,6 +2,7 @@
 
 import OrderSummary from "@/Components/Summary/OrderSummary.vue"
 import IndicativeTotalNote from "@/Components/Retina/Dropshipping/IndicativeTotalNote.vue"
+import { orderSummaryTotal } from "@/Composables/useDisplayCurrency"
 import { ctrans } from "@/Composables/useTrans"
 import { inject, onMounted, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
@@ -273,7 +274,7 @@ const isModalShippingAddress = ref(false)
                 <OrderSummary indicative :order_summary="summary.order_summary"
                               :currency_code="summary.order_summary?.currency?.data?.code"/>
                 <IndicativeTotalNote :currency="summary.order_summary?.currency?.data?.code"
-                                     :total="Object.values(summary.order_summary ?? {}).filter(Array.isArray).at(-1)?.[0]?.price_total"/>
+                                     :total="orderSummaryTotal(summary.order_summary)"/>
             </div>
         </div>
 
