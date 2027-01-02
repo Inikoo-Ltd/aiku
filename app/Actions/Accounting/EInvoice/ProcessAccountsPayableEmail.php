@@ -92,7 +92,7 @@ class ProcessAccountsPayableEmail
         $from     = GmailMessageParser::fromAddress($raw);
         $received = [];
 
-        $pdfs = array_slice(array_values(array_filter(GmailMessageParser::attachments(Arr::get($raw, 'payload', [])), fn (array $attachment) => $this->isPdf($attachment))), 0, self::MAX_PDFS_PER_MAIL);
+        $pdfs = array_slice(array_values(array_filter(GmailMessageParser::attachments(Arr::get($raw, 'payload', [])), fn (array $attachment) => $this->isPdf($attachment) && !$this->isPayslip($attachment))), 0, self::MAX_PDFS_PER_MAIL);
 
         foreach ($pdfs as $attachment) {
             $bytes = $attachment['attachmentId']
@@ -170,6 +170,17 @@ class ProcessAccountsPayableEmail
     private function isPdf(array $attachment): bool
     {
         return $attachment['mimeType'] === 'application/pdf' || Str::endsWith(Str::lower($attachment['filename']), '.pdf');
+    }
+
+    /**
+     * Payroll's payslips reach the same mailbox. They are staff records, so they stay in Gmail: never downloaded, filed
+     * or sent to the AI. Only the file name decides, so an invoice in a mail about payslips is still filed.
+     *
+     * @param  array{filename: string, mimeType: string}  $attachment
+     */
+    private function isPayslip(array $attachment): bool
+    {
+        return preg_match('/pay[\s_-]?slip/i', $attachment['filename']) === 1;
     }
 
     private function read(ReceivedEInvoice $receivedEInvoice, string $bytes): void

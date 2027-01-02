@@ -295,13 +295,13 @@ function connectAccountsPayableMailbox($organisation): void
 /**
  * @param  array{reads: int, ai_failures: int, ai_bad?: int, ai_refusal?: string}  $state
  */
-function fakeAccountsPayableGmail(string $messageId, string $invoice, string $statement, array &$state): void
+function fakeAccountsPayableGmail(string $messageId, string $invoice, string $statement, array &$state, string $statementName = 'statement.PDF'): void
 {
     $encode = fn (string $bytes) => rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
 
     Http::swap(new \Illuminate\Http\Client\Factory());
     Http::preventStrayRequests();
-    Http::fake(function (Request $request) use ($messageId, $invoice, $statement, $encode, &$state) {
+    Http::fake(function (Request $request) use ($messageId, $invoice, $statement, $statementName, $encode, &$state) {
         $url = $request->url();
 
         return match (true) {
@@ -321,7 +321,7 @@ function fakeAccountsPayableGmail(string $messageId, string $invoice, string $st
                     'parts'    => [
                         ['mimeType' => 'text/plain', 'filename' => '', 'body' => ['data' => $encode('Please find attached')]],
                         ['mimeType' => 'application/pdf', 'filename' => 'INV-4711.pdf', 'body' => ['attachmentId' => 'att-invoice', 'size' => strlen($invoice)]],
-                        ['mimeType' => 'application/octet-stream', 'filename' => 'statement.PDF', 'body' => ['attachmentId' => 'att-statement', 'size' => strlen($statement)]],
+                        ['mimeType' => 'application/octet-stream', 'filename' => $statementName, 'body' => ['attachmentId' => 'att-statement', 'size' => strlen($statement)]],
                     ],
                 ],
             ]),
@@ -441,6 +441,22 @@ test('the accounts payable mailbox fetch hands each message over until its pdfs 
     expect($state['reads'] - $readsBefore)->toBe(6)
         ->and(\Illuminate\Support\Facades\Cache::has(\App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::settledKey($this->organisation, $stubborn)))->toBeTrue();
 });
+
+test('a payslip in the accounts payable mailbox is never downloaded, filed or read, and an invoice beside it still is', function (string $fileName) {
+    connectAccountsPayableMailbox($this->organisation);
+    $messageId = 'msg'.random_int(1_000_000, 9_000_000);
+    $state     = ['reads' => 0, 'ai_failures' => 0];
+    fakeAccountsPayableGmail($messageId, "%PDF-1.7\ninvoice $messageId\n%%EOF", "%PDF-1.7\npayslip $messageId\n%%EOF", $state, $fileName);
+
+    \App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::run($this->organisation, $messageId);
+
+    $rows = ReceivedEInvoice::where('provider_transaction_id', 'like', "$messageId:%")->get();
+    expect($rows)->toHaveCount(1)
+        ->and($rows->first()->match_data['email']['file_name'])->toBe('INV-4711.pdf')
+        ->and($state['reads'])->toBe(1)
+        ->and(\Illuminate\Support\Facades\Cache::has(\App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::settledKey($this->organisation, $messageId)))->toBeTrue();
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'att-statement'));
+})->with(['Payslip week 39.pdf', 'pay_slip-12.PDF']);
 
 test('a pdf the AI service refuses to open is asked once and reported with its reason, and a spent AI credit is not taken for one', function () {
     connectAccountsPayableMailbox($this->organisation);
