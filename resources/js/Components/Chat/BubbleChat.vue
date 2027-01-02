@@ -1179,7 +1179,13 @@ watch(selectedLanguage, async (val) => {
                         <FontAwesomeIcon :icon="faExclamationCircle" fixed-width aria-hidden="true" />
                         {{ ctrans("Not sent") }}
                     </span>
-                    <template v-else><template v-if="mailTitle">{{ mailSender }} · </template>{{ time }}</template>
+                    <template v-else>
+                        <span v-if="isMailFolded && emailState === 'failed'" class="mr-1.5 inline-flex items-center gap-1 font-semibold text-red-600" :title="emailStateLabel">
+                            <FontAwesomeIcon :icon="faExclamationCircle" fixed-width aria-hidden="true" />
+                            {{ ctrans("Not sent") }}
+                        </span>
+                        <template v-if="mailTitle">{{ mailSender }} · </template>{{ time }}
+                    </template>
                 </span>
             </div>
 
