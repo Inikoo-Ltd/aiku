@@ -10,9 +10,10 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 
-class MaintenanceNoticeWebsocketEvent implements ShouldBroadcastNow
+class MaintenanceNoticeWebsocketEvent implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
 

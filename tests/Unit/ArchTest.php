@@ -108,3 +108,23 @@ test('an import with the wrong letter case or without a file is found in every f
     'group'              => ["use App\\Models\\Billables\\{\n    Charge,\n    shippingZone as Zone,\n};", ['App\Models\Billables\shippingZone']],
     'function and const' => ["use function App\\Models\\helper;\nuse const App\\Models\\LIMIT;\nuse App\\Models\\{function helper, const LIMIT};", []],
 ]);
+
+test('a live message that cannot be sent never fails the request or job that sent it, except where the caller deals with that failure itself (INI-820)', function () {
+    $callerDealsWithTheFailure = [
+        App\Events\AppVersionWebsocketEvent::class => 'sending it is all deploy:refresh_vue does, and the deployment says so when it could not be sent',
+    ];
+
+    $notRescued = [];
+    foreach (Illuminate\Support\Facades\File::allFiles(app_path()) as $file) {
+        if (!str_contains($file->getContents(), 'ShouldBroadcastNow')) {
+            continue;
+        }
+
+        $class = 'App\\'.str_replace('/', '\\', substr($file->getRelativePathname(), 0, -strlen('.php')));
+        if (is_subclass_of($class, Illuminate\Contracts\Broadcasting\ShouldBroadcastNow::class) && !is_subclass_of($class, Illuminate\Contracts\Broadcasting\ShouldRescue::class)) {
+            $notRescued[] = $class;
+        }
+    }
+
+    expect($notRescued)->toEqualCanonicalizing(array_keys($callerDealsWithTheFailure));
+});

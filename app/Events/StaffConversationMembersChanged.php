@@ -14,6 +14,7 @@ use App\Models\SysAdmin\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -21,7 +22,7 @@ use Illuminate\Queue\SerializesModels;
  * Someone joined, left, was invited or removed (INI-479, INI-761), or a V·Desk was opened, made private, had its invite rule or photo changed (INI-703, INI-761): everyone in it, and the person who left, get the new member list and the
  * joined/left lines at once instead of on the next reload.
  */
-class StaffConversationMembersChanged implements ShouldBroadcastNow
+class StaffConversationMembersChanged implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

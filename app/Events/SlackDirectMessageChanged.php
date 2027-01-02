@@ -17,13 +17,14 @@ use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * A message of a Slack DM, group DM (INI-593) or private channel (INI-636) arrived, changed or was deleted. Ids only, never words, to each member's own
  * channel (grp.slack-direct.{user}); the screen reads the message again through readableBy.
  */
-class SlackDirectMessageChanged implements ShouldBroadcastNow
+class SlackDirectMessageChanged implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
 

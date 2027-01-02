@@ -851,6 +851,34 @@ test('a rejected product upload keeps the portfolio unpublished with a readable 
         ->and(PlatformResponseFormatter::make()->format('Exceeded 2 calls per second for api client. Reduce request rates to resume uninterrupted service.')['hint'])->toContain('limited how fast');
 });
 
+test('a product in a bulk upload is counted once when the live message server cannot be reached (INI-820)', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-counted-once');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'COUNT-1']);
+    ShopifyFake::fake([
+        'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'productCreate' => ShopifyFake::graphql(['productCreate' => ['product' => null, 'userErrors' => [['field' => ['title'], 'message' => 'Title cannot be blank']]]]),
+    ]);
+    \Illuminate\Support\Facades\Exceptions::fake();
+    config([
+        'broadcasting.default'                 => 'unreachable',
+        'broadcasting.connections.unreachable' => ['driver' => 'pusher', 'key' => 'key', 'secret' => 'secret', 'app_id' => '1', 'options' => ['host' => '127.0.0.1', 'port' => 1, 'scheme' => 'http']],
+    ]);
+    $bulkProgress = ['cache_key' => 'upload_progress_test_'.Str::random(8), 'total' => 1];
+    $upload       = StoreNewProductToCurrentShopify::make();
+
+    try {
+        $upload->asJob(null, $portfolio, $bulkProgress);
+    } catch (Throwable $e) {
+        $upload->jobFailed($e, $portfolio, $bulkProgress);
+    }
+
+    expect((int) \Illuminate\Support\Facades\Cache::get($bulkProgress['cache_key'].'_fail'))->toBe(1)
+        ->and((int) \Illuminate\Support\Facades\Cache::get($bulkProgress['cache_key'].'_success'))->toBe(0);
+    \Illuminate\Support\Facades\Exceptions::assertReported(\Illuminate\Broadcasting\BroadcastException::class);
+});
+
 function shopifyLoggedStatuses(Portfolio $portfolio): array
 {
     return PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->orderBy('id')->pluck('status')->all();

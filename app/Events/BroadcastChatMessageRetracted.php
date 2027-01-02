@@ -7,6 +7,7 @@ use App\Models\Chat\ChatMessage;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -14,7 +15,7 @@ use Illuminate\Queue\SerializesModels;
  * The session channel is public and the customer's widget listens on it, so a retraction
  * carries nothing but the identity of the message being taken back.
  */
-class BroadcastChatMessageRetracted implements ShouldBroadcastNow
+class BroadcastChatMessageRetracted implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

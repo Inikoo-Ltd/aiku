@@ -11,6 +11,7 @@ use App\Models\Inventory\LocationOrgStock;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -18,7 +19,7 @@ use Illuminate\Queue\SerializesModels;
  * Sent as the audit begins so every tab showing this location locks its controls, stopping two
  * people counting the same shelf into each other. BroadcastLowStockAudited releases them again.
  */
-class BroadcastLowStockAuditedStart implements ShouldBroadcastNow
+class BroadcastLowStockAuditedStart implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

@@ -14,6 +14,7 @@ use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Support\Arr;
 
@@ -24,7 +25,7 @@ use Illuminate\Support\Arr;
  * is not kept never broadcasts; a channel visible to some people only (phase 4) needs its own broadcast channel.
  * The raw text a row carries for its author's edit box is never broadcast.
  */
-class SlackChannelMessageChanged implements ShouldBroadcastNow
+class SlackChannelMessageChanged implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
 

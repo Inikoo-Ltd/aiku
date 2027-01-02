@@ -11,6 +11,7 @@ use App\Models\Inventory\LocationOrgStock;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -19,7 +20,7 @@ use Illuminate\Queue\SerializesModels;
  * and either one leaves the other stale. Both ends listen to this so whichever tab is open
  * catches up with the count that was just made.
  */
-class BroadcastLowStockAudited implements ShouldBroadcastNow
+class BroadcastLowStockAudited implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

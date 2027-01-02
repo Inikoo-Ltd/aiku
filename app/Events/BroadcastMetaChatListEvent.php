@@ -14,6 +14,7 @@ use App\Models\Chat\MetaChatSession;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Str;
@@ -22,7 +23,7 @@ use Illuminate\Support\Str;
  * Rides the same presence channel as the website chat list so agents keep a single
  * subscription per shop, under its own event name so the inbox can tell the two apart.
  */
-class BroadcastMetaChatListEvent implements ShouldBroadcastNow
+class BroadcastMetaChatListEvent implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

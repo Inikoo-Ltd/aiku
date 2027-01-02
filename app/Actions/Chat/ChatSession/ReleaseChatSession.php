@@ -64,10 +64,9 @@ class ReleaseChatSession
                     'timestamp'       => now()->toISOString(),
                 ]
             );
-
-            BroadcastChatListEvent::dispatch(null, $chatSession);
         });
 
+        BroadcastChatListEvent::dispatch(null, $chatSession);
         ChatAgentHydrateChats::run($agent);
     }
 

@@ -12,13 +12,14 @@ namespace App\Events;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * Refreshes one person's Developments badge on the rail, e.g. so it starts pulsing when they are reminded.
  */
-class BroadcastProductDevelopmentBadgeUpdate implements ShouldBroadcastNow, ShouldDispatchAfterCommit
+class BroadcastProductDevelopmentBadgeUpdate implements ShouldBroadcastNow, ShouldRescue, ShouldDispatchAfterCommit
 {
     use Dispatchable;
     use InteractsWithSockets;

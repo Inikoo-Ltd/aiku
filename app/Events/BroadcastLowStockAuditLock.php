@@ -11,6 +11,7 @@ use App\Models\Inventory\Warehouse;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
@@ -20,7 +21,7 @@ use Illuminate\Queue\SerializesModels;
  * two people do not count the same shelf at once, and is sent again with is_locked false when
  * they stop.
  */
-class BroadcastLowStockAuditLock implements ShouldBroadcastNow
+class BroadcastLowStockAuditLock implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

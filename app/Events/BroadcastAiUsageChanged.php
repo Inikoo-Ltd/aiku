@@ -12,12 +12,13 @@ use App\Models\SysAdmin\Group;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * Tells open AI dashboards that the AI time series moved, so they reload their figures.
  */
-class BroadcastAiUsageChanged implements ShouldBroadcastNow
+class BroadcastAiUsageChanged implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

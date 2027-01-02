@@ -10,12 +10,13 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
  * Tells the agent looking at a website chat that the customer is still on the site, or has left it.
  */
-class BroadcastChatCustomerPresence implements ShouldBroadcastNow
+class BroadcastChatCustomerPresence implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
 

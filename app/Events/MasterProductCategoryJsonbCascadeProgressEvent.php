@@ -12,10 +12,11 @@ use App\Models\Masters\MasterProductCategory;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class MasterProductCategoryJsonbCascadeProgressEvent implements ShouldBroadcastNow
+class MasterProductCategoryJsonbCascadeProgressEvent implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

@@ -15,6 +15,7 @@ use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
@@ -22,7 +23,7 @@ use Illuminate\Foundation\Events\Dispatchable;
  * channel is public and the customer's own widget listens on it, so the words travel only
  * through the staff endpoint that fetches them.
  */
-class BroadcastChatAiDraft implements ShouldBroadcastNow
+class BroadcastChatAiDraft implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable;
     use InteractsWithSockets;

@@ -1338,6 +1338,30 @@ test('the website chat widget tells the agent the customer is on the site or has
     Event::assertDispatchedTimes(\App\Events\BroadcastChatCustomerPresence::class, 2);
 });
 
+test('the chat widget beat still answers and is remembered when the live message server cannot be reached (INI-820)', function () {
+    Illuminate\Support\Facades\Exceptions::fake();
+    config([
+        'broadcasting.default'                 => 'unreachable',
+        'broadcasting.connections.unreachable' => ['driver' => 'pusher', 'key' => 'key', 'secret' => 'secret', 'app_id' => '1', 'options' => ['host' => '127.0.0.1', 'port' => 1, 'scheme' => 'http']],
+    ]);
+
+    $session = ChatSession::create([
+        'ulid'             => (string) Str::ulid(),
+        'status'           => ChatSessionStatusEnum::ACTIVE,
+        'channel'          => ChatChannelEnum::WEBSITE,
+        'guest_identifier' => 'guest_'.Str::random(5),
+        'language_id'      => 68,
+        'priority'         => ChatPriorityEnum::NORMAL,
+        'shop_id'          => $this->shop->id,
+        'ai_model_version' => 'default',
+    ]);
+
+    $this->post(route('grp.api.chats.sessions.presence', $session->ulid), ['left' => '1'])->assertOk()->assertJson(['tracking' => true]);
+
+    expect(\App\Actions\Chat\ChatSession\TrackChatCustomerPresence::current($session)['left'])->toBeTrue();
+    Illuminate\Support\Facades\Exceptions::assertReported(Illuminate\Broadcasting\BroadcastException::class);
+});
+
 test('each presence beat records whether the agent browser can alert them, and a beat without it keeps the last report', function () {
     $user      = User::factory()->create(['group_id' => $this->organisation->group_id]);
     $chatAgent = ChatAgent::create([
