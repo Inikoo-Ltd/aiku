@@ -19,10 +19,12 @@ use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Models\CRM\Customer;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\ShopifyUser;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
@@ -162,7 +164,7 @@ class ClaimShopifyUser extends RetinaAction
     {
         $claim = $this->claimFor($request, $shopDomain);
 
-        if (!$claim) {
+        if (!$claim || !$this->isGenuineInstall($request, $shopDomain)) {
             return null;
         }
 
@@ -190,7 +192,12 @@ class ClaimShopifyUser extends RetinaAction
 
         abort_unless($proof && $proof['customer_id'] === $this->customer?->id, 403);
 
-        $shopifyUser = $this->handle($this->customer, $proof['shop']);
+        /** A browser that repeats the install callback can follow every proof at once: two claims side by side would create two channels. */
+        try {
+            $shopifyUser = Cache::lock('shopify-claim:'.$proof['shop'], 50)->block(20, fn () => $this->handle($this->customer, $proof['shop']));
+        } catch (LockTimeoutException $exception) {
+            $shopifyUser = $this->customer->shopifyUser()->where('name', $proof['shop'])->whereNotNull('customer_sales_channel_id')->first() ?? throw $exception;
+        }
 
         return redirect()->route(
             $this->shop->type === ShopTypeEnum::FULFILMENT ? 'retina.fulfilment.dropshipping.customer_sales_channels.show' : 'retina.dropshipping.customer_sales_channels.show',

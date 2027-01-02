@@ -12,9 +12,12 @@ namespace App\Actions\Pupil\Auth;
 
 use App\Actions\Dropshipping\ShopifyUser\ClaimShopifyUser;
 use App\Models\Dropshipping\ShopifyUser;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\View;
@@ -30,6 +33,8 @@ use Osiset\ShopifyApp\Util;
 class AuthShopifyUser extends AuthController
 {
     use AsAction;
+
+    private const int REPEAT_SECONDS = 60;
 
     public function authenticate(Request $request, AuthenticateShop $authShop)
     {
@@ -49,12 +54,53 @@ class AuthShopifyUser extends AuthController
 
         ClaimShopifyUser::make()->rememberClaim($request, $shopDomain->toNative());
 
+        if (!$request->query('code') || !$request->query('hmac')) {
+            return $this->install($request, $authShop, $shopDomain);
+        }
+
+        return $this->installOncePerCallback($request, $authShop, $shopDomain);
+    }
+
+    /**
+     * Browsers, iPhones above all, send the same callback several times within a second, and Shopify takes its
+     * code only once. The repeats wait for the one that holds the lock and get its redirect, proof included, so
+     * the store is linked whichever answer the browser shows. Only a completed install is remembered.
+     */
+    private function installOncePerCallback(Request $request, AuthenticateShop $authShop, ShopDomain $shopDomain): RedirectResponse|ViewContract
+    {
+        $query = $request->query();
+        ksort($query);
+        $key = 'shopify-install:'.hash('sha256', http_build_query($query));
+
+        try {
+            return Cache::lock($key.':lock', self::REPEAT_SECONDS)->block(20, function () use ($request, $authShop, $shopDomain, $key) {
+                $redirectUrl = Cache::get($key);
+                if ($redirectUrl) {
+                    return Redirect::away($redirectUrl);
+                }
+
+                $response = $this->install($request, $authShop, $shopDomain);
+                if ($response instanceof RedirectResponse) {
+                    Cache::put($key, $response->getTargetUrl(), self::REPEAT_SECONDS);
+                }
+
+                return $response;
+            });
+        } catch (LockTimeoutException) {
+            $this->logAuthFailure('The same callback is still being handled', $request, $shopDomain, []);
+
+            throw new MissingAuthUrlException('Missing auth url');
+        }
+    }
+
+    private function install(Request $request, AuthenticateShop $authShop, ShopDomain $shopDomain): RedirectResponse|ViewContract
+    {
         ClaimShopifyUser::make()->retireUnprovenOwner($request, $shopDomain->toNative());
 
         try {
             [$result, $status] = $authShop($request);
         } catch (UniqueConstraintViolationException) {
-            [$result, $status] = [[], true];
+            [$result, $status] = $authShop($request);
         }
 
         if ($status === null) {
@@ -64,10 +110,6 @@ class AuthShopifyUser extends AuthController
         } elseif ($status === false) {
             if (!$result['url']) {
                 $this->logAuthFailure('Missing auth url', $request, $shopDomain, $result);
-
-                if ($request->filled('code') && $this->storeIsConnected($shopDomain->toNative())) {
-                    return $this->redirectToApp($request, $shopDomain->toNative());
-                }
 
                 throw new MissingAuthUrlException('Missing auth url');
             }
@@ -97,11 +139,6 @@ class AuthShopifyUser extends AuthController
 
             return $this->redirectToApp($request, $shopDomain->toNative());
         }
-    }
-
-    private function storeIsConnected(string $shopDomain): bool
-    {
-        return ShopifyUser::where('name', $shopDomain)->where('password', 'like', 'shpat_%')->exists();
     }
 
     private function redirectToApp(Request $request, string $shopDomain): RedirectResponse

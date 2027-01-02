@@ -41,6 +41,8 @@ use App\Enums\CRM\Livechat\ChatChannelEnum;
 use App\Models\CRM\WebUser;
 use Lorisleiva\Actions\ActionRequest;
 use Osiset\ShopifyApp\Actions\AuthenticateShop;
+use Osiset\ShopifyApp\Actions\VerifyThemeSupport;
+use Osiset\ShopifyApp\Messaging\Events\AppInstalledEvent;
 use Osiset\ShopifyApp\Objects\Values\ShopId;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Actions\CRM\Customer\StoreCustomer;
@@ -76,6 +78,8 @@ use App\Models\CRM\Customer;
 use App\Models\Dropshipping\ShopifyUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Sleep;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Actions\Web\Website\LaunchWebsite;
@@ -278,9 +282,9 @@ function shopifyInstallCompletes(bool $completes, int $shopifyUserId): void
     }));
 }
 
-function signedShopifyCallback(string $shopDomain, ?int $timestamp = null): string
+function signedShopifyCallback(string $shopDomain, ?int $timestamp = null, string $code = 'x'): string
 {
-    $query = ['code' => 'x', 'shop' => $shopDomain, 'timestamp' => (string) ($timestamp ?? now()->timestamp)];
+    $query = ['code' => $code, 'shop' => $shopDomain, 'timestamp' => (string) ($timestamp ?? now()->timestamp)];
     ksort($query);
     $query['hmac'] = hash_hmac('sha256', urldecode(http_build_query($query)), config('shopify-app.api_secret'));
 
@@ -300,17 +304,22 @@ function waitingShopifyUser(Customer $customer, string $name, string $password, 
     ]);
 }
 
-test('a shopify install that loses the race to create its store row goes on to the app like the one that won, without spending the oauth code again', function () {
+test('a shopify install that loses the race to create its store row is tried once more on the row of the one that won, and is never taken for a success by itself', function () {
     LaunchWebsite::make()->action(createWebsite($this->shop));
     $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
     waitingShopifyUser($customer, 'raced-store.myshopify.com', 'shpat_merchant_token');
     Config::set('shopify-app.api_secret', 'test-secret');
 
     $race = new Illuminate\Database\UniqueConstraintViolationException('pgsql', 'insert into shopify_users', [], new Exception('shopify_users_email_unique'));
-    app()->instance(AuthenticateShop::class, Mockery::mock(AuthenticateShop::class, function ($mock) use ($race) {
-        $mock->shouldReceive('__invoke')->once()->andThrow($race);
+    $secondTry = fn (array $answer) => app()->instance(AuthenticateShop::class, Mockery::mock(AuthenticateShop::class, function ($mock) use ($race, $answer) {
+        $mock->shouldReceive('__invoke')->once()->ordered()->andThrow($race);
+        $mock->shouldReceive('__invoke')->once()->ordered()->andReturn($answer);
     }));
 
+    $secondTry([['completed' => false, 'url' => null, 'shop_id' => null], false]);
+    $this->get(signedShopifyCallback('raced-store.myshopify.com'))->assertServerError();
+
+    $secondTry([['completed' => true, 'url' => null, 'shop_id' => ShopId::fromNative(1)], true]);
     $this->get(signedShopifyCallback('raced-store.myshopify.com'))
         ->assertRedirect()
         ->assertRedirectContains('raced-store.myshopify.com');
@@ -408,7 +417,7 @@ test('a store is linked only when the customer who asked for it completes shopif
     $this->get($claimUrl)->assertOk();
 
     shopifyInstallCompletes(true, $row->id);
-    $proofUrl = $this->get(signedShopifyCallback('proven-store.myshopify.com'))->assertRedirect()->headers->get('Location');
+    $proofUrl = $this->get(signedShopifyCallback('proven-store.myshopify.com', code: 'second-install'))->assertRedirect()->headers->get('Location');
 
     expect($proofUrl)->toStartWith('https://'.$website->domain.'/app/dropshipping/platform/shopify-user/claim?proof=')
         ->and($row->fresh()->customer_id)->toBeNull();
@@ -424,10 +433,23 @@ test('a store is linked only when the customer who asked for it completes shopif
 
     actingAs(StoreWebUser::make()->action($customer, ['username' => 'owner-'.Str::random(6), 'email' => Str::random(6).'@testmail.com', 'password' => 'test']), 'retina');
     $this->get(Str::before($proofUrl, '?').'?'.http_build_query(['proof' => $claimQuery['claim']]))->assertForbidden();
+
+    Sleep::fake(syncWithCarbon: true);
+    $claimInProgress = Cache::lock('shopify-claim:proven-store.myshopify.com', 50);
+    $claimInProgress->get();
+    $this->get($proofUrl)->assertServerError();
+    expect($row->fresh()->customer_id)->toBeNull();
+    $claimInProgress->forceRelease();
+
+    $this->get($proofUrl)->assertRedirectContains('/app/dropshipping/channels/');
+    $this->get($proofUrl)->assertRedirectContains('/app/dropshipping/channels/');
+
+    $claimInProgress->get();
     $this->get($proofUrl)->assertRedirectContains('/app/dropshipping/channels/');
 
     $row->refresh();
     expect($row->customer_id)->toBe($customer->id)
+        ->and($customer->customerSalesChannels()->count())->toBe(1)
         ->and($row->password)->toBe('shpat_merchant_token')
         ->and($row->customerSalesChannel->customer_id)->toBe($customer->id)
         ->and($row->customerSalesChannel->reference)->toBe('proven-store')
@@ -4439,24 +4461,115 @@ test('a product taken off the channel while it is being uploaded ends the upload
         ->and($reason)->toBe('This product was taken off the channel while it was being uploaded');
 });
 
-test('a repeated shopify oauth callback sends the merchant of a connected store to the app without a proof, and still fails for a store with no token', function () {
+function shopifyTokenExchange(Closure $answer): void
+{
+    Config::set('shopify-app.api_key', 'test-key');
+    Config::set('shopify-app.api_secret', 'test-secret');
+    Event::fake([AppInstalledEvent::class]);
+    app()->instance(VerifyThemeSupport::class, Mockery::mock(VerifyThemeSupport::class, fn ($mock) => $mock->shouldReceive('__invoke')->andReturn(0)));
+    ShopifyFake::fake(['POST access_token' => $answer]);
+}
+
+test('a shopify callback repeated by the browser spends its code once and every repeat gets the proof of the install that completed', function () {
     LaunchWebsite::make()->action(createWebsite($this->shop));
     $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
-    $row      = waitingShopifyUser($customer, 'repeated-callback.myshopify.com', 'shpat_merchant_token');
-    waitingShopifyUser($customer, 'never-connected.myshopify.com', '');
-    Config::set('shopify-app.api_secret', 'test-secret');
+    $row      = waitingShopifyUser($customer, 'repeated-callback.myshopify.com', '');
+    $spent    = [];
+    shopifyTokenExchange(function (array $variables, $request) use (&$spent) {
+        $code = $request->data()['code'];
+        if ($code === 'refused' || in_array($code, $spent)) {
+            return Http::response(['error' => 'invalid_request', 'error_description' => 'The authorization code was not found or was already used'], 400);
+        }
+        $spent[] = $code;
 
-    shopifyInstallCompletes(false, $row->id);
+        return ['access_token' => 'shpat_new_token', 'scope' => 'read_products'];
+    });
     $this->get(ClaimShopifyUser::make()->authenticateUrl($customer, 'repeated-callback.myshopify.com'))->assertOk();
 
-    app()->instance(AuthenticateShop::class, Mockery::mock(AuthenticateShop::class, function ($mock) {
-        $mock->shouldReceive('__invoke')->andReturn([['completed' => false, 'url' => null, 'shop_id' => null], false]);
-    }));
+    $callback = signedShopifyCallback('repeated-callback.myshopify.com', code: 'good');
+    $location = $this->get($callback)->assertRedirectContains('/shopify-user/claim?proof=')->headers->get('Location');
 
-    $location = $this->get(signedShopifyCallback('repeated-callback.myshopify.com'))->assertRedirect()->headers->get('Location');
-    expect($location)->toStartWith(route('pupil.home'))
-        ->and($location)->toContain('repeated-callback.myshopify.com')
-        ->and($location)->not->toContain('proof=');
+    expect($row->fresh()->password)->toBe('shpat_new_token')
+        ->and($this->get($callback)->assertRedirect()->headers->get('Location'))->toBe($location)
+        ->and(ShopifyFake::calls('POST access_token'))->toHaveCount(1);
 
-    $this->get(signedShopifyCallback('never-connected.myshopify.com'))->assertServerError();
+    waitingShopifyUser($customer, 'somebody-elses.myshopify.com', 'shpat_other_token');
+    parse_str(parse_url(ClaimShopifyUser::make()->authenticateUrl($customer, 'somebody-elses.myshopify.com'), PHP_URL_QUERY), $otherClaim);
+    expect($this->post($callback, $otherClaim)->headers->get('Location'))->toBe($location);
+
+    $this->get(signedShopifyCallback('repeated-callback.myshopify.com', code: 'refused'))->assertServerError();
+    expect($this->get(str_replace('code=good', 'code=forged', $callback))->headers->get('Location'))->toBeNull()
+        ->and(ShopifyFake::calls('POST access_token'))->toHaveCount(2);
+
+    $this->travel(2)->minutes();
+    $this->get($callback)->assertServerError();
+    expect($row->fresh()->password)->toBe('shpat_new_token');
+});
+
+test('a repeat that arrives while the first callback is still being exchanged waits and does not spend the code', function () {
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $row      = waitingShopifyUser($customer, 'busy-callback.myshopify.com', '');
+    $callback = '';
+    $repeat   = null;
+    Sleep::fake(syncWithCarbon: true);
+    shopifyTokenExchange(function () use (&$callback, &$repeat) {
+        $repeat ??= $this->get($callback);
+
+        return ['access_token' => 'shpat_new_token', 'scope' => 'read_products'];
+    });
+
+    $callback = signedShopifyCallback('busy-callback.myshopify.com');
+    $this->get($callback)->assertRedirectContains('busy-callback.myshopify.com');
+
+    $repeat->assertServerError();
+    expect($row->fresh()->password)->toBe('shpat_new_token')
+        ->and(ShopifyFake::calls('POST access_token'))->toHaveCount(1);
+});
+
+test('a completed install gives a proof only for the very store that was installed', function () {
+    LaunchWebsite::make()->action(createWebsite($this->shop));
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $own      = waitingShopifyUser($customer, 'installed-own.myshopify.com', 'shpat_own_token');
+    waitingShopifyUser($customer, 'not-installed.myshopify.com', 'shpat_other_token');
+    Config::set('shopify-app.api_key', 'test-key');
+    Config::set('shopify-app.api_secret', 'test-secret');
+    shopifyInstallCompletes(true, $own->id);
+
+    $encode  = fn (string $value) => rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+    $body    = $encode(json_encode(['alg' => 'HS256', 'typ' => 'JWT'])).'.'.$encode(json_encode([
+        'iss'  => 'https://installed-own.myshopify.com/admin',
+        'dest' => 'https://installed-own.myshopify.com',
+        'aud'  => 'test-key',
+        'sub'  => '1',
+        'exp'  => now()->addMinute()->timestamp,
+        'nbf'  => now()->subMinute()->timestamp,
+        'iat'  => now()->subMinute()->timestamp,
+        'jti'  => 'jti',
+        'sid'  => 'sid',
+    ]));
+    $idToken = $body.'.'.$encode(hash_hmac('sha256', $body, 'test-secret', true));
+    $claim   = function (string $shopDomain) use ($customer) {
+        parse_str(parse_url(ClaimShopifyUser::make()->authenticateUrl($customer, $shopDomain), PHP_URL_QUERY), $query);
+
+        return $query;
+    };
+    $install = route('pupil.authenticate', ['shop' => 'installed-own.myshopify.com', 'id_token' => $idToken]);
+
+    expect((string) $this->post($install, $claim('not-installed.myshopify.com'))->headers->get('Location'))->not->toContain('proof=')
+        ->and((string) $this->json('GET', $install, $claim('not-installed.myshopify.com'))->headers->get('Location'))->not->toContain('proof=');
+
+    $this->get($install.'&'.http_build_query(['claim' => $claim('installed-own.myshopify.com')['claim']]))->assertRedirectContains('/shopify-user/claim?proof=');
+});
+
+test('a token exchange that shopify refuses is an error even when the store already holds a token, and a repeat of it is no success', function () {
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $row      = waitingShopifyUser($customer, 'refused-callback.myshopify.com', 'shpat_old_token');
+    shopifyTokenExchange(fn () => Http::response(['error' => 'invalid_request', 'error_description' => 'The authorization code was not found or was already used'], 400));
+
+    $callback = signedShopifyCallback('refused-callback.myshopify.com');
+    $this->get($callback)->assertServerError();
+    $this->get($callback)->assertServerError();
+
+    expect($row->fresh()->password)->toBe('shpat_old_token')
+        ->and(ShopifyFake::calls('POST access_token'))->toHaveCount(2);
 });
