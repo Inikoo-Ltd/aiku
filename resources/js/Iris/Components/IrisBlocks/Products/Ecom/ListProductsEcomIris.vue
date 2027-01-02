@@ -20,6 +20,7 @@ import RenderProduct from "@/Iris/Components/IrisBlocks/Products/Ecom/RenderProd
 import Image from "@common/Components/Image.vue"
 import LinkIris from "@/Iris/Components/LinkIris.vue"
 import { useMobileShowMore } from "@/Iris/Composables/useMobileShowMore"
+import { lightCard, useCardsOnDemand } from "@/Iris/Composables/useCardsOnDemand"
 
 const FilterProducts = defineAsyncComponent(() => import("@/Components/CMS/Webpage/Products/FilterProduct.vue"))
 const Drawer = defineAsyncComponent(() => import("@/Components/Utils/Drawer.vue"))
@@ -62,6 +63,7 @@ const {
     isHiddenOnMobile,
     showMore: showMoreProductsOnMobile,
 } = useMobileShowMore(() => products.value.length, 16)
+const { list: productsGrid, isCard } = useCardsOnDemand(() => products.value.length)
 
 const firstLoad = ref(null)
 const products = ref<any[]>(
@@ -497,7 +499,7 @@ watch(
                 </div>
 
                 <!-- Product Grid -->
-                <div :style="gridColsVars"
+                <div ref="productsGrid" :style="gridColsVars"
                     class="products-grid grid gap-x-6 gap-y-10 p-3 px-3 md:gap-x-6 lg:gap-x-8 xl:gap-x-12 2xl:px-[50px]">
                     <template v-if="isLoadingInitial">
                         <div v-for="n in 10" :key="n" class="border p-3 rounded shadow-sm bg-white">
@@ -515,13 +517,21 @@ watch(
                             :style="cardStyle"
                             class=" relative rounded flex md:flex-1 justify-center"
                             :class="{ 'max-lg:hidden': isHiddenOnMobile(index) }">
-                            <RenderProduct :code="code" :product="product"
+                            <RenderProduct v-if="isCard(index)" :code="code" :product="product"
                                 :buttonStyle="buttonStyle"
                                 :buttonStyleLogin="buttonStyleLogin"
                                 :buttonStyleHover="buttonStyleHover"
                                 :button="fieldValue?.button"
                                 :hasInBasketList="get(layout, ['family_page', 'productInBasket', 'list'], [])"
                                 :bestSeller="fieldValue.bestseller" :screenType />
+                            <a v-else data-light-card :href="lightCard(product).href" class="block w-full pb-8 text-gray-800 hover:text-gray-500">
+                                <picture class="block w-full aspect-square mb-2 rounded overflow-hidden bg-white">
+                                    <source v-if="lightCard(product).avif" type="image/avif" :srcset="lightCard(product).avif" />
+                                    <img :src="lightCard(product).src" :srcset="lightCard(product).srcset" :alt="lightCard(product).name"
+                                        loading="lazy" decoding="async" class="w-full h-full object-contain" />
+                                </picture>
+                                <h3 class="inline-block font-bold leading-4 !text-sm">{{ lightCard(product).name }}</h3>
+                            </a>
                         </div>
 
                         <div v-for="(card, cardIndex) in (fieldValue?.cards ?? []).filter((item: any) => item?.visible)"

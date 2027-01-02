@@ -23,6 +23,7 @@ import RenderProductDropshiping from "@/Iris/Components/IrisBlocks/Products/ds/R
 import Image from "@common/Components/Image.vue"
 import LinkIris from "@/Iris/Components/LinkIris.vue"
 import { useMobileShowMore } from "@/Iris/Composables/useMobileShowMore"
+import { lightCard, useCardsOnDemand } from "@/Iris/Composables/useCardsOnDemand"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import ButtonAddCategoryToPortfolio from "@/Components/Iris/Products/ButtonAddCategoryToPortfolio.vue"
 
@@ -66,6 +67,7 @@ const {
 	isHiddenOnMobile,
 	showMore: showMoreProductsOnMobile,
 } = useMobileShowMore(() => products.value.length, 16)
+const { list: productsGrid, isCard } = useCardsOnDemand(() => products.value.length)
 const cardStyle = computed(() => getStyles(props.fieldValue?.card_product?.properties, props.screenType))
 const buttonStyle = computed(() => getStyles(props.fieldValue?.button?.properties, props.screenType))
 const buttonStyleLogin = computed(() => getStyles(props.fieldValue?.buttonLogin?.properties, props.screenType))
@@ -525,6 +527,7 @@ const search_class = ref(
 
 				<!-- Product Grid -->
 				<div
+					ref="productsGrid"
 					class="products-grid grid gap-6 p-4"
 					:style="{
 						...gridColsVars,
@@ -547,6 +550,7 @@ const search_class = ref(
 							class="border p-3 relative rounded bg-white"
 							:class="{ 'max-lg:hidden': isHiddenOnMobile(index) }">
 							<RenderProductDropshiping
+								v-if="isCard(index)"
 								:product="product"
 								:key="index"
 								:bestSeller="fieldValue.bestseller"
@@ -555,6 +559,15 @@ const search_class = ref(
 								:buttonStyle="buttonStyle"
 								:screenType
 								:code="code" />
+							<a v-else data-light-card :href="lightCard(product).href" class="block w-full pb-11 text-sm font-bold text-gray-800 hover:text-gray-500">
+								<picture class="block w-full aspect-square mb-1 rounded overflow-hidden bg-white">
+									<source v-if="lightCard(product).avif" type="image/avif" :srcset="lightCard(product).avif" />
+									<img :src="lightCard(product).src" :srcset="lightCard(product).srcset" :alt="product.name"
+										loading="lazy" decoding="async" class="w-full h-full object-contain" />
+								</picture>
+								{{ product.units }}x {{ product.name }}
+								<span class="block text-xs font-normal text-gray-600">{{ product.code }}</span>
+							</a>
 						</div>
 
 						<div
