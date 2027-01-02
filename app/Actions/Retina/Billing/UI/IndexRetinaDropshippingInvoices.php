@@ -9,6 +9,7 @@
 
 namespace App\Actions\Retina\Billing\UI;
 
+use App\Actions\Accounting\Invoice\ExportDropshippingInvoicesByDate;
 use App\Actions\Retina\Billing\WithInvoicesDateFilter;
 use App\Actions\Retina\UI\Dashboard\ShowRetinaDashboard;
 use App\Actions\RetinaAction;
@@ -152,8 +153,7 @@ class IndexRetinaDropshippingInvoices extends RetinaAction
                     'actions'    => $actions
                 ],
                 'data'        => DropshippingInvoicesResource::collection($invoices),
-
-
+                'exportMax'   => ExportDropshippingInvoicesByDate::MAX_INVOICES,
             ]
         )->table($this->tableStructure($this->customer));
     }

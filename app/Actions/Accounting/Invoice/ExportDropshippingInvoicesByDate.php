@@ -18,6 +18,8 @@ class ExportDropshippingInvoicesByDate extends RetinaAction
 {
     use AsAction;
 
+    public const int MAX_INVOICES = 500;
+
     public function handle(Customer $customer, ?string $startDate = null, ?string $endDate = null, array $options = []): Response
     {
         if (!$startDate) {
@@ -41,7 +43,29 @@ class ExportDropshippingInvoicesByDate extends RetinaAction
             $fileName = 'invoices-' . $startDate;
         }
 
-        $invoices = $query->get();
+        $numberInvoices = $query->count();
+        if ($numberInvoices > self::MAX_INVOICES) {
+            return response()->json(['error' => __('Too many invoices to export (:count). Please narrow the date range (max :max).', ['count' => $numberInvoices, 'max' => self::MAX_INVOICES])], 422);
+        }
+
+        $invoices = $query->with([
+            'shop.organisation',
+            'shop.website',
+            'shop.address',
+            'shop.timezone',
+            'organisation',
+            'customer',
+            'customerClient',
+            'currency',
+            'billingAddress.country',
+            'originalInvoice',
+            'order.customerClient',
+            'order.preOrder',
+            'order.deliveryNotes.deliveryAddress.country',
+            'payments.paymentAccount',
+            'invoiceTransactions.model',
+            'invoiceTransactions.historicAsset',
+        ])->get();
 
         if ($invoices->isEmpty()) {
             return response()->json(['error' => 'No invoices found for the given date range'], 404);
@@ -90,7 +114,7 @@ class ExportDropshippingInvoicesByDate extends RetinaAction
                 'invoiceNumberLabel'    => $invoice->type == InvoiceTypeEnum::INVOICE ? __('Invoice number') : __('Credit Note Number'),
                 'dateLabel'             => $invoice->type == InvoiceTypeEnum::INVOICE ? __('Invoice date') : __('Credit Note Date'),
                 'typeLabel'             => $invoice->type == InvoiceTypeEnum::INVOICE ? __('Invoice') : __('Credit Note'),
-                'transactions'          => $invoice->invoiceTransactions()->with('model')->get(),
+                'transactions'          => $invoice->invoiceTransactions->sortBy('id')->values(),
                 'totalNet'              => number_format($invoice->total_amount + ($invoice->order?->shipping_amount ?? 0), 2, '.', ''),
                 'refunds'               => [],
                 // Additional configs for the separated blade

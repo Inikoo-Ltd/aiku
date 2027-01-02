@@ -1090,6 +1090,12 @@ test('invoices are filtered and exported by date', function (string $routePrefix
     }
     $this->get(route("$routePrefix.export", $dates))->assertUnprocessable();
 
+    foreach (range(1, 400) as $ignored) {
+        createInvoiceFor($this->customer, $this->customer->shop, '2001-03-20 12:00:00', 10);
+    }
+    $this->get(route('retina.dropshipping.invoices.index', $dates))->assertInertia(fn (AssertableInertia $page) => $page->where('exportMax', 500));
+    $this->get(route('retina.dropshipping.invoices.export', $dates))->assertUnprocessable();
+
     \App\Models\Accounting\Invoice::whereIn('customer_id', [$this->customer->id, $otherCustomer->id])->whereYear('date', 2001)->forceDelete();
 })->with(['retina.fulfilment.billing.invoices', 'retina.ecom.invoices']);
 
