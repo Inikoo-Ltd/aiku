@@ -139,6 +139,24 @@ class GoogleLoginRetina extends IrisAction
     private function verifyGoogleCredential(#[\SensitiveParameter] string $googleAccessToken): array
     {
         try {
+            $tokenInfo = Http::withToken($googleAccessToken)
+                ->asForm()
+                ->post('https://oauth2.googleapis.com/tokeninfo')
+                ->throw()
+                ->json();
+        } catch (\Exception $e) {
+            throw new GoogleCredentialVerificationException($e->getMessage());
+        }
+
+        $clientId = config('services.google.client_id');
+
+        if (blank($clientId)
+            || Arr::get($tokenInfo, 'aud') !== $clientId
+            || !in_array(Arr::get($tokenInfo, 'email_verified'), [true, 'true'], true)) {
+            throw new GoogleCredentialVerificationException();
+        }
+
+        try {
             $googleUser = Http::withToken($googleAccessToken)
                 ->get('https://www.googleapis.com/oauth2/v2/userinfo')
                 ->throw()
@@ -168,13 +186,14 @@ class GoogleLoginRetina extends IrisAction
 
     public function afterValidator(Validator $validator, ActionRequest $request): void
     {
-        $googleCredential = $request->input('google_access_token');
-        if ($googleCredential) {
-            try {
-                $this->set('google_user', $this->verifyGoogleCredential($googleCredential));
-            } catch (\Exception $e) {
-                $validator->errors()->add('google_access_token', $e->getMessage());
-            }
+        if ($validator->errors()->isNotEmpty()) {
+            return;
+        }
+
+        try {
+            $this->set('google_user', $this->verifyGoogleCredential($request->input('google_access_token')));
+        } catch (\Exception $e) {
+            $validator->errors()->add('google_access_token', $e->getMessage());
         }
     }
 

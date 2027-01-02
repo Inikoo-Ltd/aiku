@@ -3793,7 +3793,11 @@ test('signing up with google keeps the token out of every address', function () 
     DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($this->website);
     Queue::fake();
     Http::preventStrayRequests();
-    Http::fake(['www.googleapis.com/oauth2/v2/userinfo' => Http::response(['id' => '819', 'email' => 'google-sign-up@example.com', 'name' => 'Google Person'])]);
+    Config::set('services.google.client_id', 'shop-client-id');
+    Http::fake([
+        'oauth2.googleapis.com/tokeninfo'       => Http::response(['aud' => 'shop-client-id', 'email_verified' => 'true']),
+        'www.googleapis.com/oauth2/v2/userinfo' => Http::response(['id' => '819', 'email' => 'google-sign-up@example.com', 'name' => 'Google Person']),
+    ]);
     auth()->logout();
 
     $oldAddress = '/app/register-from-google?google_access_token=test-token';
@@ -3805,8 +3809,9 @@ test('signing up with google keeps the token out of every address', function () 
     $signIn = $this->postJson(route('retina.login_google'), ['google_access_token' => 'test-token'])
         ->assertOk()
         ->assertExactJson(['logged_in' => false, 'google_user' => ['id' => '819', 'email' => 'google-sign-up@example.com', 'name' => 'Google Person']]);
-    Http::assertSentCount(1);
-    Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer test-token') && !str_contains($request->url(), 'test-token'));
+    Http::assertSentCount(2);
+    expect(Http::recorded(fn ($request) => $request->hasHeader('Authorization', 'Bearer test-token') && !str_contains($request->url(), 'test-token')))->toHaveCount(2);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/tokeninfo') && $request->isForm() && $request->body() === '');
     expect($signIn->getContent().json_encode(session()->all()))->not->toContain('test-token');
 
     foreach (range(1, 2) as $visit) {
@@ -3820,7 +3825,7 @@ test('signing up with google keeps the token out of every address', function () 
     }
 
     get($oldAddress)->assertRedirect(route('retina.register_from_google'));
-    Http::assertSentCount(1);
+    Http::assertSentCount(2);
 
     post(route('retina.register_from_google.store'), [
         'contact_name'                  => 'Google Person',
@@ -3840,7 +3845,11 @@ test('a google answer that is refused or has no email signs nobody in', function
     }
     DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($this->website);
     Http::preventStrayRequests();
-    Http::fake(['www.googleapis.com/oauth2/v2/userinfo' => Http::sequence()->push(['id' => '819', 'name' => 'No Email'])->push(['error' => 'invalid'], 401)]);
+    Config::set('services.google.client_id', 'shop-client-id');
+    Http::fake([
+        'oauth2.googleapis.com/tokeninfo'       => Http::response(['aud' => 'shop-client-id', 'email_verified' => 'true']),
+        'www.googleapis.com/oauth2/v2/userinfo' => Http::sequence()->push(['id' => '819', 'name' => 'No Email'])->push(['error' => 'invalid'], 401),
+    ]);
     $withoutEmail = StoreWebUser::make()->action(customerWithoutLogin($this->website), ['username' => 'no-email-'.Str::lower(Str::random(8)), 'is_root' => true, 'password' => 'password'], sendRegistrationEmail: false);
     $withoutEmail->updateQuietly(['email' => null]);
     auth()->logout();
@@ -3852,6 +3861,81 @@ test('a google answer that is refused or has no email signs nobody in', function
     }
     expect(auth('retina')->check())->toBeFalse()
         ->and(session()->has(GoogleLoginRetina::REGISTRATION_SESSION_KEY))->toBeFalse();
+});
+
+test('google signs in an existing login only when the sign-in is complete', function (?string $clientId, array $tokenInfo, int $status, bool $signsIn) {
+    if ($this->website->state != WebsiteStateEnum::LIVE) {
+        LaunchWebsite::make()->action($this->website);
+    }
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($this->website);
+    Queue::fake();
+    Http::preventStrayRequests();
+    Config::set('services.google.client_id', $clientId);
+    $email   = 'google-'.Str::lower(Str::random(8)).'@example.com';
+    $webUser = StoreWebUser::make()->action(customerWithoutLogin($this->website), ['username' => $email, 'email' => $email, 'is_root' => true, 'password' => 'password'], sendRegistrationEmail: false);
+    Http::fake([
+        'oauth2.googleapis.com/tokeninfo'       => Http::response($tokenInfo, $status),
+        'www.googleapis.com/oauth2/v2/userinfo' => Http::response(['id' => '820', 'email' => $email, 'name' => 'Google Person']),
+    ]);
+    auth()->logout();
+
+    $response = $this->postJson(route('retina.login_google'), ['google_access_token' => 'test-token']);
+
+    if ($signsIn) {
+        $response->assertOk()->assertExactJson(['logged_in' => true]);
+        expect(auth('retina')->id())->toBe($webUser->id)
+            ->and($webUser->refresh()->google_id)->toBe('820');
+
+        return;
+    }
+
+    $response->assertUnprocessable()->assertJsonValidationErrors('google_access_token');
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'userinfo'));
+    expect(auth('retina')->check())->toBeFalse()
+        ->and($webUser->refresh()->google_id)->toBeNull()
+        ->and(session()->has(GoogleLoginRetina::REGISTRATION_SESSION_KEY))->toBeFalse();
+})->with([
+    'complete'               => ['shop-client-id', ['aud' => 'shop-client-id', 'email_verified' => 'true'], 200, true],
+    'other audience'         => ['shop-client-id', ['aud' => 'other-client-id', 'email_verified' => 'true'], 200, false],
+    'no audience'            => ['shop-client-id', ['email_verified' => 'true'], 200, false],
+    'email not verified'     => ['shop-client-id', ['aud' => 'shop-client-id', 'email_verified' => 'false'], 200, false],
+    'verification not given' => ['shop-client-id', ['aud' => 'shop-client-id'], 200, false],
+    'verified as a boolean'  => ['shop-client-id', ['aud' => 'shop-client-id', 'email_verified' => true], 200, true],
+    'refused by google'      => ['shop-client-id', ['error' => 'invalid_token'], 400, false],
+    'shop without client id' => [null, ['email_verified' => 'true'], 200, false],
+]);
+
+test('google sign in only uses the person google answers with', function () {
+    if ($this->website->state != WebsiteStateEnum::LIVE) {
+        LaunchWebsite::make()->action($this->website);
+    }
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($this->website);
+    Queue::fake();
+    Http::preventStrayRequests();
+    Config::set('services.google.client_id', 'shop-client-id');
+    $email   = 'google-'.Str::lower(Str::random(8)).'@example.com';
+    $webUser = StoreWebUser::make()->action(customerWithoutLogin($this->website), ['username' => $email, 'email' => $email, 'is_root' => true, 'password' => 'password'], sendRegistrationEmail: false);
+    Http::fake([
+        'oauth2.googleapis.com/tokeninfo'       => fn ($request) => $request->hasHeader('Authorization', 'Bearer test-token')
+            ? Http::response(['aud' => 'shop-client-id', 'email_verified' => 'true'])
+            : Http::response(['error' => 'invalid_token'], 400),
+        'www.googleapis.com/oauth2/v2/userinfo' => Http::response(['id' => '821', 'email' => 'someone-new@example.com', 'name' => 'Someone New']),
+    ]);
+    auth()->logout();
+    $posted = ['id' => '822', 'email' => $email, 'name' => 'Posted Person'];
+
+    foreach (['0', '', null, ['test-token']] as $token) {
+        $this->postJson(route('retina.login_google'), ['google_access_token' => $token, 'google_user' => $posted])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('google_access_token');
+    }
+    expect(session()->has(GoogleLoginRetina::REGISTRATION_SESSION_KEY))->toBeFalse();
+
+    $this->postJson(route('retina.login_google'), ['google_access_token' => 'test-token', 'google_user' => $posted])
+        ->assertOk()
+        ->assertExactJson(['logged_in' => false, 'google_user' => ['id' => '821', 'email' => 'someone-new@example.com', 'name' => 'Someone New']]);
+    expect(auth('retina')->check())->toBeFalse()
+        ->and($webUser->refresh()->google_id)->toBeNull();
 });
 
 test('error reports never carry the google token', function (string $setting, Closure $makeEvent) {
