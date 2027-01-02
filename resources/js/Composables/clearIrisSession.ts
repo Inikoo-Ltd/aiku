@@ -74,3 +74,29 @@ export const clearIrisSession = (layout: any) => {
         }
     }
 }
+
+export const rememberBasketOfThisVisit = (variables: { cart_count?: unknown } | null | undefined): void => {
+    try {
+        const lastVisit = JSON.parse(localStorage.getItem("iris") || "{}")
+        if (!lastVisit.is_logged_in || !variables) {
+            return
+        }
+        localStorage.setItem("iris", JSON.stringify({
+            ...lastVisit,
+            iris_variables: { ...lastVisit.iris_variables, ...variables },
+            last_cart_count: variables.cart_count ?? null,
+        }))
+    } catch {
+        return
+    }
+}
+
+export const basketCountOfLastVisit = (): unknown => {
+    try {
+        const lastVisit = JSON.parse(localStorage.getItem("iris") || "{}")
+
+        return lastVisit.is_logged_in ? lastVisit.iris_variables?.cart_count : lastVisit.last_cart_count
+    } catch {
+        return undefined
+    }
+}

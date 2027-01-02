@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 import vm from "node:vm"
+import { basketCountOfLastVisit, rememberBasketOfThisVisit } from "../../resources/js/Composables/clearIrisSession.ts"
 
 const blade = readFileSync(new URL("../../resources/views/app-iris.blade.php", import.meta.url), "utf8")
 const firstPaintScript = blade.slice(blade.indexOf("<script>") + "<script>".length, blade.indexOf("</script>"))
@@ -66,4 +67,73 @@ test("the width kept free is the width of the side panel", () => {
 
 	assert.ok(panelWidth)
 	assert.equal(reserved, panelWidth)
+})
+
+const withSavedVisit = <T>(lastVisit: object | null, run: (saved: () => any) => T): T => {
+	const stored: Record<string, string> = lastVisit ? { iris: JSON.stringify(lastVisit) } : {}
+	const previous = (globalThis as any).localStorage
+	;(globalThis as any).localStorage = { getItem: (key: string) => stored[key] ?? null, setItem: (key: string, value: string) => { stored[key] = value } }
+
+	try {
+		return run(() => JSON.parse(stored.iris ?? "null"))
+	} finally {
+		;(globalThis as any).localStorage = previous
+	}
+}
+
+test("a basket emptied on a page is remembered, so the next page keeps no room for it", () => {
+	withSavedVisit({ is_logged_in: true, iris_variables: { cart_count: 3, name: "Test" } }, (saved) => {
+		rememberBasketOfThisVisit({ cart_count: 0 })
+
+		assert.equal(saved().iris_variables.cart_count, 0)
+		assert.equal(saved().iris_variables.name, "Test")
+		assert.equal(basketCountOfLastVisit(), 0)
+		assert.ok(!classesAtFirstPaint({ lastVisit: saved() }).has("iris-side-reserved"))
+	})
+})
+
+test("a first product added on a page is remembered, so the next page keeps room for the basket", () => {
+	withSavedVisit({ is_logged_in: true, iris_variables: { cart_count: 0 } }, (saved) => {
+		rememberBasketOfThisVisit({ cart_count: 1 })
+
+		assert.ok(classesAtFirstPaint({ lastVisit: saved() }).has("iris-side-reserved"))
+	})
+})
+
+test("the basket count survives logging out, so the first page after logging in again does not guess", () => {
+	withSavedVisit({ is_logged_in: true, iris_variables: { cart_count: 3 } }, (saved) => {
+		rememberBasketOfThisVisit({ cart_count: 0 })
+		const afterLogout = { ...saved(), is_logged_in: false, iris_variables: null }
+
+		assert.ok(!classesAtFirstPaint({ lastVisit: afterLogout }).has("iris-side-reserved"))
+		assert.ok(classesAtFirstPaint({ lastVisit: { ...afterLogout, last_cart_count: 2 } }).has("iris-side-reserved"))
+		assert.ok(classesAtFirstPaint({ lastVisit: { is_logged_in: false, iris_variables: null } }).has("iris-side-reserved"))
+	})
+})
+
+test("nothing is remembered for a visitor who is not logged in", () => {
+	withSavedVisit({ is_logged_in: false, iris_variables: null }, (saved) => {
+		rememberBasketOfThisVisit({ cart_count: 4 })
+
+		assert.deepEqual(saved(), { is_logged_in: false, iris_variables: null })
+	})
+})
+
+test("the side panel at start-up reads the same basket count as the first paint", () => {
+	const visits = [
+		{ is_logged_in: true, iris_variables: { cart_count: 0 } },
+		{ is_logged_in: true, iris_variables: { cart_count: 2 } },
+		{ is_logged_in: true, iris_variables: {}, last_cart_count: 0 },
+		{ is_logged_in: false, iris_variables: null, last_cart_count: 0 },
+		{ is_logged_in: false, iris_variables: null, last_cart_count: 5 },
+		{ is_logged_in: false, iris_variables: null },
+		null,
+	]
+
+	for (const lastVisit of visits) {
+		const count = withSavedVisit(lastVisit, () => basketCountOfLastVisit())
+		const isKnownEmpty = typeof count === "number" && count <= 0
+
+		assert.equal(classesAtFirstPaint({ lastVisit }).has("iris-side-reserved"), !isKnownEmpty)
+	}
 })

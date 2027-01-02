@@ -10,6 +10,7 @@ import { set } from "lodash-es"
 import Cookies from "js-cookie"
 import { usePage } from "@inertiajs/vue3"
 import { resolveIsLoggedIn } from "@/Composables/irisAuthFlag"
+import { rememberBasketOfThisVisit } from "@/Composables/clearIrisSession"
 import { syncAccountConsent } from "@/Composables/useCookieConsent"
 
 let firstHitRequest: Promise<unknown> | null = null
@@ -164,6 +165,7 @@ export const initialiseIrisVarnish = async (layoutStore) => {
       ...storageIris,
       is_logged_in: true,
       iris_variables: varnish.variables,
+      last_cart_count: varnish.variables?.cart_count ?? null,
       offer_data: varnish.offer_data ?? null,
       offer_meters: varnish.offer_meters ?? null,
       shopping_assistant: layout.iris.shopping_assistant ?? null,
@@ -235,6 +237,7 @@ export const initialiseIrisVarnishCustomerData = async (layout) => {
 
   if (varnish?.variables) {
     layout.iris_variables = { ...layout.iris_variable, ...varnish?.variables }
+    rememberBasketOfThisVisit(varnish.variables)
   }
 }
 

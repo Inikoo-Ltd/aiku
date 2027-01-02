@@ -11,7 +11,7 @@
             }
             if (hasLoginCookie && window.innerWidth >= 1280 && localStorage.getItem('rightbasket') === 'true') {
                 const lastVisit = JSON.parse(localStorage.getItem('iris') || '{}')
-                const basketCount = lastVisit.is_logged_in ? lastVisit.iris_variables?.cart_count : undefined
+                const basketCount = lastVisit.is_logged_in ? lastVisit.iris_variables?.cart_count : lastVisit.last_cart_count
                 if (!(typeof basketCount === 'number' && basketCount <= 0)) {
                     document.documentElement.classList.add('iris-side-reserved')
                 }

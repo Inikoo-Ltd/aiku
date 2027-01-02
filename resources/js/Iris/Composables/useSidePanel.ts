@@ -2,6 +2,7 @@ import { computed, inject, onMounted, provide, ref, watch, type Ref } from 'vue'
 import { useWindowSize } from '@vueuse/core'
 import { set } from 'lodash-es'
 import { usePage } from '@inertiajs/vue3'
+import { basketCountOfLastVisit } from '@/Composables/clearIrisSession'
 
 export type SidePanelTab = 'basket' | 'chat'
 
@@ -67,7 +68,7 @@ export const createSidePanel = (layout: any, screenType: Ref<'mobile' | 'tablet'
         isMounted.value = true
         try {
             const savedOpenState = localStorage.getItem('rightbasket')
-            const cartCount = layout.iris_variables?.cart_count
+            const cartCount = layout.iris_variables?.cart_count ?? basketCountOfLastVisit()
             const isEmptyBasketTab = tab.value === 'basket' && typeof cartCount === 'number' && cartCount <= 0
             if (savedOpenState !== null) {
                 set(layout, 'rightbasket.show', savedOpenState === 'true' && !isEmptyBasketTab)
