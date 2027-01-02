@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "الملف أكبر من أن يتم استلامه، الحد الأقصى هو :limit",
+    "The file could not be downloaded": "تعذّر تنزيل الملف",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "هذا الطلب بعملة :currency وإجماليه :amount. المبالغ بعملة :display_currency في الصفحات الأخرى تقريبية، بسعر الصرف اليومي.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "صورة GIF المتحركة :name ثقيلة جدًا ولا يمكن عرضها: تحتوي على :frames إطارًا بحجم :width x :height بكسل، والحد الأقصى بهذا الحجم هو :max. احفظها بإطارات أقل أو بأبعاد أصغر.",
     "This email has started sending, so it cannot be undone.": "بدأ إرسال هذه الرسالة، لذا لا يمكن التراجع عن ذلك.",

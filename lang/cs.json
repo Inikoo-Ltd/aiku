@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Soubor je příliš velký na přijetí, limit je :limit",
+    "The file could not be downloaded": "Soubor se nepodařilo stáhnout",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Tato objednávka je v měně :currency a její celková částka je :amount. Částky v měně :display_currency na ostatních stránkách jsou orientační, podle denního směnného kurzu.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Animovaný GIF :name je příliš náročný na zobrazení: počet snímků je :frames při rozměrech :width x :height pixelů a při této velikosti jich může být nejvýše :max. Uložte ho s menším počtem snímků nebo s menšími rozměry.",
     "This email has started sending, so it cannot be undone.": "Tento e-mail se už začal odesílat, takže to nelze vrátit zpět.",

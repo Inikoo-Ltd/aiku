@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Tệp quá lớn để nhận, giới hạn là :limit",
+    "The file could not be downloaded": "Không thể tải xuống tệp",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Đơn hàng này tính bằng :currency và tổng đơn hàng là :amount. Số tiền theo :display_currency ở các trang khác chỉ mang tính tham khảo, theo tỷ giá trong ngày.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "GIF động :name quá nặng để hiển thị: ảnh có :frames khung hình cỡ :width x :height pixel, và ở kích thước đó tối đa là :max. Hãy lưu với ít khung hình hơn hoặc kích thước nhỏ hơn.",
     "This email has started sending, so it cannot be undone.": "Email này đã bắt đầu được gửi nên không thể hoàn tác.",

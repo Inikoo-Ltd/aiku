@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Datoteka je prevelika za primanje, ograničenje je :limit",
+    "The file could not be downloaded": "Datoteku nije bilo moguće preuzeti",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Ova narudžba je u valuti :currency, a njezin ukupni iznos je :amount. Iznosi u valuti :display_currency na drugim stranicama okvirni su, prema dnevnom tečaju.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Animirani GIF :name prezahtjevan je za prikaz: broj sličica je :frames uz dimenzije :width x :height piksela, a pri toj veličini može ih biti najviše :max. Spremite ga s manje sličica ili manjim dimenzijama.",
     "This email has started sending, so it cannot be undone.": "Slanje ovog e-maila već je počelo, pa se to ne može poništiti.",

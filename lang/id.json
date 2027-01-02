@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Terlalu besar untuk diterima, batasnya :limit",
+    "The file could not be downloaded": "File tidak dapat diunduh",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Pesanan ini dalam :currency dan totalnya adalah :amount. Jumlah dalam :display_currency di halaman lain bersifat indikatif, menggunakan kurs harian.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "GIF animasi :name terlalu berat untuk ditampilkan: ada :frames frame berukuran :width x :height piksel, dan pada ukuran itu paling banyak :max. Simpan dengan lebih sedikit frame atau dimensi lebih kecil.",
     "This email has started sending, so it cannot be undone.": "Email ini sudah mulai dikirim, jadi tidak dapat diurungkan.",

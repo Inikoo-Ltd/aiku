@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Te groot om te ontvangen, de limiet is :limit",
+    "The file could not be downloaded": "Het bestand kon niet worden gedownload",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Deze bestelling is in :currency en het totaal is :amount. Bedragen in :display_currency op andere pagina's zijn indicatief, tegen de dagelijkse wisselkoers.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Geanimeerde GIF :name is te zwaar om te tonen: hij heeft :frames frames van :width x :height pixels en bij dat formaat is het maximum :max. Sla hem op met minder frames of kleinere afmetingen.",
     "This email has started sending, so it cannot be undone.": "Het versturen van deze e-mail is begonnen, dus dit kan niet ongedaan worden gemaakt.",

@@ -488,13 +488,27 @@ const attachmentInlineUrl = (attachment: ChatAttachment): string | null => {
     return url + (url.includes("?") ? "&" : "?") + "inline=1"
 }
 
-const attachmentSizeLabel = (attachment: ChatAttachment) => {
-    const bytes = Number(attachment.file_size ?? 0)
+const sizeLabel = (bytes: number) => {
     if (!bytes) return null
     return bytes >= 1048576
         ? `${(bytes / 1048576).toFixed(1)} MB`
         : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
+
+const attachmentSizeLabel = (attachment: ChatAttachment) => sizeLabel(Number(attachment.file_size ?? 0))
+
+const mediaFailure = computed(() => {
+    const failure = props.message.metadata?.wa_media_failure
+    if (!failure || props.message.download_route) return null
+
+    return {
+        fileName: props.message.metadata?.wa_payload?.filename ?? null,
+        size: sizeLabel(Number(failure.size ?? 0)),
+        text: failure.reason === "too_large"
+            ? ctrans("Too large to receive, the limit is :limit", { limit: `${Math.round(failure.limit / 1048576)}\u00A0MB` })
+            : ctrans("The file could not be downloaded"),
+    }
+})
 
 const attachmentIcon = (attachment: ChatAttachment) => {
     const mime = attachmentMime(attachment)
@@ -1341,6 +1355,16 @@ watch(selectedLanguage, async (val) => {
                     </div>
                 </template>
             </template>
+
+            <div v-if="mediaFailure" class="mb-1 flex max-w-xs items-center gap-3 rounded-lg border border-black/10 bg-white p-2.5">
+                <FontAwesomeIcon :icon="faCircleExclamation" class="text-lg text-amber-500" fixed-width aria-hidden="true" />
+                <div class="min-w-0 flex-1">
+                    <div v-if="mediaFailure.fileName" class="truncate text-xs font-medium text-gray-800">{{ mediaFailure.fileName }}</div>
+                    <div class="text-xs text-gray-500">
+                        <span v-if="mediaFailure.size">{{ mediaFailure.size }} · </span>{{ mediaFailure.text }}
+                    </div>
+                </div>
+            </div>
 
             <AudioPlayer v-if="attachmentList.length === 1 && isAudio && inlineUrl" :src="inlineUrl"
                 :is-voice="!!message.metadata?.wa_payload?.voice" :label="audioLabel"

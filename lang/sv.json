@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Filen är för stor för att tas emot, gränsen är :limit",
+    "The file could not be downloaded": "Filen kunde inte laddas ner",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Den här beställningen är i :currency och dess totalsumma är :amount. Belopp i :display_currency på andra sidor är ungefärliga, enligt dagens växelkurs.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Den animerade GIF-filen :name är för tung för att visas: den har :frames bildrutor på :width x :height pixlar, och i den storleken får det vara högst :max. Spara den med färre bildrutor eller mindre mått.",
     "This email has started sending, so it cannot be undone.": "E-postmeddelandet har börjat skickas, så det går inte att ångra.",

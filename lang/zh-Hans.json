@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "文件太大，无法接收，上限为 :limit",
+    "The file could not be downloaded": "文件无法下载",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "此订单以 :currency 计价，总额为 :amount。其他页面上以 :display_currency 显示的金额仅供参考，按每日汇率计算。",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "动画 GIF :name 过大，无法显示：它有 :frames 帧，每帧 :width x :height 像素，此尺寸最多只能有 :max 帧。请减少帧数或缩小尺寸后再保存。",
     "This email has started sending, so it cannot be undone.": "此邮件已开始发送，因此无法撤销。",

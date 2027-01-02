@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "ファイルが大きすぎて受信できません。上限は:limitです",
+    "The file could not be downloaded": "ファイルをダウンロードできませんでした",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "このご注文は :currency 建てで、合計は :amount です。他のページに表示される :display_currency の金額は、当日の為替レートによる参考値です。",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "アニメーション GIF :name は重すぎて表示できません。:width x :height ピクセルのフレームが :frames 枚あり、このサイズでは最大 :max 枚までです。フレーム数を減らすか、サイズを小さくして保存してください。",
     "This email has started sending, so it cannot be undone.": "このメールは送信が始まっているため、元に戻せません。",

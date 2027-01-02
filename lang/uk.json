@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Файл завеликий для отримання, обмеження — :limit",
+    "The file could not be downloaded": "Не вдалося завантажити файл",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Це замовлення оформлено у :currency, його сума — :amount. Суми в :display_currency на інших сторінках є орієнтовними, за денним обмінним курсом.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Анімований GIF :name заважкий для показу: кількість кадрів — :frames, розмір — :width x :height пікселів, а за такого розміру їх може бути не більше :max. Збережіть його з меншою кількістю кадрів або меншого розміру.",
     "This email has started sending, so it cannot be undone.": "Цей лист уже почав надсилатися, тому це не можна скасувати.",

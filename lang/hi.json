@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "फ़ाइल प्राप्त करने के लिए बहुत बड़ी है, सीमा :limit है",
+    "The file could not be downloaded": "फ़ाइल डाउनलोड नहीं हो सकी",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "यह ऑर्डर :currency में है और इसका कुल :amount है। अन्य पृष्ठों पर :display_currency में राशियाँ दैनिक विनिमय दर पर अनुमानित हैं।",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "एनिमेटेड GIF :name दिखाने के लिए बहुत भारी है: इसमें :width x :height पिक्सेल के :frames फ़्रेम हैं, और इस आकार में अधिकतम :max हो सकते हैं। इसे कम फ़्रेम या छोटे आयामों के साथ सहेजें।",
     "This email has started sending, so it cannot be undone.": "यह ईमेल भेजा जाना शुरू हो चुका है, इसलिए इसे पूर्ववत नहीं किया जा सकता।",

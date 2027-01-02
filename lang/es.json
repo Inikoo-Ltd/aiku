@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Demasiado grande para recibirlo, el límite es :limit",
+    "The file could not be downloaded": "No se ha podido descargar el archivo",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Este pedido está en :currency y su total es :amount. Los importes en :display_currency de otras páginas son orientativos, al tipo de cambio del día.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "El GIF animado :name es demasiado pesado para mostrarse: tiene :frames fotogramas de :width x :height píxeles y con ese tamaño el máximo es :max. Guárdelo con menos fotogramas o con dimensiones más pequeñas.",
     "This email has started sending, so it cannot be undone.": "Este correo ya ha empezado a enviarse, así que no se puede deshacer.",

@@ -2581,7 +2581,7 @@ test('deleting a WhatsApp template the shop account no longer holds removes it f
     MetaMessageTemplate::withTrashed()->whereIn('id', [$fromOldAccount->id, $stillOnMeta->id])->forceDelete();
 });
 
-test('a WhatsApp file above the media limit is skipped and a smaller one is stored', function () {
+test('a WhatsApp file above the media limit is skipped with its reason and a smaller one is stored', function () {
     \Illuminate\Support\Facades\Queue::fake();
     \Illuminate\Support\Facades\Storage::fake('public');
     Event::fake([\App\Events\BroadcastRealtimeMetaChat::class, \App\Events\BroadcastMetaChatListEvent::class]);
@@ -2598,9 +2598,22 @@ test('a WhatsApp file above the media limit is skipped and a smaller one is stor
     ]);
     $message = MetaChatSession::where('phone_number', '+'.$digits)->sole()->messages()->sole();
 
+    \App\Actions\Chat\Whatsapp\DownloadWhatsappMedia::make()->jobFailed(new \RuntimeException('Connection timed out'), $message);
+    expect($message->fresh()->metadata['wa_media_failure'])->toBe(['reason' => 'failed']);
+
     config(['media-library.max_file_size' => 1024]);
     expect(\App\Actions\Chat\Whatsapp\DownloadWhatsappMedia::run($message, $this->shop))->toBeNull()
-        ->and($message->fresh()->media_id)->toBeNull();
+        ->and($message->fresh()->media_id)->toBeNull()
+        ->and($message->fresh()->metadata['wa_media_failure'])->toBe(['reason' => 'too_large', 'size' => 2048, 'limit' => 1024])
+        ->and($message->fresh()->metadata['wa_payload']['filename'])->toBe('catalogue.txt');
+    Event::assertDispatched(\App\Events\BroadcastRealtimeMetaChat::class, fn ($event) => isset($event->message->metadata['wa_media_failure']));
+
+    \App\Actions\Chat\Whatsapp\DownloadWhatsappMedia::make()->jobFailed(new \RuntimeException('Broadcast failed'), $message);
+    expect($message->fresh()->metadata['wa_media_failure']['reason'])->toBe('too_large');
+
+    $message->metaChatSession->delete();
+    expect(\App\Actions\Chat\Whatsapp\DownloadWhatsappMedia::run($message->fresh(), $this->shop))->toBeNull();
+    MetaChatSession::withTrashed()->find($message->meta_chat_session_id)->restore();
 
     config(['media-library.max_file_size' => 4096]);
     expect(\App\Actions\Chat\Whatsapp\DownloadWhatsappMedia::run($message, $this->shop))->not->toBeNull()

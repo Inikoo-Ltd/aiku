@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Symfony\Component\Mime\MimeTypes;
+use Throwable;
 
 class DownloadWhatsappMedia
 {
@@ -63,7 +64,7 @@ class DownloadWhatsappMedia
                 'shop'                 => $shop->slug,
             ]);
 
-            return null;
+            return $this->recordFailure($metaChatMessage);
         }
 
         $mediaUrl = $this->mediaUrlFromWebhook($metaChatMessage);
@@ -75,7 +76,7 @@ class DownloadWhatsappMedia
             $mediaUrl = $this->resolveMediaUrl($metaChatMessage, $mediaId, $accessToken);
 
             if (!$mediaUrl) {
-                return null;
+                return $this->recordFailure($metaChatMessage);
             }
 
             $download = Http::withToken($accessToken)->get($mediaUrl['url']);
@@ -88,19 +89,20 @@ class DownloadWhatsappMedia
                 'status'               => $download->status(),
             ]);
 
-            return null;
+            return $this->recordFailure($metaChatMessage);
         }
 
-        $size = strlen($download->body());
+        $size  = strlen($download->body());
+        $limit = (int) config('media-library.max_file_size');
 
-        if ($size > (int) config('media-library.max_file_size')) {
+        if ($size > $limit) {
             Log::warning('WhatsApp media is larger than the limit', [
                 'meta_chat_message_id' => $metaChatMessage->id,
                 'media_id'             => $mediaId,
                 'size'                 => $size,
             ]);
 
-            return null;
+            return $this->recordFailure($metaChatMessage, ['reason' => 'too_large', 'size' => $size, 'limit' => $limit]);
         }
 
         $isImage  = in_array(Arr::get($metaChatMessage->metadata, 'wa_type'), self::IMAGE_TYPES, true);
@@ -130,14 +132,45 @@ class DownloadWhatsappMedia
             'message_type' => $isImage ? ChatMessageTypeEnum::IMAGE : ChatMessageTypeEnum::FILE,
         ]);
 
-        // The bubble was already broadcast while the file was still downloading, so it is
-        // sent again now that there is something to show in it.
+        $this->broadcastAgain($metaChatMessage);
+
+        return $media;
+    }
+
+    public function jobFailed(Throwable $exception, MetaChatMessage $metaChatMessage): void
+    {
+        if (!$metaChatMessage->refresh()->media_id && !Arr::has($metaChatMessage->metadata, 'wa_media_failure')) {
+            $this->recordFailure($metaChatMessage);
+        }
+    }
+
+    /**
+     * Keeps why there is no file, so the bubble can say it instead of staying empty.
+     * A broadcast that fails is only reported: throwing would retry the job and download it all again.
+     *
+     * @param  array{reason: string, size?: int, limit?: int}  $failure
+     */
+    protected function recordFailure(MetaChatMessage $metaChatMessage, array $failure = ['reason' => 'failed']): null
+    {
+        $metaChatMessage->refresh()->updateQuietly([
+            'metadata' => array_merge($metaChatMessage->metadata ?? [], ['wa_media_failure' => $failure]),
+        ]);
+
+        rescue(fn () => $this->broadcastAgain($metaChatMessage));
+
+        return null;
+    }
+
+    /**
+     * The bubble was already broadcast while the file was still downloading, so it is sent
+     * again now that there is something to show in it.
+     */
+    protected function broadcastAgain(MetaChatMessage $metaChatMessage): void
+    {
         $metaChatMessage = $metaChatMessage->fresh(['attachment', 'metaChatSession']);
 
         BroadcastRealtimeMetaChat::dispatch($metaChatMessage);
         BroadcastMetaChatListEvent::dispatch($metaChatMessage, $metaChatMessage->metaChatSession);
-
-        return $media;
     }
 
     /**

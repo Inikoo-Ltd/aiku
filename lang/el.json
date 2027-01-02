@@ -1,4 +1,6 @@
 {
+    "Too large to receive, the limit is :limit": "Πολύ μεγάλο αρχείο για λήψη, το όριο είναι :limit",
+    "The file could not be downloaded": "Δεν ήταν δυνατή η λήψη του αρχείου",
     "This order is in :currency and its total is :amount. Amounts in :display_currency on other pages are indicative, at the daily exchange rate.": "Αυτή η παραγγελία είναι σε :currency και το σύνολό της είναι :amount. Τα ποσά σε :display_currency στις άλλες σελίδες είναι ενδεικτικά, με την ημερήσια ισοτιμία.",
     "Animated GIF :name is too heavy to be shown: it has :frames frames of :width x :height pixels, and at that size the most is :max. Save it with fewer frames or smaller dimensions.": "Το κινούμενο GIF :name είναι πολύ βαρύ για να εμφανιστεί: έχει :frames καρέ των :width x :height pixel και σε αυτό το μέγεθος το μέγιστο είναι :max. Αποθηκεύστε το με λιγότερα καρέ ή μικρότερες διαστάσεις.",
     "This email has started sending, so it cannot be undone.": "Η αποστολή αυτού του email έχει ξεκινήσει, επομένως δεν μπορεί να αναιρεθεί.",
