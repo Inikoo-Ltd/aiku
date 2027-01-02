@@ -2,6 +2,7 @@
 
 use App\Listeners\ForgetWildcardPermissionIndex;
 use App\Listeners\PrepareViteForNextOperation;
+use App\Listeners\ReadSavedZiggyRoutes;
 use Laravel\Octane\Contracts\OperationTerminated;
 use Laravel\Octane\Events\RequestHandled;
 use Laravel\Octane\Events\RequestReceived;
@@ -70,6 +71,7 @@ return [
         WorkerStarting::class => [
             EnsureUploadedFilesAreValid::class,
             EnsureUploadedFilesCanBeMoved::class,
+            ReadSavedZiggyRoutes::class,
         ],
 
         RequestReceived::class => [

@@ -8,12 +8,16 @@
 
 namespace Tests\Unit;
 
+use App\Listeners\ReadSavedZiggyRoutes;
 use App\Providers\AppServiceProvider;
+use App\Support\SavedZiggyRoutes;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Octane\Events\WorkerStarting;
+use Tighten\Ziggy\Ziggy;
 
 beforeEach(function () {
     $this->configuredConnections = [
@@ -22,13 +26,18 @@ beforeEach(function () {
     ];
     $this->configuredOctaneStateFile = config('octane.state_file');
     $this->actionCommandsList        = sys_get_temp_dir().'/action-commands-'.uniqid().'.php';
+    $this->ziggyRoutesList           = sys_get_temp_dir().'/ziggy-routes-'.uniqid().'.php';
+    $this->cachedRoutesFile          = sys_get_temp_dir().'/routes-'.uniqid().'.php';
 });
 
 afterEach(function () {
     putenv('PROCESS_DB_READ_HOSTS');
     putenv('PROCESS_OCTANE_STATE_FILE');
     putenv('APP_ACTION_COMMANDS_CACHE');
-    File::delete($this->actionCommandsList);
+    putenv('APP_ZIGGY_ROUTES_CACHE');
+    putenv('APP_ROUTES_CACHE');
+    File::delete([$this->actionCommandsList, $this->ziggyRoutesList, $this->cachedRoutesFile]);
+    Ziggy::clearRoutes();
     config(['octane.state_file' => $this->configuredOctaneStateFile]);
     foreach ($this->configuredConnections as $connection => $configuration) {
         config(["database.connections.$connection" => $configuration]);
@@ -128,5 +137,83 @@ test('every deploy lists the action commands of the release before it goes live 
     }
 })->with([
     'deploy'            => ['deploy/deploy.php', '/\$deploySteps = \[(.*?)\];/s', ["'deploy:migrate'", "'deploy:publish'", "'deploy:sync-octane-anchor'"]],
+    'disaster recovery' => ['devops/dr/deploy-code.sh', '/log "caches"(.*)$/s', ['ln -sfn "$path" "$base/current"', 'anchor/octane']],
+]);
+
+test('a worker that reads the list written by ziggy-routes:cache gives the browser the routes Ziggy works out', function () {
+    putenv('APP_ZIGGY_ROUTES_CACHE='.$this->ziggyRoutesList);
+    putenv('APP_ROUTES_CACHE='.$this->cachedRoutesFile);
+    File::put($this->cachedRoutesFile, '<?php');
+    $groups = [null, 'iris', 'grp', 'retina', 'pupil', 'aiku-public'];
+    Ziggy::clearRoutes();
+    $workedOut = array_map(fn (?string $group): string => (new Ziggy($group))->toJson(), $groups);
+
+    $this->artisan('ziggy-routes:cache')->assertSuccessful();
+    Ziggy::clearRoutes();
+
+    expect(SavedZiggyRoutes::read())->toBeTrue()
+        ->and(array_map(fn (?string $group): string => (new Ziggy($group))->toJson(), $groups))->toBe($workedOut)
+        ->and(count((new Ziggy('iris'))->toArray()['routes']))->toBeGreaterThan(100)
+        ->and(ServiceProvider::$optimizeClearCommands)->toContain('ziggy-routes:clear', 'action-commands:clear')
+        ->and(config('octane.listeners')[WorkerStarting::class])->toContain(ReadSavedZiggyRoutes::class);
+
+    $this->artisan('ziggy-routes:clear')->assertSuccessful();
+
+    expect(is_file($this->ziggyRoutesList))->toBeFalse()
+        ->and(SavedZiggyRoutes::read())->toBeFalse();
+});
+
+test('the routes given to the browser come from the saved list, not from working them out again', function () {
+    putenv('APP_ZIGGY_ROUTES_CACHE='.$this->ziggyRoutesList);
+    putenv('APP_ROUTES_CACHE='.$this->cachedRoutesFile);
+    File::put($this->cachedRoutesFile, '<?php');
+    $listed = ['iris.only_in_the_list' => ['uri' => 'only-in-the-list', 'methods' => ['GET', 'HEAD']]];
+    File::put($this->ziggyRoutesList, '<?php return '.var_export($listed, true).';');
+    Ziggy::clearRoutes();
+
+    (new ReadSavedZiggyRoutes())->handle();
+
+    expect((new Ziggy('iris'))->toArray()['routes'])->toBe($listed);
+});
+
+test('a saved list of routes that can not be trusted is ignored, so Ziggy works the routes out', function (?string $list, ?int $routesCachedSecondsAfterTheList) {
+    putenv('APP_ZIGGY_ROUTES_CACHE='.$this->ziggyRoutesList);
+    putenv('APP_ROUTES_CACHE='.$this->cachedRoutesFile);
+    $listedAt = time() - 60;
+    if ($list !== null) {
+        File::put($this->ziggyRoutesList, '<?php return '.$list.';');
+        touch($this->ziggyRoutesList, $listedAt);
+    }
+    if ($routesCachedSecondsAfterTheList !== null) {
+        File::put($this->cachedRoutesFile, '<?php');
+        touch($this->cachedRoutesFile, $listedAt + $routesCachedSecondsAfterTheList);
+    }
+    Ziggy::clearRoutes();
+
+    expect(SavedZiggyRoutes::read())->toBeFalse()
+        ->and((new Ziggy('iris'))->toArray()['routes'])->toHaveKey('iris.search');
+})->with([
+    'no list'                          => [null, 0],
+    'routes that are not cached'       => ["['iris.only_in_the_list' => ['uri' => 'x']]", null],
+    'routes cached after the list'     => ["['iris.only_in_the_list' => ['uri' => 'x']]", 1],
+    'an empty list'                    => ['[]', 0],
+    'not a list'                       => ['false', 0],
+    'a half-written file'              => ['array (0 => "iris', 0],
+]);
+
+test('every deploy lists the routes for the browser from the cached routes, before the release goes live and before the anchor gets it', function (string $file, string $pattern, array $laterSteps) {
+    preg_match($pattern, file_get_contents(base_path($file)), $matches);
+    $steps = $matches[1] ?? '';
+    $routes = strpos($steps, 'route:cache');
+    $list   = strpos($steps, 'ziggy-routes:cache');
+
+    expect($routes)->toBeInt()
+        ->and($list)->toBeInt()
+        ->and($list)->toBeGreaterThan($routes);
+    foreach ($laterSteps as $laterStep) {
+        expect(strpos($steps, $laterStep))->toBeGreaterThan($list);
+    }
+})->with([
+    'deploy'            => ['deploy/deploy.php', '/\$deploySteps = \[(.*?)\];/s', ["'deploy:publish'", "'deploy:sync-octane-anchor'"]],
     'disaster recovery' => ['devops/dr/deploy-code.sh', '/log "caches"(.*)$/s', ['ln -sfn "$path" "$base/current"', 'anchor/octane']],
 ]);

@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\AppServiceProvider;
+use App\Support\SavedZiggyRoutes;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -43,3 +44,22 @@ Artisan::command('action-commands:clear', function (): void {
     File::delete(AppServiceProvider::actionCommandsCachePath());
     $this->components->info('The list of action commands was removed.');
 })->purpose('Remove the list written by action-commands:cache');
+
+Artisan::command('ziggy-routes:cache', function (): int {
+    $routes = SavedZiggyRoutes::write();
+
+    if ($routes === null) {
+        $this->components->error('The list of routes for the browser could not be written.');
+
+        return 1;
+    }
+
+    $this->components->info($routes.' routes listed for the browser.');
+
+    return 0;
+})->purpose('Work out once the list of routes Ziggy gives the browser, so an Octane worker reads it instead of loading the action of every route');
+
+Artisan::command('ziggy-routes:clear', function (): void {
+    File::delete(SavedZiggyRoutes::path());
+    $this->components->info('The list of routes for the browser was removed.');
+})->purpose('Remove the list written by ziggy-routes:cache');

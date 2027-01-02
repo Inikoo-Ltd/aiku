@@ -267,6 +267,7 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->registerActionCommands();
             $this->optimizes(clear: 'action-commands:clear');
+            $this->optimizes(clear: 'ziggy-routes:clear', key: 'ziggy-routes');
         }
 
         Vite::macro('flushPreloadedAssets', function () {

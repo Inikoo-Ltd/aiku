@@ -606,6 +606,9 @@ set('writable_dirs', function () use ($defaultWritableDirs) {
 desc('List the command actions of this release, so a starting artisan does not load every file in app/Actions to find them');
 task('artisan:action-commands:cache', artisan('action-commands:cache', ['showOutput']));
 
+desc('Work out once the list of routes Ziggy gives the browser, from the routes just cached, so an Octane worker reads it when it starts');
+task('artisan:ziggy-routes:cache', artisan('ziggy-routes:cache', ['showOutput']));
+
 desc('👩🏼‍💻 One server only view cache ');
 task('deploy:view-cache', function () {
     if (currentHost()->get('environment') === 'production' && currentHost()->getAlias() !== 'aiku') {
@@ -700,6 +703,7 @@ $deploySteps = [
     'artisan:config:cache',
     'artisan:action-commands:cache',
     'artisan:route:cache',
+    'artisan:ziggy-routes:cache',
     'deploy:view-cache',
     'artisan:event:cache',
     'deploy:migrate',
