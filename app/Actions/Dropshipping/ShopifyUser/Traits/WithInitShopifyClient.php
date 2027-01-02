@@ -20,7 +20,7 @@ trait WithInitShopifyClient
 {
     public function getShopifyClient($graphQl = false): GraphRequester|RestRequester|null
     {
-        if (PlatformOutboundGuard::blocks('Shopify')) {
+        if ($this->trashed() || PlatformOutboundGuard::blocks('Shopify')) {
             return null;
         }
 
@@ -34,7 +34,7 @@ trait WithInitShopifyClient
             if ($e->getMessage() !== 'invalid_grant' && Cache::add('shopify-client-failure:'.$this->id, true, now()->addDay())) {
                 Sentry::withScope(function (Scope $scope) use ($e) {
                     $scope->setTag('shopify_shop', (string) $this->name);
-                    Sentry::captureMessage($e->getMessage());
+                    Sentry::captureMessage('Shopify client could not be built: '.$e->getMessage());
                 });
             }
 

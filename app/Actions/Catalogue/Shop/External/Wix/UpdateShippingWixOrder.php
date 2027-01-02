@@ -6,8 +6,10 @@ use App\Actions\Catalogue\Shop\Traits\WithWixExternalShopApi;
 use App\Actions\OrgAction;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Ordering\Transaction\TransactionStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dropshipping\WixUser;
+use App\Models\Ordering\Transaction;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -49,11 +51,18 @@ class UpdateShippingWixOrder extends OrgAction
                 ->whereNotNull('marketplace_id')
                 ->map(fn ($transaction) => [
                     'id'       => Str::afterLast($transaction->marketplace_id, ':'),
-                    'quantity' => (int) $transaction->quantity_dispatched ?: (int) $transaction->quantity_ordered,
+                    'quantity' => $this->getShippedQuantity($transaction),
                 ])
                 ->filter(fn ($lineItem) => $lineItem['quantity'] > 0)
                 ->values()
                 ->all();
+
+            if (!$lineItems) {
+                return [
+                    'status' => 'fail',
+                    'msg'    => __('Unprocessable order')
+                ];
+            }
 
             $fulfillment = [
                 'lineItems' => $lineItems,
@@ -97,6 +106,13 @@ class UpdateShippingWixOrder extends OrgAction
                 'msg'    => $e->getMessage()
             ];
         }
+    }
+
+    public function getShippedQuantity(Transaction $transaction): int
+    {
+        $isDispatched = $transaction->state === TransactionStateEnum::DISPATCHED->value;
+
+        return (int) (($isDispatched ? $transaction->quantity_dispatched : $transaction->quantity_picked) ?? $transaction->quantity_ordered);
     }
 
     public function getCommandSignature(): string

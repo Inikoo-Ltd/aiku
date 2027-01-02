@@ -100,13 +100,30 @@ export const slackTextToBox = (stored: string, people: { id: string }[] = [], ch
 }
 
 /** The editor's paragraphs for a box text: chips become mention nodes, labelled from the people and channels the box knows. */
-const STYLED = /`([^`\n]+)`|(?<![\w*])\*([^*\s](?:[^*\n]*[^*\s])?)\*(?![\w*])|(?<![\w_])_([^_\s](?:[^_\n]*[^_\s])?)_(?![\w_])|(?<![\w~])~([^~\s](?:[^~\n]*[^~\s])?)~(?![\w~])/g
+const STYLED = /`([^`\n]+)`|\*([^*\s](?:[^*\n]*[^*\s])?)\*(?![\w*])|_([^_\s](?:[^_\n]*[^_\s])?)_(?![\w_])|~([^~\s](?:[^~\n]*[^~\s])?)~(?![\w~])/g
 const STYLED_MARKS = ["code", "bold", "italic", "strike"]
+
+const canOpenStyle = (text: string, at: number): boolean => {
+    const marker = text.charAt(at)
+    const before = text.charAt(at - 1)
+    return marker === "`" || (before !== marker && !/\w/.test(before))
+}
+
+const styledMatches = (text: string): RegExpExecArray[] => {
+    const pattern = new RegExp(STYLED)
+    const matches: RegExpExecArray[] = []
+    let match: RegExpExecArray | null
+    while ((match = pattern.exec(text))) {
+        if (canOpenStyle(text, match.index)) matches.push(match)
+        else pattern.lastIndex = match.index + 1
+    }
+    return matches
+}
 
 const styledText = (text: string, marks: { type: string }[] = []): DeskNode[] => {
     const nodes: DeskNode[] = []
     let from = 0
-    for (const match of text.matchAll(STYLED)) {
+    for (const match of styledMatches(text)) {
         const at = STYLED_MARKS[[1, 2, 3, 4].findIndex((group) => match[group] !== undefined)]
         if (match.index > from) nodes.push({ type: "text", text: text.slice(from, match.index), ...(marks.length ? { marks } : {}) })
         nodes.push(...(at === "code" ? [{ type: "text", text: match[1], marks: [...marks, { type: at }] }] : styledText(match[[1, 2, 3, 4][STYLED_MARKS.indexOf(at)]], [...marks, { type: at }])))

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import test from "node:test"
 import { boxTextToDoc, deskDocToSlackText, verbaTextToBox } from "../../resources/js/Components/Messaging/deskMarkup.ts"
 
@@ -96,4 +97,25 @@ test("Verba text v1: a mention chip is written as <@id> and an <@id> opens as a 
     assert.deepEqual(content[0].content[1], { type: "mention", attrs: { id: "12", label: "louis", mentionSuggestionChar: "@" } })
     assert.equal(deskDocToSlackText({ type: "doc", content } as any, "verba"), stored)
     assert.equal(verbaTextToBox("Slack <@U123ABC> stays"), "Slack <@U123ABC> stays")
+})
+
+test("a style opens at the start or after a character that is no letter, digit or the same marker", () => {
+    const styles = (text: string) => (doc(text).content as any[])[0].content.map((node: any) => [node.text, ...(node.marks ?? []).map((mark: any) => mark.type)])
+
+    for (const [marker, type] of [["*", "bold"], ["_", "italic"], ["~", "strike"]]) {
+        const styled = (word: string) => `${marker}${word}${marker}`
+        assert.deepEqual(styles(styled("a")), [["a", type]])
+        assert.deepEqual(styles(`x ${styled("a")}`), [["x "], ["a", type]])
+        assert.deepEqual(styles(`${styled("a")} ${styled("b")}`), [["a", type], [" "], ["b", type]])
+        for (const refused of [`x${styled("a")}`, `2${styled("a")}`, `_${styled("a")}`, `${marker}${styled("a")}`]) assert.deepEqual(styles(refused), [[refused]], refused)
+        assert.deepEqual(styles(`x${styled("a")} ${styled("b")}`), [[`x${styled("a")} `], ["b", type]])
+    }
+    assert.deepEqual(styles("*a*~b~"), [["a", "bold"], ["b", "strike"]])
+    assert.deepEqual(styles("x`a`"), [["x"], ["a", "code"]])
+    assert.deepEqual(styles("x*a _b_ c*"), [["x*a "], ["b", "italic"], [" c*"]])
+    assert.deepEqual(styles("*a _b_*"), [["a ", "bold"], ["b", "bold", "italic"]])
+})
+
+test("the message box markup uses no lookbehind, which Safari older than 16.4 refuses", () => {
+    assert.doesNotMatch(readFileSync("resources/js/Components/Messaging/deskMarkup.ts", "utf8"), /\(\?<[=!]/)
 })

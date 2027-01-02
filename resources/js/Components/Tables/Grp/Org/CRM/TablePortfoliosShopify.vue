@@ -124,10 +124,7 @@ const onSubmitVariant = () => {
             },
             onSuccess: () => {
                 isOpenModalVariant.value = false
-                setTimeout(() => {
-                    selectedVariant.value = null
-                    selectedPortfolio.value = null
-                }, 700)
+                selectedVariant.value = null
 
             },
             onError: errors => {

@@ -984,6 +984,7 @@ test('a card payment that leaves the order short alerts staff with the cause it 
         'gateway' => 'checkout-com',
     ]);
 
+    $sentryEvents = collectCheckoutSentryEvents();
     PreProcessCheckoutComPaymentGatewayLog::run($paymentGatewayLog);
 
     $alerts = Illuminate\Support\Facades\Queue::pushed(
@@ -992,6 +993,7 @@ test('a card payment that leaves the order short alerts staff with the cause it 
     );
 
     expect((float)$order->refresh()->payment_amount)->toBe(22.18)
+        ->and(collect($sentryEvents)->filter(fn (Sentry\Event $event) => str_contains((string) $event->getMessage(), 'is still short')))->toBeEmpty()
         ->and($alerts)->toHaveCount(1)
         ->and($alerts->first()->getParameters()[1])->toContain('short 5.17', ...$said)->not->toContain(...$notSaid)
         ->and(App\Actions\Accounting\OrderPaymentApiPoint\GetOrderPaymentApiPointIsCurrent::make()->handle($orderPaymentApiPoint->refresh())['current'])->toBeTrue();
@@ -2223,10 +2225,12 @@ test('a second card payment captured on an order already paid in full alerts sta
     $capture($firstApiPoint, 'pay_test_paid_once');
     expect($paidTwiceAlerts())->toHaveCount(0);
 
+    $sentryEvents = collectCheckoutSentryEvents();
     $capture($secondApiPoint, 'pay_test_paid_twice');
     $order->refresh();
 
     expect($paidTwiceAlerts())->toHaveCount(1)
+        ->and(collect($sentryEvents)->filter(fn (Sentry\Event $event) => str_contains((string) $event->getMessage(), 'already paid in full')))->toBeEmpty()
         ->and($paidTwiceAlerts()->first()->getParameters()[1])->toContain($order->reference, 'pay_test_paid_twice')
         ->and($paidTwiceAlerts()->first()->getParameters()[1])->toContain(route('grp.org.accounting.payments.show', [$order->organisation->slug, Payment::where('reference', 'pay_test_paid_twice')->value('id')]))
         ->and($order->payments()->count())->toBe(2);
@@ -2415,3 +2419,47 @@ test('a card is only saved by an approved check of that same card', function () 
         ->and($mitSavedCard->fresh()->data)->not->toHaveKey('payment')
         ->and($save($mitSavedCard->ulid, true))->toBe(App\Enums\Accounting\MitSavedCard\MitSavedCardStateEnum::SUCCESS);
 });
+
+function collectCheckoutSentryEvents(): ArrayObject
+{
+    $events = new ArrayObject();
+    Sentry\Laravel\Facade::swap(new Sentry\State\Hub(Sentry\ClientBuilder::create([
+        'default_integrations' => false,
+        'before_send'          => function (Sentry\Event $event) use ($events) {
+            $events->append($event);
+
+            return null;
+        },
+    ])->getClient()));
+
+    return $events;
+}
+
+test('refunds without an aiku refund are one Sentry issue per kind and keep their ids on each event', function (string $type, string $fingerprint, string $wording) {
+    $events = collectCheckoutSentryEvents();
+
+    foreach (['one', 'two'] as $suffix) {
+        $paymentGatewayLog = $this->group->paymentGatewayLogs()->create([
+            'gateway'            => 'checkout-com',
+            'type'               => $type,
+            'gateway_payment_id' => 'pay_unknown_refund_'.$suffix,
+            'payload'            => ['data' => ['action_id' => 'act_unknown_refund_'.$suffix]],
+        ]);
+
+        ProcessCheckoutComPaymentGatewayLog::run($paymentGatewayLog);
+
+        expect($paymentGatewayLog->refresh()->state)->toBe(PaymentGatewayLogStateEnum::PROCESSED)
+            ->and($paymentGatewayLog->status)->toBe(PaymentGatewayLogStatusEnum::NA)
+            ->and($paymentGatewayLog->payment_id)->toBeNull();
+    }
+
+    expect($events)->toHaveCount(2);
+    foreach (['one', 'two'] as $index => $suffix) {
+        expect($events[$index]->getFingerprint())->toBe([$fingerprint])
+            ->and($events[$index]->getMessage())->toBe("Checkout.com $wording act_unknown_refund_$suffix of pay_unknown_refund_$suffix and aiku has no refund recorded for it")
+            ->and($events[$index]->getContexts()['checkout_refund'])->toBe(['action_id' => 'act_unknown_refund_'.$suffix, 'payment_id' => 'pay_unknown_refund_'.$suffix]);
+    }
+})->with([
+    'refunded' => ['payment_refunded', 'checkout-refund-not-recorded', 'refunded'],
+    'declined' => ['payment_refund_declined', 'checkout-declined-refund-not-recorded', 'declined refund'],
+]);

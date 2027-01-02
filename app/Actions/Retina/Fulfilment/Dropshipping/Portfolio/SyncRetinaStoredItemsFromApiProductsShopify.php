@@ -43,6 +43,11 @@ class SyncRetinaStoredItemsFromApiProductsShopify extends OrgAction
     public function handle(ShopifyUser $shopifyUser): void
     {
         $client = $shopifyUser->getShopifyClient();
+
+        if (!$client) {
+            return;
+        }
+
         $shopType = $shopifyUser->customer->shop->type;
         $products = [];
         $nextPage = null;

@@ -245,34 +245,47 @@ class GetFaireOrdersInShop extends OrgAction
 
                     $command?->info('Order '.$externalId.' created');
                 } else {
-                    $this->recordSkippedFaireOrder($shop, $faireOrder, array_map(
+                    $isNewOrChanged = $this->recordSkippedFaireOrder($shop, $faireOrder, array_map(
                         fn (array $error) => trim(Arr::get($error, 'product_name', '').' ('.Arr::get($error, 'product_code', '').'): '.Arr::get($error, 'message', '')),
                         $errors
                     ));
-                    \Sentry\withScope(function ($scope) use ($faireOrder, $errors, $shop) {
-                        $scope->setContext('faire_order', [
-                            'shop'       => $shop->slug,
-                            'display_id' => Arr::get($faireOrder, 'display_id'),
-                            'errors'     => $errors,
-                        ]);
-                        \Sentry\captureMessage('Faire order skipped: '.Arr::get($faireOrder, 'display_id').' ('.$shop->slug.')');
-                    });
+                    if ($isNewOrChanged) {
+                        $this->reportSkippedFaireOrder($shop, $faireOrder, 'Faire order skipped', $errors);
+                    }
                     if ($command) {
                         print_r($orderData);
                         print_r($errors);
                     }
                 }
             } else {
-                $this->recordSkippedFaireOrder($shop, $faireOrder, ['Retailer not found on Faire']);
-                \Sentry\captureMessage('Faire order skipped, retailer not found: '.Arr::get($faireOrder, 'display_id').' ('.$shop->slug.')');
+                if ($this->recordSkippedFaireOrder($shop, $faireOrder, ['Retailer not found on Faire'])) {
+                    $this->reportSkippedFaireOrder($shop, $faireOrder, 'Faire order skipped, retailer not found');
+                }
             }
         }
     }
 
-    public function recordSkippedFaireOrder(Shop $shop, array $faireOrder, array $reasons): void
+    private function reportSkippedFaireOrder(Shop $shop, array $faireOrder, string $message, array $errors = []): void
     {
-        $skipped    = Arr::get($shop->settings, 'faire.skipped_orders', []);
-        $externalId = Arr::get($faireOrder, 'id');
+        \Sentry\withScope(function ($scope) use ($shop, $faireOrder, $message, $errors) {
+            $scope->setFingerprint(['faire-order-skipped', $shop->slug]);
+            $scope->setContext('faire_order', [
+                'shop'       => $shop->slug,
+                'display_id' => Arr::get($faireOrder, 'display_id'),
+                'errors'     => $errors,
+            ]);
+            \Sentry\captureMessage($message.': '.Arr::get($faireOrder, 'display_id').' ('.$shop->slug.')');
+        });
+    }
+
+    /**
+     * @return bool whether the order was not recorded as skipped yet, or was for other reasons
+     */
+    public function recordSkippedFaireOrder(Shop $shop, array $faireOrder, array $reasons): bool
+    {
+        $skipped        = Arr::get($shop->settings, 'faire.skipped_orders', []);
+        $externalId     = Arr::get($faireOrder, 'id');
+        $isNewOrChanged = Arr::get($skipped, "$externalId.reasons") !== $reasons;
 
         $skipped[$externalId] = [
             'display_id' => Arr::get($faireOrder, 'display_id'),
@@ -282,6 +295,8 @@ class GetFaireOrdersInShop extends OrgAction
         ];
 
         $this->saveSkippedFaireOrders($shop, $skipped);
+
+        return $isNewOrChanged;
     }
 
     public function clearSkippedFaireOrder(Shop $shop, ?string $externalId): void

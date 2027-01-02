@@ -2365,3 +2365,107 @@ test('a delivery note whose order number another shop of the company already use
     expect($deliveryNote)->toBeInstanceOf(DeliveryNote::class)
         ->and($deliveryNote->reference)->toBe(Str::upper($this->shop->code).'-'.$order->reference);
 });
+
+test('an external shop is told what was picked when the label is made and what was dispatched afterwards', function (string $platform) {
+    Queue::fake();
+    [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this, 7);
+    $order = $deliveryNote->orders()->first();
+    $item->transaction->updateQuietly(['quantity_ordered' => 10, 'quantity_bonus' => 0, 'marketplace_id' => 'order:line-1']);
+    $order->updateQuietly(['external_id' => 'ext-1', 'marketplace_id' => 'gid://shopify/Order/1']);
+
+    $deliveryNote = \App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToPicked::run($deliveryNote);
+    $notPicked    = $item->transaction->refresh()->replicate();
+    $notPicked->fill(['marketplace_id' => 'order:line-2', 'quantity_picked' => 0])->saveQuietly();
+
+    $original = $this->shop->only(['type', 'engine']);
+    $this->shop->updateQuietly(['type' => \App\Enums\Catalogue\Shop\ShopTypeEnum::EXTERNAL, 'engine' => $platform]);
+
+    $sent = [];
+    if ($platform === 'shopify') {
+        $action = \App\Actions\Catalogue\Shop\External\Shopify\UpdateShippingShopifyOrder::partialMock();
+        $action->shouldReceive('isShopifyPushAllowed')->andReturnTrue();
+        $action->shouldReceive('getShopifyExternalShopUser')->andReturn(new \App\Models\Dropshipping\ShopifyUser());
+        $action->shouldReceive('getShopifyExternalShopBlockedReason')->andReturnNull();
+        $action->shouldReceive('getShopifyExternalShopOrderFulfillmentOrders')->andReturn(['order' => ['fulfillmentOrders' => ['nodes' => [[
+            'id'               => 'fo-1',
+            'status'           => 'IN_PROGRESS',
+            'supportedActions' => [['action' => 'CREATE_FULFILLMENT']],
+            'lineItems'        => ['nodes' => [
+                ['id' => 'line-1', 'remainingQuantity' => 10, 'lineItem' => ['id' => 'order:line-1']],
+                ['id' => 'line-2', 'remainingQuantity' => 10, 'lineItem' => ['id' => 'order:line-2']],
+            ]],
+        ]]]]]);
+        $action->shouldReceive('createShopifyExternalShopFulfillment')->andReturnUsing(function ($user, array $fulfillment) use (&$sent) {
+            $sent[] = $fulfillment['lineItemsByFulfillmentOrder'][0]['fulfillmentOrderLineItems'];
+
+            return ['fulfillmentCreate' => ['fulfillment' => ['id' => 'f-1']]];
+        });
+    } else {
+        \App\Models\Dropshipping\WixUser::create([
+            'group_id'         => $this->group->id,
+            'organisation_id'  => $this->organisation->id,
+            'external_shop_id' => $this->shop->id,
+            'wix_instance_id'  => Str::random(8),
+            'name'             => 'wix external',
+        ]);
+        $action = \App\Actions\Catalogue\Shop\External\Wix\UpdateShippingWixOrder::partialMock();
+        $action->shouldReceive('createWixOrderFulfillment')->andReturnUsing(function ($user, $orderId, array $fulfillment) use (&$sent) {
+            $sent[] = $fulfillment['lineItems'];
+
+            return [];
+        });
+    }
+
+    app()->detectEnvironment(fn () => 'production');
+    try {
+        expect((float) $item->transaction->refresh()->quantity_dispatched)->toBe(0.0);
+        $atLabel = $action->handle($deliveryNote->refresh());
+
+        $item->transaction->updateQuietly(['state' => 'dispatched', 'quantity_picked' => 7, 'quantity_dispatched' => 5]);
+        $notPicked->updateQuietly(['state' => 'dispatched', 'quantity_dispatched' => 0]);
+        $order->refresh()->updateQuietly(['data' => []]);
+        $afterDispatch = $action->handle($deliveryNote->refresh());
+
+        $item->transaction->updateQuietly(['quantity_dispatched' => 0]);
+        $order->refresh()->updateQuietly(['data' => []]);
+        $nothingShipped = $action->handle($deliveryNote->refresh());
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+        $this->shop->updateQuietly($original);
+        $action::clearFake();
+    }
+
+    expect($atLabel['status'])->toBe('success')
+        ->and($afterDispatch['status'])->toBe('success')
+        ->and($nothingShipped['status'])->toBe('fail')
+        ->and($sent)->toBe([
+            [['id' => 'line-1', 'quantity' => 7]],
+            [['id' => 'line-1', 'quantity' => 5]],
+        ]);
+})->with(['shopify', 'wix']);
+
+test('a dispatched wix channel order reports only the quantities that were shipped', function () {
+    $sent    = [];
+    $wixUser = \Mockery::mock(\App\Models\Dropshipping\WixUser::class)->makePartial();
+    $wixUser->shouldReceive('createOrderFulfillment')->andReturnUsing(function ($orderId, array $fulfillment) use (&$sent) {
+        $sent[] = $fulfillment['lineItems'];
+
+        return [];
+    });
+    $line = fn (string $id, int $dispatched) => (new Transaction())->forceFill([
+        'platform_transaction_id' => $id,
+        'state'                   => 'dispatched',
+        'quantity_ordered'        => 10,
+        'quantity_dispatched'     => $dispatched,
+    ]);
+    $order = (new Order())->forceFill(['platform_order_id' => 'wix-order'])
+        ->setRelation('customerSalesChannel', (new \App\Models\Dropshipping\CustomerSalesChannel())->setRelation('user', $wixUser));
+
+    $order->setRelation('transactions', collect([$line('shipped', 7), $line('missing', 0)]));
+    \App\Actions\Dropshipping\Wix\Order\FulfilOrderToWix::run($order);
+
+    $order->setRelation('transactions', collect([$line('missing', 0)]));
+    \App\Actions\Dropshipping\Wix\Order\FulfilOrderToWix::run($order);
+
+    expect($sent)->toBe([[['id' => 'shipped', 'quantity' => 7]]]);
+});

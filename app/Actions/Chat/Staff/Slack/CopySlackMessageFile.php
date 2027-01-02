@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Decorators\JobDecorator;
 use RuntimeException;
 use Throwable;
 
@@ -106,10 +107,20 @@ class CopySlackMessageFile
      *
      * @param  array<string, mixed>|string  $file
      */
-    public function asJob(SlackMessage|int $message, array|string $file): void
+    public function asJob(JobDecorator $job, SlackMessage|int $message, array|string $file): void
     {
-        if ($message = $message instanceof SlackMessage ? $message : SlackMessage::find($message)) {
+        $message = $message instanceof SlackMessage ? $message : SlackMessage::find($message);
+        if (!$message) {
+            return;
+        }
+
+        try {
             $this->handle($message, $file);
+        } catch (Throwable $exception) {
+            if ($message->channel->is_public || $job->attempts() >= $this->jobTries) {
+                throw $exception;
+            }
+            $job->release($this->jobBackoff);
         }
     }
 
@@ -128,7 +139,9 @@ class CopySlackMessageFile
         try {
             return $this->copy($message, $file, Http::withToken($token)->baseUrl('https://slack.com/api'), $token, true);
         } catch (Throwable $exception) {
-            throw new RuntimeException('Slack private file '.$file['id'].' not copied: '.$exception::class);
+            $reason = SlackFile::where('slack_id', $file['id'])->where('is_private', true)->value('reason') ?? $exception::class;
+
+            throw new RuntimeException('Slack private file '.$file['id'].' not copied: '.$reason);
         }
     }
 

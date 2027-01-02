@@ -2271,3 +2271,34 @@ test('closing the channel of a store that no longer exists reports nothing, any 
     'store gone' => [404, 0],
     'forbidden'  => [403, 2],
 ]);
+
+test('an order fetch queued before the channel was closed calls nothing and reports nothing', function () {
+    Queue::fake();
+    $shopifyUser = shopifyOrderChannel($this, 'closed-while-queued');
+    $shopifyUser->delete();
+    ShopifyFake::fake(['getUnfulfilledOrders' => Http::response(['errors' => 'Not Found'], 404)]);
+    \Sentry\Laravel\Facade::spy();
+
+    expect(FetchShopifyOrdersFromApi::run($shopifyUser, 7, true))->toBe(0)
+        ->and(ShopifyFake::$requests)->toBe([]);
+    \Sentry\Laravel\Facade::shouldNotHaveReceived('withScope');
+    \Sentry\Laravel\Facade::shouldNotHaveReceived('captureMessage');
+});
+
+test('a shopify client that can not be built is reported once and says what failed', function () {
+    Http::preventStrayRequests();
+    $unavailable = new class () extends ShopifyUser {
+        public function api(): \Gnikyt\BasicShopifyAPI\BasicShopifyAPI
+        {
+            throw new \Exception('Not Found');
+        }
+    };
+    $unavailable->forceFill(shopifyOrderChannel($this, 'client-not-found')->getAttributes());
+    \Illuminate\Support\Facades\Cache::forget('shopify-client-failure:'.$unavailable->id);
+
+    \Sentry\Laravel\Facade::shouldReceive('withScope')->once()->andReturnUsing(fn (callable $callback) => $callback(new \Sentry\State\Scope()));
+    \Sentry\Laravel\Facade::shouldReceive('captureMessage')->once()->with('Shopify client could not be built: Not Found');
+
+    expect($unavailable->getShopifyClient())->toBeNull()
+        ->and($unavailable->getShopifyClient(true))->toBeNull();
+});

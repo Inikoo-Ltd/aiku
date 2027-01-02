@@ -3903,6 +3903,57 @@ describe('checkout.com payment session customer phone', function () {
         $rejectedWithoutCustomer->shouldReceive('createPaymentSessions')->once()->andThrow($phoneRejected);
         expect($checkoutCom()->session($rejectedWithoutCustomer, $noCustomer))->toBe(['error' => '422']);
     });
+
+    test('a refused payment session reports the codes Checkout.com gave and nothing personal, and only when the customer got no session', function () use ($checkoutCom, $sessionRequestWithPhone, $phoneRejected) {
+        $events = new \ArrayObject();
+        \Sentry\Laravel\Facade::swap(new \Sentry\State\Hub(\Sentry\ClientBuilder::create([
+            'default_integrations' => false,
+            'before_send'          => function (\Sentry\Event $event) use ($events) {
+                $events->append($event);
+
+                return null;
+            },
+        ])->getClient()));
+
+        $refused                = new \Checkout\CheckoutApiException('422');
+        $refused->http_metadata = new \Checkout\HttpMetadata('Unprocessable Entity', 422, [], '1.1');
+        $refused->error_details = [
+            'request_id'  => 'made-up-request',
+            'error_type'  => 'request_invalid',
+            'error_codes' => ['billing_address_invalid'],
+            'customer'    => ['email' => 'decoy@example.com'],
+        ];
+        $unreadable                = new \Checkout\CheckoutApiException('502');
+        $unreadable->error_details = null;
+
+        $session = function (array $answers, \Checkout\Payments\Sessions\PaymentSessionsRequest $request) use ($checkoutCom, $events) {
+            $events->exchangeArray([]);
+            $client = \Mockery::mock(\Checkout\Payments\Sessions\PaymentSessionsClient::class);
+            foreach ($answers as $answer) {
+                $expectation = $client->shouldReceive('createPaymentSessions')->once();
+                $answer instanceof \Exception ? $expectation->andThrow($answer) : $expectation->andReturn($answer);
+            }
+
+            return $checkoutCom()->session($client, $request);
+        };
+        $reported = fn () => array_map(fn (\Sentry\Event $event) => $event->getContexts()['checkout_error'] ?? null, $events->getArrayCopy());
+        $codes    = ['request_id' => 'made-up-request', 'error_type' => 'request_invalid', 'error_codes' => ['billing_address_invalid']];
+
+        expect($session([$refused], new \Checkout\Payments\Sessions\PaymentSessionsRequest()))->toBe(['error' => '422'])
+            ->and($reported())->toBe([$codes]);
+
+        expect($session([$unreadable], new \Checkout\Payments\Sessions\PaymentSessionsRequest()))->toBe(['error' => '502'])
+            ->and($events)->toHaveCount(1);
+
+        expect($session([$phoneRejected, ['id' => 'ps_retry']], $sessionRequestWithPhone()))->toBe(['id' => 'ps_retry'])
+            ->and($events)->toHaveCount(0);
+
+        expect($session([$phoneRejected, $refused], $sessionRequestWithPhone()))->toBe(['error' => '422'])
+            ->and($reported())->toBe([
+                ['request_id' => null, 'error_type' => null, 'error_codes' => ['customer_phone_number_invalid']],
+                $codes,
+            ]);
+    });
 });
 
 describe('invoice pdf tax number display', function () {

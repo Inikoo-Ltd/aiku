@@ -22,7 +22,9 @@ use Checkout\Payments\PaymentsQueryFilter;
 use Checkout\Payments\Sessions\PaymentSessionsClient;
 use Checkout\Payments\Links\PaymentLinkRequest;
 use Checkout\Payments\Sessions\PaymentSessionsRequest;
+use Illuminate\Support\Arr;
 use Sentry;
+use Sentry\State\Scope;
 
 trait WithCheckoutCom
 {
@@ -145,20 +147,37 @@ trait WithCheckoutCom
         try {
             return $paymentSessionClient->createPaymentSessions($paymentSessionRequest);
         } catch (\Exception $e) {
-            Sentry::captureException($e);
             if (!$this->isCustomerPhoneRejected($e, $paymentSessionRequest)) {
+                $this->reportPaymentSessionFailure($e);
+
                 return ['error' => $e->getMessage()];
             }
+            $phoneRejection = $e;
         }
 
         $paymentSessionRequest->customer->phone = null;
         try {
             return $paymentSessionClient->createPaymentSessions($paymentSessionRequest);
         } catch (\Exception $e) {
-            Sentry::captureException($e);
+            $this->reportPaymentSessionFailure($phoneRejection);
+            $this->reportPaymentSessionFailure($e);
 
             return ['error' => $e->getMessage()];
         }
+    }
+
+    private function reportPaymentSessionFailure(\Exception $e): void
+    {
+        Sentry::withScope(function (Scope $scope) use ($e) {
+            if ($e instanceof CheckoutApiException) {
+                $scope->setContext('checkout_error', [
+                    'request_id'  => Arr::get($e->error_details, 'request_id'),
+                    'error_type'  => Arr::get($e->error_details, 'error_type'),
+                    'error_codes' => Arr::get($e->error_details, 'error_codes'),
+                ]);
+            }
+            Sentry::captureException($e);
+        });
     }
 
     private function isCustomerPhoneRejected(\Exception $e, PaymentSessionsRequest $paymentSessionRequest): bool

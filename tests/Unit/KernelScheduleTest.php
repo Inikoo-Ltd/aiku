@@ -120,6 +120,9 @@ test('the long nightly commands run in the background, so they do not delay the 
     'sync:customers-to-google-ads',
     'nightowl:prune',
     'comms:archive_dispatched_emails',
+    'traffic-source:fetch-meta-costs',
+    'nightowl:freeze-cold-partitions',
+    'chat:archive_media',
     'customers:verify-dic',
 ]);
 

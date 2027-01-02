@@ -40,10 +40,15 @@ class FulfilOrderToWix extends RetinaAction
                 ->whereNotNull('platform_transaction_id')
                 ->map(fn ($transaction) => [
                     'id'       => $transaction->platform_transaction_id,
-                    'quantity' => (int) $transaction->quantity_dispatched ?: (int) $transaction->quantity_ordered,
+                    'quantity' => (int) $transaction->quantity_dispatched,
                 ])
+                ->filter(fn ($lineItem) => $lineItem['quantity'] > 0)
                 ->values()
                 ->all();
+
+            if (!$lineItems) {
+                return;
+            }
 
             $fulfillment = [
                 'lineItems' => $lineItems,

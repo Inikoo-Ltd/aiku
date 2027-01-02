@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\WooCommerce;
 
+use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\Dropshipping\CustomerSalesChannel\UpdateCustomerSalesChannel;
 use App\Actions\Dropshipping\WooCommerce\Product\DispatchWooUploadQueue;
 use App\Actions\Maintenance\Dropshipping\RepairWooChannelReconnects;
@@ -21,7 +22,6 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
-use Sentry;
 
 class PingActiveWooChannel
 {
@@ -31,6 +31,10 @@ class PingActiveWooChannel
     public string $commandSignature = 'woo:ping_active_channel';
 
     public const int PARKED_AFTER_FAILURES = 8;
+
+    public const string ALERT_KEY = 'woo:parked_answering';
+
+    public const int ALERT_STALE_MINUTES = 2880;
 
     public static function hasLiveSiblingForSameStore(CustomerSalesChannel $customerSalesChannel): bool
     {
@@ -67,6 +71,7 @@ class PingActiveWooChannel
         $platform = Platform::where('type', PlatformTypeEnum::WOOCOMMERCE)->first();
 
         $customerSalesChannels = CustomerSalesChannel::where('platform_id', $platform->id)
+            ->where('status', CustomerSalesChannelStatusEnum::OPEN)
             ->when(!$retryParked, fn ($query) => $query->where('ping_error_count', '<', self::PARKED_AFTER_FAILURES))
             ->get();
 
@@ -85,7 +90,6 @@ class PingActiveWooChannel
                                 DispatchWooUploadQueue::unpause($customerSalesChannel->user);
                             }
                             $answeringAgain[] = [$customerSalesChannel->slug, $customerSalesChannel->number_portfolios, $customerSalesChannel->number_orders, $customerSalesChannel->user->store_url];
-                            Sentry::captureMessage('Parked WooCommerce channel '.$customerSalesChannel->slug.' answers again, revive with woo:check once the customer has closed the orders they handled themselves');
                         }
                     }
 
@@ -131,6 +135,15 @@ class PingActiveWooChannel
         if ($answeringAgain) {
             $command->info("\nParked channels whose store answers again (revive by hand with woo:check):");
             $command->table(['Customer Sales Channel', 'Portfolios', 'Orders', 'Store'], $answeringAgain);
+
+            SendDeveloperAlert::run(
+                '🔌 **Parked WooCommerce channels answer again** 🔌',
+                collect($answeringAgain)->pluck(0)->sort()->map(fn (string $slug) => "- $slug")->implode("\n")
+                    ."\n\nRevive each with `php artisan woo:check <slug>` once the customer has closed the orders they handled themselves",
+                $command,
+                self::ALERT_KEY,
+                self::ALERT_STALE_MINUTES
+            );
         }
     }
 }

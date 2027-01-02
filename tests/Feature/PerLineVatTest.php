@@ -816,8 +816,10 @@ test('faire funded shipping replaces the shipping typed on the order and keeps t
     };
 
     $orderTax = (float)$order->refresh()->tax_amount;
+    Illuminate\Support\Sleep::fake();
     Http::fake(['*faire.com/*' => Http::sequence()
         ->push(['free_shipping_reason' => null])
+        ->push(['message' => 'Too many requests'], 429)
         ->push(['message' => 'Too many requests'], 429)
         ->push(['free_shipping_reason' => 'INSIDER_FREE_SHIPPING'])
         ->push(['free_shipping_reason' => 'INSIDER_FREE_SHIPPING'])]);
@@ -837,7 +839,7 @@ test('faire funded shipping replaces the shipping typed on the order and keeps t
     $deliveryNote->setRelation('shipments', collect([new Shipment(['cost' => 90])]));
     $deliveryNote->parcels = [['weight' => 1, 'dimensions' => [30, 20, 20]]];
     expect((float)$setFundedShipping()->shipping_amount)->toBe(11.53);
-    Http::assertSentCount(4);
+    Http::assertSentCount(5);
 });
 
 test('manual shipping on a non-faire order does not touch faire', function () {
@@ -1615,5 +1617,66 @@ test('a faire refresh that moves the order to the rate faire charged takes the l
         $invoice->delete();
     } finally {
         $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B, 'engine' => ShopEngineEnum::AIKU]);
+    }
+});
+
+test('a skipped faire order is reported to sentry when it is new or its reasons change, and not on every run', function () {
+    $events = [];
+    $hub    = Sentry\SentrySdk::getCurrentHub();
+    Sentry\SentrySdk::setCurrentHub(new Sentry\State\Hub(Sentry\ClientBuilder::create([
+        'dsn'         => 'https://key@sentry.example.test/1',
+        'before_send' => function (Sentry\Event $event) use (&$events) {
+            $events[] = [$event->getMessage(), $event->getFingerprint()];
+
+            return null;
+        },
+    ])->getClient()));
+
+    $retailer = [];
+    $message  = 'Product not found in catalogue';
+    App\Actions\Catalogue\Shop\External\Faire\GetFaireRetailers::partialMock()->shouldReceive('handle')->andReturnUsing(function () use (&$retailer) {
+        return $retailer;
+    });
+    $action = GetFaireOrdersInShop::partialMock();
+    $action->shouldReceive('processFaireOrderItems')->andReturnUsing(function () use (&$message) {
+        return ['transactions' => [], 'errors' => [['product_code' => 'ABC-01', 'product_name' => 'Candle', 'message' => $message]]];
+    });
+
+    $faireOrder = [
+        'id'           => 'bo_skip_'.uniqid(),
+        'display_id'   => 'SKIP1',
+        'retailer_id'  => uniqid('r_'),
+        'state'        => 'NEW',
+        'customer'     => ['first_name' => 'Pat', 'last_name' => 'Example'],
+        'address'      => ['address1' => '1 High Street', 'postal_code' => 'S1 1AA', 'city' => 'Sheffield', 'country_code' => 'GBR'],
+        'payout_costs' => ['net_tax' => ['amount_minor' => 100]],
+        'items'        => [['id' => 'oi_skip']],
+    ];
+    $run = function () use ($action, $faireOrder, &$events) {
+        $events = [];
+        $action->processFaireOrders(['orders' => [$faireOrder]], App\Models\Catalogue\Shop::find($this->shop->id));
+
+        return $events;
+    };
+
+    $fingerprint = ['faire-order-skipped', $this->shop->slug];
+
+    try {
+        $retailerMissing = [['Faire order skipped, retailer not found: SKIP1 ('.$this->shop->slug.')', $fingerprint]];
+        expect($run())->toBe($retailerMissing)
+            ->and($run())->toBe([]);
+
+        $retailer = ['name' => 'Example Gifts'];
+        $skipped  = [['Faire order skipped: SKIP1 ('.$this->shop->slug.')', $fingerprint]];
+        expect($run())->toBe($skipped)
+            ->and($run())->toBe([]);
+
+        $message = 'Product has no historic asset';
+        expect($run())->toBe($skipped)
+            ->and($run())->toBe([])
+            ->and(App\Models\Catalogue\Shop::find($this->shop->id)->settings['faire']['skipped_orders'][$faireOrder['id']]['reasons'])->toBe(['Candle (ABC-01): Product has no historic asset']);
+    } finally {
+        Sentry\SentrySdk::setCurrentHub($hub);
+        GetFaireOrdersInShop::make()->clearSkippedFaireOrder(App\Models\Catalogue\Shop::find($this->shop->id), $faireOrder['id']);
     }
 });

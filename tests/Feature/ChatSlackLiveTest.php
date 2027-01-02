@@ -1708,3 +1708,41 @@ test('a new Slack DM message between two people who read their Slack DMs in Verb
     ($this->webhook)(($this->dm)("UANN{$this->s}", 6, ['channel' => "DANN{$this->s}"]), $a)->assertOk();
     expect(\App\Models\Chat\StaffConversation::where('type', 'dm')->whereHas('participants', fn ($query) => $query->whereKey($this->viewer->id))->count())->toBe(1);
 });
+
+test('Slack private files: a failed copy is tried again without an error report, and only the last failed attempt reports, with the stored reason and never the file link', function () {
+    slackPrivateFilesSetup($this);
+    $s       = $this->s;
+    $file    = ['id' => "FPBAD$s", 'name' => 'secret plan.pdf', 'mimetype' => 'application/pdf', 'size' => 9, 'mode' => 'hosted', 'url_private_download' => "https://files.slack.com/files-pri/T1-FPBAD$s/download/secret-plan.pdf"];
+    $message = SlackMessage::create(['slack_channel_id' => $this->privateChannel->id, 'ts' => ($this->ts)(7), 'slack_user_id' => "UVIEW$s", 'text' => 'the plan', 'sent_at' => now(), 'data' => ['files' => [$file]]]);
+    \Illuminate\Support\Facades\Http::fake(["files.slack.com/files-pri/T1-FPBAD$s/*" => \Illuminate\Support\Facades\Http::sequence()
+        ->push('', 502)->push('', 503)->push('', 500)->pushFailedConnection("cURL error 28 for https://files.slack.com/files-pri/T1-FPBAD$s/download/secret-plan.pdf")]);
+
+    $delays = [];
+    $try    = function (int $attempt) use ($message, $s, &$delays): ?string {
+        $queueJob = Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $queueJob->shouldReceive('attempts')->andReturn($attempt);
+        $queueJob->shouldReceive('release')->andReturnUsing(function (int $seconds) use (&$delays) {
+            $delays[] = $seconds;
+        });
+        $job = \App\Actions\Chat\Staff\Slack\CopySlackMessageFile::makeJob($message->id, "FPBAD$s");
+        $job->setJob($queueJob);
+        try {
+            $job->handle();
+        } catch (Throwable $exception) {
+            return $exception->getMessage();
+        }
+
+        return null;
+    };
+    $reason = fn () => \App\Models\Chat\SlackFile::where('slack_id', "FPBAD$s")->where('is_private', true)->sole()->only(['state', 'reason']);
+    $failed = \App\Enums\CRM\Livechat\SlackFileStateEnum::FAILED;
+
+    expect($try(1))->toBeNull()
+        ->and($reason())->toBe(['state' => $failed, 'reason' => 'http 502'])
+        ->and($try(2))->toBeNull()
+        ->and($reason())->toBe(['state' => $failed, 'reason' => 'http 503'])
+        ->and($delays)->toBe([900, 900])
+        ->and($try(3))->toBe("Slack private file FPBAD$s not copied: http 500")
+        ->and($delays)->toHaveCount(2)
+        ->and($try(3))->toBe("Slack private file FPBAD$s not copied: ".\Illuminate\Http\Client\ConnectionException::class);
+});

@@ -190,7 +190,7 @@ class Kernel extends ConsoleKernel
         /* Two days rather than one: Meta revises the previous day's spend for a while after the fact,
            and re-sending a day replaces its figure instead of adding to it, so the later, better
            number wins and a missed night repairs itself. */
-        $schedule->command('traffic-source:fetch-meta-costs --days=2')->dailyAt('06:00')->timezone('UTC')->onOneServer()->withoutOverlapping();
+        $schedule->command('traffic-source:fetch-meta-costs --days=2')->dailyAt('06:00')->timezone('UTC')->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('social-media:fetch-meta --days=28')->dailyAt('06:15')->timezone('UTC')->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('sync:customers-to-google-ads --all')->dailyAt('04:45')->timezone('UTC')->onOneServer()->withoutOverlapping(120)->runInBackground();
         $schedule->command('google-ads:fetch-campaigns')->dailyAt('05:00')->timezone('UTC')->onOneServer()->withoutOverlapping()->runInBackground();
@@ -210,7 +210,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('production:remind-overtime')->weeklyOn(1, '09:00')->timezone('Europe/London')->onOneServer();
         $schedule->command('procurement:stamp_purchase_orders_online')->hourlyAt(20)->onOneServer()->withoutOverlapping(30);
         $schedule->command('procurement:send_compliance_documents_reminders')->dailyAt('07:30')->timezone('Europe/London')->onOneServer()->withoutOverlapping(60);
-        $schedule->command('search:propose-synonyms')->weeklyOn(1, '03:00')->onOneServer();
+        $schedule->command('search:propose-synonyms')->weeklyOn(1, '03:00')->onOneServer()->runInBackground();
         $schedule->command('customers:product-suggestions')->weeklyOn(1, '02:00')->timezone('UTC')->onOneServer();
         $schedule->command('range-advisor:rebuild-sales')->dailyAt('01:30')->timezone('UTC')->onOneServer()->withoutOverlapping(120)->runInBackground();
         $schedule->command('shopping-assistant:remind-sales-leads')->everyFifteenMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping();
@@ -221,10 +221,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('shopping-assistant:tell-waiting-customers')->everyFiveMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(10);
         $schedule->command('catalogue:embed-search')->dailyAt('02:30')->timezone('UTC')->onOneServer()->withoutOverlapping(120)->runInBackground();
         $schedule->command('nightowl:prune')->dailyAt('04:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180)->runInBackground();
-        $schedule->command('nightowl:freeze-cold-partitions')->dailyAt('05:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180);
+        $schedule->command('nightowl:freeze-cold-partitions')->dailyAt('05:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180)->runInBackground();
         $schedule->command('comms:archive_dispatched_emails')->dailyAt('03:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180)->runInBackground();
-        $schedule->command('chat:archive_media')->dailyAt('03:20')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
-        $schedule->command('inventory:archive_stock_histories --dates=5')->dailyAt('03:40')->timezone('UTC')->onOneServer()->withoutOverlapping(60)
+        $schedule->command('chat:archive_media')->dailyAt('03:20')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->runInBackground();
+        $schedule->command('inventory:archive_stock_histories --dates=5')->dailyAt('03:40')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->runInBackground()
             ->when(fn () => config('archive.stock_history_nightly'));
         $schedule->call(function () {
             foreach (glob(sys_get_temp_dir().'/product_images_*') ?: [] as $leftover) {

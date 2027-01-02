@@ -197,7 +197,6 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
             .rescue(fn () => $paymentId ? ' with Refund by Checkout.com on its payment page: '.route('grp.org.accounting.payments.show', [$order->organisation->slug, $paymentId]) : '.', '.', false);
 
         try {
-            Sentry::captureMessage($message);
             SendDeveloperAlert::dispatch('💸 **Order paid twice by card** 💸', $message)->afterCommit();
         } catch (\Throwable $e) {
             Sentry::captureException($e);
@@ -235,7 +234,6 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
             $message = 'Order '.$order->reference.' ('.$order->id.') was paid '.$paymentData['amount'].' '.$currencyCode.' by card ('.$paymentData['reference']
             .') as checkout asked, but is still short '.$shortfall.' '.$currencyCode.': '.$cause;
 
-            Sentry::captureMessage($message);
             SendDeveloperAlert::dispatch('🪙 **Card paid order left short** 🪙', $message)->afterCommit();
         } catch (\Throwable $e) {
             Sentry::captureException($e);

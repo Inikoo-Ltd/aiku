@@ -38,6 +38,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Sentry;
+use Sentry\State\Scope;
 
 class ProcessCheckoutComPaymentGatewayLog
 {
@@ -453,7 +454,7 @@ class ProcessCheckoutComPaymentGatewayLog
         $actionId      = (string) Arr::get($paymentGatewayLog->payload, 'data.action_id');
         $refundPayment = $actionId !== '' ? Payment::where('reference', $actionId)->where('type', PaymentTypeEnum::REFUND)->first() : null;
         if (!$refundPayment) {
-            Sentry::captureMessage("Checkout.com refunded $actionId of {$paymentGatewayLog->gateway_payment_id} and aiku has no refund recorded for it");
+            self::reportRefundNotRecorded($paymentGatewayLog, $actionId, 'checkout-refund-not-recorded', "Checkout.com refunded $actionId of {$paymentGatewayLog->gateway_payment_id} and aiku has no refund recorded for it");
         }
 
         return self::markProcessed($paymentGatewayLog, $refundPayment ? PaymentGatewayLogStatusEnum::OK : PaymentGatewayLogStatusEnum::NA, $refundPayment?->id);
@@ -464,10 +465,22 @@ class ProcessCheckoutComPaymentGatewayLog
         $actionId      = (string) Arr::get($paymentGatewayLog->payload, 'data.action_id');
         $refundPayment = $actionId !== '' ? RefundPaymentByApi::undoDeclinedRefund($actionId) : null;
         if (!$refundPayment && !Payment::where('reference', $actionId)->where('type', PaymentTypeEnum::REFUND)->exists()) {
-            Sentry::captureMessage("Checkout.com declined refund $actionId of {$paymentGatewayLog->gateway_payment_id} and aiku has no refund recorded for it");
+            self::reportRefundNotRecorded($paymentGatewayLog, $actionId, 'checkout-declined-refund-not-recorded', "Checkout.com declined refund $actionId of {$paymentGatewayLog->gateway_payment_id} and aiku has no refund recorded for it");
         }
 
         return self::markProcessed($paymentGatewayLog, $refundPayment ? PaymentGatewayLogStatusEnum::OK : PaymentGatewayLogStatusEnum::NA, $refundPayment?->id);
+    }
+
+    private static function reportRefundNotRecorded(PaymentGatewayLog $paymentGatewayLog, string $actionId, string $fingerprint, string $message): void
+    {
+        Sentry::withScope(function (Scope $scope) use ($paymentGatewayLog, $actionId, $fingerprint, $message) {
+            $scope->setFingerprint([$fingerprint]);
+            $scope->setContext('checkout_refund', [
+                'action_id'  => $actionId,
+                'payment_id' => $paymentGatewayLog->gateway_payment_id,
+            ]);
+            Sentry::captureMessage($message);
+        });
     }
 
     private static function markProcessed(PaymentGatewayLog $paymentGatewayLog, PaymentGatewayLogStatusEnum $status, ?int $paymentId = null): PaymentGatewayLog

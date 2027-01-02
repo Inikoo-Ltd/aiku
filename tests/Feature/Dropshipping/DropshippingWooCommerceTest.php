@@ -1934,6 +1934,7 @@ test('reconnecting a closed store answers at once and switches its products back
 });
 
 test('a parked channel whose store answers again is reported on the first run of the day but not revived', function () {
+    recordDeveloperAlerts();
     $parked = wooConnect(wooCustomer($this->shop))->customerSalesChannel;
     $parked->update(['ping_error_count' => PingActiveWooChannel::PARKED_AFTER_FAILURES, 'platform_status' => false, 'state' => CustomerSalesChannelStateEnum::NOT_READY]);
 
@@ -2454,4 +2455,47 @@ test('a woo order shipped from another company\'s warehouse is completed on the 
         ->and($update['meta_data'][0]['value'][0]['tracking_number'])->toBe('ZK4840')
         ->and($update['meta_data'][0]['value'][0]['tracking_provider'])->toBe('Zasielkovna')
         ->and(wooSent('POST', 'orders/4840/notes')->first()->data()['note'])->toContain('ZK4840')->toContain('Zasielkovna');
+});
+
+test('parked channels that answer again raise one alert with all their slugs, and a closed parked channel is not probed', function () {
+    $alerts = [];
+    App\Actions\DevOps\SendDeveloperAlert::partialMock()->shouldReceive('handle')->andReturnUsing(function (string $title, string $body = '', $command = null, ?string $key = null, ?int $staleMinutes = null) use (&$alerts) {
+        $alerts[] = compact('title', 'body', 'key', 'staleMinutes');
+
+        return true;
+    });
+
+    $parked = [];
+    foreach (['first', 'second', 'closed'] as $name) {
+        $parked[$name] = wooConnect(wooCustomer($this->shop), ['name' => "parked-$name", 'store_url' => "https://parked-$name.example.test"])->customerSalesChannel;
+        $parked[$name]->update(['ping_error_count' => PingActiveWooChannel::PARKED_AFTER_FAILURES, 'platform_status' => false, 'state' => CustomerSalesChannelStateEnum::NOT_READY]);
+    }
+    $parked['closed']->update(['status' => CustomerSalesChannelStatusEnum::CLOSED]);
+
+    $ping = function () {
+        Carbon::setTestNow(Carbon::parse('2026-09-07 00:10:00'));
+        Artisan::call('woo:ping_active_channel');
+        Carbon::setTestNow();
+    };
+
+    wooFakeForPing(wooDown(Http::response('', 503)));
+    $ping();
+    expect($alerts)->toBe([]);
+
+    Sentry\Laravel\Facade::spy();
+    wooFakeForPing();
+    $ping();
+
+    Sentry\Laravel\Facade::shouldNotHaveReceived('captureMessage');
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'parked-first.example.test'));
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'parked-closed.example.test'));
+
+    expect($alerts)->toHaveCount(1)
+        ->and($alerts[0]['title'])->toContain('Parked WooCommerce channels answer again')
+        ->and($alerts[0]['key'])->toBe('woo:parked_answering')
+        ->and($alerts[0]['staleMinutes'])->toBe(2880)
+        ->and($alerts[0]['body'])->toContain($parked['first']->slug)
+        ->toContain($parked['second']->slug)
+        ->toContain('woo:check')
+        ->not->toContain($parked['closed']->slug);
 });

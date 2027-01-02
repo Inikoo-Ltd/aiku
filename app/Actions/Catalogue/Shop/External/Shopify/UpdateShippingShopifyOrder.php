@@ -6,6 +6,7 @@ use App\Actions\Catalogue\Shop\Traits\WithShopifyExternalShopApi;
 use App\Actions\OrgAction;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Ordering\Transaction\TransactionStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipment;
 use App\Models\Dropshipping\ShopifyUser;
@@ -187,7 +188,8 @@ class UpdateShippingShopifyOrder extends OrgAction
 
     public function getShippedQuantity(Transaction $transaction): int
     {
-        $quantity = $transaction->quantity_dispatched ?? $transaction->quantity_picked ?? $transaction->quantity_ordered;
+        $isDispatched = $transaction->state === TransactionStateEnum::DISPATCHED->value;
+        $quantity     = ($isDispatched ? $transaction->quantity_dispatched : $transaction->quantity_picked) ?? $transaction->quantity_ordered;
 
         return max((int) floor((float) $quantity), 0);
     }
