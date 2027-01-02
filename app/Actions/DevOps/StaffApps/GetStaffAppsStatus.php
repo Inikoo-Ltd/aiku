@@ -77,7 +77,6 @@ class GetStaffAppsStatus
      */
     protected function status(?Group $group): array
     {
-        $mobile  = app(GetMobileAppVersion::class)->handle(StaffAppEnum::PIKA->appCode());
         $devices = StaffAppDevice::query()
             ->with('user:id,username,contact_name')
             ->when($group, fn ($query) => $query->where('group_id', $group->id))
@@ -86,7 +85,7 @@ class GetStaffAppsStatus
             ->orderByDesc('id')
             ->get()
             ->groupBy(fn (StaffAppDevice $device) => $device->app.':'.$device->platform);
-        $modules = collect(StaffAppEnum::cases())->map(fn (StaffAppEnum $app) => $this->module($app, $mobile, $devices, $group));
+        $modules = collect(StaffAppEnum::cases())->map(fn (StaffAppEnum $app) => $this->module($app, $devices, $group));
 
         return [
             'mobile'  => $modules->where('kind', 'mobile')->values()->all(),
@@ -95,13 +94,15 @@ class GetStaffAppsStatus
     }
 
     /**
-     * @param array<string, array{minimum_version_code: int, latest_version_code: int, latest_version_name: string, update_url: string|null}> $mobile
+     * Pika, Hiru and Verba on a phone each have their own versions, so each is judged against its own.
+     *
      * @param Collection<string, Collection<int, StaffAppDevice>> $devices
      * @return array<string, mixed>
      */
-    protected function module(StaffAppEnum $app, array $mobile, Collection $devices, ?Group $group): array
+    protected function module(StaffAppEnum $app, Collection $devices, ?Group $group): array
     {
         $isDesktop = $app === StaffAppEnum::VERBA_DESKTOP;
+        $mobile    = $isDesktop ? [] : app(GetMobileAppVersion::class)->handle($app->appCode());
         $release   = $isDesktop ? VerbaDesktopReleases::latest() : null;
         $live      = $release['version'] ?? null;
         $minimum   = $isDesktop ? VerbaDesktopReleases::minimumVersion($group) : null;
@@ -126,7 +127,7 @@ class GetStaffAppsStatus
                 $versions = $this->platformVersions($app, $platform, $mobile, $release);
                 $judge    = $isDesktop
                     ? fn (?string $version) => $this->desktopVersionStatus($version, $live, $minimum)
-                    : fn (?string $version) => $this->mobileVersionStatus($version, $app === StaffAppEnum::PIKA ? ($mobile[$platform] ?? null) : null);
+                    : fn (?string $version) => $this->mobileVersionStatus($version, $mobile[$platform] ?? null);
 
                 return [
                     'key'            => $platform,
@@ -137,7 +138,7 @@ class GetStaffAppsStatus
                     'distribution'   => $app->distribution($platform),
                     'identifier'     => $app->identifier($platform),
                     'minimum_system' => $app->minimumSystem($platform),
-                    'last_change'    => !$isDesktop && $app->folder($platform) ? $this->lastChange($app->folder($platform)) : null,
+                    'last_change'    => !$isDesktop ? $this->lastChange((string) $app->folder($platform)) : null,
                     'userbase'       => $this->userbase($devices->get($app->appCode().':'.$platform, collect()), $judge),
                 ];
             })->values()->all(),
@@ -164,10 +165,6 @@ class GetStaffAppsStatus
                 'minimum_version' => null,
                 'file'            => $files ? basename((string) $files['installer']) : null,
             ];
-        }
-
-        if ($app !== StaffAppEnum::PIKA || !isset($mobile[$platform])) {
-            return ['availability' => 'not_started', 'live_version' => null, 'released_at' => null, 'minimum_version' => null, 'file' => null];
         }
 
         $versions = $mobile[$platform];

@@ -80,48 +80,37 @@ enum StaffAppEnum: string
 
     public function folder(string $platform): ?string
     {
-        return match ($this) {
-            self::PIKA          => ['android' => 'apps/aiku_droid', 'ios' => 'apps/staff-ios'][$platform] ?? null,
-            self::VERBA_DESKTOP => 'apps/verba-desktop',
-            default             => null,
-        };
+        return $this === self::VERBA_DESKTOP
+            ? 'apps/verba-desktop'
+            : ['android' => 'apps/aiku_droid', 'ios' => 'apps/staff-ios'][$platform] ?? null;
     }
 
     public function distribution(string $platform): string
     {
-        return match (true) {
-            $this === self::PIKA && $platform === 'android' => __('Firebase App Distribution, pilot testers'),
-            $this === self::PIKA                            => __('Not distributed yet'),
-            $this === self::VERBA_DESKTOP                   => [
-                'windows' => __('Installer for one user, updates itself'),
-                'macos'   => __('Disk image, updates itself'),
-                'linux'   => __('AppImage, updates itself'),
-                'web_app' => __('Installed from Chrome before Verba Desktop, no longer offered'),
-            ][$platform] ?? '-',
-            default                                         => __('Not started yet'),
-        };
+        return [
+            'android' => __('Firebase App Distribution, pilot testers'),
+            'ios'     => __('Not distributed yet'),
+            'windows' => __('Installer for one user, updates itself'),
+            'macos'   => __('Disk image, updates itself'),
+            'linux'   => __('AppImage, updates itself'),
+            'web_app' => __('Installed from Chrome before Verba Desktop, no longer offered'),
+        ][$platform] ?? '-';
     }
 
     public function identifier(string $platform): ?string
     {
-        return match (true) {
-            $this === self::PIKA && $platform === 'android' => 'io.aiku.droid',
-            $this === self::VERBA_DESKTOP && $platform !== 'web_app' => 'io.aiku.verba',
-            default                                         => null,
-        };
+        return $platform === 'web_app' ? null : 'io.aiku.'.$this->appCode();
     }
 
     public function minimumSystem(string $platform): ?string
     {
-        return match (true) {
-            $this === self::PIKA && $platform === 'android' => __('Android 8.0 or newer'),
-            $this === self::VERBA_DESKTOP                   => [
-                'windows' => __('Windows 10 or newer'),
-                'macos'   => __('macOS 10.13 or newer'),
-                'linux'   => __('64-bit Linux'),
-            ][$platform] ?? null,
-            default                                         => null,
-        };
+        return [
+            'android' => __('Android 8.0 or newer'),
+            'ios'     => __('iOS 17 or newer'),
+            'windows' => __('Windows 10 or newer'),
+            'macos'   => __('macOS 10.13 or newer'),
+            'linux'   => __('64-bit Linux'),
+        ][$platform] ?? null;
     }
 
     public function buildWorkflow(): ?string

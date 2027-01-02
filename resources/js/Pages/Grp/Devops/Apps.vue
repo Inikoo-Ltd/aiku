@@ -38,7 +38,7 @@ type Platform = {
     label: string
     folder: string | null
     folder_url: string | null
-    availability: "released" | "not_released" | "not_started" | "retired"
+    availability: "released" | "not_released" | "retired"
     live_version: string | null
     released_at: string | null
     minimum_version: string | null
@@ -144,7 +144,6 @@ const statusOf = (app: StaffApp) => app.status === "live"
 const availabilityOf = (platform: Platform) => ({
     released: { label: ctrans("Released"), classes: "bg-emerald-50 text-emerald-700" },
     not_released: { label: ctrans("In development"), classes: "bg-amber-50 text-amber-800" },
-    not_started: { label: ctrans("Not started"), classes: "bg-gray-100 text-gray-600" },
     retired: { label: ctrans("Retired"), classes: "bg-gray-100 text-gray-600" },
 }[platform.availability])
 
@@ -203,17 +202,13 @@ const versionsOf = (app: StaffApp) => {
 
 const usedPlatforms = (app: StaffApp) => app.platforms.filter((platform) => platform.userbase.people > 0).map((platform) => platform.label)
 
-const notStartedEverywhere = (app: StaffApp) => app.platforms.every((platform) => platform.availability === "not_started")
-
 const noticeOf = (app: StaffApp) => {
     const totals = totalsOf(app)
     if (app.status !== "live") {
         return {
             tone: "gray" as const,
             title: ctrans(":app is not released yet.", { app: app.label }),
-            text: notStartedEverywhere(app)
-                ? ctrans("Work has not started on any platform yet.")
-                : ctrans("Only the team tests it. People and versions show here once a release is out."),
+            text: ctrans("Only the team tests it. People and versions show here once a release is out."),
         }
     }
     if (!totals.people) {

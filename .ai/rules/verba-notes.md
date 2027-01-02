@@ -102,8 +102,8 @@ Louis, 29 Dec 2026: the same as the categories of Verbs, V·Desks and V·Ops, fo
 - **Android:** wrapped by its own Keystore key that needs biometrics or the device PIN. The screen has FLAG_SECURE.
 - **iPhone:** its own Keychain item, this device only, that needs Face ID, Touch ID or the device code.
 
-## Before the first release of the three apps (24 Dec 2026, INI-788)
-Verba Desktop, Android and iPhone follow this file in the code; no released version has My notes yet. Still to check first: Face ID or the device code on a real iPhone (the simulator opens without asking), and My notes inside the main window on Windows.
+## Where My notes is released (2 Jan 2027, INI-788)
+Verba Desktop has My notes since version 0.2.43 (25 Dec 2026), and the easy phone setup's part since 0.2.44 (28 Dec 2026). Android and iPhone follow this file in the code; no released version of them has My notes yet. Face ID on a real iPhone was checked on 25 Dec 2026. Still to check: My notes inside the main window on Windows.
 
 ## Known limits (24 Dec 2026, INI-788)
 - **Web:** the CSP covers only the notes page. A bad script on another aiku page in the same browser could open notes there; only a separate address for notes would stop that. A hacked aiku server could change the page itself. The phone and Desktop apps are the safer place for passwords.

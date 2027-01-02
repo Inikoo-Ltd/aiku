@@ -2332,6 +2332,8 @@ it('shows each staff app with its last build, live and oldest allowed version, l
         'app.mobile_versions.android.latest_version_name' => '1.4.0',
         'app.mobile_versions.android.latest_version_code' => 14,
         'app.mobile_versions.android.minimum_version_code' => 12,
+        'app.mobile_versions.android.apps.hiru.latest_version_name' => '2.0.0',
+        'app.mobile_versions.android.apps.hiru.latest_version_code' => 20,
         'app.verba_desktop.minimum_version'             => '0.1.0',
     ]);
     collect(['staff-apps:build:verba-desktop.yml', 'staff-apps:passed-builds:verba-desktop.yml', 'staff-apps:change:apps/aiku_droid', 'staff-apps:change:apps/staff-ios', 'staff-apps:change:apps/verba-desktop'])->each(fn (string $key) => Cache::forget($key));
@@ -2366,13 +2368,20 @@ it('shows each staff app with its last build, live and oldest allowed version, l
         ->where('apps.mobile.0.platforms.0.live_version', '1.4.0 (14)')
         ->where('apps.mobile.0.platforms.0.minimum_version', 'Build 12')
         ->where('apps.mobile.0.platforms.0.last_change.sha', 'abcdef1')
+        ->where('apps.mobile.0.platforms.0.identifier', 'io.aiku.pika')
         ->where('apps.mobile.0.platforms.1.key', 'ios')
+        ->where('apps.mobile.0.platforms.1.minimum_system', 'iOS 17 or newer')
         ->where('apps.mobile.0.has_build_workflow', false)
         ->where('apps.mobile.0.build', null)
         ->where('apps.mobile.1.key', 'hiru')
-        ->where('apps.mobile.1.platforms.0.live_version', null)
-        ->where('apps.mobile.1.platforms.0.last_change', null)
+        ->where('apps.mobile.1.platforms.0.availability', 'not_released')
+        ->where('apps.mobile.1.platforms.0.live_version', '2.0.0 (20)')
+        ->where('apps.mobile.1.platforms.0.minimum_version', 'Build 12')
+        ->where('apps.mobile.1.platforms.0.identifier', 'io.aiku.hiru')
+        ->where('apps.mobile.1.platforms.0.last_change.sha', 'abcdef1')
         ->where('apps.mobile.2.key', 'verba_mobile')
+        ->where('apps.mobile.2.platforms.0.live_version', '1.4.0 (14)')
+        ->where('apps.mobile.2.platforms.0.identifier', 'io.aiku.verba')
         ->has('apps.mobile', 3)
         ->has('apps.desktop', 1)
         ->where('apps.desktop.0.key', 'verba_desktop')
@@ -2446,6 +2455,16 @@ it('keeps who uses each staff app, on which device, system, version and IP, and 
         ->and($devices->firstWhere('device_key', 'token:'.$desktop->accessToken->id)->only(['app', 'platform', 'device_name', 'app_version']))
         ->toBe(['app' => 'verba', 'platform' => 'windows', 'device_name' => 'Verba Desktop (Win32)', 'app_version' => '0.2.13']);
 
+    config(['app.mobile_versions.android.apps.hiru.minimum_version_code' => 5]);
+    $asNewUser();
+    $this->withToken($oldPika->plainTextToken)->getJson(route('grp.api.mobile.profile'), [
+        ...$key,
+        'X-Aiku-App'         => 'hiru',
+        'X-Aiku-Platform'    => 'android',
+        'X-Aiku-App-Version' => '1.0.0 (3)',
+        'X-Aiku-Device'      => (string) Illuminate\Support\Str::uuid(),
+    ])->assertOk();
+
     $webAppDevice = (string) Illuminate\Support\Str::uuid();
     $asNewUser();
     $this->actingAs($phone)->postJson(route('grp.models.profile.verba-web-app'), [], ['X-Aiku-App' => 'verba', 'X-Aiku-Device' => $webAppDevice, 'X-Aiku-Os' => 'Windows'])->assertNoContent();
@@ -2466,8 +2485,11 @@ it('keeps who uses each staff app, on which device, system, version and IP, and 
         ->where('apps.mobile.0.platforms.0.userbase.list.0.user_id', $phone->id)
         ->where('apps.mobile.0.platforms.0.userbase.list.1.user_id', $phone->id)
         ->where('apps.mobile.0.platforms.1.userbase.people', 0)
+        ->where('apps.mobile.1.key', 'hiru')
+        ->where('apps.mobile.1.platforms.0.userbase.people', 1)
+        ->where('apps.mobile.1.platforms.0.userbase.list.0.version_status', 'blocked')
         ->where('apps.mobile.2.platforms.0.userbase.people', 0)
-        ->where('apps.mobile.2.platforms.0.availability', 'not_started')
+        ->where('apps.mobile.2.platforms.0.availability', 'not_released')
         ->where('apps.desktop.0.platforms.0.availability', 'released')
         ->where('apps.desktop.0.platforms.0.file', 'Verba_0.2.14_x64-setup.exe')
         ->where('apps.desktop.0.platforms.0.live_version', '0.2.14')
