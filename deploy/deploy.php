@@ -284,10 +284,13 @@ task('deploy:save-ssr-checksums', function () {
     $manifestPath       = '{{release_path}}/bootstrap/ssr/ssr-manifest.json';
     $irisPath           = '{{release_path}}/bootstrap/ssr/ssr-iris.mjs';
     $clientManifestPath = '{{release_path}}/public/iris/manifest.json';
+    $shopRootTemplate   = '{{release_path}}/resources/views/app-iris.blade.php';
+    $shopTemplatePaths  = '{{release_path}}/resources/views/app-iris.blade.php {{release_path}}/resources/views/partials/*.blade.php';
 
     $manifestChecksum       = '';
     $irisChecksum           = '';
     $clientManifestChecksum = '';
+    $shopTemplatesChecksum  = '';
 
     try {
         if (test('[ -f '.$manifestPath.' ]')) {
@@ -319,16 +322,26 @@ task('deploy:save-ssr-checksums', function () {
         writeln('Error computing client manifest checksum: '.$e->getMessage());
     }
 
+    try {
+        if (test('[ -f '.$shopRootTemplate.' ]')) {
+            $shopTemplatesChecksum = trim(run("cat $shopTemplatePaths | sha256sum | awk '{print $1}'"));
+        } else {
+            writeln("Warning: $shopRootTemplate not found");
+        }
+    } catch (\Throwable $e) {
+        writeln('Error computing shop templates checksum: '.$e->getMessage());
+    }
+
     $checksumFile = '{{release_path}}/SSR_CHECKSUM';
 
-    if ($manifestChecksum === '' || $irisChecksum === '' || $clientManifestChecksum === '') {
+    if ($manifestChecksum === '' || $irisChecksum === '' || $clientManifestChecksum === '' || $shopTemplatesChecksum === '') {
         writeln('One or more SSR checksum components missing; not writing SSR_CHECKSUM so downstream tasks err on flushing/restarting.');
         run('rm -f '.$checksumFile);
 
         return;
     }
 
-    $combined = hash('sha256', $manifestChecksum.'|'.$irisChecksum.'|'.$clientManifestChecksum);
+    $combined = hash('sha256', $manifestChecksum.'|'.$irisChecksum.'|'.$clientManifestChecksum.'|'.$shopTemplatesChecksum);
     run('printf %s '.escapeshellarg($combined).' > '.$checksumFile);
     writeln('SSR checksum saved to '.$checksumFile);
 });

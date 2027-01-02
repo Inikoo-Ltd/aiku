@@ -71,6 +71,7 @@ use App\Actions\Web\Website\AutosaveWebsiteMarginal;
 use App\Actions\Maintenance\Web\RepairWebsiteV2Links;
 use App\Actions\Maintenance\Web\RepairRedirectMissingWorldWideWeb;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use App\Actions\Web\Website\Cloudflare\BlockCountriesInCloudflare;
 use App\Actions\Web\Website\Cloudflare\MonitorCloudflarePurges;
 use App\Actions\Web\Website\Cloudflare\PurgeCloudflareWebsitePages;
@@ -4672,6 +4673,42 @@ describe('deployment crawling', function () {
 
         expect(strpos($flushBranch, "artisan('cloudflare:purge-host'"))->not->toBeFalse()
             ->and(strpos($flushBranch, "artisan('cloudflare:purge-host'"))->toBeLessThan(strpos($flushBranch, "artisan('crawl --deployment'"));
+    });
+
+    test('a deploy that only changes a shop page template still flushes the page cache', function () {
+        $deployFile = file_get_contents(base_path('deploy/deploy.php'));
+
+        preg_match('/\$shopTemplatePaths\s*=\s*\'([^\']+)\';/', $deployFile, $matches);
+        $shopTemplatePaths = $matches[1] ?? '';
+
+        expect($shopTemplatePaths)->toContain('{{release_path}}/resources/views/app-iris.blade.php');
+
+        $release = sys_get_temp_dir().'/shop-templates-'.bin2hex(random_bytes(6));
+        File::copyDirectory(resource_path('views/partials'), $release.'/resources/views/partials');
+        File::copy(resource_path('views/app-iris.blade.php'), $release.'/resources/views/app-iris.blade.php');
+        File::copy(resource_path('views/app-grp.blade.php'), $release.'/resources/views/app-grp.blade.php');
+
+        $checksum = fn (): string => trim(Process::run('cat '.str_replace('{{release_path}}', $release, $shopTemplatePaths)." | sha256sum | awk '{print $1}'")->output());
+
+        $original = $checksum();
+        File::append($release.'/resources/views/app-grp.blade.php', '<!-- back office -->');
+        $afterBackOfficeChange = $checksum();
+        File::append($release.'/resources/views/app-iris.blade.php', '<!-- shop -->');
+        $afterShopTemplateChange = $checksum();
+        File::append($release.'/resources/views/partials/consent-mode-defaults.blade.php', '<!-- partial -->');
+        $afterPartialChange = $checksum();
+        File::deleteDirectory($release);
+
+        preg_match_all("/@include\\('([^']+)'/", file_get_contents(resource_path('views/app-iris.blade.php')), $includes);
+
+        expect($original)->toMatch('/^[0-9a-f]{64}$/')
+            ->and($afterBackOfficeChange)->toBe($original)
+            ->and($afterShopTemplateChange)->not->toBe($original)
+            ->and($afterPartialChange)->not->toBe($afterShopTemplateChange)
+            ->and((new HandleIrisInertiaRequests())->rootView(request()))->toBe('app-iris')
+            ->and(collect($includes[1])->reject(fn (string $view) => str_starts_with($view, 'partials.'))->all())->toBe([])
+            ->and($deployFile)->toContain("\$clientManifestChecksum.'|'.\$shopTemplatesChecksum)")
+            ->and($deployFile)->toContain("|| \$shopTemplatesChecksum === '')");
     });
 
     test('deployment removes deleted classes after the old workers are gone and before anything starts from the anchor', function () {
