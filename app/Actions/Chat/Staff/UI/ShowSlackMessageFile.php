@@ -185,6 +185,7 @@ class ShowSlackMessageFile
     {
         $name = trim((string) preg_replace('/[\/\\\\"\x00-\x1f\x7f]+/u', '_', (string) $slackFile->name), " .\t");
         $name = $name !== '' ? Str::limit($name, 200, '') : $slackFile->slack_id;
+        $name .= $slackFile->mime_type === CopySlackMessageFile::CANVAS_MIME_TYPE ? '.html' : '';
 
         $fallback = trim(str_replace(['%', '/', '\\'], '', Str::ascii($name)));
 

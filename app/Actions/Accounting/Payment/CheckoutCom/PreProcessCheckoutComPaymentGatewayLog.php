@@ -147,11 +147,15 @@ class PreProcessCheckoutComPaymentGatewayLog
         ];
         $paymentGatewayLog->update($dataToUpdate);
 
-        if (app()->isProduction() && $paymentGatewayLog->type == 'payment_refund_declined') {
-            return ProcessCheckoutComPaymentGatewayLog::processDeclinedRefund($paymentGatewayLog);
+        if (!app()->isProduction()) {
+            return $paymentGatewayLog;
         }
 
-        return $paymentGatewayLog;
+        return match ($paymentGatewayLog->type) {
+            'payment_refund_declined' => ProcessCheckoutComPaymentGatewayLog::processDeclinedRefund($paymentGatewayLog),
+            'payment_refunded'        => ProcessCheckoutComPaymentGatewayLog::processRefunded($paymentGatewayLog),
+            default                   => $paymentGatewayLog,
+        };
     }
 
     public function getCommandSignature(): string

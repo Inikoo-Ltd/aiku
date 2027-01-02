@@ -2463,3 +2463,43 @@ test('refunds without an aiku refund are one Sentry issue per kind and keep thei
     'refunded' => ['payment_refunded', 'checkout-refund-not-recorded', 'refunded'],
     'declined' => ['payment_refund_declined', 'checkout-declined-refund-not-recorded', 'declined refund'],
 ]);
+
+test('a refund of a payment taken outside the aiku checkout is checked against the aiku refunds and closed, other outside events stay as they are', function () {
+    $events             = collectCheckoutSentryEvents();
+    $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
+    $recorded           = App\Actions\Accounting\Payment\StorePayment::make()->action($this->customer, $paymentAccountShop->paymentAccount, [
+        'reference'               => 'act_outside_recorded',
+        'amount'                  => -5,
+        'status'                  => PaymentStatusEnum::SUCCESS,
+        'state'                   => PaymentStateEnum::COMPLETED,
+        'type'                    => App\Enums\Accounting\Payment\PaymentTypeEnum::REFUND,
+        'payment_account_shop_id' => $paymentAccountShop->id,
+    ]);
+    $receive = function (string $type, string $actionId) {
+        $paymentGatewayLog = $this->group->paymentGatewayLogs()->create([
+            'gateway' => 'checkout-com',
+            'payload' => ['id' => "evt_{$type}_$actionId", 'type' => $type, 'data' => ['id' => 'pay_outside', 'action_id' => $actionId]],
+        ]);
+        PreProcessCheckoutComPaymentGatewayLog::run($paymentGatewayLog);
+
+        return $paymentGatewayLog->refresh();
+    };
+
+    $outsideProduction = $receive('payment_refunded', 'act_outside_testing');
+    app()->detectEnvironment(fn () => 'production');
+    try {
+        $known    = $receive('payment_refunded', 'act_outside_recorded');
+        $unknown  = $receive('payment_refunded', 'act_outside_unknown');
+        $captured = $receive('payment_captured', 'act_outside_captured');
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    expect($outsideProduction->state)->toBe(PaymentGatewayLogStateEnum::PREPROCESSING)
+        ->and($known->only(['origin', 'state', 'status', 'payment_id']))->toBe(['origin' => 'aurora', 'state' => PaymentGatewayLogStateEnum::PROCESSED, 'status' => PaymentGatewayLogStatusEnum::OK, 'payment_id' => $recorded->id])
+        ->and($unknown->state)->toBe(PaymentGatewayLogStateEnum::PROCESSED)
+        ->and($unknown->status)->toBe(PaymentGatewayLogStatusEnum::NA)
+        ->and($captured->state)->toBe(PaymentGatewayLogStateEnum::PREPROCESSING)
+        ->and($events)->toHaveCount(1)
+        ->and($events[0]->getMessage())->toBe('Checkout.com refunded act_outside_unknown of pay_outside and aiku has no refund recorded for it');
+});

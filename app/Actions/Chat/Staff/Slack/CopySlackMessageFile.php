@@ -33,6 +33,7 @@ use Throwable;
  * A private channel file is read with the bot token when the bot is in the channel, otherwise with an opted-in member's token;
  * a DM file only with its author's token while the author has opted in, never the bot. Private copies never go to the media
  * library: they are kept on PRIVATE_DISK or the large files disk under an opaque name, and the queued job carries ids only.
+ * Slack gives a canvas as a web page, and sends whoever may not read a file away from /files-pri/ to its sign-in page, which is HTML too.
  */
 class CopySlackMessageFile
 {
@@ -50,6 +51,8 @@ class CopySlackMessageFile
     public const string PRIVATE_DISK = 'local';
 
     public const string PRIVATE_FOLDER = 'slack-private-files';
+
+    public const string CANVAS_MIME_TYPE = 'application/vnd.slack-docs';
 
     public const array IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
@@ -379,7 +382,9 @@ class CopySlackMessageFile
             if ($response->failed()) {
                 $this->fail($slackFile, 'http '.$response->status());
             }
-            if (str_contains(strtolower((string) $response->header('Content-Type')), 'text/html') && !str_contains((string) $slackFile->mime_type, 'html')) {
+            $isHtml   = str_contains(strtolower((string) $response->header('Content-Type')), 'text/html');
+            $isCanvas = $slackFile->mime_type === self::CANVAS_MIME_TYPE && str_starts_with((string) $response->effectiveUri()?->getPath(), '/files-pri/');
+            if ($isHtml && !$isCanvas && !str_contains((string) $slackFile->mime_type, 'html')) {
                 $this->fail($slackFile, 'Slack answered with a login page, the bot token has no access to the file');
             }
             if ($privateMessage) {

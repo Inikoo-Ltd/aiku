@@ -2033,6 +2033,30 @@ test('files of new public Slack messages are copied into aiku once per Slack fil
     expect(\App\Actions\Chat\Staff\Slack\CopySlackMessageFile::run($message, $stuck)->state)->toBe(\App\Enums\CRM\Livechat\SlackFileStateEnum::COPIED);
 });
 
+test('a Slack canvas is copied as the web page Slack gives and downloaded as html, and the sign-in page is still refused for a canvas, INI-823', function () {
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    \Illuminate\Support\Facades\Storage::fake('media');
+    $s      = Str::lower(Str::random(6));
+    $html   = ['Content-Type' => 'text/html; charset=utf-8'];
+    $canvas = fn (string $id) => ['id' => $id, 'name' => 'Priority_List', 'mimetype' => 'application/vnd.slack-docs', 'filetype' => 'quip', 'size' => 20, 'mode' => 'quip', 'url_private_download' => "https://files.slack.com/files-pri/T1-$id/download/canvas"];
+    Http::fake([
+        "files.slack.com/files-pri/T1-FCANVAS$s/*" => Http::response('<h1>Priority List</h1>', 200, $html),
+        "files.slack.com/files-pri/T1-FDENIED$s/*" => Http::response('', 302, ['Location' => "https://shop.slack.com/?redir=%2Ffiles-pri%2FT1-FDENIED$s"]),
+        'shop.slack.com/*'                          => Http::response('<title>Slack</title>', 200, $html),
+    ]);
+    $channel = SlackChannel::create(['group_id' => $this->organisation->group_id, 'slack_id' => "CCANVAS$s", 'name' => "canvas-$s", 'is_member' => true]);
+    $message = $channel->messages()->create(['ts' => '1500000000.000100', 'text' => 'two canvases', 'sent_at' => now(), 'data' => ['files' => [$canvas("FCANVAS$s"), $canvas("FDENIED$s")]]]);
+
+    $copied = \App\Actions\Chat\Staff\Slack\CopySlackMessageFile::run($message, "FCANVAS$s");
+    $shown  = \App\Actions\Chat\Staff\UI\ShowSlackMessageFile::run($copied);
+    expect($copied->state)->toBe(\App\Enums\CRM\Livechat\SlackFileStateEnum::COPIED)
+        ->and(file_get_contents($copied->copy->getPath()))->toBe('<h1>Priority List</h1>')
+        ->and($shown->headers->get('Content-Disposition'))->toBe('attachment; filename=Priority_List.html')
+        ->and($shown->headers->get('Content-Type'))->toBe('application/octet-stream')
+        ->and(fn () => \App\Actions\Chat\Staff\Slack\CopySlackMessageFile::run($message, "FDENIED$s"))->toThrow(RuntimeException::class, 'login page')
+        ->and(\App\Models\Chat\SlackFile::where('slack_id', "FDENIED$s")->sole()->only(['state', 'media_id']))->toBe(['state' => \App\Enums\CRM\Livechat\SlackFileStateEnum::FAILED, 'media_id' => null]);
+});
+
 test('files of Slack messages already stored are copied by a resumable command that skips what is done and records files gone in Slack, INI-418', function () {
     Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
     \Illuminate\Support\Facades\Storage::fake('media');
