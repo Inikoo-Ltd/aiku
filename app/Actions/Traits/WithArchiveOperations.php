@@ -10,6 +10,7 @@ namespace App\Actions\Traits;
 use Exception;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Sleep;
 use Symfony\Component\Console\Helper\ProgressBar;
 
 /**
@@ -19,6 +20,10 @@ use Symfony\Component\Console\Helper\ProgressBar;
  */
 trait WithArchiveOperations
 {
+    protected const int REPLICATION_POLL_SECONDS = 10;
+
+    protected const int REPLICATION_WAIT_LIMIT_SECONDS = 1800;
+
     /**
      * @return array<int, object{name: string, type: string, not_null: bool}>
      */
@@ -142,9 +147,17 @@ trait WithArchiveOperations
         }
     }
 
+    /**
+     * After any restart of the primary or of helio, the 12 hour delayed replica stays disconnected
+     * until it has applied the changes it already holds, so a wait without a limit held the nightly
+     * runs for eleven hours (INI-829). The limit counts one wait, never the whole run, and covers
+     * the 5 to 14 minutes a reconnected replica has needed to fetch what it missed. It is only reached
+     * between batches, so a stopped run leaves nothing half moved and the next one carries on.
+     */
     protected function waitForReplication(?Command $command, ?ProgressBar $progress = null): void
     {
-        $maxLagBytes = config('archive.max_replication_lag_mb') * 1024 * 1024;
+        $maxLagBytes   = config('archive.max_replication_lag_mb') * 1024 * 1024;
+        $waitedSeconds = 0;
 
         while (true) {
             $state = $this->replicationState();
@@ -161,14 +174,19 @@ trait WithArchiveOperations
                 return;
             }
 
+            $reason = $state->inactive > 0
+                ? "$state->inactive replication slot(s) disconnected"
+                : 'Replicas hold '.round((int) $state->retained_bytes / 1048576).' MB of WAL';
+
+            if ($waitedSeconds >= self::REPLICATION_WAIT_LIMIT_SECONDS) {
+                throw new Exception("$reason after waiting ".intdiv($waitedSeconds, 60).' minutes; stopping between batches, the next run carries on from here.');
+            }
+
             $progress?->clear();
-            $command?->warn(
-                $state->inactive > 0
-                    ? "{$state->inactive} replication slot(s) disconnected, waiting: WAL is piling up and will fill the disk"
-                    : 'Replicas hold '.round((int) $state->retained_bytes / 1048576).' MB of WAL, waiting for them to catch up'
-            );
+            $command?->warn("$reason, waiting for the replicas to catch up");
             $progress?->display();
-            sleep(10);
+            Sleep::for(self::REPLICATION_POLL_SECONDS)->seconds();
+            $waitedSeconds += self::REPLICATION_POLL_SECONDS;
         }
     }
 

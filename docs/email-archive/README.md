@@ -39,9 +39,13 @@ flowchart TB
 
 Per batch (default 5,000 emails), until no rows older than the cutoff remain:
 
-1. **Wait for replicas.** If any replica in `pg_stat_replication` is further behind than
-   `EMAIL_ARCHIVE_MAX_REPLICATION_LAG_MB` (default 256), the archiver sleeps. Bulk deletes generate
-   WAL faster than helio can replay it; an unbounded backlog is what once filled boro's disk.
+1. **Wait for replicas.** If any physical slot in `pg_replication_slots` is disconnected or holds more than
+   `EMAIL_ARCHIVE_MAX_REPLICATION_LAG_MB` (default 256) of WAL, the archiver sleeps. Bulk deletes
+   generate WAL faster than helio can replay it; an unbounded backlog is what once filled boro's disk.
+   After 30 minutes of one unbroken wait the run stops with an error, between batches, and the next
+   run carries on. Expect that when boro's Postgres or helio was restarted in the 12 hours before
+   the run: the 12 hour delayed replica only reconnects 12 hours after such a restart. Nothing needs
+   doing, unless it still fails the night after.
 2. **Select** the next batch of `dispatched_emails.id` where `created_at` is older than
    `EMAIL_RETENTION_DAYS`.
 3. **Copy to the archive.** The batch's rows plus every child table are inserted on the archive

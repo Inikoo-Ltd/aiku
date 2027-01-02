@@ -7,9 +7,11 @@
  */
 
 use App\Actions\DevOps\MonitorDatabaseReplicas;
+use App\Actions\Traits\WithArchiveOperations;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 function databaseReplica(string $slot, array $overrides = []): object
 {
@@ -232,4 +234,59 @@ test('the problems found are kept for the menu badge', function () {
 
     expect(Cache::get(MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY))->toHaveCount(1)
         ->and(Cache::get(MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY)[0])->toContain('disconnected');
+});
+
+function archiverSeeingReplicas(array $states): object
+{
+    return new class ($states) {
+        use WithArchiveOperations;
+
+        public string $archiveConnection = 'archive';
+
+        public function __construct(private array $states)
+        {
+        }
+
+        protected function replicationState(): ?object
+        {
+            return (object) (count($this->states) > 1 ? array_shift($this->states) : $this->states[0]);
+        }
+
+        public function wait(): void
+        {
+            $this->waitForReplication(null);
+        }
+    };
+}
+
+test('an archive run does not wait for a replica that keeps up', function () {
+    Sleep::fake();
+
+    archiverSeeingReplicas([['slots' => 2, 'inactive' => 0, 'retained_bytes' => 0]])->wait();
+
+    Sleep::assertNeverSlept();
+});
+
+test('an archive run waits for a replica that reconnects and then fetches what it missed', function () {
+    Sleep::fake();
+
+    $disconnected = ['slots' => 2, 'inactive' => 1, 'retained_bytes' => 33 * 1024 ** 3];
+
+    archiverSeeingReplicas([
+        ...array_fill(0, 30, $disconnected),
+        ...array_fill(0, 149, [...$disconnected, 'inactive' => 0]),
+        ['slots' => 2, 'inactive' => 0, 'retained_bytes' => 0],
+    ])->wait();
+
+    Sleep::assertSleptTimes(179);
+});
+
+test('an archive run stops instead of waiting for hours for a disconnected replica', function () {
+    Sleep::fake();
+
+    $archiver = archiverSeeingReplicas([['slots' => 2, 'inactive' => 1, 'retained_bytes' => 14 * 1024 ** 3]]);
+
+    expect(fn () => $archiver->wait())->toThrow(Exception::class, '1 replication slot(s) disconnected after waiting 30 minutes');
+
+    Sleep::assertSleptTimes(180);
 });
