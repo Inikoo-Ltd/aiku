@@ -137,3 +137,10 @@ test("the side panel at start-up reads the same basket count as the first paint"
 		assert.equal(classesAtFirstPaint({ lastVisit }).has("iris-side-reserved"), !isKnownEmpty)
 	}
 })
+
+test("the page content area stays one screen tall, so the footer cannot flash on screen while the next page loads", () => {
+	const layout = readFileSync(new URL("../../resources/js/Layouts/Iris.vue", import.meta.url), "utf8")
+	const contentArea = layout.match(/<main class="([^"]*)">/)?.[1] ?? ""
+
+	assert.ok(contentArea.split(/\s+/).includes("min-h-screen"))
+})

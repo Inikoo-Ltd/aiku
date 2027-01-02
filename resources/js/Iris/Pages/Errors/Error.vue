@@ -23,7 +23,7 @@ const layout = inject('layout', layoutStructure)
 </script>
 
 <template>
-    <main class="grid min-h-full place-items-center bg-white px-6 py-10 sm:py-16 lg:px-8">
+    <main class="grid place-items-center bg-white px-6 py-10 sm:py-16 lg:px-8">
         <div class="flex flex-col sm:flex-row gap-x-12 justify-start items-center">
             <div class="w-64 mx-auto" :style="{ color: layout?.app?.theme?.[0] }"
                 v-html="status == 404 ? ufo404 : rocket_falling"></div>

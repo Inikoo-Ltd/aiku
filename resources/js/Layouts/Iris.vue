@@ -372,7 +372,7 @@ watch(() => layout.iris?.is_logged_in, syncLoggedInClass)
                 </div>
             </div>
 
-            <main class="relative flex">
+            <main class="relative flex min-h-screen">
                 <!-- Layout: main page -->
                 <div class="flex-1 min-w-0">
                     <slot />
