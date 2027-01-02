@@ -16,6 +16,8 @@ use App\Actions\Dropshipping\Portfolio\Logs\UpdatePlatformPortfolioLog;
 use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Actions\Dropshipping\WithPortfolioErrorResponse;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
+use App\Actions\Helpers\Translations\DetectLanguageWithJev;
+use App\Actions\Helpers\Translations\Translate;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
@@ -27,6 +29,7 @@ use App\Models\Dropshipping\AllegroUser;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Helpers\Currency;
+use App\Models\Helpers\Language;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -43,6 +46,10 @@ class StoreProductToAllegro extends RetinaAction
     use WithPortfolioErrorResponse;
 
     public const string NO_COMPLAINTS_TERMS_MESSAGE = 'Your Allegro account has no complaints terms, so Allegro refuses every product. Add complaints terms in your Allegro sales settings, then upload again.';
+
+    private const int MIN_WARNINGS_LENGTH = 5;
+
+    private const int MAX_SAFETY_TEXT_LENGTH = 5000;
 
     public function handle(Portfolio $portfolio): Portfolio
     {
@@ -78,6 +85,7 @@ class StoreProductToAllegro extends RetinaAction
 
             $offerLanguage   = $this->getAllegroOfferLanguage($marketplaceId, $customerSalesChannel->productTextsLocale());
             $offerTextLocale = $this->allegroOfferTextLocale($offerLanguage);
+            $safetyText      = $this->safetyText($product, $offerLanguage);
 
             $catalogueProduct = null;
             if ($product->barcode) {
@@ -197,7 +205,7 @@ class StoreProductToAllegro extends RetinaAction
                         ],
                         'safetyInformation' => [
                             'type' => 'TEXT',
-                            'description' => __('This product is safe for use.', [], $offerTextLocale)
+                            'description' => $safetyText
                         ]
                     ]
                 ],
@@ -315,6 +323,33 @@ class StoreProductToAllegro extends RetinaAction
 
             return $portfolio;
         }
+    }
+
+    /**
+     * The warnings we hold for the product, in the language the offer is declared in: many were typed in another
+     * language than their shop's, and Allegro refuses a safety text in another language than the offer. A product with
+     * warnings is never declared safe for use, so when they cannot be translated the upload fails and can be repeated.
+     * The shop's language is not given to the detector, which would answer with it when it cannot tell.
+     *
+     * @throws \Exception
+     */
+    public function safetyText(Product $product, string $offerLanguage): string
+    {
+        $warnings = Str::squish((string) $product->gpsr_warnings);
+
+        if (mb_strlen($warnings) < self::MIN_WARNINGS_LENGTH) {
+            return __('This product is safe for use.', [], $this->allegroOfferTextLocale($offerLanguage));
+        }
+
+        $warningsLanguage = DetectLanguageWithJev::run($warnings);
+        $targetLanguage   = Language::where('code', Str::before($offerLanguage, '-'))->firstOrFail();
+        $safetyText       = $warningsLanguage ? Translate::run($warnings, $warningsLanguage, $targetLanguage, 'catalogue', true) : $warnings;
+
+        if (!$warningsLanguage || ($safetyText === $warnings && $warningsLanguage->code !== $targetLanguage->code)) {
+            throw new \Exception(__('Translation failed, please try again'));
+        }
+
+        return Str::substr($safetyText, 0, self::MAX_SAFETY_TEXT_LENGTH);
     }
 
     /**

@@ -11,10 +11,14 @@ use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\Dropshipping\Allegro\Order\ValidateIncomingAllegroOrder;
+use App\Actions\Dropshipping\Allegro\Product\StoreProductToAllegro;
 use App\Actions\Dropshipping\Allegro\Product\UpdateInventoryAllegro;
 use App\Actions\Dropshipping\Allegro\Product\UpdateInventoryInAllegroPortfolio;
 use App\Actions\Dropshipping\Allegro\User\StoreAllegroUser;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
+use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
+use App\Actions\Helpers\Translations\DetectLanguageWithJev;
+use App\Actions\Helpers\Translations\Translate;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -23,6 +27,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Dropshipping\AllegroUser;
 use App\Models\Dropshipping\Portfolio;
+use App\Models\Helpers\Language;
 use App\Models\Ordering\Order;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Arr;
@@ -408,3 +413,87 @@ test('an expired Allegro connection is stored and shown as a request to reconnec
         ->and(Arr::get($channel->settings, 'allegro.not_ready_reason'))->toBe(AllegroUser::RECONNECT_MESSAGE)
         ->and(json_encode($channel->settings))->not->toContain('eyJ');
 });
+
+function uploadToAllegro(AllegroUser $allegroUser, Product $product): array
+{
+    Queue::fake();
+
+    $sentOffers  = [];
+    $allegroUser = Mockery::mock($allegroUser)->makePartial();
+    $allegroUser->data     = ['marketplace_id' => 'allegro-pl', 'responsible_producer_id' => 'producer', 'responsible_person_id' => 'person'];
+    $allegroUser->settings = ['shipping' => ['id' => 'rates'], 'policy' => ['return_id' => 'returns']];
+    $allegroUser->shouldReceive('getProductByEan')->andReturn([]);
+    $allegroUser->shouldReceive('getRecommendedCategory')->andReturn(['matchingCategories' => [['id' => '1']]]);
+    $allegroUser->shouldReceive('getCategoryParameters')->andReturn(['parameters' => []]);
+    $allegroUser->shouldReceive('proposeProduct')->andReturn(['id' => 'catalogue-product', 'category' => ['id' => '1']]);
+    $allegroUser->shouldReceive('publishOffers')->andReturn([]);
+    $allegroUser->shouldReceive('createOffer')->andReturnUsing(function (array $offer) use (&$sentOffers) {
+        $sentOffers[] = $offer;
+
+        return ['id' => '19270000001'];
+    });
+
+    GetCurrencyExchange::shouldRun()->andReturn(5.0);
+
+    $portfolio = StorePortfolio::make()->action($allegroUser->customerSalesChannel, $product, []);
+    $portfolio->customerSalesChannel->setRelation('user', $allegroUser);
+
+    StoreProductToAllegro::run($portfolio);
+
+    return [$sentOffers, $portfolio->refresh()];
+}
+
+test('an Allegro upload sends the warnings we hold for the product in the language of the offer, never that it is safe for use (MER-40)', function () {
+    $portuguese = Language::where('code', 'pt')->firstOrFail();
+    $this->product->update(['gpsr_warnings' => 'Nunca deixe a vela acesa sem vigilância.']);
+
+    DetectLanguageWithJev::shouldRun()->once()->andReturn($portuguese);
+    Translate::shouldRun()->once()
+        ->withArgs(fn (string $text, Language $from, Language $to, string $driver, bool $throwOnFailure) => $text === 'Nunca deixe a vela acesa sem vigilância.' && $from->code === 'pt' && $to->code === 'en' && $throwOnFailure)
+        ->andReturn('Never leave a burning candle unattended.');
+
+    [$sentOffers] = uploadToAllegro(allegroChannel($this->customer), $this->product->refresh());
+
+    expect($sentOffers)->toHaveCount(1)
+        ->and($sentOffers[0]['language'])->toBe('en-US')
+        ->and($sentOffers[0]['productSet'][0]['safetyInformation'])->toBe(['type' => 'TEXT', 'description' => 'Never leave a burning candle unattended.']);
+});
+
+test('an Allegro upload whose product warnings cannot be translated is not sent and says why (MER-40)', function (?string $detected, Closure $translation) {
+    $warnings = 'Nunca deixe a vela acesa sem vigilância.';
+    $this->product->update(['gpsr_warnings' => $warnings]);
+
+    DetectLanguageWithJev::shouldRun()->withArgs([$warnings])->andReturn($detected ? Language::where('code', $detected)->firstOrFail() : null);
+    Translate::shouldRun()->times($detected ? 1 : 0)->andReturnUsing($translation);
+
+    [$sentOffers, $portfolio] = uploadToAllegro(allegroChannel($this->customer), $this->product->refresh());
+
+    expect($sentOffers)->toBeEmpty()
+        ->and($portfolio->platform_product_id)->toBeNull()
+        ->and(json_encode($portfolio->errors_response))->toContain('Translation failed');
+})->with([
+    'the translator fails'               => ['pt', fn () => throw new RuntimeException('Translation failed, please try again')],
+    'the text comes back untranslated'   => ['pt', fn (string $text) => $text],
+    'the language could not be detected' => [null, fn (string $text) => $text],
+]);
+
+test('product warnings already in the language of the offer reach Allegro as they are (MER-40)', function () {
+    $this->product->update(['gpsr_warnings' => "Never leave a burning candle\r\n\nunattended."]);
+
+    DetectLanguageWithJev::shouldRun()->once()->andReturn(Language::where('code', 'en')->firstOrFail());
+
+    [$sentOffers] = uploadToAllegro(allegroChannel($this->customer), $this->product->refresh());
+
+    expect($sentOffers[0]['productSet'][0]['safetyInformation']['description'])->toBe('Never leave a burning candle unattended.');
+});
+
+test('an Allegro upload of a product without warnings keeps the general safety text and translates nothing (MER-40)', function (?string $warnings) {
+    $this->product->update(['gpsr_warnings' => $warnings]);
+
+    DetectLanguageWithJev::shouldNotRun();
+    Translate::shouldNotRun();
+
+    [$sentOffers] = uploadToAllegro(allegroChannel($this->customer), $this->product->refresh());
+
+    expect($sentOffers[0]['productSet'][0]['safetyInformation']['description'])->toBe('This product is safe for use.');
+})->with([null, 'N/A']);
