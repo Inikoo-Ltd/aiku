@@ -10,8 +10,14 @@
 namespace App\Actions\Ordering\Order\Watcher;
 
 use App\Actions\Ordering\Order\CalculateOrderDiscounts;
+use App\Actions\Ordering\Order\CalculateOrderTotalAmounts;
+use App\Actions\Ordering\Order\Hydrators\OrderHydrateCategoriesData;
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Ordering\Order\OrderStateEnum;
+use App\Models\Catalogue\Product;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Sentry;
 use Sentry\State\Scope;
@@ -25,10 +31,15 @@ class FixMiscalculatedTransactionAmounts
      */
     public function handle(Order $order, bool $repairAmount = false): Order
     {
-        $transactions                       = $order->itemTransactions()->with('historicAsset')->get();
+        $transactions                       = $order->itemTransactions()
+            ->select('transactions.*')
+            ->addSelect(['current_price_version_id' => Product::withTrashed()->select('current_historic_asset_id')->whereColumn('products.id', 'transactions.model_id')])
+            ->with('historicAsset')
+            ->get();
         $miscalculatedTransactionsDebugData = [];
 
-        $orderRepaired = false;
+        $orderRepaired      = false;
+        $linesNeedRepricing = false;
         /** @var Transaction $transaction */
         foreach ($transactions as $transaction) {
             $qtyOrdered          = $transaction->quantity_ordered;
@@ -40,6 +51,14 @@ class FixMiscalculatedTransactionAmounts
 
             $diffGross = abs($grossAmountExpected - $transaction->gross_amount);
             $diffNet   = abs($netAmountExpected - $transaction->net_amount);
+
+            $onOldPriceVersion = $transaction->submitted_net_amount === null
+                && $transaction->current_price_version_id !== null
+                && $transaction->current_price_version_id !== $transaction->historic_asset_id;
+
+            if ($transaction->agreed_unit_price === null && ($onOldPriceVersion || $diffGross > 0.016)) {
+                $linesNeedRepricing = true;
+            }
 
             /**
              * A line already sold has one right answer, the price it was sold at, so it is held
@@ -86,7 +105,9 @@ class FixMiscalculatedTransactionAmounts
             });
         }
 
-        if ($orderRepaired) {
+        $basketRepriced = $repairAmount && $linesNeedRepricing && $this->repriceBasketLines($order);
+
+        if ($orderRepaired && !$basketRepriced) {
             CalculateOrderDiscounts::run($order);
             $order->refresh();
         }
@@ -94,5 +115,65 @@ class FixMiscalculatedTransactionAmounts
         return $order;
     }
 
+    /**
+     * Baskets only, INI-821. Called only when a line read for the check is wrong, so viewing a basket
+     * that is right takes no lock and runs no extra query.
+     *
+     * The discounts are worked out from the stored gross of the lines and of the order, so a wrong
+     * line and then the order totals have to be put right before them. Each line amount is computed
+     * from the line as it is when it is written, so a quantity changed meanwhile by another request
+     * is never overwritten.
+     *
+     * A line still on an old price version is first moved to the product's current one: a basket from
+     * the old system held pack prices on a version priced per piece. Lines of an order sent back to the
+     * basket keep the version they were sold at, and agreed prices and marketplace orders are left alone.
+     */
+    private function repriceBasketLines(Order $order): bool
+    {
+        $pricedByMarketplace = $order->shop->type === ShopTypeEnum::EXTERNAL || $order->isFromOrderchamp() || $order->isFromAnkorstore() || $order->isFromZentrada();
 
+        if ($order->state !== OrderStateEnum::CREATING || $pricedByMarketplace) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($order) {
+            $state = DB::table('orders')->where('id', $order->id)->lockForUpdate()->value('state');
+            if ($state !== OrderStateEnum::CREATING->value) {
+                return false;
+            }
+
+            $movedLines = DB::update(
+                "UPDATE transactions SET historic_asset_id = products.current_historic_asset_id, updated_at = ?
+                FROM products
+                WHERE transactions.order_id = ? AND transactions.model_type = 'Product' AND transactions.deleted_at IS NULL
+                AND transactions.agreed_unit_price IS NULL AND transactions.submitted_net_amount IS NULL
+                AND products.id = transactions.model_id AND products.current_historic_asset_id IS NOT NULL
+                AND transactions.historic_asset_id IS DISTINCT FROM products.current_historic_asset_id",
+                [now(), $order->id]
+            );
+
+            $gross         = 'round(transactions.quantity_ordered * historic_assets.price, 2)';
+            $repricedLines = DB::update(
+                "UPDATE transactions SET gross_amount = $gross, net_amount = $gross,
+                org_net_amount = $gross * transactions.org_exchange, grp_net_amount = $gross * transactions.grp_exchange,
+                current_discount_factor = 1, offers_data = '[]', updated_at = ?
+                FROM historic_assets
+                WHERE transactions.order_id = ? AND transactions.model_type = 'Product' AND transactions.deleted_at IS NULL
+                AND transactions.agreed_unit_price IS NULL
+                AND historic_assets.id = transactions.historic_asset_id AND historic_assets.price IS NOT NULL
+                AND abs(transactions.gross_amount - $gross) > 0.016",
+                [now(), $order->id]
+            );
+
+            if ($movedLines + $repricedLines === 0) {
+                return false;
+            }
+
+            OrderHydrateCategoriesData::run($order);
+            CalculateOrderTotalAmounts::make()->handle($order->refresh(), forceRecalculate: true);
+            $order->refresh();
+
+            return true;
+        });
+    }
 }

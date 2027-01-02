@@ -78,6 +78,7 @@ use App\Actions\Ordering\Order\CalculateOrderTotalAmounts;
 use App\Actions\Ordering\Order\RemoveVoucherFromOrder;
 use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Order\UpdateState\SendOrderBackToBasket;
+use App\Actions\Ordering\Order\Watcher\FixMiscalculatedTransactionAmounts;
 use App\Actions\Ordering\Transaction\DeleteTransaction;
 use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Actions\Ordering\Transaction\SyncBasketLinesWithProductStock;
@@ -4570,6 +4571,165 @@ test('a line changed while discounts are being worked out keeps its new amounts 
         0.0,
     ],
 ]);
+
+describe('the basket check puts wrong line amounts right (INI-821)', function () {
+    beforeEach(function () {
+        rollBackDatabaseAfter($this);
+
+        if (!$this->shop->offerCampaigns()->where('type', OfferCampaignTypeEnum::CATEGORY_OFFERS)->exists()) {
+            SeedShopOfferCampaigns::run($this->shop);
+        }
+
+        StoreProductCategoryDiscount::make()->handleMultiple([
+            'name'                     => 'Ini 821 check',
+            'code'                     => 'ini821check',
+            'type'                     => 'amount',
+            'product_category_ids'     => [$this->product->family->id],
+            'trigger_data_item_amount' => 1,
+            'percentage_off'           => 0.15,
+            'duration'                 => 'permanent',
+            'start_at'                 => now()->subDay()->toDateTimeString(),
+        ]);
+
+        $this->basket     = StoreOrder::make()->action($this->customer, []);
+        $this->basketLine = StoreTransaction::make()->action($this->basket, $this->product->historicAsset, ['quantity_ordered' => 9]);
+        $this->unitPrice  = (float)$this->basketLine->historicAsset->price;
+
+        $this->moveLineToPiecePrice = function () {
+            $piecePrice = $this->product->historicAsset->replicate(['slug']);
+            $piecePrice->fill(['price' => round($this->unitPrice / 10, 2), 'units' => 1])->save();
+            $this->basketLine->updateQuietly(['historic_asset_id' => $piecePrice->id]);
+
+            return $piecePrice;
+        };
+
+        $this->expectLineAmounts = function (float $gross, float $net) {
+            $line  = $this->basketLine->refresh();
+            $order = $this->basket->refresh();
+            expect((float)$line->gross_amount)->toBe(round($gross, 2))
+                ->and((float)$line->net_amount)->toBe(round($net, 2))
+                ->and((float)$line->org_net_amount)->toEqualWithDelta($net * (float)$line->org_exchange, 0.01)
+                ->and((float)$line->grp_net_amount)->toEqualWithDelta($net * (float)$line->grp_exchange, 0.01)
+                ->and((float)$order->gross_amount)->toBe(round($gross, 2))
+                ->and((float)$order->goods_amount)->toBe(round($net, 2));
+        };
+    });
+
+    test('a gross left from another quantity is worked out again, discount included', function () {
+        $wrongGross = round(14 * $this->unitPrice, 2);
+        $this->basketLine->updateQuietly(['gross_amount' => $wrongGross, 'net_amount' => round($wrongGross * 0.85, 2)]);
+
+        FixMiscalculatedTransactionAmounts::run($this->basket->refresh(), true);
+
+        ($this->expectLineAmounts)(9 * $this->unitPrice, round(9 * $this->unitPrice * 0.85, 2));
+    });
+
+    test('a line with nothing ordered no longer carries a charge', function () {
+        $this->basketLine->updateQuietly(['quantity_ordered' => 0, 'gross_amount' => 10, 'net_amount' => 9, 'current_discount_factor' => 0.9]);
+
+        FixMiscalculatedTransactionAmounts::run($this->basket->refresh(), true);
+
+        ($this->expectLineAmounts)(0, 0);
+    });
+
+    test('a line on an old piece price keeps its pack price, and so does its next quantity', function () {
+        ($this->moveLineToPiecePrice)();
+
+        FixMiscalculatedTransactionAmounts::run($this->basket->refresh(), true);
+
+        expect($this->basketLine->refresh()->historic_asset_id)->toBe($this->product->current_historic_asset_id);
+        ($this->expectLineAmounts)(9 * $this->unitPrice, round(9 * $this->unitPrice * 0.85, 2));
+
+        UpdateTransaction::make()->action($this->basketLine, ['quantity_ordered' => 10]);
+        ($this->expectLineAmounts)(10 * $this->unitPrice, round(10 * $this->unitPrice * 0.85, 2));
+    });
+
+    test('a line still charged at an old price version moves to the current price', function () {
+        $piecePrice = ($this->moveLineToPiecePrice)();
+        $gross      = round(9 * (float)$piecePrice->price, 2);
+        $this->basketLine->updateQuietly(['gross_amount' => $gross, 'net_amount' => round($gross * 0.85, 2)]);
+
+        FixMiscalculatedTransactionAmounts::run($this->basket->refresh(), true);
+
+        expect($this->basketLine->refresh()->historic_asset_id)->toBe($this->product->current_historic_asset_id);
+        ($this->expectLineAmounts)(9 * $this->unitPrice, round(9 * $this->unitPrice * 0.85, 2));
+    });
+
+    test('a line of an order sent back to the basket is repaired at the price version it was sold at', function () {
+        $piecePrice = ($this->moveLineToPiecePrice)();
+        $this->basketLine->updateQuietly(['gross_amount' => 500, 'net_amount' => 500, 'submitted_net_amount' => 500]);
+
+        FixMiscalculatedTransactionAmounts::run($this->basket->refresh(), true);
+
+        expect($this->basketLine->refresh()->historic_asset_id)->toBe($piecePrice->id)
+            ->and((float)$this->basketLine->gross_amount)->toBe(round(9 * (float)$piecePrice->price, 2));
+    });
+
+    test('an offer on the order amount is judged on the repaired total', function () {
+        StoreShopOffer::run($this->shop, [
+            'type'                     => 'amount',
+            'trigger_data_item_amount' => round(10 * $this->unitPrice),
+            'percentage_off'           => 0.25,
+            'duration'                 => 'permanent',
+            'start_at'                 => now()->subDay(),
+        ]);
+        $wrongGross = round(14 * $this->unitPrice, 2);
+        $this->basketLine->updateQuietly(['gross_amount' => $wrongGross, 'net_amount' => $wrongGross]);
+        CalculateOrderTotalAmounts::run($this->basket->refresh(), forceRecalculate: true);
+        expect((float)$this->basketLine->refresh()->net_amount)->toBe(round($wrongGross * 0.75, 2));
+
+        FixMiscalculatedTransactionAmounts::run($this->basket->refresh(), true);
+
+        ($this->expectLineAmounts)(9 * $this->unitPrice, round(9 * $this->unitPrice * 0.85, 2));
+    });
+
+    test('an agreed price is kept while another line is repaired', function () {
+        $agreed = $this->basketLine->replicate();
+        $agreed->fill(['agreed_unit_price' => 7, 'gross_amount' => 63, 'net_amount' => 63])->save();
+        $this->basketLine->updateQuietly(['gross_amount' => 500, 'net_amount' => 500]);
+
+        FixMiscalculatedTransactionAmounts::run($this->basket->refresh(), true);
+
+        expect((float)$agreed->refresh()->gross_amount)->toBe(63.0)
+            ->and((float)$agreed->net_amount)->toBe(63.0)
+            ->and((float)$this->basketLine->refresh()->gross_amount)->toBe(round(9 * $this->unitPrice, 2));
+    });
+
+    test('a basket that is right is only read', function () {
+        $order = $this->basket->refresh();
+        $seen  = collect();
+        DB::listen(fn ($query) => $seen->push(strtolower($query->sql)));
+
+        FixMiscalculatedTransactionAmounts::run($order, true);
+
+        expect($seen)->not->toBeEmpty()
+            ->and($seen->filter(fn ($sql) => str_starts_with($sql, 'update') || str_contains($sql, 'for update'))->all())->toBe([]);
+    });
+
+    test('an order priced by a marketplace keeps the amounts it came with', function (array $data) {
+        $this->basket->updateQuietly(['data' => $data]);
+        $this->basketLine->updateQuietly(['gross_amount' => 123, 'net_amount' => 123]);
+
+        FixMiscalculatedTransactionAmounts::run($this->basket->refresh(), true);
+
+        expect((float)$this->basketLine->refresh()->gross_amount)->toBe(123.0);
+    })->with([
+        'Orderchamp' => [['orderchamp' => ['number' => 'OC1']]],
+        'Ankorstore' => [['ankorstore' => ['id' => 'AN1']]],
+        'Zentrada'   => [['zentrada' => ['transaction' => 'ZE1']]],
+    ]);
+
+    test('nothing is repriced once the order is placed', function () {
+        $gross = (float)$this->basketLine->refresh()->gross_amount + 5;
+        $this->basketLine->updateQuietly(['gross_amount' => $gross]);
+        $openPage = $this->basket->fresh();
+        DB::table('orders')->where('id', $this->basket->id)->update(['state' => OrderStateEnum::SUBMITTED->value]);
+
+        FixMiscalculatedTransactionAmounts::run($openPage, true);
+
+        expect((float)$this->basketLine->refresh()->gross_amount)->toBe($gross);
+    });
+});
 
 test('a drifted line goes back to the net it was sold at, group rounding included (HELP-4953)', function () {
     $allowance = OfferAllowance::where('shop_id', $this->shop->id)->firstOrFail();
