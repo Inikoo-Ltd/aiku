@@ -1,5 +1,12 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.google.firebase.appdistribution.gradle.AppDistributionExtension
+import groovy.json.JsonOutput
+import java.net.URI
+import java.net.URLEncoder
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
 import java.util.Properties
 
 plugins {
@@ -46,6 +53,20 @@ val releaseSigningProblem: String? = releaseSigningKeys.filter { localProperty(i
         releaseStoreFile?.isFile != true -> "aiku.releaseStoreFile in local.properties points to no file"
         else -> null
     }
+}
+
+val sentryAuthToken: String = localProperty("aiku.sentryAuthToken")
+
+fun postToSentry(url: String, body: Map<String, Any>) {
+    val timeout = Duration.ofSeconds(15)
+    val request = HttpRequest.newBuilder(URI(url))
+        .timeout(timeout)
+        .header("Authorization", "Bearer $sentryAuthToken")
+        .header("Content-Type", "application/json")
+        .POST(HttpRequest.BodyPublishers.ofString(JsonOutput.toJson(body)))
+        .build()
+    val response = HttpClient.newBuilder().connectTimeout(timeout).build().send(request, HttpResponse.BodyHandlers.ofString())
+    check(response.statusCode() in 200..299) { "HTTP ${response.statusCode()} ${response.body().take(300)}" }
 }
 
 subprojects {
@@ -111,6 +132,35 @@ subprojects {
                 }
             }
         }
+
+        val applicationExtension = extensions.getByType(ApplicationExtension::class.java)
+        val uploadTasks = tasks.named { it == "appDistributionUploadRelease" }
+        val sentryDeployRelease = tasks.register("sentryDeployRelease") {
+            group = "publishing"
+            description = "Records a deploy of this app's release version in Sentry."
+            mustRunAfter(uploadTasks)
+            onlyIf { uploadTasks.none { gradle.taskGraph.hasTask(it) && !(it.state.executed && it.state.failure == null) } }
+            doLast {
+                val release = "${applicationExtension.defaultConfig.applicationId}@$aikuVersionName+$aikuVersionCode"
+                if (sentryAuthToken.isEmpty()) {
+                    logger.warn("local.properties has no aiku.sentryAuthToken: no Sentry deploy recorded for $release.")
+                    return@doLast
+                }
+                val releasesUrl = "https://sentry.io/api/0/organizations/inikoo-ltd/releases/"
+                val encodedRelease = URLEncoder.encode(release, "UTF-8").replace("+", "%20")
+                val failures = listOf(
+                    releasesUrl to mapOf("version" to release, "projects" to listOf("aiku-droid")),
+                    "$releasesUrl$encodedRelease/deploys/" to mapOf("environment" to "release"),
+                ).mapNotNull { (url, body) -> runCatching { postToSentry(url, body) }.exceptionOrNull() }
+                if (failures.isEmpty()) {
+                    logger.lifecycle("Sentry deploy recorded for $release.")
+                } else {
+                    val reasons = failures.joinToString("; ").replace(sentryAuthToken, "***")
+                    logger.warn("Sentry deploy of $release may not be recorded: $reasons")
+                }
+            }
+        }
+        uploadTasks.configureEach { finalizedBy(sentryDeployRelease) }
 
         releaseSigningProblem?.let { problem ->
             val unsignedReleaseMessage = "Release signing is off ($problem): the release APK is unsigned, so it cannot be installed or sent to App Distribution. See Release in CLAUDE.md."
