@@ -1639,8 +1639,9 @@ test('a skipped faire order is reported to sentry when it is new or its reasons 
     });
     $action = GetFaireOrdersInShop::partialMock();
     $action->shouldReceive('processFaireOrderItems')->andReturnUsing(function () use (&$message) {
-        return ['transactions' => [], 'errors' => [['product_code' => 'ABC-01', 'product_name' => 'Candle', 'message' => $message]]];
+        return ['transactions' => [], 'errors' => $message ? [['product_code' => 'ABC-01', 'product_name' => 'Candle', 'message' => $message]] : []];
     });
+    StoreOrder::partialMock()->shouldReceive('action')->andThrow(new RuntimeException('Delivery country missing'));
 
     $faireOrder = [
         'id'           => 'bo_skip_'.uniqid(),
@@ -1675,7 +1676,13 @@ test('a skipped faire order is reported to sentry when it is new or its reasons 
         expect($run())->toBe($skipped)
             ->and($run())->toBe([])
             ->and(App\Models\Catalogue\Shop::find($this->shop->id)->settings['faire']['skipped_orders'][$faireOrder['id']]['reasons'])->toBe(['Candle (ABC-01): Product has no historic asset']);
+
+        $message = null;
+        expect($run())->toBe([[null, []]])
+            ->and($run())->toBe([])
+            ->and(App\Models\Catalogue\Shop::find($this->shop->id)->settings['faire']['skipped_orders'][$faireOrder['id']]['reasons'])->toBe(['Delivery country missing']);
     } finally {
+        StoreOrder::clearFake();
         Sentry\SentrySdk::setCurrentHub($hub);
         GetFaireOrdersInShop::make()->clearSkippedFaireOrder(App\Models\Catalogue\Shop::find($this->shop->id), $faireOrder['id']);
     }

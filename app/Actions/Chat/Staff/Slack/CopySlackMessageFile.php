@@ -117,7 +117,7 @@ class CopySlackMessageFile
         try {
             $this->handle($message, $file);
         } catch (Throwable $exception) {
-            if ($message->channel->is_public || $job->attempts() >= $this->jobTries) {
+            if ($job->attempts() >= $this->jobTries) {
                 throw $exception;
             }
             $job->release($this->jobBackoff);

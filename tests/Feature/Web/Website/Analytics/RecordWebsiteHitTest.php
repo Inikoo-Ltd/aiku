@@ -7,6 +7,7 @@
  */
 
 use App\Actions\Web\Website\Analytics\TrackWebsiteVisitorActivity;
+use App\Actions\Web\WebsiteVisitor\ProcessWebsiteVisitorTracking;
 use App\Enums\Web\Website\WebsiteTypeEnum;
 use App\Models\Web\Website;
 use Illuminate\Support\Facades\DB;
@@ -63,6 +64,25 @@ it('queues visitor tracking instead of doing it inside the request', function ()
             && $hit['web_user_id'] === null
             && str_contains($hit['user_agent'], 'Chrome');
     });
+});
+
+it('queues a visitor whose headers hold bytes that are not UTF-8, which a queue payload cannot carry', function () {
+    Queue::fake();
+
+    post('https://'.$this->website->domain.'/analytics/hit', [
+        'analytics_app' => 'iris',
+        'website'       => $this->website->id,
+    ], [
+        'referer'      => "https://www.example.com/caf\xE9",
+        'CF-IPCountry' => 'FR',
+        'CF-IPCity'    => "Orl\xE9ans",
+        'CF-Region'    => "Centre-Val de Loire\xE9",
+        'User-Agent'   => "Mozilla/5.0 \xE9",
+    ])->assertOk();
+
+    $queued = Queue::pushed(JobDecorator::class, fn (JobDecorator $job) => $job->decorates(TrackWebsiteVisitorActivity::class) || $job->decorates(ProcessWebsiteVisitorTracking::class));
+    expect($queued)->toHaveCount(2);
+    $queued->each(fn (JobDecorator $job) => expect(mb_check_encoding(serialize($job->getParameters()), 'UTF-8'))->toBeTrue());
 });
 
 it('does not track visitors when the live visitors switch is off', function () {

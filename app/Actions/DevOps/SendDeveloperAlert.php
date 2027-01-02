@@ -43,6 +43,7 @@ class SendDeveloperAlert
                 RaiseStaffAlert::run($groupId, $title, $body, $key, $staleMinutes);
                 $sent = true;
             } catch (Throwable $e) {
+                report($e);
                 $command?->error('Failed to raise the Verba alert: '.$e->getMessage());
             }
         }

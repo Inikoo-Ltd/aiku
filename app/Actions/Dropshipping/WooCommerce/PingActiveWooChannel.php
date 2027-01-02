@@ -144,6 +144,8 @@ class PingActiveWooChannel
                 self::ALERT_KEY,
                 self::ALERT_STALE_MINUTES
             );
+        } elseif ($retryParked) {
+            SendDeveloperAlert::clear(self::ALERT_KEY, 'No parked WooCommerce channel answers any more');
         }
     }
 }

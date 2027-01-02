@@ -1692,6 +1692,19 @@ describe('Alerts feed in Verba, INI-665', function () {
             ->and($alert->alert->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
     });
 
+    test('an alert that cannot be raised is reported, and the monitor that sent it carries on', function () {
+        $handler = Illuminate\Support\Facades\Exceptions::fake();
+        App\Actions\Chat\Staff\Alert\RaiseStaffAlert::partialMock()->shouldReceive('handle')->andThrow(new RuntimeException('no Alerts feed'));
+
+        try {
+            expect(SendDeveloperAlert::run('Queue Backlog Alert', 'Backlog: 9 jobs'))->toBeFalse();
+        } finally {
+            App\Actions\Chat\Staff\Alert\RaiseStaffAlert::clearFake();
+        }
+
+        $handler->assertReported(fn (RuntimeException $e) => $e->getMessage() === 'no Alerts feed');
+    });
+
     test('one open alert per key: the same words only count up, new words are Aiku\'s reply, and after resolving it starts again', function () {
         $key   = 'test:'.Str::uuid();
         $first = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key);

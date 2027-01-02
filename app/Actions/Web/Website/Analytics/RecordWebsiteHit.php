@@ -40,13 +40,13 @@ class RecordWebsiteHit
                 $website,
                 $request->session()->getId(),
                 [
-                    'user_agent'  => $request->userAgent(),
-                    'referer'     => $request->header('referer'),
+                    'user_agent'  => $this->textHeader($request, 'User-Agent'),
+                    'referer'     => $this->textHeader($request, 'referer'),
                     'page'        => $request->input('analytics_webpage'),
                     'page_title'  => $request->input('analytics_page_title'),
                     'country'     => $request->header('CF-IPCountry') ?? 'XX',
-                    'city'        => $request->header('CF-IPCity'),
-                    'region'      => $request->header('CF-Region'),
+                    'city'        => $this->textHeader($request, 'CF-IPCity'),
+                    'region'      => $this->textHeader($request, 'CF-Region'),
                     'webpage_id'  => $request->input('webpage_id'),
                     'web_user_id' => $webUser instanceof WebUser ? $webUser->id : null,
                 ]
@@ -55,8 +55,8 @@ class RecordWebsiteHit
 
         $geoLocation = [
             $request->header('CF-IPCountry') ?? 'XX',
-            $request->header('CF-Region'),
-            $request->header('CF-IPCity'),
+            $this->textHeader($request, 'CF-Region'),
+            $this->textHeader($request, 'CF-IPCity'),
             $request->header('CF-IPLongitude'),
             $request->header('CF-IPLatitude'),
         ];
@@ -68,9 +68,9 @@ class RecordWebsiteHit
                 sessionId: $request->session()->getId(),
                 website: $request->input('website'),
                 webUser: $request->user('retina'),
-                userAgent: $request->userAgent(),
+                userAgent: $this->textHeader($request, 'User-Agent'),
                 ip: request()->ip(),
-                currentUrl: request()->header('referer'),
+                currentUrl: $this->textHeader($request, 'referer'),
                 referrer: $request->input('original_referer'),
                 geoLocation: $geoLocation,
                 visitorUuid: $visitorUuid,
@@ -86,13 +86,23 @@ class RecordWebsiteHit
                 [
                     'name'      => $request->input('original_route'),
                     'arguments' => $request->input('original_params'),
-                    'url'       => request()->header('referer'),
+                    'url'       => $this->textHeader($request, 'referer'),
                 ],
                 $request->ip(),
-                $request->header('User-Agent'),
+                $this->textHeader($request, 'User-Agent'),
                 $geoLocation
             )->delay(now()->addSeconds(5));
         }
+    }
+
+    /**
+     * Bytes that are not UTF-8 are replaced: a queue payload cannot carry them, so the hit would fail instead of being queued.
+     */
+    private function textHeader(Request $request, string $name): ?string
+    {
+        $value = $request->header($name);
+
+        return $value === null ? null : mb_scrub($value, 'UTF-8');
     }
 
     /**

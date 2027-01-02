@@ -211,8 +211,9 @@ class GetFaireOrdersInShop extends OrgAction
                             return $order;
                         });
                     } catch (Throwable $e) {
-                        $this->recordSkippedFaireOrder($shop, $faireOrder, [$e->getMessage()]);
-                        \Sentry\captureException($e);
+                        if ($this->recordSkippedFaireOrder($shop, $faireOrder, [$e->getMessage()])) {
+                            \Sentry\captureException($e);
+                        }
 
                         continue;
                     }

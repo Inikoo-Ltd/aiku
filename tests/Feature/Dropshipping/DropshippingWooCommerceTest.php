@@ -1981,6 +1981,21 @@ test('a parked channel stays parked when the customer has already connected the 
         ->and($replacement->fresh()->platform_status)->toBeTrue();
 });
 
+test('the alert about parked channels that answer again closes on the first run of a day with none left, not on the runs that do not ask them', function () {
+    \App\Models\Dropshipping\CustomerSalesChannel::where('ping_error_count', '>=', PingActiveWooChannel::PARKED_AFTER_FAILURES)->update(['ping_error_count' => 0]);
+    $alert = \App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->shop->group_id, 'Parked stores answer again', 'old-life', PingActiveWooChannel::ALERT_KEY);
+    wooFakeForPing();
+
+    Carbon::setTestNow(now()->addDay()->setTime(15, 0));
+    Artisan::call('woo:ping_active_channel');
+    expect($alert->refresh()->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+    Carbon::setTestNow(now()->addDay()->setTime(0, 10));
+    Artisan::call('woo:ping_active_channel');
+    Carbon::setTestNow();
+    expect($alert->refresh()->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_RESOLVED);
+});
+
 test('staff get a week-long reconnect link for a dark woo channel and the callback on it reconnects the same user', function () {
     $wooCommerceUser = wooConnect(wooCustomer($this->shop));
     $wooCommerceUser->update(['settings' => ['webhooks' => ['order_created' => 1, 'product_deleted' => 2], 'weight_option' => 'kg']]);

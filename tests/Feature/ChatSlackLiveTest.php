@@ -1746,3 +1746,32 @@ test('Slack private files: a failed copy is tried again without an error report,
         ->and($delays)->toHaveCount(2)
         ->and($try(3))->toBe("Slack private file FPBAD$s not copied: ".\Illuminate\Http\Client\ConnectionException::class);
 });
+
+test('Slack public files: a failed copy is tried again without an error report, and only the last failed attempt reports', function () {
+    slackPrivateFilesSetup($this);
+    $message = $this->channelMessage;
+    $message->channel->update(['is_public' => true]);
+
+    $released = 0;
+    $try      = function (int $attempt) use ($message, &$released): bool {
+        $queueJob = Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+        $queueJob->shouldReceive('attempts')->andReturn($attempt);
+        $queueJob->shouldReceive('release')->with(900)->andReturnUsing(function () use (&$released) {
+            $released++;
+        });
+        $action = Mockery::mock(\App\Actions\Chat\Staff\Slack\CopySlackMessageFile::class)->makePartial();
+        $action->shouldReceive('handle')->andThrow(new RuntimeException('http 502'));
+        $job = \App\Actions\Chat\Staff\Slack\CopySlackMessageFile::makeJob($message->id, 'FPUBLIC');
+        $job->setJob($queueJob);
+        try {
+            $action->asJob($job, $message->id, 'FPUBLIC');
+        } catch (RuntimeException) {
+            return true;
+        }
+
+        return false;
+    };
+
+    expect([$try(1), $try(2), $try(3)])->toBe([false, false, true])
+        ->and($released)->toBe(2);
+});
