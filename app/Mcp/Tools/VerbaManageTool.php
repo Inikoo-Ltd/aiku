@@ -9,11 +9,13 @@
 namespace App\Mcp\Tools;
 
 use App\Actions\Chat\Staff\Alert\ResolveStaffAlert;
+use App\Actions\Chat\Staff\DeleteStaffMessage;
 use App\Actions\Chat\Staff\MarkStaffConversationRead;
 use App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage;
 use App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder;
 use App\Actions\Chat\Staff\Scheduled\UpdateStaffMessageSchedule;
 use App\Actions\Chat\Staff\Slack\Write\AddSlackChannelBookmark;
+use App\Actions\Chat\Staff\Slack\Write\DeleteSlackMessage;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
 use App\Actions\Chat\Staff\Slack\Write\StoreSlackPublicChannel;
 use App\Actions\Chat\Staff\Slack\Write\ToggleSlackMessagePin;
@@ -22,11 +24,13 @@ use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Actions\Chat\Staff\Team\ToggleStaffConversationMute;
 use App\Actions\Chat\Staff\ToggleStaffConversationWatch;
 use App\Actions\Chat\Staff\ToggleStaffMessageReaction;
+use App\Actions\Tasks\GetAikuAssistant;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
+use App\Models\Chat\StaffMessageAccessRequest;
 use App\Models\Chat\StaffMessageSchedule;
 use App\Models\SysAdmin\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -48,7 +52,7 @@ use Laravel\Mcp\Server\Tool;
  * before the change. V·Team members, names and votes are left out: positions and votes decide them. Nothing is written to the AI
  * changes log, and LogMcpRequest keeps no text, names or links, because what staff write stays out of every log.
  */
-#[Description('Manages Verba in the user\'s name, with their own rights. Reads: action=members lists who is in a conversation (conversation), action=scheduled lists the user\'s own scheduled messages. Changes: create_private_v_desk (Verba admins only: name, people = aiku usernames), create_public_v_desk (Verba admins only: a public Slack channel, name in Slack style, text = description), schedule (conversation, text, send_at, optional reply_to or thread_ts), reschedule (schedule, send_at, optional text), cancel_scheduled (schedule), remind (conversation, message, send_at), react and unreact (conversation, message, emoji), pin and unpin (public V·Desks: conversation, message), bookmark (public V·Desks: conversation, name, link), for Verba conversations mute, unmute, follow, unfollow and mark_read (conversation), and resolve_alert (the Alerts feed: conversation, message = the alert\'s message id, optional text = what was found or done, shown inside the alert). message is a message id in Verba or a ts in a V·Desk, both from verba-tool. send_at is YYYY-MM-DD HH:MM in the user\'s own time zone. Every change first returns a preview and a confirm_token and changes nothing: show it to the user and, only after they say yes in their own words, call again with the same arguments, confirm=true, that confirm_token and their request text. A token works once, only for what it previewed. Slack changes need the user\'s own Slack connection. It never changes who is in a V·Team, its name or its votes.')]
+#[Description('Manages Verba in the user\'s name, with their own rights. Reads: action=members lists who is in a conversation (conversation), action=scheduled lists the user\'s own scheduled messages. Changes: create_private_v_desk (Verba admins only: name, people = aiku usernames), create_public_v_desk (Verba admins only: a public Slack channel, name in Slack style, text = description), schedule (conversation, text, send_at, optional reply_to or thread_ts), reschedule (schedule, send_at, optional text), cancel_scheduled (schedule), remind (conversation, message, send_at), react and unreact (conversation, message, emoji), pin and unpin (public V·Desks: conversation, message), bookmark (public V·Desks: conversation, name, link), for Verba conversations mute, unmute, follow, unfollow and mark_read (conversation), delete_message (conversation, message: takes a message this user sent away for everyone, e.g. one sent by mistake; the aiku and wayan accounts also delete what they sent with aiku_to, with the conversation and message_id that verba-send-tool returned), and resolve_alert (the Alerts feed: conversation, message = the alert\'s message id, optional text = what was found or done, shown inside the alert). message is a message id in Verba or a ts in a V·Desk, both from verba-tool. send_at is YYYY-MM-DD HH:MM in the user\'s own time zone. Every change first returns a preview and a confirm_token and changes nothing: show it to the user and, only after they say yes in their own words, call again with the same arguments, confirm=true, that confirm_token and their request text. A token works once, only for what it previewed. Slack changes need the user\'s own Slack connection. It never changes who is in a V·Team, its name or its votes.')]
 class VerbaManageTool extends Tool
 {
     use WithVerbaConversation;
@@ -57,7 +61,7 @@ class VerbaManageTool extends Tool
 
     private const array CHANGES = [
         'create_private_v_desk', 'create_public_v_desk', 'schedule', 'reschedule', 'cancel_scheduled', 'remind',
-        'react', 'unreact', 'pin', 'unpin', 'bookmark', 'mute', 'unmute', 'follow', 'unfollow', 'mark_read', 'resolve_alert',
+        'react', 'unreact', 'pin', 'unpin', 'bookmark', 'mute', 'unmute', 'follow', 'unfollow', 'mark_read', 'resolve_alert', 'delete_message',
     ];
 
     private const array WITHOUT_CONVERSATION = ['scheduled', 'create_private_v_desk', 'create_public_v_desk', 'reschedule', 'cancel_scheduled'];
@@ -98,7 +102,8 @@ class VerbaManageTool extends Tool
         $conversation = null;
 
         if (!in_array($action, self::WITHOUT_CONVERSATION, true)) {
-            $conversation = $this->verbaConversation($user, (string) ($data['conversation'] ?? ''));
+            $conversation = $this->verbaConversation($user, (string) ($data['conversation'] ?? ''))
+                ?? ($action === 'delete_message' ? $this->sentAsAiku($user, $data)?->conversation : null);
             if (!$conversation) {
                 return Response::error(self::NOT_FOUND);
             }
@@ -293,6 +298,21 @@ class VerbaManageTool extends Tool
                     fn () => ResolveStaffAlert::run($alert, $user, $data['text'])->summary(),
                 ];
 
+            case 'delete_message':
+                $asAiku  = $this->sentAsAiku($user, $data);
+                $message = $asAiku ?? $this->message($conversation, $user, $data);
+                $author  = $asAiku?->user ?? $user;
+                if ($message instanceof StaffMessage && !$message->isChangeableBy($author)) {
+                    $this->refuse('That message cannot be deleted: only the user\'s own, and never a voice message, a call, a question to Aiku, an alert note or a message in a task.');
+                }
+
+                return [
+                    [...$where, 'message' => $data['message'], 'message_text' => $this->excerpt($message), 'deleted_for' => $isSlack ? 'everyone in the Slack conversation' : 'everyone in the conversation'],
+                    fn () => tap(null, fn () => $isSlack
+                        ? DeleteSlackMessage::make()->handle($user, $conversation, $message->ts)
+                        : DeleteStaffMessage::run($message, $author)),
+                ];
+
             default:
                 if ($isSlack) {
                     $this->refuse('That works only in Verba conversations, not in Slack V·Desks or Slack DMs.');
@@ -342,6 +362,25 @@ class VerbaManageTool extends Tool
         }
 
         return $message;
+    }
+
+    /**
+     * A message the aiku or wayan account wrote as Aiku with aiku_to. Only that path marks a message important, so
+     * automatic notices, answers to questions and what the person wrote in that chat stay out of reach.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function sentAsAiku(User $user, array $data): ?StaffMessage
+    {
+        if (!$user->is_bot || !in_array($user->username, StaffMessageAccessRequest::TOOL_ACCOUNTS, true) || !ctype_digit((string) ($data['message'] ?? ''))) {
+            return null;
+        }
+
+        return StaffMessage::whereKey($data['message'])
+            ->where('is_important', true)
+            ->whereRelation('user', 'username', GetAikuAssistant::USERNAME)
+            ->whereHas('conversation', fn ($conversation) => $conversation->where('group_id', $user->group_id)->where('ulid', (string) ($data['conversation'] ?? '')))
+            ->first();
     }
 
     /**

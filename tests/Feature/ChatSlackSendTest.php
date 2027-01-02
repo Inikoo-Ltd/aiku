@@ -1851,6 +1851,56 @@ describe('Verba through MCP, INI-596', function () {
             ->and(App\Actions\Chat\Staff\EmailUnreadAikuMessage::run($sent->id, $this->reader->id))->toBeFalse();
     });
 
+    test('verba-manage-tool deletes only what its user sent, in Verba and in Slack, and for the aiku account only what it wrote as Aiku', function () {
+        $manage = fn (array $arguments, ?User $as = null) => ($this->tool)(App\Mcp\Tools\VerbaManageTool::class, ['action' => 'delete_message', ...$arguments], $as);
+        $delete = function (array $arguments, ?User $as = null) use ($manage) {
+            actingAs($as ?? $this->writer);
+            $token = json_decode((string) app(App\Mcp\Tools\VerbaManageTool::class)->handle(new Laravel\Mcp\Request(['action' => 'delete_message', ...$arguments]))->content(), true)['confirm_token'];
+
+            return $manage([...$arguments, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'delete it'], $as);
+        };
+
+        $in     = ['conversation' => $this->verbaDm->ulid];
+        $mine   = App\Actions\Chat\Staff\SendStaffMessage::run($this->verbaDm, $this->writer, ['body' => 'Sent by mistake']);
+        $theirs = App\Actions\Chat\Staff\SendStaffMessage::run($this->verbaDm, $this->reader, ['body' => 'Their own words']);
+        $manage([...$in, 'message' => (string) $mine->id])->assertOk()->assertSee(['Nothing was changed', 'Sent by mistake']);
+        expect($mine->fresh()->trashed())->toBeFalse();
+        $manage([...$in, 'message' => (string) $theirs->id])->assertHasErrors(['cannot be deleted']);
+        $manage([...$in, 'message' => (string) $mine->id], $this->bob)->assertHasErrors(['No Verba conversation or V·Desk'])->assertDontSee('Sent by mistake');
+        $delete([...$in, 'message' => (string) $mine->id])->assertOk();
+        expect($mine->fresh()->trashed())->toBeTrue()->and($theirs->fresh()->trashed())->toBeFalse();
+        $manage([...$in, 'message' => (string) $mine->id])->assertHasErrors(['not in this conversation']);
+
+        ($this->slack)();
+        Http::fake(['slack.com/api/chat.delete' => Http::response(['ok' => true])]);
+        $ts = ($this->send)($this->general, 'Wrong channel')->assertOk()->json('ts');
+        $delete(['conversation' => 'slack-'.$this->general->id, 'message' => $ts])->assertOk();
+        $foreign = SlackMessage::create(['slack_channel_id' => $this->general->id, 'ts' => '1700000000.000200', 'slack_user_id' => "UBOB{$this->s}", 'text' => 'Bob wrote this', 'sent_at' => now()]);
+        $delete(['conversation' => 'slack-'.$this->general->id, 'message' => $foreign->ts])->assertHasErrors(['Nothing was changed']);
+        expect($foreign->fresh()->trashed())->toBeFalse();
+        $deleted = Http::recorded(fn (Request $request) => str_contains($request->url(), 'chat.delete'));
+        expect($deleted)->toHaveCount(1)
+            ->and($deleted->first()[0]['ts'])->toBe($ts)
+            ->and(SlackMessage::where('slack_channel_id', $this->general->id)->where('ts', $ts)->exists())->toBeFalse();
+
+        $aiku   = ($this->bot)('aiku');
+        $other  = ($this->bot)("otherbot{$this->s}");
+        $notice = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'An automatic notice', '');
+        $sent   = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'Written as Aiku', '', '', true);
+        $chat   = ['conversation' => $sent->conversation->ulid];
+        $manage([...$chat, 'message' => (string) $notice->id], $aiku)->assertHasErrors(['No Verba conversation or V·Desk'])->assertDontSee('An automatic notice');
+        $manage(['conversation' => $this->others->ulid, 'message' => (string) $sent->id], $aiku)->assertHasErrors(['No Verba conversation or V·Desk']);
+        foreach ([$other, $this->writer] as $person) {
+            $manage([...$chat, 'message' => (string) $sent->id], $person)->assertHasErrors(['No Verba conversation or V·Desk'])->assertDontSee('Written as Aiku');
+        }
+        $manage([...$chat, 'message' => (string) $sent->id], $this->reader)->assertHasErrors(['cannot be deleted']);
+        $delete([...$chat, 'message' => (string) $sent->id], $aiku)->assertOk();
+        expect($sent->fresh()->trashed())->toBeTrue()
+            ->and($notice->fresh()->trashed())->toBeFalse()
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::run($this->reader))->toBeNull()
+            ->and(App\Actions\Chat\Staff\EmailUnreadAikuMessage::run($sent->id, $this->reader->id))->toBeFalse();
+    });
+
     test('the Aiku dock counts only the person\'s own unread Aiku messages and clears once they read their chat with Aiku', function () {
         expect(App\Actions\Chat\Staff\GetUnreadAikuMessage::dock($this->reader))->toBeNull();
         $sent = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'Please check the stock count', '', '', true);
