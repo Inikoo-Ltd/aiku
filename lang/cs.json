@@ -1,4 +1,5 @@
 {
+    "Your account has a passkey, so a password alone is not enough. In Verba Desktop, use Sign in with passkey. On a phone, first turn on Two Factor Authentication in your profile on the Aiku website.": "Váš účet má přístupový klíč, samotné heslo nestačí. Ve Verba Desktop použijte „Přihlásit se přístupovým klíčem“. V telefonu si nejdříve zapněte „Dvojstupňové Ověření“ v profilu na webu Aiku.",
     "Your basket is still saving another change. Please try again in a moment.": "Váš košík ještě ukládá jinou změnu. Zkuste to prosím za chvíli znovu.",
     "Too large to receive, the limit is :limit": "Soubor je příliš velký na přijetí, limit je :limit",
     "The file could not be downloaded": "Soubor se nepodařilo stáhnout",

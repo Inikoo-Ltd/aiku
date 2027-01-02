@@ -1,4 +1,5 @@
 {
+    "Your account has a passkey, so a password alone is not enough. In Verba Desktop, use Sign in with passkey. On a phone, first turn on Two Factor Authentication in your profile on the Aiku website.": "Votre compte a une clé d'accès : le mot de passe ne suffit pas. Dans Verba Desktop : « Se connecter avec une clé d'accès ». Sur téléphone, activez d'abord « Authentification à deux facteurs » dans votre profil sur le site Aiku.",
     "Your basket is still saving another change. Please try again in a moment.": "Votre panier est encore en train d'enregistrer une autre modification. Veuillez réessayer dans un instant.",
     "Too large to receive, the limit is :limit": "Trop volumineux pour être reçu, la limite est de :limit",
     "The file could not be downloaded": "Le fichier n'a pas pu être téléchargé",

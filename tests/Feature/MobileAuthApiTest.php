@@ -132,6 +132,56 @@ test('mobile login hands a user who must use two factor a setup block, then save
     postMobileLogin(mobileLoginBody($user))->assertUnprocessable()->assertJsonPath('code', 'otp_required');
 });
 
+test('mobile login never lets a password alone into an account with a passkey, nor add a code app to it', function (bool $mustHaveSecondStep) {
+    $google2fa = new Google2FA();
+    $user      = createMobileAppUser($this->group, ['is_two_factor_required' => true]);
+    $setup     = postMobileLogin(mobileLoginBody($user))->json('two_factor_setup');
+    $user->update(['is_two_factor_required' => $mustHaveSecondStep]);
+    $user->passkeys()->create(['name' => 'Test passkey', 'credential_id' => Str::random(32), 'credential' => []]);
+
+    foreach ([[], ['one_time_password' => '000000'], ['two_factor_setup_token' => $setup['setup_token'], 'one_time_password' => $google2fa->getCurrentOtp($setup['secret'])]] as $extra) {
+        postMobileLogin(mobileLoginBody($user, $extra))->assertUnprocessable()
+            ->assertJsonPath('code', 'passkey_account_needs_code_app')
+            ->assertJsonValidationErrors(['username' => 'Your account has a passkey'])
+            ->assertJsonMissingPath('two_factor_setup')
+            ->assertJsonMissingPath('token');
+    }
+    expect($user->refresh()->google2fa_secret)->toBeNull()
+        ->and($user->tokens()->count())->toBe(0);
+
+    $user->update(['google2fa_secret' => $setup['secret']]);
+    postMobileLogin(mobileLoginBody($user))->assertUnprocessable()->assertJsonPath('code', 'otp_required');
+    postMobileLogin(mobileLoginBody($user, ['one_time_password' => $google2fa->getCurrentOtp($setup['secret'])]))->assertOk()->assertJsonStructure(['token']);
+})->with(['passkey by choice' => false, 'second step required' => true]);
+
+test('from the group date the mobile login asks an admin without a second step to set one up, others sign in as before', function () {
+    $group = createOrganisation()->group;
+    setPermissionsTeamId($group->id);
+    $admin = createAdminGuest($group)->getUser();
+    rollBackDatabaseAfter($this);
+    $admin->update(['password' => 'mobile-app-password', 'status' => true, 'is_two_factor_required' => false, 'google2fa_secret' => null]);
+    $picker  = createMobileAppUser($group);
+    $setDate = fn (string $date) => $group->update(['settings' => array_replace_recursive($group->fresh()->settings ?? [], ['second_step' => ['required_from' => $date]])]);
+
+    $setDate(now()->addDay()->toDateString());
+    postMobileLogin(mobileLoginBody($admin))->assertOk()->assertJsonStructure(['token']);
+
+    $setDate(now()->toDateString());
+    postMobileLogin(mobileLoginBody($admin))->assertUnprocessable()->assertJsonPath('code', 'two_factor_setup_required');
+    postMobileLogin(mobileLoginBody($picker))->assertOk()->assertJsonStructure(['token']);
+});
+
+test('the refusal of a password for an account with a passkey is short enough for Verba Desktop, which hides longer server text', function () {
+    $user = createMobileAppUser($this->group);
+    $user->passkeys()->create(['name' => 'Test passkey', 'credential_id' => Str::random(32), 'credential' => []]);
+    $message = postMobileLogin(mobileLoginBody($user))->assertUnprocessable()->json('message');
+
+    foreach (glob(lang_path('*.json')) as $file) {
+        $translation = json_decode(file_get_contents($file), true)[$message] ?? $message;
+        expect(mb_strlen($translation))->toBeLessThanOrEqual(240, basename($file));
+    }
+});
+
 test('mobile two factor setup refuses a missing or wrong code and keeps the setup token usable', function () {
     $user  = createMobileAppUser($this->group, ['is_two_factor_required' => true]);
     $setup = postMobileLogin(mobileLoginBody($user))->json('two_factor_setup');

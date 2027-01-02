@@ -1,4 +1,5 @@
 {
+    "Your account has a passkey, so a password alone is not enough. In Verba Desktop, use Sign in with passkey. On a phone, first turn on Two Factor Authentication in your profile on the Aiku website.": "Fiókjához azonosítókulcs tartozik, a jelszó önmagában nem elég. Verba Desktopban használja ezt: „Bejelentkezés azonosítókulccsal”. Telefonon előbb kapcsolja be ezt a profiljában az Aiku weboldalán: „Kétfaktoros hitelesítés”.",
     "Your basket is still saving another change. Please try again in a moment.": "A kosara még egy másik módosítást ment. Kérjük, próbálja újra egy pillanat múlva.",
     "Too large to receive, the limit is :limit": "Túl nagy a fogadáshoz, a korlát :limit",
     "The file could not be downloaded": "A fájlt nem sikerült letölteni",

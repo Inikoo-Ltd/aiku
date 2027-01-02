@@ -163,9 +163,28 @@ class LoginMobileApp
             return;
         }
 
-        if ($user->is_two_factor_required && !$user->hasPasskeysEnabled()) {
+        if ($user->hasPasskeysEnabled()) {
+            $this->refusePasswordAlone();
+        }
+
+        if ($user->mustHaveSecondStep()) {
             $this->setUpSecondFactor($user, $oneTimePassword, $setupToken);
         }
+    }
+
+    /**
+     * The apps cannot ask for a passkey. Never offer the code app setup here: a password alone could then switch the
+     * account to a factor its thief holds. The code app is added on the website, behind the passkey.
+     */
+    private function refusePasswordAlone(): never
+    {
+        $message = __('Your account has a passkey, so a password alone is not enough. In Verba Desktop, use Sign in with passkey. On a phone, first turn on Two Factor Authentication in your profile on the Aiku website.');
+
+        throw new HttpResponseException(response()->json([
+            'message' => $message,
+            'code'    => 'passkey_account_needs_code_app',
+            'errors'  => ['username' => [$message]],
+        ], 422));
     }
 
     /**
