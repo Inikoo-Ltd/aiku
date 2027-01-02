@@ -6,6 +6,17 @@ import androidx.compose.ui.res.stringResource
 import io.aiku.droid.R
 import io.aiku.droid.data.api.AuditCount
 import io.aiku.droid.data.api.OrgStockDetail
+import io.aiku.droid.data.api.OrgStockLocation
+
+internal fun OrgStockLocation.auditLine(packedIn: Double?, subtitle: String? = null): AuditLine = AuditLine(
+    locationOrgStockId = locationOrgStockId,
+    title = location.code,
+    subtitle = subtitle,
+    current = quantity,
+    currentLabel = quantityLabel,
+    packedIn = packedIn,
+    version = version,
+)
 
 @Composable
 fun AuditStockSheet(
@@ -18,16 +29,7 @@ fun AuditStockSheet(
     locationOrgStockId: Long? = null,
 ) {
     val audited = detail.locations.filter { locationOrgStockId == null || it.locationOrgStockId == locationOrgStockId }
-    val lines = audited.map { location ->
-        AuditLine(
-            locationOrgStockId = location.locationOrgStockId,
-            title = location.location.code,
-            subtitle = skoLocationChip(location),
-            current = location.quantity,
-            currentLabel = location.quantityLabel,
-            packedIn = detail.packedIn,
-        )
-    }
+    val lines = audited.map { it.auditLine(packedIn = detail.packedIn, subtitle = skoLocationChip(it)) }
 
     LaunchedEffect(Unit) { onLoadReasons() }
 

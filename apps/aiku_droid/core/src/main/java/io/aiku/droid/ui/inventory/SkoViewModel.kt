@@ -176,23 +176,23 @@ class SkoViewModel(
     fun write(requested: OrgStockWrite) {
         val token = token() ?: return
         val unnumbered = requested.withClientRequestId(null)
-        val write = requested.withClientRequestId(requested.clientRequestId ?: unsureWrites.requestIdFor(unnumbered))
-        val shown = mutableState.value.orgStock ?: return
+        val ask = unnumbered.sameAsk()
+        val write = requested.withClientRequestId(requested.clientRequestId ?: unsureWrites.requestIdFor(ask))
         if (!startWorking(write)) {
             return
         }
         viewModelScope.launch {
-            val queued = queuedWrite(write, shown)
+            val queued = queuedWrite(write)
             if (queued == null) {
                 if (!passesStatusGate()) {
                     return@launch
                 }
             } else if (queue.shouldQueue() && enqueue(queued)) {
-                unsureWrites.settled(unnumbered)
+                unsureWrites.settled(ask)
                 return@launch
             }
             val result = api.writeOrgStock(token, warehouseId, orgStockId, write)
-            unsureWrites.answered(unnumbered, write.clientRequestId, result, base?.stockSeen())
+            unsureWrites.answered(ask, write.clientRequestId, result, base?.stockSeen())
             when (result) {
                 is GoodsOutResult.Loaded -> {
                     showLive(result.value.orgStock)
@@ -207,17 +207,16 @@ class SkoViewModel(
                     }
                     loadMovements(token)
                 }
-                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(unnumbered) else refuse(result)
+                GoodsOutResult.Unreachable -> if (queued != null && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(ask) else refuse(result)
                 else -> refuseWrite(result, unnumbered)
             }
         }
     }
 
-    private fun queuedWrite(write: OrgStockWrite, shown: OrgStockDetail): QueuedStockWrite? = when (write) {
+    private fun queuedWrite(write: OrgStockWrite): QueuedStockWrite? = when (write) {
         is OrgStockWrite.Audit -> StockOfflinePayloads.auditOrgStock(
             orgStockId = orgStockId,
             counts = write.counts,
-            versions = (base ?: shown).versions(),
             clientRequestId = write.clientRequestId ?: queue.newClientRequestId(),
         )
         is OrgStockWrite.Move -> StockOfflinePayloads.moveToRows(write.fromLocationOrgStockId, write.targets, write.clientRequestId ?: queue.newClientRequestId())

@@ -8,7 +8,7 @@ struct InventoryAuditSheet: View {
     let onRetryReasons: () async -> Void
     let reloadsAfterRefusal: Int
     let onCancel: () -> Void
-    let onSave: ([String: Double], [String: String], String, [String: Double], Bool) async throws -> String
+    let onSave: ([String: Double], [String: String], String, [String: InventoryLocationLink], Bool) async throws -> String
     let onDone: (String) -> Void
     @State private var seenLocations: [InventorySkoLocation]
     @State private var counts: [String: Double] = [:]
@@ -28,7 +28,7 @@ struct InventoryAuditSheet: View {
         onRetryReasons: @escaping () async -> Void = {},
         reloadsAfterRefusal: Int = 0,
         onCancel: @escaping () -> Void,
-        onSave: @escaping ([String: Double], [String: String], String, [String: Double], Bool) async throws -> String,
+        onSave: @escaping ([String: Double], [String: String], String, [String: InventoryLocationLink], Bool) async throws -> String,
         onDone: @escaping (String) -> Void
     ) {
         self.sko = sko
@@ -107,7 +107,6 @@ struct InventoryAuditSheet: View {
     }
 
     private func follow(_ live: [InventorySkoLocation]) {
-        guard !isConfirming, countWarning == nil else { return }
         seenLocations = live.map { location in
             guard counts[location.code] != nil else { return location }
             return seenLocations.first { $0.code == location.code } ?? location
@@ -243,6 +242,7 @@ struct InventoryAuditSheet: View {
             error = InventoryStockError.missingReason(missing.code).message
             return
         }
+        counts.merge(countedValues) { typed, _ in typed }
         isConfirming = true
     }
 
@@ -250,7 +250,7 @@ struct InventoryAuditSheet: View {
         let audited = countedValues
         let chosen = reasons.filter { audited[$0.key] != nil }
         let typedNote = note
-        let seen = Dictionary(countedLocations.map { ($0.code, $0.exactQuantity) }, uniquingKeysWith: { first, _ in first })
+        let seen = Dictionary(countedLocations.compactMap { location in location.link.map { (location.code, $0) } }, uniquingKeysWith: { first, _ in first })
         isSaving = true
         Task {
             defer { isSaving = false }

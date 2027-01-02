@@ -69,38 +69,34 @@ object StockOfflinePayloads {
             },
         )
 
-    fun auditLocation(locationId: Long, counts: List<AuditCount>, versions: Map<Long, Int>, clientRequestId: String): QueuedStockWrite =
+    fun auditLocation(locationId: Long, counts: List<AuditCount>, clientRequestId: String): QueuedStockWrite =
         QueuedStockWrite(
             OfflineOperation.AUDIT_LOCATION,
             buildJsonObject {
                 put(LOCATION_ID, locationId)
                 put(COUNTS, InventoryResponses.countsArray(counts, unchangedReason = MovementReasonKey.RECOUNT))
-                putVersions(counts, versions)
+                putVersions(counts)
                 put(CLIENT_REQUEST_ID, clientRequestId)
             },
         )
 
-    fun auditOrgStock(orgStockId: Long, counts: List<AuditCount>, versions: Map<Long, Int>, clientRequestId: String): QueuedStockWrite =
+    fun auditOrgStock(orgStockId: Long, counts: List<AuditCount>, clientRequestId: String): QueuedStockWrite =
         QueuedStockWrite(
             OfflineOperation.AUDIT_ORG_STOCK,
             buildJsonObject {
                 put(ORG_STOCK_ID, orgStockId)
                 put(COUNTS, InventoryResponses.countsArray(counts, unchangedReason = null))
-                putVersions(counts, versions)
+                putVersions(counts)
                 put(CLIENT_REQUEST_ID, clientRequestId)
             },
         )
 
-    private fun JsonObjectBuilder.putVersions(counts: List<AuditCount>, versions: Map<Long, Int>) {
+    private fun JsonObjectBuilder.putVersions(counts: List<AuditCount>) {
         putJsonObject(VERSIONS) {
-            counts.forEach { count -> versions[count.locationOrgStockId]?.let { put(count.locationOrgStockId.toString(), it) } }
+            counts.forEach { count -> count.seenVersion?.let { put(count.locationOrgStockId.toString(), it) } }
         }
     }
 }
-
-fun LocationDetail.versions(): Map<Long, Int> = orgStocks.mapNotNull { sko -> sko.version?.let { sko.locationOrgStockId to it } }.toMap()
-
-fun OrgStockDetail.versions(): Map<Long, Int> = locations.mapNotNull { location -> location.version?.let { location.locationOrgStockId to it } }.toMap()
 
 fun QueuedAction.moveTargets(): List<MoveTarget> = (payload[StockOfflinePayloads.TARGETS] as? JsonArray).orEmpty().mapNotNull { element ->
     val target = element as? JsonObject ?: return@mapNotNull null
@@ -199,6 +195,12 @@ fun OrgStockWrite.withClientRequestId(id: String?): OrgStockWrite = when (this) 
     is OrgStockWrite.Consume -> copy(clientRequestId = id)
     is OrgStockWrite.AddLocation, is OrgStockWrite.RemoveLocations -> this
 }
+
+private fun List<AuditCount>.withoutVersions(): List<AuditCount> = map { it.copy(seenVersion = null) }
+
+fun LocationWrite.sameAsk(): LocationWrite = if (this is LocationWrite.Audit) copy(counts = counts.withoutVersions()) else this
+
+fun OrgStockWrite.sameAsk(): OrgStockWrite = if (this is OrgStockWrite.Audit) copy(counts = counts.withoutVersions()) else this
 
 data class CountWarning<out T>(val text: String, val confirmed: T)
 

@@ -204,6 +204,7 @@ struct InventoryLocationLink: Hashable, Sendable {
     var isDefaultWholesale = false
     var isDefaultDropshipping = false
     var levels: String?
+    var version: Int? = nil
 }
 
 struct InventorySkoLocation: Identifiable, Hashable, Sendable {

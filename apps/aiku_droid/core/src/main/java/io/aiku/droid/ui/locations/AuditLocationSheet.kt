@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import io.aiku.droid.R
 import io.aiku.droid.data.api.AuditCount
 import io.aiku.droid.data.api.LocationDetail
+import io.aiku.droid.data.api.LocationOrgStock
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AlertTone
@@ -47,6 +48,16 @@ import io.aiku.droid.ui.inventory.countedText
 import io.aiku.droid.ui.scan.ScanEffect
 import io.aiku.droid.ui.theme.LocalAikuColors
 
+internal fun LocationOrgStock.auditLine(): AuditLine = AuditLine(
+    locationOrgStockId = locationOrgStockId,
+    title = code,
+    subtitle = name.takeIf { it.isNotBlank() },
+    current = stock,
+    currentLabel = stockLabel,
+    packedIn = packedIn,
+    version = version,
+)
+
 @Composable
 fun AuditLocationSheet(
     detail: LocationDetail,
@@ -61,7 +72,7 @@ fun AuditLocationSheet(
 ) {
     val lines = detail.orgStocks
         .filter { onlyLinkId == null || it.locationOrgStockId == onlyLinkId }
-        .map { sko -> AuditLine(locationOrgStockId = sko.locationOrgStockId, title = sko.code, subtitle = sko.name.takeIf { it.isNotBlank() }, current = sko.stock, currentLabel = sko.stockLabel, packedIn = sko.packedIn) }
+        .map { it.auditLine() }
 
     LaunchedEffect(Unit) { onLoadReasons() }
 

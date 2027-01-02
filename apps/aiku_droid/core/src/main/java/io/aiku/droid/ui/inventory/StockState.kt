@@ -104,6 +104,7 @@ data class AuditLine(
     val current: Double,
     val currentLabel: String? = null,
     val packedIn: Double? = null,
+    val version: Int? = null,
 )
 
 data class ChosenReason(val direction: AuditDirection, val key: String)
@@ -157,7 +158,14 @@ data class AuditDraft(
         }
         val sharedNote = note.trim().takeIf { it.isNotEmpty() }
         return countedLines.map { line ->
-            AuditCount(locationOrgStockId = line.locationOrgStockId, quantity = countedOf(line), reason = reasonOf(line), note = sharedNote, seenQuantity = line.current)
+            AuditCount(
+                locationOrgStockId = line.locationOrgStockId,
+                quantity = countedOf(line),
+                reason = reasonOf(line),
+                note = sharedNote,
+                seenQuantity = line.current,
+                seenVersion = line.version,
+            )
         }
     }
 }

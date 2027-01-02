@@ -83,18 +83,6 @@ enum StockOfflinePayloads {
     }
 }
 
-extension MobileLocation {
-    var versions: [Int: Int] {
-        Dictionary((orgStocks ?? []).compactMap { stock in stock.version.map { (stock.locationOrgStockId, $0) } }, uniquingKeysWith: { first, _ in first })
-    }
-}
-
-extension MobileOrgStockDetail {
-    var versions: [Int: Int] {
-        Dictionary(locations.compactMap { link in link.version.map { (link.locationOrgStockId, $0) } }, uniquingKeysWith: { first, _ in first })
-    }
-}
-
 enum StockOfflineOverlay {
     static func levels(_ entries: [QueueEntry], from start: [Int: Double]) -> [Int: Double] {
         entries

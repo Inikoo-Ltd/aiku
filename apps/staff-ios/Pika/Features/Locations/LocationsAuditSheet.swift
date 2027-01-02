@@ -413,7 +413,7 @@ private struct LocationsAuditReviewSheet: View {
                 counted: countedValue($0),
                 reason: reasons[$0.skoReference],
                 note: note.trimmingCharacters(in: .whitespacesAndNewlines),
-                seen: $0.quantity
+                seen: $0
             )
         }
         isSaving = true

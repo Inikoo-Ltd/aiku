@@ -110,6 +110,7 @@ struct LocationsSlot: Identifiable, Hashable, Sendable {
     var unitValue: Double
     var remoteOrgStockID: Int? = nil
     var remoteLinkID: Int? = nil
+    var remoteVersion: Int? = nil
     var quantityLabel: String? = nil
     var packedIn: Double? = nil
     var imageURL: String? = nil
@@ -262,6 +263,10 @@ struct LocationsLocation: Identifiable, Hashable, Sendable {
 
     func slot(_ reference: String) -> LocationsSlot? {
         slots.first { $0.skoReference.caseInsensitiveCompare(reference) == .orderedSame }
+    }
+
+    func seenSlot(of count: LocationsAuditCount) -> LocationsSlot? {
+        slot(count.skoReference).map { count.seen ?? $0 }
     }
 
     var knownMoveTargets: [LocationsPlace] {

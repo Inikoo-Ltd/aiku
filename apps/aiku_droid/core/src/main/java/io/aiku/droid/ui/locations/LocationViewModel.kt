@@ -37,9 +37,9 @@ import io.aiku.droid.ui.inventory.canEditLocations
 import io.aiku.droid.ui.inventory.canEditStocks
 import io.aiku.droid.ui.inventory.clientRequestId
 import io.aiku.droid.ui.inventory.countWarningText
+import io.aiku.droid.ui.inventory.sameAsk
 import io.aiku.droid.ui.inventory.stockOperations
 import io.aiku.droid.ui.inventory.stockRefusal
-import io.aiku.droid.ui.inventory.versions
 import io.aiku.droid.ui.inventory.withClientRequestId
 import io.aiku.droid.ui.inventory.withQueued
 import io.aiku.droid.ui.sync.QueueEvent
@@ -195,23 +195,24 @@ class LocationViewModel(
     fun write(requested: LocationWrite) {
         val token = token() ?: return
         val unnumbered = requested.withClientRequestId(null)
-        val write = requested.withClientRequestId(requested.clientRequestId ?: unsureWrites.requestIdFor(unnumbered))
+        val ask = unnumbered.sameAsk()
+        val write = requested.withClientRequestId(requested.clientRequestId ?: unsureWrites.requestIdFor(ask))
         val shown = mutableState.value.location ?: return
         if (!startWorking(write)) {
             return
         }
         viewModelScope.launch {
-            val queued = queuedWrites(write, shown).takeUnless { it.size > 1 && unsureWrites.isUnsure(unnumbered) }.orEmpty()
+            val queued = queuedWrites(write, shown).takeUnless { it.size > 1 && unsureWrites.isUnsure(ask) }.orEmpty()
             if (queued.isEmpty()) {
                 if (!passesStatusGate()) {
                     return@launch
                 }
             } else if (queue.shouldQueue() && enqueue(queued)) {
-                unsureWrites.settled(unnumbered)
+                unsureWrites.settled(ask)
                 return@launch
             }
             val result = api.writeLocation(token, locationId, write)
-            unsureWrites.answered(unnumbered, write.clientRequestId, result, base?.stockSeen())
+            unsureWrites.answered(ask, write.clientRequestId, result, base?.stockSeen())
             when (result) {
                 is GoodsOutResult.Loaded -> {
                     showLive(result.value.location)
@@ -225,7 +226,7 @@ class LocationViewModel(
                         )
                     }
                 }
-                GoodsOutResult.Unreachable -> if (queued.size == 1 && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(unnumbered) else refuse(result)
+                GoodsOutResult.Unreachable -> if (queued.size == 1 && enqueue(queued, mayBeSaved = true)) unsureWrites.settled(ask) else refuse(result)
                 else -> refuseWrite(result, unnumbered)
             }
         }
@@ -270,7 +271,7 @@ class LocationViewModel(
 
     private fun queuedWrites(write: LocationWrite, shown: LocationDetail): List<QueuedStockWrite> = when (write) {
         is LocationWrite.Audit -> listOf(
-            StockOfflinePayloads.auditLocation(locationId, write.counts, (base ?: shown).versions(), write.clientRequestId ?: queue.newClientRequestId()),
+            StockOfflinePayloads.auditLocation(locationId, write.counts, write.clientRequestId ?: queue.newClientRequestId()),
         )
         is LocationWrite.MoveAll -> if (write.removeAfterMove) emptyList() else shown.orgStocks.filter { it.stock > 0.0 }.mapIndexed { index, sko ->
             StockOfflinePayloads.moveToLocation(sko.locationOrgStockId, write.targetLocationId, sko.stock, write.requestIdFor(index))

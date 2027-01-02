@@ -27,7 +27,7 @@ struct InventorySkoActions {
     var reasonsError: () -> String? = { nil }
     var loadReasons: () async -> Void = {}
     var reloadsAfterRefusal: () -> Int = { 0 }
-    var audit: ([String: Double], [String: String], String, [String: Double], Bool) async throws -> String
+    var audit: ([String: Double], [String: String], String, [String: InventoryLocationLink], Bool) async throws -> String
     var showsMoveReasons = true
     var move: (String, [InventoryMoveTarget], InventoryMoveReason) async throws -> String
     var consume: (String, Double, String) async throws -> String

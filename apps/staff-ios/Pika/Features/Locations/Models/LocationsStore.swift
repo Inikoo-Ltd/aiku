@@ -630,23 +630,21 @@ final class LocationsStore {
     func auditRemotely(location code: String, counts: [LocationsAuditCount], isWarningConfirmed: Bool = false, apiClient: APIClient) async throws -> LocationsWriteOutcome {
         guard let location = warehouse.location(code: code), let id = location.remote?.id else { throw LocationsActionError.notLoaded }
         let changes = counts.compactMap { count -> MobileLocationAuditCount? in
-            guard let slot = location.slot(count.skoReference), let linkID = slot.remoteLinkID else { return nil }
-            let seen = count.seen ?? slot.quantity
+            guard let slot = location.seenSlot(of: count), let linkID = slot.remoteLinkID else { return nil }
             return MobileLocationAuditCount(
                 locationOrgStockId: linkID,
                 quantity: count.counted,
-                reason: count.counted == seen ? LocationsAuditReason.unchangedRemoteValue : (count.reason ?? LocationsAuditReason.unchangedRemoteValue),
+                reason: count.counted == slot.quantity ? LocationsAuditReason.unchangedRemoteValue : (count.reason ?? LocationsAuditReason.unchangedRemoteValue),
                 note: count.note.isEmpty ? nil : count.note,
-                seenQuantity: seen
+                seenQuantity: slot.quantity
             )
         }
         guard !changes.isEmpty, let queue = offlineQueue(locationID: id) else { throw LocationsActionError.notLoaded }
         let differences = counts.filter { count in
-            location.slot(count.skoReference).map { count.counted != (count.seen ?? $0.quantity) } ?? false
+            location.seenSlot(of: count).map { count.counted != $0.quantity } ?? false
         }.count
         let requestID = queue.newClientRequestID()
-        let payload = offlineBases[code].flatMap { StockOfflinePayloads.auditLocation(locationID: id, counts: changes, versions: $0.versions, clientRequestID: requestID) }
-        let queued = payload.map { [OfflineQueuedStockWrite(operation: .auditLocation, payload: $0)] } ?? []
+        let queued = Self.offlineAudit(changes, of: counts, in: location, requestID: requestID).map { [OfflineQueuedStockWrite(operation: .auditLocation, payload: $0)] } ?? []
         if try await queueFirst(queued, on: queue) { return .queued }
         do {
             applyDetail(try await apiClient.auditLocation(id: id, counts: changes, clientRequestID: requestID, isWarningConfirmed: isWarningConfirmed))
@@ -660,6 +658,13 @@ final class LocationsStore {
             throw error
         }
         return .saved(Double(differences))
+    }
+
+    static func offlineAudit(_ changes: [MobileLocationAuditCount], of counts: [LocationsAuditCount], in location: LocationsLocation, requestID: String) -> OfflinePayload? {
+        guard let id = location.remote?.id else { return nil }
+        let slots = counts.compactMap { location.seenSlot(of: $0) }
+        let versions = Dictionary(slots.compactMap { slot in slot.remoteLinkID.flatMap { linkID in slot.remoteVersion.map { (linkID, $0) } } }, uniquingKeysWith: { first, _ in first })
+        return StockOfflinePayloads.auditLocation(locationID: id, counts: changes, versions: versions, clientRequestID: requestID)
     }
 
     private func reloadAfterRefusedAudit(locationID: Int, apiClient: APIClient) async {

@@ -2,8 +2,25 @@ import Foundation
 import Testing
 @testable import Pika
 
+private actor Answers {
+    private var details: [MobileOrgStockDetail]
+
+    init(_ details: [MobileOrgStockDetail]) {
+        self.details = details
+    }
+
+    func next() throws -> MobileOrgStockDetail {
+        guard !details.isEmpty else { throw APIError.offline }
+        return details.removeFirst()
+    }
+}
+
 @MainActor
 struct OfflineLineWorkTests {
+    private static func links(_ sko: InventorySko) -> [String: InventoryLocationLink] {
+        Dictionary(uniqueKeysWithValues: sko.locations.compactMap { location in location.link.map { (location.code, $0) } })
+    }
+
     private static func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -129,8 +146,8 @@ struct OfflineLineWorkTests {
         let location = try Self.decode(MobileLocation.self, Self.locationJSON)
         let detail = try Self.decode(MobileOrgStockDetail.self, Self.detailJSON)
 
-        #expect(location.versions == [11: 3])
-        #expect(detail.versions == [43286: 7, 157741: 2])
+        #expect(LocationsLocation(remote: location).slots.map(\.remoteVersion) == [3, nil])
+        #expect(InventoryLive.sko(detail, canEditStocks: true).locations.map(\.link?.version) == [7, 2])
     }
 
     @Test("An offline count sends every counted row with its version, or is not queued without one")
@@ -143,8 +160,8 @@ struct OfflineLineWorkTests {
             MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 58, reason: "damaged"),
         ]
 
-        let audit = try #require(StockOfflinePayloads.auditLocation(locationID: 7, counts: counted, versions: location.versions, clientRequestID: "r1"))
-        let skoAudit = try #require(StockOfflinePayloads.auditOrgStock(orgStockID: 74495, counts: skoCounts, versions: detail.versions, clientRequestID: "r2"))
+        let audit = try #require(StockOfflinePayloads.auditLocation(locationID: 7, counts: counted, versions: [11: 3], clientRequestID: "r1"))
+        let skoAudit = try #require(StockOfflinePayloads.auditOrgStock(orgStockID: 74495, counts: skoCounts, versions: [43286: 7, 157741: 2], clientRequestID: "r2"))
         let row = try #require(audit["counts"]?.arrayValue.first?.objectValue)
 
         #expect(audit["location_id"] == .int(7))
@@ -158,9 +175,44 @@ struct OfflineLineWorkTests {
         #expect(StockOfflinePayloads.auditLocation(
             locationID: 7,
             counts: [MobileLocationAuditCount(locationOrgStockId: 12, quantity: 1, reason: "recount", note: nil)],
-            versions: location.versions,
+            versions: [11: 3],
             clientRequestID: "r3"
         ) == nil)
+    }
+
+    @Test("An SKO count saved offline after a reload carries the version it was counted against")
+    func skoCountKeepsTheVersionSeen() async throws {
+        let reloadedJSON = Self.detailJSON.replacingOccurrences(of: #""quantity":40.5,"quantity_label":"40.5","version":7"#, with: #""quantity":38.5,"quantity_label":"38.5","version":8"#)
+        let answers = Answers([try Self.decode(MobileOrgStockDetail.self, Self.detailJSON), try Self.decode(MobileOrgStockDetail.self, reloadedJSON)])
+        let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(orgStock: { _, _ in try await answers.next() }))
+        await feed.load()
+        let seen = try Self.links(#require(feed.sko))
+        await feed.load()
+        let reloaded = try #require(feed.sko)
+        func versionsSent(seen: [String: InventoryLocationLink]) -> OfflineJSON? {
+            let counts = InventoryLive.auditCounts(for: reloaded, counted: ["8v5": 37.5, "C-01": 60], reasons: ["8v5": "damaged"], seen: seen)
+            return feed.offlineAudit(counts, of: reloaded, seen: seen, requestID: "r1")?["versions"]
+        }
+
+        #expect(reloaded.location("8v5")?.link?.version == 8)
+        #expect(versionsSent(seen: seen) == .object(["43286": .int(7), "157741": .int(2)]))
+        #expect(versionsSent(seen: Self.links(reloaded)) == .object(["43286": .int(8), "157741": .int(2)]))
+    }
+
+    @Test("A location count saved offline after a reload carries the version it was counted against")
+    func locationCountKeepsTheVersionSeen() throws {
+        let reloadedJSON = Self.locationJSON.replacingOccurrences(of: #""quantity":"30""#, with: #""quantity":"28""#).replacingOccurrences(of: #""version":3"#, with: #""version":4"#)
+        let opened = LocationsLocation(remote: try Self.decode(MobileLocation.self, Self.locationJSON))
+        let reloaded = LocationsLocation(remote: try Self.decode(MobileLocation.self, reloadedJSON))
+        let changes = [MobileLocationAuditCount(locationOrgStockId: 11, quantity: 27, reason: "damaged", note: nil)]
+        func versionsSent(seen: LocationsSlot?) -> OfflineJSON? {
+            let counts = [LocationsAuditCount(skoReference: "SKO-1", counted: 27, reason: "damaged", seen: seen)]
+            return LocationsStore.offlineAudit(changes, of: counts, in: reloaded, requestID: "r1")?["versions"]
+        }
+
+        #expect(reloaded.slot("SKO-1")?.quantity == 28)
+        #expect(versionsSent(seen: opened.slot("SKO-1")) == .object(["11": .int(3)]))
+        #expect(versionsSent(seen: reloaded.slot("SKO-1")) == .object(["11": .int(4)]))
     }
 
     @Test("Queued moves and counts change the stock shown on the location")
@@ -170,7 +222,7 @@ struct OfflineLineWorkTests {
         let count = try #require(StockOfflinePayloads.auditLocation(
             locationID: 7,
             counts: [MobileLocationAuditCount(locationOrgStockId: 11, quantity: 25, reason: "count_short", note: nil)],
-            versions: location.versions,
+            versions: [11: 3],
             clientRequestID: "r2"
         ))
         let moved = Self.entry(1, .moveStock, record: .location(7), payload: move)
@@ -194,7 +246,7 @@ struct OfflineLineWorkTests {
         let count = try #require(StockOfflinePayloads.auditOrgStock(
             orgStockID: 74495,
             counts: [MobileOrgStockAuditCount(locationOrgStockId: 157741, quantity: 50, reason: "lost")],
-            versions: detail.versions,
+            versions: [43286: 7, 157741: 2],
             clientRequestID: "r2"
         ))
         let moved = Self.entry(1, .moveStock, record: .orgStock(74495), payload: move)

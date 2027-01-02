@@ -107,6 +107,7 @@ extension LocationsSlot {
             unitValue: quantity > 0 ? value / quantity : 0,
             remoteOrgStockID: remote.id,
             remoteLinkID: remote.locationOrgStockId,
+            remoteVersion: remote.version,
             quantityLabel: remote.quantityLabel,
             packedIn: remote.packedIn?.value,
             imageURL: InventoryLive.nonEmpty(remote.imageUrl),

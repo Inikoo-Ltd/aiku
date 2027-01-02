@@ -279,6 +279,7 @@ Pilot builds reach testers through Firebase App Distribution. There is no Play C
 ## Counts
 
 - The app sends `confirm_count_warning` with every online count. aiku answers an implausible one with `errors.count_warning`, the app shows it (`CountWarningDialog`), and only Save count sends it again as confirmed. Counts sent from the offline queue are saved without asking, and aiku notifies as for any implausible count.
+- A count carries the stock the person saw and that row's version (`AuditCount.seenQuantity`, `seenVersion`), from the draft's line and never from a later reload. Online aiku compares `seen_quantity`; from the offline queue it compares `versions`.
 - A SKO packed in more than one unit can also be counted in units (`CountSteppers`, `countOfUnits`). Negative stock starts at 0.
 
 ## Focus state

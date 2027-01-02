@@ -180,7 +180,8 @@ enum InventoryLive {
                 quantityLabel: quantityText(link.quantity.value, label: link.quantityLabel),
                 isDefaultWholesale: link.isDefaultWholesale,
                 isDefaultDropshipping: link.isDefaultDropshipping,
-                levels: levels(link)
+                levels: levels(link),
+                version: link.version
             )
         )
     }
@@ -265,18 +266,17 @@ enum InventoryLive {
         counted: [String: Double],
         reasons: [String: String],
         note: String = "",
-        seen: [String: Double] = [:]
+        seen: [String: InventoryLocationLink] = [:]
     ) -> [MobileOrgStockAuditCount] {
         let sharedNote = nonEmpty(note)
         return sko.locations.compactMap { location in
-            guard let link = location.link, let count = counted[location.code] else { return nil }
-            let base = seen[location.code] ?? link.exactQuantity
+            guard let link = seen[location.code] ?? location.link, let count = counted[location.code] else { return nil }
             return MobileOrgStockAuditCount(
                 locationOrgStockId: link.linkID,
                 quantity: count,
-                reason: count == base ? nil : reasons[location.code],
+                reason: count == link.exactQuantity ? nil : reasons[location.code],
                 note: sharedNote,
-                seenQuantity: base
+                seenQuantity: link.exactQuantity
             )
         }
     }
@@ -613,15 +613,21 @@ final class InventorySkoFeed {
         reasons.map { InventoryLive.reasonChoices($0, change: change) } ?? []
     }
 
-    func audit(counted: [String: Double], reasons chosen: [String: String], note: String = "", seen: [String: Double] = [:], isWarningConfirmed: Bool = false) async throws -> String {
+    func audit(counted: [String: Double], reasons chosen: [String: String], note: String = "", seen: [String: InventoryLocationLink] = [:], isWarningConfirmed: Bool = false) async throws -> String {
         let (sko, id) = try current()
         let counts = InventoryLive.auditCounts(for: sko, counted: counted, reasons: chosen, note: note, seen: seen)
         guard !counts.isEmpty else { throw InventoryStockError.nothingSelected }
         let requestID = GoodsInText.newRequestID()
-        let payload = detail.flatMap { StockOfflinePayloads.auditOrgStock(orgStockID: id, counts: counts, versions: $0.versions, clientRequestID: requestID) }
-        return try await write(.auditOrgStock, payload: payload) {
+        return try await write(.auditOrgStock, payload: offlineAudit(counts, of: sko, seen: seen, requestID: requestID)) {
             try await service.audit(warehouseID, id, counts, requestID, isWarningConfirmed)
         } fallback: { "Audit saved" }
+    }
+
+    func offlineAudit(_ counts: [MobileOrgStockAuditCount], of sko: InventorySko, seen: [String: InventoryLocationLink], requestID: String) -> OfflinePayload? {
+        guard let orgStockID else { return nil }
+        let links = sko.locations.compactMap { seen[$0.code] ?? $0.link }
+        let versions = Dictionary(links.compactMap { link in link.version.map { (link.linkID, $0) } }, uniquingKeysWith: { first, _ in first })
+        return StockOfflinePayloads.auditOrgStock(orgStockID: orgStockID, counts: counts, versions: versions, clientRequestID: requestID)
     }
 
     func move(from source: String, targets: [InventoryMoveTarget]) async throws -> String {

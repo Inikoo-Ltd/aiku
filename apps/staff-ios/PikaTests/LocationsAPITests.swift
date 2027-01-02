@@ -739,6 +739,7 @@ struct LocationsAPITests {
 
     @Test func aRefusedLocationAuditReloadsTheStock() async throws {
         let store = await detailedStore()
+        let seen = try #require(store.warehouse.location(code: "A-03-02")?.slot("SKO-00733"))
         var responses = Self.responses
         responses["mobile/locations/7/audit"] = nil
         responses["mobile/locations/7"] = Self.responses["mobile/locations/7"]!.replacingOccurrences(of: #""quantity":"30""#, with: #""quantity":"28""#)
@@ -746,7 +747,7 @@ struct LocationsAPITests {
 
         await #expect(throws: APIError.self) {
             try await store.auditRemotely(location: "A-03-02", counts: [
-                LocationsAuditCount(skoReference: "SKO-00733", counted: 25, reason: "count_short", seen: 30),
+                LocationsAuditCount(skoReference: "SKO-00733", counted: 25, reason: "count_short", seen: seen),
             ], apiClient: refusingClient)
         }
         #expect(store.auditReloadsAfterRefusal == 1)

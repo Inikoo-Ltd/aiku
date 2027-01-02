@@ -281,7 +281,10 @@ struct InventoryLiveTests {
     @Test func aCountIsSentWithTheStockSeenWhenCountingNotWithALaterReload() throws {
         let sko = InventoryLive.sko(try Self.detail(), canEditStocks: true)
 
-        let counts = InventoryLive.auditCounts(for: sko, counted: ["8v5": 38, "C-01": 60], reasons: ["8v5": "damaged", "C-01": "count_gain"], seen: ["8v5": 38, "C-01": 55])
+        let counts = InventoryLive.auditCounts(for: sko, counted: ["8v5": 38, "C-01": 60], reasons: ["8v5": "damaged", "C-01": "count_gain"], seen: [
+            "8v5": InventoryLocationLink(linkID: 43286, locationID: 24108, exactQuantity: 38, quantityLabel: "38"),
+            "C-01": InventoryLocationLink(linkID: 157741, locationID: 45559, exactQuantity: 55, quantityLabel: "55"),
+        ])
 
         #expect(counts == [
             MobileOrgStockAuditCount(locationOrgStockId: 43286, quantity: 38, seenQuantity: 38),

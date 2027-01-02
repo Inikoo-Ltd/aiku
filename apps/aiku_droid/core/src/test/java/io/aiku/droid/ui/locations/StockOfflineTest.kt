@@ -21,11 +21,15 @@ import io.aiku.droid.data.offline.DownloadedRecord
 import io.aiku.droid.data.offline.OfflineOperation
 import io.aiku.droid.data.offline.OfflineRecordKey
 import io.aiku.droid.data.offline.OfflineRecordType
+import io.aiku.droid.ui.inventory.AuditDirection
+import io.aiku.droid.ui.inventory.AuditDraft
+import io.aiku.droid.ui.inventory.AuditLine
 import io.aiku.droid.ui.inventory.FakeInventoryApi
 import io.aiku.droid.ui.inventory.FakeSessions
 import io.aiku.droid.ui.inventory.MovementReasonsMemory
 import io.aiku.droid.ui.inventory.SkoViewModel
 import io.aiku.droid.ui.inventory.StockEvent
+import io.aiku.droid.ui.inventory.auditLine
 import io.aiku.droid.ui.inventory.knownTargets
 import io.aiku.droid.ui.sync.FakeOfflineWork
 import io.aiku.droid.ui.sync.QueueEvent
@@ -144,12 +148,12 @@ class StockOfflineTest {
     }
 
     @Test
-    fun `an audit carries the version of every counted row as downloaded`() {
+    fun `an audit sends every counted row with the version it was counted against`() {
         val viewModel = openLocation()
         offline.online.value = false
         val counts = listOf(
-            AuditCount(locationOrgStockId = 5501, quantity = 28.0, reason = "damaged", note = "Two broken"),
-            AuditCount(locationOrgStockId = 5502, quantity = 4.0, reason = null, note = "Two broken"),
+            AuditCount(locationOrgStockId = 5501, quantity = 28.0, reason = "damaged", note = "Two broken", seenVersion = 7),
+            AuditCount(locationOrgStockId = 5502, quantity = 4.0, reason = null, note = "Two broken", seenVersion = 2),
         )
 
         viewModel.write(LocationWrite.Audit(counts))
@@ -182,6 +186,59 @@ class StockOfflineTest {
             audit.payload,
         )
         assertEquals(28.0, viewModel.state.value.location?.orgStock(5501)?.stock ?: 0.0, 0.0)
+    }
+
+    private fun LocationViewModel.auditLines(): List<AuditLine> = state.value.location!!.orgStocks.map { it.auditLine() }
+
+    private fun SkoViewModel.auditLines(): List<AuditLine> = state.value.orgStock!!.let { detail -> detail.locations.map { it.auditLine(detail.packedIn) } }
+
+    private fun AuditDraft.countsOfBothRows(): List<AuditCount> =
+        withCount(5502, countedOf(lines.first { it.locationOrgStockId == 5502L })).withReason(5501, AuditDirection.Decrease, "damaged").counts()!!
+
+    private val versionsQueued get() = offline.queued.last().payload["versions"]
+
+    @Test
+    fun `a location count saved offline after a reload carries the version it was counted against`() {
+        val viewModel = openLocation()
+        val counted = AuditDraft(lines = viewModel.auditLines(), counted = emptyMap()).withCount(5501, 27.0)
+        api.location = GoodsOutResult.Loaded(location.copy(orgStocks = listOf(skos[0].copy(quantity = 28.0, version = 8), skos[1].copy(version = 3), skos[2])))
+        viewModel.onStart()
+        offline.online.value = false
+
+        val afterReload = counted.withLive(viewModel.auditLines())
+        viewModel.write(LocationWrite.Audit(afterReload.countsOfBothRows()))
+        assertEquals(buildJsonObject { put("5501", 7); put("5502", 3) }, versionsQueued)
+
+        viewModel.write(LocationWrite.Audit(counted.rebasedOn(viewModel.auditLines()).withCount(5501, 26.0).countsOfBothRows()))
+        assertEquals(buildJsonObject { put("5501", 8); put("5502", 3) }, versionsQueued)
+    }
+
+    @Test
+    fun `an SKO count saved offline after a reload carries the version it was counted against`() {
+        val sko = openSko()
+        val counted = AuditDraft(lines = sko.auditLines()).withCount(5501, 27.0)
+        api.orgStock = GoodsOutResult.Loaded(orgStock.copy(locations = listOf(orgStock.locations[0].copy(quantity = 28.0, version = 8), orgStock.locations[1].copy(version = 4))))
+        sko.onStart()
+        offline.online.value = false
+
+        val afterReload = counted.withLive(sko.auditLines())
+        sko.write(OrgStockWrite.Audit(afterReload.countsOfBothRows()))
+        assertEquals(buildJsonObject { put("5501", 7); put("5502", 4) }, versionsQueued)
+
+        sko.write(OrgStockWrite.Audit(counted.rebasedOn(sko.auditLines()).withCount(5501, 26.0).countsOfBothRows()))
+        assertEquals(buildJsonObject { put("5501", 8); put("5502", 4) }, versionsQueued)
+    }
+
+    @Test
+    fun `the same count tapped again after a lost answer keeps its request id when only the version moved`() {
+        val viewModel = openLocation()
+        api.locationWriteResult = GoodsOutResult.ServerError(500)
+        val count = AuditCount(locationOrgStockId = 5501, quantity = 30.0, reason = null, note = null, seenQuantity = 30.0, seenVersion = 7)
+
+        viewModel.write(LocationWrite.Audit(listOf(count)))
+        viewModel.write(LocationWrite.Audit(listOf(count.copy(seenVersion = 8))))
+
+        assertEquals(listOf("req-1", "req-1"), api.locationWrites.map { (it.second as LocationWrite.Audit).clientRequestId })
     }
 
     @Test
@@ -274,7 +331,7 @@ class StockOfflineTest {
         offline.online.value = false
 
         sko.write(OrgStockWrite.Move(fromLocationOrgStockId = 5501, targets = listOf(MoveTarget(locationOrgStockId = 5502, quantity = 2.0))))
-        sko.write(OrgStockWrite.Audit(listOf(AuditCount(locationOrgStockId = 5502, quantity = 9.0, reason = "found", note = null))))
+        sko.write(OrgStockWrite.Audit(listOf(AuditCount(locationOrgStockId = 5502, quantity = 9.0, reason = "found", note = null, seenVersion = 3))))
 
         val (move, audit) = offline.queued
         assertEquals(
