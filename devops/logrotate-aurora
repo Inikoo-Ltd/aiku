@@ -1,0 +1,12 @@
+/home/inikoo/au.access.log /home/inikoo/au.error.log {
+    monthly
+    rotate 6
+    compress
+    missingok
+    notifempty
+    create 644 root root
+    sharedscripts
+    postrotate
+        systemctl reload apache2
+    endscript
+}
