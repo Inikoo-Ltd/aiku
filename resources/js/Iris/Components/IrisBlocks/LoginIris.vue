@@ -68,9 +68,6 @@ const isGoogleLoginVisible = computed(() => !!googleClientId.value && props.fiel
 const registerLink = computed(() =>
 	linkWithParams(props.fieldValue?.register?.button?.link, "/app/register", { tiktok_code: queryParam("tiktok_code") })
 )
-const registerWithGoogleLink = computed(() =>
-	linkWithParams(null, "/app/register-from-google", { google_access_token: googleAccount.value?.google_access_token })
-)
 const forgotPasswordLink = computed(() =>
 	linkWithParams(props.fieldValue?.login?.forgot_password?.link, "/app/reset-password-send", {
 		tiktok_code: queryParam("tiktok_code"),
@@ -310,9 +307,7 @@ const loginWithGoogle = async () => {
 					</button>
 
 					<LinkIris
-						:href="registerWithGoogleLink.href"
-						:target="registerWithGoogleLink.target"
-						:type="registerWithGoogleLink.type"
+						href="/app/register-from-google"
 						class="cursor-pointer rounded-sm px-4 py-2 text-sm"
 						:style="getStyles(fieldValue?.register?.button?.container?.properties, screenType)">
 						{{ ctrans("Yes") }}

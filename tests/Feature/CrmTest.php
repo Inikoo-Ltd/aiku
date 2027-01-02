@@ -111,6 +111,7 @@ use App\Actions\CRM\Prospect\UpdateProspectEmailSoftBounced;
 use App\Actions\CRM\Prospect\UpdateProspectEmailUndoUnsubscribed;
 use App\Actions\CRM\Prospect\UpdateProspectEmailUnsubscribed;
 use App\Actions\Comms\Email\SendResetPasswordEmail;
+use App\Actions\CRM\WebUser\Retina\GoogleLoginRetina;
 use App\Actions\CRM\WebUser\DeleteWebUser;
 use App\Actions\CRM\WebUser\HydrateWebUser;
 use App\Actions\CRM\WebUser\Hydrators\WebUserHydrateWebUserRequests;
@@ -3784,6 +3785,92 @@ test('a customer registering on the website is not told a new user was added to 
     expect(Customer::where('email', 'registration-only-me@example.com')->firstOrFail()->webUsers()->sole()->is_root)->toBeTrue();
     SendWebUserRegistrationEmail::assertNotPushed();
 });
+
+test('signing up with google keeps the token out of every address', function () {
+    if ($this->website->state != WebsiteStateEnum::LIVE) {
+        LaunchWebsite::make()->action($this->website);
+    }
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($this->website);
+    Queue::fake();
+    Http::preventStrayRequests();
+    Http::fake(['www.googleapis.com/oauth2/v2/userinfo' => Http::response(['id' => '819', 'email' => 'google-sign-up@example.com', 'name' => 'Google Person'])]);
+    auth()->logout();
+
+    $oldAddress = '/app/register-from-google?google_access_token=test-token';
+    get($oldAddress)->assertRedirect(route('retina.register_from_google'));
+    get(route('retina.register_from_google'))->assertRedirect(route('retina.register'));
+    Http::assertNothingSent();
+    session()->flush();
+
+    $signIn = $this->postJson(route('retina.login_google'), ['google_access_token' => 'test-token'])
+        ->assertOk()
+        ->assertExactJson(['logged_in' => false, 'google_user' => ['id' => '819', 'email' => 'google-sign-up@example.com', 'name' => 'Google Person']]);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer test-token') && !str_contains($request->url(), 'test-token'));
+    expect($signIn->getContent().json_encode(session()->all()))->not->toContain('test-token');
+
+    foreach (range(1, 2) as $visit) {
+        $page = get(route('retina.register_from_google'))->assertOk()->assertInertia(
+            fn (AssertableInertia $page) => $page->component('Auth/RegistrationWithGoogle', false)
+                ->where('googleData.email', 'google-sign-up@example.com')
+                ->where('googleData.name', 'Google Person')
+                ->etc()
+        );
+        expect($page->getContent())->not->toContain('test-token');
+    }
+
+    get($oldAddress)->assertRedirect(route('retina.register_from_google'));
+    Http::assertSentCount(1);
+
+    post(route('retina.register_from_google.store'), [
+        'contact_name'                  => 'Google Person',
+        'email'                         => 'google-sign-up@example.com',
+        'phone'                         => '+447700900123',
+        'is_opt_in'                     => false,
+        'is_whatsapp_newsletter_opt_in' => false,
+        'contact_address'               => Address::factory()->definition(),
+    ])->assertSessionHasNoErrors()->assertSessionMissing(GoogleLoginRetina::REGISTRATION_SESSION_KEY);
+
+    expect(Customer::where('email', 'google-sign-up@example.com')->firstOrFail()->webUsers()->sole()->is_root)->toBeTrue();
+});
+
+test('a google answer that is refused or has no email signs nobody in', function () {
+    if ($this->website->state != WebsiteStateEnum::LIVE) {
+        LaunchWebsite::make()->action($this->website);
+    }
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($this->website);
+    Http::preventStrayRequests();
+    Http::fake(['www.googleapis.com/oauth2/v2/userinfo' => Http::sequence()->push(['id' => '819', 'name' => 'No Email'])->push(['error' => 'invalid'], 401)]);
+    $withoutEmail = StoreWebUser::make()->action(customerWithoutLogin($this->website), ['username' => 'no-email-'.Str::lower(Str::random(8)), 'is_root' => true, 'password' => 'password'], sendRegistrationEmail: false);
+    $withoutEmail->updateQuietly(['email' => null]);
+    auth()->logout();
+
+    foreach (range(1, 2) as $attempt) {
+        $this->postJson(route('retina.login_google'), ['google_access_token' => 'test-token'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('google_access_token');
+    }
+    expect(auth('retina')->check())->toBeFalse()
+        ->and(session()->has(GoogleLoginRetina::REGISTRATION_SESSION_KEY))->toBeFalse();
+});
+
+test('error reports never carry the google token', function (string $setting, Closure $makeEvent) {
+    $event = $makeEvent();
+    $event->setRequest([
+        'url'          => 'https://shop.test/app/register-from-google?google_access_token=test-token&ref=5',
+        'query_string' => 'google_access_token=test-token&ref=5',
+        'data'         => ['google_access_token' => 'test-token', 'tiktok_code' => 'kept'],
+    ]);
+
+    expect(call_user_func(config($setting), $event)->getRequest())->toBe([
+        'url'          => 'https://shop.test/app/register-from-google?google_access_token=***&ref=5',
+        'query_string' => 'google_access_token=***&ref=5',
+        'data'         => ['tiktok_code' => 'kept'],
+    ]);
+})->with([
+    'errors' => ['sentry.before_send', fn () => \Sentry\Event::createEvent()],
+    'traces' => ['sentry.before_send_transaction', fn () => \Sentry\Event::createTransaction()],
+]);
 
 function customerWithoutLogin(Website $website): Customer
 {

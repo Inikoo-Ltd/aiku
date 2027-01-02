@@ -10,6 +10,7 @@
 
 namespace App\Actions\Retina\SysAdmin;
 
+use App\Actions\CRM\WebUser\Retina\GoogleLoginRetina;
 use App\Actions\IrisAction;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
@@ -39,6 +40,7 @@ class RegisterRetinaFromGoogle extends IrisAction
         ]);
         $this->initialisation($request);
         $this->handle($this->validatedData);
+        $request->session()->forget(GoogleLoginRetina::REGISTRATION_SESSION_KEY);
 
         // return redirect()->route('retina.dashboard.show');  // Redirect in Frontend to support GTM
     }

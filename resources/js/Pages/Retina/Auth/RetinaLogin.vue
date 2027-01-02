@@ -249,10 +249,7 @@ const onCallbackGoogleLogin = async (e: GoogleLoginResponse) => {
 					<Button @click="() => isOpenModalRegistration = false" :label="ctrans('No, thanks')" type="tertiary" />
                     <ButtonWithLink
                         :routeTarget="{
-                            name: 'retina.register_from_google',
-                            parameters: {
-                                google_access_token: registerAccount?.google_access_token
-                            }
+                            name: 'retina.register_from_google'
                         }"
                         :label="ctrans('Yes')"
                         full

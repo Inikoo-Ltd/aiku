@@ -102,7 +102,7 @@ const registerLink = computed(() => resolveLink(props.fieldValue?.signup?.button
 /**
  * Registration with Google follows the retina register page: the Google token is posted to the
  * login endpoint, a known customer is sent on to where they were going and anybody else continues
- * to the Google registration form with that token.
+ * to the Google registration form, which reads who they are from the session.
  */
 const page = usePage<any>()
 
@@ -141,9 +141,7 @@ const onCallbackGoogleLogin = async (e: GoogleLoginResponse) => {
 			} else {
 				router.get(
 					route("retina.register_from_google"),
-					{
-						google_access_token: e.access_token,
-					},
+					{},
 					{
 						onStart: () => {
 							isLoadingGoogle.value = true

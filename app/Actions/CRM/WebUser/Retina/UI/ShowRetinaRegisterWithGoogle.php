@@ -8,9 +8,9 @@
 
 namespace App\Actions\CRM\WebUser\Retina\UI;
 
+use App\Actions\CRM\WebUser\Retina\GoogleLoginRetina;
 use App\Actions\IrisAction;
 use App\Actions\Retina\SysAdmin\RegisterRetinaFromStandalone;
-use Google_Client;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -18,8 +18,7 @@ use Lorisleiva\Actions\Concerns\AsController;
 use App\Actions\Helpers\Country\UI\GetAddressDataForShop;
 use App\Http\Resources\CRM\PollsResource;
 use App\Models\CRM\Poll;
-use Google\Service\Oauth2;
-use Illuminate\Validation\Validator;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 
 class ShowRetinaRegisterWithGoogle extends IrisAction
@@ -48,7 +47,7 @@ class ShowRetinaRegisterWithGoogle extends IrisAction
                     'name'       => 'retina.register_from_google.store',
                 ],
 
-                'googleData' => $this->get('googleData'),
+                'googleData' => $request->session()->get(GoogleLoginRetina::REGISTRATION_SESSION_KEY),
 
                 'google'               => [
                     'client_id' => config('services.google.client_id')
@@ -57,47 +56,17 @@ class ShowRetinaRegisterWithGoogle extends IrisAction
         );
     }
 
-    public function rules(): array
-    {
-        return [
-            'google_access_token' => ['required', 'string'],
-        ];
-    }
-
-    public function prepareForValidation(ActionRequest $request)
-    {
-        $this->set('google_access_token', $request->input('google_access_token'));
-    }
-
-    public function afterValidator(Validator $validator)
-    {
-        $googleAccessToken = $this->get('google_access_token');
-        try {
-            $client = new Google_Client();
-            $client->setClientId(config('services.google.client_id'));
-
-            $client->setAccessToken(['access_token' => $googleAccessToken]);
-
-            $oauth2 = new Oauth2($client);
-
-            $googleUser = $oauth2->userinfo->get();
-
-            $payload =  [
-                'id'    => $googleUser->getId(),
-                'email' => $googleUser->getEmail(),
-                'name'  => $googleUser->getName(),
-            ];
-            $this->set('googleData', $payload);
-        } catch (\Exception $e) {
-            $validator->errors()->add('google_access_token', __('The provided Google credential is invalid: :message', ['message' => $e->getMessage()]));
-        }
-    }
-
-
-    public function asController(ActionRequest $request): Response
+    public function asController(ActionRequest $request): Response|RedirectResponse
     {
         $this->initialisation($request);
 
+        if ($request->query->has('google_access_token')) {
+            return redirect()->route('retina.register_from_google');
+        }
+
+        if (!$request->session()->has(GoogleLoginRetina::REGISTRATION_SESSION_KEY)) {
+            return redirect()->route('retina.register');
+        }
 
         return $this->handle($request);
     }

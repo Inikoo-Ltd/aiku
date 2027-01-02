@@ -17,16 +17,17 @@ use App\Models\Catalogue\Shop;
 use App\Models\CRM\WebUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 use App\Exceptions\GoogleCredentialVerificationException;
-use Google\Service\Oauth2;
-use Google_Client;
 
 class GoogleLoginRetina extends IrisAction
 {
     use WithIrisAuthCookie;
+
+    public const string REGISTRATION_SESSION_KEY = 'retina_google_registration';
 
     public function handle(Shop $shop, ActionRequest $request): array|WebUser
     {
@@ -58,6 +59,8 @@ class GoogleLoginRetina extends IrisAction
                 source: 'G'
             )->delay(now()->addSeconds(5));
 
+            $request->session()->put(self::REGISTRATION_SESSION_KEY, $googleUser);
+
             return $googleUser;
         }
 
@@ -75,9 +78,8 @@ class GoogleLoginRetina extends IrisAction
     {
         if (is_array($result)) {
             return response()->json([
-                'logged_in'           => false,
-                'google_user'         => $result,
-                'google_access_token' => $request->input('google_access_token'),
+                'logged_in'   => false,
+                'google_user' => $result,
             ]);
         }
 
@@ -134,25 +136,26 @@ class GoogleLoginRetina extends IrisAction
     /**
      * @throws \App\Exceptions\GoogleCredentialVerificationException
      */
-    private function verifyGoogleCredential(string $googleAccessToken): array
+    private function verifyGoogleCredential(#[\SensitiveParameter] string $googleAccessToken): array
     {
         try {
-            $client = new Google_Client();
-            $client->setClientId(config('services.google.client_id'));
-
-            $client->setAccessToken(['access_token' => $googleAccessToken]);
-
-            $oauth2     = new Oauth2($client);
-            $googleUser = $oauth2->userinfo->get();
-
-            return [
-                'id'    => $googleUser->getId(),
-                'email' => $googleUser->getEmail(),
-                'name'  => $googleUser->getName(),
-            ];
+            $googleUser = Http::withToken($googleAccessToken)
+                ->get('https://www.googleapis.com/oauth2/v2/userinfo')
+                ->throw()
+                ->json();
         } catch (\Exception $e) {
             throw new GoogleCredentialVerificationException($e->getMessage());
         }
+
+        if (!Arr::get($googleUser, 'id') || !Arr::get($googleUser, 'email')) {
+            throw new GoogleCredentialVerificationException();
+        }
+
+        return [
+            'id'    => $googleUser['id'],
+            'email' => $googleUser['email'],
+            'name'  => Arr::get($googleUser, 'name'),
+        ];
     }
 
 
@@ -168,9 +171,7 @@ class GoogleLoginRetina extends IrisAction
         $googleCredential = $request->input('google_access_token');
         if ($googleCredential) {
             try {
-                $googleUser                        = $this->verifyGoogleCredential($googleCredential);
-                $googleUser['google_access_token'] = $googleCredential;
-                $this->set('google_user', $googleUser);
+                $this->set('google_user', $this->verifyGoogleCredential($googleCredential));
             } catch (\Exception $e) {
                 $validator->errors()->add('google_access_token', $e->getMessage());
             }

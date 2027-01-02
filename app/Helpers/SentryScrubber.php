@@ -28,6 +28,7 @@ class SentryScrubber
      */
     public static function beforeSend(Event $event): Event
     {
+        self::removeSignInToken($event);
         if (!self::isPrivate($event)) {
             return $event;
         }
@@ -55,6 +56,7 @@ class SentryScrubber
      */
     public static function beforeSendTransaction(Event $event): Event
     {
+        self::removeSignInToken($event);
         if (self::isPrivate($event)) {
             self::removeWhatWasSent($event);
         }
@@ -74,6 +76,18 @@ class SentryScrubber
     private static function isPrivate(Event $event): bool
     {
         return (bool) preg_match('#/(vx|json/writing-quality|api/mobile/verba|api/mobile/chat)(/|\?|$)#', (string) ($event->getRequest()['url'] ?? ''));
+    }
+
+    private static function removeSignInToken(Event $event): void
+    {
+        $request = $event->getRequest();
+        if (is_array($request['data'] ?? null)) {
+            unset($request['data']['google_access_token']);
+        }
+        foreach (array_intersect(['url', 'query_string'], array_keys($request)) as $key) {
+            $request[$key] = preg_replace('/(google_access_token=)[^&#]*/', '$1***', (string) $request[$key]);
+        }
+        $event->setRequest($request);
     }
 
     private static function removeWhatWasSent(Event $event): void
