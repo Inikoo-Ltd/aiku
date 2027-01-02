@@ -47,18 +47,20 @@ class CancelPalletReturn extends OrgAction
     /**
      * The stock rows of the pallets are locked before the stored items are written, the order picking uses, so cancelling
      * one return while another that shares the stock is picked does not deadlock.
+     * The state is read after the lock, so a second cancel at the same moment is refused instead of returning the stock twice.
      * $keepCharges: the return was picked and packed outside aiku, so it is charged although nothing is picked here.
      */
     public function handle(PalletReturn $palletReturn, array $modelData, bool $keepCharges = false): PalletReturn
     {
-        if (in_array($palletReturn->state, [PalletReturnStateEnum::CANCEL, PalletReturnStateEnum::DISPATCHED])) {
-            throw ValidationException::withMessages([
-                'message'   => __('Unable to cancel this pallet return. Invalid current state [:_state]', ['_state' => $palletReturn->state->value])
-            ]);
-        }
-
         $palletReturn = DB::transaction(function () use ($palletReturn, $modelData, $keepCharges) {
             PalletReturn::whereKey($palletReturn->id)->lockForUpdate()->first();
+            $palletReturn->refresh();
+
+            if (in_array($palletReturn->state, [PalletReturnStateEnum::CANCEL, PalletReturnStateEnum::DISPATCHED])) {
+                throw ValidationException::withMessages([
+                    'message'   => __('Unable to cancel this pallet return. Invalid current state [:_state]', ['_state' => $palletReturn->state->value])
+                ]);
+            }
 
             $modelData[PalletReturnStateEnum::CANCEL->value.'_at']    = now();
             $modelData['state']                                       = PalletReturnStateEnum::CANCEL;

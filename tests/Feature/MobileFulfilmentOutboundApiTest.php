@@ -943,6 +943,20 @@ test('cancelling a return of SKOs locks the return before the stock of its palle
         ->and($stockLock)->toBeLessThan($queries->search(fn (string $sql) => str_starts_with($sql, 'update "stored_items"')));
 });
 
+test('a return of SKOs cancelled twice at the same moment gives its stock back once', function () {
+    $stock  = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), $storedItem = mfoStoredItem($this->customer), 10);
+    $return = mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 2]]);
+    $total  = (float) $storedItem->refresh()->total_quantity;
+    \App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem::make()->action(PalletReturnItem::where('pallet_return_id', $return->id)->firstOrFail(), ['quantity_picked' => 2]);
+
+    $readBeforeTheFirstCancel = $return->fresh();
+    \App\Actions\Fulfilment\PalletReturn\CancelPalletReturn::make()->action($this->customer, $return->fresh());
+
+    expect(fn () => \App\Actions\Fulfilment\PalletReturn\CancelPalletReturn::make()->action($this->customer, $readBeforeTheFirstCancel))->toThrow(ValidationException::class)
+        ->and((float) $stock->refresh()->quantity)->toBe(10.0)
+        ->and((float) $storedItem->refresh()->total_quantity)->toBe($total);
+});
+
 test('batch labels start parcels at the usual size of the customer and keep a size staff entered', function () {
     $setSize = fn (?string $size) => UpdateFulfilmentCustomer::make()->action($this->customer->refresh(), ['usual_parcel_size' => $size]);
     $setSize(' 20x20 × 18 cm');
