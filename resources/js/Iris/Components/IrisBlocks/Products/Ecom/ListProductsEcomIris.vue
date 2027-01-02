@@ -618,6 +618,10 @@ watch(
     }
 }
 
+html.iris-side-reserved .products-grid {
+    --cols-desktop: 3 !important;
+}
+
 
 .slide-fade-enter-active,
 .slide-fade-leave-active {

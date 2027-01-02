@@ -57,6 +57,12 @@ export const createSidePanel = (layout: any, screenType: Ref<'mobile' | 'tablet'
         set(layout, 'rightbasket.show', true)
     }
 
+    const reserveWidth = (reserved: string) => {
+        document.documentElement.style.setProperty('--iris-side-width', reserved)
+        document.body.style.paddingInlineEnd = reserved === '0px' ? '' : 'var(--iris-side-width)'
+        document.documentElement.classList.toggle('iris-side-reserved', reserved !== '0px')
+    }
+
     onMounted(() => {
         isMounted.value = true
         try {
@@ -67,14 +73,12 @@ export const createSidePanel = (layout: any, screenType: Ref<'mobile' | 'tablet'
                 set(layout, 'rightbasket.show', savedOpenState === 'true' && !isEmptyBasketTab)
             }
         } catch {
-            return
+            set(layout, 'rightbasket.show', false)
         }
+        reserveWidth(reservedWidth.value)
     })
 
-    watch(reservedWidth, (reserved) => {
-        document.documentElement.style.setProperty('--iris-side-width', reserved)
-        document.body.style.paddingInlineEnd = reserved === '0px' ? '' : 'var(--iris-side-width)'
-    })
+    watch(reservedWidth, reserveWidth)
 
     watch(() => (page.props as any)?.flash?.gtm?.event, (gtmEvent) => {
         if (gtmEvent !== 'purchase') {

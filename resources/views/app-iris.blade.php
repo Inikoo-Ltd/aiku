@@ -5,8 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <script>
         try {
-            if (document.cookie.split(';').some(c => c.trim().split('=')[0] === 'iris_vua') || JSON.parse(localStorage.getItem('iris') || '{}').is_logged_in) {
+            const hasLoginCookie = document.cookie.split(';').some(c => c.trim().split('=')[0] === 'iris_vua')
+            if (hasLoginCookie || JSON.parse(localStorage.getItem('iris') || '{}').is_logged_in) {
                 document.documentElement.classList.add('iris-logged-in')
+            }
+            if (hasLoginCookie && window.innerWidth >= 1280 && localStorage.getItem('rightbasket') === 'true') {
+                const lastVisit = JSON.parse(localStorage.getItem('iris') || '{}')
+                const basketCount = lastVisit.is_logged_in ? lastVisit.iris_variables?.cart_count : undefined
+                if (!(typeof basketCount === 'number' && basketCount <= 0)) {
+                    document.documentElement.classList.add('iris-side-reserved')
+                }
             }
         } catch (e) {}
     </script>
@@ -180,6 +188,10 @@
     </script>
 
     <style>
+        html.iris-side-reserved body {
+            padding-inline-end: min(92vw, 400px);
+        }
+
         #jsd-widget {
             min-width: 370px !important;
             max-width: 370px !important;
