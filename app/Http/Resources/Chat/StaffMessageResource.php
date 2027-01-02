@@ -46,7 +46,8 @@ class StaffMessageResource extends JsonResource
             $reactions[$reaction->emoji][] = $reaction->user_id;
         }
 
-        $text = \App\Actions\Chat\Staff\Text\StaffMessageText::of($this->resource, $request);
+        $text     = \App\Actions\Chat\Staff\Text\StaffMessageText::of($this->resource, $request);
+        $viewerId = \App\Actions\Chat\Staff\Text\StaffMessageText::viewerOf($request)?->id;
 
         $gifUrl = null;
         if (preg_match('#^https://\S+\.(gif|webp)$#i', (string) $this->body)) {
@@ -82,7 +83,7 @@ class StaffMessageResource extends JsonResource
             'nodes'             => $text['nodes'],
             'plain'             => $text['plain'],
             'mentions'          => $this->mentions ?? [],
-            'mentioned_me'      => in_array($request?->user()?->id ?? auth()->id(), $this->mentions ?? []),
+            'mentioned_me'      => in_array($viewerId, $this->mentions ?? []),
             'language_id'       => $this->language_id,
             'translations'      => (object) $translations,
             'translation_nodes' => (object) $text['translations'],
@@ -107,7 +108,7 @@ class StaffMessageResource extends JsonResource
                 'agent'      => $this->question->agent?->name,
             ] : null,
             'assistant'         => $this->assistant(),
-            'approval'          => $this->approval($request?->user()?->id ?? auth()->id()),
+            'approval'          => $this->approval($viewerId),
             'alert'             => $this->resource->alert?->summary(),
             'is_alert_note'     => $this->resource->resolvedAlert !== null,
             'created_at'        => $this->created_at,

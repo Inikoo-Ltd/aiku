@@ -33,17 +33,19 @@ class DownloadFairePackingPdfSlip extends OrgAction implements ShouldBeUnique
 
 
     /**
+     * @return bool false when Faire has no slip yet and there is another attempt to come
+     *
      * @throws \Exception
      */
-    public function handle(?int $orderId, bool $isLastAttempt = true): void
+    public function handle(?int $orderId, bool $isLastAttempt = true): bool
     {
 
         if (!$orderId) {
-            return;
+            return true;
         }
         $order = Order::find($orderId);
         if (!$order) {
-            return;
+            return true;
         }
 
 
@@ -51,7 +53,7 @@ class DownloadFairePackingPdfSlip extends OrgAction implements ShouldBeUnique
 
         if (!is_string($pdfBinary)) {
             if (!$isLastAttempt) {
-                throw new \Exception('Faire has no packing slip PDF yet for order '.$order->slug);
+                return false;
             }
 
             \Sentry\withScope(function ($scope) use ($order, $pdfBinary) {
@@ -63,7 +65,7 @@ class DownloadFairePackingPdfSlip extends OrgAction implements ShouldBeUnique
                 \Sentry\captureMessage('Faire refused the packing slip PDF for order '.$order->slug);
             });
 
-            return;
+            return true;
         }
 
 
@@ -83,6 +85,7 @@ class DownloadFairePackingPdfSlip extends OrgAction implements ShouldBeUnique
         // Clean up temporary file
         @unlink($tempPath);
 
+        return true;
     }
 
 
@@ -94,7 +97,9 @@ class DownloadFairePackingPdfSlip extends OrgAction implements ShouldBeUnique
      */
     public function asJob(JobDecorator $job, ?int $orderId): void
     {
-        $this->handle($orderId, $job->attempts() >= $this->jobTries);
+        if (!$this->handle($orderId, $job->attempts() >= $this->jobTries)) {
+            $job->release($this->jobBackoff);
+        }
     }
 
     /**

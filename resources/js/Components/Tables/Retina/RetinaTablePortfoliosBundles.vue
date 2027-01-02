@@ -168,7 +168,7 @@ function portfolioRoute(product: Product) {
 	}
 
 	return route("retina.dropshipping.customer_sales_channels.portfolios.show", [
-		route().params["customerSalesChannel"],
+		props.customerSalesChannel.slug,
 		product.id,
 	])
 }
@@ -247,10 +247,7 @@ const onSubmitVariant = () => {
 				})
 
 				isOpenModal.value = false
-				setTimeout(() => {
-					selectedVariant.value = null
-					selectedPortfolio.value = null
-				}, 700)
+				selectedVariant.value = null
 			},
 			onError: (errors) => {
 				notify({

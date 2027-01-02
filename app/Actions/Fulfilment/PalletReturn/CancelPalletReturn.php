@@ -56,6 +56,7 @@ class CancelPalletReturn extends OrgAction
         }
 
         $palletReturn = DB::transaction(function () use ($palletReturn, $modelData, $keepCharges) {
+            PalletReturn::whereKey($palletReturn->id)->lockForUpdate()->first();
 
             $modelData[PalletReturnStateEnum::CANCEL->value.'_at']    = now();
             $modelData['state']                                       = PalletReturnStateEnum::CANCEL;

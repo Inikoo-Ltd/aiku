@@ -59,7 +59,7 @@ class OffersResource extends JsonResource
             'code'                        => $this->code,
             'name'                        => $this->name,
             'label'                       => $this->buildOfferLabel(),
-            'type_icon'                   => OfferTypeEnum::from($this->type)?->icons(),
+            'type_icon'                   => OfferTypeEnum::tryFrom($this->type)?->icons(),
             'type'                        => $this->type,
             'organisation_name'           => $this->organisation_name,
             'organisation_slug'           => $this->organisation_slug,

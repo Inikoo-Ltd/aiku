@@ -45,7 +45,7 @@ class GetOrgStockShowcase
             $dataTradeUnits = $this->getDataTradeUnit($orgStock->tradeUnits);
         }
 
-        $locationOrgStocks = $orgStock->locationOrgStocks()->with(['location.organisation', 'location.warehouse'])->get()
+        $locationOrgStocks = $orgStock->locationOrgStocks()->whereHas('location')->with(['location.organisation', 'location.warehouse'])->get()
             ->each(fn ($locationOrgStock) => $locationOrgStock->setRelation('orgStock', $orgStock));
         $locations = LocationOrgStocksResource::collection($locationOrgStocks)->toArray(request());
         usort($locations, function ($a, $b) {

@@ -2295,6 +2295,89 @@ test('a gmail quota 403 releases the job to try again, while a permissions 403 s
         ->and($job->releasedFor)->toBeNull();
 });
 
+function gmailClientWithToken(): \App\Services\Gmail\GmailClient
+{
+    \Illuminate\Support\Sleep::fake();
+    \Illuminate\Support\Facades\Cache::put('gmail-access-token:retry-test', 'at', 60);
+
+    return new \App\Services\Gmail\GmailClient(new \App\Models\Catalogue\Shop(), 'gmail', 'retry-test');
+}
+
+function fakeGmailFailures(string|int ...$failures): void
+{
+    \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+    \Illuminate\Support\Facades\Http::fake(['gmail.googleapis.com/*' => function () use (&$failures) {
+        $failure = array_shift($failures);
+
+        return match (true) {
+            is_string($failure) => \Illuminate\Support\Facades\Http::failedConnection($failure)(new \Illuminate\Http\Client\Request(new \GuzzleHttp\Psr7\Request('GET', 'https://gmail.googleapis.com'))),
+            is_int($failure)    => \Illuminate\Support\Facades\Http::response(['error' => ['code' => $failure]], $failure),
+            default             => \Illuminate\Support\Facades\Http::response(['id' => 'sent-1', 'historyId' => '9']),
+        };
+    }]);
+}
+
+test('a connection Gmail drops, or its backend failing for a second, is tried again, but not a timeout or a rate limit', function () {
+    $client = gmailClientWithToken();
+    $reset  = 'cURL error 56: Recv failure: Connection reset by peer';
+
+    fakeGmailFailures($reset, 503);
+    expect($client->listHistory('1')['history_id'])->toBe('9');
+    \Illuminate\Support\Facades\Http::assertSentCount(3);
+
+    fakeGmailFailures($reset, $reset, $reset);
+    expect(fn () => $client->profile())->toThrow(\Illuminate\Http\Client\ConnectionException::class);
+
+    fakeGmailFailures('cURL error 28: Operation timed out after 30000 milliseconds');
+    expect(fn () => $client->profile())->toThrow(\Illuminate\Http\Client\ConnectionException::class);
+
+    fakeGmailFailures(429);
+    expect(fn () => $client->listHistory('1'))->toThrow(\Illuminate\Http\Client\RequestException::class);
+    \Illuminate\Support\Facades\Http::assertSentCount(1);
+});
+
+test('a mail is sent again at once only when the connection failed before it left, never when Gmail may have taken it', function () {
+    $client = gmailClientWithToken();
+
+    fakeGmailFailures('cURL error 35: Recv failure: Connection reset by peer');
+    expect($client->send('raw')['id'])->toBe('sent-1');
+    \Illuminate\Support\Facades\Http::assertSentCount(2);
+
+    foreach (['cURL error 56: Recv failure: Connection reset by peer', 'cURL error 28: Operation timed out after 180000 milliseconds'] as $unknownOutcome) {
+        fakeGmailFailures($unknownOutcome);
+        expect(fn () => $client->send('raw'))->toThrow(\Illuminate\Http\Client\ConnectionException::class);
+        \Illuminate\Support\Facades\Http::assertSentCount(1);
+    }
+
+    fakeGmailFailures(503);
+    expect(fn () => $client->send('raw'))->toThrow(\Illuminate\Http\Client\RequestException::class);
+    \Illuminate\Support\Facades\Http::assertSentCount(1);
+});
+
+test('a mail Gmail calls invalid fails its job at once and is reported once', function () {
+    \Illuminate\Support\Facades\Exceptions::fake();
+    $job = new class () {
+        public ?Throwable $failedWith = null;
+
+        public function fail(Throwable $exception): void
+        {
+            $this->failedWith = $exception;
+        }
+    };
+    $refuse = function (string $status) use ($job) {
+        \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['error' => ['code' => 400, 'message' => 'Invalid Cc header', 'status' => $status]], 400)]);
+        (new \App\Services\Gmail\ReleaseWhenGmailRateLimited())->handle($job, fn () => \Illuminate\Support\Facades\Http::post('https://gmail.googleapis.com/x')->throw());
+    };
+
+    $refuse('INVALID_ARGUMENT');
+    expect($job->failedWith)->toBeInstanceOf(\Illuminate\Http\Client\RequestException::class);
+    \Illuminate\Support\Facades\Exceptions::assertReportedCount(1);
+
+    expect(fn () => $refuse('FAILED_PRECONDITION'))->toThrow(\Illuminate\Http\Client\RequestException::class);
+});
+
 test('a mailbox whose Gmail access was revoked does not stop the other shops being fetched', function () {
     Bus::fake();
 

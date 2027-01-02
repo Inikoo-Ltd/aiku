@@ -29,6 +29,7 @@ use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Fulfilment\StoredItem;
 use App\Rules\IUnique;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use App\Actions\Retina\Dropshipping\Portfolio\ClearCustomerSalesChannelImagesZip;
 use Illuminate\Support\Arr;
@@ -120,15 +121,27 @@ class StorePortfolio extends OrgAction
             data_set($modelData, 'platform_status', true);
         }
 
-        $portfolio = DB::transaction(function () use ($customerSalesChannel, $modelData) {
-            /** @var Portfolio $portfolio */
-            $portfolio = $customerSalesChannel->portfolios()->create($modelData);
-            $portfolio->stats()->create();
-            $portfolio->setRelation('shop', $customerSalesChannel->shop);
-            $portfolio->setRelation('platform', $customerSalesChannel->platform);
+        try {
+            $portfolio = DB::transaction(function () use ($customerSalesChannel, $modelData) {
+                /** @var Portfolio $portfolio */
+                $portfolio = $customerSalesChannel->portfolios()->create($modelData);
+                $portfolio->stats()->create();
+                $portfolio->setRelation('shop', $customerSalesChannel->shop);
+                $portfolio->setRelation('platform', $customerSalesChannel->platform);
 
-            return $portfolio;
-        });
+                return $portfolio;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            $addedMeanwhile = Arr::hasAny($modelData, ['platform_product_id', 'bundle_id'])
+                ? null
+                : $customerSalesChannel->portfolios()->where('item_type', class_basename($item))->where('item_id', $item->id)->first();
+
+            if (!$addedMeanwhile) {
+                throw $exception;
+            }
+
+            return $addedMeanwhile->status ? $addedMeanwhile : UpdatePortfolio::make()->action($addedMeanwhile, ['status' => true]);
+        }
 
         if ($this->hydrateChannel) {
             ClearCustomerSalesChannelImagesZip::run($customerSalesChannel);

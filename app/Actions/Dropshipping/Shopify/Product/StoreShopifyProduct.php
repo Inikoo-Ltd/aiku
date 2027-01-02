@@ -75,9 +75,27 @@ class StoreShopifyProduct extends RetinaAction
     private function upload(Portfolio $portfolio, array $productData): array
     {
 
-        /** @var ShopifyUser $shopifyUser */
-        $shopifyUser = $portfolio->customerSalesChannel->user;
+        /** @var ?ShopifyUser $shopifyUser */
+        $shopifyUser = $portfolio->customerSalesChannel?->user;
         $website     = $portfolio->customerSalesChannel?->shop?->website;
+
+        if (!$shopifyUser) {
+            $errorMessage = 'The channel of this product is no longer connected to a Shopify store';
+
+            if ($portfolio->customerSalesChannel) {
+                StorePlatformPortfolioLog::run($portfolio, [
+                    'type'     => PlatformPortfolioLogsTypeEnum::UPLOAD,
+                    'status'   => PlatformPortfolioLogsStatusEnum::FAIL,
+                    'response' => $errorMessage
+                ]);
+            }
+
+            UpdatePortfolio::run($portfolio, [
+                'errors_response' => $this->portfolioErrorResponse($errorMessage)
+            ]);
+
+            return [false, $errorMessage];
+        }
 
         $client = $shopifyUser->getShopifyClient(true); // Get GraphQL client
 
@@ -486,7 +504,17 @@ class StoreShopifyProduct extends RetinaAction
             'status' => PlatformPortfolioLogsStatusEnum::OK
         ]);
 
-        [$specificationsSent, $specificationsError] = UpdateShopifyProductDimensions::run($portfolio->customerSalesChannel, $portfolio->refresh());
+        $uploadedPortfolio = $portfolio->fresh();
+        if (!$uploadedPortfolio) {
+            Log::warning('Shopify product left in the store, its portfolio was deleted while it was being uploaded', [
+                'customer_sales_channel_id' => $portfolio->customer_sales_channel_id,
+                'shopify_product_id'        => Arr::get($shopifyProduct, 'id'),
+            ]);
+
+            return [false, 'This product was taken off the channel while it was being uploaded'];
+        }
+
+        [$specificationsSent, $specificationsError] = UpdateShopifyProductDimensions::run($portfolio->customerSalesChannel, $uploadedPortfolio);
         if (!$specificationsSent) {
             Log::warning('Shopify product uploaded without its specifications, "Update all dimensions" sends them again', ['portfolio_id' => $portfolio->id, 'error' => $specificationsError]);
         }

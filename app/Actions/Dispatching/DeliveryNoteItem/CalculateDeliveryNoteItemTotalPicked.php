@@ -58,7 +58,9 @@ class CalculateDeliveryNoteItemTotalPicked extends OrgAction
         $isFullyPicked        = $outstanding <= self::QUANTITY_TOLERANCE;
         $isMarkedAsUnpickable = (float)$totalNotPicked + (float)$totalWaiting >= $outstanding - self::QUANTITY_TOLERANCE;
 
-        $isCompleted = $isFullyPicked || $isMarkedAsUnpickable;
+        $isShortByRoundingOnly = $totalPicked > 0 && round($outstanding - (float)$totalNotPicked - (float)$totalWaiting, 3) <= 0;
+
+        $isCompleted = $isFullyPicked || $isMarkedAsUnpickable || $isShortByRoundingOnly;
 
         // SPECIFIC CONDITION IF SOMEHOW A 0 QUANTITY MANAGED TO GET RECORDED
         if ($deliveryNoteItem->quantity_required == 0 && $pickings->where('type', PickingTypeEnum::NOT_PICK)->isEmpty()) {

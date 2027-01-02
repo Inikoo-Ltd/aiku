@@ -11,6 +11,7 @@ use App\Models\Dropshipping\WixUser;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Sleep;
 use Sentry;
 use Sentry\State\Scope;
 
@@ -27,6 +28,8 @@ class UpdateWixProductInventoryQuantity extends OrgAction implements ShouldBeUni
     public string $jobQueue = 'hydrators-slave';
     public int $jobTries = 1;
     public int $jobUniqueFor = 60;
+
+    private const int RETRY_SECONDS = 5;
 
     public function getJobUniqueId(Product $product): string
     {
@@ -62,6 +65,11 @@ class UpdateWixProductInventoryQuantity extends OrgAction implements ShouldBeUni
         }
 
         $result = $this->setWixProductInventory($wixUser, $product->marketplace_second_id, $variantQuantities);
+
+        if (Arr::has($result, 'message')) {
+            Sleep::for(self::RETRY_SECONDS)->seconds();
+            $result = $this->setWixProductInventory($wixUser, $product->marketplace_second_id, $variantQuantities);
+        }
 
         if (Arr::has($result, 'message')) {
             Sentry::withScope(function (Scope $scope) use ($product, $result) {

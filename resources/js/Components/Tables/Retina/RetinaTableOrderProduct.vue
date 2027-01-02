@@ -10,8 +10,8 @@ import { Table as TableTS } from '@/types/Table'
 import { Link, router } from '@inertiajs/vue3'
 import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
-import { debounce } from 'lodash-es'
-import { inject, ref } from 'vue'
+import { debounce, memoize } from 'lodash-es'
+import { inject, reactive, ref } from 'vue'
 
 defineProps<{
     data: any[] | TableTS
@@ -39,6 +39,18 @@ function productRoute(product) {
 
 // Section: Quantity
 const isLoading = ref<string | boolean>(false)
+const basketProps = ['transactions', 'box_stats', 'total_to_pay', 'balance', 'stock_issues']
+const unsavedQuantityCount = reactive<Record<number, number>>({})
+const isConnectionLost = reactive<Record<number, boolean>>({})
+
+const onConnectionLost = (idTransaction: number): boolean => {
+    unsavedQuantityCount[idTransaction] = (unsavedQuantityCount[idTransaction] ?? 0) + 1
+    isConnectionLost[idTransaction] = true
+    router.reload({ only: basketProps, onNetworkError: () => false })
+
+    return false
+}
+
 const onUpdateQuantity = (routeUpdate: routeType, idTransaction: number, value: number) => {
     router.patch(
         route(routeUpdate.name, routeUpdate.parameters),
@@ -53,21 +65,27 @@ const onUpdateQuantity = (routeUpdate: routeType, idTransaction: number, value: 
                     type: "error",
                 })
             },
-            onStart: () => isLoading.value = 'quantity' + idTransaction,
+            onNetworkError: () => onConnectionLost(idTransaction),
+            onStart: () => {
+                isLoading.value = 'quantity' + idTransaction
+                isConnectionLost[idTransaction] = false
+            },
             onFinish: () => isLoading.value = false,
-            only: ['transactions', 'box_stats', 'total_to_pay', 'balance', 'stock_issues'],
+            only: basketProps,
             preserveScroll: true,
         }
     )
 }
 
 
-const debounceUpdateQuantity = debounce(
-    (routeUpdate: routeType, idTransaction: number, value: number) => {
-        onUpdateQuantity(routeUpdate, idTransaction, value)
+const quantityUpdaterOfLine = memoize((_lineId: number) => debounce(
+    (item: any, value: number) => {
+        onUpdateQuantity(item.updateRoute, item.id, value)
     },
     500
-)
+))
+
+const debounceUpdateQuantity = (item: any, value: number) => quantityUpdaterOfLine(item.id)(item, value)
 
 </script>
 
@@ -116,8 +134,9 @@ const debounceUpdateQuantity = debounce(
                 <div class="flex items-center justify-end">
                     <div v-if="state === 'creating' || state === 'xsubmitted'" class="w-fit">
                         <NumberWithButtonSave
+                            :key="`${item.id}-${unsavedQuantityCount[item.id] ?? 0}`"
                             :modelValue="item.quantity_ordered"
-                            @update:modelValue="(e: number) => debounceUpdateQuantity(item.updateRoute, item.id, e)"
+                            @update:modelValue="(value: number) => debounceUpdateQuantity(item, value)"
                             :routeSubmit="item.updateRoute"
                             :bindToTarget="{ min: 0 }"
                             isWithRefreshModel
@@ -127,6 +146,9 @@ const debounceUpdateQuantity = debounce(
                             noSaveButton
                             :max="item.available_quantity"
                         />
+                        <p v-if="isConnectionLost[item.id]" role="alert" class="mt-1 w-0 min-w-full whitespace-normal text-right text-xs text-red-500">
+                            {{ ctrans("Failed to update product quantity in basket") }}
+                        </p>
                     </div>
 
                     <div v-else>
@@ -148,8 +170,8 @@ const debounceUpdateQuantity = debounce(
                 <div class="flex gap-2">
                     <Link v-if="state === 'creating' || state === 'xsubmitted'"
                         :href="route(item.deleteRoute.name, item.deleteRoute.parameters)" as="button"
-                        :method="item.deleteRoute.method" @start="() => isLoading = 'unselect' + item.id"
-                        @finish="() => isLoading = false" v-tooltip="ctrans('Unselect this product')" :preserveScroll="true">
+                        :method="item.deleteRoute.method" @start="() => { isLoading = 'unselect' + item.id; isConnectionLost[item.id] = false }"
+                        @finish="() => isLoading = false" :onNetworkError="() => onConnectionLost(item.id)" v-tooltip="ctrans('Unselect this product')" :preserveScroll="true">
                     <Button v-if="!readonly" icon="fal fa-times" type="negative" size="xs"
                         :loading="isLoading === 'unselect' + item.id" />
                     </Link>

@@ -70,7 +70,7 @@ class CallbackRetinaEbayUser extends RetinaAction
                 if (! $ebayUser) {
                     if ($state) {
                         Log::warning('eBay authorisation refused: the state is not one we signed, or it expired', ['customer_id' => $customer->id]);
-                        $this->notify(true, __('This connection link is no longer valid. Go back to your channel, reload the page and connect again.'));
+                        $this->notifyLinkNoLongerValid();
                     }
 
                     return route('retina.dropshipping.platform.ebay_callback.success');
@@ -113,6 +113,12 @@ class CallbackRetinaEbayUser extends RetinaAction
                 };
 
                 return route($routeName);
+            }
+
+            if ($response->status() === 400 && $response->json('error') === 'invalid_grant') {
+                $this->notifyLinkNoLongerValid();
+
+                return route('retina.dropshipping.platform.ebay_callback.success');
             }
 
             throw new Exception('Failed to exchange code for token: ' . $response->body());
@@ -238,6 +244,11 @@ class CallbackRetinaEbayUser extends RetinaAction
         }
 
         return true;
+    }
+
+    private function notifyLinkNoLongerValid(): void
+    {
+        $this->notify(true, __('This connection link is no longer valid. Go back to your channel, reload the page and connect again.'));
     }
 
     private function notify(bool $refused, string $message): void

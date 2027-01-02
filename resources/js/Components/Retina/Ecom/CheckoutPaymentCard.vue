@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CheckoutComSandboxTestCard from "@/Components/Retina/CheckoutComSandboxTestCard.vue"
 import CheckoutComFormError from "@/Components/Retina/CheckoutComFormError.vue"
-import { onMounted, onUnmounted, ref, inject, watch } from "vue"
+import { getCurrentInstance, onMounted, onUnmounted, ref, inject, watch } from "vue"
 import { isCardPaymentInFlight } from "@/Composables/useCheckoutComFlow"
 import { loadCheckoutWebComponents } from '@checkout.com/checkout-web-components';
 import { useCopyText } from "@/Composables/useCopyText"
@@ -153,6 +153,8 @@ onUnmounted(() => {
     window.removeEventListener("pageshow", reloadIfRestoredFromHistory)
 })
 
+const paymentCard = getCurrentInstance()
+
 onMounted(async () => {
     staleSessionCheck = setInterval(reloadIfSessionStale, 60 * 1000)
     document.addEventListener("visibilitychange", reloadIfSessionStale)
@@ -194,6 +196,10 @@ onMounted(async () => {
             },
             translations: CheckoutTranslations
         })
+
+        if (paymentCard?.isUnmounted) {
+            return
+        }
 
         const flowComponent = checkout.create('flow');
         flowComponent.mount('#flow-container');

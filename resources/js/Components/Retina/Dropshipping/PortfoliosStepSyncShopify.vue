@@ -77,8 +77,12 @@ const disabledRowId = ref([])
 onMounted(() => {
     emits('mounted')
     props.portfolios.forEach(porto => {
-        const xxx = window.Echo.private(selectSocketi(porto)?.event).listen(
-            selectSocketi(porto)?.action,
+        const socket = selectSocketi(porto)
+        if (!socket) {
+            return
+        }
+        window.Echo.private(socket.event).listen(
+            socket.action,
             (eventData) => {
                 if(eventData.errors_response) {
                     set(props.progressToUploadToShopify, [porto.id], 'error')

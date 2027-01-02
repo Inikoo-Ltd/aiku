@@ -166,7 +166,7 @@ function onCellKey(event: KeyboardEvent) {
         event.preventDefault()
         delete drafts.value[activeRow.value.id]
         delete readErrors.value[activeRow.value.id]
-    } else if (event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey && activeRow.value && isTypedInCell(activeRow.value)) {
+    } else if (event.key?.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey && activeRow.value && isTypedInCell(activeRow.value)) {
         event.preventDefault()
         startEditing(sku, column, event.key)
     }

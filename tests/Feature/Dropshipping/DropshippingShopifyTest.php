@@ -4357,3 +4357,78 @@ test('my products says once how many products an upload refused because the stor
     $portfolio->update(['errors_response' => ['message' => str_replace('(draft,', '(archived,', $portfolio->refresh()->errors_response['message'])]]);
     expect($page->alreadyInStoreNotice($channel))->toBeNull();
 });
+
+test('a queued upload of a channel closed meanwhile stops quietly instead of failing once per product', function () {
+    $shopifyUser = shopifyProductChannel($this, 'closed-mid-bulk');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $shopifyUser->delete();
+    \Sentry\Laravel\Facade::spy();
+
+    StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio->fresh(), ['cache_key' => 'upload_progress_closed_mid_bulk', 'total' => 1]);
+
+    \Sentry\Laravel\Facade::shouldNotHaveReceived('captureException');
+    $reason = 'The channel of this product is no longer connected to a Shopify store';
+    $log    = PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->sole();
+    expect($portfolio->refresh()->platform_status)->toBeFalse()
+        ->and($portfolio->errors_response)->toBe(['message' => $reason])
+        ->and($log->type)->toBe(PlatformPortfolioLogsTypeEnum::UPLOAD)
+        ->and($log->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and($log->response)->toBe($reason);
+
+    $portfolio->update(['errors_response' => null]);
+    $shopifyUser->customerSalesChannel->delete();
+    expect(StoreShopifyProduct::run($portfolio->fresh()))->toBe([false, $reason])
+        ->and($portfolio->refresh()->errors_response)->toBe(['message' => $reason]);
+});
+
+test('a product taken off the channel while it is being uploaded ends the upload without an error report', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'deleted-mid-upload');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'UP-GONE-1']);
+
+    ShopifyFake::fake([
+        'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'productCreate'          => ShopifyFake::graphql(['productCreate' => ['product' => ['id' => 'gid://shopify/Product/990011', 'title' => 'x'], 'userErrors' => []]]),
+    ]);
+    StoreShopifyProductVariant::mock()->shouldReceive('handle')->once()->andReturnUsing(function (Portfolio $uploaded) {
+        $uploaded->stats()->delete();
+        \Illuminate\Support\Facades\DB::table('portfolios')->where('id', $uploaded->id)->delete();
+
+        return [true, []];
+    });
+    \Sentry\Laravel\Facade::spy();
+    Log::spy();
+
+    [$stored, $reason] = StoreShopifyProduct::run($portfolio);
+
+    \Sentry\Laravel\Facade::shouldNotHaveReceived('captureException');
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context = []) => $context === [
+        'customer_sales_channel_id' => $shopifyUser->customer_sales_channel_id,
+        'shopify_product_id'        => 'gid://shopify/Product/990011',
+    ])->once();
+    expect($stored)->toBeFalse()
+        ->and($reason)->toBe('This product was taken off the channel while it was being uploaded');
+});
+
+test('a repeated shopify oauth callback sends the merchant of a connected store to the app without a proof, and still fails for a store with no token', function () {
+    LaunchWebsite::make()->action(createWebsite($this->shop));
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $row      = waitingShopifyUser($customer, 'repeated-callback.myshopify.com', 'shpat_merchant_token');
+    waitingShopifyUser($customer, 'never-connected.myshopify.com', '');
+    Config::set('shopify-app.api_secret', 'test-secret');
+
+    shopifyInstallCompletes(false, $row->id);
+    $this->get(ClaimShopifyUser::make()->authenticateUrl($customer, 'repeated-callback.myshopify.com'))->assertOk();
+
+    app()->instance(AuthenticateShop::class, Mockery::mock(AuthenticateShop::class, function ($mock) {
+        $mock->shouldReceive('__invoke')->andReturn([['completed' => false, 'url' => null, 'shop_id' => null], false]);
+    }));
+
+    $location = $this->get(signedShopifyCallback('repeated-callback.myshopify.com'))->assertRedirect()->headers->get('Location');
+    expect($location)->toStartWith(route('pupil.home'))
+        ->and($location)->toContain('repeated-callback.myshopify.com')
+        ->and($location)->not->toContain('proof=');
+
+    $this->get(signedShopifyCallback('never-connected.myshopify.com'))->assertServerError();
+});

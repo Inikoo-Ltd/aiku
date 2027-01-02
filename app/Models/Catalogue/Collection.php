@@ -106,6 +106,9 @@ class Collection extends Model implements Auditable, HasMedia
     use InShop;
     use HasImage;
     use HasSearch;
+
+    private const int MAX_SMALLINT_ID = 32767;
+
     protected static function booted(): void
     {
         static::saved(function (Collection $collection) {
@@ -172,6 +175,15 @@ class Collection extends Model implements Auditable, HasMedia
     public function getRouteKeyName(): string
     {
         return 'slug';
+    }
+
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        if ($field === 'id' && (int) $value > self::MAX_SMALLINT_ID) {
+            return null;
+        }
+
+        return parent::resolveRouteBinding($value, $field);
     }
 
     public function getSlugOptions(): SlugOptions

@@ -35,6 +35,7 @@ trait WithAICreditErrorHandler
         'billing_hard_limit_reached',
         'billing hard limit',
         'check your plan and billing',
+        'credit balance is too low',
     ];
 
     public function isAICreditThrowable(Throwable $throwable): bool

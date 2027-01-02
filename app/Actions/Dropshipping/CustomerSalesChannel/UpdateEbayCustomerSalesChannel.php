@@ -215,8 +215,8 @@ class UpdateEbayCustomerSalesChannel extends OrgAction
             'fulfillment_policy_id' => ['sometimes', 'string'],
 
             'stock_update' => ['sometimes', 'boolean'],
-            'stock_threshold' => ['sometimes', 'nullable', 'numeric'],
-            'max_quantity_advertise' => ['sometimes', 'nullable', 'numeric'],
+            'stock_threshold' => ['sometimes', 'nullable', 'integer'],
+            'max_quantity_advertise' => ['sometimes', 'nullable', 'integer'],
 
             'return_accepted' => ['sometimes', 'boolean'],
             'return_payer' => ['required_if:return_accepted,true', 'string'],

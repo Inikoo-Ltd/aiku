@@ -2736,10 +2736,23 @@ test('a packing slip faire refuses is retried, and the last refusal is reported 
 
     \Illuminate\Support\Facades\Http::fake(['*packing-slip-pdf*' => \Illuminate\Support\Facades\Http::response(['message' => 'Not found'], 404)]);
 
-    expect(fn () => \App\Actions\Catalogue\Shop\External\Faire\DownloadFairePackingPdfSlip::make()->handle($order->id, isLastAttempt: false))
-        ->toThrow(\Exception::class, 'Faire has no packing slip PDF yet');
+    \Sentry\Laravel\Facade::spy();
+    $delays = [];
+    $try    = function (int $attempt) use ($order, &$delays) {
+        $job = Mockery::mock(\Lorisleiva\Actions\Decorators\JobDecorator::class);
+        $job->shouldReceive('attempts')->andReturn($attempt);
+        $job->shouldReceive('release')->andReturnUsing(function (int $seconds) use (&$delays) {
+            $delays[] = $seconds;
+        });
+        \App\Actions\Catalogue\Shop\External\Faire\DownloadFairePackingPdfSlip::make()->asJob($job, $order->id);
+    };
 
-    \App\Actions\Catalogue\Shop\External\Faire\DownloadFairePackingPdfSlip::run($order->id);
+    $try(1);
+    $try(2);
+    expect($delays)->toBe([3600, 3600]);
+
+    $try(3);
+    expect($delays)->toHaveCount(2);
 
     expect(DB::table('model_has_attachments')->where('model_type', 'Order')->where('model_id', $order->id)->exists())->toBeFalse();
 });

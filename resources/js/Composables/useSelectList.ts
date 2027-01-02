@@ -352,7 +352,7 @@ const updateModel = <Value>({ emit, state }: Pick<SelectList<Value>, "emit" | "s
     emit("change", { originalEvent: event, value })
 }
 
-const isPrintable = (event: KeyboardEvent) => event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey
+const isPrintable = (event: KeyboardEvent) => event.key?.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey
 
 const useListTyping = <Value>({ props, emit, behaviour, state, fields, visibleOptions }: SelectList<Value>, opening: ReturnType<typeof useListOpening>) => {
     const searchByTyping = (key: string) => {

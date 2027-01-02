@@ -13,6 +13,7 @@ namespace App\Actions\Pupil\Auth;
 use App\Actions\Dropshipping\ShopifyUser\ClaimShopifyUser;
 use App\Models\Dropshipping\ShopifyUser;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
@@ -64,6 +65,10 @@ class AuthShopifyUser extends AuthController
             if (!$result['url']) {
                 $this->logAuthFailure('Missing auth url', $request, $shopDomain, $result);
 
+                if ($request->filled('code') && $this->storeIsConnected($shopDomain->toNative())) {
+                    return $this->redirectToApp($request, $shopDomain->toNative());
+                }
+
                 throw new MissingAuthUrlException('Missing auth url');
             }
 
@@ -90,15 +95,25 @@ class AuthShopifyUser extends AuthController
                 return Redirect::away($proofUrl);
             }
 
-            return Redirect::route(
-                Util::getShopifyConfig('route_names.home'),
-                [
-                    'shop' => $shopDomain->toNative(),
-                    'host' => $request->input('host'),
-                    'locale' => $request->input('locale'),
-                ]
-            );
+            return $this->redirectToApp($request, $shopDomain->toNative());
         }
+    }
+
+    private function storeIsConnected(string $shopDomain): bool
+    {
+        return ShopifyUser::where('name', $shopDomain)->where('password', 'like', 'shpat_%')->exists();
+    }
+
+    private function redirectToApp(Request $request, string $shopDomain): RedirectResponse
+    {
+        return Redirect::route(
+            Util::getShopifyConfig('route_names.home'),
+            [
+                'shop' => $shopDomain,
+                'host' => $request->input('host'),
+                'locale' => $request->input('locale'),
+            ]
+        );
     }
 
     /**

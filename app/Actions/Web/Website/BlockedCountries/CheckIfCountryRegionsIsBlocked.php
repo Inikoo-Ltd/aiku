@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\Website\BlockedCountries;
 
+use App\Models\Web\IpGeolocation;
 use Exception;
 use GeoIp2\WebService\Client;
 use Illuminate\Support\Arr;
@@ -108,25 +109,19 @@ class CheckIfCountryRegionsIsBlocked
         ];
 
 
-        $id = DB::table('ip_geolocations')->insertGetId(
-            [
-                'ip'         => $ip,
-                'country'    => $countryCode,
-                'city'       => $geoData['city'],
-                'postcode'   => $geoData['postcode'],
-                'latitude'   => $geoData['latitude'],
-                'longitude'  => $geoData['longitude'],
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]
-        );
-
-
         return [
-            'id'       => $id,
+            'id'       => $this->storeGeoData($ip, $countryCode, $geoData),
             'city'     => $geoData['city'],
             'postcode' => $geoData['postcode'],
         ];
+    }
+
+    /**
+     * @param  array{city: ?string, postcode: ?string, latitude: ?float, longitude: ?float}  $geoData
+     */
+    public function storeGeoData(string $ip, string $countryCode, array $geoData): int
+    {
+        return IpGeolocation::updateOrCreate(['ip' => $ip], ['country' => $countryCode, ...$geoData])->id;
     }
 
 }

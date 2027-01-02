@@ -101,7 +101,7 @@ const onClickCopyButton = async (text: string) => {
 }
 
 const blockNonNumberKey = (event: KeyboardEvent) => {
-    const isTypedCharacter = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
+    const isTypedCharacter = event.key?.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
     if (props.type === 'number' && isTypedCharacter && !/[\p{Nd}.,-]/u.test(event.key)) {
         event.preventDefault()
     }

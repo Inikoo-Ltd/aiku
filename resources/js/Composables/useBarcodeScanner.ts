@@ -114,7 +114,7 @@ export const useBarcodeScanner = (onCode: (code: string) => void) => {
 			return
 		}
 
-		if (event.key.length !== 1) {
+		if (event.key?.length !== 1) {
 			return
 		}
 

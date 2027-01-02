@@ -7,13 +7,24 @@ const extractScripts = (html: string): HTMLScriptElement[] => {
     return Array.from(parsedDocument.querySelectorAll("script"))
 }
 
+const isClassicScript = (type: string | null): boolean => !type?.trim() || /^(text|application)\/(javascript|ecmascript)$/i.test(type.trim())
+
+export const repeatableScriptText = (text: string, type: string | null): string =>
+    text.trim() && isClassicScript(type) ? `{${text}\n}` : text
+
+export const scriptTextToInject = (text: string, type: string | null, injectedTexts: ReadonlySet<string>): string =>
+    injectedTexts.has(text) ? repeatableScriptText(text, type) : text
+
+const injectedScriptTexts = new Set<string>()
+
 const injectScript = (sourceScript: HTMLScriptElement, target: HTMLElement): Promise<void> => {
     return new Promise((resolve) => {
         const executableScript = document.createElement("script")
         Array.from(sourceScript.attributes).forEach((attribute) => {
             executableScript.setAttribute(attribute.name, attribute.value)
         })
-        executableScript.text = sourceScript.text
+        executableScript.text = scriptTextToInject(sourceScript.text, sourceScript.getAttribute("type"), injectedScriptTexts)
+        injectedScriptTexts.add(sourceScript.text)
 
         const shouldWaitForLoad = sourceScript.src && !sourceScript.hasAttribute("async") && !sourceScript.hasAttribute("defer")
         if (shouldWaitForLoad) {

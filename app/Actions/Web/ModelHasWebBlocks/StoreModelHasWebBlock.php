@@ -20,6 +20,7 @@ use App\Http\Resources\Web\WebpageResource;
 use App\Models\Dropshipping\ModelHasWebBlocks;
 use App\Models\Web\WebBlockType;
 use App\Models\Web\Webpage;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
@@ -27,9 +28,6 @@ use Lorisleiva\Actions\ActionRequest;
 class StoreModelHasWebBlock extends OrgAction
 {
     use WithWebEditAuthorisation;
-
-
-    private Webpage $webpage;
 
     public function handle(Webpage $webpage, array $modelData): ModelHasWebBlocks
     {
@@ -99,12 +97,13 @@ class StoreModelHasWebBlock extends OrgAction
         ];
     }
 
-    public function asController(Webpage $webpage, ActionRequest $request): void
+    public function asController(Webpage $webpage, ActionRequest $request): ModelHasWebBlocks
     {
 
         $this->initialisationFromShop($webpage->shop, $request);
         VimeoVideos::rejectNewOnWebpage($webpage, $this->validatedData);
-        $this->handle($webpage, $this->validatedData);
+
+        return $this->handle($webpage, $this->validatedData);
     }
 
     public function action(Webpage $webpage, array $modelData): ModelHasWebBlocks
@@ -118,8 +117,12 @@ class StoreModelHasWebBlock extends OrgAction
 
     public function jsonResponse(ModelHasWebBlocks $modelHasWebBlock): WebpageResource
     {
-        $this->webpage->refresh();
-        return new WebpageResource($this->webpage);
+        return new WebpageResource($modelHasWebBlock->webpage);
+    }
+
+    public function htmlResponse(): RedirectResponse
+    {
+        return back();
     }
 
 }

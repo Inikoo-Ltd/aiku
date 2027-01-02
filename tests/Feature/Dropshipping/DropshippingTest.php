@@ -2946,3 +2946,62 @@ test('a sales channel keeps its last submitted and dispatched dates while a newe
     expect($channel->last_order_submitted_at)->toStartWith('2026-01-10')
         ->and($channel->last_order_dispatched_at)->toStartWith('2026-01-11');
 });
+
+test('a product added twice at once to a channel gives back the portfolio already there, unless the caller links it to a listing', function () {
+    $platform = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->firstOrFail();
+    $channel  = StoreCustomerSalesChannel::make()->action($this->customer, $platform, ['reference' => 'test_double_add']);
+
+    $first = StorePortfolio::make()->action($channel, $this->product, []);
+
+    expect(StorePortfolio::make()->action($channel, $this->product, [])->id)->toBe($first->id)
+        ->and($channel->portfolios()->count())->toBe(1)
+        ->and(fn () => StorePortfolio::make()->action($channel, $this->product, ['platform_product_id' => '123']))
+        ->toThrow(\Illuminate\Database\UniqueConstraintViolationException::class);
+});
+
+test('a product removed earlier and added again is active again', function () {
+    $platform = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->firstOrFail();
+    $channel  = StoreCustomerSalesChannel::make()->action($this->customer, $platform, ['reference' => 'test_add_again']);
+
+    $removed = StorePortfolio::make()->action($channel, $this->product, []);
+    UpdatePortfolio::make()->action($removed, ['status' => false]);
+
+    $addedAgain = StorePortfolio::make()->action($channel, $this->product, []);
+
+    expect($addedAgain->id)->toBe($removed->id)
+        ->and($addedAgain->status)->toBeTrue()
+        ->and($removed->fresh()->status)->toBeTrue()
+        ->and($channel->portfolios()->count())->toBe(1);
+});
+
+test('retina saves the company and address of the profile on the customer, asks for whole stock quantities and answers 404 to a product code in the product address', function () {
+    $website = createWebsite($this->shop);
+    if ($website->state != WebsiteStateEnum::LIVE) {
+        LaunchWebsite::make()->action($website);
+    }
+    $customer = createCustomer($this->shop);
+    $customer->update(['status' => CustomerStatusEnum::APPROVED]);
+    $webUser = createWebUser($customer);
+    $webUser->update(['is_root' => true]);
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->with('localhost')->andReturn($website);
+
+    $platform = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->firstOrFail();
+    $channel  = StoreCustomerSalesChannel::make()->action($customer, $platform, ['reference' => 'test_profile_'.Str::random(4)]);
+    actingAs($webUser, 'retina');
+
+    $this->patch(route('retina.models.profile.update'), [
+        'company_name'    => 'Moon Gifts',
+        'contact_address' => ['address_line_1' => '20 Sample Road', 'postal_code' => 'N1 7GU', 'locality' => 'London', 'country_id' => $this->shop->country_id],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $customer->refresh();
+    expect($customer->company_name)->toBe('Moon Gifts')
+        ->and($customer->address->address_line_1)->toBe('20 Sample Road');
+
+    foreach (['ebay_update', 'update'] as $action) {
+        $this->patch(route('retina.models.customer_sales_channel.'.$action, $channel->id), ['stock_threshold' => '0.01', 'max_quantity_advertise' => '1.5'])
+            ->assertSessionHasErrors(['stock_threshold', 'max_quantity_advertise']);
+    }
+
+    $this->get('/app/dropshipping/channels/'.$channel->slug.'/my-products/NEF-05')->assertNotFound();
+});

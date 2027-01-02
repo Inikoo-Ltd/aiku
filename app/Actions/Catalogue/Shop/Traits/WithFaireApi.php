@@ -3,8 +3,11 @@
 namespace App\Actions\Catalogue\Shop\Traits;
 
 use App\Actions\Dropshipping\PlatformOutboundGuard;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 trait WithFaireApi
 {
@@ -45,6 +48,12 @@ trait WithFaireApi
 
         $response = Http::timeout(60)->withHeaders($this->defaultHeaders)
             ->withQueryParameters($params)
+            ->retry(
+                $method === 'GET' && app()->runningInConsole() ? 2 : 1,
+                fn (int $attempt, Throwable $exception) => 1000 * ($exception instanceof RequestException ? min((int) $exception->response->header('Retry-After') ?: 30, 60) : 5),
+                fn (Throwable $exception) => $exception instanceof ConnectionException || ($exception instanceof RequestException && in_array($exception->response->status(), [429, 503], true)),
+                throw: false
+            )
             ->$method(
                 $url,
                 $data

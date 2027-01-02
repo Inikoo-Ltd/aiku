@@ -10,6 +10,7 @@ namespace App\Actions\DevOps;
 
 use App\Actions\DevOps\UI\GetNightOwlTelemetry;
 use Illuminate\Cache\Repository;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -27,11 +28,26 @@ class WarmNightOwlTelemetry
 
         $telemetry = app(GetNightOwlTelemetry::class);
         foreach (array_keys(GetNightOwlTelemetry::RANGES) as $range) {
+            try {
+                $overview = $telemetry->build($range);
+            } catch (QueryException $exception) {
+                if ($this->isServerUnreachable($exception)) {
+                    return;
+                }
+
+                throw $exception;
+            }
+
             $key = GetNightOwlTelemetry::cacheKey($range);
             Cache::putMany([
-                $key                                           => $telemetry->build($range),
+                $key                                           => $overview,
                 Repository::FLEXIBLE_CREATED_KEY_PREFIX.$key => now()->getTimestamp(),
             ], GetNightOwlTelemetry::CACHE_TTL[1]);
         }
+    }
+
+    private function isServerUnreachable(QueryException $exception): bool
+    {
+        return str_contains($exception->getMessage(), 'SQLSTATE[08');
     }
 }

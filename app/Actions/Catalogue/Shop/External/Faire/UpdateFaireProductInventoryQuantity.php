@@ -7,7 +7,9 @@ use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
+use Lorisleiva\Actions\Decorators\JobDecorator;
 use RuntimeException;
 
 class UpdateFaireProductInventoryQuantity extends OrgAction
@@ -23,6 +25,24 @@ class UpdateFaireProductInventoryQuantity extends OrgAction
     public function getJobBackoff(): array
     {
         return array_map(fn (int $seconds) => $seconds + random_int(0, $seconds), [30, 60, 120, 300, 600, 1200]);
+    }
+
+    /**
+     * Over the rate limit, or no answer: the stock is sent again later without an error report, until the last try.
+     */
+    public function asJob(JobDecorator $job, Product $product): void
+    {
+        try {
+            $this->handle($product);
+        } catch (RuntimeException|ConnectionException $exception) {
+            $isPassing = $exception instanceof ConnectionException || in_array($exception->getCode(), [429, 503], true);
+
+            if (!$isPassing || $job->attempts() >= $this->jobTries) {
+                throw $exception;
+            }
+
+            $job->release($this->getJobBackoff()[$job->attempts() - 1]);
+        }
     }
 
     public function handle(Product $product): void
@@ -49,7 +69,7 @@ class UpdateFaireProductInventoryQuantity extends OrgAction
         $response = $shop->updateInventoryQuantity($inventories);
 
         if (Arr::get($response, 'success') === false && Arr::has($response, 'status')) {
-            throw new RuntimeException("Faire refused the stock of product $product->slug: HTTP {$response['status']} ".json_encode($response['error']));
+            throw new RuntimeException("Faire refused the stock of product $product->slug: HTTP {$response['status']} ".json_encode($response['error']), $response['status']);
         }
 
         if ($refusals = Arr::get($response, 'bulk_validation_errors')) {

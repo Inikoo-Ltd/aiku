@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useForm } from "@inertiajs/vue3"
+import { router, useForm } from "@inertiajs/vue3"
 import { ref, onMounted, nextTick } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import IconField from "@/Components/Pure/IconField.vue"
@@ -100,6 +100,7 @@ const submit = () => {
 			const redirectUrl = await getRefRedirect({ registered: true })
 			await gtmTagsFired
 
+			router.cancelAll({ sync: false })
 			window.location.href = redirectUrl
 		}
 	})

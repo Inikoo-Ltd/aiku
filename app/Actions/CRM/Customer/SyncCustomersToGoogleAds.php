@@ -307,7 +307,7 @@ class SyncCustomersToGoogleAds
                         $result = $this->handle($shop, (int) $command->option('chunk'));
                         $command->info("{$shop->slug}: uploaded {$result['uploaded']}, removed {$result['removed']} customers across " . count($result['request_ids']) . ' request(s).');
                     } catch (Exception $exception) {
-                        report($exception);
+                        report(new Exception("Google Ads customer list sync of $shop->slug: {$exception->getMessage()}", previous: $exception));
                         $command->error("{$shop->slug}: {$exception->getMessage()}");
                     }
                 });

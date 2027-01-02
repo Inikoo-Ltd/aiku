@@ -9,6 +9,8 @@ namespace App\Services\GoogleAds;
 
 use App\Actions\CRM\Customer\GoogleAds\Traits\WithGoogleAdsAccessToken;
 use App\Models\Catalogue\Shop;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +29,8 @@ class GoogleAdsClient
     use WithGoogleAdsAccessToken;
 
     private const string API_VERSION = 'v25';
+
+    private const int MAX_QUOTA_WAIT_SECONDS = 600;
 
     private ?string $accessToken = null;
 
@@ -101,7 +105,7 @@ class GoogleAdsClient
                 $body['pageToken'] = $pageToken;
             }
 
-            $response = $this->post("customers/{$this->customerId}/googleAds:search", $body);
+            $response = $this->post("customers/{$this->customerId}/googleAds:search", $body, tries: app()->runningInConsole() ? 2 : 1);
 
             array_push($results, ...$response->json('results', []));
 
@@ -179,13 +183,22 @@ class GoogleAdsClient
     }
 
     /**
+     * Only reads outside a web page are tried twice: nobody waits for them, and a write Google did
+     * not answer may have been applied. Google says in how many seconds its quota comes back.
+     *
      * @throws GoogleAdsException
      */
-    private function post(string $path, array $body): Response
+    private function post(string $path, array $body, int $tries = 1): Response
     {
         try {
             $response = Http::withHeaders($this->headers())
                 ->timeout(120)
+                ->retry(
+                    $tries,
+                    fn (int $attempt, Throwable $exception) => 1000 * ($this->secondsUntilQuota($exception) ?? 5),
+                    fn (Throwable $exception) => $exception instanceof ConnectionException || $this->secondsUntilQuota($exception) !== null,
+                    throw: false
+                )
                 ->post('https://googleads.googleapis.com/'.self::API_VERSION.'/'.$path, $body);
         } catch (GoogleAdsException $e) {
             throw $e;
@@ -198,6 +211,21 @@ class GoogleAdsClient
         }
 
         return $response;
+    }
+
+    /**
+     * Null when it is not a spent quota, or when the quota comes back too late to wait for.
+     */
+    private function secondsUntilQuota(Throwable $exception): ?int
+    {
+        if (!$exception instanceof RequestException || $exception->response->status() !== 429
+            || !preg_match('/Retry in (\d+) seconds/', $exception->response->body(), $matches)) {
+            return null;
+        }
+
+        $seconds = (int) $matches[1] + 1;
+
+        return $seconds <= self::MAX_QUOTA_WAIT_SECONDS ? $seconds : null;
     }
 
     /**

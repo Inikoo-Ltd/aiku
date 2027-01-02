@@ -523,6 +523,17 @@ it('flags an edge redirect that differs from what our servers answer, or that lo
         ->and($monitor->check('https://shop.test/sku-31'))->toBe('ends on HTTP 404 at https://shop.test/family/sku-31');
 });
 
+it('checks a redirect of a visitor who named the port over the protocol of that port', function () {
+    $group = fn (string $host) => ['count' => 1, 'dimensions' => ['clientRequestHTTPHost' => $host, 'clientRequestPath' => '/favicon.ico']];
+    Http::fake(['api.cloudflare.com/client/v4/graphql' => Http::response(['data' => ['viewer' => ['zones' => [['redirects' => [
+        $group('shop.test:80'),
+        $group('shop.test:443'),
+        $group('shop.test'),
+    ]]]]]])]);
+
+    expect((new MonitorEdgeRedirects())->cachedRedirects($this->website))->toBe(['http://shop.test/favicon.ico', 'https://shop.test/favicon.ico']);
+});
+
 it('keeps the stored day when cloudflare answers cache and response statuses that do not add up', function () {
     $answer = fn (int $bypass, array $cacheDay29) => (['data' => ['viewer' => ['zones' => [[
         'zoneTag' => $this->zone,

@@ -48,7 +48,15 @@ class RedirectAssetLink extends OrgAction
                     'charge'       => $asset->charge->slug
                 ]
             ],
-            default => null,
+            AssetTypeEnum::SERVICE => [
+                'name'       => 'grp.org.shops.show.billables.services.show',
+                'parameters' => [
+                    'organisation' => $organisation->slug,
+                    'shop'         => $shop->slug,
+                    'service'      => $asset->service->slug
+                ]
+            ],
+            default => abort(404),
         };
 
         return Redirect::route($route['name'], $route['parameters']);
@@ -84,7 +92,7 @@ class RedirectAssetLink extends OrgAction
                     'service'      => $asset->service->slug
                 ]
             ],
-            default => null,
+            default => abort(404),
         };
 
         return Redirect::route($route['name'], $route['parameters']);

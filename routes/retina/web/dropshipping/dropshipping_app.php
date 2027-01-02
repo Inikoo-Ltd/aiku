@@ -156,7 +156,7 @@ Route::prefix('channels/{customerSalesChannel}')->as('customer_sales_channels.')
     Route::prefix('my-products')->as('portfolios.')->group(function () {
         Route::get('', IndexRetinaPortfolios::class)->name('index');
         Route::get('download', DownloadPortfoliosCSV::class)->name('download');
-        Route::get('{portfolio}', ShowRetinaDropshippingPortfolio::class)->name('show');
+        Route::get('{portfolio}', ShowRetinaDropshippingPortfolio::class)->name('show')->whereNumber('portfolio');
     });
 
     Route::prefix('orders')->as('orders.')->group(function () {

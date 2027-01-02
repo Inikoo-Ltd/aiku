@@ -246,7 +246,7 @@ class IndexRetinaPortfolios extends RetinaAction
                 PlatformTypeEnum::EBAY => [
                     'name'       => 'retina.models.dropshipping.ebay.batch_upload',
                     'parameters' => [
-                        'ebayUser' => $platformUser->id
+                        'customerSalesChannel' => $this->customerSalesChannel->id
                     ]
                 ],
                 PlatformTypeEnum::AMAZON => [

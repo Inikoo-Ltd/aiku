@@ -10,6 +10,7 @@ namespace App\Services\Gmail;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class GmailClient
 {
@@ -36,6 +38,8 @@ final class GmailClient
     private const string API_BASE_URL = 'https://gmail.googleapis.com/gmail/v1/';
 
     private const string DRIVE_BASE_URL = 'https://www.googleapis.com/drive/v3/';
+
+    private const int RETRY_MILLISECONDS = 1000;
 
     public function __construct(private readonly Shop|Organisation $owner, private readonly string $settingsKey, private readonly string $cacheKey)
     {
@@ -112,7 +116,7 @@ final class GmailClient
         return Cache::remember("gmail-access-token:{$this->cacheKey}", now()->addMinutes(50), function () {
             $refreshToken = Crypt::decryptString((string) Arr::get($this->owner->settings, $this->settingsKey.'.refresh_token'));
 
-            $response = Http::asForm()->post(self::OAUTH_TOKEN_URL, [
+            $response = self::retrying(Http::asForm())->post(self::OAUTH_TOKEN_URL, [
                 'client_id'     => config('services.gmail.client_id'),
                 'client_secret' => config('services.gmail.client_secret'),
                 'refresh_token' => $refreshToken,
@@ -169,7 +173,7 @@ final class GmailClient
                 $query['pageToken'] = $pageToken;
             }
 
-            $response = Http::withToken($this->accessToken())->get(self::API_BASE_URL.'users/me/history', $query);
+            $response = $this->request()->get(self::API_BASE_URL.'users/me/history', $query);
 
             if ($response->status() === 404) {
                 throw new GmailHistoryExpiredException("Gmail history $startHistoryId has expired for {$this->cacheKey}");
@@ -373,7 +377,7 @@ final class GmailClient
 
     public function driveFile(string $fileId): ?array
     {
-        $response = Http::withToken($this->accessToken())
+        $response = $this->request()
             ->get(self::DRIVE_BASE_URL."files/$fileId", ['fields' => 'name,mimeType,size']);
 
         if (! $response->successful()) {
@@ -397,7 +401,7 @@ final class GmailClient
 
     public function driveFileContents(string $fileId): string
     {
-        return Http::withToken($this->accessToken())
+        return $this->request()
             ->throw()
             ->get(self::DRIVE_BASE_URL."files/$fileId", ['alt' => 'media'])
             ->body();
@@ -412,9 +416,11 @@ final class GmailClient
         }
 
         // A mail with attachments can be 25MB of upload; the default 30 seconds gave up on ones
-        // Gmail went on to send, and the retry mailed them again.
+        // Gmail went on to send, and the retry mailed them again. For the same reason only a connection
+        // that failed before the mail left is tried again here.
         return Http::withToken($this->accessToken())
             ->timeout(180)
+            ->retry(3, self::RETRY_MILLISECONDS, self::neverReachedGmail(...), throw: false)
             ->throw()
             ->post(self::API_BASE_URL.'users/me/messages/send', $payload)
             ->json();
@@ -442,7 +448,7 @@ final class GmailClient
             'was_inbox'  => in_array('INBOX', $priorLabelIds, true),
         ]);
 
-        Http::withToken($this->accessToken())
+        $this->request()
             ->throw()
             ->post(self::API_BASE_URL."users/me/messages/$messageId/modify", [
                 'addLabelIds'    => [$labelId],
@@ -459,7 +465,7 @@ final class GmailClient
      */
     public function returnToInbox(string $messageId): void
     {
-        Http::withToken($this->accessToken())
+        $this->request()
             ->throw()
             ->post(self::API_BASE_URL."users/me/messages/$messageId/modify", ['addLabelIds' => ['INBOX', 'UNREAD']]);
     }
@@ -489,11 +495,40 @@ final class GmailClient
 
     private function get(string $path, array $query = []): Response
     {
-        return Http::withToken($this->accessToken())->throw()->get(self::API_BASE_URL.$path, $query);
+        return $this->request()->throw()->get(self::API_BASE_URL.$path, $query);
     }
 
     private function post(string $path, array $payload = []): Response
     {
-        return Http::withToken($this->accessToken())->throw()->post(self::API_BASE_URL.$path, $payload);
+        return $this->request()->throw()->post(self::API_BASE_URL.$path, $payload);
+    }
+
+    private function request(): PendingRequest
+    {
+        return self::retrying(Http::withToken($this->accessToken()));
+    }
+
+    private static function retrying(PendingRequest $request): PendingRequest
+    {
+        return $request->retry(3, self::RETRY_MILLISECONDS, self::isBriefFailure(...), throw: false);
+    }
+
+    /**
+     * A dropped connection or a backend error, gone a second later. A timeout is not: people wait for
+     * some of these calls, and the next fetch of the mailbox asks again. Neither is a rate limit,
+     * which ReleaseWhenGmailRateLimited and the fetch wait out.
+     */
+    private static function isBriefFailure(Throwable $exception): bool
+    {
+        return ($exception instanceof ConnectionException && ! str_starts_with($exception->getMessage(), 'cURL error 28'))
+            || ($exception instanceof RequestException && in_array($exception->response->status(), [500, 502, 503], true));
+    }
+
+    /**
+     * Name not resolved, no connection, or the TLS handshake failed: nothing of the request was sent.
+     */
+    private static function neverReachedGmail(Throwable $exception): bool
+    {
+        return $exception instanceof ConnectionException && preg_match('/^cURL error (6|7|35):/', $exception->getMessage()) === 1;
     }
 }

@@ -241,9 +241,9 @@ class ShowIrisWebpage
         if ($webpageID === null) {
             RecordWebsiteNotFoundHit::dispatch(
                 $request->input('website')->id,
-                '/'.$request->path(),
-                $request->header('referer'),
-                (string) $request->userAgent()
+                mb_scrub('/'.$request->path(), 'UTF-8'),
+                mb_scrub((string) $request->header('referer'), 'UTF-8') ?: null,
+                mb_scrub((string) $request->userAgent(), 'UTF-8')
             );
 
             abort(404, 'Not found');

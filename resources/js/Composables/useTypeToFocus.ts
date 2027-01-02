@@ -22,7 +22,7 @@ export function useTypeToFocus(focus: () => void, isEnabled: MaybeRefOrGetter<bo
     const onKeydown = (event: KeyboardEvent) => {
         if (!toValue(isEnabled) || event.defaultPrevented || event.isComposing) return
         if (event.ctrlKey || event.metaKey || event.altKey) return
-        if (event.key.length !== 1 || event.key === " ") return
+        if (event.key?.length !== 1 || event.key === " ") return
         if (isTypingTarget(event.target) || isTypingTarget(document.activeElement)) return
         if (isOverlayOpen()) return
         focus()

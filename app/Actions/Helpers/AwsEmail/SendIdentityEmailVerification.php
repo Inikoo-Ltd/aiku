@@ -98,7 +98,7 @@ class SendIdentityEmailVerification extends OrgAction
         return [
             'sender_email' => ['sometimes', 'email',
                 Rule::unique('sender_emails', 'email_address')
-            ->ignore($this->senderEmail->id)],
+            ->ignore($this->senderEmail?->id)],
         ];
     }
 

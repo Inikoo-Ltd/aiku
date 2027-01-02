@@ -35,6 +35,7 @@ class PickNewPalletReturnItem extends OrgAction
     public function handle(PalletReturn $palletReturn, PalletStoredItem $palletStoredItem, array $modelData): void
     {
         DB::transaction(function () use ($modelData, $palletReturn, $palletStoredItem) {
+            PalletReturn::whereKey($palletReturn->id)->lockForUpdate()->first();
             $quantityOrdered = Arr::pull($modelData, 'quantity_ordered');
 
             $palletReturn->storedItems()->attach([

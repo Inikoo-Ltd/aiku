@@ -25,6 +25,13 @@ class StaffMessageText
 
     private const string PREVIEWS_KEY = 'verba-text-previews';
 
+    public static function viewerOf(?Request $request): ?User
+    {
+        $viewer = $request?->user() ?? auth()->user();
+
+        return $viewer instanceof User ? $viewer : null;
+    }
+
     /**
      * @param  iterable<StaffConversation>  $conversations
      */
@@ -41,7 +48,7 @@ class StaffMessageText
             return;
         }
 
-        $previews = array_map(fn (array $nodes) => ParseVerbaText::plainText($nodes), ParseVerbaText::make()->many($items, $viewer ?? $request->user()));
+        $previews = array_map(fn (array $nodes) => ParseVerbaText::plainText($nodes), ParseVerbaText::make()->many($items, $viewer ?? self::viewerOf($request)));
         $request->attributes->set(self::PREVIEWS_KEY, array_replace($request->attributes->get(self::PREVIEWS_KEY, []), $previews));
     }
 
@@ -53,7 +60,7 @@ class StaffMessageText
         }
         $prepared = $request?->attributes->get(self::PREVIEWS_KEY, [])[$conversation->id] ?? null;
 
-        return $prepared ?? ParseVerbaText::plainText(ParseVerbaText::make()->nodes($text, viewer: $request?->user()));
+        return $prepared ?? ParseVerbaText::plainText(ParseVerbaText::make()->nodes($text, viewer: self::viewerOf($request)));
     }
 
     private static function lastMessageText(StaffConversation $conversation): ?string
@@ -78,7 +85,7 @@ class StaffMessageText
             return;
         }
 
-        $nodes = ParseVerbaText::make()->many($items, $viewer ?? $request?->user());
+        $nodes = ParseVerbaText::make()->many($items, $viewer ?? self::viewerOf($request));
         if ($request) {
             $request->attributes->set(self::REQUEST_KEY, array_replace($request->attributes->get(self::REQUEST_KEY, []), self::byMessage($ids, $nodes, self::oldAppBodies($messages))));
         }
@@ -94,7 +101,7 @@ class StaffMessageText
             return $prepared;
         }
 
-        $nodes = ParseVerbaText::make()->many(self::itemsOf($message), $request?->user());
+        $nodes = ParseVerbaText::make()->many(self::itemsOf($message), self::viewerOf($request));
 
         return self::byMessage([$message->id], $nodes, self::oldAppBodies([$message]))[$message->id];
     }

@@ -4539,3 +4539,14 @@ test('a drifted line goes back to the net it was sold at, group rounding include
         ->and((float)$line->org_net_amount)->toBe(33.14)
         ->and((float)$line->grp_net_amount)->toBe(8.29);
 });
+
+test('the offers list still opens when it holds a finished offer of a type we no longer make', function () {
+    $offer = StoreOffer::make()->action(OfferCampaign::where('shop_id', $this->shop->id)->firstOrFail(), Offer::factory()->definition());
+    $offer->updateQuietly(['type' => 'Category Ordered Order Interval']);
+
+    $rows = get(route('grp.org.shops.show.discounts.offers.index', [$this->organisation->slug, $this->shop->slug, 'sort' => '-id']))
+        ->assertOk()
+        ->viewData('page')['props']['data']['data'];
+
+    expect(collect($rows)->firstWhere('id', $offer->id))->toMatchArray(['type' => 'Category Ordered Order Interval', 'type_icon' => null]);
+});

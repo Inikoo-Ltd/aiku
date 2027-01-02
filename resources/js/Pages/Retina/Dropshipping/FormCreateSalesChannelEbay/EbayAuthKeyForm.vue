@@ -65,7 +65,7 @@ const submitForm = async () => {
         isLoadingStep.value = false
     } catch (err) {
         isLoadingStep.value = false;
-        errors.value = err.response?.data?.errors;
+        errors.value = err.response?.data?.errors ?? { message: [err.response?.data?.message || ctrans("Something went wrong")] };
     }
 }
 </script>

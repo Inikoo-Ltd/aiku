@@ -4,7 +4,7 @@
  * Copyright (c) 2025, Raul A Perusquia Flores
  */
 
-import { ref } from "vue"
+import { getCurrentInstance, ref } from "vue"
 import { loadCheckoutWebComponents } from '@checkout.com/checkout-web-components'
 import { CheckoutComFlow } from "@/types/CheckoutComFlow"
 import { CheckoutTranslations } from "@/Composables/Unique/CheckoutFlowTranslation"
@@ -15,6 +15,7 @@ export const isCardPaymentInFlight = ref(false)
 export function useCheckoutCom(checkoutComData: CheckoutComFlow, otherOptions?: {
   isChangeLabelToSaved?: boolean
 }) {
+  const component = getCurrentInstance()
   const isLoading = ref(false)
   const hasFormFailed = ref(false)
 
@@ -54,6 +55,10 @@ export function useCheckoutCom(checkoutComData: CheckoutComFlow, otherOptions?: 
           colorAction: 'rgb(15, 22, 38)',
         }
       })
+
+      if (component?.isUnmounted) {
+        return
+      }
 
       const flowComponent = checkout.create('flow')
       flowComponent.mount(`#${containerId}`)

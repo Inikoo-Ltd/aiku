@@ -4828,6 +4828,19 @@ test('store sender email', function () {
     return $senderEmail;
 });
 
+test('a shop without a sender email can ask to verify its first one', function () {
+    $previousSenderEmailId = $this->shop->sender_email_id;
+    $this->shop->update(['sender_email_id' => null]);
+    \App\Actions\Helpers\AwsEmail\GetEmailSesVerificationState::shouldRun()->andReturn(\App\Enums\Comms\SenderEmail\SenderEmailStateEnum::PENDING);
+
+    $this->postJson(route('grp.models.shop.sender_email.verify', $this->shop->id), ['sender_email' => 'not-an-email'])->assertJsonValidationErrorFor('sender_email');
+    $this->postJson(route('grp.models.shop.sender_email.verify', $this->shop->id), ['sender_email' => 'first-sender@example.com'])->assertSuccessful();
+
+    expect($this->shop->fresh()->senderEmail->email_address)->toBe('first-sender@example.com');
+
+    $this->shop->update(['sender_email_id' => $previousSenderEmailId]);
+});
+
 test('update sender email', function (\App\Models\Comms\SenderEmail $senderEmail) {
     $senderEmail = \App\Actions\Comms\SenderEmail\UpdateSenderEmail::make()->handle($senderEmail, [
         'usage_count' => 5,

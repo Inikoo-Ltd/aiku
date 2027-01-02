@@ -252,7 +252,7 @@ const moveFor = (event: KeyboardEvent): (() => void) | undefined => {
     const level = isInSubmenu.value ? 1 : 0
     const goToTypedLetter = () => { goToLetter(level, event.key) }
 
-    return keyMoves(level, event).get(event.key) ?? (event.key.length === 1 ? goToTypedLetter : undefined)
+    return keyMoves(level, event).get(event.key) ?? (event.key?.length === 1 ? goToTypedLetter : undefined)
 }
 
 const isShortcut = (event: KeyboardEvent): boolean => event.isComposing || event.ctrlKey || event.metaKey || event.altKey

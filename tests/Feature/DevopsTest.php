@@ -996,6 +996,24 @@ test('warm telemetry fills the flexible cache so the dashboard never builds it i
         ->and($telemetry->overview('7d'))->toBe(['range' => '7d', 'warmed' => true]);
 });
 
+test('warm telemetry keeps the last figures while the telemetry server is unreachable and still reports any other failure', function () {
+    $failWith = function (string $message): void {
+        $telemetry = Mockery::mock(App\Actions\DevOps\UI\GetNightOwlTelemetry::class)->makePartial();
+        $telemetry->shouldReceive('build')->once()->andThrow(new Illuminate\Database\QueryException('nightowl', 'select 1', [], new PDOException($message)));
+        app()->instance(App\Actions\DevOps\UI\GetNightOwlTelemetry::class, $telemetry);
+    };
+    Cache::put(App\Actions\DevOps\UI\GetNightOwlTelemetry::cacheKey('1h'), ['range' => '1h', 'kept' => true], 60);
+
+    $failWith('SQLSTATE[08006] [7] connection to server at "192.0.2.1", port 5432 failed: No route to host');
+    App\Actions\DevOps\WarmNightOwlTelemetry::run();
+    expect(Cache::get(App\Actions\DevOps\UI\GetNightOwlTelemetry::cacheKey('1h')))->toBe(['range' => '1h', 'kept' => true]);
+
+    $failWith('SQLSTATE[42P01]: Undefined table');
+    expect(fn () => App\Actions\DevOps\WarmNightOwlTelemetry::run())->toThrow(Illuminate\Database\QueryException::class);
+
+    Cache::forget(App\Actions\DevOps\UI\GetNightOwlTelemetry::cacheKey('1h'));
+});
+
 it('keeps the pgBackRest report litio pushes and shows the backups and problems on the devops dashboard', function () {
     $info = [[
         'name'   => 'aiku',

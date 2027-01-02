@@ -887,4 +887,15 @@ describe('fetching meta organic insights', function () {
 
         expect($this->shop->socialMediaAccounts()->count())->toBe(0);
     });
+
+    it('reports why the daily run over every shop failed, naming the shop, instead of a bare exit code', function () {
+        \Illuminate\Support\Facades\Exceptions::fake();
+        Http::fake(['graph.facebook.com/*' => Http::response(['error' => ['message' => 'Session has expired access_token=secret']], 400)]);
+
+        expect(Artisan::call('social-media:fetch-meta', ['--days' => 28]))->toBe(0);
+
+        \Illuminate\Support\Facades\Exceptions::assertReported(fn (RuntimeException $exception) => str_contains($exception->getMessage(), $this->shop->slug.' facebook')
+            && str_contains($exception->getMessage(), 'Session has expired')
+            && !str_contains($exception->getMessage(), 'secret'));
+    });
 });

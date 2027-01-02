@@ -25,7 +25,8 @@ use Throwable;
  * reaches the merchant's Shopify store, so recent parcels come first. Requests are paced and too
  * many requests is waited out (see TrackCttEsShipment); a refusal that persists (rejected token,
  * too many requests, a server error or no answer) ends the run, and so does reaching 45 minutes,
- * so a run never outlives the hour.
+ * so a run never outlives the hour. Too many requests is how a normal run ends, so it is reported
+ * only when CTT answered nothing at all before it.
  * Production only: a copy of the production database elsewhere would otherwise mark real merchants'
  * Shopify orders delivered.
  */
@@ -74,7 +75,9 @@ class TrackCttEsShipments
 
                     return $stats;
                 } catch (RuntimeException|ConnectionException $e) {
-                    Sentry::captureMessage('CTT Spain tracking stopped after '.$stats['checked'].' shipments: '.$e->getMessage(), Sentry\Severity::warning());
+                    if ($e->getCode() !== 429 || $stats['checked'] === 0) {
+                        Sentry::captureMessage('CTT Spain tracking stopped after '.$stats['checked'].' shipments: '.$e->getMessage(), Sentry\Severity::warning());
+                    }
 
                     return $stats;
                 } catch (Throwable $e) {

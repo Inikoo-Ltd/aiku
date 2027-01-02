@@ -81,8 +81,8 @@ class UpdateRetinaEbayCustomerSalesChannel extends RetinaAction
             'fulfillment_policy_id' => ['sometimes', 'required', 'string'],
 
             'stock_update' => ['sometimes', 'boolean'],
-            'stock_threshold' => ['sometimes', 'nullable', 'numeric'],
-            'max_quantity_advertise' => ['sometimes', 'nullable', 'numeric'],
+            'stock_threshold' => ['sometimes', 'nullable', 'integer'],
+            'max_quantity_advertise' => ['sometimes', 'nullable', 'integer'],
 
             'return_accepted' => ['sometimes', 'required', 'boolean'],
             'return_payer' => ['sometimes', 'required_if:return_accepted,true'],

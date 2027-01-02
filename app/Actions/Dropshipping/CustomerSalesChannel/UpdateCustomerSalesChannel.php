@@ -134,8 +134,8 @@ class UpdateCustomerSalesChannel extends OrgAction
             'return_description' => ['sometimes', 'string'],
 
             'stock_update' => ['sometimes', 'boolean'],
-            'stock_threshold' => ['sometimes', 'nullable', 'numeric'],
-            'max_quantity_advertise' => ['sometimes', 'nullable', 'numeric'],
+            'stock_threshold' => ['sometimes', 'nullable', 'integer'],
+            'max_quantity_advertise' => ['sometimes', 'nullable', 'integer'],
             'private_tracking_notes' => ['sometimes', 'boolean'],
             'own_shipping_rates' => ['sometimes', 'boolean'],
 

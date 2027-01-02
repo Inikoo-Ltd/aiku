@@ -366,3 +366,16 @@ it('asks again when a small batch comes back as invalid json, and reports why in
 
     expect(fn () => $driver->send())->toThrow(Exception::class, 'finish_reason length, 0 bytes');
 });
+
+it('reports a text no model could translate once, from Translate and not for each skipped chunk', function () {
+    Illuminate\Support\Facades\Http::fake(['*' => Illuminate\Support\Facades\Http::response(['choices' => [['finish_reason' => 'stop', 'message' => ['content' => '{"0":"broken "quote"}']]]])]);
+    config()->set('auto-translations.drivers.unreadable', ['class' => App\Actions\Helpers\Translations\ChatGPT5Driver::class, 'max_tokens' => 16384]);
+    Sentry\Laravel\Facade::spy();
+    $english = (new App\Models\Helpers\Language())->forceFill(['code' => 'en']);
+    $french  = (new App\Models\Helpers\Language())->forceFill(['code' => 'fr']);
+    $text    = 'hello '.uniqid();
+
+    expect(App\Actions\Helpers\Translations\Translate::make()->handle($text, $english, $french, 'unreadable'))->toBe($text);
+
+    Sentry\Laravel\Facade::shouldHaveReceived('captureMessage')->once()->with('Translation from en to fr came back blank');
+});

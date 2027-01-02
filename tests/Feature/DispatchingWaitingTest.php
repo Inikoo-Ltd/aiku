@@ -1149,3 +1149,40 @@ test('the itemized waiting list gives every line the pickings and packings it ha
         ->and($queries['pickings'])->toBe(1)
         ->and($queries['packings'])->toBe(1);
 });
+
+test('a note blocked with a line short by a rounding remainder is released once nothing waits', function () {
+    [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
+    DeliveryNoteItem::where('delivery_note_id', $deliveryNote->id)->whereKeyNot($item->id)->delete();
+
+    $waitingItem = $item->replicate(['has_waiting_warehouse', 'has_waiting_crm'])->fill([
+        'quantity_required' => 1,
+        'quantity_picked'   => 0,
+        'is_handled'        => false,
+    ]);
+    $waitingItem->save();
+
+    \App\Actions\Dispatching\Picking\UpdatePicking::run($item->pickings()->sole(), ['quantity' => 9.9996], $this->user);
+
+    $this->organisation->update(['settings' => array_replace_recursive($this->organisation->settings, ['orders' => ['allow_waiting' => true]])]);
+    SetAsWaitingWarehouse::make()->action($waitingItem->refresh(), $this->user, ['quantity' => 1]);
+
+    expect($deliveryNote->refresh()->state)->toBe(DeliveryNoteStateEnum::HANDLING_BLOCKED);
+
+    \App\Actions\Dispatching\Picking\StoreNotPickPickingFromWaitingWarehouse::make()->handle($waitingItem->refresh(), $this->user, ['quantity' => 1]);
+
+    expect((float)$item->refresh()->quantity_picked)->toEqual(9.9996)
+        ->and($item->is_handled)->toBeTrue()
+        ->and($deliveryNote->refresh()->state)->toBe(DeliveryNoteStateEnum::PICKED);
+});
+
+test('a line with a real remainder, or a tiny line with nothing picked, is not handled', function () {
+    [, $item] = handlingDeliveryNoteWithPicking($this);
+
+    \App\Actions\Dispatching\Picking\UpdatePicking::run($item->pickings()->sole(), ['quantity' => 9.999], $this->user);
+    expect($item->refresh()->is_handled)->toBeFalse();
+
+    $item->pickings()->delete();
+    $item->update(['quantity_required' => 0.0004]);
+    \App\Actions\Dispatching\DeliveryNoteItem\CalculateDeliveryNoteItemTotalPicked::run($item->refresh());
+    expect($item->refresh()->is_handled)->toBeFalse();
+});

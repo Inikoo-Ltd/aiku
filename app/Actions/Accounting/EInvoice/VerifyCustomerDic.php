@@ -12,12 +12,14 @@ use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
 use App\Models\CRM\Customer;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 use RuntimeException;
+use Throwable;
 
 /**
  * Checks a Slovak business customer's DIČ against the Finančná správa registers: the income tax subjects (ds_dsrdp) by the
@@ -185,7 +187,7 @@ class VerifyCustomerDic
             ->withHeaders(['key' => (string)config('services.financna_sprava.api_key')])
             ->acceptJson()
             ->timeout(20)
-            ->retry(1, 0, throw: false)
+            ->retry(3, (int)(self::SECONDS_BETWEEN_LOOKUPS * 1000), fn (Throwable $exception) => $exception instanceof ConnectionException && !str_starts_with($exception->getMessage(), 'cURL error 28'), throw: false)
             ->get("/data/$list/search", ['page' => 1, 'column' => $column, 'search' => $value]);
 
         if ($response->status() === 404) {
@@ -347,7 +349,7 @@ class VerifyCustomerDic
                 }
                 try {
                     $status = $this->handle($customer->id)['status'] ?? 'skipped';
-                } catch (RuntimeException $exception) {
+                } catch (RuntimeException|ConnectionException $exception) {
                     $status = 'failed';
                     $command->warn("failed: $customer->reference ".$exception->getMessage());
                 }

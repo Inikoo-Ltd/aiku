@@ -9,6 +9,7 @@ import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'
 import { Image as ImgTS } from '@/types/Image'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { searchRoute, searchTooLong } from '@/Iris/Composables/useSearchRoute'
+import { highlightSearchMatch } from '@/Iris/Composables/highlightSearchMatch'
 import SearchTooLongWarning from '@/Iris/Components/SearchTooLongWarning.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import GoldenProductBadge from '@/Components/CMS/Webpage/Products/GoldenProductBadge.vue'
@@ -126,28 +127,7 @@ const chips = computed(() => [
 
 const viewAllUrl = computed(() => `/search?q=${encodeURIComponent(props.query ?? '')}`)
 
-const escapeHtml = (value: string): string =>
-    value.replace(/[&<>"']/g, (char) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-    }[char] as string))
-
-const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-// Each searched word is marked where a word of the text starts with it, as the search matches it
-const highlightMatch = (text?: string | null): string => {
-    const safe = escapeHtml(text ?? '')
-    const words = (props.query ?? '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
-    if (!words.length) {
-        return safe
-    }
-    const alternatives = words.map(word => escapeRegExp(escapeHtml(word))).sort((a, b) => b.length - a.length).join('|')
-    const pattern = new RegExp(`(?<![\\p{L}\\p{N}&#])(${alternatives})`, 'giu')
-    return safe.replace(pattern, '<mark class="lb-search-highlight">$1</mark>')
-}
+const highlightMatch = (text?: string | null): string => highlightSearchMatch(text, props.query)
 
 const getProductName = productNameWithPackAndSize
 

@@ -13,7 +13,7 @@ use App\Actions\Helpers\AI\Traits\WithAIGateway;
 use App\Exceptions\AICreditException;
 use Exception;
 use Illuminate\Support\Arr;
-use Sentry;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 use TikToken\Encoder;
 use VildanBina\LaravelAutoTranslation\Contracts\TranslationDriver;
@@ -91,7 +91,7 @@ class ChatGPT5Driver implements TranslationDriver
             }
 
             if (count($chunk) <= self::MIN_CHUNK) {
-                Sentry::captureMessage('Translation chunk skipped: '.$e->getMessage());
+                Log::warning('Translation chunk skipped: '.$e->getMessage());
 
                 return [];
             }

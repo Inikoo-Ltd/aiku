@@ -1752,6 +1752,7 @@ const layout = inject("layout", layoutStructure)
 				:is_platform_connected
 				:progressToUploadToShopify
 				:isPlatformManual
+				:customerSalesChannel="customer_sales_channel"
 				:useCheckBox="
 					is_platform_connected && count_product_not_synced > 0 && !isPlatformManual
 				" />
@@ -1791,7 +1792,7 @@ const layout = inject("layout", layoutStructure)
 		</div>
 	</div>
 	<div v-else-if="currentTab === 'logs'" class="overflow-x-auto overflow-y-hidden">
-		<TableRetinaPlatformPortfolioLogs :data="logs" :tab="currentTab" />
+		<TableRetinaPlatformPortfolioLogs :data="logs" :tab="currentTab" :customerSalesChannel="customer_sales_channel" />
 	</div>
 	<div v-else-if="currentTab === 'bundles'">
 		<div

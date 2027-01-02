@@ -149,6 +149,8 @@ const setProductQuantityInFamilyPageToNull = (productId: number) => {
     })
 }
 
+const isRemoveFailed = ref<Record<number, boolean>>({})
+
 const onRemoveFromBasket = (product) => {
     if (!product.transaction_id) {
         if (layout?.rightbasket?.products) {
@@ -173,11 +175,19 @@ const onRemoveFromBasket = (product) => {
             preserveState: true,
             onStart: () => {
                 product.isLoadingRemove = true
-
+                isRemoveFailed.value[product.transaction_id] = false
             },
             onError: (e) => {
                 console.error('error', e)
                 product.isLoadingRemove = false
+            },
+            onNetworkError: () => {
+                product.isLoadingRemove = false
+                isRemoveFailed.value[product.transaction_id] = true
+                layout.reload_handle()
+                fetchDataSideBasket(true)
+
+                return false
             },
             onSuccess: () => {
 
@@ -566,6 +576,7 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
                                 <div class="flex flex-col justify-between items-end pt-7 shrink-0">
                                     <div class="max-w-32 flex gap-x-2 h-fit items-center">
                                         <InputQuantitySideBasket :product
+                                            @click="() => isRemoveFailed[product.transaction_id] = false"
                                             @productRemoved="() => onRemoveProductWhenQuantityZero(product)" />
 
                                         <div @click="() => onRemoveFromBasket(product)">
@@ -579,8 +590,11 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
                                 </div>
                             </div>
 
+                                <p v-if="isRemoveFailed[product.transaction_id]" role="alert" class="mt-1 w-0 min-w-full text-right text-xs text-red-500">
+                                    {{ ctrans("Failed to update product quantity in basket") }}
+                                </p>
                             </div>
-                           
+
                         </li>
 
                         <template v-for="bonusStock in dataSideBasket?.bonus_stock" :key="bonusStock.offer_id">

@@ -157,7 +157,7 @@ class FetchShopifyOrdersFromApi
     private function isStoreUnreachable(string $response): bool
     {
         return $response === 'Failed to initialize Shopify client'
-            || preg_match('/^Error in API response: HTTP (402|404) /', $response)
+            || preg_match('/^Error in API response: HTTP (401|402|404) /', $response)
             || $this->storeIsUnderReview($response);
     }
 

@@ -6642,6 +6642,34 @@ test('a master collection stores its image', function () {
     expect($masterCollection->image_id)->not->toBeNull();
 });
 
+test('a replaced image is kept while another category still shows it and deleted with the last one', function () {
+    $masterShop = createFreshMasterShop();
+    $first      = StoreMasterDepartment::make()->action($masterShop, ['code' => 'SHI-A-'.uniqid(), 'name' => 'Shared Image A']);
+    $second     = StoreMasterDepartment::make()->action($masterShop, ['code' => 'SHI-B-'.uniqid(), 'name' => 'Shared Image B']);
+
+    $setImage = function (MasterProductCategory $category, int $size): MasterProductCategory {
+        $image = \Illuminate\Http\UploadedFile::fake()->image("shared-$size.jpg", $size, $size);
+
+        return \App\Actions\Helpers\Media\SaveModelImage::run(
+            $category->fresh(),
+            ['path' => $image->getPathname(), 'originalName' => "shared-$size.jpg", 'extension' => 'jpg'],
+            'catalogue'
+        );
+    };
+
+    $sharedImage = $setImage($first, 41)->image;
+    $second->update(['image_id' => $sharedImage->id]);
+    $second->images()->attach($sharedImage->id, ['group_id' => $this->group->id, 'scope' => 'catalogue', 'data' => '{}']);
+
+    expect($setImage($first, 42)->image_id)->not->toBe($sharedImage->id)
+        ->and($second->fresh()->image_id)->toBe($sharedImage->id)
+        ->and($sharedImage->fresh())->not->toBeNull();
+
+    $setImage($second, 43);
+
+    expect($sharedImage->fresh())->toBeNull();
+});
+
 test('trade unit pickers json refuse crm staff and serve shop product editors and masters viewers', function () {
     $masterProductCategory = ensureMasterProductCategory();
     $allTradeUnitsRoute    = route('grp.json.master_product_category.all_trade_units');

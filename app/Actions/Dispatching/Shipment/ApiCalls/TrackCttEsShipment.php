@@ -104,7 +104,7 @@ class TrackCttEsShipment
         }
 
         if (in_array($response->status(), [401, 403, 429]) || $response->serverError()) {
-            throw new RuntimeException('CTT Spain tracking refused: HTTP '.$response->status());
+            throw new RuntimeException('CTT Spain tracking refused: HTTP '.$response->status(), $response->status());
         }
 
         if (!$response->successful()) {

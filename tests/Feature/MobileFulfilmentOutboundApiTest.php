@@ -887,6 +887,57 @@ test('batch labels give each DS return its own result, never label a return twic
     expect(array_column($documents, 'name'))->toBe(['BATCH1', 'picking-'.$labelled->reference]);
 });
 
+test('every way of picking SKOs locks the return before the stock of its pallets, so lines picked at once do not deadlock', function () {
+    $stock  = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 10);
+    $return = mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 2]]);
+    $extra  = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 10);
+
+    $statements = [];
+    \Illuminate\Support\Facades\DB::listen(function ($query) use (&$statements) {
+        $statements[] = $query->sql;
+    });
+    $firstWriteOrLock = function (callable $pick) use (&$statements): string {
+        $statements = [];
+        $pick();
+
+        return collect($statements)->first(fn (string $sql) => str_contains($sql, 'for update') || preg_match('/^(insert|update|delete)/', $sql));
+    };
+
+    $line = PalletReturnItem::where('pallet_return_id', $return->id)->firstOrFail();
+    foreach ([
+        fn () => \App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($line, ['quantity_picked' => 1]),
+        fn () => \App\Actions\Fulfilment\PalletReturnItem\PickNewPalletReturnItem::make()->handle($return, $extra, ['quantity_ordered' => 1]),
+        fn () => \App\Actions\Fulfilment\PalletReturn\PickedPalletReturnWithStoredItems::run($return->fresh()),
+    ] as $pick) {
+        expect($firstWriteOrLock($pick))->toStartWith('select * from "pallet_returns"')->toEndWith('for update');
+    }
+
+    expect((float) $line->refresh()->quantity_picked)->toBe(1.0)
+        ->and($return->fresh()->state)->toBe(PalletReturnStateEnum::PICKED);
+});
+
+test('cancelling a return of SKOs locks the return before the stock of its pallets, as picking does', function () {
+    $stock  = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 10);
+    $return = mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 2]]);
+    $line   = PalletReturnItem::where('pallet_return_id', $return->id)->firstOrFail();
+    \App\Actions\Fulfilment\PalletReturnItem\PickPalletReturnItemInPalletReturnWithStoredItem::make()->action($line, ['quantity_picked' => 2]);
+
+    $locksAndWrites = [];
+    \Illuminate\Support\Facades\DB::listen(function ($query) use (&$locksAndWrites) {
+        if (str_contains($query->sql, 'for update') || preg_match('/^(insert|update|delete)/', $query->sql)) {
+            $locksAndWrites[] = [$query->sql, $query->connection->transactionLevel()];
+        }
+    });
+    $levelOutside = \Illuminate\Support\Facades\DB::transactionLevel();
+
+    \App\Actions\Fulfilment\PalletReturn\CancelPalletReturn::make()->action($this->customer, $return->fresh());
+
+    expect($locksAndWrites[0][0])->toStartWith('select * from "pallet_returns"')->toEndWith('for update')
+        ->and($locksAndWrites[0][1])->toBeGreaterThan($levelOutside)
+        ->and((float) $stock->refresh()->quantity)->toBe(10.0)
+        ->and($return->fresh()->state)->toBe(PalletReturnStateEnum::CANCEL);
+});
+
 test('batch labels start parcels at the usual size of the customer and keep a size staff entered', function () {
     $setSize = fn (?string $size) => UpdateFulfilmentCustomer::make()->action($this->customer->refresh(), ['usual_parcel_size' => $size]);
     $setSize(' 20x20 × 18 cm');

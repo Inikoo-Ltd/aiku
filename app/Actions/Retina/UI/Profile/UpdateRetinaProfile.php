@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\UI\Profile;
 
+use App\Actions\CRM\Customer\UpdateCustomer;
 use App\Actions\CRM\WebUser\UpdateWebUser;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\UI\WithProfile;
@@ -54,7 +55,12 @@ class UpdateRetinaProfile extends RetinaAction
             $customer->update(['settings' => $settings]);
         }
 
-        return UpdateWebUser::run($webUser, $modelData);
+        $customerData = Arr::only($modelData, ['company_name', 'contact_address']);
+        if ($customerData) {
+            UpdateCustomer::make()->action($webUser->customer, $customerData);
+        }
+
+        return UpdateWebUser::run($webUser, Arr::except($modelData, ['company_name', 'contact_address']));
     }
 
     /**

@@ -4,7 +4,7 @@ import { join } from "node:path"
 import test from "node:test"
 import { compileScript, parse } from "@vue/compiler-sfc"
 import { build } from "esbuild"
-import { createSSRApp, h } from "vue"
+import { createSSRApp, getCurrentInstance, h } from "vue"
 import { renderToString } from "vue/server-renderer"
 
 const root = join(import.meta.dirname, "..", "..")
@@ -52,6 +52,7 @@ test("the card form shows a failure and sends it to Sentry only when Checkout.co
 		format: "esm",
 		outfile,
 		alias: { "@checkout.com/checkout-web-components": join(directory, "loader.js"), "@": join(root, "resources/js") },
+		external: ["vue"],
 		logLevel: "silent",
 	})
 	const { useCheckoutCom } = await import(outfile)
@@ -68,4 +69,22 @@ test("the card form shows a failure and sends it to Sentry only when Checkout.co
 	assert.deepEqual(reported, ["blocked"])
 	assert.deepEqual(await formAfter(() => Promise.resolve({ create: () => ({ mount: () => {} }) })), [false, false])
 	assert.deepEqual(reported, ["blocked"])
+
+	let hasMounted = false
+	Object.assign(globalThis, { loadCardForm: () => Promise.resolve({ create: () => ({ mount: () => { hasMounted = true } }) }) })
+	const page = { instance: null as any, form: null as any }
+	await renderToString(createSSRApp({
+		setup: () => {
+			page.instance = getCurrentInstance()
+			page.form = useCheckoutCom({ data: {}, public_key: "pk", environment: "sandbox" })
+			return () => h("i")
+		},
+	}))
+	page.instance.isUnmounted = true
+	await page.form.initializeCheckout()
+	assert.equal(hasMounted, false)
+	assert.equal(page.form.hasFormFailed.value, false)
+	page.instance.isUnmounted = false
+	await page.form.initializeCheckout()
+	assert.equal(hasMounted, true)
 })

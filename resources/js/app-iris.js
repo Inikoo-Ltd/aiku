@@ -24,7 +24,15 @@ import { definePreset } from "@primevue/themes";
 import { ctrans } from "@/Composables/useTrans";
 import { mirrorBlockStylesFor } from "@/Composables/styles";
 import { irisI18nOptions, loadLocaleMessages, normalizeLocale } from "@/Composables/useIrisTranslations";
-import { isIosChromeInjectedRecursion, sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
+import { customerSentryFilters } from "@/Composables/sentryNoise";
+
+Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
+
+TextEncoder.prototype.encodeInto ??= function (text, target) {
+  const bytes = this.encode(text);
+  target.set(bytes);
+  return { read: text.length, written: bytes.length };
+};
 
 const MyPreset = definePreset(Aura, {
   semantic: {
@@ -128,9 +136,7 @@ createInertiaApp(
                         traceLifecycle  : "static",
                         attachStacktrace: false,
                         enhanceFetchErrorMessages: false,
-                        ignoreErrors    : sentryIgnoreErrors,
-                        denyUrls        : sentryDenyUrls,
-                        beforeSend      : (event) => (isIosChromeInjectedRecursion(event, navigator.userAgent) ? null : event),
+                        ...customerSentryFilters,
                         integrations    : [sentryTracing({ enableInp: false, enableLongAnimationFrame: false, instrumentBfcacheRestore: false, detectRedirects: false })]
                       });
         });

@@ -174,7 +174,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('cloudflare:reload')->daily()->onOneServer();
         $schedule->command('packeta:refresh_pickup_points')->dailyAt('02:40')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('packeta:refresh_pickup_points')->hourlyAt(50)->when(fn () => !Cache::has(FindPacketaPickupPoint::CACHE_KEY))->onOneServer()->withoutOverlapping(60)->runInBackground();
-        $schedule->command('repair:eu-tax-numbers')->dailyAt('02:30')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
+        $schedule->command('repair:eu-tax-numbers')->dailyAt('02:30')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('customers:count-won-back')->hourlyAt(10)->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('sales-analysis:warm')->dailyAt('01:30')->onOneServer()->withoutOverlapping();
         $schedule->command('accounting:hydrate-cost-of-goods-months')->dailyAt('02:50')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
@@ -190,11 +190,11 @@ class Kernel extends ConsoleKernel
            and re-sending a day replaces its figure instead of adding to it, so the later, better
            number wins and a missed night repairs itself. */
         $schedule->command('traffic-source:fetch-meta-costs --days=2')->dailyAt('06:00')->timezone('UTC')->onOneServer()->withoutOverlapping();
-        $schedule->command('social-media:fetch-meta --days=28')->dailyAt('06:15')->timezone('UTC')->onOneServer()->withoutOverlapping();
-        $schedule->command('sync:customers-to-google-ads --all')->dailyAt('04:45')->timezone('UTC')->onOneServer()->withoutOverlapping(120);
-        $schedule->command('google-ads:fetch-campaigns')->dailyAt('05:00')->timezone('UTC')->onOneServer()->withoutOverlapping();
-        $schedule->command('google-ads:fetch-click-campaigns --days=3')->dailyAt('05:10')->timezone('UTC')->onOneServer()->withoutOverlapping();
-        $schedule->command('google-ads:repair-ghost-campaigns --days=14')->weeklyOn(1, '05:30')->timezone('UTC')->onOneServer()->withoutOverlapping(120);
+        $schedule->command('social-media:fetch-meta --days=28')->dailyAt('06:15')->timezone('UTC')->onOneServer()->withoutOverlapping()->runInBackground();
+        $schedule->command('sync:customers-to-google-ads --all')->dailyAt('04:45')->timezone('UTC')->onOneServer()->withoutOverlapping(120)->runInBackground();
+        $schedule->command('google-ads:fetch-campaigns')->dailyAt('05:00')->timezone('UTC')->onOneServer()->withoutOverlapping()->runInBackground();
+        $schedule->command('google-ads:fetch-click-campaigns --days=3')->dailyAt('05:10')->timezone('UTC')->onOneServer()->withoutOverlapping()->runInBackground();
+        $schedule->command('google-ads:repair-ghost-campaigns --days=14')->weeklyOn(1, '05:30')->timezone('UTC')->onOneServer()->withoutOverlapping(120)->runInBackground();
         /* Three days rather than one: an account's own time zone can still be on the previous day at
            05:15 UTC, and Google keeps adjusting a day's cost after it closes. Re-fetching a day
            replaces its figure, and takes precedence over the same day posted by an account's script,
@@ -219,9 +219,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('shopping-assistant:unmet-needs')->weeklyOn(1, '07:05')->timezone('Europe/London')->onOneServer();
         $schedule->command('shopping-assistant:tell-waiting-customers')->everyFiveMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping(10);
         $schedule->command('catalogue:embed-search')->dailyAt('02:30')->timezone('UTC')->onOneServer()->withoutOverlapping(120)->runInBackground();
-        $schedule->command('nightowl:prune')->dailyAt('04:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180);
+        $schedule->command('nightowl:prune')->dailyAt('04:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180)->runInBackground();
         $schedule->command('nightowl:freeze-cold-partitions')->dailyAt('05:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180);
-        $schedule->command('comms:archive_dispatched_emails')->dailyAt('03:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180);
+        $schedule->command('comms:archive_dispatched_emails')->dailyAt('03:00')->timezone('UTC')->onOneServer()->withoutOverlapping(180)->runInBackground();
         $schedule->command('chat:archive_media')->dailyAt('03:20')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
         $schedule->command('inventory:archive_stock_histories --dates=5')->dailyAt('03:40')->timezone('UTC')->onOneServer()->withoutOverlapping(60)
             ->when(fn () => config('archive.stock_history_nightly'));

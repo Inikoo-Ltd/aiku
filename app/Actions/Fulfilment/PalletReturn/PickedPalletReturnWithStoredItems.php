@@ -41,6 +41,7 @@ class PickedPalletReturnWithStoredItems extends OrgAction
         }
 
         return DB::transaction(function () use ($palletReturn, $modelData) {
+            PalletReturn::whereKey($palletReturn->id)->lockForUpdate()->first();
             PalletStoredItem::whereIn('id', $palletReturn->items()->whereNotNull('pallet_stored_item_id')->select('pallet_stored_item_id'))->orderBy('id')->lockForUpdate()->get();
             $this->ensurePalletsHoldTheStockLeftToPick($palletReturn);
 

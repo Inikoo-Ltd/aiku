@@ -119,7 +119,7 @@ const onSearchQuery = debounce(async (query: string) => {
 
 // Method: fetching next page
 const onFetchNext = () => {
-    const dropdown = _multiselectRef.value?.$el?.querySelector('.multiselect-dropdown')
+    const dropdown = _multiselectRef.value?.multiselect?.querySelector?.('.multiselect-dropdown')
 
     const bottomReached = (dropdown?.scrollTop || 0) + (dropdown?.clientHeight || 0) >= (dropdown?.scrollHeight || 10) - 10
     if (bottomReached && optionsLinks.value?.next && isComponentLoading.value != 'fetchProduct') {
@@ -128,14 +128,14 @@ const onFetchNext = () => {
 }
 
 onMounted(() => {
-    const dropdown = _multiselectRef.value?.$el?.querySelector('.multiselect-dropdown')
+    const dropdown = _multiselectRef.value?.multiselect?.querySelector?.('.multiselect-dropdown')
     if (dropdown) {
         dropdown.addEventListener('scroll', onFetchNext)
     }
 })
 
 onUnmounted(() => {
-    const dropdown = _multiselectRef.value?.$el?.querySelector('.multiselect-dropdown')
+    const dropdown = _multiselectRef.value?.multiselect?.querySelector?.('.multiselect-dropdown')
     if (dropdown) {
         dropdown.removeEventListener('scroll', onFetchNext)
     }
@@ -158,7 +158,7 @@ const onOpen = () => {
     // Get internal input element and trigger input event with empty string
     if (props.clearOnFocus) {
         setTimeout(() => {
-            const input = _multiselectRef.value?.$el?.querySelector('.multiselect-search')
+            const input = _multiselectRef.value?.multiselect?.querySelector?.('.multiselect-search')
             if (input) {
                 input.value = ' '
                 input.dispatchEvent(new Event('input', { bubbles: true }))

@@ -13,6 +13,7 @@ use Illuminate\Broadcasting\UniqueBroadcastEvent;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\StoreCustomer;
+use App\Actions\CRM\WebUser\StoreWebUser;
 use App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote;
 use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Actions\Dispatching\Shipper\StoreShipper;
@@ -47,6 +48,7 @@ use App\Actions\Retina\Dropshipping\CustomerSalesChannel\FetchRetinaCustomerSale
 use App\Actions\Retina\Dropshipping\CustomerSalesChannel\UpdateRetinaEbayCustomerSalesChannel;
 use App\Actions\Retina\Ebay\PublishRetinaEbayPortfolio;
 use App\Actions\Retina\Ebay\StoreRetinaNewProductToCurrentEbay;
+use App\Actions\Web\Website\UI\DetectWebsiteFromDomain;
 use App\Events\UploadProductToSalesChannelProgressEvent;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
@@ -2424,9 +2426,9 @@ test('the OAuth callback throws when eBay refuses the code', function () {
     $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
     StoreEbayUser::make()->handle($customer, ['name' => 'refused-ebay']);
 
-    fakeEbay($this, ['oauth2/token' => fn () => Http::response(['error' => 'invalid_grant', 'error_description' => 'the provided authorization grant code is invalid'], 400)]);
+    fakeEbay($this, ['oauth2/token' => fn () => Http::response(['error' => 'invalid_client', 'error_description' => 'client authentication failed'], 401)]);
 
-    expect(fn () => CallbackRetinaEbayUser::make()->handle($customer, ['code' => 'stale']))->toThrow(Exception::class, 'invalid_grant');
+    expect(fn () => CallbackRetinaEbayUser::make()->handle($customer, ['code' => 'stale']))->toThrow(Exception::class, 'invalid_client');
 });
 
 test('checking a fully provisioned channel completes it and records the seller registration state', function () {
@@ -4138,3 +4140,22 @@ test('a match eBay refuses to publish shows eBay\'s reason with a plain explanat
     'selling limit' => [25002, 'A user error has occurred. This listing would cause you to exceed the amount you can list. You can list up to GBP 6.92 more in total sales this month.', 'Your eBay selling limit for this month is reached: upload fewer or cheaper products, ask eBay to raise your limits, or wait for next month.'],
     'no stock'      => [25004, 'The eBay listing associated with the inventory item, or the unpublished offer, has an invalid quantity. The quantity must be a valid number greater than 0.', 'eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.'],
 ]);
+
+test('my products of an ebay channel opens with an upload route that can be built', function () {
+    $ebayUser = ebayChannel($this);
+    $channel  = $ebayUser->customerSalesChannel;
+    StorePortfolio::make()->action($channel, $this->product, []);
+
+    $website = createWebsite($this->shop);
+    $website->update(['status' => true]);
+    DetectWebsiteFromDomain::shouldRun()->andReturn($website);
+    $webUser = StoreWebUser::make()->action($channel->customer, ['username' => 'my-products-buyer', 'email' => 'my-products-buyer@test.example', 'password' => 'test'], sendRegistrationEmail: false);
+
+    $routes = actingAs($webUser, 'retina')
+        ->get('http://'.$website->domain.'/app/dropshipping/channels/'.$channel->slug.'/my-products')
+        ->assertOk()
+        ->viewData('page')['props']['routes'];
+
+    expect($routes['bulk_upload']['name'])->toBe('retina.models.dropshipping.ebay.batch_upload')
+        ->and(route($routes['bulk_upload']['name'], $routes['bulk_upload']['parameters'], false))->toBe("/app/models/dropshipping/$channel->id/ebay-batch-upload");
+});

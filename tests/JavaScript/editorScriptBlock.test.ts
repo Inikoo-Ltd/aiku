@@ -6,7 +6,8 @@ import Document from "@tiptap/extension-document"
 import Paragraph from "@tiptap/extension-paragraph"
 import Text from "@tiptap/extension-text"
 import { ScriptBlock, SCRIPT_BLOCK_NODE } from "../../resources/js/Components/Forms/Fields/BubleTextEditor/ScriptBlock/ScriptBlockExtension.ts"
-import { decodeScriptBlockHtml, encodeScriptBlockHtml } from "../../resources/js/Composables/useHtmlWithScripts.ts"
+import { createContext, runInContext } from "node:vm"
+import { decodeScriptBlockHtml, encodeScriptBlockHtml, repeatableScriptText, scriptTextToInject } from "../../resources/js/Composables/useHtmlWithScripts.ts"
 import { buildBlogTableOfContents } from "../../resources/js/Iris/Composables/useBlogTableOfContents.ts"
 import { BLOG_EDITOR_TOOLS, DEFAULT_EDITOR_TOOLS } from "../../resources/js/Components/Forms/Fields/BubleTextEditor/editorTools.ts"
 
@@ -42,6 +43,51 @@ test("a heading inside a script does not reach the table of contents", () => {
 test("decoding text that was never encoded keeps it as it is", () => {
 	assert.equal(decodeScriptBlockHtml("100% <b>off</b>"), "100% <b>off</b>")
 	assert.equal(decodeScriptBlockHtml(encodeScriptBlockHtml("100% off")), "100% off")
+})
+
+test("a page script runs again when the visitor comes back to the page", () => {
+	const script = 'const ZONES = [4.95]\nfunction quote() { return ZONES[0] }\nvar embed = quote()\nruns.push(quote()) // done'
+	const page = createContext({ runs: [] })
+
+	assert.throws(() => {
+		const plainPage = createContext({ runs: [] })
+		runInContext(script, plainPage)
+		runInContext(script, plainPage)
+	}, /already been declared/)
+
+	for (const type of [null, "", "text/javascript"]) {
+		runInContext(repeatableScriptText(script, type), page)
+	}
+
+	assert.equal(runInContext("runs.join()", page), "4.95,4.95,4.95")
+	assert.equal(runInContext("quote() + embed", page), 9.9)
+})
+
+test("a page script is left as it is the first time and only wrapped when it runs again", () => {
+	const script = "const ZONES = [4.95]\nclass Quote { total() { return ZONES[0] } }\nruns.push(new Quote().total())"
+	const page = createContext({ runs: [] })
+	const injectedTexts = new Set<string>()
+
+	const firstText = scriptTextToInject(script, null, injectedTexts)
+	assert.equal(firstText, script)
+	runInContext(firstText, page)
+	assert.equal(runInContext("new Quote().total() + ZONES.length", page), 5.95)
+
+	injectedTexts.add(script)
+	const secondText = scriptTextToInject(script, null, injectedTexts)
+	assert.equal(secondText, repeatableScriptText(script, null))
+	assert.notEqual(secondText, script)
+	runInContext(secondText, page)
+	assert.equal(runInContext("runs.join()", page), "4.95,4.95")
+
+	assert.equal(scriptTextToInject("const OTHER = 1", null, injectedTexts), "const OTHER = 1")
+})
+
+test("data and module scripts reach the page unchanged", () => {
+	for (const type of ["application/ld+json", "application/json", "module", "importmap"]) {
+		assert.equal(repeatableScriptText('{"a": 1}', type), '{"a": 1}')
+	}
+	assert.equal(repeatableScriptText("", null), "")
 })
 
 test("opening a dialog removes the teleported bubble menu, not the menu element tiptap detaches while hidden", () => {

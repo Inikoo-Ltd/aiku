@@ -185,3 +185,47 @@ test('a stock update faire refuses fails the job so it is sent again, and one bl
 
     expect($action->jobTries)->toBe(count($action->getJobBackoff()) + 1);
 });
+
+test('a stock update over the faire rate limit, or without an answer, waits on the queue and fails only on the last try', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    $shop           = new Shop();
+    $shop->settings = ['faire' => ['access_token' => 'test-token']];
+    $product        = new App\Models\Catalogue\Product();
+    $product->forceFill(['slug' => 'soap', 'marketplace_id' => 'po_1', 'state' => App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE, 'available_quantity' => 3, 'units' => 6]);
+    $product->setRelation('shop', $shop);
+
+    $action = App\Actions\Catalogue\Shop\External\Faire\UpdateFaireProductInventoryQuantity::make();
+    $try    = function (int $attempt) use ($action, $product): ?int {
+        $delay = null;
+        $job   = Mockery::mock(Lorisleiva\Actions\Decorators\JobDecorator::class);
+        $job->shouldReceive('attempts')->andReturn($attempt);
+        $job->shouldReceive('release')->andReturnUsing(function (int $seconds) use (&$delay) {
+            $delay = $seconds;
+        });
+        $action->asJob($job, $product);
+
+        return $delay;
+    };
+
+    Http::fake(['*' => Http::sequence()->push(null, 429)->push(null, 429)->push(['message' => 'bad'], 400)->pushFailedConnection('cURL error 28: Operation timed out')->push(['inventories' => []])]);
+
+    expect($try(1))->toBeBetween(30, 60)
+        ->and(fn () => $try($action->jobTries))->toThrow(RuntimeException::class, 'HTTP 429')
+        ->and(fn () => $try(1))->toThrow(RuntimeException::class, 'HTTP 400')
+        ->and($try(2))->toBeBetween(60, 120)
+        ->and($try(3))->toBeNull();
+});
+
+test('a faire read that fails for a moment is asked again, waiting as long as faire says', function () {
+    Illuminate\Support\Sleep::fake();
+    Http::fake(['*' => Http::sequence()->push(null, 429, ['Retry-After' => '12'])->push(['id' => 'p_1'])->pushFailedConnection('cURL error 28: Operation timed out')->push(['id' => 'p_2'])]);
+
+    $shop           = new Shop();
+    $shop->settings = ['faire' => ['access_token' => 'test-token']];
+
+    expect($shop->getFaireProduct('p_1'))->toBe(['id' => 'p_1'])
+        ->and($shop->getFaireProduct('p_2'))->toBe(['id' => 'p_2']);
+
+    Illuminate\Support\Sleep::assertSequence([Illuminate\Support\Sleep::usleep(12_000_000), Illuminate\Support\Sleep::usleep(5_000_000)]);
+});

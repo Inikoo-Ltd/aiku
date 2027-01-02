@@ -44,7 +44,7 @@ class ServeStaticWebsite
             return redirect()->away('https://'.$canonicalHost.$request->getRequestUri(), 301);
         }
 
-        $path = '/'.trim(rawurldecode($request->getPathInfo()), '/');
+        $path = '/'.trim(mb_scrub(rawurldecode($request->getPathInfo()), 'UTF-8'), '/');
 
         if (str_starts_with($path, StaticWebsite::ASSET_URL_PREFIX)) {
             return $this->assetResponse($staticWebsite, Str::after($path, StaticWebsite::ASSET_URL_PREFIX));

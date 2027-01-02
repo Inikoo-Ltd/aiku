@@ -113,9 +113,18 @@ class MonitorEdgeRedirects
         }
 
         return collect($response->json('data.viewer.zones.0.redirects') ?? [])
-            ->map(fn (array $group) => 'https://'.$group['dimensions']['clientRequestHTTPHost'].$group['dimensions']['clientRequestPath'])
+            ->map(fn (array $group) => $this->visitedUrl($group['dimensions']['clientRequestHTTPHost'], $group['dimensions']['clientRequestPath']))
+            ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * Some clients name the port in the host they ask for (awartisan.eu:80): on port 80 they asked over http.
+     */
+    private function visitedUrl(string $host, string $path): string
+    {
+        return (str_ends_with($host, ':80') ? 'http://' : 'https://').preg_replace('/:(80|443)$/', '', $host).$path;
     }
 
     public function check(string $url): ?string

@@ -2581,6 +2581,34 @@ test('deleting a WhatsApp template the shop account no longer holds removes it f
     MetaMessageTemplate::withTrashed()->whereIn('id', [$fromOldAccount->id, $stillOnMeta->id])->forceDelete();
 });
 
+test('a WhatsApp file above the media limit is skipped and a smaller one is stored', function () {
+    \Illuminate\Support\Facades\Queue::fake();
+    \Illuminate\Support\Facades\Storage::fake('public');
+    Event::fake([\App\Events\BroadcastRealtimeMetaChat::class, \App\Events\BroadcastMetaChatListEvent::class]);
+    Http::fake(['https://media.example.com/*' => Http::response(str_repeat('a', 2048))]);
+    $shopSettings = $this->shop->settings;
+    MetaChannel::firstOrCreate(['code' => 'whatsapp'], ['name' => 'WhatsApp']);
+    $this->shop->update(['settings' => array_merge($shopSettings ?? [], ['whatsapp' => ['phone_number_id' => '124', 'access_token' => 'test-token']])]);
+
+    $digits = '4475011'.random_int(10000, 99999);
+    \App\Actions\Chat\Whatsapp\StoreIncomingWhatsappMessage::make()->handle([
+        'metadata' => ['phone_number_id' => '124'],
+        'contacts' => [['profile' => ['name' => 'Large File Contact']]],
+        'messages' => [['id' => 'wamid.large-'.Str::random(8), 'from' => $digits, 'type' => 'document', 'document' => ['id' => 'media-1', 'url' => 'https://media.example.com/1', 'mime_type' => 'text/plain', 'filename' => 'catalogue.txt']]],
+    ]);
+    $message = MetaChatSession::where('phone_number', '+'.$digits)->sole()->messages()->sole();
+
+    config(['media-library.max_file_size' => 1024]);
+    expect(\App\Actions\Chat\Whatsapp\DownloadWhatsappMedia::run($message, $this->shop))->toBeNull()
+        ->and($message->fresh()->media_id)->toBeNull();
+
+    config(['media-library.max_file_size' => 4096]);
+    expect(\App\Actions\Chat\Whatsapp\DownloadWhatsappMedia::run($message, $this->shop))->not->toBeNull()
+        ->and($message->fresh()->media_id)->not->toBeNull();
+
+    $this->shop->update(['settings' => $shopSettings]);
+});
+
 test('a new WhatsApp chat takes its shop language and keeps the language the customer writes in', function () {
     \Illuminate\Support\Facades\Queue::fake();
     Event::fake([\App\Events\BroadcastRealtimeMetaChat::class, \App\Events\BroadcastMetaChatListEvent::class]);

@@ -2348,3 +2348,20 @@ test('a live TikTok listing whose stock falls after one passing fault is sent in
     expect($portfolio->fresh()->last_stock_value)->toBe(5)
         ->and(UpdateInventoryTiktokProducts::make()->checkIfApplicable($portfolio->fresh(), $channel))->toBeFalse();
 });
+
+test('a TikTok read that fails for a moment is asked again, a write never is', function () {
+    \Illuminate\Support\Sleep::fake();
+    $tiktokUser = (new TiktokUser())->forceFill(['access_token' => 'access-token', 'tiktok_shop_chiper' => 'CIPHER']);
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(['*' => Http::sequence()
+        ->pushFailedConnection('cURL error 18: transfer closed with outstanding read data remaining')
+        ->push(['code' => 36009003, 'message' => 'Internal error'], 500)
+        ->push(['code' => 0, 'message' => 'Success', 'data' => ['orders' => [['id' => '1']]]])
+        ->pushFailedConnection('cURL error 18: transfer closed with outstanding read data remaining')]);
+
+    expect(data_get($tiktokUser->getOrder('1'), 'data.orders.0.id'))->toBe('1');
+    Http::assertSentCount(3);
+
+    expect($tiktokUser->makeApiRequest('POST', '/x')['error'])->toBeTrue();
+    Http::assertSentCount(4);
+});

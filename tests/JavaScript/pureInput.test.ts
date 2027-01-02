@@ -43,7 +43,7 @@ const keydownOf = (type?: string) => {
 		}
 	}
 	const app = createSSRApp({ setup: () => () => { walk(render({ $slots: {} }, [])); return h("i") } })
-	return { app, press: (key: string, modifiers = {}) => {
+	return { app, press: (key?: string, modifiers = {}) => {
 		let isBlocked = false
 		found?.({ key, preventDefault: () => { isBlocked = true }, ...modifiers })
 		return isBlocked ? "blocked" : "typed"
@@ -64,6 +64,16 @@ test("a number field refuses letters and signs that are no part of a number", as
 	}
 	assert.equal(field.press("a", { ctrlKey: true }), "typed")
 	assert.equal(field.press("v", { metaKey: true }), "typed")
+})
+
+test("a keydown without a key, as browsers send when they fill a field in, is let through", async () => {
+	const { renderToString } = await import("vue/server-renderer")
+
+	for (const type of ["text", "number"]) {
+		const field = keydownOf(type)
+		await renderToString(field.app)
+		assert.equal(field.press(undefined), "typed", type)
+	}
 })
 
 test("a text field takes every key", async () => {

@@ -37,6 +37,7 @@ use App\Models\Web\WebBlockType;
 use App\Models\Web\Webpage;
 use App\Models\GoodsIn\UnidentifiedReturn;
 use App\Models\SupplyChain\SupplierPortalProfile;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use stdClass;
 
@@ -116,7 +117,7 @@ class SaveModelImage
             }
 
 
-            if ($oldImage) {
+            if ($oldImage && DB::table('model_has_media')->where('media_id', $oldImage->id)->doesntExist()) {
                 $oldImage->delete();
             }
         }

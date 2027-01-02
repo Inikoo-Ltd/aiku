@@ -13,6 +13,7 @@ use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Http\Resources\Web\WebpageResource;
 use App\Models\Catalogue\Shop;
 use App\Models\Web\Webpage;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -37,6 +38,11 @@ class ReorderWebBlocks extends OrgAction
         return WebpageResource::make($webpage);
     }
 
+    public function htmlResponse(): RedirectResponse
+    {
+        return back();
+    }
+
     public function rules(): array
     {
         return [
@@ -44,10 +50,11 @@ class ReorderWebBlocks extends OrgAction
         ];
     }
 
-    public function asController(Webpage $webpage, ActionRequest $request): void
+    public function asController(Webpage $webpage, ActionRequest $request): Webpage
     {
         $this->initialisationFromShop($webpage->shop, $request);
-        $this->handle($webpage, $this->validatedData);
+
+        return $this->handle($webpage, $this->validatedData);
     }
 
     public function action(Webpage $webpage, array $modelData): Webpage

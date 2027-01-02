@@ -3,6 +3,7 @@
 namespace App\Services\GoogleCalendar;
 
 use App\Models\Catalogue\Shop;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -10,6 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Throwable;
 
 /**
  * The shop's appointments calendar. Aiku writes each appointment into it as an event, and reads the
@@ -261,6 +263,11 @@ final class GoogleCalendarClient
 
     private function request(): PendingRequest
     {
-        return Http::withToken($this->accessToken())->baseUrl(self::API_BASE_URL)->acceptJson();
+        return Http::withToken($this->accessToken())
+            ->baseUrl(self::API_BASE_URL)
+            ->acceptJson()
+            ->retry(3, 1000, fn (Throwable $exception, PendingRequest $request, ?string $method = null) => $method !== 'POST'
+                && $exception instanceof ConnectionException
+                && !str_starts_with($exception->getMessage(), 'cURL error 28'), throw: false);
     }
 }

@@ -46,7 +46,7 @@
             isLoadingStep.value = false
         } catch (err) {
             isLoadingStep.value = false;
-            errors.value = err.response?.data?.errors;
+            errors.value = err.response?.data?.errors ?? { message: [err.response?.data?.message || ctrans("Something went wrong")] };
         }
     }
 </script>
@@ -67,6 +67,7 @@
             </div>
             <p v-if="errors.marketplace" class="text-sm text-red-600 mt-1">{{ errors.marketplace?.[0] }}</p>
         </div>
+        <p v-if="errors.message" class="text-sm text-red-600 mt-1">{{ errors.message?.[0] }}</p>
 
         <hr class="w-full border-t" />
 

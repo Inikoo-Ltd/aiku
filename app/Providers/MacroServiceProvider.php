@@ -55,12 +55,12 @@ class MacroServiceProvider extends ServiceProvider
 
         $quoteAsRegexLiteral = static function (string $value): string {
             return DB::connection()->getPdo()->quote(
-                preg_replace('/[\\\\^$.\[\]|()*+?{}]/', '\\\\$0', $value)
+                preg_replace('/[\\\\^$.\[\]|()*+?{}]/', '\\\\$0', mb_scrub($value, 'UTF-8'))
             );
         };
 
         $escapeLikeWildcards = static function (string $value): string {
-            return str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $value);
+            return str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], mb_scrub($value, 'UTF-8'));
         };
 
         Builder::macro('whereAnyWordStartWith', function (string $column, string|array $value) use ($quoteAsRegexLiteral, $escapeLikeWildcards): Builder {

@@ -1092,3 +1092,18 @@ test('the batch codes and the edit page of a SKO opened from its family stay on 
     patch(route($updateRoute['name'], $updateRoute['parameters']), ['minimum_stock' => 7])->assertSessionHasNoErrors();
     expect((float) $orgStock->refresh()->minimum_stock)->toBe(7.0);
 });
+
+test('a SKO still linked to a deleted location opens and shows only its other locations', function () {
+    [$orgStock, $deletedLocation] = costFixStockInLocation($this->group, $this->organisation, 'GONELOC');
+    $keptLocation                 = \App\Actions\Inventory\Location\StoreLocation::make()->action($deletedLocation->warehouse, array_merge(Location::factory()->definition(), ['code' => 'CF-GONELOC2']));
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action($orgStock, $keptLocation, ['type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::STORING]);
+    $deletedLocation->delete();
+
+    $page = get(route('grp.org.warehouses.show.inventory.org_stocks.all_org_stocks.show', [
+        'organisation' => $this->organisation->slug,
+        'warehouse'    => $deletedLocation->warehouse->slug,
+        'orgStock'     => $orgStock->slug,
+    ]))->assertOk()->viewData('page');
+
+    expect(json_encode($page['props']['showcase']))->toContain('"CF-GONELOC2"')->not->toContain('"CF-GONELOC"');
+});

@@ -195,7 +195,7 @@ class CallApiApcGbShipping extends OrgAction
 
 
         $response    = Http::withHeaders($this->getHeaders($shipper))->retry(3, 100)->post($this->getBaseUrl().$url, $params);
-        $apiResponse = $response->json();
+        $apiResponse = Arr::wrap($response->json());
         $statusCode  = $response->status();
 
 

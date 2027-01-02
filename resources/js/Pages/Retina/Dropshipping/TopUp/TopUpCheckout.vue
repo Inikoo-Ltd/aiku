@@ -6,7 +6,7 @@ import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { CheckoutComFlow } from "@/types/CheckoutComFlow"
 import { FlashNotification as FlashNotificationType } from "@/types/FlashNotification"
-import { onMounted, ref } from "vue"
+import { getCurrentInstance, onMounted, ref } from "vue"
 import { PageProps as InertiaPageProps } from "@inertiajs/core"
 import FlashNotification from "@/Components/UI/FlashNotification.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -105,6 +105,8 @@ const hitWebhookAfterSuccess = async (paymentResponseId: string) => {
     }
 }
 
+const topUpCheckout = getCurrentInstance()
+
 onMounted(async () => {
     const pendingPaymentId = page.props?.flash?.pending_cko_payment_id
     if (pendingPaymentId) {
@@ -139,6 +141,10 @@ onMounted(async () => {
             },
             translations: CheckoutTranslations
         })
+
+        if (topUpCheckout?.isUnmounted) {
+            return
+        }
 
         const flowComponent = checkout.create("flow")
         flowComponent.mount("#flow-container")

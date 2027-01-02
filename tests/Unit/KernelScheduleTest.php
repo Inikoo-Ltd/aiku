@@ -103,6 +103,25 @@ test('logged commands run in the background so a long one cannot delay the next,
         ->and($jobs->every(fn ($event) => !$event->runInBackground))->toBeTrue();
 });
 
+test('the long nightly commands run in the background, so they do not delay the other tasks due in the same minute', function (string $command) {
+    config(['app.master' => true, 'app.slave' => true]);
+
+    $event = collect(rebuildSchedule()->events())->first(fn ($event) => str_contains((string) $event->command, $command));
+
+    expect($event->runInBackground)->toBeTrue()
+        ->and($event->onOneServer)->toBeTrue()
+        ->and($event->withoutOverlapping)->toBeTrue();
+})->with([
+    'google-ads:fetch-campaigns',
+    'google-ads:fetch-click-campaigns',
+    'google-ads:repair-ghost-campaigns',
+    'repair:eu-tax-numbers',
+    'social-media:fetch-meta',
+    'sync:customers-to-google-ads',
+    'nightowl:prune',
+    'comms:archive_dispatched_emails',
+]);
+
 test('a default overlap lock expires within ten runs so a killed run cannot block a task for a day, logged or not, and an explicit expiry is kept', function () {
     config(['app.master' => true, 'app.slave' => true]);
 

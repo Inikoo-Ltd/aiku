@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Nightwatch\Facades\Nightwatch;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -172,12 +173,14 @@ class FetchMetaSocialInsights extends Command
                 } catch (MetaUsageLimitReached $e) {
                     $this->error("{$shop->slug} {$platform->value}: ".$e->getMessage());
                     Log::warning('Meta social insights fetch stopped at the usage limit', ['shop' => $shop->slug, 'platform' => $platform->value, 'error' => $e->getMessage()]);
+                    $this->reportUnattended($shop, $platform, $e);
 
-                    return Command::FAILURE;
+                    return $this->exitCode(1);
                 } catch (\Throwable $e) {
                     $failed++;
                     $this->error("{$shop->slug} {$platform->value}: ".$this->withoutToken($e->getMessage()));
                     Log::error('Meta social insights fetch failed', ['shop' => $shop->slug, 'platform' => $platform->value, 'error' => $this->withoutToken($e->getMessage())]);
+                    $this->reportUnattended($shop, $platform, $e);
                 }
             }
         }
@@ -186,7 +189,24 @@ class FetchMetaSocialInsights extends Command
             $this->warn('Meta did not give, so they were skipped: '.implode(', ', array_unique($this->unavailable)).'. Check these names at the top of '.class_basename(self::class).'.');
         }
 
-        return $failed > 0 ? Command::FAILURE : Command::SUCCESS;
+        return $this->exitCode($failed);
+    }
+
+    /**
+     * The daily run over every shop has nobody reading its output: each problem is reported with its
+     * cause, and the run itself does not fail on top, which would only say "exit code 1". A run for
+     * one shop is somebody's sync, who is shown the problem.
+     */
+    private function reportUnattended(Shop $shop, SocialMediaPlatformEnum $platform, Throwable $exception): void
+    {
+        if (!$this->argument('shop')) {
+            report(new RuntimeException("Meta social insights of {$shop->slug} {$platform->value}: ".$this->withoutToken($exception->getMessage())));
+        }
+    }
+
+    private function exitCode(int $failed): int
+    {
+        return $failed > 0 && $this->argument('shop') ? Command::FAILURE : Command::SUCCESS;
     }
 
     /**

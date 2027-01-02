@@ -18,6 +18,7 @@ import PlatformLogResponse from "@/Components/Dropshipping/PlatformLogResponse.v
 defineProps<{
     data: {}
     tab?: string
+    customerSalesChannel: { slug: string }
 }>()
 
 library.add(faCheck, faTimes, faSpinnerThird)
@@ -35,7 +36,7 @@ const statusLabels: Record<string, string> = {
     <Table :resource="data" :name="tab" class="mt-5">
         <template #cell(item_code)="{ item: log }">
             <Link :href="route('retina.dropshipping.customer_sales_channels.portfolios.show',         [
-        route().params['customerSalesChannel'], log.portfolio_id])" class="primaryLink" v-if="log.portfolio_id">
+        customerSalesChannel.slug, log.portfolio_id])" class="primaryLink" v-if="log.portfolio_id">
                 {{ log.item_code }}
             </Link>
             <span v-else>{{ log.item_code }}</span>

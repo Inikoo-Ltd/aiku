@@ -267,7 +267,7 @@ const handleGlobalKeydown = (event: KeyboardEvent) => {
 		return
 	}
 
-	if (event.key.length === 1) {
+	if (event.key?.length === 1) {
 		event.preventDefault()
 		barcodeValue.value += event.key
 	}

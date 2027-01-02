@@ -77,7 +77,8 @@ const props = withDefaults(
 const localBasket = ref({...props.hasInBasket})
 const layout = inject('layout', retinaLayoutStructure)
 const isLoadingSubmitQuantityProduct = ref(false)
-const status = ref<null | 'loading' | 'success' | 'error'>(null)
+type Status = null | 'loading' | 'success' | 'error' | 'connectionLost'
+const status = ref<Status>(null)
 
 const pushAddToCart = (quantity: number) => {
     if (quantity <= 0) {
@@ -108,10 +109,10 @@ const compIsValueDirty = computed(() => {
 
 // Set status with timeout - dari ButtonAddToBasketInFamily
 let statusTimeout: ReturnType<typeof setTimeout> | null = null
-const setStatus = (newStatus: null | 'loading' | 'success' | 'error') => {
+const setStatus = (newStatus: Status) => {
     status.value = newStatus
     if (statusTimeout) clearTimeout(statusTimeout)
-    if (newStatus === 'success' || newStatus === 'error') {
+    if (newStatus && newStatus !== 'loading') {
         statusTimeout = setTimeout(() => {
             status.value = null
         }, 3000)
@@ -132,9 +133,21 @@ const fetchProduct = async (transId?: string|number|null) => {
             props.product[key] = newProduct[key]
         })
 
+        return newProduct
     } catch (error: any) {
         console.error('error', error)
+
+        if (error.response?.status === 404) {
+            return { quantity_ordered: 0 }
+        }
     }
+}
+
+const removeBasketDataOfProduct = () => {
+    delete props.product.transaction_id
+    delete props.product.offer_net_amount_per_quantity
+    delete props.product.offer_price_per_unit
+    delete props.product.offers_data
 }
 
 // Add to basket function - exact copy dari ButtonAddToBasketInFamily
@@ -256,11 +269,7 @@ const onUpdateQuantity = (product: ProductResource, basket: any) => {
                         }
                     }
 
-                    // Section: remove offers data
-                    delete props.product.transaction_id
-                    delete props.product.offer_net_amount_per_quantity
-                    delete props.product.offer_price_per_unit
-                    delete props.product.offers_data
+                    removeBasketDataOfProduct()
                 } else {
                     // Update product quantity in layout basket
                     const products = layout.rightbasket?.products
@@ -301,6 +310,31 @@ const onUpdateQuantity = (product: ProductResource, basket: any) => {
                     text: errors.message || ctrans("Failed to update product quantity in basket"),
                     type: "error"
                 })
+            },
+            onNetworkError: () => {
+                setStatus('connectionLost')
+                basket.quantity_ordered_new = basket.quantity_ordered
+                layout.reload_handle()
+                fetchProduct(productTransactionId).then(savedProduct => {
+                    if (!savedProduct) {
+                        return
+                    }
+
+                    basket.quantity_ordered = savedProduct.quantity_ordered
+                    basket.quantity_ordered_new = savedProduct.quantity_ordered
+
+                    if (savedProduct.quantity_ordered === 0) {
+                        product.quantity_ordered = 0
+                        product.quantity_ordered_new = 0
+                        removeBasketDataOfProduct()
+                        set(layout, ['family_page', 'productInBasket', 'list'], {
+                            ...layout.family_page?.productInBasket?.list,
+                            [product.id]: { quantity_ordered: 0, quantity_ordered_new: 0 }
+                        })
+                    }
+                })
+
+                return false
             },
             onFinish: () => {
                 isLoadingSubmitQuantityProduct.value = false
@@ -449,6 +483,10 @@ watch(
                 }" fixed-width />
             </button>
         </div>
+
+        <p v-if="status === 'connectionLost'" role="alert" class="absolute bottom-full right-0 z-30 mb-1 w-36 rounded bg-white px-1.5 py-1 text-right text-xs text-red-500 shadow">
+            {{ ctrans("Failed to update product quantity in basket") }}
+        </p>
     </div>
 </template>
 

@@ -2561,3 +2561,117 @@ test('a fulfilment website serves its own guides, not the dropshipping ones', fu
 
     expect(fn () => ShowIrisDoc::make()->handle($website, 'placing-orders-manually'))->toThrow(NotFoundHttpException::class);
 });
+
+test('the collection product lists cope with half a price range, broken characters in the search and an unknown number', function () {
+    DetectWebsiteFromDomain::mock()->shouldReceive('parseDomain')->andReturn($this->website->domain);
+    [, $product] = createProduct($this->shop);
+    $webpage     = $product->webpage ?? \App\Actions\Catalogue\Product\StoreProductWebpage::make()->action($product);
+    $webpage->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+    $product->updateQuietly(['webpage_id' => $webpage->id, 'price' => 7, 'is_for_sale' => true, 'available_quantity' => 4]);
+    $collection = \App\Actions\Catalogue\Collection\StoreCollection::make()->action($this->shop, ['code' => 'PriceRange', 'name' => 'Price range']);
+    \App\Actions\Catalogue\Collection\AttachModelToCollection::make()->action($collection, $product);
+
+    $url   = 'http://'.$this->website->domain.'/json/collection/';
+    $codes = fn (string $query) => collect($this->getJson($url.$collection->id.'/in-stock-products?'.$query)->assertOk()->json('data'))->pluck('code')->all();
+
+    expect($codes('filter[price_range]=5'))->toBe([$product->code])
+        ->and($codes('filter[price_range]=8'))->toBe([])
+        ->and($codes('filter[price_range][]=5'))->toBe([$product->code])
+        ->and($codes('filter[price_range]=5,6'))->toBe([])
+        ->and($codes('filter[price_range]=5,10'))->toBe([$product->code])
+        ->and($codes('filter[global]=%C0%AE%27'))->toBe([])
+        ->and($codes('filter[global]='.urlencode($product->code)))->toBe([$product->code]);
+
+    $this->getJson($url.'32768/products')->assertNotFound();
+    $this->getJson($url.'245029/products')->assertNotFound();
+});
+
+test('a page that is not there is a 404 whatever bytes the visitor sends as referer and browser', function () {
+    DetectWebsiteFromDomain::mock()->shouldReceive('parseDomain')->andReturn($this->website->domain);
+
+    $this->withHeaders(['referer' => "https://example.com/\xE9quipe", 'User-Agent' => "Mozilla/5.0 \xE9"])
+        ->get('http://'.$this->website->domain.'/equipe-'.Str::lower(Str::random(8)))
+        ->assertNotFound();
+});
+
+test('an info website answers a path of broken characters with its own not found page', function () {
+    $staticWebsite = \App\Actions\Web\StaticWebsite\StoreStaticWebsite::make()->action($this->organisation->group, [
+        'domain' => 'info-'.Str::lower(Str::random(8)).'.test',
+        'name'   => 'Info website',
+    ]);
+
+    $response = \App\Actions\Web\StaticWebsite\Iris\ServeStaticWebsite::run($staticWebsite, Request::create('https://www.'.$staticWebsite->domain.'/%C0'));
+
+    expect($response->getStatusCode())->toBe(404)
+        ->and($response->getContent())->toContain('Page not found');
+});
+
+test('an ip keeps one row when it is seen twice, also from another country', function () {
+    $action  = \App\Actions\Web\Website\BlockedCountries\CheckIfCountryRegionsIsBlocked::make();
+    $geoData = ['city' => 'Kyiv', 'postcode' => '02090', 'latitude' => 50.458, 'longitude' => 30.5303];
+
+    $id = $action->storeGeoData('2001:db8::7', 'UA', $geoData);
+
+    expect($action->storeGeoData('2001:db8::7', 'UA', $geoData))->toBe($id)
+        ->and($action->storeGeoData('2001:db8::7', 'PL', [...$geoData, 'city' => 'Lublin']))->toBe($id)
+        ->and(DB::table('ip_geolocations')->where('ip', '2001:db8::7')->sole())->country->toBe('PL')->city->toBe('Lublin');
+});
+
+test('adding and reordering web blocks answers the page as json, and goes back for an Inertia save', function () {
+    actingAs(createAdminGuest($this->organisation->group)->getUser());
+    $webpage      = $this->website->storefront;
+    $webBlockType = $this->organisation->group->webBlockTypes()->where('code', 'text')->firstOrFail();
+    $storeRoute   = route('grp.models.webpage.web_block.store', $webpage->id);
+    $reorderRoute = route('grp.models.webpage.reorder_web_blocks', $webpage->id);
+    $workshop     = 'http://app.aiku.test/workshop';
+    $inertia      = ['X-Inertia' => 'true', 'X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html, application/xhtml+xml', 'referer' => $workshop];
+    $countBlocks  = fn () => $webpage->modelHasWebBlocks()->count();
+    $before       = $countBlocks();
+
+    $stored = $this->postJson($storeRoute, ['web_block_type_id' => $webBlockType->id])->assertOk();
+    expect($countBlocks())->toBe($before + 1)
+        ->and($stored->json('data.id') ?? $stored->json('id'))->toBe($webpage->id);
+
+    $positions = ['positions' => $webpage->modelHasWebBlocks()->pluck('position', 'web_block_id')->map(fn (int $position) => ['position' => $position])->all()];
+    $reordered = $this->postJson($reorderRoute, $positions)->assertOk();
+    expect($reordered->json('data.id') ?? $reordered->json('id'))->toBe($webpage->id);
+
+    $this->withHeaders($inertia)->post($storeRoute, ['web_block_type_id' => $webBlockType->id])->assertRedirect($workshop);
+    $this->withHeaders($inertia)->post($reorderRoute, $positions)->assertRedirect($workshop);
+    expect($countBlocks())->toBe($before + 2);
+});
+
+test('the code of a service on an invoice opens the service, and an item without a page is a 404', function () {
+    actingAs(createAdminGuest($this->organisation->group)->getUser());
+    $service = \App\Actions\Billables\Service\StoreService::make()->action($this->shop, [
+        'price' => 250,
+        'unit'  => 'job',
+        'code'  => 'REDIRECT-SER',
+        'name'  => 'Additional service',
+        'state' => \App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+    ]);
+
+    $this->get(route('grp.majordomo.redirect_asset', $service->asset_id))
+        ->assertRedirect(route('grp.org.shops.show.billables.services.show', [$this->organisation->slug, $this->shop->slug, $service->slug]));
+
+    $service->asset->updateQuietly(['type' => \App\Enums\Catalogue\Asset\AssetTypeEnum::SHIPPING_ZONE]);
+    $this->get(route('grp.majordomo.redirect_asset', $service->asset_id))->assertNotFound();
+});
+
+test('a staff message set off by a signed-in customer is written for nobody in particular', function () {
+    $staff        = createAdminGuest($this->organisation->group)->getUser();
+    $conversation = \App\Models\Chat\StaffConversation::create(['group_id' => $staff->group_id, 'type' => 'group', 'name' => 'Bookings']);
+    $message      = \App\Models\Chat\StaffMessage::create(['staff_conversation_id' => $conversation->id, 'user_id' => $staff->id, 'body' => 'A visit was *booked*']);
+    $webUser      = createWebUser(createCustomer($this->shop));
+    $message->updateQuietly(['mentions' => [$webUser->id]]);
+
+    actingAs($webUser, 'retina');
+    app('request')->setUserResolver(fn () => $webUser);
+
+    expect((new \App\Events\StaffMessageSent($message->fresh()))->broadcastWith())
+        ->toMatchArray(['plain' => 'A visit was booked', 'mentioned_me' => false]);
+
+    app('request')->setUserResolver(fn () => $staff);
+    $message->updateQuietly(['mentions' => [$staff->id]]);
+    expect((new \App\Events\StaffMessageSent($message->fresh()))->broadcastWith()['mentioned_me'])->toBeTrue();
+});

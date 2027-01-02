@@ -91,6 +91,18 @@ class DownloadWhatsappMedia
             return null;
         }
 
+        $size = strlen($download->body());
+
+        if ($size > (int) config('media-library.max_file_size')) {
+            Log::warning('WhatsApp media is larger than the limit', [
+                'meta_chat_message_id' => $metaChatMessage->id,
+                'media_id'             => $mediaId,
+                'size'                 => $size,
+            ]);
+
+            return null;
+        }
+
         $isImage  = in_array(Arr::get($metaChatMessage->metadata, 'wa_type'), self::IMAGE_TYPES, true);
         $fileName = $this->resolveFileName($metaChatMessage, $mediaId, $mediaUrl['mime_type']);
         $path     = tempnam(sys_get_temp_dir(), 'wa-media-');

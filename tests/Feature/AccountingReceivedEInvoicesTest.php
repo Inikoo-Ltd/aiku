@@ -293,7 +293,7 @@ function connectAccountsPayableMailbox($organisation): void
 }
 
 /**
- * @param  array{reads: int, ai_failures: int, ai_bad?: int}  $state
+ * @param  array{reads: int, ai_failures: int, ai_bad?: int, ai_refusal?: string}  $state
  */
 function fakeAccountsPayableGmail(string $messageId, string $invoice, string $statement, array &$state): void
 {
@@ -332,6 +332,9 @@ function fakeAccountsPayableGmail(string $messageId, string $invoice, string $st
                     $state['ai_failures']--;
 
                     return Http::response(['error' => 'overloaded'], 529);
+                }
+                if (isset($state['ai_refusal'])) {
+                    return Http::response(['error' => ['message' => 'Provider returned error', 'code' => 400, 'metadata' => ['raw' => json_encode(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => $state['ai_refusal']]])]]], 400);
                 }
                 if (($state['ai_bad'] ?? 0) > 0) {
                     return Http::response(['choices' => [['message' => ['content' => '{"nonsense": true}']]]]);
@@ -437,6 +440,27 @@ test('the accounts payable mailbox fetch hands each message over until its pdfs 
     }
     expect($state['reads'] - $readsBefore)->toBe(6)
         ->and(\Illuminate\Support\Facades\Cache::has(\App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::settledKey($this->organisation, $stubborn)))->toBeTrue();
+});
+
+test('a pdf the AI service refuses to open is asked once and reported with its reason, and a spent AI credit is not taken for one', function () {
+    connectAccountsPayableMailbox($this->organisation);
+    \Illuminate\Support\Facades\Exceptions::fake();
+
+    $read = function (string $reason, int $runs): array {
+        $messageId = 'msg'.random_int(1_000_000, 9_000_000);
+        $state     = ['reads' => 0, 'ai_failures' => 0, 'ai_refusal' => $reason];
+        fakeAccountsPayableGmail($messageId, "%PDF-1.7\nlocked $messageId\n%%EOF", "%PDF-1.7\nlocked too $messageId\n%%EOF", $state);
+        foreach (range(1, $runs) as $run) {
+            \App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::run($this->organisation, $messageId);
+        }
+
+        return [$state['reads'], \Illuminate\Support\Facades\Cache::has(\App\Actions\Accounting\EInvoice\ProcessAccountsPayableEmail::settledKey($this->organisation, $messageId))];
+    };
+
+    expect($read('The PDF specified is password protected.', 3))->toBe([2, true]);
+    \Illuminate\Support\Facades\Exceptions::assertReported(fn (\Illuminate\Http\Client\RequestException $exception) => str_contains($exception->getMessage(), 'password protected'));
+
+    expect($read('Your credit balance is too low to access the Anthropic API.', 2))->toBe([4, false]);
 });
 
 function receivedDocument($organisation, array $attributes): ReceivedEInvoice

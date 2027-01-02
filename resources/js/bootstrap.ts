@@ -1,3 +1,5 @@
+import '@/Composables/storageFallback'
+
 window.__VUE_DEVTOOLS_TOAST__ = (message: string, type?: string) => {
     if (type === 'error') {
         console.error(message);

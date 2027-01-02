@@ -417,3 +417,18 @@ test('a channel whose eBay row never recorded its account refuses a token whose 
         ->and(Arr::get($here->data, 'ebay_user.userId'))->toBe('EBAY-GAIA')
         ->and(session(CallbackRetinaEbayUser::NOTICE_SESSION_KEY))->toBeNull();
 });
+
+test('an eBay code that was already used or expired tells the customer to connect again, any other refusal still fails', function () {
+    $customer = ebayConnectCustomer($this->shop);
+    $ebayUser = ebayConnectSellingChannel($this, $customer, 'usedcode', 'EBAY-USED');
+    $state    = ebayConnectStateFromAuthoriseUrl($customer, $ebayUser);
+
+    Http::fake(['*' => Http::sequence()
+        ->push(['error' => 'invalid_grant', 'error_description' => 'the provided authorization grant code is invalid or was issued to another client'], 400)
+        ->push(['error' => 'invalid_client'], 401)]);
+
+    expect(CallbackRetinaEbayUser::make()->handle($customer, ['code' => 'used', 'state' => $state]))->toBe(route('retina.dropshipping.platform.ebay_callback.success'))
+        ->and(session(CallbackRetinaEbayUser::NOTICE_SESSION_KEY)['refused'])->toBeTrue()
+        ->and(Arr::get($ebayUser->refresh()->settings, 'credentials.ebay_access_token'))->toBe('usedcode-access')
+        ->and(fn () => CallbackRetinaEbayUser::make()->handle($customer, ['code' => 'abc', 'state' => $state]))->toThrow(Exception::class, 'invalid_client');
+});

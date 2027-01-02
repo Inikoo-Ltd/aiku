@@ -3029,6 +3029,30 @@ describe('fetching google ads campaigns', function () {
         expect(TrafficSourceCampaign::where('traffic_source_id', $this->googleAds->id)->get())->toHaveCount(0);
     });
 
+    it('waits for the google ads quota as long as google says and reads again, once, and never repeats a write', function () {
+        Illuminate\Support\Sleep::fake();
+        $tooMany = Http::response(['error' => ['code' => 429, 'message' => 'Resource has been exhausted', 'details' => [['errors' => [['message' => 'Too many requests. Retry in 286 seconds.', 'errorCode' => ['quotaError' => 'RESOURCE_TEMPORARILY_EXHAUSTED']]]]]]], 429);
+        $answer  = function (...$answers) {
+            Http::swap(new Illuminate\Http\Client\Factory());
+            Http::fake([
+                'oauth2.googleapis.com/*'    => Http::response(['access_token' => 'fake-access-token']),
+                'googleads.googleapis.com/*' => array_reduce($answers, fn ($sequence, $answer) => $sequence->pushResponse($answer), Http::sequence()),
+            ]);
+        };
+        $client = App\Services\GoogleAds\GoogleAdsClient::forShop($this->shop->refresh());
+
+        $answer($tooMany, Http::response(['results' => [['campaign' => ['id' => '111']]]]));
+        expect($client->search('SELECT campaign.id FROM campaign'))->toHaveCount(1);
+        Illuminate\Support\Sleep::assertSequence([Illuminate\Support\Sleep::usleep(287_000_000)]);
+
+        $answer($tooMany, $tooMany);
+        expect(fn () => $client->search('SELECT campaign.id FROM campaign'))->toThrow(App\Services\GoogleAds\GoogleAdsException::class, 'Too many requests');
+
+        $answer($tooMany);
+        expect(fn () => $client->mutate('campaigns', [['remove' => 'customers/1/campaigns/1']]))->toThrow(App\Services\GoogleAds\GoogleAdsException::class, 'Too many requests');
+        Illuminate\Support\Sleep::assertSleptTimes(2);
+    });
+
     it('leaves a shop without a customer match list out of the nightly google ads customer sync', function () {
         Http::fake();
         \Illuminate\Support\Facades\Exceptions::fake();

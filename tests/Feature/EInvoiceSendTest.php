@@ -695,8 +695,14 @@ test('a Slovak business customer\'s DIČ is checked against the Finančná sprá
     expect($verify()['status'])->toBe(VerifyCustomerDic::NOT_REFILLED)
         ->and($this->customer->fresh()->peppol_id)->toBeNull();
 
-    softipFake(['/data/ds_dsrdp/search' => Http::response(['message' => 'Search not found'], 404)]);
-    expect($verify()['status'])->toBe(VerifyCustomerDic::NOT_FOUND);
+    \Illuminate\Support\Sleep::fake();
+    $drops = 2;
+    softipFake(['/data/ds_dsrdp/search' => function () use (&$drops) {
+        return $drops-- > 0 ? throw new \Illuminate\Http\Client\ConnectionException('cURL error 56: Recv failure: Connection reset by peer') : Http::response(['message' => 'Search not found'], 404);
+    }]);
+    expect($verify()['status'])->toBe(VerifyCustomerDic::NOT_FOUND)
+        ->and($drops)->toBe(-1);
+    \Illuminate\Support\Sleep::assertSleptTimes(2);
 
     $this->customer->fresh()->update(['identity_document_number' => 'EA123456']);
     expect(VerifyCustomerDic::ico($this->customer->fresh()))->toBeNull()

@@ -783,7 +783,7 @@ test('the order poller imports the open fulfilment order of each unfulfilled sho
     ]);
     expect(fn () => FetchShopifyOrdersFromApi::run($shopifyUser))->toThrow(Exception::class);
 
-    foreach ([402, 404] as $status) {
+    foreach ([401, 402, 404] as $status) {
         ShopifyFake::fake(['getUnfulfilledOrders' => Http::response(['errors' => 'Unavailable Shop'], $status)]);
         expect(FetchShopifyOrdersFromApi::run($shopifyUser, 7, true))->toBe(0)
             ->and(fn () => FetchShopifyOrdersFromApi::run($shopifyUser))->toThrow(Exception::class, "HTTP $status");
@@ -2245,3 +2245,29 @@ test('a shopify order shipped from another company\'s warehouse sends the fulfil
         ->and($variables['fulfillment']['trackingInfo'])->toBe(['numbers' => ['ZK900'], 'company' => 'Zasielkovna'])
         ->and($variables['message'])->toBe('Shipper: Zasielkovna, ZK900');
 });
+
+test('closing the channel of a store that no longer exists reports nothing, any other refusal is still reported', function (int $status, int $reports) {
+    Queue::fake();
+    $shopifyUser = shopifyOrderChannel($this, 'store-gone-'.$status);
+    $shopifyUser->update(['data' => [...$shopifyUser->data ?? [], 'delivery_profile' => ['id' => 'gid://shopify/DeliveryProfile/9']]]);
+
+    $refused = Http::response(['errors' => 'Not Found'], $status);
+    ShopifyFake::fake([
+        'webhookSubscriptions'     => $refused,
+        'getAppDeliveryProfile'    => $refused,
+        'fulfillmentServiceDelete' => $refused,
+    ]);
+    \Sentry\Laravel\Facade::spy();
+
+    \App\Actions\Dropshipping\ShopifyUser\DeleteShopifyUser::run($shopifyUser);
+
+    if ($reports) {
+        \Sentry\Laravel\Facade::shouldHaveReceived('captureMessage')->times($reports);
+    } else {
+        \Sentry\Laravel\Facade::shouldNotHaveReceived('captureMessage');
+    }
+    expect(ShopifyUser::withTrashed()->find($shopifyUser->id)->trashed())->toBeTrue();
+})->with([
+    'store gone' => [404, 0],
+    'forbidden'  => [403, 2],
+]);

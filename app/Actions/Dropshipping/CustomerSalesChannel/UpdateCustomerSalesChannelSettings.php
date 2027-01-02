@@ -43,8 +43,8 @@ class UpdateCustomerSalesChannelSettings extends OrgAction
         $rules = [
             'name'                   => ['sometimes', 'string', 'max:255'],
             'stock_update'           => ['sometimes', 'boolean'],
-            'stock_threshold'        => ['sometimes', 'nullable', 'numeric'],
-            'max_quantity_advertise' => ['sometimes', 'nullable', 'numeric'],
+            'stock_threshold'        => ['sometimes', 'nullable', 'integer'],
+            'max_quantity_advertise' => ['sometimes', 'nullable', 'integer'],
             'is_vat_adjustment'      => ['sometimes', 'boolean'],
             'tax_category_id'        => ['sometimes', 'nullable', 'integer', Rule::exists('tax_categories', 'id')],
             'pricing_type'           => ['sometimes', Rule::in(['percent', 'fixed'])],

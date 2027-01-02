@@ -126,6 +126,7 @@ const submit = () => {
 				const redirectUrl = await getRefRedirect({ registered: true })
 				await gtmTagsFired
 
+				router.cancelAll({ sync: false })
 				window.location.href = redirectUrl
 			}
 		})

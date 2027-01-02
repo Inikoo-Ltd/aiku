@@ -590,11 +590,22 @@ const bindConnectionRecovery = () => {
     boundConnection = connection
 }
 
+const refreshMessages = async () => {
+    try {
+        await getMessages()
+    } catch (error) {
+        if (!axios.isAxiosError(error)) {
+            throw error
+        }
+        console.error("Failed to refresh messages", error)
+    }
+}
+
 const reconcileChat = async () => {
     if (!chatSession.value?.ulid) return
     websocketInitialized = false
     initWebSocket()
-    await getMessages()
+    await refreshMessages()
 }
 
 const onChatVisibilityChange = () => {
@@ -926,7 +937,7 @@ onMounted(() => {
 
     chatPollTimer = setInterval(() => {
         if (open.value && chatSession.value?.ulid && document.visibilityState === "visible") {
-            getMessages()
+            refreshMessages()
         }
     }, 25000)
 

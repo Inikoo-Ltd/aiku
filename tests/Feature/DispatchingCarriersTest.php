@@ -829,6 +829,16 @@ test('carrier api apc-gb success', function () {
         ->and($shipment->number_parcels)->toBe(2);
 });
 
+test('carrier api apc-gb answering without JSON fails the booking with a message', function () {
+    Config::set('app.sandbox.shipper_apc_token', 'test-token');
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response('', 200)]);
+
+    $result = \App\Actions\Dispatching\Shipment\ApiCalls\CallApiApcGbShipping::run(deliveryNoteForShipping($this), apiShipper($this, 'apc-gb'));
+
+    expect($result['status'])->toBe('fail')
+        ->and($result['errorData']['message'])->toBe('shipping request failed');
+});
+
 test('each apc-gb shipper books with its own account login in production', function () {
     \Illuminate\Support\Facades\Http::fake([
         '*' => \Illuminate\Support\Facades\Http::response([
@@ -1453,6 +1463,46 @@ test('ctt-es tracking asks about last week\'s shipments first, never asked befor
     expect(\App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipments::make()->queue()->intersect($mine)->values()->all())
         ->toBe([$newestNeverAsked->id, $recentNeverAsked->id, $recentAskedLong->id, $recentAskedNow->id, $old->id]);
 });
+
+test('a ctt-es run ended by the hourly request limit is reported only when ctt answered nothing, any other refusal always', function (int $status, int $answered, int $reports) {
+    $checked = $answered;
+    Config::set('app.sandbox.shipper_ctt_token', [
+        'client_id'          => 'cid',
+        'client_secret'      => 'secret',
+        'grant_type'         => 'client_credentials',
+        'scope'              => 'all',
+        'client_center_code' => 'CC',
+    ]);
+    \Illuminate\Support\Sleep::fake();
+    \Illuminate\Support\Facades\Http::fake([
+        '*oauth2/token'           => \Illuminate\Support\Facades\Http::response(['access_token' => 'tok', 'expires_in' => 3600], 200),
+        '*/item-history-api/*'    => function () use (&$answered, $status) {
+            return \Illuminate\Support\Facades\Http::response([], $answered-- > 0 ? 200 : $status);
+        },
+        '*'                       => \Illuminate\Support\Facades\Http::response(['shipping_data' => ['shipping_code' => 'CTT8', 'label' => base64_encode('l')]], 201),
+    ]);
+    $shipper = apiShipper($this, 'ctt-es');
+    $shipper->update(['settings' => array_merge($shipper->settings ?? [], ['client_id' => 'cid', 'client_secret' => 'secret', 'grant_type' => 'client_credentials', 'scope' => 'all', 'client_center_code' => 'CC'])]);
+    foreach (range(1, 2) as $number) {
+        StoreShipment::make()->action(deliveryNoteForShipping($this), $shipper, [])->update(['number_parcels' => 1, 'tracked_at' => null]);
+    }
+
+    \Sentry\Laravel\Facade::spy();
+    app()->detectEnvironment(fn () => 'production');
+
+    try {
+        $stats = \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipments::make()->handle();
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    expect($stats['checked'])->toBe($checked);
+    $reports ? \Sentry\Laravel\Facade::shouldHaveReceived('captureMessage')->once() : \Sentry\Laravel\Facade::shouldNotHaveReceived('captureMessage');
+})->with([
+    'limit after one answer'  => [429, 1, 0],
+    'limit at once'           => [429, 0, 1],
+    'refused after an answer' => [403, 1, 1],
+]);
 
 function dispatchedNoteWithTracking($ctx, string $tracking): DeliveryNote
 {

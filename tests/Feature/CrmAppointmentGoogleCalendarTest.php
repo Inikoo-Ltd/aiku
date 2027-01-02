@@ -386,6 +386,22 @@ test('a calendar write google refuses for going too fast goes back on the queue 
         ->and(SyncAppointmentBlockGoogleCalendarEvent::make()->getJobMiddleware()[0])->toBeInstanceOf(ReleaseWhenGoogleCalendarRateLimited::class);
 });
 
+test('a calendar read whose connection google drops is tried again', function () {
+    \Illuminate\Support\Sleep::fake();
+    \Illuminate\Support\Facades\Cache::forget(GoogleCalendarClient::accessTokenCacheKey($this->shop));
+    $drops = 2;
+    Http::fake(function (Request $request) use (&$drops) {
+        if (str_contains($request->url(), 'oauth2.googleapis.com/token')) {
+            return Http::response(['access_token' => 'access-token']);
+        }
+
+        return $drops-- > 0 ? throw new \Illuminate\Http\Client\ConnectionException('cURL error 35: Recv failure: Connection reset by peer') : Http::response(['items' => []]);
+    });
+
+    expect(GoogleCalendarClient::forShop(($this->connectCalendar)())->busyPeriods(now(), now()->addDay(), 'UTC'))->toBeEmpty()
+        ->and($drops)->toBe(-1);
+});
+
 test('connecting the shop calendar spreads the writes of its upcoming appointments one a second', function () {
     Queue::fake();
     ($this->fakeGoogle)();

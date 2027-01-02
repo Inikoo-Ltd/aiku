@@ -153,6 +153,7 @@ class ProcessAccountsPayableEmail
     /**
      * Read once. A reading the model got wrong is tried again up to READ_ATTEMPTS times; an outage of the AI service
      * (no credit, 429, 5xx, no connection) is not counted, it is tried again on the next run while the mail is swept.
+     * A PDF the AI service refuses to open (400, 413, 422) is refused every time, so it is asked once.
      * Once staff decided on the row it is theirs and never read again.
      */
     public static function needsReading(ReceivedEInvoice $receivedEInvoice): bool
@@ -213,7 +214,11 @@ class ProcessAccountsPayableEmail
             $this->save(
                 $receivedEInvoice,
                 ['parse_error' => $this->isAICreditThrowable($exception) ? __('The AI service has run out of credit.') : __('The invoice could not be read.')],
-                $this->isOutage($exception) ? [] : ['read_attempts' => (int) data_get($receivedEInvoice->match_data, 'read_attempts', 0) + 1]
+                match (true) {
+                    $this->isOutage($exception)            => [],
+                    $this->isDocumentRefused($exception)   => ['read_attempts' => self::READ_ATTEMPTS],
+                    default                                => ['read_attempts' => (int) data_get($receivedEInvoice->match_data, 'read_attempts', 0) + 1],
+                }
             );
         }
     }
@@ -252,6 +257,11 @@ class ProcessAccountsPayableEmail
             || ($exception instanceof RequestException && ($exception->response->status() === 429 || $exception->response->serverError()));
     }
 
+    private function isDocumentRefused(Throwable $exception): bool
+    {
+        return $exception instanceof RequestException && in_array($exception->response->status(), [400, 413, 422], true);
+    }
+
     private function date(?string $date): ?string
     {
         $parsed = $date ? DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
@@ -281,6 +291,7 @@ class ProcessAccountsPayableEmail
 
         $response = $this->aiRequest()
             ->timeout(240)
+            ->truncateExceptionsAt(1000)
             ->post('chat/completions', [
                 'model'           => $this->aiModel($model),
                 'messages'        => [['role' => 'user', 'content' => [

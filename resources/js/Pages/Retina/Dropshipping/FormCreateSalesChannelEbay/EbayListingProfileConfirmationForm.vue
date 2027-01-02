@@ -84,7 +84,7 @@ import { ctrans } from "@/Composables/useTrans"
             isLoadingStep.value = false
         } catch (err) {
             isLoadingStep.value = false;
-            errors.value = err.response?.data?.errors;
+            errors.value = err.response?.data?.errors ?? { message: [err.response?.data?.message || ctrans("Something went wrong")] };
         }
     }
 
@@ -324,6 +324,8 @@ import { ctrans } from "@/Composables/useTrans"
         </div>
 
         <hr class="w-full border-t" />
+
+        <p v-if="errors.message" class="text-sm text-red-600 mt-1">{{ errors.message?.[0] }}</p>
 
         <div class="flex md:justify-end gap-4">
             <Button type="secondary" size="sm" @click="cancelCreateEbayModal">{{ ctrans("Cancel") }}</Button>

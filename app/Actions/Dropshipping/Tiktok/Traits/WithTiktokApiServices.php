@@ -9,11 +9,14 @@
 namespace App\Actions\Dropshipping\Tiktok\Traits;
 
 use App\Actions\Dropshipping\Tiktok\User\AuthenticateTiktokAccount;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 trait WithTiktokApiServices
 {
@@ -101,7 +104,7 @@ trait WithTiktokApiServices
 
             $response = match (strtoupper($method)) {
                 'POST' => $apiRequest->post($path, $productData),
-                'GET' => $apiRequest->get($path),
+                'GET' => $apiRequest->retry(3, 1000, $this->isBriefTiktokFailure(...), throw: false)->get($path),
                 'PATCH' => $apiRequest->patch($path, $productData),
                 'PUT' => $apiRequest->put($path, $productData),
                 default => throw new \Exception("Unsupported HTTP method: $method"),
@@ -120,6 +123,15 @@ trait WithTiktokApiServices
         } catch (\Exception $e) {
             return ['error' => true, 'data' => $e->getMessage()];
         }
+    }
+
+    /**
+     * A dropped connection or TikTok's own "Internal error. Please try again". A timeout is not asked again: web pages wait for some of these calls.
+     */
+    private function isBriefTiktokFailure(Throwable $exception): bool
+    {
+        return ($exception instanceof ConnectionException && !str_starts_with($exception->getMessage(), 'cURL error 28'))
+            || ($exception instanceof RequestException && $exception->response->serverError());
     }
 
     public function getAuthorizedShop(): array

@@ -21,12 +21,18 @@ import Aura from "@primevue/themes/aura";
 import { definePreset } from "@primevue/themes";
 import { ctrans } from "@/Composables/useTrans";
 import { mirrorBlockStylesFor } from "@/Composables/styles";
-import { isIosChromeInjectedRecursion, sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
+import { customerSentryFilters } from "@/Composables/sentryNoise";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
 
 const translationsReady = startTranslations();
 
 Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
+
+TextEncoder.prototype.encodeInto ??= function (text, target) {
+  const bytes = this.encode(text);
+  target.set(bytes);
+  return { read: text.length, written: bytes.length };
+};
 
 const MyPreset = definePreset(Aura, {
   semantic: {
@@ -163,9 +169,7 @@ createInertiaApp(
                        release         : import.meta.env.VITE_RELEASE,
                        attachStacktrace: false,
                        enhanceFetchErrorMessages: false,
-                       ignoreErrors    : sentryIgnoreErrors,
-                       denyUrls        : sentryDenyUrls,
-                       beforeSend      : (event) => (isIosChromeInjectedRecursion(event, navigator.userAgent) ? null : event)
+                       ...customerSentryFilters
                      });
           earlyErrors.forEach((error) => captureException(error, { mechanism: { type: "generic", handled: false } }));
         });

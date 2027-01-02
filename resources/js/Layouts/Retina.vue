@@ -518,6 +518,6 @@ useAppAccentVariables(() => safeTheme.value)
 }
 
 .text-primary {
-  color: v-bind("layout.iris.theme.color[4]") ;
+  color: v-bind("layout.iris?.theme?.color?.[4] ?? safeTheme[4]") ;
 }
 </style>

@@ -15,6 +15,7 @@ use App\Services\QueryBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Spatie\QueryBuilder\AllowedFilter;
 
@@ -39,13 +40,9 @@ trait WithIrisProductsInWebpage
     public function getPriceRangeFilter(): AllowedFilter
     {
         return AllowedFilter::callback('price_range', function ($query, $value) {
-            if (is_array($value)) {
-                [$min, $max] = $value;
-            } else {
-                [$min, $max] = explode(',', $value);
-            }
-            $min = (float)$min;
-            $max = (float)$max;
+            $limits = Arr::flatten((array) $value);
+            $min    = (float) ($limits[0] ?? 0);
+            $max    = (float) ($limits[1] ?? 0);
 
             if ($max == 0) {
                 $query->where('price', '>=', $min);

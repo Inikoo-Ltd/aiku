@@ -566,6 +566,32 @@ test('an external Wix shop never sends more stock than Wix accepts, on either ca
     'V1' => ['V1_CATALOG', 'inventoryItem.variants.0.quantity'],
 ]);
 
+test('a stock push an external Wix shop does not answer in time is sent again, and only a second refusal is reported', function (int $failures, int $reports) {
+    \Illuminate\Support\Sleep::fake();
+    $this->product->updateQuietly(['marketplace_id' => 'wix-variant', 'marketplace_second_id' => 'wix-product', 'state' => \App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE, 'available_quantity' => 7]);
+    wixChannel($this->customer)->forceFill(['external_shop_id' => $this->shop->id, 'data' => ['external_shop_catalog_version' => 'V3_CATALOG']])->saveQuietly();
+
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'                     => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*/stores/v3/inventory-items/search' => function () use (&$failures) {
+            return $failures-- > 0 ? Http::response(['message' => 'deadline exceeded'], 504) : Http::response(['inventoryItems' => [['id' => 'wix-inventory', 'revision' => '3']]]);
+        },
+        '*/wix-inventory'                    => Http::response(['inventoryItem' => ['id' => 'wix-inventory']]),
+    ]);
+    \Sentry\Laravel\Facade::spy();
+    app()->detectEnvironment(fn () => 'production');
+
+    try {
+        UpdateWixProductInventoryQuantity::make()->handle($this->product->refresh());
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    $reports ? \Sentry\Laravel\Facade::shouldHaveReceived('withScope')->once() : \Sentry\Laravel\Facade::shouldNotHaveReceived('withScope');
+    expect(Http::recorded(fn ($request) => $request->method() === 'PATCH'))->toHaveCount(1 - $reports);
+})->with(['once' => [1, 0], 'twice' => [2, 1]]);
+
 test('a Wix channel whose connection check fails is skipped, and marked as not connected only after three days of failures while other channels answer (INI-793)', function () {
     Queue::fake();
     $failing = [];
