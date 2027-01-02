@@ -697,6 +697,23 @@ systemctl restart livekit && journalctl -u livekit -n 40 --no-pager
 
 Rollback: the same with the previous version and sha256.
 
+## Changing the SSH key, or locked out
+
+`root` with a key is the only login. Whenever the key for boro, litio and helio is replaced,
+replace it here too: erbio was missed in the December 2026 change and refused every login until
+2 Jan 2027 (INI-831).
+
+1. Add the new public key to `/root/.ssh/authorized_keys`, keep the old line, and test a login
+   that offers only the new key (`ssh -o IdentitiesOnly=yes -i KEY root@SERVER_IPV4`).
+2. Add `label` and `allow` lines for it in `/etc/aiku-ssh-alert.conf`, or the alert says the key
+   is not allowed. Root logins are reported whatever that file says.
+3. Only then remove the old key's lines from both files.
+
+**No working key:** Hetzner console > the server > Rescue > **Reset Root Password** (no restart),
+then the console icon, and log in as `root`. SSH still refuses passwords. If that console loses
+the Shift key for `>` and `_`, edit a copy with `sed -i '1i PUBLIC_KEY' FILE`, use Tab to complete
+`authorized_keys`, and check the copy with `ssh-keygen -lf FILE` before putting it in place.
+
 ## Rebuild from nothing (box lost or broken)
 
 Nothing on the box needs saving: rooms live in memory, the key pair is in aiku's production
