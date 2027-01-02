@@ -114,18 +114,15 @@ class AuthShopifyUser extends AuthController
                 throw new MissingAuthUrlException('Missing auth url');
             }
 
-            $shopDomain = $shopDomain->toNative();
-            $shopOrigin = $shopDomain ?? $request->user()->name;
-
             event(new ShopAuthenticatedEvent($result['shop_id']));
 
             return View::make(
                 'shopify-app::auth.fullpage_redirect',
                 [
-                    'apiKey' => Util::getShopifyConfig('api_key', $shopOrigin),
+                    'apiKey' => Util::getShopifyConfig('api_key', $shopDomain->toNative()),
                     'url' => $result['url'],
                     'host' => $request->input('host'),
-                    'shopDomain' => $shopDomain,
+                    'shopDomain' => $shopDomain->toNative(),
                     'locale' => $request->input('locale'),
                 ]
             );
