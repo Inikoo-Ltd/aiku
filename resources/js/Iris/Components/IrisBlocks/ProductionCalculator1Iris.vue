@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject } from "vue"
+import { computed, inject } from "vue"
 import axios from "axios"
 import { getStyles } from "@/Composables/styles"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
@@ -14,7 +14,7 @@ defineProps<{
 }>()
 
 const layout: any = inject("layout", retinaLayoutStructure)
-const isLoggedIn = !!layout?.iris?.is_logged_in
+const isLoggedIn = computed(() => !!layout?.iris?.is_logged_in)
 
 const calculate = async (input: ProductionEstimateInput): Promise<ProductionEstimate> => {
     const { data } = await axios.get(route("iris.json.production_estimate"), { params: { ...input, is_new: input.is_new ? 1 : 0 } })

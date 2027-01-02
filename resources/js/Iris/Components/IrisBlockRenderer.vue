@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watchEffect } from "vue"
+import { computed, inject, nextTick, provide, ref, watchEffect } from "vue"
 import { getIrisComponent } from "@/Iris/Composables/getIrisComponents"
+import { holdLoggedOutUntil } from "@/Iris/Composables/holdLoggedOutUntil"
 
 const props = defineProps<{
 	type: string
@@ -36,6 +37,12 @@ watchEffect(() => {
 })
 
 const effectiveScreenType = computed(() => (chunkResolved.value ? props.screenType : "desktop"))
+
+const layout = inject<any>("layout", null)
+const isInAppVisitLoggedIn = Boolean(layout?.iris?.is_logged_in)
+if (layout && !isInAppVisitLoggedIn) {
+	provide("layout", holdLoggedOutUntil(layout, () => chunkResolved.value))
+}
 
 /*
  * Block container padding/margin is per-device but SSR always renders desktop values

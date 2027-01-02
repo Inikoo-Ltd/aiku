@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, inject, onBeforeUnmount } from "vue"
+import { ref, computed, inject, onBeforeUnmount, onMounted } from "vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 
 // ponytail: spectrum logic mirrors Components/Pure/AudioWaveform.vue; extract a composable if a third user appears
@@ -9,6 +9,11 @@ const props = withDefaults(
 )
 
 const layout = inject('layout', retinaLayoutStructure)
+
+const isHydrated = ref(false)
+onMounted(() => {
+    isHydrated.value = true
+})
 
 // Per-website look, set in the website settings. Unknown or missing values fall back to rainbow.
 const VARIANTS = ['rainbow', 'mono', 'wave', 'equalizer', 'minimal']
@@ -27,7 +32,7 @@ const cornerClass = computed(() => {
         return 'left-2 bottom-2'
     }
 
-    if (layout?.iris?.is_logged_in) {
+    if (isHydrated.value && layout?.iris?.is_logged_in) {
         return 'left-2 bottom-2'
     }
 

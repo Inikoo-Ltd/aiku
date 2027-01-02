@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from "vue"
+import { computed, inject, ref } from "vue"
 import { getStyles } from "@/Composables/styles"
 import { ctrans } from "@/Composables/useTrans"
 import About from "@/Iris/Components/BlocksUtils/ProductDescription/AboutProduct.vue"
@@ -66,12 +66,12 @@ const tabs = computed(() =>
 	)
 )
 
-const activeTab = ref(tabs.value[0]?.key ?? "")
-
-watch(tabs, visibleTabs => {
-	if (!visibleTabs.some(tab => tab.key === activeTab.value)) {
-		activeTab.value = visibleTabs[0]?.key ?? ""
-	}
+const chosenTab = ref("")
+const activeTab = computed({
+	get: () => (tabs.value.find(tab => tab.key === chosenTab.value) ?? tabs.value[0])?.key ?? "",
+	set: key => {
+		chosenTab.value = key
+	},
 })
 
 const childFieldValue = computed(() => ({

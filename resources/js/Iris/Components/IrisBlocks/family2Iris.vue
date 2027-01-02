@@ -280,6 +280,7 @@ watch(
 		props.fieldValue?.family?.description_image,
 		layout?.user?.gr_data?.customer_is_gr,
 		layout?.user?.gr_data?.amnesty,
+		layout?.iris?.is_logged_in,
 		bestOffer.value?.type,
 	],
 	() => {

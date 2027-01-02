@@ -3,7 +3,7 @@ import { whenIrisLoggedIn } from "@/Composables/irisAuthFlag"
 import { faFilter } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { getStoredStyles, getStyles } from "@/Composables/styles"
-import { ref, onMounted, onBeforeUnmount, watch, computed, toRaw, inject, defineAsyncComponent, nextTick } from "vue"
+import { ref, onMounted, onBeforeUnmount, watch, computed, toRaw, inject, defineAsyncComponent } from "vue"
 import axios from "axios"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { routeType } from "@/types/route"
@@ -336,7 +336,7 @@ onMounted(() => {
     })
 
     if (orderByFromUrl) {
-        nextTick(() => {
+        setTimeout(() => {
             if (!layout?.iris?.is_logged_in) {
                 firstLoad.value = 1
                 fetchProducts()
