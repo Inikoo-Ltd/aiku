@@ -724,8 +724,8 @@ struct LocationsAPITests {
         let request = client().makeRequest(for: .mobileLocationAudit(id: 7, counts: [
             MobileLocationAuditCount(locationOrgStockId: 11, quantity: 25, reason: "count_short", note: "Broken box", seenQuantity: 30.5),
         ]))
-        let body = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: [[String: Any]]]
-        let count = try #require(body?["counts"]?.first)
+        let body = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: Any]
+        let count = try #require((body?["counts"] as? [[String: Any]])?.first)
 
         #expect(request.httpMethod == "POST")
         #expect(request.url?.path == "/app/api/mobile/locations/7/audit")
@@ -734,6 +734,7 @@ struct LocationsAPITests {
         #expect(count["reason"] as? String == "count_short")
         #expect(count["note"] as? String == "Broken box")
         #expect(count["seen_quantity"] as? Double == 30.5)
+        #expect(body?["confirm_count_warning"] as? Bool == false)
     }
 
     @Test func aRefusedLocationAuditReloadsTheStock() async throws {
