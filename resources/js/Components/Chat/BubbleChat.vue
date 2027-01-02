@@ -135,6 +135,7 @@ const props = defineProps<{
     agentName?: string | null
     contactName?: string | null
     canEdit?: boolean
+    canResendEmail?: boolean
     readonly?: boolean
     sessionUlid?: string | null
     reactionUrlBase?: string
@@ -1532,7 +1533,7 @@ watch(selectedLanguage, async (val) => {
             </div>
             <div v-if="emailState === 'failed'" role="alert" class="mt-1 flex flex-wrap items-center justify-end gap-x-2 text-xs text-red-600">
                 <span class="min-w-0">{{ emailStateLabel }}</span>
-                <button v-if="canEdit" type="button" :disabled="isResending" class="underline disabled:opacity-50" @click="resendEmail">
+                <button v-if="canResendEmail" type="button" :disabled="isResending" class="underline disabled:opacity-50" @click="resendEmail">
                     {{ isResending ? ctrans("Sending…") : ctrans("Send again") }}
                 </button>
             </div>

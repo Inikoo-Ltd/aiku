@@ -2329,6 +2329,7 @@ const handleClickOutside = (e: MouseEvent) => {
                             :contactName="session?.contact_name || session?.guest_identifier"
                             :agentName="session?.assigned_agent?.name"
                             :canEdit="isMyChat && !isClosed && !isWaiting"
+                            :canResendEmail="canDispose && !isTrashed && !readOnly"
                             :sessionUlid="session?.ulid"
                             :viewerReactorId="layout?.user?.id"
                             flagChannel="chat"
