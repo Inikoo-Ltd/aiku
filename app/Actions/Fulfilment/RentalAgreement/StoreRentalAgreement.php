@@ -163,7 +163,7 @@ class StoreRentalAgreement extends OrgAction
             ];
             $rules['email']    = [
                 'nullable',
-                'email',
+                'email:rfc,filter',
                 'max:255',
                 new IUnique(
                     table: 'web_users',

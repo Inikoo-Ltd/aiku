@@ -107,7 +107,7 @@ class StoreRetinaWebUser extends RetinaAction
 
             'email'        => [
                 'required',
-                'email',
+                'email:rfc,filter',
                 'max:255',
                 new IUnique(
                     table: 'web_users',

@@ -1217,6 +1217,24 @@ test('root web user can update own customer', function () {
     expect($this->customer->refresh()->contact_name)->toBe('Updated Contact Name');
 });
 
+test('registration and the customer area refuse an email that is not one valid address', function (string $email) {
+    $this->post(route('retina.register_from_standalone.store'), ['email' => $email])->assertSessionHasErrors('email');
+
+    actingAs($this->webUser, 'retina');
+    $emailBefore = $this->customer->email;
+    $this->patch(route('retina.models.customer.update', $this->customer->id), ['email' => $email])->assertSessionHasErrors('email');
+    $this->patch(route('retina.models.profile.update'), ['email' => $email])->assertSessionHasErrors('email');
+
+    expect($this->customer->refresh()->email)->toBe($emailBefore);
+})->with(['a@acme.test / b@acme.test', 'a @acme.test', 'a@acme']);
+
+test('the customer area saves a valid email', function () {
+    actingAs($this->webUser, 'retina');
+    $this->patch(route('retina.models.customer.update', $this->customer->id), ['email' => 'anna.b+bills@mail.acme.co.uk'])->assertSessionHasNoErrors();
+
+    expect($this->customer->refresh()->email)->toBe('anna.b+bills@mail.acme.co.uk');
+});
+
 test('web user cannot update another customer', function () {
     actingAs($this->webUser, 'retina');
     $otherCustomer = \App\Actions\CRM\Customer\StoreCustomer::make()->action(

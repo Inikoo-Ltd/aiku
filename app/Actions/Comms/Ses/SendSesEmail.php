@@ -37,6 +37,8 @@ class SendSesEmail
 
     private const REUSE_SECONDS = 20;
 
+    private const MAX_ATTEMPTS = 12;
+
     /** @var array<int, array{expires_at: float, candidates: array<int, array{key: string, secret: string, region: string, level: string}>}> */
     private static array $credentialCandidatesByOutbox = [];
 
@@ -73,7 +75,11 @@ class SendSesEmail
         if ($debug) {
             print "Start sending email to {$dispatchedEmail->emailAddress?->email} ".now()->toDateTimeString()."\n";
         }
-        $emailTo = $dispatchedEmail->emailAddress?->email;
+        $addresses = self::deliverableAddresses((string) $dispatchedEmail->emailAddress?->email);
+        $emailTo   = array_shift($addresses);
+        if ($addresses && !in_array($dispatchedEmail->outbox?->code, [OutboxCodeEnum::PASSWORD_REMINDER, OutboxCodeEnum::WEB_USER_REGISTRATION], true)) {
+            $cc = [...$cc, ...$addresses];
+        }
 
         $actuallySend = false;
         if (app()->isProduction()) {
@@ -128,8 +134,6 @@ class SendSesEmail
         );
 
 
-        $numberAttempts = 12;
-
         if ($debug) {
             print "Start try to send  process to {$dispatchedEmail->emailAddress?->email} ".now()->toDateTimeString()."\n";
         }
@@ -178,7 +182,7 @@ class SendSesEmail
 
                     $sent = true;
                 } catch (AwsException $e) {
-                    if ($e->getAwsErrorCode() == 'Throttling' && $attempt < $numberAttempts - 1) {
+                    if ($e->getAwsErrorCode() == 'Throttling' && $attempt < self::MAX_ATTEMPTS - 1) {
                         $attempt++;
                         usleep($this->throttleBackoffMicroseconds($attempt));
                         continue;
@@ -226,7 +230,7 @@ class SendSesEmail
                 }
 
                 break;
-            } while ($attempt < $numberAttempts);
+            } while ($attempt < self::MAX_ATTEMPTS);
 
             if ($sent === true || $sent === null) {
                 break;
@@ -241,6 +245,39 @@ class SendSesEmail
 
 
         return $dispatchedEmail;
+    }
+
+    /**
+     * Staff typed several addresses, or one with a stray space, into the single email field of a customer and SES
+     * refuses both (INI-825). A space is only dropped around the @ or before a dot. An address beside a loose word
+     * is left out: in "john smith@acme.com" or "john,smith@acme.com" the mailbox smith@ could be somebody else's.
+     * With no address left the value is returned as it is, so SES still reports the error.
+     *
+     * @return non-empty-array<int, string>
+     */
+    public static function deliverableAddresses(string $email): array
+    {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return [$email];
+        }
+
+        $tidied = (string) preg_replace(
+            ['/\s*@\s*/u', '/\s+(?=\.)/u', '/(@[^\s,;\/@]+)\s*\/+\s*/u'],
+            ['@', '', '$1,'],
+            $email
+        );
+
+        $words = preg_split('/[\s,;]+/u', $tidied, flags: PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $addresses = collect($words)
+            ->filter(fn (string $word, int $position) => filter_var($word, FILTER_VALIDATE_EMAIL)
+                && str_contains($words[$position - 1] ?? '@', '@')
+                && str_contains($words[$position + 1] ?? '@', '@'))
+            ->unique(fn (string $address) => strtolower($address))
+            ->values()
+            ->all();
+
+        return $addresses ?: [$email];
     }
 
     /**
@@ -305,10 +342,20 @@ class SendSesEmail
             return;
         }
 
-        try {
-            $sesClient->sendRawEmail([...Arr::except($rawEmail, 'ConfigurationSetName'), 'Destinations' => $cc]);
-        } catch (AwsException $e) {
-            Sentry::captureException($e);
+        for ($attempt = 1; $attempt <= self::MAX_ATTEMPTS; $attempt++) {
+            try {
+                $sesClient->sendRawEmail([...Arr::except($rawEmail, 'ConfigurationSetName'), 'Destinations' => $cc]);
+
+                return;
+            } catch (AwsException $e) {
+                if ($e->getAwsErrorCode() != 'Throttling' || $attempt == self::MAX_ATTEMPTS) {
+                    Sentry::captureException($e);
+
+                    return;
+                }
+
+                usleep($this->throttleBackoffMicroseconds($attempt));
+            }
         }
     }
 

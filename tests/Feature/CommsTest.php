@@ -6280,3 +6280,75 @@ test('a rejected email counts once as a failed send of its mailshot', function (
         ->and($stats->number_try_send_success)->toBe(5)
         ->and($stats->number_try_send_total)->toBe(9);
 });
+
+describe('an email field that holds several addresses (INI-825)', function () {
+    beforeEach(function () {
+        $this->sesCalls      = [];
+        $this->throttledCall = null;
+
+        $client = new \Aws\Ses\SesClient([
+            'region'      => 'eu-west-1',
+            'version'     => 'latest',
+            'credentials' => ['key' => 'key', 'secret' => 'secret'],
+            'handler'     => function (\Aws\CommandInterface $command) {
+                $this->sesCalls[] = $command->toArray();
+
+                if (count($this->sesCalls) === $this->throttledCall) {
+                    return \GuzzleHttp\Promise\Create::rejectionFor(new \Aws\Ses\Exception\SesException('slow down', $command, ['code' => 'Throttling']));
+                }
+
+                return \GuzzleHttp\Promise\Create::promiseFor(new \Aws\Result(['MessageId' => 'ses-'.count($this->sesCalls)]));
+            },
+        ]);
+
+        $this->send = function (OutboxCodeEnum $code, string $emailAddress) use ($client): DispatchedEmail {
+            $outbox          = $this->shop->outboxes()->has('emailOngoingRun')->firstOrFail();
+            $dispatchedEmail = \App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail::run($outbox->emailOngoingRun, $this->customer, [
+                'outbox_id'     => $outbox->id,
+                'email_address' => $emailAddress,
+            ])->refresh();
+            $dispatchedEmail->outbox->code = $code;
+
+            $sender = \Mockery::mock(\App\Actions\Comms\Ses\SendSesEmail::class)->makePartial();
+            $sender->shouldReceive('getReusableSesClient')->andReturn($client);
+            $sender->shouldReceive('getCredentialCandidates')->andReturn([['key' => 'key', 'secret' => 'secret', 'region' => 'eu-west-1', 'level' => 'default']]);
+
+            app()->detectEnvironment(fn () => 'production');
+            try {
+                return $sender->handle('Your invoice', '<p>Invoice</p>', $dispatchedEmail, 'shop@acme.test');
+            } finally {
+                app()->detectEnvironment(fn () => 'testing');
+            }
+        };
+    });
+
+    test('the first address gets the tracked email and the others a copy', function () {
+        $dispatchedEmail = ($this->send)(OutboxCodeEnum::SEND_INVOICE_TO_CUSTOMER, 'anna@acme.test / ben@acme.test cleo@acme.test');
+
+        expect($dispatchedEmail->state)->toBe(\App\Enums\Comms\DispatchedEmail\DispatchedEmailStateEnum::SENT)
+            ->and($dispatchedEmail->ses_id)->toBe('ses-1')
+            ->and(array_column($this->sesCalls, 'Destinations'))->toBe([['anna@acme.test'], ['ben@acme.test', 'cleo@acme.test']]);
+    });
+
+    test('a copy that SES slows down is sent again', function () {
+        $this->throttledCall = 2;
+        ($this->send)(OutboxCodeEnum::SEND_INVOICE_TO_CUSTOMER, 'anna@acme.test ben@acme.test');
+
+        expect(array_column($this->sesCalls, 'Destinations'))->toBe([['anna@acme.test'], ['ben@acme.test'], ['ben@acme.test']]);
+    });
+
+    test('a stray space does not stop the email', function () {
+        $dispatchedEmail = ($this->send)(OutboxCodeEnum::SEND_INVOICE_TO_CUSTOMER, 'anna @acme.test');
+
+        expect($dispatchedEmail->state)->toBe(\App\Enums\Comms\DispatchedEmail\DispatchedEmailStateEnum::SENT)
+            ->and(array_column($this->sesCalls, 'Destinations'))->toBe([['anna@acme.test']])
+            ->and($this->sesCalls[0]['RawMessage']['Data'])->toContain('To: anna@acme.test');
+    });
+
+    test('an email with a password or a reset link goes to the first address only', function (OutboxCodeEnum $code) {
+        ($this->send)($code, 'anna@acme.test ben@acme.test');
+
+        expect(array_column($this->sesCalls, 'Destinations'))->toBe([['anna@acme.test']])
+            ->and($this->sesCalls[0]['RawMessage']['Data'])->not->toContain('ben@acme.test');
+    })->with([OutboxCodeEnum::PASSWORD_REMINDER, OutboxCodeEnum::WEB_USER_REGISTRATION]);
+});

@@ -244,6 +244,7 @@ class UpdateRentalAgreement extends OrgAction
             'email' => [
                 'sometimes',
                 'nullable',
+                'email:rfc,filter',
                 'max:255',
                 new IUnique(
                     table: 'web_users',

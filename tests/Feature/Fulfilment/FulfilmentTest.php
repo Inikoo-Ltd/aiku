@@ -6544,3 +6544,25 @@ test('undo not received pallet as an action checks the pallet it is given, INI-2
     expect($palletDelivery->state)->toBe(PalletDeliveryStateEnum::NOT_RECEIVED)
         ->and(fn () => UndoNotReceivedPallet::make()->action($pallet))->toThrow(ValidationException::class);
 })->depends('create pallet delivery that was not delivered by marking items 4th customer');
+
+test('customer forms take one valid email address and refuse lists, spaces and addresses without a domain', function () {
+    $fulfilment = createFulfilment($this->organisation);
+    $customer   = StoreCustomer::make()->action($fulfilment->shop, Customer::factory()->definition());
+    $address    = fn (string $email) => [
+        'email' => $email, 'company_name' => 'Acme', 'contact_name' => 'Anna', 'interest' => ['pallets_storage'], 'contact_address' => Address::factory()->definition(),
+    ];
+    $forms = [
+        'new fulfilment customer'  => fn (string $email) => \App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, $address($email))->customer,
+        'edit fulfilment customer' => fn (string $email) => UpdateFulfilmentCustomer::make()->action($customer->fulfilmentCustomer, ['email' => $email])->customer->refresh(),
+        'edit customer'            => fn (string $email) => \App\Actions\CRM\Customer\UpdateCustomer::make()->action($customer, ['email' => $email]),
+    ];
+
+    foreach ($forms as $form => $save) {
+        foreach (['a@acme.test b@acme.test', 'a@acme.test / b@acme.test', 'a @acme.test', 'a@acme', 'a@acmé.test'] as $refused) {
+            expect(fn () => $save($refused))->toThrow(\Illuminate\Validation\ValidationException::class, null, "$form: $refused");
+        }
+
+        $accepted = "o'neil.a+".\Illuminate\Support\Str::slug($form).'@mail.acme.co.uk';
+        expect($save($accepted)->email)->toBe($accepted);
+    }
+});

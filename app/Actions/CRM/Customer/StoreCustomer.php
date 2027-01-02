@@ -291,7 +291,7 @@ class StoreCustomer extends OrgAction
             ],
             'email'                    => [
                 'nullable',
-                $this->strict ? 'email' : 'string:500',
+                $this->strict ? 'email:rfc,filter' : 'string:500',
                 new IUnique(
                     table: 'customers',
                     extraConditions: [

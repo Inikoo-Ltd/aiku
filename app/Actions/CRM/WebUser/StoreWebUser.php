@@ -135,7 +135,7 @@ class StoreWebUser extends OrgAction
         ];
 
         $emailRule = [
-            $this->strict ? 'email' : 'string:500',
+            $this->strict ? 'email:rfc,filter' : 'string:500',
             'max:255',
             new IUnique(
                 table: 'web_users',

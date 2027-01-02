@@ -73,7 +73,7 @@ class UpdateRetinaWebUser extends RetinaAction
             'email'        => [
                 'sometimes',
                 'required',
-                'email',
+                'email:rfc,filter',
                 new IUnique(
                     table: 'web_users',
                     extraConditions: [

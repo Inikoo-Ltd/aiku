@@ -204,7 +204,7 @@ class UpdateFulfilmentCustomer extends OrgAction
         return [
             'contact_name'             => ['sometimes', 'nullable', 'string'],
             'company_name'             => ['sometimes', 'nullable', 'string'],
-            'email'                    => ['sometimes', 'nullable', 'string', Rule::unique('customers')->where('shop_id', $this->shop->id)],
+            'email'                    => ['sometimes', 'nullable', 'string', 'email:rfc,filter', Rule::unique('customers')->where('shop_id', $this->shop->id)],
             'phone'                    => ['sometimes', 'nullable', 'string'],
             'pallets_storage'          => ['sometimes', 'boolean'],
             'items_storage'            => ['sometimes', 'boolean'],

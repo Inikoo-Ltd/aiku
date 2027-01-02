@@ -239,6 +239,7 @@ trait WithRetinaRegistration
             'email'           => [
                 'required',
                 'string',
+                'email:rfc,filter',
                 'max:255',
                 'exclude_unless:deleted_at,null',
                 new IUnique(

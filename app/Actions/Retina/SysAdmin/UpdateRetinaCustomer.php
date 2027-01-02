@@ -145,7 +145,7 @@ class UpdateRetinaCustomer extends RetinaAction
             'email'                        => [
                 'sometimes',
                 'nullable',
-                'email',
+                'email:rfc,filter',
                 new IUnique(
                     table: 'customers',
                     extraConditions: [
