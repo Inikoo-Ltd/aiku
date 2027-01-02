@@ -22,6 +22,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import RenderProductDropshiping from "@/Iris/Components/IrisBlocks/Products/ds/RenderProductDropshiping.vue"
 import Image from "@common/Components/Image.vue"
 import LinkIris from "@/Iris/Components/LinkIris.vue"
+import { useMobileShowMore } from "@/Iris/Composables/useMobileShowMore"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import ButtonAddCategoryToPortfolio from "@/Components/Iris/Products/ButtonAddCategoryToPortfolio.vue"
 
@@ -59,12 +60,15 @@ const props = defineProps<{
 
 const categoryId = props.fieldValue.model_id
 const layout = inject("layout", retinaLayoutStructure)
-const MOBILE_INITIAL_PRODUCTS = 16
-const showAllProductsOnMobile = ref(false)
-const mobileHiddenProductsCount = computed(() => products.value.length - MOBILE_INITIAL_PRODUCTS)
-const isMobileCollapsed = computed(
-	() => !showAllProductsOnMobile.value && mobileHiddenProductsCount.value > 4
-)
+const {
+	hiddenCount: mobileHiddenProductsCount,
+	isCollapsed: isMobileCollapsed,
+	isHiddenOnMobile,
+	showMore: showMoreProductsOnMobile,
+} = useMobileShowMore(() => products.value.length, 16)
+const cardStyle = computed(() => getStyles(props.fieldValue?.card_product?.properties, props.screenType))
+const buttonStyle = computed(() => getStyles(props.fieldValue?.button?.properties, props.screenType))
+const buttonStyleLogin = computed(() => getStyles(props.fieldValue?.buttonLogin?.properties, props.screenType))
 
 const firstLoad = ref(null)
 const products = ref<any[]>(
@@ -539,21 +543,16 @@ const search_class = ref(
 						<div
 							v-for="(product, index) in products"
 							:key="index"
-							:style="getStyles(fieldValue?.card_product?.properties, screenType)"
+							:style="cardStyle"
 							class="border p-3 relative rounded bg-white"
-							:class="{
-								'max-lg:hidden':
-									isMobileCollapsed && index >= MOBILE_INITIAL_PRODUCTS,
-							}">
+							:class="{ 'max-lg:hidden': isHiddenOnMobile(index) }">
 							<RenderProductDropshiping
 								:product="product"
 								:key="index"
 								:bestSeller="fieldValue.bestseller"
-								:buttonStyleLogin="
-									getStyles(fieldValue?.buttonLogin?.properties, screenType)
-								"
+								:buttonStyleLogin="buttonStyleLogin"
 								:productHasPortfolio="productHasPortfolio.list[product.id]"
-								:buttonStyle="getStyles(fieldValue?.button?.properties, screenType)"
+								:buttonStyle="buttonStyle"
 								:screenType
 								:code="code" />
 						</div>
@@ -605,9 +604,7 @@ const search_class = ref(
 
 				<!-- Show more (mobile only): reveal CSS-hidden products without fetching -->
 				<div v-if="isMobileCollapsed" class="lg:hidden mt-4 mb-7 px-2">
-					<MobileShowMoreButton
-						:count="mobileHiddenProductsCount"
-						@show="showAllProductsOnMobile = true" />
+					<MobileShowMoreButton :count="mobileHiddenProductsCount" @show="showMoreProductsOnMobile" />
 				</div>
 
 				<p v-if="loadError" class="my-4 text-center text-xs text-red-500">{{ loadError }}</p>

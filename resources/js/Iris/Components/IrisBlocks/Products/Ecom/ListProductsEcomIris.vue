@@ -19,6 +19,7 @@ import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import RenderProduct from "@/Iris/Components/IrisBlocks/Products/Ecom/RenderProduct.vue"
 import Image from "@common/Components/Image.vue"
 import LinkIris from "@/Iris/Components/LinkIris.vue"
+import { useMobileShowMore } from "@/Iris/Composables/useMobileShowMore"
 
 const FilterProducts = defineAsyncComponent(() => import("@/Components/CMS/Webpage/Products/FilterProduct.vue"))
 const Drawer = defineAsyncComponent(() => import("@/Components/Utils/Drawer.vue"))
@@ -55,10 +56,12 @@ const props = defineProps<{
 }>()
 
 const layout = inject("layout", retinaLayoutStructure)
-const MOBILE_INITIAL_PRODUCTS = 16
-const showAllProductsOnMobile = ref(false)
-const mobileHiddenProductsCount = computed(() => products.value.length - MOBILE_INITIAL_PRODUCTS)
-const isMobileCollapsed = computed(() => !showAllProductsOnMobile.value && mobileHiddenProductsCount.value > 4)
+const {
+    hiddenCount: mobileHiddenProductsCount,
+    isCollapsed: isMobileCollapsed,
+    isHiddenOnMobile,
+    showMore: showMoreProductsOnMobile,
+} = useMobileShowMore(() => products.value.length, 16)
 
 const firstLoad = ref(null)
 const products = ref<any[]>(
@@ -511,7 +514,7 @@ watch(
                         <div v-for="(product, index) in products" :key="product.id"
                             :style="cardStyle"
                             class=" relative rounded flex md:flex-1 justify-center"
-                            :class="{ 'max-lg:hidden': isMobileCollapsed && index >= MOBILE_INITIAL_PRODUCTS }">
+                            :class="{ 'max-lg:hidden': isHiddenOnMobile(index) }">
                             <RenderProduct :code="code" :product="product"
                                 :buttonStyle="buttonStyle"
                                 :buttonStyleLogin="buttonStyleLogin"
@@ -556,7 +559,7 @@ watch(
 
                 <!-- Show more (mobile only): reveal CSS-hidden products without fetching -->
                 <div v-if="isMobileCollapsed" class="lg:hidden mt-4 mb-7 px-2">
-                    <MobileShowMoreButton :count="mobileHiddenProductsCount" @show="showAllProductsOnMobile = true" />
+                    <MobileShowMoreButton :count="mobileHiddenProductsCount" @show="showMoreProductsOnMobile" />
                 </div>
 
                 <p v-if="loadError" class="my-4 text-center text-xs text-red-500">{{ loadError }}</p>
