@@ -2216,6 +2216,55 @@ test('a store missing the shipping scope is sent by the retina notice straight t
         ->assertInertia(fn (AssertableInertia $page) => $page->where('shopify_permission_notice', null));
 });
 
+test('a store that still holds the fulfilment service of an earlier login is told to uninstall the app, until the service answers to the current login (INI-826)', function () {
+    $shopifyUser = shopifyProductChannel($this, 'retina-stuck-service');
+    $channel     = $shopifyUser->customerSalesChannel;
+    $serviceId   = 'gid://shopify/FulfillmentService/826?id=true';
+    $holds       = fn (?string $callbackUrl) => $shopifyUser->update(['shopify_fulfilment_service_id' => $serviceId, 'data' => ['shop' => ['fulfillmentServices' => [
+        ['id' => 'gid://shopify/FulfillmentService/manual', 'serviceName' => 'Manual', 'callbackUrl' => null],
+        ['id' => $serviceId, 'serviceName' => 'aiku-x', 'callbackUrl' => $callbackUrl],
+    ]]]]);
+
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Retina')]);
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn(LaunchWebsite::make()->action(createWebsite($this->shop)));
+    actingAs(StoreWebUser::make()->action($channel->customer, ['username' => 'stuck-service', 'email' => 'stuck-service@testmail.com', 'password' => 'test']), 'retina');
+    $expectUrl = fn (?string $url) => $this->get(route('retina.dropshipping.customer_sales_channels.show', $channel->slug))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('customer_sales_channel.shopify_uninstall_url', $url));
+
+    $channel->update(['can_connect_to_platform' => true]);
+    $uninstallUrl = 'https://admin.shopify.com/store/'.Str::before($shopifyUser->name, '.').'/settings/apps';
+    $otherLogin   = shopifyProductChannel($this, 'retina-live-sibling');
+    $holds('https://aiku.io/webhooks/shopify/'.$otherLogin->id);
+    $expectUrl($uninstallUrl);
+
+    $otherLogin->update(['name' => $shopifyUser->name]);
+    $expectUrl(null);
+
+    $holds('https://aiku.io/webhooks/shopify/99999999');
+    $channel->update(['can_connect_to_platform' => false]);
+    $expectUrl(null);
+
+    $channel->update(['can_connect_to_platform' => true]);
+    $expectUrl($uninstallUrl);
+
+    $retarget = fn () => AdoptShopifyFulfilmentService::make()->retarget($channel->fresh(), $serviceId);
+    ShopifyFake::fake(['fulfillmentServiceUpdate' => ShopifyFake::graphql(['fulfillmentServiceUpdate' => ['fulfillmentService' => null, 'userErrors' => [['field' => ['id'], 'message' => 'Fulfillment service could not be found.']]]])]);
+    expect($retarget()[0])->toBeFalse()
+        ->and($shopifyUser->fresh()->hasFulfilmentServiceOfAnotherLogin())->toBeTrue();
+
+    ShopifyFake::fake(['fulfillmentServiceUpdate' => ShopifyFake::graphql(['fulfillmentServiceUpdate' => null])]);
+    expect($retarget()[0])->toBeFalse()
+        ->and($shopifyUser->fresh()->hasFulfilmentServiceOfAnotherLogin())->toBeTrue();
+
+    ShopifyFake::fake(['fulfillmentServiceUpdate' => ShopifyFake::graphql(['fulfillmentServiceUpdate' => ['fulfillmentService' => ['id' => $serviceId], 'userErrors' => []]])]);
+    expect($retarget()[0])->toBeTrue();
+    $expectUrl(null);
+
+    $holds(null);
+    $expectUrl(null);
+});
+
 test('the shopify picker reads a cold catalogue on the queue and answers loading until it is cached', function () {
     $channel = shopifyProductChannel($this, 'retina-cold-listings')->customerSalesChannel;
 

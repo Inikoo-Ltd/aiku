@@ -39549,5 +39549,10 @@
     "See wholesale prices": "Смотреть оптовые цены",
     "Overtime can be 24 hours at most.": "Сверхурочная работа может длиться не более 24 часов.",
     "You already have a leave request in this period.": "У вас уже есть заявка на отпуск в этот период.",
-    "Full day": "Полный день"
+    "Full day": "Полный день",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "В вашем магазине все еще есть старое местонахождение AW Connect, поэтому ваши заказы до нас не доходят",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify не позволяет нам обновить это местонахождение. Подключить магазин заново недостаточно: сначала удалите AW Connect в Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Откройте свои приложения в Shopify и удалите AW Connect. Этот канал закроется сам.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Вернитесь на наш сайт, откройте «:menu», нажмите «:button» и снова подключите тот же магазин. Этот канал снова откроется со своими товарами.",
+    "Open my apps in Shopify": "Открыть мои приложения в Shopify"
 }

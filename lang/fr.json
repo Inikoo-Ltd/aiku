@@ -41582,5 +41582,10 @@
     "See wholesale prices": "Voir les prix de gros",
     "Overtime can be 24 hours at most.": "Les heures supplémentaires peuvent durer 24 heures au maximum.",
     "You already have a leave request in this period.": "Vous avez déjà une demande de congé pendant cette période.",
-    "Full day": "Journée entière"
+    "Full day": "Journée entière",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Votre boutique contient encore un ancien emplacement AW Connect, vos commandes ne peuvent donc pas nous parvenir",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify ne nous permet pas de mettre à jour cet emplacement. Se reconnecter ne suffit pas : désinstallez d'abord AW Connect dans Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Ouvrez vos applications dans Shopify et désinstallez AW Connect. Ce canal se ferme tout seul.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "De retour sur notre site, ouvrez « :menu », appuyez sur « :button » et connectez à nouveau la même boutique. Ce canal s'ouvre de nouveau avec ses produits.",
+    "Open my apps in Shopify": "Ouvrir mes applications dans Shopify"
 }

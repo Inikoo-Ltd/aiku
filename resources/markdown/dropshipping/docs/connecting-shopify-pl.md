@@ -96,6 +96,8 @@ Jeśli strona nie ładuje się także poza godzinami meczów, proszę podać nam
 
 **Połączono Shopify, ale nadal wyświetla się brak połączenia.** Aplikacja nie została zainstalowana. Wykonaj kroki z sekcji <b>Jeśli kanał nadal nie jest połączony</b> powyżej.
 
+**"Twój sklep nadal ma starszą lokalizację AW Connect, dlatego Twoje zamówienia do nas nie docierają".** Wcześniejsza instalacja naszej aplikacji pozostawiła w sklepie swoją lokalizację, a Shopify nie pozwala nam jej zmienić. Ponowne połączenie nie pomoże, dopóki aplikacja nie zostanie odinstalowana. Kliknij <b>Otwórz moje aplikacje w Shopify</b> i odinstaluj <b>AW Connect</b>; kanał zamknie się sam. Następnie przejdź do <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b> i ponownie połącz ten sam sklep. Kanał otworzy się znowu ze swoimi produktami.
+
 **"Click here to install" pokazuje "Something went wrong".** Kanał utracił powiązanie ze sklepem. Kliknij <b>Usuń</b> obok <b>Albo usuń kanał i spróbuj ponownie</b>, wpisz nazwę kanału i kliknij <b>Zamknij kanał</b>, a następnie połącz sklep ponownie.
 
 **Po kliknięciu Połącz nie otwiera się karta Shopify.** Przeglądarka zablokowała nową kartę. Zezwól na wyskakujące okna dla naszej strony albo otwórz kanał i użyj <b>Kliknij tutaj, aby zainstalować</b>.

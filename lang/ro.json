@@ -40929,5 +40929,10 @@
     "See wholesale prices": "Vezi prețuri en-gros",
     "Overtime can be 24 hours at most.": "Orele suplimentare pot fi de cel mult 24 de ore.",
     "You already have a leave request in this period.": "Aveți deja o cerere de concediu în această perioadă.",
-    "Full day": "Zi întreagă"
+    "Full day": "Zi întreagă",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Magazinul dvs. are încă o locație AW Connect mai veche, așa că comenzile dvs. nu ajung la noi",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify nu ne permite să actualizăm acea locație. Reconectarea nu este suficientă: mai întâi dezinstalați AW Connect din Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Deschideți aplicațiile dvs. din Shopify și dezinstalați AW Connect. Acest canal se închide singur.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Reveniți pe site-ul nostru, deschideți „:menu”, apăsați „:button” și conectați din nou același magazin. Acest canal se redeschide cu produsele sale.",
+    "Open my apps in Shopify": "Deschide aplicațiile mele din Shopify"
 }

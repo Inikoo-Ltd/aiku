@@ -41588,5 +41588,10 @@
     "See wholesale prices": "Velkoobchodní ceny",
     "Overtime can be 24 hours at most.": "Přesčas může trvat nejvýše 24 hodin.",
     "You already have a leave request in this period.": "V tomto období už máte žádost o volno.",
-    "Full day": "Celý den"
+    "Full day": "Celý den",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Ve vašem obchodě je stále starší sklad AW Connect, takže se k nám vaše objednávky nedostanou",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify nám nedovolí tento sklad upravit. Nestačí obchod znovu připojit: nejprve odinstalujte AW Connect v Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Otevřete své aplikace v Shopify a odinstalujte AW Connect. Tento kanál se sám uzavře.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Vraťte se na náš web, otevřete „:menu“, stiskněte „:button“ a znovu připojte stejný obchod. Tento kanál se opět otevře i se svými produkty.",
+    "Open my apps in Shopify": "Otevřít mé aplikace v Shopify"
 }

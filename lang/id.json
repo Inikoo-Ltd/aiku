@@ -41241,5 +41241,10 @@
     "See wholesale prices": "Lihat harga grosir",
     "Overtime can be 24 hours at most.": "Lembur paling lama 24 jam.",
     "You already have a leave request in this period.": "Anda sudah memiliki permintaan cuti pada periode ini.",
-    "Full day": "Sehari penuh"
+    "Full day": "Sehari penuh",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Toko Anda masih memiliki lokasi AW Connect yang lama, sehingga pesanan Anda tidak dapat sampai ke kami",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify tidak mengizinkan kami memperbarui lokasi itu. Menghubungkan ulang saja tidak cukup: copot dahulu AW Connect di Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Buka aplikasi Anda di Shopify dan copot AW Connect. Kanal ini akan tertutup sendiri.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Kembali ke situs kami, buka \":menu\", tekan \":button\", lalu hubungkan lagi toko yang sama. Kanal ini akan terbuka kembali beserta produknya.",
+    "Open my apps in Shopify": "Buka aplikasi saya di Shopify"
 }

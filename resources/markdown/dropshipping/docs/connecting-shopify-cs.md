@@ -96,6 +96,8 @@ Pokud se stránka nenačte ani mimo dobu zápasů, napište nám do chatu čas p
 
 **Připojil(a) jsem Shopify, ale stále se zobrazuje nepřipojeno.** Aplikace nebyla nainstalována. Postupujte podle kroků v části <b>Pokud se zobrazuje, že kanál ještě není připojen</b> výše.
 
+**"Ve vašem obchodě je stále starší sklad AW Connect, takže se k nám vaše objednávky nedostanou".** Dřívější instalace naší aplikace nechala ve vašem obchodě svůj sklad a Shopify nám nedovolí ho změnit. Dokud aplikaci neodinstalujete, opětovné připojení nepomůže. Stiskněte <b>Otevřít mé aplikace v Shopify</b> a odinstalujte <b>AW Connect</b>; kanál se sám uzavře. Potom přejděte na <b>Kanály</b>, stiskněte <b>Přidat prodejní kanál</b> a znovu připojte stejný obchod. Kanál se opět otevře i se svými produkty.
+
 **"Klikněte zde pro instalaci" zobrazuje "Něco se pokazilo".** Kanál ztratil propojení s vaším obchodem. Stiskněte <b>Vymazat</b> vedle <b>Nebo smažte kanál a zkuste to znovu</b>, napište název kanálu, stiskněte <b>Zavřít kanál</b> a poté obchod připojte znovu.
 
 **Po stisknutí Připojit se neotevře žádná karta Shopify.** Váš prohlížeč novou kartu zablokoval. Povolte vyskakovací okna pro náš web nebo otevřete kanál a použijte <b>Klikněte zde pro instalaci</b>.

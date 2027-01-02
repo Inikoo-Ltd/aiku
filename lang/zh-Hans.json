@@ -41755,5 +41755,10 @@
     "See wholesale prices": "查看批发价",
     "Overtime can be 24 hours at most.": "加班最多为 24 小时。",
     "You already have a leave request in this period.": "您在此期间已有休假申请。",
-    "Full day": "全天"
+    "Full day": "全天",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "您的店铺中仍有旧的 AW Connect 地点，因此您的订单无法传送给我们",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify 不允许我们更新该地点。仅重新连接是不够的：请先在 Shopify 中卸载 AW Connect。",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "在 Shopify 中打开您的应用列表并卸载 AW Connect。此渠道会自动关闭。",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "返回我们的网站，打开“:menu”，点击“:button”，然后重新连接同一店铺。此渠道将连同其产品一起重新打开。",
+    "Open my apps in Shopify": "在 Shopify 中打开我的应用"
 }

@@ -39549,5 +39549,10 @@
     "See wholesale prices": "Katso tukkuhinnat",
     "Overtime can be 24 hours at most.": "Ylityötä voi olla enintään 24 tuntia.",
     "You already have a leave request in this period.": "Sinulla on jo poissaolopyyntö tälle ajalle.",
-    "Full day": "Koko päivä"
+    "Full day": "Koko päivä",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Kaupassasi on edelleen vanha AW Connect -sijainti, joten tilauksesi eivät saavu meille",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify ei anna meidän päivittää sitä sijaintia. Uudelleen yhdistäminen ei riitä: poista ensin AW Connectin asennus Shopifyssa.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Avaa sovelluksesi Shopifyssa ja poista AW Connectin asennus. Tämä kanava sulkeutuu itsestään.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Palaa verkkosivustollemme, avaa ”:menu”, paina ”:button” ja yhdistä sama kauppa uudelleen. Tämä kanava avautuu taas tuotteineen.",
+    "Open my apps in Shopify": "Avaa sovellukseni Shopifyssa"
 }

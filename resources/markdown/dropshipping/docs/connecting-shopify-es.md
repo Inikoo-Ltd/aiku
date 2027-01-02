@@ -95,6 +95,8 @@ Si sigue sin cargar fuera del horario de partidos, dinos en el chat la hora a la
 
 **Conecté Shopify pero sigue diciendo que no está conectado.** La aplicación no se instaló. Sigue los pasos de <b>Si dice que el canal todavía no está conectado</b> arriba.
 
+**"Su tienda todavía tiene una ubicación antigua de AW Connect, por lo que sus pedidos no nos llegan".** Una instalación anterior de nuestra aplicación dejó su ubicación en tu tienda y Shopify no nos permite cambiarla. Volver a conectar no sirve hasta que desinstales la aplicación. Pulsa <b>Abrir mis aplicaciones en Shopify</b> y desinstala <b>AW Connect</b>; el canal se cierra solo. Después ve a <b>Canales</b>, pulsa <b>Añadir canal de ventas</b> y conecta de nuevo la misma tienda. El canal se abre otra vez con sus productos.
+
 **"Haga clic aquí para instalar" muestra "Algo salió mal".** El canal perdió su enlace con tu tienda. Pulsa <b>Eliminar</b> junto a <b>O elimine el canal y vuelva a intentarlo</b>, escribe el nombre del canal, pulsa <b>Cerrar canal</b> y conecta la tienda de nuevo.
 
 **Después de pulsar Conectar, no se abre ninguna pestaña de Shopify.** Tu navegador bloqueó la pestaña nueva. Permite las ventanas emergentes para nuestra web, o abre el canal y usa <b>Haga clic aquí para instalar</b>.

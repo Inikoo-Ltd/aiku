@@ -29,6 +29,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Osiset\ShopifyApp\Contracts\ShopModel as IShopModel;
 use Osiset\ShopifyApp\Traits\ShopModel;
 use OwenIt\Auditing\Contracts\Auditable;
@@ -133,6 +135,25 @@ class ShopifyUser extends Authenticatable implements HasMedia, Auditable, IShopM
 
     protected $guarded = [
     ];
+
+    /**
+     * Shopify does not let us change a fulfilment service made by an earlier installation of our app: its callback
+     * keeps the id of that login, so the store's requests never reach this one until the app is uninstalled (INI-826).
+     * A service that answers to another live channel of the same store works, and uninstalling the app would break it.
+     */
+    public function hasFulfilmentServiceOfAnotherLogin(): bool
+    {
+        $service = collect(Arr::get($this->data, 'shop.fulfillmentServices'))->firstWhere('id', $this->shopify_fulfilment_service_id);
+
+        $loginId = Str::match('#/webhooks/shopify/(\d+)$#', Arr::get($service, 'callbackUrl') ?? '');
+
+        return $loginId !== ''
+            && $loginId !== (string) $this->id
+            && !self::whereKey($loginId)
+                ->where('name', $this->name)
+                ->where('customer_sales_channel_id', '!=', $this->customer_sales_channel_id)
+                ->exists();
+    }
 
     public function generateTags(): array
     {

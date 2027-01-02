@@ -218,7 +218,7 @@ const layout = inject('layout', layoutStructure)
                 </div>
 
                 <!-- Button: reset channel -->
-                <div v-else-if="!platform_status && portfolios_count && !deleted_notice" class="flex flex-nowrap items-center gap-4">
+                <div v-else-if="!platform_status && portfolios_count && !deleted_notice && !customer_sales_channel.shopify_uninstall_url" class="flex flex-nowrap items-center gap-4">
                     <ModalConfirmationDelete
                         v-if="platform.type === 'shopify'"
                         :routeDelete="{

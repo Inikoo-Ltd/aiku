@@ -96,6 +96,8 @@ Ha az oldal a mérkőzések idején kívül sem tölt be, írja meg nekünk a ch
 
 **Csatlakoztattam a Shopifyt, de még mindig azt írja, hogy nincs csatlakoztatva.** Az alkalmazás nem lett telepítve. Kövesse a fenti <b>Ha azt írja, hogy a csatorna még nincs csatlakoztatva</b> lépéseit.
 
+**"Az üzletében még megvan egy régebbi AW Connect raktár, ezért a rendelései nem jutnak el hozzánk".** Az alkalmazásunk egy korábbi telepítése ott hagyta a raktárát az áruházában, és a Shopify nem engedi, hogy módosítsuk. Az újracsatlakoztatás nem segít, amíg el nem távolítja az alkalmazást. Nyomja meg a(z) <b>Alkalmazásaim megnyitása a Shopifyban</b> gombot, és távolítsa el az <b>AW Connect</b> alkalmazást; a csatorna magától bezárul. Ezután lépjen a(z) <b>Csatornák</b> menüpontra, nyomja meg a(z) <b>Értékesítési csatorna hozzáadása</b> gombot, és csatlakoztassa újra ugyanazt az áruházat. A csatorna a termékeivel együtt újra megnyílik.
+
 **A „Kattintson ide a telepítéshez” gomb „Valami hiba történt” üzenetet mutat.** A csatorna elvesztette a kapcsolatát az áruházával. Nyomja meg a <b>Törlés</b> gombot a <b>Vagy törölje a csatornát, és próbálja újra</b> mellett, írja be a csatorna nevét, és nyomja meg a <b>Csatorna bezárása</b> gombot, majd csatlakoztassa újra az áruházat.
 
 **A Csatlakozás megnyomása után nem nyílik meg Shopify-lap.** A böngészője letiltotta az új lapot. Engedélyezze a felugró ablakokat weboldalunkon, vagy nyissa meg a csatornát, és használja a <b>Kattintson ide a telepítéshez</b> hivatkozást.

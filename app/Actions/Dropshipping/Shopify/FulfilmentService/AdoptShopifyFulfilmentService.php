@@ -105,6 +105,8 @@ class AdoptShopifyFulfilmentService
             return [false, 'Failed to initialize Shopify client'];
         }
 
+        $callbackUrl = 'https://'.config('app.domain').'/webhooks/shopify/'.$shopifyUser->id;
+
         $mutation = <<<'MUTATION'
         mutation fulfillmentServiceUpdate($id: ID!, $name: String, $callbackUrl: URL) {
           fulfillmentServiceUpdate(id: $id, name: $name, callbackUrl: $callbackUrl) {
@@ -120,7 +122,7 @@ class AdoptShopifyFulfilmentService
                 'variables' => [
                     'id'          => $fulfilmentServiceId,
                     'name'        => GetFulfilmentServiceName::run($customerSalesChannel),
-                    'callbackUrl' => 'https://'.config('app.domain').'/webhooks/shopify/'.$shopifyUser->id,
+                    'callbackUrl' => $callbackUrl,
                 ],
             ],
         ]);
@@ -134,6 +136,18 @@ class AdoptShopifyFulfilmentService
         if (!empty($userErrors)) {
             return [false, 'User errors: '.json_encode($userErrors)];
         }
+
+        if (!Arr::get($body, 'data.fulfillmentServiceUpdate.fulfillmentService.id')) {
+            return [false, 'Not confirmed by Shopify: '.json_encode(Arr::get($body, 'errors', []))];
+        }
+
+        $data = $shopifyUser->refresh()->data;
+        foreach (Arr::get($data, 'shop.fulfillmentServices', []) as $index => $service) {
+            if ($service['id'] === $fulfilmentServiceId) {
+                data_set($data, "shop.fulfillmentServices.$index.callbackUrl", $callbackUrl);
+            }
+        }
+        $shopifyUser->update(['data' => $data]);
 
         return [true, ''];
     }

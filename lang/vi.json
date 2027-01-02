@@ -39549,5 +39549,10 @@
     "See wholesale prices": "Xem giá bán sỉ",
     "Overtime can be 24 hours at most.": "Làm thêm giờ tối đa là 24 giờ.",
     "You already have a leave request in this period.": "Bạn đã có yêu cầu nghỉ phép trong khoảng thời gian này.",
-    "Full day": "Cả ngày"
+    "Full day": "Cả ngày",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Cửa hàng của bạn vẫn còn một địa điểm AW Connect cũ nên đơn hàng của bạn không đến được chỗ chúng tôi",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify không cho phép chúng tôi cập nhật địa điểm đó. Chỉ kết nối lại là chưa đủ: trước tiên hãy gỡ cài đặt AW Connect trong Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Mở các ứng dụng của bạn trong Shopify và gỡ cài đặt AW Connect. Kênh này sẽ tự đóng.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Quay lại trang web của chúng tôi, mở \":menu\", nhấn \":button\" và kết nối lại cùng cửa hàng đó. Kênh này sẽ mở lại cùng với các sản phẩm của nó.",
+    "Open my apps in Shopify": "Mở các ứng dụng của tôi trong Shopify"
 }

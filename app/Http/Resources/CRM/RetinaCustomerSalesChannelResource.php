@@ -14,15 +14,18 @@ use App\Actions\Retina\UI\Layout\GetPlatformLogo;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\EbayUser;
+use App\Models\Dropshipping\ShopifyUser;
 use App\Models\Dropshipping\TiktokUser;
 use App\Models\Dropshipping\WooCommerceUser;
 use App\Models\Helpers\TaxCategory;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Str;
 
 /**
  * @property mixed $type
+ * @property bool $can_connect_to_platform
  * @property mixed $slug
  * @property mixed $number_portfolios
  * @property mixed $number_customer_clients
@@ -141,6 +144,9 @@ class RetinaCustomerSalesChannelResource extends JsonResource
             'woo_uploads_waiting' => $this->user instanceof WooCommerceUser ? (int) Redis::llen(DispatchWooUploadQueue::queueKey($this->user)) : 0,
             'woo_server_probe'    => $this->user instanceof WooCommerceUser ? ProbeWooStoreFromServer::results($this->user) : null,
             'stock_management_off' => (bool) Arr::get($this->settings, 'woocommerce.stock_management_off'),
+            'shopify_uninstall_url' => $this->user instanceof ShopifyUser && $this->can_connect_to_platform && $this->user->hasFulfilmentServiceOfAnotherLogin()
+                ? 'https://admin.shopify.com/store/'.Str::before($this->user->name, '.').'/settings/apps'
+                : null,
             'platform_completion' => $platformCompletion,
             'tiktok_shop_has_no_warehouse' => $tiktokShopHasNoWarehouse,
             'reconnect_route' => $reconnectRoute,

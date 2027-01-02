@@ -96,6 +96,8 @@ If it still does not load outside match hours, tell us in the chat the time you 
 
 **I connected Shopify but it still says not connected.** The app was not installed. Follow the steps in <b>If it says the channel is not connected yet</b> above.
 
+**"Your store still has an older AW Connect location, so your orders cannot reach us".** An earlier installation of our app left its location in your store, and Shopify does not let us change it. Connecting again does not help until the app is uninstalled. Press <b>Open my apps in Shopify</b> and uninstall <b>AW Connect</b>; the channel closes by itself. Then go to <b>Channels</b>, press <b>Add Sales Channel</b> and connect the same store again. The channel opens again with its products.
+
 **"Click here to install" shows "Something went wrong".** The channel lost its link to your store. Press <b>Delete</b> next to <b>Or delete the channel and try again</b>, type the channel name and press <b>Close channel</b>, then connect the store again.
 
 **After pressing Connect, no Shopify tab opens.** Your browser blocked the new tab. Allow pop-ups for our website, or open the channel and use <b>Click here to install</b>.

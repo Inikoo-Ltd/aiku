@@ -40071,5 +40071,10 @@
     "See wholesale prices": "Виж цени на едро",
     "Overtime can be 24 hours at most.": "Извънредният труд може да бъде най-много 24 часа.",
     "You already have a leave request in this period.": "Вече имате заявка за отпуск през този период.",
-    "Full day": "Цял ден"
+    "Full day": "Цял ден",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Във вашия магазин все още има стар склад на AW Connect, затова поръчките ви не достигат до нас",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify не ни позволява да обновим този склад. Повторното свързване не е достатъчно: първо деинсталирайте AW Connect в Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Отворете приложенията си в Shopify и деинсталирайте AW Connect. Този канал се затваря автоматично.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Върнете се на нашия уебсайт, отворете „:menu“, натиснете „:button“ и свържете отново същия магазин. Този канал се отваря отново с продуктите си.",
+    "Open my apps in Shopify": "Отваряне на приложенията ми в Shopify"
 }

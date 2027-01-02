@@ -39549,5 +39549,10 @@
     "See wholesale prices": "Se engrospriser",
     "Overtime can be 24 hours at most.": "Overarbejde kan højst være 24 timer.",
     "You already have a leave request in this period.": "Du har allerede en fraværsanmodning i denne periode.",
-    "Full day": "Hel dag"
+    "Full day": "Hel dag",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Din butik har stadig en ældre AW Connect-lokation, så dine ordrer kan ikke nå os",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify lader os ikke opdatere den lokation. Det er ikke nok at forbinde igen: afinstaller først AW Connect i Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Åbn dine apps i Shopify, og afinstaller AW Connect. Denne kanal lukker af sig selv.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Gå tilbage til vores hjemmeside, åbn \":menu\", tryk på \":button\", og forbind den samme butik igen. Denne kanal åbner igen med sine produkter.",
+    "Open my apps in Shopify": "Åbn mine apps i Shopify"
 }

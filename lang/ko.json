@@ -39549,5 +39549,10 @@
     "See wholesale prices": "도매가 보기",
     "Overtime can be 24 hours at most.": "초과 근무는 최대 24시간까지 가능합니다.",
     "You already have a leave request in this period.": "이 기간에 이미 휴가 신청이 있습니다.",
-    "Full day": "종일"
+    "Full day": "종일",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "스토어에 이전 AW Connect 로케이션이 남아 있어 주문이 당사에 전달되지 않습니다",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify에서는 당사가 이 로케이션을 업데이트할 수 없습니다. 다시 연결하는 것만으로는 부족하니 먼저 Shopify에서 AW Connect 앱을 제거하세요.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Shopify에서 앱 목록을 열고 AW Connect 앱을 제거하세요. 이 채널은 자동으로 닫힙니다.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "당사 웹사이트로 돌아와 \":menu\" 메뉴를 열고 \":button\" 버튼을 누른 다음 같은 스토어를 다시 연결하세요. 이 채널이 상품과 함께 다시 열립니다.",
+    "Open my apps in Shopify": "Shopify에서 내 앱 열기"
 }

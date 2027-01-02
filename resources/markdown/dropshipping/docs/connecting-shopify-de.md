@@ -95,6 +95,8 @@ Lädt die Seite auch außerhalb der Spielzeiten nicht, teilen Sie uns im Chat di
 
 **Ich habe Shopify verbunden, aber es wird weiterhin als nicht verbunden angezeigt.** Die App wurde nicht installiert. Folgen Sie den Schritten unter <b>Wenn angezeigt wird, dass der Kanal noch nicht verbunden ist</b> oben.
 
+**"Ihr Shop hat noch einen älteren AW Connect-Standort, daher erreichen uns Ihre Bestellungen nicht".** Eine frühere Installation unserer App hat ihren Standort in Ihrem Shop hinterlassen, und Shopify lässt uns ihn nicht ändern. Erneutes Verbinden hilft erst, wenn die App deinstalliert ist. Drücken Sie <b>Meine Apps in Shopify öffnen</b> und deinstallieren Sie <b>AW Connect</b>; der Kanal schließt sich von selbst. Gehen Sie dann zu <b>Kanäle</b>, drücken Sie <b>Vertriebskanal hinzufügen</b> und verbinden Sie denselben Shop erneut. Der Kanal wird mit seinen Produkten wieder geöffnet.
+
 **"Hier klicken, um zu installieren" zeigt "Da ist etwas schiefgelaufen".** Der Kanal hat seine Verknüpfung zu Ihrem Shop verloren. Drücken Sie <b>Löschen</b> neben <b>Oder löschen Sie den Kanal und versuchen Sie es erneut</b>, geben Sie den Kanalnamen ein, drücken Sie <b>Kanal schließen</b> und verbinden Sie den Shop erneut.
 
 **Nach dem Drücken von Verbinden öffnet sich kein Shopify-Tab.** Ihr Browser hat den neuen Tab blockiert. Erlauben Sie Pop-ups für unsere Website, oder öffnen Sie den Kanal und nutzen Sie <b>Hier klicken, um zu installieren</b>.

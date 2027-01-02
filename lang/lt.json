@@ -39549,5 +39549,10 @@
     "See wholesale prices": "Žiūrėti didmenines kainas",
     "Overtime can be 24 hours at most.": "Viršvalandžiai gali trukti ne ilgiau kaip 24 valandas.",
     "You already have a leave request in this period.": "Šiuo laikotarpiu jau turite atostogų prašymą.",
-    "Full day": "Visa diena"
+    "Full day": "Visa diena",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Jūsų parduotuvėje vis dar yra sena AW Connect vieta, todėl jūsų užsakymai mūsų nepasiekia",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify neleidžia mums atnaujinti tos vietos. Prijungti iš naujo nepakanka: pirmiausia pašalinkite AW Connect iš Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Atidarykite savo programėles Shopify ir pašalinkite AW Connect. Šis kanalas užsidarys pats.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Grįžkite į mūsų svetainę, atidarykite „:menu“, paspauskite „:button“ ir vėl prijunkite tą pačią parduotuvę. Šis kanalas vėl atsidarys su savo prekėmis.",
+    "Open my apps in Shopify": "Atidaryti mano programėles Shopify"
 }

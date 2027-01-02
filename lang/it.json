@@ -40271,5 +40271,10 @@
     "See wholesale prices": "Vedi prezzi ingrosso",
     "Overtime can be 24 hours at most.": "Gli straordinari possono durare al massimo 24 ore.",
     "You already have a leave request in this period.": "Hai già una richiesta di permesso in questo periodo.",
-    "Full day": "Giornata intera"
+    "Full day": "Giornata intera",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Il tuo negozio ha ancora una vecchia sede di AW Connect, quindi i tuoi ordini non possono arrivarci",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify non ci permette di aggiornare quella sede. Ricollegarsi non basta: prima disinstalla AW Connect in Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Apri le tue app in Shopify e disinstalla AW Connect. Questo canale si chiude da solo.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Torna sul nostro sito, apri \":menu\", premi \":button\" e collega di nuovo lo stesso negozio. Questo canale si riapre con i suoi prodotti.",
+    "Open my apps in Shopify": "Apri le mie app in Shopify"
 }

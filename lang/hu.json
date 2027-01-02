@@ -40058,5 +40058,10 @@
     "See wholesale prices": "Nagyker árak",
     "Overtime can be 24 hours at most.": "A túlóra legfeljebb 24 óra lehet.",
     "You already have a leave request in this period.": "Ebben az időszakban már van szabadságkérelme.",
-    "Full day": "Egész nap"
+    "Full day": "Egész nap",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Az üzletében még megvan egy régebbi AW Connect raktár, ezért a rendelései nem jutnak el hozzánk",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "A Shopify nem engedi, hogy frissítsük ezt a raktárat. Az újracsatlakoztatás nem elég: előbb távolítsa el az AW Connectet a Shopifyban.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Nyissa meg az alkalmazásait a Shopifyban, és távolítsa el az AW Connectet. Ez a csatorna magától bezárul.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Térjen vissza a weboldalunkra, nyissa meg a(z) „:menu” menüpontot, nyomja meg a(z) „:button” gombot, és csatlakoztassa újra ugyanazt az üzletet. Ez a csatorna a termékeivel együtt újra megnyílik.",
+    "Open my apps in Shopify": "Alkalmazásaim megnyitása a Shopifyban"
 }

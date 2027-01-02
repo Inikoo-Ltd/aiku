@@ -39549,5 +39549,10 @@
     "See wholesale prices": "ہول سیل قیمتیں دیکھیں",
     "Overtime can be 24 hours at most.": "اوور ٹائم زیادہ سے زیادہ 24 گھنٹے ہو سکتا ہے۔",
     "You already have a leave request in this period.": "اس مدت میں آپ کی چھٹی کی درخواست پہلے سے موجود ہے۔",
-    "Full day": "پورا دن"
+    "Full day": "پورا دن",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "آپ کے اسٹور میں اب بھی AW Connect کی ایک پرانی لوکیشن موجود ہے، اس لیے آپ کے آرڈرز ہم تک نہیں پہنچ سکتے",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify ہمیں وہ لوکیشن اپ ڈیٹ نہیں کرنے دیتا۔ دوبارہ کنیکٹ کرنا کافی نہیں: پہلے Shopify میں AW Connect کو اَن انسٹال کریں۔",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Shopify میں اپنی ایپس کھولیں اور AW Connect کو اَن انسٹال کریں۔ یہ چینل خود بند ہو جائے گا۔",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "ہماری ویب سائٹ پر واپس آ کر \":menu\" کھولیں، \":button\" دبائیں اور وہی اسٹور دوبارہ کنیکٹ کریں۔ یہ چینل اپنی پروڈکٹس کے ساتھ دوبارہ کھل جائے گا۔",
+    "Open my apps in Shopify": "Shopify میں میری ایپس کھولیں"
 }

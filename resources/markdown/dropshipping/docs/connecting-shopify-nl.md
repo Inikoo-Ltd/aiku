@@ -95,6 +95,8 @@ Laadt de pagina ook buiten de wedstrijduren niet, vermeld dan in de chat hoe laa
 
 **Ik heb Shopify gekoppeld maar het geeft nog steeds aan niet verbonden te zijn.** De app is niet geïnstalleerd. Volg de stappen hierboven onder <b>Als er staat dat het kanaal nog niet verbonden is</b>.
 
+**"Uw winkel heeft nog een oudere AW Connect-locatie, waardoor uw bestellingen ons niet bereiken".** Een eerdere installatie van onze app heeft haar locatie in uw winkel achtergelaten, en Shopify laat ons die niet wijzigen. Opnieuw koppelen helpt pas als de app is verwijderd. Druk op <b>Mijn apps in Shopify openen</b> en verwijder <b>AW Connect</b>; het kanaal sluit vanzelf. Ga daarna naar <b>Kanalen</b>, druk op <b>Verkoopkanaal toevoegen</b> en koppel dezelfde winkel opnieuw. Het kanaal gaat weer open met zijn producten.
+
 **"Klik hier om te installeren" toont "Er is iets misgegaan".** Het kanaal is de koppeling met uw winkel kwijt. Druk op <b>Verwijderen</b> naast <b>Of verwijder het kanaal en probeer het opnieuw.</b>, typ de kanaalnaam en druk op <b>Sluit kanaal</b>, en koppel de winkel opnieuw.
 
 **Na het drukken op Verbinden opent er geen Shopify-tabblad.** Uw browser blokkeerde het nieuwe tabblad. Sta pop-ups toe voor onze website, of open het kanaal en gebruik <b>Klik hier om te installeren</b>.

@@ -95,6 +95,8 @@ Se continuar sem carregar fora das horas dos jogos, diz-nos no chat a hora a que
 
 **Liguei o Shopify mas continua a dizer que não está ligado.** A aplicação não foi instalada. Segue os passos em <b>Se disser que o canal ainda não está ligado</b> acima.
 
+**"A sua loja ainda tem uma localização antiga do AW Connect, por isso as suas encomendas não nos chegam".** Uma instalação anterior da nossa aplicação deixou o seu local na tua loja e o Shopify não nos permite alterá-lo. Voltar a ligar não resolve enquanto a aplicação não for desinstalada. Clica em <b>Abrir as minhas aplicações na Shopify</b> e desinstala o <b>AW Connect</b>; o canal fecha-se sozinho. Depois vai a <b>Canais</b>, clica em <b>Adicionar canal de vendas</b> e liga de novo a mesma loja. O canal abre-se de novo com os seus produtos.
+
 **"Clique aqui para instalar" mostra "Ocorreu um erro".** O canal perdeu a ligação à tua loja. Clica em <b>Eliminar</b> junto a <b>Ou elimine o canal e tente novamente</b>, escreve o nome do canal e clica em <b>Fechar canal</b>, depois liga a loja de novo.
 
 **Depois de clicar em Conectar, não abre nenhum separador do Shopify.** O teu navegador bloqueou o novo separador. Permite pop-ups para o nosso site, ou abre o canal e usa <b>Clique aqui para instalar</b>.

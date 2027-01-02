@@ -96,6 +96,8 @@ Ak sa stránka nenačíta ani mimo času zápasov, napíšte nám do chatu čas 
 
 **Pripojil som Shopify, ale stále sa zobrazuje, že nie je pripojený.** Aplikácia nebola nainštalovaná. Postupujte podľa krokov v <b>Ak sa zobrazuje, že kanál ešte nie je pripojený</b> vyššie.
 
+**"Vo vašom obchode je stále starší sklad AW Connect, takže sa k nám vaše objednávky nedostanú".** Predchádzajúca inštalácia našej aplikácie nechala vo vašom obchode svoj sklad a Shopify nám nedovolí ho zmeniť. Kým aplikáciu neodinštalujete, opätovné pripojenie nepomôže. Stlačte <b>Otvoriť moje aplikácie v Shopify</b> a odinštalujte <b>AW Connect</b>; kanál sa sám zatvorí. Potom prejdite na <b>Kanály</b>, stlačte <b>Pridať predajný kanál</b> a znova pripojte ten istý obchod. Kanál sa opäť otvorí aj so svojimi produktmi.
+
 **„Kliknite sem pre inštaláciu“ zobrazuje "Niečo sa pokazilo".** Kanál stratil prepojenie s vaším obchodom. Stlačte <b>Odstrániť</b> vedľa <b>Alebo vymažte kanál a skúste to znova</b>, napíšte názov kanála a stlačte <b>Zatvoriť kanál</b>, potom obchod pripojte znova.
 
 **Po stlačení Pripojiť sa neotvorí žiadna karta Shopify.** Váš prehliadač zablokoval novú kartu. Povoľte vyskakovacie okná pre našu webovú stránku alebo otvorte kanál a použite <b>Kliknite sem pre inštaláciu</b>.

@@ -39549,5 +39549,10 @@
     "See wholesale prices": "Δείτε τιμές χονδρικής",
     "Overtime can be 24 hours at most.": "Οι υπερωρίες μπορούν να είναι έως 24 ώρες.",
     "You already have a leave request in this period.": "Έχετε ήδη αίτημα άδειας σε αυτή την περίοδο.",
-    "Full day": "Ολόκληρη ημέρα"
+    "Full day": "Ολόκληρη ημέρα",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Το κατάστημά σας έχει ακόμα μια παλαιότερη τοποθεσία του AW Connect, γι' αυτό οι παραγγελίες σας δεν φτάνουν σε εμάς",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Το Shopify δεν μας επιτρέπει να ενημερώσουμε αυτή την τοποθεσία. Δεν αρκεί να συνδεθείτε ξανά: απεγκαταστήστε πρώτα το AW Connect στο Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Ανοίξτε τις εφαρμογές σας στο Shopify και απεγκαταστήστε το AW Connect. Αυτό το κανάλι κλείνει μόνο του.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Επιστρέψτε στον ιστότοπό μας, ανοίξτε «:menu», πατήστε «:button» και συνδέστε ξανά το ίδιο κατάστημα. Αυτό το κανάλι ανοίγει ξανά με τα προϊόντα του.",
+    "Open my apps in Shopify": "Άνοιγμα των εφαρμογών μου στο Shopify"
 }

@@ -95,6 +95,8 @@ Si la page ne charge toujours pas en dehors des heures de match, indiquez-nous d
 
 **J'ai connecté Shopify mais cela indique encore non connecté.** L'application n'a pas été installée. Suivez les étapes de <b>Si le canal indique qu'il n'est pas encore connecté</b> ci-dessus.
 
+**« Votre boutique contient encore un ancien emplacement AW Connect, vos commandes ne peuvent donc pas nous parvenir ».** Une installation précédente de notre application a laissé son emplacement dans votre boutique, et Shopify ne nous permet pas de le modifier. Se reconnecter ne sert à rien tant que l'application n'est pas désinstallée. Appuyez sur <b>Ouvrir mes applications dans Shopify</b> et désinstallez <b>AW Connect</b> ; le canal se ferme tout seul. Allez ensuite dans <b>Canaux</b>, appuyez sur <b>Ajouter un canal de vente</b> et connectez à nouveau la même boutique. Le canal s'ouvre de nouveau avec ses produits.
+
 **« Click here to install » affiche « Something went wrong ».** Le canal a perdu son lien avec votre boutique. Appuyez sur <b>Supprimer</b> à côté de <b>Ou supprimez le canal et réessayez</b>, saisissez le nom du canal et appuyez sur <b>Fermer le canal</b>, puis reconnectez la boutique.
 
 **Après avoir appuyé sur Connecter, aucun onglet Shopify ne s'ouvre.** Votre navigateur a bloqué le nouvel onglet. Autorisez les fenêtres pop-up pour notre site, ou ouvrez le canal et utilisez <b>Cliquez ici pour installer</b>.

@@ -39549,5 +39549,10 @@
     "See wholesale prices": "ดูราคาขายส่ง",
     "Overtime can be 24 hours at most.": "การทำงานล่วงเวลาได้สูงสุด 24 ชั่วโมง",
     "You already have a leave request in this period.": "คุณมีคำขอลาในช่วงเวลานี้อยู่แล้ว",
-    "Full day": "เต็มวัน"
+    "Full day": "เต็มวัน",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "ร้านค้าของคุณยังมีตำแหน่งเก่าของ AW Connect อยู่ คำสั่งซื้อของคุณจึงส่งมาไม่ถึงเรา",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify ไม่อนุญาตให้เราอัปเดตตำแหน่งนั้น การเชื่อมต่อใหม่เพียงอย่างเดียวไม่พอ: โปรดถอนการติดตั้ง AW Connect ใน Shopify ก่อน",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "เปิดแอปของคุณใน Shopify แล้วถอนการติดตั้ง AW Connect ช่องทางการขายนี้จะปิดเอง",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "กลับมาที่เว็บไซต์ของเรา เปิด \":menu\" กด \":button\" แล้วเชื่อมต่อร้านค้าเดิมอีกครั้ง ช่องทางการขายนี้จะเปิดขึ้นใหม่พร้อมสินค้าเดิม",
+    "Open my apps in Shopify": "เปิดแอปของฉันใน Shopify"
 }

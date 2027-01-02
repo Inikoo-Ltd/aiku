@@ -39944,5 +39944,10 @@
     "See wholesale prices": "Гуртові ціни",
     "Overtime can be 24 hours at most.": "Понаднормова робота може тривати щонайбільше 24 години.",
     "You already have a leave request in this period.": "У вас уже є заявка на відпустку в цей період.",
-    "Full day": "Повний день"
+    "Full day": "Повний день",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "У вашому магазині досі є стара локація AW Connect, тому ваші замовлення до нас не надходять",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify не дозволяє нам оновити цю локацію. Підключити магазин знову недостатньо: спочатку видаліть AW Connect у Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Відкрийте свої застосунки в Shopify і видаліть AW Connect. Цей канал закриється сам.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Поверніться на наш сайт, відкрийте «:menu», натисніть «:button» і знову підключіть той самий магазин. Цей канал знову відкриється зі своїми товарами.",
+    "Open my apps in Shopify": "Відкрити мої застосунки в Shopify"
 }

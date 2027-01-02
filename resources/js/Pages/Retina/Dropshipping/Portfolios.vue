@@ -51,6 +51,7 @@ import RetinaTablePortfoliosShopify from "@/Components/Tables/Retina/RetinaTable
 import { ulid } from "ulid"
 import PlatformWarningNotConnected from "@/Components/Retina/Platform/PlatformWarningNotConnected.vue"
 import PlatformWarningNotConnectedShopify from "@/Components/Retina/Platform/PlatformWarningNotConnectedShopify.vue"
+import PlatformWarningChannelDeleted from "@/Components/Retina/Platform/PlatformWarningChannelDeleted.vue"
 import { useTruncate } from "@/Composables/useTruncate"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
@@ -1416,7 +1417,11 @@ const layout = inject("layout", layoutStructure)
 	<Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
 	<div v-if="!is_platform_connected && !isPlatformManual" class="mb-10">
-		<div v-if="platform_data.type === 'shopify'" class="px-2 md:px-6">
+		<div v-if="is_closed" class="px-2 md:px-6">
+			<PlatformWarningChannelDeleted :create_route="{ name: 'retina.dropshipping.customer_sales_channels.create' }" />
+		</div>
+
+		<div v-else-if="platform_data.type === 'shopify'" class="px-2 md:px-6">
 			<PlatformWarningNotConnectedShopify :customer_sales_channel="customer_sales_channel" />
 		</div>
 

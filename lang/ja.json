@@ -39782,5 +39782,10 @@
     "See wholesale prices": "卸売価格を見る",
     "Overtime can be 24 hours at most.": "残業は最大24時間までです。",
     "You already have a leave request in this period.": "この期間にはすでに休暇申請があります。",
-    "Full day": "終日"
+    "Full day": "終日",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "ストアに古い AW Connect のロケーションが残っているため、ご注文が当社に届きません",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify の制限により、当社ではこのロケーションを更新できません。再接続だけでは解決しません。まず Shopify で AW Connect をアンインストールしてください。",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Shopify でアプリの一覧を開き、AW Connect をアンインストールしてください。このチャネルは自動的に閉じます。",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "当社のウェブサイトに戻って「:menu」を開き、「:button」を押して、同じストアをもう一度接続してください。このチャネルが商品とともに再び開きます。",
+    "Open my apps in Shopify": "Shopify でアプリの一覧を開く"
 }

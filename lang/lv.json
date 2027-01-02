@@ -39638,5 +39638,10 @@
     "See wholesale prices": "Skatīt vairumcenas",
     "Overtime can be 24 hours at most.": "Virsstundas var būt ne ilgākas par 24 stundām.",
     "You already have a leave request in this period.": "Jums šajā periodā jau ir atvaļinājuma pieprasījums.",
-    "Full day": "Visa diena"
+    "Full day": "Visa diena",
+    "Your store still has an older AW Connect location, so your orders cannot reach us": "Jūsu veikalā joprojām ir veca AW Connect atrašanās vieta, tāpēc jūsu pasūtījumi mūs nesasniedz",
+    "Shopify does not let us update that location. Connecting again is not enough: first uninstall AW Connect in Shopify.": "Shopify neļauj mums atjaunināt šo atrašanās vietu. Ar atkārtotu savienošanu nepietiek: vispirms atinstalējiet AW Connect no Shopify.",
+    "Open your apps in Shopify and uninstall AW Connect. This channel closes by itself.": "Atveriet savas lietotnes Shopify un atinstalējiet AW Connect. Šis kanāls aizvērsies pats.",
+    "Back on our website, open \":menu\", press \":button\" and connect the same store again. This channel opens again with its products.": "Atgriezieties mūsu vietnē, atveriet “:menu”, nospiediet “:button” un vēlreiz savienojiet to pašu veikalu. Šis kanāls atkal atvērsies ar saviem produktiem.",
+    "Open my apps in Shopify": "Atvērt manas lietotnes Shopify"
 }

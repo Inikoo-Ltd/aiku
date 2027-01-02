@@ -41,6 +41,7 @@ export interface CustomerSalesChannel {
         servers: { ip: string | null, ok: boolean, reason: string | null }[]
     } | null
     stock_management_off?: boolean
+    shopify_uninstall_url?: string | null
 
     customer_company_name: string
     customer_slug: string
